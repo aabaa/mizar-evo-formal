@@ -12,10 +12,11 @@ The upstream language specification is the starting authority; the production Ru
 - [tests/](tests/README.md): conformance and differential fixtures
 - [Architecture](docs/architecture.md): research boundaries and status vocabulary
 - [Roadmap](docs/roadmap.md): dependency-aware execution guide
+- [Upstream specification pin](docs/upstream-spec.md), [fragment inventory](docs/supported-fragments.md) and [parser boundary](docs/parser-boundary.md)
 
 ## Current status
 
-Bootstrap only. No formal proof, executable Tracer, runtime or verification result is claimed. The reviewed upstream revision and supported fragment are selected in issue #2. Drafting, mechanical checking, execution and proof status are recorded separately.
+Issue #2 pins upstream specification `22d63fd0673b9b00e589ef4c363f67ca350277ec` and records the INIT-02/v1 fragment inventory. This selects a research scope; no formal proof, executable Tracer, runtime or language verification result is claimed. Drafting, mechanical checking, execution and proof status are recorded separately.
 
 Use [GitHub Issues](https://github.com/aabaa/mizar-evo-formal/issues) and PRs for task management. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 
