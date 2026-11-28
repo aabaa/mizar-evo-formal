@@ -4,9 +4,9 @@ This document records the initial design boundary (#1), not a completed formal s
 
 ## Authority and independence
 
-The reviewed, revision-pinned Mizar-evo language specification (#2) is the starting authority. An independent mathematical definition is developed in Mizar-evo; discrepancies with upstream prose or grammar are reported and resolved explicitly. The production Rust processor is a comparison target, not a semantic oracle. Track specification and toolchain revisions separately.
+The [reviewed, revision-pinned Mizar-evo language specification](upstream-spec.md) (#2) is the starting authority. An independent mathematical definition is developed in Mizar-evo; discrepancies with upstream prose or grammar are reported and resolved explicitly. The production Rust processor is a comparison target, not a semantic oracle. Track specification and toolchain revisions separately.
 
-The initial mathematical layers are FOL signatures, syntax, binding and substitution, model semantics and consequence; then source syntax, environments, types, registration, definitions and proof obligations. Algorithm state and VC semantics follow. The exact supported fragment and binder representation are decisions for #2 and #4. Unsupported constructs must be reported, never approximated silently.
+The initial mathematical layers are FOL signatures, syntax, binding and substitution, model semantics and consequence; then source syntax, environments, types, registration, definitions and proof obligations. Algorithm state and VC semantics follow. The [INIT-02/v1 inventory](supported-fragments.md) selects the initial fragment; binder representation remains a decision for #4. Unsupported constructs must be reported, never approximated silently.
 
 ## Tracer and host
 
@@ -40,4 +40,4 @@ These are independent dimensions, not automatic promotions. Unsupported, blocked
 
 ## Open questions
 
-Pinned fragment and capabilities (#2, #3); binder encoding (#4); execution route and wire format (#10, #18); evidence calculus (#7). No language extension, host language or crate framework is selected here.
+The initial pin and fragment are recorded in #2's inventory; [owner findings and parser/runtime limitations](parser-boundary.md) remain explicit. Capability probes (#3), binder encoding (#4), execution route and wire format (#10, #18), and evidence calculus (#7) remain open. No language extension, host language or crate framework is selected here.
