@@ -1,0 +1,367 @@
+:: FOL-01/v1 -- DRAFT ONLY; no Mizar-evo acceptance or proof claimed.
+:: Upstream language: 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: See README.md for the independent mathematical specification, assumptions,
+:: pinned grammar references, examples, and owner handoff.
+:: All codes are ordinary sets, never reflected expr values or schema symbols.
+:: Definitions are nonrecursive. Finite derivations encode the inductive rules.
+
+definition
+  func FolZeroDef: fol_zero -> set equals {};
+end;
+
+definition
+  func FolOneDef: fol_one -> set equals {fol_zero};
+end;
+
+definition
+  func FolTwoDef: fol_two -> set equals {fol_zero, fol_one};
+end;
+
+definition
+  func FolThreeDef: fol_three -> set equals {fol_zero, fol_one, fol_two};
+end;
+
+definition
+  let x, y be set;
+  func FolPairDef: fol_pair(x, y) -> set equals {{x}, {x, y}};
+end;
+
+definition
+  func FolTagFreeDef: fol_tag_free -> set equals fol_zero;
+end;
+
+definition
+  func FolTagBoundDef: fol_tag_bound -> set equals {fol_tag_free};
+end;
+
+definition
+  func FolTagAppDef: fol_tag_app -> set equals {fol_tag_bound};
+end;
+
+definition
+  func FolTagAtomDef: fol_tag_atom -> set equals {fol_tag_app};
+end;
+
+definition
+  func FolTagEqDef: fol_tag_eq -> set equals {fol_tag_atom};
+end;
+
+definition
+  func FolTagFalseDef: fol_tag_false -> set equals {fol_tag_eq};
+end;
+
+definition
+  func FolTagNotDef: fol_tag_not -> set equals {fol_tag_false};
+end;
+
+definition
+  func FolTagAndDef: fol_tag_and -> set equals {fol_tag_not};
+end;
+
+definition
+  func FolTagOrDef: fol_tag_or -> set equals {fol_tag_and};
+end;
+
+definition
+  func FolTagImpDef: fol_tag_imp -> set equals {fol_tag_or};
+end;
+
+definition
+  func FolTagIffDef: fol_tag_iff -> set equals {fol_tag_imp};
+end;
+
+definition
+  func FolTagAllDef: fol_tag_all -> set equals {fol_tag_iff};
+end;
+
+definition
+  func FolTagExDef: fol_tag_ex -> set equals {fol_tag_all};
+end;
+
+definition
+  func FolTagFunctionSymbolDef: fol_tag_function_symbol -> set equals {fol_tag_ex};
+end;
+
+definition
+  func FolTagPredicateSymbolDef: fol_tag_predicate_symbol -> set equals {fol_tag_function_symbol};
+end;
+
+definition
+  let n be set;
+  func FolFunctionSymbolDef: fol_function_symbol(n) -> set equals fol_pair(fol_tag_function_symbol,
+    n);
+end;
+
+definition
+  let n be set;
+  func FolPredicateSymbolDef: fol_predicate_symbol(n) -> set equals
+    fol_pair(fol_tag_predicate_symbol, n);
+end;
+
+definition
+  let a be set;
+  func FolFreeDef: fol_free(a) -> set equals fol_pair(fol_tag_free, a);
+end;
+
+definition
+  let k be set;
+  func FolBoundDef: fol_bound(k) -> set equals fol_pair(fol_tag_bound, k);
+end;
+
+definition
+  let f, a be set;
+  func FolAppDef: fol_app(f, a) -> set equals fol_pair(fol_tag_app, fol_pair(f, a));
+end;
+
+definition
+  let p, a be set;
+  func FolAtomDef: fol_atom(p, a) -> set equals fol_pair(fol_tag_atom, fol_pair(p, a));
+end;
+
+definition
+  let t, u be set;
+  func FolEqDef: fol_eq(t, u) -> set equals fol_pair(fol_tag_eq, fol_pair(t, u));
+end;
+
+definition
+  let p be set;
+  func FolNotDef: fol_not(p) -> set equals fol_pair(fol_tag_not, p);
+end;
+
+definition
+  let p, q be set;
+  func FolAndDef: fol_and(p, q) -> set equals fol_pair(fol_tag_and, fol_pair(p, q));
+end;
+
+definition
+  let p, q be set;
+  func FolOrDef: fol_or(p, q) -> set equals fol_pair(fol_tag_or, fol_pair(p, q));
+end;
+
+definition
+  let p, q be set;
+  func FolImpDef: fol_imp(p, q) -> set equals fol_pair(fol_tag_imp, fol_pair(p, q));
+end;
+
+definition
+  let p, q be set;
+  func FolIffDef: fol_iff(p, q) -> set equals fol_pair(fol_tag_iff, fol_pair(p, q));
+end;
+
+definition
+  let p be set;
+  func FolAllDef: fol_all(p) -> set equals fol_pair(fol_tag_all, p);
+end;
+
+definition
+  let p be set;
+  func FolExDef: fol_ex(p) -> set equals fol_pair(fol_tag_ex, p);
+end;
+
+definition
+  func FolFalseDef: fol_false -> set equals fol_pair(fol_tag_false, fol_zero);
+end;
+
+definition
+  let s, d, t be set;
+  func FolJudgementDef: fol_judgement(s, d, t) -> set equals fol_pair(s, fol_pair(d, t));
+end;
+
+:: Sort codes: fol_zero = term; fol_one = formula.
+
+definition
+  let A be set;
+  pred FolSetMembersDef: fol_set_members(A) means
+    for x being object st x in A holds
+      ex y being set st x = y;
+end;
+
+definition
+  let A, B be set;
+  pred FolSubsetDef: fol_subset(A, B) means
+    for x being object st x in A holds x in B;
+end;
+
+definition
+  let A be set;
+  pred FolTransitiveDef: fol_transitive(A) means
+    fol_set_members(A) &
+    (for x being set st x in A holds fol_subset(x, A));
+end;
+
+definition
+  let n be set;
+  pred FolNaturalDef: fol_natural(n) means
+    fol_transitive(n) &
+    (for x being set st x in n holds fol_transitive(x) & not x in x) &
+    (for x, y being set st x in n & y in n holds
+      x in y or x = y or y in x) &
+    (for A being set st fol_subset(A, n) & A <> fol_zero holds
+      (ex a being set st a in A &
+        (for x being set st x in A holds a = x or a in x)) &
+      (ex b being set st b in A &
+        (for x being set st x in A holds x = b or x in b)));
+end;
+
+definition
+  let n, m be set;
+  pred FolSuccessorDef: fol_successor(n, m) means
+    fol_natural(n) & fol_natural(m) &
+    (for x being object holds (x in m iff x in n or x = n));
+end;
+
+definition
+  let R, x, y be set;
+  pred FolValueDef: fol_value(R, x, y) means
+    fol_pair(x, y) in R;
+end;
+
+definition
+  let R, A be set;
+  pred FolGraphDef: fol_graph(R, A) means
+    fol_set_members(A) &
+    (for z being object st z in R holds
+      ex x, y being set st x in A & z = fol_pair(x, y)) &
+    (for x being set st x in A holds
+      (ex y being set st fol_value(R, x, y)) &
+      (for y, z being set st fol_value(R, x, y) & fol_value(R, x, z)
+        holds y = z));
+end;
+
+definition
+  let R, n be set;
+  pred FolSequenceDef: fol_sequence(R, n) means
+    fol_natural(n) & fol_graph(R, n);
+end;
+
+definition
+  let A be set;
+  pred FolFiniteDef: fol_finite(A) means
+    fol_set_members(A) &
+    (ex R, n being set st fol_sequence(R, n) &
+      (for y being set holds
+        (y in A iff ex i being set st i in n & fol_value(R, i, y))));
+end;
+
+definition
+  let G be set;
+  pred FolContextDef: fol_context(G) means
+    fol_finite(G) & (for a being set st a in G holds fol_natural(a));
+end;
+
+definition
+  struct FolSignature where
+    field functions -> set;
+    field predicates -> set;
+    field function_arities -> set;
+    field predicate_arities -> set;
+  end;
+end;
+
+definition
+  let S be FolSignature;
+  pred FolSignatureDef: fol_signature(S) means
+    fol_finite(S.functions) & fol_finite(S.predicates) &
+    (for f being set st f in S.functions holds
+      ex n being set st fol_natural(n) & f = fol_function_symbol(n)) &
+    (for p being set st p in S.predicates holds
+      ex n being set st fol_natural(n) & p = fol_predicate_symbol(n)) &
+    fol_graph(S.function_arities, S.functions) &
+    fol_graph(S.predicate_arities, S.predicates) &
+    (for f, n being set st fol_value(S.function_arities, f, n)
+      holds fol_natural(n)) &
+    (for p, n being set st fol_value(S.predicate_arities, p, n)
+      holds fol_natural(n));
+end;
+
+definition
+  let D, i, s, d, t be set;
+  pred FolPriorDef: fol_prior(D, i, s, d, t) means
+    ex j being set st j in i &
+      fol_value(D, j, fol_judgement(s, d, t));
+end;
+
+definition
+  let S be FolSignature;
+  let G, D, i, d, t be set;
+  pred FolTermStepDef: fol_term_step(S, G, D, i, d, t) means
+    (ex a being set st a in G & t = fol_free(a)) or
+    (ex k being set st fol_natural(k) & k in d & t = fol_bound(k)) or
+    (ex f, a, n being set st t = fol_app(f, a) & f in S.functions &
+      fol_value(S.function_arities, f, n) & fol_sequence(a, n) &
+      (for j being set st j in n holds ex u being set st
+        fol_value(a, j, u) & fol_prior(D, i, fol_zero, d, u)));
+end;
+
+definition
+  let S be FolSignature;
+  let D, i, d, t be set;
+  pred FolFormulaStepDef: fol_formula_step(S, D, i, d, t) means
+    (ex p, a, n being set st t = fol_atom(p, a) & p in S.predicates &
+      fol_value(S.predicate_arities, p, n) & fol_sequence(a, n) &
+      (for j being set st j in n holds ex u being set st
+        fol_value(a, j, u) & fol_prior(D, i, fol_zero, d, u))) or
+    (ex u, v being set st t = fol_eq(u, v) &
+      fol_prior(D, i, fol_zero, d, u) & fol_prior(D, i, fol_zero, d, v)) or
+    t = fol_false or
+    (ex p being set st t = fol_not(p) & fol_prior(D, i, fol_one, d, p)) or
+    (ex p, q being set st
+      (t = fol_and(p, q) or t = fol_or(p, q) or
+       t = fol_imp(p, q) or t = fol_iff(p, q)) &
+      fol_prior(D, i, fol_one, d, p) & fol_prior(D, i, fol_one, d, q)) or
+    (ex p, e being set st (t = fol_all(p) or t = fol_ex(p)) &
+      fol_successor(d, e) & fol_prior(D, i, fol_one, e, p));
+end;
+
+definition
+  let S be FolSignature;
+  let G, D, i be set;
+  pred FolStepDef: fol_step(S, G, D, i) means
+    ex d, t being set st fol_natural(d) &
+      ((fol_value(D, i, fol_judgement(fol_zero, d, t)) &
+        fol_term_step(S, G, D, i, d, t)) or
+       (fol_value(D, i, fol_judgement(fol_one, d, t)) &
+        fol_formula_step(S, D, i, d, t)));
+end;
+
+definition
+  let S be FolSignature;
+  let G, D, k be set;
+  pred FolDerivationDef: fol_derivation(S, G, D, k) means
+    ex n being set st fol_successor(k, n) & fol_sequence(D, n) &
+      (for i being set st i in n holds fol_step(S, G, D, i));
+end;
+
+definition
+  let S be FolSignature;
+  let G, d, t be set;
+  pred FolWfTermDef: fol_wf_term(S, G, d, t) means
+    fol_signature(S) & fol_context(G) & fol_natural(d) &
+    (ex D, k being set st fol_derivation(S, G, D, k) &
+      fol_value(D, k, fol_judgement(fol_zero, d, t)));
+end;
+
+definition
+  let S be FolSignature;
+  let G, d, t be set;
+  pred FolWfFormulaDef: fol_wf_formula(S, G, d, t) means
+    fol_signature(S) & fol_context(G) & fol_natural(d) &
+    (ex D, k being set st fol_derivation(S, G, D, k) &
+      fol_value(D, k, fol_judgement(fol_one, d, t)));
+end;
+
+definition
+  let S be FolSignature;
+  let G, d, t be set;
+  pred FolAtomicDef: fol_atomic(S, G, d, t) means
+    fol_wf_formula(S, G, d, t) &
+    ((ex p, a being set st t = fol_atom(p, a)) or
+     (ex u, v being set st t = fol_eq(u, v)));
+end;
+
+definition
+  let S be FolSignature;
+  let t be set;
+  pred FolSentenceDef: fol_sentence(S, t) means
+    fol_wf_formula(S, fol_zero, fol_zero, t);
+end;

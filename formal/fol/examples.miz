@@ -1,0 +1,384 @@
+:: FOL-01/v1 -- DRAFT EXPECTATIONS, NOT accepted tests or proved theorems.
+:: Each open theorem states an independently reviewed expected judgement.
+:: Negative cases are malformed mathematical ASTs in intended authoring syntax.
+:: No parser, checker, runtime, or ATP has evaluated these assertions.
+import .syntax;
+
+definition
+  let x be set;
+  func FolArgsOneDef: fol_args_one(x) -> set equals
+    {fol_pair(fol_zero, x)};
+end;
+
+definition
+  let x, y be set;
+  func FolArgsTwoDef: fol_args_two(x, y) -> set equals
+    {fol_pair(fol_zero, x), fol_pair(fol_one, y)};
+end;
+
+definition
+  let x, y, z be set;
+  func FolArgsThreeDef: fol_args_three(x, y, z) -> set equals
+    {fol_pair(fol_zero, x), fol_pair(fol_one, y), fol_pair(fol_two, z)};
+end;
+
+definition
+  func FolSampleFunction0Def: fol_sample_function_0 -> set equals
+    fol_function_symbol(fol_zero);
+end;
+
+definition
+  func FolSampleFunction1Def: fol_sample_function_1 -> set equals
+    fol_function_symbol(fol_one);
+end;
+
+definition
+  func FolSampleFunction2Def: fol_sample_function_2 -> set equals
+    fol_function_symbol(fol_two);
+end;
+
+definition
+  func FolSampleFunctionSetDef: fol_sample_functions -> set equals
+    {fol_sample_function_0, fol_sample_function_1, fol_sample_function_2};
+end;
+
+definition
+  func FolSampleFunctionAritiesDef: fol_sample_function_arities -> set equals
+    {fol_pair(fol_sample_function_0, fol_zero),
+     fol_pair(fol_sample_function_1, fol_one),
+     fol_pair(fol_sample_function_2, fol_two)};
+end;
+
+definition
+  func FolSamplePredicate0Def: fol_sample_predicate_0 -> set equals
+    fol_predicate_symbol(fol_zero);
+end;
+
+definition
+  func FolSamplePredicate1Def: fol_sample_predicate_1 -> set equals
+    fol_predicate_symbol(fol_one);
+end;
+
+definition
+  func FolSamplePredicate2Def: fol_sample_predicate_2 -> set equals
+    fol_predicate_symbol(fol_two);
+end;
+
+definition
+  func FolSamplePredicateSetDef: fol_sample_predicates -> set equals
+    {fol_sample_predicate_0, fol_sample_predicate_1, fol_sample_predicate_2};
+end;
+
+definition
+  func FolSamplePredicateAritiesDef: fol_sample_predicate_arities -> set equals
+    {fol_pair(fol_sample_predicate_0, fol_zero),
+     fol_pair(fol_sample_predicate_1, fol_one),
+     fol_pair(fol_sample_predicate_2, fol_two)};
+end;
+
+definition
+  func FolSampleSignatureDef: fol_sample_signature -> FolSignature equals
+    FolSignature(functions: fol_sample_functions,
+      predicates: fol_sample_predicates,
+      function_arities: fol_sample_function_arities,
+      predicate_arities: fol_sample_predicate_arities);
+end;
+
+definition
+  func FolSampleConstantDef: fol_sample_constant -> set equals
+    fol_app(fol_sample_function_0, fol_zero);
+end;
+
+definition
+  func FolSampleEqualityDef: fol_sample_equality -> set equals
+    fol_eq(fol_bound(fol_zero), fol_bound(fol_zero));
+end;
+
+definition
+  func FolSampleClosedDef: fol_sample_closed -> set equals
+    fol_all(fol_sample_equality);
+end;
+
+definition
+  func FolSampleWitnessDef: fol_sample_witness -> set equals
+    fol_args_three(
+      fol_judgement(fol_zero, fol_one, fol_bound(fol_zero)),
+      fol_judgement(fol_one, fol_one, fol_sample_equality),
+      fol_judgement(fol_one, fol_zero, fol_sample_closed));
+end;
+
+:: Finite signature with nullary, unary and binary symbols of each kind.
+open theorem SignatureValid:
+  fol_signature(fol_sample_signature);
+
+:: The empty signature is permitted.
+open theorem EmptySignatureValid:
+  fol_signature(FolSignature(functions: fol_zero, predicates: fol_zero,
+    function_arities: fol_zero, predicate_arities: fol_zero));
+
+:: The same serial has different function and predicate identities.
+open theorem SymbolKindsDistinct:
+  fol_sample_function_0 <> fol_sample_predicate_0;
+
+:: Finite von Neumann ordinals; singleton one is not an ordinal.
+open theorem NaturalExamples:
+  fol_natural(fol_zero) & fol_natural(fol_one) &
+  fol_natural(fol_two) & not fol_natural({fol_one});
+
+:: An explicitly permitted free variable is a term.
+open theorem FreeValid:
+  fol_wf_term(fol_sample_signature, {fol_zero}, fol_zero, fol_free(fol_zero));
+
+:: Index zero is available in a fragment at ambient depth one.
+open theorem BoundFragmentValid:
+  fol_wf_term(fol_sample_signature, fol_zero, fol_one, fol_bound(fol_zero));
+
+:: Nullary function application is a constant term.
+open theorem ConstantValid:
+  fol_wf_term(fol_sample_signature, fol_zero, fol_zero, fol_sample_constant);
+
+:: Finite nested applications preserve argument order and declared arities.
+open theorem ApplicationValid:
+  fol_wf_term(fol_sample_signature, fol_zero, fol_zero, fol_app(fol_sample_function_2,
+    fol_args_two(fol_sample_constant, fol_app(fol_sample_function_1,
+    fol_args_one(fol_sample_constant)))));
+
+:: A nullary predicate is a formula, with an empty argument sequence.
+open theorem NullaryPredicateValid:
+  fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_atom(fol_sample_predicate_0,
+    fol_zero));
+
+:: Binary predicate arguments are terms.
+open theorem PredicateValid:
+  fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_atom(fol_sample_predicate_2,
+    fol_args_two(fol_sample_constant, fol_sample_constant)));
+
+:: Equality is an atomic formula independent of the predicate table.
+open theorem EqualityAtomic:
+  fol_atomic(fol_sample_signature, fol_zero, fol_zero, fol_eq(fol_sample_constant,
+    fol_sample_constant));
+
+:: Registered predicate application is atomic.
+open theorem PredicateAtomic:
+  fol_atomic(fol_sample_signature, fol_zero, fol_zero, fol_atom(fol_sample_predicate_0, fol_zero));
+
+:: Falsum is a formula; the atomic category here contains predicates and equality.
+open theorem FalsumValid:
+  fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_false) &
+  not fol_atomic(fol_sample_signature, fol_zero, fol_zero, fol_false);
+
+:: All five connective constructors have formula operands.
+open theorem ConnectivesValid:
+  fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_iff(fol_imp(fol_false,
+    fol_not(fol_false)), fol_or(fol_false, fol_and(fol_false, fol_false))));
+
+:: The universal binder supplies index zero to its body.
+open theorem UniversalSentence:
+  fol_sentence(fol_sample_signature, fol_sample_closed);
+
+:: Under two binders, one refers to the outer binder and zero to the inner binder.
+open theorem NestedSentence:
+  fol_sentence(fol_sample_signature, fol_all(fol_ex(fol_eq(fol_bound(fol_one),
+    fol_bound(fol_zero)))));
+
+:: Quantifiers need not use their bound variable.
+open theorem VacuousQuantifierValid:
+  fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_all(fol_ex(fol_false)));
+
+:: A binder does not capture a free-variable ID with the same numeral.
+open theorem FreeUnderBinderValid:
+  fol_wf_formula(fol_sample_signature, {fol_zero}, fol_zero, fol_all(fol_eq(fol_free(fol_zero),
+    fol_bound(fol_zero))));
+
+:: An open formula is well formed relative to its explicit free context.
+open theorem OpenFormulaValid:
+  fol_wf_formula(fol_sample_signature, {fol_zero}, fol_zero, fol_eq(fol_free(fol_zero),
+    fol_sample_constant));
+
+:: Three steps: bound term at depth one, equality at depth one, universal at zero.
+open theorem ExplicitWitness:
+  fol_derivation(fol_sample_signature, fol_zero, fol_sample_witness, fol_two) &
+  fol_value(fol_sample_witness, fol_two, fol_judgement(fol_one, fol_zero, fol_sample_closed));
+
+:: An unregistered function identity is rejected.
+open theorem UnknownFunctionInvalid:
+  not fol_wf_term(fol_sample_signature, fol_zero, fol_zero, fol_app(fol_function_symbol(fol_three),
+    fol_zero));
+
+:: An unregistered predicate identity is rejected.
+open theorem UnknownPredicateInvalid:
+  not fol_wf_formula(fol_sample_signature, fol_zero, fol_zero,
+    fol_atom(fol_predicate_symbol(fol_three), fol_zero));
+
+:: A predicate identity cannot be used as a function.
+open theorem WrongFunctionKindInvalid:
+  not fol_wf_term(fol_sample_signature, fol_zero, fol_zero, fol_app(fol_sample_predicate_0,
+    fol_zero));
+
+:: A function identity cannot be used as a predicate.
+open theorem WrongPredicateKindInvalid:
+  not fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_atom(fol_sample_function_0,
+    fol_zero));
+
+:: Two arguments do not match unary function arity.
+open theorem FunctionArityInvalid:
+  not fol_wf_term(fol_sample_signature, fol_zero, fol_zero, fol_app(fol_sample_function_1,
+    fol_args_two(fol_sample_constant, fol_sample_constant)));
+
+:: One argument does not match binary predicate arity.
+open theorem PredicateArityInvalid:
+  not fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_atom(fol_sample_predicate_2,
+    fol_args_one(fol_sample_constant)));
+
+:: A unary application cannot omit its argument.
+open theorem MissingArgumentInvalid:
+  not fol_wf_term(fol_sample_signature, fol_zero, fol_zero, fol_app(fol_sample_function_1,
+    fol_zero));
+
+:: A length-one sequence must have domain zero through zero.
+open theorem GappedSequenceInvalid:
+  not fol_wf_term(fol_sample_signature, fol_zero, fol_zero, fol_app(fol_sample_function_1,
+    {fol_pair(fol_one, fol_sample_constant)}));
+
+:: A sequence graph cannot assign two distinct values to an index.
+open theorem ConflictingSequenceInvalid:
+  not fol_wf_term(fol_sample_signature, fol_zero, fol_zero, fol_app(fol_sample_function_1,
+    {fol_pair(fol_zero, fol_sample_constant), fol_pair(fol_zero, fol_false)}));
+
+:: Extraneous non-pair entries are rejected.
+open theorem JunkSequenceInvalid:
+  not fol_wf_term(fol_sample_signature, fol_zero, fol_zero, fol_app(fol_sample_function_1,
+    {fol_pair(fol_zero, fol_sample_constant), fol_zero}));
+
+:: Function arguments cannot be formulas.
+open theorem FormulaArgumentInvalid:
+  not fol_wf_term(fol_sample_signature, fol_zero, fol_zero, fol_app(fol_sample_function_1,
+    fol_args_one(fol_false)));
+
+:: Predicate arguments cannot be formulas.
+open theorem PredicateFormulaArgumentInvalid:
+  not fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_atom(fol_sample_predicate_1,
+    fol_args_one(fol_false)));
+
+:: Equality operands must be terms.
+open theorem EqualityFormulaArgumentInvalid:
+  not fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_eq(fol_false,
+    fol_sample_constant));
+
+:: Connective operands must be formulas.
+open theorem ConnectiveTermArgumentInvalid:
+  not fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_and(fol_false,
+    fol_sample_constant));
+
+:: Negation cannot turn a term into a formula.
+open theorem NegationTermInvalid:
+  not fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_not(fol_sample_constant));
+
+:: A variable is a term, not a propositional variable.
+open theorem BareVariableFormulaInvalid:
+  not fol_wf_formula(fol_sample_signature, {fol_zero}, fol_zero, fol_free(fol_zero));
+
+:: No bound index is available at depth zero.
+open theorem DanglingBoundInvalid:
+  not fol_wf_term(fol_sample_signature, fol_zero, fol_zero, fol_bound(fol_zero));
+
+:: One binder admits zero, not one.
+open theorem OffByOneBoundInvalid:
+  not fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_all(fol_eq(fol_bound(fol_one),
+    fol_bound(fol_zero))));
+
+:: Free-variable identity must be present in the supplied context.
+open theorem UnknownFreeInvalid:
+  not fol_wf_term(fol_sample_signature, {fol_zero}, fol_zero, fol_free(fol_one));
+
+:: A bound index must itself be a natural ordinal.
+open theorem NonNaturalIndexInvalid:
+  not fol_wf_term(fol_sample_signature, fol_zero, fol_two, fol_bound({fol_one}));
+
+:: The free context must contain only natural ordinals.
+open theorem NonNaturalContextInvalid:
+  not fol_wf_term(fol_sample_signature, {{fol_one}}, fol_zero, fol_free({fol_one}));
+
+:: Ambient binder depth must be a natural ordinal.
+open theorem NonNaturalDepthInvalid:
+  not fol_wf_formula(fol_sample_signature, fol_zero, {fol_one}, fol_false);
+
+:: A sentence permits no free-variable IDs.
+open theorem OpenNotSentence:
+  not fol_sentence(fol_sample_signature, fol_eq(fol_free(fol_zero), fol_sample_constant));
+
+:: An unrecognized constructor tag has no formation rule.
+open theorem UnknownTagInvalid:
+  not fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_pair({fol_tag_predicate_symbol},
+    fol_zero));
+
+:: Falsum has exactly the designated empty payload.
+open theorem BadFalsumPayloadInvalid:
+  not fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_pair(fol_tag_false, fol_one));
+
+:: A constant term is not a formula.
+open theorem TermNotFormula:
+  not fol_wf_formula(fol_sample_signature, fol_zero, fol_zero, fol_sample_constant);
+
+:: A formula is not a term.
+open theorem FormulaNotTerm:
+  not fol_wf_term(fol_sample_signature, fol_zero, fol_zero, fol_false);
+
+:: Every registered function needs exactly one arity.
+open theorem MissingArityInvalid:
+  not fol_signature(FolSignature(functions: fol_sample_functions, predicates: fol_sample_predicates,
+    function_arities: fol_zero, predicate_arities: fol_sample_predicate_arities));
+
+:: Two different arities for the same identity are invalid.
+open theorem ConflictingArityInvalid:
+  not fol_signature(FolSignature(functions: {fol_sample_function_0}, predicates:
+    fol_sample_predicates,
+    function_arities: {fol_pair(fol_sample_function_0, fol_zero), fol_pair(fol_sample_function_0,
+      fol_one)}, predicate_arities: fol_sample_predicate_arities));
+
+:: An arity graph cannot contain entries outside its symbol domain.
+open theorem ExtraArityInvalid:
+  not fol_signature(FolSignature(functions: fol_zero, predicates: fol_sample_predicates,
+    function_arities: {fol_pair(fol_sample_function_0, fol_zero)}, predicate_arities:
+      fol_sample_predicate_arities));
+
+:: Arity values must be natural ordinals.
+open theorem NonNaturalArityInvalid:
+  not fol_signature(FolSignature(functions: {fol_sample_function_0}, predicates:
+    fol_sample_predicates,
+    function_arities: {fol_pair(fol_sample_function_0, {fol_one})}, predicate_arities:
+      fol_sample_predicate_arities));
+
+:: A function table cannot register a predicate-tagged identity.
+open theorem SignatureKindInvalid:
+  not fol_signature(FolSignature(functions: {fol_sample_predicate_0}, predicates:
+    fol_sample_predicates,
+    function_arities: {fol_pair(fol_sample_predicate_0, fol_zero)}, predicate_arities:
+      fol_sample_predicate_arities));
+
+:: Even falsum requires a valid supplied signature.
+open theorem InvalidSignatureRejectsAll:
+  not fol_wf_formula(FolSignature(functions: fol_sample_functions, predicates:
+    fol_sample_predicates,
+    function_arities: fol_zero, predicate_arities: fol_sample_predicate_arities), fol_zero,
+      fol_zero, fol_false);
+
+:: A derivation has a last step and cannot be empty.
+open theorem EmptyWitnessInvalid:
+  not fol_derivation(fol_sample_signature, fol_zero, fol_zero, fol_zero);
+
+:: A premise cannot cite the current or a later witness row.
+open theorem SelfSupportingWitnessInvalid:
+  not fol_derivation(fol_sample_signature, fol_zero, fol_args_one(fol_judgement(fol_one, fol_one,
+    fol_sample_equality)), fol_zero);
+
+:: Earlier premises must have the exact requested depth as well as sort and node.
+open theorem DepthMismatchWitnessInvalid:
+  not fol_derivation(fol_sample_signature, fol_zero,
+    fol_args_two(fol_judgement(fol_zero, fol_one, fol_bound(fol_zero)),
+      fol_judgement(fol_one, fol_zero, fol_sample_equality)), fol_one);
+
+:: Even a registered serial does not make a variable term into a function head.
+open theorem VariableHeadInvalid:
+  not fol_wf_term(fol_sample_signature, {fol_zero}, fol_zero,
+    fol_app(fol_free(fol_zero), fol_zero));
