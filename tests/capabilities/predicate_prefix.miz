@@ -1,0 +1,9 @@
+:: A.9 predicate head followed by term_list: valid syntax control.
+definition
+  let x, y be set;
+  pred LibPredicateProbeDef: lib_predicate_probe(x, y) means x = y;
+end;
+definition
+  let x, y be set;
+  pred LibPredicateUseDef: lib_predicate_use(x, y) means (lib_predicate_probe x, y);
+end;

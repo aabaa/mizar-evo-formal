@@ -1,0 +1,107 @@
+:: LIB-01/v1 -- DRAFT, not accepted/executed/proved. See README.md.
+import ..fol.syntax, .collections, .integers;
+
+definition
+  let b be set;
+  pred LibByteDef: lib_byte(b) means
+    (fol_natural b) & (ex four, eight, bound being set st
+      (lib_nat_add fol_two, fol_two, four) & (lib_nat_add four, four, eight) &
+      (lib_power_two eight, bound) & b in bound);
+end;
+
+definition
+  let S, n be set;
+  pred LibByteSequenceDef: lib_byte_sequence(S, n) means
+    (fol_sequence S, n) &
+    (for i, b being set st i in n & (fol_value S, i, b) holds (lib_byte b));
+end;
+
+:: Scalar bounds in arithmetic: upper=17*2^16, surrogate interval=[27,28)*2^11.
+definition
+  let low, high, upper be set;
+  pred LibScalarBoundsDef: lib_scalar_bounds(low, high, upper) means
+    (ex four, eight, sixteen, seventeen, twentyfour, twentyseven, twentyeight,
+        eleven, highpower, lowpower being set st
+      (lib_nat_add fol_two, fol_two, four) & (lib_nat_add four, four, eight) &
+      (lib_nat_add eight, eight, sixteen) & (fol_successor sixteen, seventeen) &
+      (lib_nat_mul fol_three, eight, twentyfour) &
+      (lib_nat_add twentyfour, fol_three, twentyseven) &
+      (fol_successor twentyseven, twentyeight) & (lib_nat_add eight, fol_three, eleven) &
+      (lib_power_two sixteen, highpower) & (lib_power_two eleven, lowpower) &
+      (lib_nat_mul seventeen, highpower, upper) &
+      (lib_nat_mul twentyseven, lowpower, low) & (lib_nat_mul twentyeight, lowpower, high));
+end;
+
+definition
+  let c be set;
+  pred LibScalarDef: lib_scalar(c) means
+    (fol_natural c) & (ex low, high, upper being set st
+      (lib_scalar_bounds low, high, upper) &
+      c in upper & (c in low or c = high or high in c));
+end;
+
+definition
+  let S, n be set;
+  pred LibStringDef: lib_string(S, n) means
+    (fol_sequence S, n) &
+    (for i, c being set st i in n & (fol_value S, i, c) holds (lib_scalar c));
+end;
+
+:: An opaque identity has an explicit allocation namespace and local serial.
+:: This is not a source spelling, symbol-kind tag, or production UID.
+definition
+  let u, n be set;
+  func LibIdDef: lib_id(u, n) -> set equals fol_pair(u, n);
+end;
+
+definition
+  let x be set;
+  pred LibIdentifierDef: lib_identifier(x) means
+    ex u, n being set st (fol_natural u) & (fol_natural n) & x = lib_id(u, n);
+end;
+
+:: Raw spelling bytes are preserved; lexical validity is a separate judgement.
+definition
+  let S, n be set;
+  pred LibSpellingDef: lib_spelling(S, n) means
+    (lib_byte_sequence S, n) & n <> fol_zero;
+end;
+
+definition
+  let tag, payload, children be set;
+  func LibNodeDef: lib_node(tag, payload, children) -> set equals
+    fol_pair(tag, fol_pair(payload, children));
+end;
+
+:: Schema maps tags to exact arities. Payload validation belongs to each AST.
+definition
+  let R, A be set;
+  pred LibTreeSchemaDef: lib_tree_schema(R, A) means
+    (lib_map R, A) & (for t, n being set st t in A & (fol_value R, t, n)
+      holds (fol_natural n));
+end;
+
+definition
+  let R, A, D, i, t be set;
+  pred LibTreeStepDef: lib_tree_step(R, A, D, i, t) means
+    ex tag, payload, C, n being set st tag in A & (fol_value R, tag, n) &
+      t = lib_node(tag, payload, C) & (fol_sequence C, n) &
+      (for j, child being set st j in n & (fol_value C, j, child) holds
+        ex k being set st k in i & (fol_value D, k, child));
+end;
+
+definition
+  let R, A, D, k, t be set;
+  pred LibTreeWitnessDef: lib_tree_witness(R, A, D, k, t) means
+    (lib_tree_schema R, A) &
+    (ex n being set st (fol_successor k, n) & (fol_sequence D, n)) &
+    (fol_value D, k, t) &
+    (for i, u being set st i in k or i = k holds
+      ((fol_value D, i, u) implies (lib_tree_step R, A, D, i, u)));
+end;
+
+definition
+  let R, A, t be set;
+  pred LibTreeDef: lib_tree(R, A, t) means
+    ex D, k being set st (lib_tree_witness R, A, D, k, t);
+end;

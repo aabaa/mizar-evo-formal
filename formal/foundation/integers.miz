@@ -1,0 +1,107 @@
+:: LIB-01/v1 -- DRAFT relational specification, not executable arithmetic.
+:: Exact finite ordinals and canonical signed pairs; no machine integer bounds.
+import ..fol.syntax;
+
+definition
+  let a, b, c be set;
+  pred LibNatAddDef: lib_nat_add(a, b, c) means
+    (fol_natural a) & (fol_natural b) & (fol_natural c) &
+    (ex D, n being set st (fol_successor b, n) & (fol_sequence D, n) &
+      (fol_value D, fol_zero, a) & (fol_value D, b, c) &
+      (for i being set st i in b holds ex j, x, y being set st
+        (fol_successor i, j) & (fol_value D, i, x) & (fol_value D, j, y) &
+        (fol_successor x, y)));
+end;
+
+definition
+  let a, b, c be set;
+  pred LibNatMulDef: lib_nat_mul(a, b, c) means
+    (fol_natural a) & (fol_natural b) & (fol_natural c) &
+    (ex D, n being set st (fol_successor b, n) & (fol_sequence D, n) &
+      (fol_value D, fol_zero, fol_zero) & (fol_value D, b, c) &
+      (for i being set st i in b holds ex j, x, y being set st
+        (fol_successor i, j) & (fol_value D, i, x) & (fol_value D, j, y) &
+        (lib_nat_add x, a, y)));
+end;
+
+definition
+  let k, v be set;
+  pred LibPowerTwoDef: lib_power_two(k, v) means
+    (fol_natural k) & (fol_natural v) &
+    (ex D, n being set st (fol_successor k, n) & (fol_sequence D, n) &
+      (fol_value D, fol_zero, fol_one) & (fol_value D, k, v) &
+      (for i being set st i in k holds ex j, x, y being set st
+        (fol_successor i, j) & (fol_value D, i, x) & (fol_value D, j, y) &
+        (lib_nat_add x, x, y)));
+end;
+
+:: (p,n) represents p-n; requiring at least one zero makes it canonical.
+definition
+  let z be set;
+  pred LibIntegerDef: lib_integer(z) means
+    ex p, n being set st (fol_natural p) & (fol_natural n) &
+      (p = fol_zero or n = fol_zero) & z = fol_pair(p, n);
+end;
+
+definition
+  let n be set;
+  func LibPositiveDef: lib_positive(n) -> set equals fol_pair(n, fol_zero);
+end;
+
+definition
+  let n be set;
+  func LibNegativeDef: lib_negative(n) -> set equals fol_pair(fol_zero, n);
+end;
+
+definition
+  let x, y be set;
+  pred LibNegateDef: lib_negate(x, y) means
+    (lib_integer x) & (lib_integer y) &
+    (ex p, n being set st x = fol_pair(p, n) & y = fol_pair(n, p));
+end;
+
+definition
+  let x, y, z be set;
+  pred LibIntAddDef: lib_int_add(x, y, z) means
+    (lib_integer x) & (lib_integer y) & (lib_integer z) &
+    (ex p, n, q, m, r, s, a, b, c being set st
+      x = fol_pair(p, n) & y = fol_pair(q, m) & z = fol_pair(r, s) &
+      (lib_nat_add p, q, a) & (lib_nat_add n, m, b) &
+      (lib_nat_add a, s, c) & (lib_nat_add b, r, c));
+end;
+
+definition
+  let x, y, z be set;
+  pred LibIntSubDef: lib_int_sub(x, y, z) means
+    ex t being set st (lib_negate y, t) & (lib_int_add x, t, z);
+end;
+
+definition
+  let x, y, z be set;
+  pred LibIntMulDef: lib_int_mul(x, y, z) means
+    (lib_integer x) & (lib_integer y) & (lib_integer z) &
+    (ex p, n, q, m, r, s, a, b, c, d, u, v, w being set st
+      x = fol_pair(p, n) & y = fol_pair(q, m) & z = fol_pair(r, s) &
+      (lib_nat_mul p, q, a) & (lib_nat_mul n, m, b) & (lib_nat_add a, b, u) &
+      (lib_nat_mul p, m, c) & (lib_nat_mul n, q, d) & (lib_nat_add c, d, v) &
+      (lib_nat_add u, s, w) & (lib_nat_add v, r, w));
+end;
+
+definition
+  let x, y be set;
+  pred LibIntLeDef: lib_int_le(x, y) means
+    (lib_integer x) & (lib_integer y) &
+    (ex p, n, q, m, a, b being set st x = fol_pair(p, n) & y = fol_pair(q, m) &
+      (lib_nat_add p, m, a) & (lib_nat_add q, n, b) & (a = b or a in b));
+end;
+
+:: Euclidean division: a=b*q+r and 0<=r<abs(b), including negative b.
+definition
+  let a, b, q, r be set;
+  pred LibDivModDef: lib_divmod(a, b, q, r) means
+    (lib_integer a) & (lib_integer b) & (lib_integer q) & (fol_natural r) &
+    b <> lib_positive(fol_zero) &
+    (ex d, t being set st
+      (b = lib_positive(d) or b = lib_negative(d)) & r in d &
+      (lib_int_mul b, q, t) & (lib_int_add t, lib_positive(r), a));
+end;

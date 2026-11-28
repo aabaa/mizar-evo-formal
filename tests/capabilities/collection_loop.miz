@@ -1,0 +1,13 @@
+:: Collection iteration syntax probe; enumeration order is deliberately unobserved.
+import formal.fol.syntax;
+definition
+  let S be set;
+  algorithm lib_collection_probe(S) -> set
+    requires (fol_finite S)
+  do
+    for x in S do
+      const y := x;
+    end;
+    return S;
+  end;
+end;

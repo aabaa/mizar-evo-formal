@@ -1,0 +1,17 @@
+:: Syntax probe for state, branch, loop and assertion; no runtime claim.
+definition
+  let a be object;
+  algorithm lib_control_probe(a) -> object
+    ensures result = a
+  do
+    var x := a;
+    const y := a;
+    if x = y do x := y; else x := a; end;
+    while x <> a do
+      invariant x = a;
+      x := a;
+    end;
+    assert x = a;
+    return x;
+  end;
+end;

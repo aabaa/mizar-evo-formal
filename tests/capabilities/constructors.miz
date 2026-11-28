@@ -1,0 +1,10 @@
+:: Draft Algorithm constructor wrapper. Imported code is not checked by parse.rs.
+import formal.fol.syntax, formal.foundation.collections;
+definition
+  let x be set;
+  algorithm lib_some_probe(x) -> set
+    ensures result = lib_some(x)
+  do
+    return lib_some(x);
+  end;
+end;
