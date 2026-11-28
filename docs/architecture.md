@@ -12,18 +12,20 @@ The initial mathematical layers are FOL signatures, syntax, binding and substitu
 
 Target pipeline (design, not implemented):
 
-    exact source bytes + explicit dependency inputs
-        -> Tracer (Mizar-evo Algorithm)
-        -> independent token/AST representation
+    exact source bytes + explicit syntax environment (if required)
+        -> pinned external lexer/parser + syntax-only adapter (initially trusted)
+        -> independent unresolved AST (or hand-authored AST fixture)
+        -> Tracer (Mizar-evo Algorithm) + explicit dependency inputs
+        -> structural validation
         -> resolution and typing
         -> FOL obligations + exact premise IDs + provenance + diagnostics
         -> optional evidence search / independent evidence checking
 
-The host reads/writes bytes, transports execution inputs/outputs, invokes the runtime or external ATP and captures results. It must not tokenize, parse, resolve, elaborate, rewrite logical premises, generate obligations, or accept proofs. No semantic fallback in Rust or another host language. Runtime selection, wire representation, failure states and execution assumptions are deferred to #10 and #18. Evaluate MVM, extraction or an independent interpreter against actual upstream capabilities; no runtime availability is assumed.
+The host reads/writes bytes, transports execution inputs/outputs, invokes the external parser, runtime or ATP and captures results. The separate syntax-only adapter maps pre-elaboration output into the independent AST contract, preserving unresolved notation and alternatives when needed; it must not perform semantic analysis. Host and adapter must not resolve names or types, elaborate, rewrite logical premises, generate obligations, or accept proofs. The external parser/adapter is initially trusted for faithful source-to-AST correspondence. Structural AST validation does not establish that correspondence. Hand-authored ASTs bypass the parser. #15 later investigates certificate checking or independent verified parsing, including lexing and ambiguity rules. No semantic fallback in Rust or another host language. Runtime selection, wire representation, failure states and execution assumptions are deferred to #10 and #18. Evaluate MVM, extraction or an independent interpreter against actual upstream capabilities; no runtime availability is assumed.
 
 ## Assurance
 
-The formal semantics and reference algorithms are separate deliverables. State theorems relating source interpretation to FOL obligations, then prove refinement of Tracer algorithms. An independent FOL evidence checker is a separate component; ATP success alone is not checked evidence. Differential tests compare resolved identities, exact premises and obligations, not only verdicts. Agreement is not soundness.
+The formal semantics and reference algorithms are separate deliverables. State theorems relating independent AST interpretation to FOL obligations, then prove refinement of Tracer algorithms. A strict source-text guarantee additionally requires faithful source-to-AST correspondence (#15). An independent FOL evidence checker is a separate component; ATP success alone is not checked evidence. Differential tests compare resolved identities, exact premises and obligations, not only verdicts. Agreement is not soundness.
 
 Self-hosting does not remove bootstrap trust: distinguish logic/foundation, the toolchain that checks formal proofs, execution runtime, host byte transport, and external proof search. Record which assumptions are discharged and which remain.
 
