@@ -2,7 +2,7 @@
 
 An independent formal specification and reference translation of Mizar-evo, written in Mizar-evo itself. The research goal is to establish source-to-FOL correspondence and verification-condition soundness, and to verify the reference Tracer algorithms against those definitions.
 
-The upstream language specification is the starting authority; the production Rust implementation is a comparison target, not a semantic oracle. Tracer is implemented in Mizar-evo Algorithm. A thin Host Wrapper handles bytes, filesystem/process I/O and execution transport only.
+The upstream language specification is the starting authority; the production Rust implementation is a comparison target, not a semantic oracle. Tracer semantic algorithms are implemented in Mizar-evo Algorithm over independent unresolved ASTs. Initially, a pinned external lexer/parser and a separate syntax-only adapter supply ASTs; the Host Wrapper handles I/O, execution transport and parser invocation, never semantic analysis. Source-to-AST correctness remains a trust assumption until #15.
 
 ## Layout
 
