@@ -1,0 +1,269 @@
+:: SRC-03/v1 -- DRAFT ONLY; every theorem target remains open.
+:: Pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: Finite, unparameterized registration fragment; no host semantic code.
+import ..fol.syntax;
+import ..fol.semantics;
+import .types;
+
+definition
+  let id, T be set;
+  func TypExistsRegistrationDef: typ_exists_registration(id, T) -> set equals
+    fol_pair(fol_zero, fol_pair(id, T));
+end;
+
+definition
+  let id, T, A, B be set;
+  func TypConditionalRegistrationDef: typ_conditional_registration(id, T, A, B) -> set equals
+    fol_pair(fol_one, fol_pair(id, fol_pair(T, fol_pair(A, B))));
+end;
+
+definition
+  let id, t, T, B be set;
+  func TypFunctorRegistrationDef: typ_functor_registration(id, t, T, B) -> set equals
+    fol_pair(fol_two, fol_pair(id, fol_pair(t, fol_pair(T, B))));
+end;
+
+definition
+  let r, id be set;
+  pred TypRegistrationIdDef: typ_registration_id(r, id) means
+    (ex T being set st r = typ_exists_registration(id, T)) or
+    (ex T, A, B being set st r = typ_conditional_registration(id, T, A, B)) or
+    (ex t, T, B being set st r = typ_functor_registration(id, t, T, B));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let r be set;
+  pred TypRegistrationDef: typ_registration(S, V, r) means
+    (ex id, q, L being set st r = typ_exists_registration(id, typ_type(q, L)) &
+      typ_wf_type(S, V, typ_type(q, L)) & L <> fol_zero) or
+    (ex id, T, A, B being set st r = typ_conditional_registration(id, T, A, B) &
+      typ_wf_type(S, V, T) & typ_attributes_applicable(V, T, A) & A <> fol_zero &
+      typ_attributes_applicable(V, T, B) & B <> fol_zero) or
+    (ex id, t, f, a, T, B being set st r = typ_functor_registration(id, t, T, B) &
+      t = fol_app(f, a) & fol_wf_term(S, fol_zero, fol_zero, t) &
+      typ_wf_type(S, V, T) & typ_attributes_applicable(V, T, B) & B <> fol_zero);
+end;
+
+definition
+  let r be set;
+  pred TypStaticConflictDef: typ_static_conflict(r) means
+    (ex id, q, L being set st r = typ_exists_registration(id, typ_type(q, L)) & typ_opposed(L)) or
+    (ex id, T, A, B being set st r = typ_conditional_registration(id, T, A, B) & typ_opposed(B)) or
+    (ex id, t, T, B being set st r = typ_functor_registration(id, t, T, B) & typ_opposed(B));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R be set;
+  pred TypDatabaseDef: typ_database(S, V, R) means
+    typ_vocabulary(S, V) & fol_finite(R) &
+    (for r being set st r in R holds typ_registration(S, V, r) & not typ_static_conflict(r)) &
+    (for r, s, id being set st r in R & s in R &
+      typ_registration_id(r, id) & typ_registration_id(s, id) holds r = s);
+end;
+
+:: Existence and coherence are generated obligations, never acceptance.
+:: Conditional/functorial multi-consequents remain a conjunction in the goal.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let r, o be set;
+  pred TypObligationDef: typ_obligation(S, V, r, o) means
+    typ_registration(S, V, r) & fol_wf_formula(S, fol_zero, fol_zero, o) &
+    ((ex id, T, c being set st r = typ_exists_registration(id, T) &
+      typ_guard(S, V, fol_zero, fol_one, T, fol_bound(fol_zero), c) & o = fol_ex(c)) or
+     (ex id, T, A, B, F, H, c, e being set st r = typ_conditional_registration(id, T, A, B) &
+      typ_requirements(T, A, fol_bound(fol_zero), F) &
+      typ_conclusions(B, fol_bound(fol_zero), H) &
+      typ_conjunction(S, fol_zero, fol_one, F, c) &
+      typ_conjunction(S, fol_zero, fol_one, H, e) & o = fol_all(fol_imp(c, e))) or
+     (ex id, t, T, B, H, c, e being set st r = typ_functor_registration(id, t, T, B) &
+      typ_guard(S, V, fol_zero, fol_zero, T, t, c) & typ_conclusions(B, t, H) &
+      typ_conjunction(S, fol_zero, fol_zero, H, e) & o = fol_imp(c, e)));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let B, R be set;
+  pred TypJustifiedDef: typ_justified(S, V, B, R) means
+    typ_core_theory(S, V, B) & typ_database(S, V, R) &
+    (for r being set st r in R holds ex o being set st
+      typ_obligation(S, V, r, o) & fol_sentence_consequence(S, B, o));
+end;
+
+:: Imported means already visible at the use site, not merely reachable by
+:: a dependency edge. P gives each local item its source ordinal.
+definition
+  let R, imported, P be set;
+  pred TypOrderDef: typ_order(R, imported, P) means
+    fol_finite(R) & fol_subset(imported, R) &
+    (ex L being set st fol_finite(L) &
+      (for r being set holds (r in L iff r in R & not r in imported)) & fol_graph(P, L)) &
+    (for r, i being set st fol_value(P, r, i) holds fol_natural(i)) &
+    (for r, s, i being set st fol_value(P, r, i) & fol_value(P, s, i) holds r = s);
+end;
+
+:: J is an explicit external correctness-evidence premise, not a status
+:: produced by this draft. Sound use also requires typ_justified on A.
+definition
+  let R, J, imported, P, site, A be set;
+  pred TypActivationDef: typ_activation(R, J, imported, P, site, A) means
+    typ_order(R, imported, P) & fol_finite(J) & fol_subset(J, R) &
+    fol_natural(site) & fol_finite(A) &
+    (for r being set holds (r in A iff r in J &
+      (r in imported or ex i being set st fol_value(P, r, i) & i in site)));
+end;
+
+:: Evidence for the FULL normalized type. No existential is instantiated into
+:: a fact about a caller's arbitrary term; no weakening of attributed keys.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, T be set;
+  pred TypInhabitationDef: typ_inhabitation(S, V, R, T) means
+    typ_database(S, V, R) & typ_wf_type(S, V, T) &
+    (ex q, L being set st T = typ_type(q, L) & not typ_opposed(L) &
+      (L = fol_zero or ex id being set st typ_exists_registration(id, T) in R));
+end;
+
+definition
+  let M be FolInterpretation;
+  let L, v be set;
+  pred TypAttributesHoldDef: typ_attributes_hold(M, L, v) means
+    for l being set st l in L holds typ_literal_holds(M, l, v);
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let r be set;
+  pred TypRegistrationHoldsDef: typ_registration_holds(S, M, r) means
+    (ex id, T, v being set st r = typ_exists_registration(id, T) & typ_type_holds(M, T, v)) or
+    (ex id, T, A, B being set st r = typ_conditional_registration(id, T, A, B) &
+      (for v being set st v in M.domain & typ_type_holds(M, T, v) &
+        typ_attributes_hold(M, A, v) holds typ_attributes_hold(M, B, v))) or
+    (ex id, t, T, B being set st r = typ_functor_registration(id, t, T, B) &
+      (for v being set st fol_eval(S, M, fol_zero, fol_zero, fol_zero, fol_zero, t, v) &
+        typ_type_holds(M, T, v) holds typ_attributes_hold(M, B, v)));
+end;
+
+definition
+  let S be FolSignature;
+  let G, W be set;
+  pred TypTermsDef: typ_terms(S, G, W) means
+    fol_signature(S) & fol_context(G) & fol_finite(W) &
+    (for t being set st t in W holds fol_wf_term(S, G, fol_zero, t));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, W, F be set;
+  pred TypStateDef: typ_state(S, V, G, W, F) means
+    typ_vocabulary(S, V) & typ_terms(S, G, W) & fol_finite(F) &
+    (for a being set st a in F holds ex t, l being set st
+      t in W & typ_literal(V, l) & a = typ_fact(t, l));
+end;
+
+definition
+  let F be set;
+  pred TypConflictDef: typ_conflict(F) means
+    ex t, p being set st typ_fact(t, typ_positive(p)) in F & typ_fact(t, typ_negative(p)) in F;
+end;
+
+:: Factual classification after closure is separate from the inhabitation
+:: gate for value-introducing positions. No negative fact is inferred here.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, W, F, t, T be set;
+  pred TypKnownTypeDef: typ_known_type(S, V, G, W, F, t, T) means
+    typ_state(S, V, G, W, F) & not typ_conflict(F) & t in W & typ_wf_type(S, V, T) &
+    (ex A being set st typ_requirements(T, fol_zero, t, A) & fol_subset(A, F));
+end;
+
+:: Split the consequent into single-literal instances. All terms are already
+:: in W. Existential registrations deliberately have NO propagation instance.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, W, r, t, A, b be set;
+  pred TypInstanceDef: typ_instance(S, V, G, W, r, t, A, b) means
+    typ_registration(S, V, r) & typ_terms(S, G, W) & t in W &
+    ((ex id, T, L, B, l being set st r = typ_conditional_registration(id, T, L, B) &
+      typ_requirements(T, L, t, A) & l in B & b = typ_fact(t, l)) or
+     (ex id, T, B, l being set st r = typ_functor_registration(id, t, T, B) &
+      typ_requirements(T, fol_zero, t, A) & l in B & b = typ_fact(t, l)));
+end;
+
+:: Parallel exact immediate consequences, plus the built-in set -> object
+:: widening. A missing negative literal is UNKNOWN, never a negative fact.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, R, W, F, H be set;
+  pred TypStepDef: typ_step(S, V, G, R, W, F, H) means
+    typ_database(S, V, R) & typ_state(S, V, G, W, F) & typ_state(S, V, G, W, H) &
+    (for b being set holds (b in H iff b in F or
+      (ex t being set st t in W & b = typ_fact(t, typ_positive(V.object_symbol)) &
+        typ_fact(t, typ_positive(V.set_symbol)) in F) or
+      (ex r, t, A being set st r in R & typ_instance(S, V, G, W, r, t, A, b) & fol_subset(A, F))));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, R, W, F, D, k be set;
+  pred TypTraceDef: typ_trace(S, V, G, R, W, F, D, k) means
+    (ex n being set st fol_successor(k, n) & fol_sequence(D, n)) & fol_value(D, fol_zero, F) &
+    typ_database(S, V, R) & typ_state(S, V, G, W, F) &
+    (for i being set st i in k holds ex j, H, K being set st
+      fol_successor(i, j) & fol_value(D, i, H) & fol_value(D, j, K) &
+      not typ_conflict(H) & H <> K & typ_step(S, V, G, R, W, H, K));
+end;
+
+:: Successful closure requires a fixed point with no conflict. A resource
+:: cutoff is neither this relation nor the conflict relation below.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, R, W, F, H be set;
+  pred TypClosureDef: typ_closure(S, V, G, R, W, F, H) means
+    ex D, k being set st typ_trace(S, V, G, R, W, F, D, k) &
+      fol_value(D, k, H) & not typ_conflict(H) & typ_step(S, V, G, R, W, H, H);
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, R, W, F, H be set;
+  pred TypFatalDef: typ_fatal(S, V, G, R, W, F, H) means
+    ex D, k being set st typ_trace(S, V, G, R, W, F, D, k) &
+      fol_value(D, k, H) & typ_conflict(H);
+end;
+
+:: Universe for the termination argument: finite existing subjects, two
+:: positive radixes, and both polarities of each declared attribute.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, W, U be set;
+  pred TypUniverseDef: typ_universe(S, V, G, W, U) means
+    typ_state(S, V, G, W, U) &
+    (for t, l being set st t in W & typ_literal(V, l) holds typ_fact(t, l) in U);
+end;
+
+:: A fresh fact at every strict transition; distinctness is the finite bound.
+definition
+  let D, k, N be set;
+  pred TypGrowthDef: typ_growth(D, k, N) means
+    fol_graph(N, k) &
+    (for i, a being set st i in k & fol_value(N, i, a) holds
+      ex j, F, H being set st fol_successor(i, j) & fol_value(D, i, F) &
+        fol_value(D, j, H) & a in H & not a in F) &
+    (for i, j, a being set st fol_value(N, i, a) & fol_value(N, j, a) holds i = j);
+end;
