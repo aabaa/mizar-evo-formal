@@ -1,0 +1,155 @@
+:: SRC-06/v1 -- DRAFT ONLY; no type checking, execution or proof.
+:: Spec/tool: 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: See translation.md. Predicate parentheses retain the pending L2 direction.
+import ..fol.syntax, ..fol.binding, ..fol.semantics;
+import .syntax, .environments, .types;
+
+:: The context contains occurrence ordinals, never source spellings.
+definition
+  let N, G be set;
+  pred TrContextDef: tr_context(N, G) means
+    fol_context(G) & (for a being set holds
+      (a in G iff env_kind(N, a, src_binder)));
+end;
+
+definition
+  let N, i, C be set;
+  pred TrChildrenDef: tr_children(N, i, C) means
+    ex q, s, k, A being set st
+      fol_value(N, i, src_node(q, s, k, A, C, fol_zero));
+end;
+
+:: One explicit bare-object binder, including its complete guard.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, a, k, p, q be set;
+  pred TrBindDef: tr_bind(S, V, G, a, k, p, q) means
+    a in G & typ_vocabulary(S, V) &
+    (ex b being set st
+      ((k = src_all & fol_close(S, G, fol_zero, a, fol_one,
+          fol_imp(typ_atom(V.object_symbol, fol_free(a)), p), b) & q = fol_all(b)) or
+       (k = src_ex & fol_close(S, G, fol_zero, a, fol_one,
+          fol_and(typ_atom(V.object_symbol, fol_free(a)), p), b) & q = fol_ex(b))));
+end;
+
+:: Fold RIGHT over the source binder list. First source binder stays outermost.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let N, G, L, k, p, q be set;
+  pred TrBindListDef: tr_bind_list(S, V, N, G, L, k, p, q) means
+    env_kind(N, L, src_binder_list) &
+    (ex C, n, m, H being set st tr_children(N, L, C) & fol_sequence(C, n) &
+      fol_successor(n, m) & fol_sequence(H, m) &
+      fol_value(H, n, p) & fol_value(H, fol_zero, q) &
+      (for i being set st i in n holds ex j, a, u, v being set st
+        fol_successor(i, j) & fol_value(C, i, a) & env_kind(N, a, src_binder) &
+        fol_value(H, j, u) & fol_value(H, i, v) & tr_bind(S, V, G, a, k, u, v)));
+end;
+
+definition
+  let I be SrcInput;
+  let R, T, u, t be set;
+  pred TrTermClauseDef: tr_term_clause(I, R, T, u, t) means
+    (env_kind(I.nodes, u, src_var) & ex a being set st
+      fol_value(R, u, env_local_id(I.source_id, a)) & t = fol_free(a)) or
+    (env_kind(I.nodes, u, src_term_paren) & ex c being set st
+      env_slot(I.nodes, u, fol_zero, c) & fol_value(T, c, t));
+end;
+
+definition
+  let I be SrcInput;
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, T, u, p be set;
+  pred TrFormulaClauseDef: tr_formula_clause(I, S, V, G, T, u, p) means
+    (env_kind(I.nodes, u, src_false) & p = fol_false) or
+    (ex a, b, t, v being set st env_slot(I.nodes, u, fol_zero, a) &
+      env_slot(I.nodes, u, fol_one, b) & fol_value(T, a, t) & fol_value(T, b, v) &
+      ((env_kind(I.nodes, u, src_eq) & p = fol_eq(t, v)) or
+       (env_kind(I.nodes, u, src_neq) & p = fol_not(fol_eq(t, v))) or
+       (env_kind(I.nodes, u, src_and) & p = fol_and(t, v)) or
+       (env_kind(I.nodes, u, src_or) & p = fol_or(t, v)) or
+       (env_kind(I.nodes, u, src_imp) & p = fol_imp(t, v)) or
+       (env_kind(I.nodes, u, src_iff) & p = fol_iff(t, v)))) or
+    (ex a, t being set st env_slot(I.nodes, u, fol_zero, a) & fol_value(T, a, t) &
+      ((env_kind(I.nodes, u, src_not) & p = fol_not(t)) or
+       (env_kind(I.nodes, u, src_formula_paren) & p = t))) or
+    (ex L, a, t, k being set st (k = src_all or k = src_ex) &
+      env_kind(I.nodes, u, k) & env_slot(I.nodes, u, fol_zero, L) &
+      env_slot(I.nodes, u, fol_one, a) & fol_value(T, a, t) &
+      tr_bind_list(S, V, I.nodes, G, L, k, t, p));
+end;
+
+:: Total graph on EXACTLY all term/formula occurrences. Child-before-parent
+:: source rows prevent cyclic translation witnesses; no elaborated AST input.
+definition
+  let I be SrcInput;
+  let E be SrcEnvironment;
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, G, T be set;
+  pred TrTranslationDef: tr_translation(I, E, R, S, V, G, T) means
+    typ_s0_alignment(I, E, R, S, V) & tr_context(I.nodes, G) &
+    (ex U being set st fol_finite(U) & fol_graph(T, U) &
+      (for u being set holds (u in U iff
+        src_node_sort(I.nodes, u, src_term) or src_node_sort(I.nodes, u, src_formula)))) &
+    (for u, t being set st fol_value(T, u, t) holds
+      (src_node_sort(I.nodes, u, src_term) & fol_wf_term(S, G, fol_zero, t) &
+        tr_term_clause(I, R, T, u, t)) or
+      (src_node_sort(I.nodes, u, src_formula) & fol_wf_formula(S, G, fol_zero, t) &
+        tr_formula_clause(I, S, V, G, T, u, t)));
+end;
+
+:: Typed VARIABLE judgment. It records the required guard, not evidence that
+:: the guard holds. Applications/definedness outside S0 are unsupported.
+definition
+  let I be SrcInput;
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, G, T, u, t, c be set;
+  pred TrTypedTermDef: tr_typed_term(I, S, V, R, G, T, u, t, c) means
+    tr_term_clause(I, R, T, u, t) & fol_wf_term(S, G, fol_zero, t) &
+    typ_wf_type(S, V, typ_type(V.object_symbol, fol_zero)) &
+    c = typ_atom(V.object_symbol, t);
+end;
+
+:: Exact finite conjunction of arbitrary formulas, ONE enumeration witness.
+definition
+  let S be FolSignature;
+  let G, F, p be set;
+  pred TrConjunctionDef: tr_conjunction(S, G, F, p) means
+    fol_finite(F) & fol_wf_formula(S, G, fol_zero, p) &
+    (ex E, H, n, m being set st fol_sequence(E, n) & fol_successor(n, m) &
+      fol_sequence(H, m) & fol_value(H, fol_zero, fol_not(fol_false)) & fol_value(H, n, p) &
+      (for a being set holds (a in F iff ex i being set st i in n & fol_value(E, i, a))) &
+      (for i being set st i in n holds ex j, a, b being set st
+        fol_successor(i, j) & fol_value(E, i, a) & fol_wf_formula(S, G, fol_zero, a) &
+        fol_value(H, i, b) & fol_value(H, j, fol_and(b, a))));
+end;
+
+:: Close the WHOLE implication with one shared assignment. G need not be an
+:: initial ordinal; E enumerates it exactly once. Ambient bound depth is zero.
+definition
+  let S be FolSignature;
+  let G, p, q be set;
+  pred TrCloseDef: tr_close(S, G, p, q) means
+    fol_wf_formula(S, G, fol_zero, p) & fol_sentence(S, q) &
+    (ex E, H, n, m being set st fol_sequence(E, n) & fol_successor(n, m) &
+      fol_sequence(H, m) & fol_value(H, fol_zero, p) & fol_value(H, n, q) &
+      (for a being set holds (a in G iff ex i being set st i in n & fol_value(E, i, a))) &
+      (for i, j, a being set st i in n & j in n & fol_value(E, i, a) &
+        fol_value(E, j, a) holds i = j) &
+      (for i being set st i in n holds ex j, a, b, c being set st
+        fol_successor(i, j) & fol_value(E, i, a) & fol_value(H, i, b) &
+        fol_close(S, G, fol_zero, a, fol_one, b, c) & fol_value(H, j, fol_all(c))));
+end;
+
+definition
+  let S be FolSignature;
+  let G, A, p, q be set;
+  pred TrSequentDef: tr_sequent(S, G, A, p, q) means
+    ex c being set st tr_conjunction(S, G, A, c) &
+      tr_close(S, G, fol_imp(c, p), q);
+end;

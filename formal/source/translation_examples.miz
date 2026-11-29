@@ -1,0 +1,206 @@
+:: SRC-06/v1 -- OPEN EXPECTATIONS. None evaluated or proved.
+:: Synthetic mathematical inputs; source fixture trace is translation-fixtures.md.
+import ..fol.syntax, ..fol.binding, ..fol.semantics;
+import .syntax, .environments, .types, .registrations, .definitions;
+import .translation, .meaning, .proof_obligations, .conditional_obligations;
+import .examples, .environment_examples, .definition_examples, .type_registration_examples;
+
+:: Canonical five-node omitted-justification fixture. Spans/anchors/bytes are
+:: retained in I; typ_s0_alignment also requires full SRC-01 carrier validity.
+definition
+  let I be SrcInput;
+  pred TrDemoFalseShapeDef: tr_demo_false_shape(I) means
+    ex l, f, j, s, root, A, B, C being set st
+      I.nodes = {
+        fol_pair(fol_zero, src_node(src_label, l, src_label_decl, A, fol_zero, fol_zero)),
+        fol_pair(fol_one, src_node(src_formula, f, src_false, B, fol_zero, fol_zero)),
+        fol_pair(fol_two, src_node(src_justification, j, src_missing, fol_zero, fol_zero, fol_zero)),
+        fol_pair(fol_three, src_node(src_item, s, src_theorem, C,
+          src_seq3(fol_zero, fol_one, fol_two), fol_zero)),
+        fol_pair(typ_demo_four, src_node(src_unit, root, src_root, fol_zero,
+          src_seq1(fol_three), fol_zero))};
+end;
+
+open theorem TrFalseTheoremEndToEnd:
+  for I being SrcInput, E being SrcEnvironment, S being FolSignature,
+      V being TypVocabulary, R being set st
+    typ_s0_alignment(I, E, R, S, V) & tr_demo_false_shape(I) holds
+      ex T, origin being set st tr_origin(I, fol_three, origin) &
+        tr_theorem(I, E, R, S, V, fol_zero, T, fol_three, {fol_three},
+          {fol_pair(fol_three, tr_row(fol_zero, fol_zero, fol_false, fol_zero, origin))},
+          {fol_pair(fol_three, fol_imp(fol_not(fol_false), fol_false))});
+
+definition
+  let p be set;
+  func TrDemoOneDef: tr_demo_one(p) -> set equals
+    {fol_pair(fol_zero, tr_row(fol_zero, fol_zero, p, fol_zero, fol_zero))};
+end;
+
+definition
+  let p be set;
+  func TrDemoTwoDef: tr_demo_two(p) -> set equals
+    {fol_pair(fol_zero, tr_row(fol_zero, fol_zero, p, fol_zero, fol_zero)),
+     fol_pair(fol_one, tr_row(fol_zero, {p}, p, {fol_zero}, fol_one))};
+end;
+
+open theorem TrPendingFalseIsRepresentable:
+  tr_ledger(def_demo_signature, {fol_zero}, tr_demo_one(fol_false), fol_zero);
+
+open theorem TrPendingFalseNotValid:
+  not tr_valid_bundle(def_demo_signature, def_demo_background, {fol_pair(fol_zero, fol_false)});
+
+open theorem TrEmptyCompleteBundle:
+  tr_bundle(def_demo_signature, fol_zero, fol_zero, fol_zero, fol_zero);
+
+open theorem TrEmptyProofDoesNotDischargeTrue:
+  for I being SrcInput, G, T, block_node being set st
+    tr_children(I.nodes, block_node, fol_zero) holds
+      not tr_skeleton(I, def_demo_signature, def_demo_vocabulary, G, T,
+        block_node, fol_not(fol_false));
+
+open theorem TrDirectSupport:
+  tr_support(tr_demo_two(fol_false), {fol_one}, fol_two);
+
+open theorem TrNoInventedSupport:
+  not tr_support(tr_demo_two(fol_false), {fol_one}, {fol_one});
+
+open theorem TrNoMissingDependency:
+  not tr_support(tr_demo_one(fol_false), {fol_one}, fol_two);
+
+open theorem TrFailedKeyRefused:
+  not tr_ledger(def_demo_signature, {fol_zero}, tr_demo_one(fol_false), {fol_zero});
+
+open theorem TrMissingRowRefused:
+  not tr_ledger(def_demo_signature, fol_two, tr_demo_one(fol_false), fol_zero);
+
+open theorem TrSelfDependencyRefused:
+  not tr_ledger(def_demo_signature, {fol_zero},
+    {fol_pair(fol_zero, tr_row(fol_zero, fol_zero, fol_false, {fol_zero}, fol_zero))}, fol_zero);
+
+open theorem TrFutureDependencyRefused:
+  not tr_ledger(def_demo_signature, fol_two,
+    {fol_pair(fol_zero, tr_row(fol_zero, fol_zero, fol_false, {fol_one}, fol_zero)),
+     fol_pair(fol_one, tr_row(fol_zero, fol_zero, fol_false, fol_zero, fol_one))}, fol_zero);
+
+open theorem TrCircularDependencyRefused:
+  not tr_ledger(def_demo_signature, fol_two,
+    {fol_pair(fol_zero, tr_row(fol_zero, fol_zero, fol_false, {fol_one}, fol_zero)),
+     fol_pair(fol_one, tr_row(fol_zero, fol_zero, fol_false, {fol_zero}, fol_one))}, fol_zero);
+
+open theorem TrTransitiveDependencyCannotDisappear:
+  not tr_ledger(def_demo_signature, fol_three,
+    {fol_pair(fol_zero, tr_row(fol_zero, fol_zero, fol_false, fol_zero, fol_zero)),
+     fol_pair(fol_one, tr_row(fol_zero, {fol_false}, fol_false, {fol_zero}, fol_one)),
+     fol_pair(fol_two, tr_row(fol_zero, {fol_false}, fol_false, {fol_one}, fol_two))}, fol_zero);
+
+open theorem TrDroppedObligationRefused:
+  not tr_bundle(def_demo_signature, fol_two, tr_demo_two(fol_false), fol_zero,
+    {fol_pair(fol_one, fol_imp(fol_false, fol_false))});
+
+open theorem TrSharedClosure:
+  tr_close(def_demo_signature, {fol_zero},
+    fol_imp(fol_eq(fol_free(fol_zero), fol_free(fol_zero)), fol_false),
+    fol_all(fol_imp(fol_eq(fol_bound(fol_zero), fol_bound(fol_zero)), fol_false)));
+
+open theorem TrSeparateClosureRefused:
+  not tr_close(def_demo_signature, {fol_zero},
+    fol_imp(fol_eq(fol_free(fol_zero), fol_free(fol_zero)), fol_false),
+    fol_imp(fol_all(fol_eq(fol_bound(fol_zero), fol_bound(fol_zero))), fol_false));
+
+open theorem TrDanglingBoundRefused:
+  not tr_close(def_demo_signature, fol_zero,
+    fol_eq(fol_bound(fol_zero), fol_bound(fol_zero)), fol_false);
+
+open theorem TrUniversalGuard:
+  tr_bind(def_demo_signature, def_demo_vocabulary, {fol_zero}, fol_zero, src_all,
+    fol_eq(fol_free(fol_zero), fol_free(fol_zero)),
+    fol_all(fol_imp(typ_atom(fol_predicate_symbol(fol_zero), fol_bound(fol_zero)),
+      fol_eq(fol_bound(fol_zero), fol_bound(fol_zero)))));
+
+open theorem TrExistentialGuard:
+  tr_bind(def_demo_signature, def_demo_vocabulary, {fol_zero}, fol_zero, src_ex,
+    fol_false, fol_ex(fol_and(typ_atom(fol_predicate_symbol(fol_zero), fol_bound(fol_zero)), fol_false)));
+
+open theorem TrExistentialImplicationRefused:
+  not tr_bind(def_demo_signature, def_demo_vocabulary, {fol_zero}, fol_zero, src_ex,
+    fol_false, fol_ex(fol_imp(typ_atom(fol_predicate_symbol(fol_zero), fol_bound(fol_zero)), fol_false)));
+
+open theorem TrBareObjectNoConditionalEvidence:
+  tr_type_use(def_demo_signature, def_demo_vocabulary, fol_zero, fol_zero, fol_zero,
+    fol_zero, fol_zero, fol_zero, def_demo_object, fol_zero);
+
+open theorem TrAttributedTypeMissingEvidence:
+  not tr_type_use(def_demo_signature, def_demo_vocabulary, fol_zero, fol_zero, fol_zero,
+    fol_zero, fol_zero, fol_one, def_demo_attributed, fol_zero);
+
+open theorem TrConditionalRegistrationBeforeProof:
+  for p being set st typ_obligation(typ_demo_signature, typ_demo_vocabulary, typ_demo_exists, p) holds
+    tr_registration_use(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, tr_demo_one(p), fol_zero,
+      {typ_demo_exists}, {fol_pair(typ_demo_exists, fol_zero)}, fol_one,
+      typ_demo_exists, fol_zero, {fol_zero});
+
+open theorem TrSameItemRegistrationRefused:
+  for p, K being set holds
+    not tr_registration_use(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, tr_demo_one(p), fol_zero,
+      {typ_demo_exists}, {fol_pair(typ_demo_exists, fol_one)}, fol_one, typ_demo_exists, fol_zero, K);
+
+open theorem TrFutureCorrectnessKeyRefused:
+  for p, K being set holds
+    not tr_registration_use(typ_demo_signature, typ_demo_vocabulary, fol_two, tr_demo_two(p), fol_zero,
+      {typ_demo_exists}, {fol_pair(typ_demo_exists, fol_zero)}, fol_one, typ_demo_exists, fol_one, K);
+
+open theorem TrHiddenRegistrationRefused:
+  for p, K being set holds
+    not tr_registration_use(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, tr_demo_one(p), fol_zero,
+      fol_zero, {fol_pair(typ_demo_exists, fol_zero)}, fol_one, typ_demo_exists, fol_zero, K);
+
+open theorem TrFailedRegistrationRefused:
+  for p, K being set holds
+    not tr_registration_use(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, tr_demo_one(p), {fol_zero},
+      {typ_demo_exists}, {fol_pair(typ_demo_exists, fol_zero)}, fol_one, typ_demo_exists, fol_zero, K);
+
+open theorem TrConditionalIsNotAcceptedActivation:
+  typ_activation({typ_demo_exists}, fol_zero, fol_zero,
+    {fol_pair(typ_demo_exists, fol_zero)}, fol_one, fol_zero);
+
+open theorem TrNoExistentialArbitraryTermFact:
+  for G, W, t, A, b being set holds
+    not typ_instance(typ_demo_signature, typ_demo_vocabulary, G, W, typ_demo_exists, t, A, b);
+
+open theorem TrSetWideningKeepsSupport:
+  tr_propagation(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {fol_free(fol_zero)}, fol_zero,
+    {tr_fact(typ_fact(fol_free(fol_zero), typ_positive(typ_demo_set)), {fol_one})},
+    typ_fact(fol_free(fol_zero), typ_positive(typ_demo_object)), {fol_one});
+
+open theorem TrNoLostWideningSupport:
+  not tr_propagation(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {fol_free(fol_zero)}, fol_zero,
+    {tr_fact(typ_fact(fol_free(fol_zero), typ_positive(typ_demo_set)), {fol_one})},
+    typ_fact(fol_free(fol_zero), typ_positive(typ_demo_object)), fol_zero);
+
+open theorem TrEqualsStaticTypingRetained:
+  ex M, p being set st
+    tr_definition_goals(def_demo_signature, def_demo_vocabulary,
+      def_demo_equals(def_demo_object, fol_free(fol_zero), fol_zero), M) &
+    fol_graph(M, {fol_three}) & fol_value(M, fol_three, p);
+
+open theorem TrMissingUniquenessRefused:
+  for p, ids, K being set holds
+    not tr_definition_rows(def_demo_signature, def_demo_vocabulary, def_demo_identity,
+      {fol_zero}, tr_demo_one(p), fol_zero, {fol_pair(fol_zero, p)}, ids, K);
+
+open theorem TrEmptyStaticReceiptRefused:
+  for N being FolSignature, U, O, visible, P, site, M, ids, K, a being set holds
+    not tr_definition_use(def_demo_signature, def_demo_vocabulary, def_demo_identity, N,
+      U, O, fol_zero, visible, P, site, M, ids, fol_zero, fol_zero, K, a);
+
+open theorem TrComparisonDirectionPositive:
+  tr_sufficient(def_demo_signature, def_demo_background,
+    {fol_pair(fol_zero, fol_false)}, {fol_pair(fol_zero, fol_not(fol_false))});
+
+open theorem TrComparisonConverseInsufficient:
+  not tr_sufficient(def_demo_signature, def_demo_background,
+    {fol_pair(fol_zero, fol_not(fol_false))}, {fol_pair(fol_zero, fol_false)});
+
+open theorem TrExtraPremiseCannotValidateFalse:
+  not tr_sufficient(def_demo_signature, def_demo_background,
+    {fol_pair(fol_zero, fol_imp(fol_false, fol_false))}, {fol_pair(fol_zero, fol_false)});

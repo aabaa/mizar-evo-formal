@@ -1,0 +1,170 @@
+:: SRC-06/v1 -- DRAFT ONLY. This NEVER calls typ_activation/def_release.
+:: Pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec. See translation.md.
+import ..fol.syntax, ..fol.binding, ..fol.semantics;
+import .syntax, .environments, .types, .registrations, .definitions;
+import .proof_obligations;
+
+:: Conditional registration is visible, supported, strictly earlier, and has
+:: its exact correctness goal in the reference ledger. A may contain only
+:: independently justified old facts or explicitly tracked conditional uses.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let U, O, failed, visible, P, site, r, key, K be set;
+  pred TrRegistrationUseDef: tr_registration_use(S, V, U, O, failed, visible, P, site, r, key, K) means
+    tr_ledger(S, U, O, failed) & typ_registration(S, V, r) & not typ_static_conflict(r) &
+    r in visible & fol_natural(site) &
+    (ex i being set st fol_value(P, r, i) & fol_natural(i) & i in site) &
+    key in U & (ex A, p, L, origin being set st
+      typ_obligation(S, V, r, p) &
+      fol_value(O, key, tr_row(fol_zero, A, p, L, origin))) &
+    tr_support(O, {key}, K) & (for k being set st k in K holds k in site);
+end;
+
+definition
+  let f, K be set;
+  func TrFactDef: tr_fact(f, K) -> set equals fol_pair(f, K);
+end;
+
+:: E maps each available conditional registration to its FULL support set.
+:: The caller must establish tr_registration_use for each E row at this site.
+:: Every guard fact is selected with its own exact support. There is no
+:: existential-registration instantiation into a fact about arbitrary t.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, W, E, F, b, K be set;
+  pred TrPropagationDef: tr_propagation(S, V, G, W, E, F, b, K) means
+    typ_terms(S, G, W) & fol_finite(F) & fol_finite(K) &
+    ((ex t being set st t in W & b = typ_fact(t, typ_positive(V.object_symbol)) &
+      tr_fact(typ_fact(t, typ_positive(V.set_symbol)), K) in F) or
+     (ex r, t, A, H, J being set st fol_value(E, r, J) &
+      typ_instance(S, V, G, W, r, t, A, b) & fol_graph(H, A) &
+      (for a, L being set st fol_value(H, a, L) holds tr_fact(a, L) in F) &
+      (for k being set holds (k in K iff k in J or
+        ex a, L being set st a in A & fol_value(H, a, L) & k in L))));
+end;
+
+:: A finite witness permits alternative derivations with different supports.
+:: It does not merge provenance or discard a failed dependency by set union.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, W, E, initial, f, K be set;
+  pred TrConditionalFactDef: tr_conditional_fact(S, V, G, W, E, initial, f, K) means
+    ex H, n, last being set st fol_successor(last, n) & fol_sequence(H, n) &
+      fol_value(H, last, tr_fact(f, K)) &
+      (for i, a, L being set st i in n & fol_value(H, i, tr_fact(a, L)) holds
+        tr_fact(a, L) in initial or
+        ex F being set st fol_finite(F) &
+          (for z being set holds (z in F iff ex j being set st j in i & fol_value(H, j, z))) &
+          tr_propagation(S, V, G, W, E, F, a, L)) &
+      (for i, z being set st i in n & fol_value(H, i, z) holds
+        ex a, L being set st z = tr_fact(a, L));
+end;
+
+:: Exact full-type evidence. Bare object/set rely on the accepted core;
+:: attributed types require the matching EXISTENTIAL registration, never a
+:: weaker key, arbitrary true existence formula, or a later registration.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let U, O, failed, visible, P, site, T, K be set;
+  pred TrTypeUseDef: tr_type_use(S, V, U, O, failed, visible, P, site, T, K) means
+    typ_wf_type(S, V, T) &
+    (ex q, L being set st T = typ_type(q, L) & not typ_opposed(L) &
+      ((L = fol_zero & K = fol_zero) or
+       (L <> fol_zero & ex id, key being set st
+        tr_registration_use(S, V, U, O, failed, visible, P, site,
+          typ_exists_registration(id, T), key, K))));
+end;
+
+:: Includes the semantic static-result-typing goal for equals even if the
+:: OPTIONAL source coherence block was omitted. No new source syntax.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let M be set;
+  pred TrDefinitionGoalsDef: tr_definition_goals(S, V, D, M) means
+    ex O, K being set st def_obligations(S, V, D, O) & def_required(D, K) &
+      ((D.kind <> fol_two & M = O) or
+       (D.kind = fol_two & ex c, r, p, H being set st
+        def_union(K, {fol_three}, H) & fol_graph(M, H) &
+        (for k, q being set st fol_value(O, k, q) holds fol_value(M, k, q)) &
+        def_domain(S, V, D, fol_one, c) &
+        typ_guard(S, V, fol_one, fol_zero, D.result_type, D.body, r) &
+        def_forall(S, fol_one, fol_imp(c, r), p) & fol_value(M, fol_three, p)));
+end;
+
+:: Bind EVERY required goal to an exact reference row, old signature only.
+:: Keys includes transitive support and is not an acceptance certificate.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let U, O, failed, M, ids, keys be set;
+  pred TrDefinitionRowsDef: tr_definition_rows(S, V, D, U, O, failed, M, ids, keys) means
+    tr_ledger(S, U, O, failed) & tr_definition_goals(S, V, D, M) &
+    (ex H, direct being set st fol_finite(H) & fol_graph(M, H) & fol_graph(ids, H) &
+      (for k, i being set st fol_value(ids, k, i) holds i in U &
+        ex p, A, L, origin being set st fol_value(M, k, p) &
+          fol_value(O, i, tr_row(fol_zero, A, p, L, origin))) &
+      (for i being set holds (i in direct iff ex k being set st k in H & fol_value(ids, k, i))) &
+      tr_support(O, direct, keys));
+end;
+
+:: Conditional candidate only: exact fresh extension and candidate axiom.
+:: Type-support and authenticated source-static gates are additional premises
+:: of the staged rule in translation.md, not inferred from this constructor.
+definition
+  let S, N be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let U, O, failed, visible, P, site, M, ids, K, a be set;
+  pred TrDefinitionCandidateDef: tr_definition_candidate(S, V, D, N, U, O, failed, visible, P, site, M, ids, K, a) means
+    D in visible & fol_natural(site) &
+    (ex i being set st fol_value(P, D, i) & fol_natural(i) & i in site) &
+    tr_definition_rows(S, V, D, U, O, failed, M, ids, K) & def_axiom(S, V, D, N, a);
+end;
+
+:: Full staged definition use. J is EXTERNALLY AUTHENTICATED static evidence
+:: for this exact old environment/site/declaration under static_keys, not a
+:: correctness receipt or a set a reference generator may manufacture.
+definition
+  let S, N be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let U, O, failed, visible, P, site, M, ids, J, static_keys, K, a be set;
+  pred TrDefinitionUseDef: tr_definition_use(S, V, D, N, U, O, failed, visible, P, site, M, ids, J, static_keys, K, a) means
+    D in J & (ex intro, param, result, mode_keys, stat being set st
+      tr_definition_candidate(S, V, D, N, U, O, failed, visible, P, site, M, ids, intro, a) &
+      tr_support(O, static_keys, stat) &
+      (((D.kind = fol_zero or D.kind = fol_one or D.kind = fol_two) &
+         tr_type_use(S, V, U, O, failed, visible, P, site, D.parameter_type, param)) or
+       (D.kind = fol_three & param = fol_zero)) &
+      (((D.kind = fol_one or D.kind = fol_two) &
+         tr_type_use(S, V, U, O, failed, visible, P, site, D.result_type, result)) or
+       ((D.kind = fol_zero or D.kind = fol_three) & result = fol_zero)) &
+      ((D.kind = fol_three & tr_type_use(S, V, U, O, failed, visible, P, site, D.body, mode_keys)) or
+       (D.kind <> fol_three & mode_keys = fol_zero)) &
+      fol_finite(K) &
+      (for k being set holds (k in K iff k in intro or k in param or k in result or k in mode_keys or k in stat)) &
+      (for k being set st k in K holds k in site));
+end;
+
+:: Earlier CLOSED S0 claim: include its WHOLE theorem bundle, not merely the
+:: final thus, the target formula, a success flag, or an ATP result.
+definition
+  let I be SrcInput;
+  let E be SrcEnvironment;
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, G, T, item, C, H, Q, U, O, failed, site, p, K be set;
+  pred TrClaimUseDef: tr_claim_use(I, E, R, S, V, G, T, item, C, H, Q, U, O, failed, site, p, K) means
+    tr_theorem(I, E, R, S, V, G, T, item, C, H, Q) & tr_ledger(S, U, O, failed) &
+    item in site & fol_natural(site) & fol_subset(C, U) & fol_subset(H, O) &
+    (ex f being set st env_slot(I.nodes, item, fol_one, f) & fol_value(T, f, p)) &
+    fol_sentence(S, p) & tr_support(O, C, K) &
+    (for k being set st k in K holds k in site);
+end;
