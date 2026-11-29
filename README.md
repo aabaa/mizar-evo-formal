@@ -22,6 +22,8 @@ Issue #2 pins upstream specification `22d63fd0673b9b00e589ef4c363f67ca350277ec` 
 
 [SRC-02/v1](formal/source/environments.md) (#9) drafts explicit environments, declaration identity, lexical scope/shadowing, dependency order, public re-export visibility and unique resolution over S0. Its 48 expectations and concrete missing/ambiguous-reference traces remain open. Both authored files reject at the unchanged syntax pin; temporary prefix variants are syntax-clean with unchecked imports. Resolution supplies identities only; typing, acceptance, core authentication and proof remain deferred. See the [self-review](formal/source/environment-review.md).
 
+[TR-01/v1](tracer/architecture.md) (#10) drafts the AST-first Tracer architecture, pure input/result and diagnostic contract, exact premise/provenance boundary, and runtime capability plan. The [host contract](host/boundary.md) defines byte transport and process outcomes; [parser-free examples](tests/tracer-boundary.md) remain design expectations. No Tracer, adapter, runtime or payload codec is implemented/selected, and no Algorithm execution or proof is claimed. See the [self-review](tracer/review.md); independent audit is pending.
+
 Use [GitHub Issues](https://github.com/aabaa/mizar-evo-formal/issues) and PRs for task management. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 
 ## License
