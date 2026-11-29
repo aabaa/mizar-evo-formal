@@ -61,7 +61,7 @@ This is a locally nameless representation: free variables have stable natural ID
 
 At depth zero a bound index is invalid. Under `All(Ex(Eq(Bound(1),Bound(0))))`, index one refers to the universal binder and zero to the existential binder. A `Free(0)` remains free under either binder; it is unrelated to `Bound(0)`. Vacuous binders are permitted. A judgement at positive ambient depth describes a fragment with that many external binders; a top-level sentence always uses depth zero and an empty free context.
 
-Named source binders and alpha-renaming do not enter this interface. Consistent renaming of bound source names should eventually yield the same index tree, but that correspondence is not proved here. Free-variable sets, lifting, opening/closing and capture-avoiding substitution belong to #5. Substitution must preserve these indices and distinguish free IDs from bound indices; no naive textual substitution is supplied.
+Named source binders and alpha-renaming do not enter this interface. Consistent renaming of bound source names should eventually yield the same index tree, but that correspondence is not proved here. The [FOL-02/v1 extension](binding.md) (#5) drafts free-variable sets, canonical binding identity, lifting, renaming, opening/closing and simultaneous capture-avoiding substitution on this unchanged interface. Substitution must preserve these indices and distinguish free IDs from bound indices; no naive textual substitution is supplied.
 
 ## Finite-witness definition
 

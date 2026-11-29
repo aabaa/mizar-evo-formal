@@ -1,0 +1,306 @@
+:: FOL-02/v1 -- OPEN DRAFT EXPECTATIONS. None evaluated or proved.
+:: Mathematical invalid inputs, not source-language rejection tests.
+import .syntax;
+import .binding;
+
+definition
+  func FolBindingSignatureDef: fol_binding_signature -> FolSignature equals
+    FolSignature(functions: {fol_function_symbol(fol_zero), fol_function_symbol(fol_one)},
+      predicates: {fol_predicate_symbol(fol_two)},
+      function_arities: {fol_pair(fol_function_symbol(fol_zero), fol_zero),
+        fol_pair(fol_function_symbol(fol_one), fol_one)},
+      predicate_arities: {fol_pair(fol_predicate_symbol(fol_two), fol_two)});
+end;
+
+definition
+  func FolBindingConstantDef: fol_binding_constant -> set equals
+    fol_app(fol_function_symbol(fol_zero), fol_zero);
+end;
+
+definition
+  let t be set;
+  func FolBindingArgsDef: fol_binding_args(t) -> set equals {fol_pair(fol_zero, t)};
+end;
+
+definition
+  let t, u be set;
+  func FolBindingTwoArgsDef: fol_binding_two_args(t, u) -> set equals
+    {fol_pair(fol_zero, t), fol_pair(fol_one, u)};
+end;
+
+:: Mnemonic named readings in comments are mathematical, not source parsing.
+definition
+  func FolBindingNestedDef: fol_binding_nested -> set equals
+    fol_all(fol_ex(fol_eq(fol_bound(fol_one), fol_bound(fol_zero))));
+end;
+
+definition
+  func FolBindingShadowDef: fol_binding_shadow -> set equals
+    fol_all(fol_ex(fol_eq(fol_bound(fol_zero), fol_free(fol_zero))));
+end;
+
+:: Outer and inner binders have indices one and zero.
+open theorem BindingNestedScope:
+  fol_wf_formula(fol_binding_signature, fol_zero, fol_zero, fol_binding_nested);
+
+:: Reading forall x exists x: Bound(0) selects inner x; Free(0) stays free.
+open theorem BindingShadowScope:
+  fol_wf_formula(fol_binding_signature, {fol_zero}, fol_zero, fol_binding_shadow);
+
+:: Neither bound index contributes a free ID.
+open theorem BindingNestedFv:
+  fol_fv(fol_binding_signature, fol_zero, fol_zero, fol_one, fol_binding_nested, fol_zero);
+
+:: Free(0) remains free beneath both binders.
+open theorem BindingShadowFv:
+  fol_fv(fol_binding_signature, {fol_zero}, fol_zero, fol_one, fol_binding_shadow, {fol_zero});
+
+:: Nested function arguments contribute free variables.
+open theorem BindingTermFv:
+  fol_fv(fol_binding_signature, {fol_zero}, fol_zero, fol_zero,
+    fol_app(fol_function_symbol(fol_one), fol_binding_args(fol_free(fol_zero))), {fol_zero});
+
+:: Predicate head serial two is not a free variable.
+open theorem BindingAtomFv:
+  fol_fv(fol_binding_signature, {fol_zero, fol_one}, fol_zero, fol_one,
+    fol_atom(fol_predicate_symbol(fol_two),
+      fol_binding_two_args(fol_free(fol_zero), fol_free(fol_one))), {fol_zero, fol_one});
+
+:: ID one is fresh even though the nested tree contains Bound(1).
+open theorem BindingFreshId:
+  fol_fresh(fol_binding_signature, {fol_zero}, fol_zero, fol_one, fol_binding_nested, fol_one);
+
+:: Freshness inspects free occurrences under quantifiers.
+open theorem BindingNotFresh:
+  not fol_fresh(fol_binding_signature, {fol_zero}, fol_zero, fol_one, fol_binding_shadow, fol_zero);
+
+:: Consistent bound-name changes have no stored name to change.
+open theorem BindingAlphaCanonical:
+  fol_alpha(fol_binding_signature, fol_zero, fol_zero, fol_one, fol_binding_nested,
+    fol_all(fol_ex(fol_eq(fol_bound(fol_one), fol_bound(fol_zero)))));
+
+:: Changing which binder an occurrence selects is not alpha conversion.
+open theorem BindingAlphaDifferentBindingInvalid:
+  not fol_alpha(fol_binding_signature, fol_zero, fol_zero, fol_one, fol_binding_nested,
+    fol_all(fol_ex(fol_eq(fol_bound(fol_zero), fol_bound(fol_zero)))));
+
+:: A free-ID change is not alpha equivalence.
+open theorem BindingAlphaFreeIdInvalid:
+  not fol_alpha(fol_binding_signature, {fol_zero, fol_one}, fol_zero, fol_zero, fol_free(fol_zero),
+    fol_free(fol_one));
+
+:: Raw equality does not make a dangling node alpha-valid.
+open theorem BindingAlphaMalformedInvalid:
+  not fol_alpha(fol_binding_signature, fol_zero, fol_zero, fol_zero, fol_bound(fol_zero),
+    fol_bound(fol_zero));
+
+:: Free substitution can change the free context.
+open theorem BindingFreeSubst:
+  fol_subst(fol_binding_signature, {fol_zero}, {fol_one}, fol_zero, {fol_zero},
+    {fol_pair(fol_zero, fol_free(fol_one))}, fol_zero, fol_free(fol_zero),
+    fol_free(fol_one));
+
+:: Bound(0) is untouched; Free(1) stays free beneath shadowed binders.
+open theorem BindingUnderShadow:
+  fol_subst(fol_binding_signature, {fol_zero}, {fol_one}, fol_zero, {fol_zero},
+    {fol_pair(fol_zero, fol_free(fol_one))}, fol_one, fol_binding_shadow,
+    fol_all(fol_ex(fol_eq(fol_bound(fol_zero), fol_free(fol_one)))));
+
+:: Application identity and argument order are preserved.
+open theorem BindingAppSubst:
+  fol_subst(fol_binding_signature, {fol_zero}, {fol_one}, fol_zero, {fol_zero},
+    {fol_pair(fol_zero, fol_free(fol_one))}, fol_zero, fol_app(fol_function_symbol(fol_one),
+    fol_binding_args(fol_free(fol_zero))),
+    fol_app(fol_function_symbol(fol_one), fol_binding_args(fol_free(fol_one))));
+
+:: Simultaneous swap preserves argument positions.
+open theorem BindingAtomSubst:
+  fol_subst(fol_binding_signature, {fol_zero, fol_one}, {fol_zero, fol_one}, fol_zero, {fol_zero,
+    fol_one},
+    {fol_pair(fol_zero, fol_free(fol_one)), fol_pair(fol_one, fol_free(fol_zero))}, fol_one,
+    fol_atom(fol_predicate_symbol(fol_two), fol_binding_two_args(fol_free(fol_zero),
+    fol_free(fol_one))),
+    fol_atom(fol_predicate_symbol(fol_two), fol_binding_two_args(fol_free(fol_one),
+    fol_free(fol_zero))));
+
+:: Replacement Free(1) is not revisited by the same substitution.
+open theorem BindingSimultaneousOnce:
+  fol_subst(fol_binding_signature, {fol_zero, fol_one}, {fol_one}, fol_zero, {fol_zero, fol_one},
+    {fol_pair(fol_zero, fol_free(fol_one)), fol_pair(fol_one, fol_binding_constant)}, fol_zero,
+    fol_free(fol_zero),
+    fol_free(fol_one));
+
+:: Sequential cascading is not simultaneous substitution.
+open theorem BindingSequentialResultInvalid:
+  not fol_subst(fol_binding_signature, {fol_zero, fol_one}, {fol_one}, fol_zero, {fol_zero,
+    fol_one},
+    {fol_pair(fol_zero, fol_free(fol_one)), fol_pair(fol_one, fol_binding_constant)}, fol_zero,
+    fol_free(fol_zero),
+    fol_binding_constant);
+
+:: An ambient Bound(0) shifts to Bound(1) under one new binder.
+open theorem BindingLiftExternal:
+  fol_subst(fol_binding_signature, {fol_zero}, fol_zero, fol_one, {fol_zero},
+    {fol_pair(fol_zero, fol_bound(fol_zero))}, fol_one, fol_all(fol_eq(fol_free(fol_zero),
+    fol_bound(fol_zero))),
+    fol_all(fol_eq(fol_bound(fol_one), fol_bound(fol_zero))));
+
+:: The same ambient reference crosses two nested binders.
+open theorem BindingLiftTwice:
+  fol_subst(fol_binding_signature, {fol_zero}, fol_zero, fol_one, {fol_zero},
+    {fol_pair(fol_zero, fol_bound(fol_zero))}, fol_one, fol_binding_shadow,
+    fol_all(fol_ex(fol_eq(fol_bound(fol_zero), fol_bound(fol_two)))));
+
+:: Inserting Bound(0) unchanged under a binder would capture it.
+open theorem BindingSilentCaptureInvalid:
+  not fol_subst(fol_binding_signature, {fol_zero}, fol_zero, fol_one, {fol_zero},
+    {fol_pair(fol_zero, fol_bound(fol_zero))}, fol_one, fol_all(fol_eq(fol_free(fol_zero),
+    fol_bound(fol_zero))),
+    fol_all(fol_eq(fol_bound(fol_zero), fol_bound(fol_zero))));
+
+:: Bound(0) is not an admissible replacement at root depth zero.
+open theorem BindingDanglingReplacementInvalid:
+  not fol_substitution(fol_binding_signature, {fol_zero}, fol_zero, fol_zero, {fol_zero},
+    {fol_pair(fol_zero, fol_bound(fol_zero))});
+
+:: Conflicting outputs for one ID fail the exact-domain graph.
+open theorem BindingConflictingMapInvalid:
+  not fol_substitution(fol_binding_signature, {fol_zero}, {fol_zero, fol_one}, fol_zero, {fol_zero},
+    {fol_pair(fol_zero, fol_free(fol_one)), fol_pair(fol_zero, fol_binding_constant)});
+
+:: Missing replacement is invalid, never a default identity.
+open theorem BindingMissingMapInvalid:
+  not fol_substitution(fol_binding_signature, {fol_zero}, {fol_zero, fol_one}, fol_zero, {fol_zero},
+    fol_zero);
+
+:: Extra domain entry is invalid.
+open theorem BindingExtraMapInvalid:
+  not fol_substitution(fol_binding_signature, {fol_zero}, {fol_zero, fol_one}, fol_zero, {fol_zero},
+    {fol_pair(fol_zero, fol_free(fol_one)), fol_pair(fol_one, fol_binding_constant)});
+
+:: Formula payload cannot replace an individual variable.
+open theorem BindingFormulaReplacementInvalid:
+  not fol_substitution(fol_binding_signature, {fol_zero}, {fol_zero, fol_one}, fol_zero, {fol_zero},
+    {fol_pair(fol_zero, fol_false)});
+
+:: Replacement cannot use an unregistered function identity.
+open theorem BindingUnknownSymbolInvalid:
+  not fol_substitution(fol_binding_signature, {fol_zero}, {fol_zero, fol_one}, fol_zero, {fol_zero},
+    {fol_pair(fol_zero, fol_app(fol_function_symbol(fol_two), fol_zero))});
+
+:: An untouched free ID must remain permitted by the target context.
+open theorem BindingUntouchedContextInvalid:
+  not fol_substitution(fol_binding_signature, {fol_zero}, fol_zero, fol_zero, fol_zero, fol_zero);
+
+:: Substitution keys are natural free IDs.
+open theorem BindingNonNaturalDomainInvalid:
+  not fol_substitution(fol_binding_signature, {fol_zero}, {fol_zero}, fol_zero, {{fol_one}},
+    {fol_pair({fol_one}, fol_binding_constant)});
+
+:: No substitution is defined on a dangling input.
+open theorem BindingMalformedInputInvalid:
+  not fol_subst(fol_binding_signature, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_zero, fol_zero, fol_bound(fol_zero),
+    fol_bound(fol_zero));
+
+:: The sort parameter cannot turn a formula into a term.
+open theorem BindingSortInvalid:
+  not fol_subst(fol_binding_signature, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_zero, fol_zero, fol_false,
+    fol_false);
+
+:: Injective renaming to an unused ID.
+open theorem BindingRenameFresh:
+  fol_rename(fol_binding_signature, {fol_zero}, {fol_one}, fol_zero, {fol_zero}, {fol_pair(fol_zero,
+    fol_free(fol_one))}, fol_zero,
+    fol_free(fol_zero), fol_free(fol_one));
+
+:: Renaming zero to surviving one would merge two free variables.
+open theorem BindingRenameCollisionInvalid:
+  not fol_rename(fol_binding_signature, {fol_zero, fol_one}, {fol_one}, fol_zero, {fol_zero},
+    {fol_pair(fol_zero, fol_free(fol_one))}, fol_one,
+    fol_eq(fol_free(fol_zero), fol_free(fol_one)),
+    fol_eq(fol_free(fol_one), fol_free(fol_one)));
+
+:: Shifting a closed nested formula leaves its local indices fixed.
+open theorem BindingShiftInternalFixed:
+  fol_shift(fol_binding_signature, fol_zero, fol_zero, fol_one, fol_one, fol_binding_nested,
+    fol_binding_nested);
+
+:: Open the outer binder of exists y: outer becomes free; inner stays Bound(0).
+open theorem BindingOpenNested:
+  fol_open(fol_binding_signature, {fol_zero}, fol_zero, fol_free(fol_zero), fol_one,
+    fol_ex(fol_eq(fol_bound(fol_one), fol_bound(fol_zero))),
+    fol_ex(fol_eq(fol_free(fol_zero), fol_bound(fol_zero))));
+
+:: Opening decrements references beyond the removed binder.
+open theorem BindingOpenExternal:
+  fol_open(fol_binding_signature, fol_zero, fol_one, fol_binding_constant, fol_zero,
+    fol_bound(fol_one), fol_bound(fol_zero));
+
+:: Opening under an inner binder lifts an ambient replacement.
+open theorem BindingOpenLift:
+  fol_open(fol_binding_signature, fol_zero, fol_one, fol_bound(fol_zero), fol_one,
+    fol_all(fol_eq(fol_bound(fol_one), fol_bound(fol_zero))),
+    fol_all(fol_eq(fol_bound(fol_one), fol_bound(fol_zero))));
+
+:: Opening cannot replace an outer reference by the inner index.
+open theorem BindingOpenCaptureInvalid:
+  not fol_open(fol_binding_signature, fol_zero, fol_one, fol_bound(fol_zero), fol_one,
+    fol_all(fol_eq(fol_bound(fol_one), fol_bound(fol_zero))),
+    fol_all(fol_eq(fol_bound(fol_zero), fol_bound(fol_zero))));
+
+:: Closing a free ID beneath an inner binder selects the new outer binder.
+open theorem BindingCloseNested:
+  fol_close(fol_binding_signature, {fol_zero}, fol_zero, fol_zero, fol_one,
+    fol_ex(fol_eq(fol_free(fol_zero), fol_bound(fol_zero))),
+    fol_ex(fol_eq(fol_bound(fol_one), fol_bound(fol_zero))));
+
+:: Closing shifts external indices as it inserts a binder.
+open theorem BindingCloseExternal:
+  fol_close(fol_binding_signature, {fol_zero}, fol_one, fol_zero, fol_one,
+    fol_eq(fol_free(fol_zero), fol_bound(fol_zero)),
+    fol_eq(fol_bound(fol_zero), fol_bound(fol_one)));
+
+:: Opening a vacuous binder returns the unchanged falsum.
+open theorem BindingVacuousOpen:
+  fol_open(fol_binding_signature, fol_zero, fol_zero, fol_binding_constant, fol_one, fol_false,
+    fol_false);
+
+:: An empty leaf graph cannot justify a variable child, even with extra rows.
+open theorem BindingRebuildNoSelfSupportInvalid:
+  not fol_rebuild(fol_zero, fol_zero, fol_zero,
+    fol_app(fol_function_symbol(fol_one), fol_binding_args(fol_free(fol_zero))),
+    fol_app(fol_function_symbol(fol_one), fol_binding_args(fol_free(fol_one))));
+
+:: Falsum, negation and all binary connectives retain their exact tags.
+open theorem BindingConnectivesSubst:
+  fol_subst(fol_binding_signature, {fol_zero}, {fol_one}, fol_zero, {fol_zero},
+    {fol_pair(fol_zero, fol_free(fol_one))}, fol_one,
+    fol_and(fol_not(fol_false), fol_or(fol_eq(fol_free(fol_zero), fol_free(fol_zero)),
+      fol_imp(fol_false, fol_iff(fol_false, fol_false)))),
+    fol_and(fol_not(fol_false), fol_or(fol_eq(fol_free(fol_one), fol_free(fol_one)),
+      fol_imp(fol_false, fol_iff(fol_false, fol_false)))));
+
+:: An unused domain entry is allowed if its replacement is still well formed.
+open theorem BindingUnusedDomainValid:
+  fol_subst(fol_binding_signature, fol_zero, fol_zero, fol_zero, {fol_zero},
+    {fol_pair(fol_zero, fol_binding_constant)}, fol_one, fol_false, fol_false);
+
+:: Quantifier descent must look up leaves at successor local depth.
+open theorem BindingWrongCutoffGraphInvalid:
+  not fol_rebuild({fol_pair(fol_pair(fol_zero, fol_free(fol_zero)), fol_free(fol_one))},
+    fol_one, fol_zero,
+    fol_all(fol_eq(fol_free(fol_zero), fol_free(fol_zero))),
+    fol_all(fol_eq(fol_free(fol_one), fol_free(fol_one))));
+
+:: Reconstruction cannot switch a connective tag even for identical children.
+open theorem BindingChangedConnectiveInvalid:
+  not fol_rebuild(fol_zero, fol_one, fol_zero,
+    fol_and(fol_false, fol_false), fol_or(fol_false, fol_false));
+
+:: Closing an opened node without freshness would bind pre-existing Free(0).
+open theorem BindingCloseOpenWithoutFreshInvalid:
+  not fol_close(fol_binding_signature, {fol_zero}, fol_zero, fol_zero, fol_one,
+    fol_eq(fol_free(fol_zero), fol_free(fol_zero)),
+    fol_eq(fol_bound(fol_zero), fol_free(fol_zero)));
