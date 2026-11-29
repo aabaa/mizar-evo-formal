@@ -1,0 +1,106 @@
+:: FOL-03/v1 -- OPEN TARGETS ONLY. No proofs supplied or imported as facts.
+import .syntax;
+import .binding;
+import .semantics;
+
+open theorem ModelPushExistsUnique:
+  for D, d, b, v being set st fol_tuple(D, d, b) & v in D holds
+    (ex c being set st fol_push(D, d, b, v, c)) &
+    (for c, e being set st fol_push(D, d, b, v, c) & fol_push(D, d, b, v, e)
+      holds c = e);
+
+:: Construct tables for EVERY row, including every environment of a quantifier
+:: body. Requires set formation, finite induction and the #4 derivation lemmas.
+open theorem ModelTraceExists:
+  for S being FolSignature, M being FolInterpretation, G, E, k being set st
+    fol_interpretation(S, M) & fol_context(G) & fol_derivation(S, G, E, k) holds
+      ex H being set st fol_semantic_trace(S, M, G, E, H, k);
+
+:: Totality and independence from choice/duplication of syntax witness rows.
+:: Guards alone do not prove either assertion.
+open theorem ModelValueExistsUnique:
+  for S being FolSignature, M being FolInterpretation, G, d, g, b, s, t being set st
+    fol_interpretation(S, M) & fol_environment(M.domain, G, d, g, b) &
+    fol_wf_node(S, G, d, s, t) holds
+      (ex v being set st fol_semantic_value(S, M, G, d, g, b, s, t, v) &
+        ((s = fol_zero & v in M.domain) or (s = fol_one & v in fol_two))) &
+      (for v, w being set st fol_semantic_value(S, M, G, d, g, b, s, t, v) &
+        fol_semantic_value(S, M, G, d, g, b, s, t, w) holds v = w);
+
+:: Same stack and agreement on ACTUAL free occurrences suffice, for either sort.
+open theorem ModelFreeVariableAgreement:
+  for S being FolSignature, M being FolInterpretation,
+    G, d, g, h, b, s, t, v being set st
+    fol_interpretation(S, M) & fol_wf_node(S, G, d, s, t) &
+    fol_environment(M.domain, G, d, g, b) & fol_environment(M.domain, G, d, h, b) &
+    (for a, w being set st fol_occurs(t, a) & fol_value(g, a, w)
+      holds fol_value(h, a, w)) holds
+      (fol_semantic_value(S, M, G, d, g, b, s, t, v) iff
+       fol_semantic_value(S, M, G, d, h, b, s, t, v));
+
+open theorem ModelAssignmentSubstExistsUnique:
+  for S being FolSignature, M being FolInterpretation,
+    G, J, d, A, R, g, b being set st
+    fol_interpretation(S, M) & fol_substitution(S, G, J, d, A, R) &
+    fol_environment(M.domain, J, d, g, b) holds
+      (ex h being set st fol_assignment_subst(S, M, G, J, d, A, R, g, b, h)) &
+      (for h, k being set st fol_assignment_subst(S, M, G, J, d, A, R, g, b, h) &
+        fol_assignment_subst(S, M, G, J, d, A, R, g, b, k) holds h = k);
+
+:: Simultaneous TERM substitution target, including positive ambient depth.
+open theorem ModelTermSubstitution:
+  for S being FolSignature, M being FolInterpretation,
+    G, J, d, A, R, g, b, h, t, u, v being set st
+    fol_subst(S, G, J, d, A, R, fol_zero, t, u) &
+    fol_assignment_subst(S, M, G, J, d, A, R, g, b, h) holds
+      (fol_eval(S, M, J, d, g, b, u, v) iff fol_eval(S, M, G, d, h, b, t, v));
+
+:: Simultaneous FORMULA substitution target. Lifting images under a binder
+:: preserves the root ambient references; inserted images are evaluated once.
+open theorem ModelFormulaSubstitution:
+  for S being FolSignature, M being FolInterpretation,
+    G, J, d, A, R, g, b, h, p, q being set st
+    fol_subst(S, G, J, d, A, R, fol_one, p, q) &
+    fol_assignment_subst(S, M, G, J, d, A, R, g, b, h) holds
+      (fol_satisfies(S, M, J, d, g, b, q) iff fol_satisfies(S, M, G, d, h, b, p));
+
+:: Removing a binder agrees with pushing the value of the opening term.
+open theorem ModelOpening:
+  for S being FolSignature, M being FolInterpretation,
+    G, d, e, g, b, c, r, s, t, u, v, w being set st
+    fol_successor(d, e) & fol_open(S, G, d, r, s, t, u) &
+    fol_eval(S, M, G, d, g, b, r, v) & fol_push(M.domain, d, b, v, c) holds
+      (fol_semantic_value(S, M, G, d, g, b, s, u, w) iff
+       fol_semantic_value(S, M, G, e, g, c, s, t, w));
+
+:: Independent Tarski quantifier equations must follow from the finite tables.
+open theorem ModelUniversalClause:
+  for S being FolSignature, M being FolInterpretation, G, d, e, g, b, p being set st
+    fol_interpretation(S, M) & fol_environment(M.domain, G, d, g, b) &
+    fol_successor(d, e) & fol_wf_formula(S, G, e, p) holds
+      (fol_satisfies(S, M, G, d, g, b, fol_all(p)) iff
+        for v being set st v in M.domain holds ex c being set st
+          fol_push(M.domain, d, b, v, c) & fol_satisfies(S, M, G, e, g, c, p));
+
+open theorem ModelExistentialClause:
+  for S being FolSignature, M being FolInterpretation, G, d, e, g, b, p being set st
+    fol_interpretation(S, M) & fol_environment(M.domain, G, d, g, b) &
+    fol_successor(d, e) & fol_wf_formula(S, G, e, p) holds
+      (fol_satisfies(S, M, G, d, g, b, fol_ex(p)) iff
+        ex v, c being set st fol_push(M.domain, d, b, v, c) &
+          fol_satisfies(S, M, G, e, g, c, p));
+
+open theorem ModelConsequenceLaws:
+  for S being FolSignature, G, T, U, p, q being set st
+    fol_theory(S, G, T) & fol_theory(S, G, U) &
+    fol_wf_formula(S, G, fol_zero, p) & fol_wf_formula(S, G, fol_zero, q) holds
+      (p in T implies fol_consequence(S, G, T, p)) &
+      ((fol_subset(T, U) & fol_consequence(S, G, T, p)) implies
+        fol_consequence(S, G, U, p)) &
+      ((fol_consequence(S, G, T, p) & fol_consequence(S, G, {p}, q)) implies
+        fol_consequence(S, G, T, q));
+
+:: Vacuity is explicit. This does not assert satisfiability of ANY foundation.
+open theorem ModelUnsatisfiableConsequence:
+  for S being FolSignature, G, T being set st fol_theory(S, G, T) holds
+    (not fol_satisfiable(S, G, T) iff fol_consequence(S, G, T, fol_false));

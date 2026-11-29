@@ -1,0 +1,283 @@
+:: FOL-03/v1 -- DRAFT ONLY. No source acceptance, execution or proof.
+:: Language/tool pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: Parenthesized predicates retain the owner-approved pending extension (L2).
+:: See semantics.md for independent rules, set-theoretic assumptions and status.
+import .syntax;
+import .binding;
+
+definition
+  let D, n, a be set;
+  pred FolTupleDef: fol_tuple(D, n, a) means
+    fol_sequence(a, n) &
+    (for i, v being set st i in n & fol_value(a, i, v) holds v in D);
+end;
+
+definition
+  let D, n, T be set;
+  pred FolFunctionTableDef: fol_function_table(D, n, T) means
+    fol_natural(n) &
+    (for z being object st z in T holds ex a, v being set st
+      z = fol_pair(a, v) & fol_tuple(D, n, a) & v in D) &
+    (for a being set st fol_tuple(D, n, a) holds
+      (ex v being set st fol_value(T, a, v)) &
+      (for v, w being set st fol_value(T, a, v) & fol_value(T, a, w) holds v = w));
+end;
+
+definition
+  let D, n, T be set;
+  pred FolPredicateExtensionDef: fol_predicate_extension(D, n, T) means
+    fol_natural(n) & fol_set_members(T) &
+    (for a being set st a in T holds fol_tuple(D, n, a));
+end;
+
+definition
+  struct FolInterpretation where
+    field domain -> set;
+    field function_values -> set;
+    field predicate_values -> set;
+  end;
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  pred FolInterpretationDef: fol_interpretation(S, M) means
+    fol_signature(S) & fol_set_members(M.domain) & M.domain <> fol_zero &
+    fol_graph(M.function_values, S.functions) &
+    fol_graph(M.predicate_values, S.predicates) &
+    (for f, n, T being set st fol_value(S.function_arities, f, n) &
+      fol_value(M.function_values, f, T) holds fol_function_table(M.domain, n, T)) &
+    (for p, n, T being set st fol_value(S.predicate_arities, p, n) &
+      fol_value(M.predicate_values, p, T) holds fol_predicate_extension(M.domain, n, T));
+end;
+
+definition
+  let D, G, g be set;
+  pred FolAssignmentDef: fol_assignment(D, G, g) means
+    fol_context(G) & fol_graph(g, G) &
+    (for a, v being set st a in G & fol_value(g, a, v) holds v in D);
+end;
+
+definition
+  let D, G, d, g, b be set;
+  pred FolEnvironmentDef: fol_environment(D, G, d, g, b) means
+    fol_assignment(D, G, g) & fol_tuple(D, d, b);
+end;
+
+:: Push at the NEAREST end: new index 0, old index k moves to k+1.
+definition
+  let D, d, b, v, c be set;
+  pred FolPushDef: fol_push(D, d, b, v, c) means
+    v in D & fol_tuple(D, d, b) &
+    (ex e being set st fol_successor(d, e) & fol_tuple(D, e, c)) &
+    fol_value(c, fol_zero, v) &
+    (for k, j, w being set st k in d & fol_successor(k, j) &
+      fol_value(b, k, w) holds fol_value(c, j, w));
+end;
+
+:: A term table is a total environment-to-domain graph. A formula table is
+:: the SET of environments where it is true; absence is false, not unknown.
+:: Tables can be infinite. Only the syntax derivation has finite length.
+definition
+  let D, G, d, s, V be set;
+  pred FolSemanticTableDef: fol_semantic_table(D, G, d, s, V) means
+    (s = fol_zero &
+      (for z being object st z in V holds ex g, b, v being set st
+        z = fol_pair(fol_pair(g, b), v) & fol_environment(D, G, d, g, b) & v in D) &
+      (for g, b being set st fol_environment(D, G, d, g, b) holds
+        (ex v being set st fol_value(V, fol_pair(g, b), v)) &
+        (for v, w being set st fol_value(V, fol_pair(g, b), v) &
+          fol_value(V, fol_pair(g, b), w) holds v = w))) or
+    (s = fol_one &
+      (for z being object st z in V holds ex g, b being set st
+        z = fol_pair(g, b) & fol_environment(D, G, d, g, b)));
+end;
+
+definition
+  let V, s, g, b, v be set;
+  pred FolTableValueDef: fol_table_value(V, s, g, b, v) means
+    (s = fol_zero & fol_value(V, fol_pair(g, b), v)) or
+    (s = fol_one &
+      ((v = fol_one & fol_pair(g, b) in V) or
+       (v = fol_zero & not fol_pair(g, b) in V)));
+end;
+
+:: E is a FOL-01 syntax derivation; H maps each row to its semantic table.
+definition
+  let E, H, i, s, d, t, g, b, v be set;
+  pred FolSemanticPriorDef: fol_semantic_prior(E, H, i, s, d, t, g, b, v) means
+    ex j, V being set st j in i & fol_value(E, j, fol_judgement(s, d, t)) &
+      fol_value(H, j, V) & fol_table_value(V, s, g, b, v);
+end;
+
+definition
+  let D, E, H, i, d, g, b, a, n, r be set;
+  pred FolSemanticArgsDef: fol_semantic_args(D, E, H, i, d, g, b, a, n, r) means
+    fol_sequence(a, n) & fol_tuple(D, n, r) &
+    (for j being set st j in n holds ex t, v being set st
+      fol_value(a, j, t) & fol_value(r, j, v) &
+      fol_semantic_prior(E, H, i, fol_zero, d, t, g, b, v));
+end;
+
+definition
+  let M be FolInterpretation;
+  let E, H, i, d, g, b, t, v be set;
+  pred FolTermValueClauseDef: fol_term_value_clause(M, E, H, i, d, g, b, t, v) means
+    (ex a being set st t = fol_free(a) & fol_value(g, a, v)) or
+    (ex k being set st t = fol_bound(k) & fol_value(b, k, v)) or
+    (ex f, a, n, r, T being set st t = fol_app(f, a) &
+      fol_sequence(a, n) & fol_value(M.function_values, f, T) &
+      fol_semantic_args(M.domain, E, H, i, d, g, b, a, n, r) & fol_value(T, r, v));
+end;
+
+:: Classical truth clauses. There is deliberately no true clause for falsum.
+definition
+  let M be FolInterpretation;
+  let E, H, i, d, g, b, t be set;
+  pred FolTruthClauseDef: fol_truth_clause(M, E, H, i, d, g, b, t) means
+    (ex p, a, n, r, T being set st t = fol_atom(p, a) &
+      fol_sequence(a, n) & fol_value(M.predicate_values, p, T) &
+      fol_semantic_args(M.domain, E, H, i, d, g, b, a, n, r) & r in T) or
+    (ex u, w, v being set st t = fol_eq(u, w) &
+      fol_semantic_prior(E, H, i, fol_zero, d, u, g, b, v) &
+      fol_semantic_prior(E, H, i, fol_zero, d, w, g, b, v)) or
+    (ex p being set st t = fol_not(p) &
+      fol_semantic_prior(E, H, i, fol_one, d, p, g, b, fol_zero)) or
+    (ex p, q, v, w being set st
+      fol_semantic_prior(E, H, i, fol_one, d, p, g, b, v) &
+      fol_semantic_prior(E, H, i, fol_one, d, q, g, b, w) &
+      ((t = fol_and(p, q) & v = fol_one & w = fol_one) or
+       (t = fol_or(p, q) & (v = fol_one or w = fol_one)) or
+       (t = fol_imp(p, q) & (v = fol_zero or w = fol_one)) or
+       (t = fol_iff(p, q) & v = w))) or
+    (ex p, e being set st t = fol_all(p) & fol_successor(d, e) &
+      (for v being set st v in M.domain holds ex c being set st
+        fol_push(M.domain, d, b, v, c) &
+        fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one))) or
+    (ex p, e, v, c being set st t = fol_ex(p) & fol_successor(d, e) &
+      fol_push(M.domain, d, b, v, c) &
+      fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one));
+end;
+
+definition
+  let M be FolInterpretation;
+  let G, E, H, i be set;
+  pred FolSemanticStepDef: fol_semantic_step(M, G, E, H, i) means
+    ex s, d, t, V being set st fol_value(E, i, fol_judgement(s, d, t)) &
+      fol_value(H, i, V) & fol_semantic_table(M.domain, G, d, s, V) &
+      (for g, b being set st fol_environment(M.domain, G, d, g, b) holds
+        (s = fol_zero implies
+          (for v being set st fol_table_value(V, s, g, b, v) holds
+            fol_term_value_clause(M, E, H, i, d, g, b, t, v))) &
+        (s = fol_one implies
+          (fol_pair(g, b) in V iff fol_truth_clause(M, E, H, i, d, g, b, t))));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, E, H, k be set;
+  pred FolSemanticTraceDef: fol_semantic_trace(S, M, G, E, H, k) means
+    fol_interpretation(S, M) & fol_context(G) & fol_derivation(S, G, E, k) &
+    (ex n being set st fol_successor(k, n) & fol_sequence(H, n) &
+      (for i being set st i in n holds fol_semantic_step(M, G, E, H, i)));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, d, g, b, s, t, v be set;
+  pred FolSemanticValueDef: fol_semantic_value(S, M, G, d, g, b, s, t, v) means
+    fol_interpretation(S, M) & fol_environment(M.domain, G, d, g, b) &
+    fol_wf_node(S, G, d, s, t) &
+    (ex E, H, k, V being set st fol_semantic_trace(S, M, G, E, H, k) &
+      fol_value(E, k, fol_judgement(s, d, t)) & fol_value(H, k, V) &
+      fol_table_value(V, s, g, b, v));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, d, g, b, t, v be set;
+  pred FolEvalDef: fol_eval(S, M, G, d, g, b, t, v) means
+    fol_semantic_value(S, M, G, d, g, b, fol_zero, t, v);
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, d, g, b, p be set;
+  pred FolSatisfiesDef: fol_satisfies(S, M, G, d, g, b, p) means
+    fol_semantic_value(S, M, G, d, g, b, fol_one, p, fol_one);
+end;
+
+definition
+  let S be FolSignature;
+  let G, T be set;
+  pred FolTheoryDef: fol_theory(S, G, T) means
+    fol_signature(S) & fol_context(G) & fol_set_members(T) &
+    (for p being set st p in T holds fol_wf_formula(S, G, fol_zero, p));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, g, T be set;
+  pred FolSatisfiesTheoryDef: fol_satisfies_theory(S, M, G, g, T) means
+    fol_interpretation(S, M) & fol_assignment(M.domain, G, g) & fol_theory(S, G, T) &
+    (for p being set st p in T holds fol_satisfies(S, M, G, fol_zero, g, fol_zero, p));
+end;
+
+:: Local consequence: all premises and the conclusion use the SAME assignment.
+definition
+  let S be FolSignature;
+  let G, T, p be set;
+  pred FolConsequenceDef: fol_consequence(S, G, T, p) means
+    fol_theory(S, G, T) & fol_wf_formula(S, G, fol_zero, p) &
+    (for M being FolInterpretation, g being set st fol_satisfies_theory(S, M, G, g, T)
+      holds fol_satisfies(S, M, G, fol_zero, g, fol_zero, p));
+end;
+
+definition
+  let S be FolSignature;
+  let G, p be set;
+  pred FolValidDef: fol_valid(S, G, p) means
+    fol_consequence(S, G, fol_zero, p);
+end;
+
+definition
+  let S be FolSignature;
+  let G, T be set;
+  pred FolSatisfiableDef: fol_satisfiable(S, G, T) means
+    fol_theory(S, G, T) &
+    (ex M being FolInterpretation, g being set st fol_satisfies_theory(S, M, G, g, T));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let T be set;
+  pred FolModelsDef: fol_models(S, M, T) means
+    fol_satisfies_theory(S, M, fol_zero, fol_zero, T);
+end;
+
+definition
+  let S be FolSignature;
+  let T, p be set;
+  pred FolSentenceConsequenceDef: fol_sentence_consequence(S, T, p) means
+    fol_consequence(S, fol_zero, T, p);
+end;
+
+:: Pull back a TARGET assignment g through simultaneous substitution to h on G.
+:: Images are evaluated once using g and the ROOT ambient stack b.
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, J, d, A, R, g, b, h be set;
+  pred FolAssignmentSubstDef: fol_assignment_subst(S, M, G, J, d, A, R, g, b, h) means
+    fol_interpretation(S, M) & fol_substitution(S, G, J, d, A, R) &
+    fol_environment(M.domain, J, d, g, b) & fol_assignment(M.domain, G, h) &
+    (for a, v being set st a in G & fol_value(h, a, v) holds
+      ((a in A & ex r being set st fol_value(R, a, r) & fol_eval(S, M, J, d, g, b, r, v)) or
+       (not a in A & fol_value(g, a, v))));
+end;

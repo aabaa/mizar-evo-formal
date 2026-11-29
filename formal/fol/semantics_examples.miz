@@ -1,0 +1,343 @@
+:: FOL-03/v1 -- OPEN DRAFT EXPECTATIONS. None evaluated or proved.
+:: Invalid mathematical inputs are distinct from source parser controls.
+import .syntax;
+import .binding;
+import .semantics;
+
+definition
+  let x be set;
+  func FolModelArgsDef: fol_model_args(x) -> set equals
+    {fol_pair(fol_zero, x)};
+end;
+
+definition
+  let x, y be set;
+  func FolModelTwoArgsDef: fol_model_two_args(x, y) -> set equals
+    {fol_pair(fol_zero, x), fol_pair(fol_one, y)};
+end;
+
+definition
+  func FolModelSignatureDef: fol_model_signature -> FolSignature equals
+    FolSignature(functions: {fol_function_symbol(fol_zero), fol_function_symbol(fol_one)},
+      predicates: {fol_predicate_symbol(fol_zero), fol_predicate_symbol(fol_one),
+        fol_predicate_symbol(fol_two)},
+      function_arities: {fol_pair(fol_function_symbol(fol_zero), fol_zero),
+        fol_pair(fol_function_symbol(fol_one), fol_one)},
+      predicate_arities: {fol_pair(fol_predicate_symbol(fol_zero), fol_zero),
+        fol_pair(fol_predicate_symbol(fol_one), fol_one),
+        fol_pair(fol_predicate_symbol(fol_two), fol_two)});
+end;
+
+definition
+  func FolModelFunctionsDef: fol_model_functions -> set equals
+    {fol_pair(fol_function_symbol(fol_zero), {fol_pair(fol_zero, fol_zero)}),
+      fol_pair(fol_function_symbol(fol_one),
+        {fol_pair(fol_model_args(fol_zero), fol_one),
+         fol_pair(fol_model_args(fol_one), fol_zero)})};
+end;
+
+definition
+  func FolModelPredicatesDef: fol_model_predicates -> set equals
+    {fol_pair(fol_predicate_symbol(fol_zero), {fol_zero}),
+      fol_pair(fol_predicate_symbol(fol_one), fol_zero),
+      fol_pair(fol_predicate_symbol(fol_two), {fol_model_two_args(fol_zero, fol_one)})};
+end;
+
+definition
+  func FolModelExampleDef: fol_model_example -> FolInterpretation equals
+    FolInterpretation(domain: fol_two, function_values: fol_model_functions,
+      predicate_values: fol_model_predicates);
+end;
+
+definition
+  func FolModelConstantDef: fol_model_constant -> set equals
+    fol_app(fol_function_symbol(fol_zero), fol_zero);
+end;
+
+definition
+  let t be set;
+  func FolModelFlipDef: fol_model_flip(t) -> set equals
+    fol_app(fol_function_symbol(fol_one), fol_model_args(t));
+end;
+
+definition
+  let t be set;
+  func FolModelGuardDef: fol_model_guard(t) -> set equals
+    fol_atom(fol_predicate_symbol(fol_one), fol_model_args(t));
+end;
+
+:: A nonempty domain, constant 0, flip, true nullary predicate, empty guard, ordered relation.
+open theorem ModelTwoElementInterpretation:
+  fol_interpretation(fol_model_signature, fol_model_example);
+
+:: An empty carrier is never an interpretation, even for an empty signature.
+open theorem ModelEmptyDomainInvalid:
+  not fol_interpretation(FolSignature(functions: fol_zero, predicates: fol_zero,
+    function_arities: fol_zero, predicate_arities: fol_zero),
+    FolInterpretation(domain: fol_zero, function_values: fol_zero, predicate_values: fol_zero));
+
+:: The unary table must cover both domain values.
+open theorem ModelPartialFunctionInvalid:
+  not fol_function_table(fol_two, fol_one, {fol_pair(fol_model_args(fol_zero), fol_one)});
+
+:: A tuple cannot have two outputs.
+open theorem ModelConflictingFunctionInvalid:
+  not fol_function_table(fol_two, fol_one,
+    {fol_pair(fol_model_args(fol_zero), fol_zero), fol_pair(fol_model_args(fol_zero), fol_one),
+     fol_pair(fol_model_args(fol_one), fol_zero)});
+
+:: A nullary function still has a domain-valued result.
+open theorem ModelFunctionRangeInvalid:
+  not fol_function_table(fol_two, fol_zero, {fol_pair(fol_zero, fol_two)});
+
+:: A nullary table rejects a nonempty argument tuple.
+open theorem ModelFunctionArityInvalid:
+  not fol_function_table(fol_two, fol_zero, {fol_pair(fol_model_args(fol_zero), fol_zero)});
+
+:: Predicate extensions contain tuples of exactly the declared length.
+open theorem ModelPredicateArityInvalid:
+  not fol_predicate_extension(fol_two, fol_one, {fol_zero});
+
+:: Interpretations need an entry for every declared function.
+open theorem ModelMissingSymbolInvalid:
+  not fol_interpretation(fol_model_signature, FolInterpretation(domain: fol_two,
+    function_values: fol_zero, predicate_values: fol_model_predicates));
+
+:: Entries for undeclared symbols are rejected by the exact-domain graph.
+open theorem ModelExtraSymbolInvalid:
+  not fol_interpretation(fol_model_signature, FolInterpretation(domain: fol_two,
+    function_values: fol_model_functions,
+    predicate_values: {fol_pair(fol_predicate_symbol(fol_zero), {fol_zero}),
+      fol_pair(fol_predicate_symbol(fol_one), fol_zero),
+      fol_pair(fol_predicate_symbol(fol_two), {fol_model_two_args(fol_zero, fol_one)}),
+      fol_pair(fol_predicate_symbol(fol_three), fol_zero)}));
+
+:: No default value for a missing free ID.
+open theorem ModelAssignmentMissingInvalid:
+  not fol_assignment(fol_two, {fol_zero}, fol_zero);
+
+:: No extra keys in a finite assignment.
+open theorem ModelAssignmentExtraInvalid:
+  not fol_assignment(fol_two, fol_zero, fol_model_args(fol_zero));
+
+:: Assignments are single-valued.
+open theorem ModelAssignmentConflictInvalid:
+  not fol_assignment(fol_two, {fol_zero}, {fol_pair(fol_zero, fol_zero), fol_pair(fol_zero, fol_one)});
+
+:: Every assigned value belongs to the carrier.
+open theorem ModelAssignmentRangeInvalid:
+  not fol_assignment(fol_two, {fol_zero}, fol_model_args(fol_two));
+
+:: Ambient depth and stack length agree exactly.
+open theorem ModelStackLengthInvalid:
+  not fol_environment(fol_two, fol_zero, fol_one, fol_zero, fol_zero);
+
+:: Push prepends; it never appends at the distant end.
+open theorem ModelPushNearest:
+  fol_push(fol_two, fol_one, fol_model_args(fol_zero), fol_one, fol_model_two_args(fol_one, fol_zero));
+
+:: Reversing nearest and outer stack entries changes binding.
+open theorem ModelPushWrongOrderInvalid:
+  not fol_push(fol_two, fol_one, fol_model_args(fol_zero), fol_one, fol_model_two_args(fol_zero, fol_one));
+
+:: Nullary application evaluates using the empty tuple.
+open theorem ModelConstantValue:
+  fol_eval(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_model_constant, fol_zero);
+
+:: The unary function flips the constant value.
+open theorem ModelFunctionValue:
+  fol_eval(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_model_flip(fol_model_constant), fol_one);
+
+:: Free ID 0 uses g; bound index 0 uses the independent stack.
+open theorem ModelFreeVersusBound:
+  fol_eval(fol_model_signature, fol_model_example, {fol_zero}, fol_one, fol_model_args(fol_one), fol_model_args(fol_zero),
+    fol_free(fol_zero), fol_one) &
+  fol_eval(fol_model_signature, fol_model_example, {fol_zero}, fol_one, fol_model_args(fol_one), fol_model_args(fol_zero),
+    fol_bound(fol_zero), fol_zero);
+
+:: A bound index at depth zero is invalid, not a defaulting lookup.
+open theorem ModelDanglingTermInvalid:
+  not fol_eval(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_bound(fol_zero), fol_zero);
+
+:: Malformed applications have no evaluation.
+open theorem ModelWrongArityTermInvalid:
+  not fol_eval(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_app(fol_function_symbol(fol_one), fol_zero), fol_zero);
+
+:: Sort guards reject a term in satisfaction.
+open theorem ModelTermAsFormulaInvalid:
+  not fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_model_constant);
+
+:: Equality is identity of evaluated carrier elements.
+open theorem ModelEqualityIdentity:
+  fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_eq(fol_model_constant, fol_model_constant));
+
+:: Syntactically different terms need not be equal in this interpretation.
+open theorem ModelUnequalValues:
+  not fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_eq(fol_model_constant, fol_model_flip(fol_model_constant)));
+
+:: Distinct trees can denote the same value.
+open theorem ModelEqualDifferentTerms:
+  fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_eq(fol_model_constant, fol_model_flip(fol_model_flip(fol_model_constant))));
+
+:: A nullary predicate is true exactly when its extension contains the empty tuple.
+open theorem ModelNullaryPredicate:
+  fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_atom(fol_predicate_symbol(fol_zero), fol_zero));
+
+:: Binary argument order is preserved.
+open theorem ModelPredicateOrder:
+  fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_atom(fol_predicate_symbol(fol_two), fol_model_two_args(fol_model_constant, fol_model_flip(fol_model_constant))));
+
+:: The reversed tuple is outside the extension.
+open theorem ModelPredicateReversed:
+  not fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_atom(fol_predicate_symbol(fol_two), fol_model_two_args(fol_model_flip(fol_model_constant), fol_model_constant)));
+
+:: Falsum has no true environments.
+open theorem ModelFalsum:
+  not fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_false);
+
+:: Negation and all four binary connectives use classical truth clauses.
+open theorem ModelAllConnectives:
+  fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_and(fol_not(fol_false), fol_or(fol_false, fol_imp(fol_false, fol_iff(fol_false, fol_false)))));
+
+:: True implies false is false.
+open theorem ModelFalseImplication:
+  not fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_imp(fol_not(fol_false), fol_false));
+
+:: A biconditional with different truth values is false.
+open theorem ModelFalseBiconditional:
+  not fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_iff(fol_not(fol_false), fol_false));
+
+:: For every outer element there is an equal inner element.
+open theorem ModelNestedAllEx:
+  fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_all(fol_ex(fol_eq(fol_bound(fol_one), fol_bound(fol_zero)))));
+
+:: No single element equals every element of this two-element domain.
+open theorem ModelNestedExAllFalse:
+  not fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_ex(fol_all(fol_eq(fol_bound(fol_one), fol_bound(fol_zero)))));
+
+:: Nonempty carriers validate existence of a self-equal element.
+open theorem ModelNonemptyExists:
+  fol_valid(fol_model_signature, fol_zero, fol_ex(fol_eq(fol_bound(fol_zero), fol_bound(fol_zero))));
+
+:: Even a vacuous binder ranges over the nonempty carrier.
+open theorem ModelUniversalFalse:
+  not fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_all(fol_false));
+
+:: An empty guard extension makes a guarded universal true.
+open theorem ModelEmptyGuardUniversal:
+  fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_all(fol_imp(fol_model_guard(fol_bound(fol_zero)), fol_false)));
+
+:: An empty guard extension gives no existential witness.
+open theorem ModelEmptyGuardExistential:
+  not fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_ex(fol_and(fol_model_guard(fol_bound(fol_zero)), fol_eq(fol_bound(fol_zero), fol_bound(fol_zero)))));
+
+:: Local premises are read at the same assignment as the conclusion.
+open theorem ModelLocalPremise:
+  fol_consequence(fol_model_signature, {fol_zero}, {fol_eq(fol_free(fol_zero), fol_model_constant)},
+    fol_eq(fol_model_flip(fol_free(fol_zero)), fol_model_flip(fol_model_constant)));
+
+:: Local consequence does not universally close an open premise.
+open theorem ModelNoUniversalClosureOfPremise:
+  not fol_consequence(fol_model_signature, {fol_zero}, {fol_eq(fol_free(fol_zero), fol_model_constant)},
+    fol_all(fol_eq(fol_bound(fol_zero), fol_model_constant)));
+
+:: Independent free variables can denote different elements.
+open theorem ModelNotEveryEqualityValid:
+  not fol_consequence(fol_model_signature, {fol_zero, fol_one}, fol_zero,
+    fol_eq(fol_free(fol_zero), fol_free(fol_one)));
+
+:: Unsatisfied premises give vacuous consequence, without a model-existence claim.
+open theorem ModelInconsistentPremises:
+  fol_consequence(fol_model_signature, fol_zero, {fol_false},
+    fol_eq(fol_model_constant, fol_model_flip(fol_model_constant)));
+
+:: No interpretation and assignment satisfy falsum.
+open theorem ModelFalsumUnsatisfiable:
+  not fol_satisfiable(fol_model_signature, fol_zero, {fol_false});
+
+:: This finite example is a draft witness, not a model of a source foundation.
+open theorem ModelConcreteSatisfiable:
+  fol_satisfiable(fol_model_signature, fol_zero, {fol_eq(fol_model_constant, fol_model_constant)});
+
+:: A malformed conclusion is not a semantic consequence.
+open theorem ModelMalformedConsequenceInvalid:
+  not fol_consequence(fol_model_signature, fol_zero, fol_zero,
+    fol_eq(fol_bound(fol_zero), fol_bound(fol_zero)));
+
+:: Malformed premises are rejected before consequence quantification.
+open theorem ModelMalformedTheoryInvalid:
+  not fol_consequence(fol_model_signature, fol_zero, {fol_eq(fol_bound(fol_zero), fol_bound(fol_zero))},
+    fol_eq(fol_model_constant, fol_model_constant));
+
+:: Evaluate each image once at the root ambient stack.
+open theorem ModelSubstitutionAssignment:
+  fol_assignment_subst(fol_model_signature, fol_model_example, {fol_zero}, fol_zero, fol_one, {fol_zero},
+    {fol_pair(fol_zero, fol_bound(fol_zero))}, fol_zero, fol_model_args(fol_one), fol_model_args(fol_one));
+
+:: Under All, inserted Bound(0) is lifted to Bound(1).
+open theorem ModelSubstitutionAmbient:
+  fol_subst(fol_model_signature, {fol_zero}, fol_zero, fol_one, {fol_zero}, {fol_pair(fol_zero, fol_bound(fol_zero))}, fol_one,
+    fol_all(fol_eq(fol_free(fol_zero), fol_bound(fol_zero))), fol_all(fol_eq(fol_bound(fol_one), fol_bound(fol_zero)))) &
+  not fol_satisfies(fol_model_signature, fol_model_example, {fol_zero}, fol_one, fol_model_args(fol_one), fol_model_args(fol_one),
+    fol_all(fol_eq(fol_free(fol_zero), fol_bound(fol_zero)))) &
+  not fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_one, fol_zero, fol_model_args(fol_one),
+    fol_all(fol_eq(fol_bound(fol_one), fol_bound(fol_zero))));
+
+:: The silently captured alternative becomes true and is not the substitution output.
+open theorem ModelCaptureChangesTruth:
+  fol_satisfies(fol_model_signature, fol_model_example, fol_zero, fol_one, fol_zero, fol_model_args(fol_one),
+    fol_all(fol_eq(fol_bound(fol_zero), fol_bound(fol_zero)))) &
+  not fol_subst(fol_model_signature, {fol_zero}, fol_zero, fol_one, {fol_zero}, {fol_pair(fol_zero, fol_bound(fol_zero))}, fol_one,
+    fol_all(fol_eq(fol_free(fol_zero), fol_bound(fol_zero))), fol_all(fol_eq(fol_bound(fol_zero), fol_bound(fol_zero))));
+
+:: Images see the target assignment, without following other substitution entries.
+open theorem ModelSimultaneousAssignment:
+  fol_assignment_subst(fol_model_signature, fol_model_example, {fol_zero, fol_one}, {fol_one}, fol_zero, {fol_zero, fol_one},
+    {fol_pair(fol_zero, fol_free(fol_one)), fol_pair(fol_one, fol_model_constant)}, {fol_pair(fol_one, fol_one)}, fol_zero,
+    fol_model_two_args(fol_one, fol_zero));
+
+:: Every syntax row has a table; false has none of the environments, not false has the unique one.
+open theorem ModelExplicitTruthTrace:
+  fol_semantic_trace(fol_model_signature, fol_model_example, fol_zero,
+    {fol_pair(fol_zero, fol_judgement(fol_one, fol_zero, fol_false)),
+     fol_pair(fol_one, fol_judgement(fol_one, fol_zero, fol_not(fol_false)))},
+    {fol_pair(fol_zero, fol_zero), fol_pair(fol_one, {fol_pair(fol_zero, fol_zero)})}, fol_one);
+
+:: A missing table cannot be supplied by syntax validation alone.
+open theorem ModelMissingTableInvalid:
+  not fol_semantic_trace(fol_model_signature, fol_model_example, fol_zero,
+    {fol_pair(fol_zero, fol_judgement(fol_one, fol_zero, fol_false)),
+     fol_pair(fol_one, fol_judgement(fol_one, fol_zero, fol_not(fol_false)))}, fol_zero, fol_one);
+
+:: Declaring both False and Not(False) false violates the truth equation.
+open theorem ModelForgedNegationTableInvalid:
+  not fol_semantic_trace(fol_model_signature, fol_model_example, fol_zero,
+    {fol_pair(fol_zero, fol_judgement(fol_one, fol_zero, fol_false)),
+     fol_pair(fol_one, fol_judgement(fol_one, fol_zero, fol_not(fol_false)))},
+    {fol_pair(fol_zero, fol_zero), fol_pair(fol_one, fol_zero)}, fol_one);
+
+:: A negation without an earlier body row fails the underlying syntax derivation.
+open theorem ModelNoSelfSupportingTrace:
+  not fol_semantic_trace(fol_model_signature, fol_model_example, fol_zero,
+    {fol_pair(fol_zero, fol_judgement(fol_one, fol_zero, fol_not(fol_false)))},
+    {fol_pair(fol_zero, {fol_pair(fol_zero, fol_zero)})}, fol_zero);
