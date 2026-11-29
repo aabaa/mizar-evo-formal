@@ -1,0 +1,55 @@
+:: SRC-02/v1 source designs. No independent resolver has executed these.
+:: Syntax observations are separate from the expected scope/name judgments.
+:: Pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec; S0 core must be explicit.
+
+:: Positive lexical shadowing; all omitted justifications remain obligations.
+theorem Nested: for x being object holds
+  (ex x being object st x = x) & x = x;
+
+:: Positive local references; proof x is distinct from the theorem binder.
+theorem Identity: for x being object holds x = x implies x = x
+proof
+  let x be object;
+  assume A: x = x;
+  B: x = x by A;
+  thus x = x by A, B;
+end;
+
+:: Negative resolution: theorem-formula x cannot bind the proof's x.
+theorem MissingProofBinder: for x being object holds x = x
+proof
+  thus x = x;
+end;
+
+:: Negative resolution: no earlier local label Missing exists.
+theorem MissingLabel: contradiction
+proof
+  thus contradiction by Missing;
+end;
+
+:: Negative resolution: the new assertion label is not yet available.
+theorem SelfReference: contradiction
+proof
+  A: contradiction by A;
+  thus contradiction by A;
+end;
+
+:: Negative declarations: same-scope label reuse has no selection rule.
+theorem DuplicateLabel: contradiction
+proof
+  assume A: contradiction;
+  A: contradiction;
+end;
+
+:: Known nonlocal citation: valid upstream family, unsupported S0 use.
+theorem ModuleCitation: contradiction
+proof
+  thus contradiction by Nested;
+end;
+
+:: E1 cross-role collision: explicitly blocked pending owner clarification.
+theorem CrossRole: contradiction
+proof
+  let A be object;
+  assume A: A = A;
+end;
