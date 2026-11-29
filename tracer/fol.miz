@@ -1,0 +1,208 @@
+:: TR-04/v1 DRAFT Algorithm bodies. No execution, acceptance or proof.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.8.
+:: Recursive Algorithms remain partial; no terminating promotion is asserted.
+import formal.fol.syntax, formal.fol.binding;
+import formal.foundation.collections, formal.source.syntax, formal.source.types;
+import formal.source.environments;
+import .values, .resolution;
+
+:: Internal tree traversal. Callers validate finite FOL syntax first.
+:: operation 0 closes free a; 1 opens index 0 with Free(a); 2 substitutes free a
+:: by r; 3 shifts external indices by a. c is the LOCAL binder depth.
+:: Substitution shifts the entire replacement, never captures its variables.
+definition
+  let operation, a, r, c, t be set;
+  algorithm trc_rewrite(operation, a, r, c, t) -> set
+  do
+    const tag := trc_left(t);
+    const data := trc_right(t);
+    if tag = fol_tag_free do
+      if operation = fol_zero & data = a do return lib_ok(fol_bound(c)); end;
+      if operation = fol_two & data = a do
+        const shifted := trc_rewrite(fol_three, c, fol_zero, fol_zero, r);
+        return shifted;
+      end;
+      return lib_ok(t);
+    end;
+    if tag = fol_tag_bound do
+      if operation = fol_zero & not data in c do return lib_ok(fol_bound(trc_successor(data))); end;
+      if operation = fol_one do
+        if data = c do return lib_ok(fol_free(a)); end;
+        if c in data do
+          var predecessor := fol_zero;
+          for k in data do if trc_successor(k) = data do predecessor := k; end; end;
+          return lib_ok(fol_bound(predecessor));
+        end;
+      end;
+      if operation = fol_three & not data in c do
+        var index := data;
+        for k in a do index := trc_successor(index); end;
+        return lib_ok(fol_bound(index));
+      end;
+      return lib_ok(t);
+    end;
+    if t = fol_false do return lib_ok(t); end;
+    if tag = fol_tag_app or tag = fol_tag_atom do
+      const symbol := trc_left(data);
+      const args := trc_right(data);
+      var output := fol_zero;
+      for row in args do
+        const child := trc_rewrite(operation, a, r, c, trc_right(row));
+        if trc_left(child) <> fol_two do return child; end;
+        output := trc_put(output, trc_left(row), trc_right(child));
+      end;
+      return lib_ok(fol_pair(tag, fol_pair(symbol, output)));
+    end;
+    if tag in {fol_tag_not, fol_tag_all, fol_tag_ex} do
+      var depth := c;
+      if tag = fol_tag_all or tag = fol_tag_ex do depth := trc_successor(c); end;
+      const child := trc_rewrite(operation, a, r, depth, data);
+      if trc_left(child) <> fol_two do return child; end;
+      return lib_ok(fol_pair(tag, trc_right(child)));
+    end;
+    if tag in {fol_tag_eq, fol_tag_and, fol_tag_or, fol_tag_imp, fol_tag_iff} do
+      const lhs := trc_rewrite(operation, a, r, c, trc_left(data));
+      if trc_left(lhs) <> fol_two do return lhs; end;
+      const rhs := trc_rewrite(operation, a, r, c, trc_right(data));
+      if trc_left(rhs) <> fol_two do return rhs; end;
+      return lib_ok(fol_pair(tag, fol_pair(trc_right(lhs), trc_right(rhs))));
+    end;
+    return trc_error(trc_invalid, t);
+  end;
+end;
+
+definition
+  let S be FolSignature;
+  let G, a, p be set;
+  algorithm trc_close_formula(S, G, a, p) -> set
+  do
+    if not fol_natural(a) or not fol_wf_formula(S, G, fol_zero, p) do
+      return trc_error(trc_invalid, p);
+    end;
+    const closed := trc_rewrite(fol_zero, a, fol_zero, fol_zero, p);
+    if trc_left(closed) <> fol_two do return closed; end;
+    if not fol_close(S, G, fol_zero, a, fol_one, p, trc_right(closed)) do
+      return trc_error(trc_blocked, p);
+    end;
+    return closed;
+  end;
+end;
+
+:: Opening is restricted to a fresh FREE variable in the S0 skeleton.
+definition
+  let S be FolSignature;
+  let G, a, p be set;
+  algorithm trc_open_formula(S, G, a, p) -> set
+  do
+    if not a in G or not fol_wf_formula(S, G, fol_one, p) do
+      return trc_error(trc_invalid, p);
+    end;
+    const opened := trc_rewrite(fol_one, a, fol_zero, fol_zero, p);
+    if trc_left(opened) <> fol_two do return opened; end;
+    if not fol_open(S, G, fol_zero, fol_free(a), fol_one, p, trc_right(opened)) do
+      return trc_error(trc_blocked, p);
+    end;
+    return opened;
+  end;
+end;
+
+:: Single free-result substitution for SRC-04 means definitions.
+definition
+  let S be FolSignature;
+  let G, H, a, r, p be set;
+  algorithm trc_substitute_formula(S, G, H, a, r, p) -> set
+  do
+    if not fol_wf_formula(S, G, fol_zero, p) or not fol_wf_term(S, H, fol_zero, r) do
+      return trc_error(trc_invalid, p);
+    end;
+    const substituted := trc_rewrite(fol_two, a, r, fol_zero, p);
+    if trc_left(substituted) <> fol_two do return substituted; end;
+    if not fol_subst(S, G, H, fol_zero, {a}, {fol_pair(a, r)}, fol_one, p, trc_right(substituted)) do
+      return trc_error(trc_blocked, p);
+    end;
+    return substituted;
+  end;
+end;
+
+:: Close in ascending allocation-ID order, last ID outermost (SRC-04).
+definition
+  let S be FolSignature;
+  let G, p be set;
+  algorithm trc_universal_close(S, G, p) -> set
+  do
+    if not fol_context(G) or not fol_wf_formula(S, G, fol_zero, p) do
+      return trc_error(trc_invalid, p);
+    end;
+    var remaining := G;
+    var q := p;
+    while remaining <> fol_zero do
+      var a := fol_zero;
+      for x in remaining do
+        var least := fol_one;
+        for y in remaining do if y in x do least := fol_zero; end; end;
+        if least = fol_one do a := x; end;
+      end;
+      const closed := trc_close_formula(S, G, a, q);
+      if trc_left(closed) <> fol_two do return closed; end;
+      q := fol_all(trc_right(closed));
+      remaining := trc_difference(remaining, {a});
+    end;
+    if not fol_sentence(S, q) do return trc_error(trc_blocked, q); end;
+    return lib_ok(q);
+  end;
+end;
+
+:: E is an explicit, exact enumeration; repeats allowed by tr_conjunction.
+:: S0 builds E in source order. Hooks must retain their independent E input.
+definition
+  let S be FolSignature;
+  let G, A, E, p be set;
+  algorithm trc_sequent(S, G, A, E, p) -> set
+  do
+    if not fol_finite(E) do return trc_error(trc_invalid, E); end;
+    const n := trc_size(trc_keys(E));
+    if not fol_sequence(E, n) do return trc_error(trc_invalid, E); end;
+    var seen := fol_zero;
+    var conjunction := fol_not(fol_false);
+    var i := fol_zero;
+    while i in n do
+      const q := trc_get(E, i);
+      if not fol_wf_formula(S, G, fol_zero, q) do return trc_error(trc_invalid, q); end;
+      seen := trc_union(seen, {q});
+      conjunction := fol_and(conjunction, q);
+      i := trc_successor(i);
+    end;
+    if seen <> A do return trc_error(trc_blocked, E); end;
+    const result_formula := trc_universal_close(S, G, fol_imp(conjunction, p));
+    return result_formula;
+  end;
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let N, G, L, kind, p be set;
+  algorithm trc_bind_list(S, V, N, G, L, kind, p) -> set
+  do
+    if not kind in {src_all, src_ex} do return trc_error(trc_unsupported, kind); end;
+    const C := trc_children(N, L);
+    var n := trc_size(trc_keys(C));
+    if not env_kind(N, L, src_binder_list) or not fol_sequence(C, n) do
+      return trc_error(trc_invalid, L);
+    end;
+    var q := p;
+    while n <> fol_zero do
+      var i := fol_zero;
+      for j in n do if trc_successor(j) = n do i := j; end; end;
+      const a := trc_get(C, i);
+      var guarded := fol_imp(typ_atom(V.object_symbol, fol_free(a)), q);
+      if kind = src_ex do guarded := fol_and(typ_atom(V.object_symbol, fol_free(a)), q); end;
+      const closed := trc_close_formula(S, G, a, guarded);
+      if trc_left(closed) <> fol_two do return closed; end;
+      q := fol_all(trc_right(closed));
+      if kind = src_ex do q := fol_ex(trc_right(closed)); end;
+      n := i;
+    end;
+    return lib_ok(q);
+  end;
+end;

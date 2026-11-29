@@ -1,0 +1,227 @@
+:: TR-04/v1 DRAFT goal constructors for reviewed RESOLVED records only.
+:: No new source syntax, conditional definiens, acceptance or ATP call.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+import formal.fol.syntax;
+import formal.foundation.collections;
+import formal.source.types, formal.source.registrations, formal.source.definitions;
+import formal.source.conditional_obligations;
+import .values, .typing, .fol;
+
+:: All facts have the SAME subject t. Order by predicate serial, then sign;
+:: no unordered choice affects the conjunction. Exact facts remain in F.
+definition
+  let S be FolSignature;
+  let G, d, F, t be set;
+  algorithm trc_fact_conjunction(S, G, d, F, t) -> set
+  do
+    if not fol_finite(F) do return trc_error(trc_invalid, F); end;
+    for fact in F do
+      const l := trc_right(fact);
+      const symbol := trc_right(l);
+      if fact <> typ_fact(t, l) or not l in {typ_positive(symbol), typ_negative(symbol)} or
+        not symbol = fol_predicate_symbol(trc_right(symbol)) or not fol_natural(trc_right(symbol)) do
+        return trc_error(trc_invalid, fact);
+      end;
+    end;
+    var remaining := F;
+    var q := fol_not(fol_false);
+    while remaining <> fol_zero do
+      var selected := fol_zero;
+      for fact in remaining do
+        const l := trc_right(fact);
+        const serial := trc_right(trc_right(l));
+        var least := fol_one;
+        for other in remaining do
+          const m := trc_right(other);
+          const other_serial := trc_right(trc_right(m));
+          if other_serial in serial or (other_serial = serial & trc_left(m) in trc_left(l)) do
+            least := fol_zero;
+          end;
+        end;
+        if least = fol_one do selected := fact; end;
+      end;
+      const l := trc_right(selected);
+      var atom := typ_atom(trc_right(l), t);
+      if trc_left(l) = fol_zero do atom := fol_not(atom); end;
+      if not fol_wf_formula(S, G, d, atom) do return trc_error(trc_invalid, selected); end;
+      q := fol_and(q, atom);
+      remaining := trc_difference(remaining, {selected});
+    end;
+    if not typ_conjunction(S, G, d, F, q) do return trc_error(trc_blocked, F); end;
+    return lib_ok(q);
+  end;
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, d, T, t be set;
+  algorithm trc_guard(S, V, G, d, T, t) -> set
+  do
+    if not typ_wf_type(S, V, T) or not fol_wf_term(S, G, d, t) do
+      return trc_error(trc_invalid, T);
+    end;
+    const F := trc_requirements(T, fol_zero, t);
+    const guarded := trc_fact_conjunction(S, G, d, F, t);
+    return guarded;
+  end;
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let r be set;
+  algorithm trc_registration_goal(S, V, r) -> set
+  do
+    if not trc_left(r) in {fol_zero, fol_one, fol_two} do return trc_error(trc_unsupported, r); end;
+    if not typ_registration(S, V, r) do return trc_error(trc_invalid, r); end;
+    if typ_static_conflict(r) do return trc_error(trc_typing_error, r); end;
+    const kind := trc_left(r);
+    const data := trc_right(trc_right(r));
+    var goal := fol_false;
+    if kind = fol_zero do
+      const guard := trc_guard(S, V, fol_zero, fol_one, data, fol_bound(fol_zero));
+      if trc_left(guard) <> fol_two do return guard; end;
+      goal := fol_ex(trc_right(guard));
+    end;
+    if kind = fol_one do
+      const T := trc_left(data);
+      const A := trc_left(trc_right(data));
+      const B := trc_right(trc_right(data));
+      const needs := trc_requirements(T, A, fol_bound(fol_zero));
+      var conclusions := fol_zero;
+      for l in B do conclusions := trc_union(conclusions, {typ_fact(fol_bound(fol_zero), l)}); end;
+      const antecedent := trc_fact_conjunction(S, fol_zero, fol_one, needs, fol_bound(fol_zero));
+      if trc_left(antecedent) <> fol_two do return antecedent; end;
+      const consequent := trc_fact_conjunction(S, fol_zero, fol_one, conclusions, fol_bound(fol_zero));
+      if trc_left(consequent) <> fol_two do return consequent; end;
+      goal := fol_all(fol_imp(trc_right(antecedent), trc_right(consequent)));
+    end;
+    if kind = fol_two do
+      const t := trc_left(data);
+      const T := trc_left(trc_right(data));
+      const B := trc_right(trc_right(data));
+      const guard := trc_guard(S, V, fol_zero, fol_zero, T, t);
+      if trc_left(guard) <> fol_two do return guard; end;
+      var conclusions := fol_zero;
+      for l in B do conclusions := trc_union(conclusions, {typ_fact(t, l)}); end;
+      const consequent := trc_fact_conjunction(S, fol_zero, fol_zero, conclusions, t);
+      if trc_left(consequent) <> fol_two do return consequent; end;
+      goal := fol_imp(trc_right(guard), trc_right(consequent));
+    end;
+    if not typ_obligation(S, V, r, goal) do return trc_error(trc_blocked, r); end;
+    return lib_ok(goal);
+  end;
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let G be set;
+  algorithm trc_domain(S, V, D, G) -> set
+  do
+    const guard := trc_guard(S, V, G, fol_zero, D.parameter_type, fol_free(fol_zero));
+    if trc_left(guard) <> fol_two do return guard; end;
+    return lib_ok(fol_and(trc_right(guard), D.assumption));
+  end;
+end;
+
+:: Construct EVERY goal kind, including equals static typing (kind 3) when
+:: the optional coherence_goals block (kind 2) is absent. Equal formulas keep IDs.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  algorithm trc_definition_goals(S, V, D) -> set
+  do
+    if not D.kind in {fol_zero, fol_one, fol_two, fol_three} do return trc_error(trc_unsupported, D.identity); end;
+    if not def_declaration(S, V, D) do return trc_error(trc_invalid, D.identity); end;
+    var M := fol_zero;
+    if D.kind = fol_one do
+      const domain := trc_domain(S, V, D, fol_one);
+      if trc_left(domain) <> fol_two do return domain; end;
+      const guard := trc_guard(S, V, fol_two, fol_zero, D.result_type, fol_free(fol_one));
+      if trc_left(guard) <> fol_two do return guard; end;
+      const closed := trc_close_formula(S, fol_two, fol_one, fol_and(trc_right(guard), D.body));
+      if trc_left(closed) <> fol_two do return closed; end;
+      const existence_goal := trc_universal_close(S, fol_one, fol_imp(trc_right(domain), fol_ex(trc_right(closed))));
+      if trc_left(existence_goal) <> fol_two do return existence_goal; end;
+      M := trc_put(M, fol_zero, trc_right(existence_goal));
+      const r := trc_guard(S, V, fol_three, fol_zero, D.result_type, fol_free(fol_one));
+      if trc_left(r) <> fol_two do return r; end;
+      const s := trc_guard(S, V, fol_three, fol_zero, D.result_type, fol_free(fol_two));
+      if trc_left(s) <> fol_two do return s; end;
+      const p := trc_substitute_formula(S, fol_two, fol_three, fol_one, fol_free(fol_one), D.body);
+      if trc_left(p) <> fol_two do return p; end;
+      const q := trc_substitute_formula(S, fol_two, fol_three, fol_one, fol_free(fol_two), D.body);
+      if trc_left(q) <> fol_two do return q; end;
+      const uniqueness_goal := trc_universal_close(S, fol_three,
+        fol_imp(fol_and(trc_right(domain), fol_and(trc_right(r),
+          fol_and(trc_right(s), fol_and(trc_right(p), trc_right(q))))),
+          fol_eq(fol_free(fol_one), fol_free(fol_two))));
+      if trc_left(uniqueness_goal) <> fol_two do return uniqueness_goal; end;
+      M := trc_put(M, fol_one, trc_right(uniqueness_goal));
+    end;
+    if D.kind = fol_two do
+      const domain := trc_domain(S, V, D, fol_one);
+      if trc_left(domain) <> fol_two do return domain; end;
+      const guard := trc_guard(S, V, fol_one, fol_zero, D.result_type, D.body);
+      if trc_left(guard) <> fol_two do return guard; end;
+      const typed := trc_universal_close(S, fol_one, fol_imp(trc_right(domain), trc_right(guard)));
+      if trc_left(typed) <> fol_two do return typed; end;
+      M := trc_put(M, fol_three, trc_right(typed));
+      if D.coherence_request = fol_one do M := trc_put(M, fol_two, trc_right(typed)); end;
+    end;
+    if D.kind = fol_three do
+      const guard := trc_guard(S, V, fol_one, fol_zero, D.body, fol_free(fol_zero));
+      if trc_left(guard) <> fol_two do return guard; end;
+      const closed := trc_close_formula(S, fol_one, fol_zero, trc_right(guard));
+      if trc_left(closed) <> fol_two do return closed; end;
+      M := trc_put(M, fol_zero, fol_ex(trc_right(closed)));
+    end;
+    if not tr_definition_goals(S, V, D, M) do return trc_error(trc_blocked, D.identity); end;
+    return lib_ok(M);
+  end;
+end;
+
+:: A candidate axiom is constructed separately; only tr_staged_reference
+:: licenses its model-extension edge. This routine installs no premise.
+definition
+  let S, N be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  algorithm trc_defining_formula(S, V, D, N) -> set
+  do
+    if not def_declaration(S, V, D) or not def_signature(S, D, N) do
+      return trc_error(trc_invalid, D.identity);
+    end;
+    var body := fol_false;
+    if D.kind = fol_three do
+      const guard := trc_guard(S, V, fol_one, fol_zero, D.body, fol_free(fol_zero));
+      if trc_left(guard) <> fol_two do return guard; end;
+      body := fol_iff(typ_atom(D.symbol, fol_free(fol_zero)), trc_right(guard));
+    else
+      const domain := trc_domain(S, V, D, fol_one);
+      if trc_left(domain) <> fol_two do return domain; end;
+      var consequent := fol_iff(typ_atom(D.symbol, fol_free(fol_zero)), D.body);
+      if D.kind = fol_one or D.kind = fol_two do
+        const value := fol_app(D.symbol, {fol_pair(fol_zero, fol_free(fol_zero))});
+        const guard := trc_guard(N, V, fol_one, fol_zero, D.result_type, value);
+        if trc_left(guard) <> fol_two do return guard; end;
+        var relation := fol_eq(value, D.body);
+        if D.kind = fol_one do
+          const instance := trc_substitute_formula(N, fol_two, fol_one, fol_one, value, D.body);
+          if trc_left(instance) <> fol_two do return instance; end;
+          relation := trc_right(instance);
+        end;
+        consequent := fol_and(trc_right(guard), relation);
+      end;
+      body := fol_imp(trc_right(domain), consequent);
+    end;
+    const axiom := trc_universal_close(N, fol_one, body);
+    if trc_left(axiom) <> fol_two do return axiom; end;
+    if not def_axiom(S, V, D, N, trc_right(axiom)) do return trc_error(trc_blocked, D.identity); end;
+    return axiom;
+  end;
+end;

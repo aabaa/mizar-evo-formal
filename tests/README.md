@@ -9,3 +9,5 @@ Version-pinned positive, negative and unsupported fixtures and independent expec
 [Tracer boundary examples](tracer-boundary.md) (#10) specify parser-free requests, invalid/unsupported/error cases, paired production-to-reference direction/coverage controls, process failures and future codec/adapter/export activation gates. #20 owns the corpus; #19 owns semantic checking and #18 byte transport. They are hand-reviewed design expectations, not executed Tracer/Checker tests or checked proofs.
 
 [TR-03 draft Algorithm regression calls and complete E1/prerequisite traces](tracer/README.md) (#16) refine the independent judgments. They remain unexecuted; syntax observations and explicit operational blockers are recorded separately.
+
+[TR-04 concrete hand-authored ASTs and draft translation calls](tracer/translation.md) (#17) cover pending false claims, complete proof rows, missing obligations, malformed/unsupported ASTs, unjustified premises, staged goals and closure reuse/mismatch. They remain unexecuted and unproved; no parser, production FOL or ATP supplies their expectations.
