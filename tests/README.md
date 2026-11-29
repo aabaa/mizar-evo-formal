@@ -6,4 +6,4 @@ Version-pinned positive, negative and unsupported fixtures and independent expec
 
 ## TR-01 architecture cases
 
-[Tracer boundary examples](tracer-boundary.md) (#10) specify parser-free requests, invalid/unsupported/error cases, process failures and future codec/adapter activation gates. They are hand-reviewed design expectations, not executed Tracer tests or checked proofs.
+[Tracer boundary examples](tracer-boundary.md) (#10) specify parser-free requests, invalid/unsupported/error cases, paired production-to-reference direction/coverage controls, process failures and future codec/adapter/export activation gates. #20 owns the corpus; #19 owns semantic checking and #18 byte transport. They are hand-reviewed design expectations, not executed Tracer/Checker tests or checked proofs.

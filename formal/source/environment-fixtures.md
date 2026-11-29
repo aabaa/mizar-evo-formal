@@ -65,7 +65,7 @@ With proof binder `d` and assertion quantifier binder `e`, the quantifier scope 
 | A later proof declares a label equal to an earlier visible module theorem name | Invalid label shadowing under §15.10. The earlier module result itself is outside the local citation subset. |
 | Two separate proof blocks each contain local label A | Neither is visible in the other: permitted label reuse. A reference from the other proof to the first A still fails. |
 | `theorem First: contradiction; theorem Second: contradiction proof thus contradiction by First; end;` | `env_nonlocal_reference`: known module result, unsupported S0 citation. Do not select First or report that the full language lacks module citations. |
-| `let A be object; assume A: A = A;` | Cross-role collision E1: blocked/unsupported pending owner ruling; grammar context alone is not a license to assert declaration legality. |
+| `let A be object; assume A: A = A;` | E1 spelling sharing is owner-approved (PR #34). The unchanged interface still blocks it until #16 aligns the gate; future controls require separate variable/label identities and no cross-role fallback. |
 | Dotted `by M.T`, explicit imports, nested reasoning blocks or a `Notation`/`Alternatives` node | Unsupported S0, preserving the original construct. Do not choose a lexical alternative or extend scope rules silently. |
 | Corrupt snapshot, node/tree/spelling anchor, version, recovery or diagnostics | Fail preflight; no candidate-resolution claim salvages invalid input. |
 | Omit one entry from the proposed graph above, add an entry for a declaration, or map row 17 to binder 2 | Fails exact reference domain or selected-identity requirement. |

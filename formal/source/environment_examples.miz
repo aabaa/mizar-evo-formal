@@ -357,7 +357,7 @@ open theorem EnvDiagnosticBlocksResolution:
   for I being SrcInput st I.diagnostics <> fol_zero holds
     for E being SrcEnvironment holds for R being set holds not (env_resolution(I, E, R));
 
-:: Unsupported ambiguity E1 is not silently legalized by separate query roles.
+:: E1 is owner-approved; this old blocked expectation awaits #16 alignment.
 open theorem EnvCrossRoleCollisionBlocked:
   for I being SrcInput holds for E being SrcEnvironment holds
     for d, e, R being set st (env_cross_role_conflict(I, d, e)) holds
