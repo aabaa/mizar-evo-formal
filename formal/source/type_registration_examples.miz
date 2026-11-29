@@ -1,0 +1,352 @@
+:: SRC-03/v1 -- OPEN DRAFT EXPECTATIONS. None evaluated or proved.
+:: Synthetic resolved mathematical inputs, never parser/elaboration output.
+import ..fol.syntax;
+import ..fol.semantics;
+import .types;
+import .registrations;
+import .environments;
+
+definition
+  func TypDemoFourDef: typ_demo_four -> set equals {fol_zero, fol_one, fol_two, fol_three};
+end;
+
+definition
+  func TypDemoObjectDef: typ_demo_object -> set equals fol_predicate_symbol(fol_zero);
+end;
+
+definition
+  func TypDemoSetDef: typ_demo_set -> set equals fol_predicate_symbol(fol_one);
+end;
+
+definition
+  func TypDemoEmptyDef: typ_demo_empty -> set equals fol_predicate_symbol(fol_two);
+end;
+
+definition
+  func TypDemoFiniteDef: typ_demo_finite -> set equals fol_predicate_symbol(fol_three);
+end;
+
+definition
+  func TypDemoCountableDef: typ_demo_countable -> set equals fol_predicate_symbol(typ_demo_four);
+end;
+
+definition
+  func TypDemoSignatureDef: typ_demo_signature -> FolSignature equals
+    FolSignature(functions: {fol_function_symbol(fol_zero), fol_function_symbol(fol_one)},
+      predicates: {typ_demo_object, typ_demo_set, typ_demo_empty, typ_demo_finite, typ_demo_countable},
+      function_arities: {fol_pair(fol_function_symbol(fol_zero), fol_zero),
+        fol_pair(fol_function_symbol(fol_one), fol_one)},
+      predicate_arities: {fol_pair(typ_demo_object, fol_one), fol_pair(typ_demo_set, fol_one),
+        fol_pair(typ_demo_empty, fol_one), fol_pair(typ_demo_finite, fol_one),
+        fol_pair(typ_demo_countable, fol_one)});
+end;
+
+definition
+  func TypDemoVocabularyDef: typ_demo_vocabulary -> TypVocabulary equals
+    TypVocabulary(object_symbol: typ_demo_object, set_symbol: typ_demo_set,
+      attribute_symbols: {typ_demo_empty, typ_demo_finite, typ_demo_countable},
+      attribute_bases: {fol_pair(typ_demo_empty, typ_demo_object),
+        fol_pair(typ_demo_finite, typ_demo_object), fol_pair(typ_demo_countable, typ_demo_object)},
+      identities: {fol_pair(typ_demo_object, env_external_id(fol_zero, fol_zero)),
+        fol_pair(typ_demo_set, env_external_id(fol_zero, fol_one)),
+        fol_pair(typ_demo_empty, env_external_id(fol_zero, fol_two)),
+        fol_pair(typ_demo_finite, env_external_id(fol_zero, fol_three)),
+        fol_pair(typ_demo_countable, env_external_id(fol_zero, typ_demo_four))});
+end;
+
+definition
+  func TypDemoBaseDef: typ_demo_base -> set equals typ_type(typ_demo_set, fol_zero);
+end;
+
+definition
+  func TypDemoAttributedDef: typ_demo_attributed -> set equals
+    typ_type(typ_demo_set, {typ_positive(typ_demo_empty), typ_positive(typ_demo_finite)});
+end;
+
+definition
+  func TypDemoEmptyFiniteDef: typ_demo_empty_finite -> set equals
+    typ_conditional_registration(fol_zero, typ_demo_base,
+      {typ_positive(typ_demo_empty)}, {typ_positive(typ_demo_finite)});
+end;
+
+definition
+  func TypDemoFiniteCountableDef: typ_demo_finite_countable -> set equals
+    typ_conditional_registration(fol_one, typ_demo_base,
+      {typ_positive(typ_demo_finite)}, {typ_positive(typ_demo_countable)});
+end;
+
+definition
+  func TypDemoExistsDef: typ_demo_exists -> set equals
+    typ_exists_registration(fol_two, typ_demo_attributed);
+end;
+
+definition
+  func TypDemoConstantDef: typ_demo_constant -> set equals fol_app(fol_function_symbol(fol_zero), fol_zero);
+end;
+
+definition
+  func TypDemoFunctorDef: typ_demo_functor -> set equals
+    typ_functor_registration(fol_three, typ_demo_constant,
+      typ_type(typ_demo_set, {typ_positive(typ_demo_finite)}), {typ_positive(typ_demo_countable)});
+end;
+
+definition
+  let t be set;
+  func TypDemoSeedDef: typ_demo_seed(t) -> set equals
+    {typ_fact(t, typ_positive(typ_demo_set)), typ_fact(t, typ_positive(typ_demo_empty))};
+end;
+
+definition
+  let t be set;
+  func TypDemoClosedDef: typ_demo_closed(t) -> set equals
+    {typ_fact(t, typ_positive(typ_demo_object)), typ_fact(t, typ_positive(typ_demo_set)),
+      typ_fact(t, typ_positive(typ_demo_empty)), typ_fact(t, typ_positive(typ_demo_finite)),
+      typ_fact(t, typ_positive(typ_demo_countable))};
+end;
+
+definition
+  func TypDemoModelDef: typ_demo_model -> FolInterpretation equals
+    FolInterpretation(domain: fol_two,
+      function_values: {fol_pair(fol_function_symbol(fol_zero), {fol_pair(fol_zero, fol_zero)}),
+        fol_pair(fol_function_symbol(fol_one),
+          {fol_pair({fol_pair(fol_zero, fol_zero)}, fol_zero),
+           fol_pair({fol_pair(fol_zero, fol_one)}, fol_one)})},
+      predicate_values: {fol_pair(typ_demo_object,
+          {{fol_pair(fol_zero, fol_zero)}, {fol_pair(fol_zero, fol_one)}}),
+        fol_pair(typ_demo_set, {{fol_pair(fol_zero, fol_zero)}}),
+        fol_pair(typ_demo_empty, {{fol_pair(fol_zero, fol_zero)}}),
+        fol_pair(typ_demo_finite, {{fol_pair(fol_zero, fol_zero)}}),
+        fol_pair(typ_demo_countable, {{fol_pair(fol_zero, fol_zero)}})});
+end;
+
+open theorem TypExampleVocabulary:
+  typ_vocabulary(typ_demo_signature, typ_demo_vocabulary);
+
+open theorem TypExampleModel:
+  fol_interpretation(typ_demo_signature, typ_demo_model);
+
+open theorem TypExampleSetIsNotUniversal:
+  typ_type_holds(typ_demo_model, typ_demo_base, fol_zero) &
+    not typ_type_holds(typ_demo_model, typ_demo_base, fol_one);
+
+open theorem TypExampleNegativeAttribute:
+  typ_type_holds(typ_demo_model,
+    typ_type(typ_demo_object, {typ_negative(typ_demo_empty)}), fol_one);
+
+open theorem TypExampleRefinement:
+  not typ_type_holds(typ_demo_model, typ_demo_attributed, fol_one);
+
+open theorem TypExampleContradictoryType:
+  not typ_inhabitation(typ_demo_signature, typ_demo_vocabulary, fol_zero,
+    typ_type(typ_demo_set, {typ_positive(typ_demo_empty), typ_negative(typ_demo_empty)}));
+
+open theorem TypExampleNegativeRadixExcluded:
+  not typ_literal(typ_demo_vocabulary, typ_negative(typ_demo_set));
+
+open theorem TypExampleUndeclaredAttribute:
+  not typ_attributes(typ_demo_vocabulary, {typ_positive(fol_predicate_symbol({typ_demo_four}))});
+
+open theorem TypExampleMalformedPolarity:
+  not typ_attributes(typ_demo_vocabulary, {fol_pair(fol_two, typ_demo_empty)});
+
+open theorem TypExampleWrongRadix:
+  not typ_wf_type(typ_demo_signature, typ_demo_vocabulary, typ_type(typ_demo_empty, fol_zero));
+
+open theorem TypExampleEmptyAntecedentInvalid:
+  not typ_registration(typ_demo_signature, typ_demo_vocabulary,
+    typ_conditional_registration(fol_zero, typ_demo_base, fol_zero, {typ_positive(typ_demo_finite)}));
+
+open theorem TypExampleEmptyConsequentInvalid:
+  not typ_registration(typ_demo_signature, typ_demo_vocabulary,
+    typ_conditional_registration(fol_zero, typ_demo_base, {typ_positive(typ_demo_empty)}, fol_zero));
+
+open theorem TypExampleFreeFunctorUnsupported:
+  not typ_registration(typ_demo_signature, typ_demo_vocabulary,
+    typ_functor_registration(fol_zero, fol_app(fol_function_symbol(fol_one),
+      {fol_pair(fol_zero, fol_free(fol_zero))}), typ_demo_base, {typ_positive(typ_demo_finite)}));
+
+open theorem TypExampleNonapplicationFunctorInvalid:
+  not typ_registration(typ_demo_signature, typ_demo_vocabulary,
+    typ_functor_registration(fol_zero, fol_free(fol_zero), typ_demo_base, {typ_positive(typ_demo_finite)}));
+
+open theorem TypExampleDatabase:
+  typ_database(typ_demo_signature, typ_demo_vocabulary,
+    {typ_demo_empty_finite, typ_demo_finite_countable, typ_demo_exists, typ_demo_functor});
+
+open theorem TypExampleCorrectRegistrations:
+  typ_registration_holds(typ_demo_signature, typ_demo_model, typ_demo_empty_finite) &
+    typ_registration_holds(typ_demo_signature, typ_demo_model, typ_demo_exists) &
+    typ_registration_holds(typ_demo_signature, typ_demo_model, typ_demo_functor);
+
+open theorem TypExampleFullExistentialKey:
+  typ_inhabitation(typ_demo_signature, typ_demo_vocabulary, {typ_demo_exists}, typ_demo_attributed);
+
+open theorem TypExampleNoExistentialWeakening:
+  not typ_inhabitation(typ_demo_signature, typ_demo_vocabulary, {typ_demo_exists},
+    typ_type(typ_demo_set, {typ_positive(typ_demo_empty)}));
+
+open theorem TypExampleBareBaseInhabitation:
+  typ_inhabitation(typ_demo_signature, typ_demo_vocabulary, fol_zero, typ_demo_base);
+
+open theorem TypExampleMissingExistence:
+  not typ_inhabitation(typ_demo_signature, typ_demo_vocabulary, fol_zero, typ_demo_attributed);
+
+open theorem TypExampleChain:
+  typ_closure(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {typ_demo_empty_finite, typ_demo_finite_countable}, {fol_free(fol_zero)}, typ_demo_seed(fol_free(fol_zero)), typ_demo_closed(fol_free(fol_zero)));
+
+open theorem TypExampleMissingAntecedent:
+  typ_closure(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {typ_demo_empty_finite, typ_demo_finite_countable}, {fol_free(fol_zero)}, {typ_fact(fol_free(fol_zero), typ_positive(typ_demo_set))}, {typ_fact(fol_free(fol_zero), typ_positive(typ_demo_set)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_object))});
+
+open theorem TypExampleNoClosedWorldNegation:
+  typ_closure(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, fol_zero, {fol_free(fol_zero)}, fol_zero, fol_zero);
+
+open theorem TypExampleNoUnrelatedRadix:
+  typ_closure(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {typ_demo_empty_finite, typ_demo_finite_countable}, {fol_free(fol_zero)}, {typ_fact(fol_free(fol_zero), typ_positive(typ_demo_empty))}, {typ_fact(fol_free(fol_zero), typ_positive(typ_demo_empty))});
+
+open theorem TypExampleExistenceNotUniversal:
+  typ_closure(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {typ_demo_exists}, {fol_free(fol_zero)}, typ_demo_seed(fol_free(fol_zero)), {typ_fact(fol_free(fol_zero), typ_positive(typ_demo_set)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_object)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_empty))});
+
+open theorem TypExampleNoExistentialInstance:
+  for t, A, b being set holds not typ_instance(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {fol_free(fol_zero)},
+    typ_demo_exists, t, A, b);
+
+open theorem TypExampleMultipleConsequents:
+  typ_closure(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {typ_conditional_registration(fol_two, typ_demo_base, {typ_positive(typ_demo_empty)},
+    {typ_positive(typ_demo_finite), typ_positive(typ_demo_countable)})}, {fol_free(fol_zero)}, typ_demo_seed(fol_free(fol_zero)), typ_demo_closed(fol_free(fol_zero)));
+
+open theorem TypExampleNegativeAntecedent:
+  typ_closure(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {typ_conditional_registration(fol_two, typ_demo_base, {typ_positive(typ_demo_finite), typ_negative(typ_demo_empty)}, {typ_positive(typ_demo_countable)})}, {fol_free(fol_zero)}, {typ_fact(fol_free(fol_zero), typ_positive(typ_demo_set)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_finite)), typ_fact(fol_free(fol_zero), typ_negative(typ_demo_empty))}, {typ_fact(fol_free(fol_zero), typ_positive(typ_demo_set)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_object)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_finite)), typ_fact(fol_free(fol_zero), typ_negative(typ_demo_empty)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_countable))});
+
+open theorem TypExampleAbsentIsNotNegative:
+  typ_closure(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {typ_conditional_registration(fol_two, typ_demo_base, {typ_positive(typ_demo_finite), typ_negative(typ_demo_empty)}, {typ_positive(typ_demo_countable)})}, {fol_free(fol_zero)}, {typ_fact(fol_free(fol_zero), typ_positive(typ_demo_set)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_finite))}, {typ_fact(fol_free(fol_zero), typ_positive(typ_demo_set)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_object)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_finite))});
+
+open theorem TypExampleCycleTerminates:
+  typ_closure(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {typ_demo_empty_finite, typ_conditional_registration(fol_two, typ_demo_base, {typ_positive(typ_demo_finite)}, {typ_positive(typ_demo_empty)})}, {fol_free(fol_zero)}, typ_demo_seed(fol_free(fol_zero)), {typ_fact(fol_free(fol_zero), typ_positive(typ_demo_set)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_object)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_empty)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_finite))});
+
+open theorem TypExampleFullFunctorGuard:
+  typ_closure(typ_demo_signature, typ_demo_vocabulary, fol_zero, {typ_demo_functor}, {typ_demo_constant}, {typ_fact(typ_demo_constant, typ_positive(typ_demo_set)), typ_fact(typ_demo_constant, typ_positive(typ_demo_finite))}, {typ_fact(typ_demo_constant, typ_positive(typ_demo_set)), typ_fact(typ_demo_constant, typ_positive(typ_demo_object)), typ_fact(typ_demo_constant, typ_positive(typ_demo_finite)), typ_fact(typ_demo_constant, typ_positive(typ_demo_countable))});
+
+open theorem TypExampleMissingGuardAttribute:
+  typ_closure(typ_demo_signature, typ_demo_vocabulary, fol_zero, {typ_demo_functor}, {typ_demo_constant}, {typ_fact(typ_demo_constant, typ_positive(typ_demo_set))}, {typ_fact(typ_demo_constant, typ_positive(typ_demo_set)), typ_fact(typ_demo_constant, typ_positive(typ_demo_object))});
+
+open theorem TypExampleWrongFunctorRadix:
+  typ_closure(typ_demo_signature, typ_demo_vocabulary, fol_zero, {typ_demo_functor}, {typ_demo_constant}, {typ_fact(typ_demo_constant, typ_positive(typ_demo_object)), typ_fact(typ_demo_constant, typ_positive(typ_demo_finite))}, {typ_fact(typ_demo_constant, typ_positive(typ_demo_object)), typ_fact(typ_demo_constant, typ_positive(typ_demo_finite))});
+
+open theorem TypExampleNoTermSynthesis:
+  not typ_state(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {fol_free(fol_zero)},
+    {typ_fact(typ_demo_constant, typ_positive(typ_demo_set))});
+
+open theorem TypExampleStaticConflict:
+  not typ_database(typ_demo_signature, typ_demo_vocabulary, {typ_conditional_registration(fol_two, typ_demo_base, {typ_positive(typ_demo_empty)}, {typ_positive(typ_demo_finite), typ_negative(typ_demo_finite)})});
+
+open theorem TypExampleDynamicConflict:
+  typ_fatal(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {typ_demo_empty_finite, typ_conditional_registration(fol_two, typ_demo_base, {typ_positive(typ_demo_empty)}, {typ_negative(typ_demo_finite)})}, {fol_free(fol_zero)},
+    typ_demo_seed(fol_free(fol_zero)), {typ_fact(fol_free(fol_zero), typ_positive(typ_demo_set)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_object)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_empty)), typ_fact(fol_free(fol_zero), typ_positive(typ_demo_finite)), typ_fact(fol_free(fol_zero), typ_negative(typ_demo_finite))});
+
+open theorem TypExampleInitialConflict:
+  typ_fatal(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, fol_zero, {fol_free(fol_zero)},
+    {typ_fact(fol_free(fol_zero), typ_positive(typ_demo_empty)), typ_fact(fol_free(fol_zero), typ_negative(typ_demo_empty))},
+    {typ_fact(fol_free(fol_zero), typ_positive(typ_demo_empty)), typ_fact(fol_free(fol_zero), typ_negative(typ_demo_empty))});
+
+open theorem TypExampleDuplicateRegistrationId:
+  not typ_database(typ_demo_signature, typ_demo_vocabulary, {typ_demo_empty_finite,
+    typ_exists_registration(fol_zero, typ_demo_attributed)});
+
+open theorem TypExampleSameItemInactive:
+  typ_activation({typ_demo_empty_finite, typ_demo_finite_countable}, {typ_demo_empty_finite, typ_demo_finite_countable}, fol_zero,
+    {fol_pair(typ_demo_empty_finite, fol_one), fol_pair(typ_demo_finite_countable, fol_two)}, fol_one, fol_zero);
+
+open theorem TypExampleEarlierAcceptedActive:
+  typ_activation({typ_demo_empty_finite, typ_demo_finite_countable}, {typ_demo_empty_finite}, fol_zero,
+    {fol_pair(typ_demo_empty_finite, fol_one), fol_pair(typ_demo_finite_countable, fol_two)}, fol_two, {typ_demo_empty_finite});
+
+open theorem TypExamplePendingNotActivated:
+  typ_activation({typ_demo_empty_finite, typ_demo_finite_countable}, fol_zero, fol_zero,
+    {fol_pair(typ_demo_empty_finite, fol_one), fol_pair(typ_demo_finite_countable, fol_two)}, fol_three, fol_zero);
+
+open theorem TypExampleLaterEvidencePreservesOrder:
+  typ_activation({typ_demo_empty_finite, typ_demo_finite_countable}, {typ_demo_empty_finite, typ_demo_finite_countable}, fol_zero,
+    {fol_pair(typ_demo_empty_finite, fol_one), fol_pair(typ_demo_finite_countable, fol_two)}, fol_three, {typ_demo_empty_finite, typ_demo_finite_countable});
+
+open theorem TypExampleVisibleImportAtStart:
+  typ_activation({typ_demo_empty_finite, typ_demo_finite_countable}, {typ_demo_empty_finite, typ_demo_finite_countable}, {typ_demo_finite_countable},
+    {fol_pair(typ_demo_empty_finite, fol_one)}, fol_zero, {typ_demo_finite_countable});
+
+open theorem TypExampleDuplicatePositionsInvalid:
+  not typ_order({typ_demo_empty_finite, typ_demo_finite_countable}, fol_zero,
+    {fol_pair(typ_demo_empty_finite, fol_one), fol_pair(typ_demo_finite_countable, fol_one)});
+
+definition
+  func TypDemoSetAttributesDef: typ_demo_set_attributes -> TypVocabulary equals
+    TypVocabulary(object_symbol: typ_demo_object, set_symbol: typ_demo_set,
+      attribute_symbols: {typ_demo_empty, typ_demo_finite, typ_demo_countable},
+      attribute_bases: {fol_pair(typ_demo_empty, typ_demo_set),
+        fol_pair(typ_demo_finite, typ_demo_set), fol_pair(typ_demo_countable, typ_demo_set)},
+      identities: typ_demo_vocabulary.identities);
+end;
+
+open theorem TypExampleAttributeDomainGuard:
+  not typ_wf_type(typ_demo_signature, typ_demo_set_attributes,
+    typ_type(typ_demo_object, {typ_positive(typ_demo_empty)})) &
+  typ_wf_type(typ_demo_signature, typ_demo_set_attributes,
+    typ_type(typ_demo_set, {typ_positive(typ_demo_empty)}));
+
+:: Three semantic negative obligations in the same explicit interpretation.
+open theorem TypExampleFalseConditionalCoherence:
+  not typ_registration_holds(typ_demo_signature, typ_demo_model,
+    typ_conditional_registration(fol_zero, typ_demo_base,
+      {typ_positive(typ_demo_empty)}, {typ_negative(typ_demo_finite)}));
+
+open theorem TypExampleFalseExistence:
+  not typ_registration_holds(typ_demo_signature, typ_demo_model,
+    typ_exists_registration(fol_zero,
+      typ_type(typ_demo_set, {typ_positive(typ_demo_empty), typ_negative(typ_demo_finite)})));
+
+open theorem TypExampleFalseFunctorCoherence:
+  not typ_registration_holds(typ_demo_signature, typ_demo_model,
+    typ_functor_registration(fol_zero, typ_demo_constant, typ_demo_base,
+      {typ_negative(typ_demo_finite)}));
+
+:: Coherence proves a conditional fact, not the result's guard itself.
+open theorem TypExampleVacuousFunctorCoherence:
+  typ_registration_holds(typ_demo_signature, typ_demo_model,
+    typ_functor_registration(fol_zero, typ_demo_constant,
+      typ_type(typ_demo_set, {typ_negative(typ_demo_empty)}), {typ_negative(typ_demo_finite)}));
+
+open theorem TypExampleUniversalRetainsGuard:
+  fol_satisfies(typ_demo_signature, typ_demo_model, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_all(fol_imp(typ_atom(typ_demo_set, fol_bound(fol_zero)),
+      typ_atom(typ_demo_empty, fol_bound(fol_zero))))) &
+  not fol_satisfies(typ_demo_signature, typ_demo_model, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_all(typ_atom(typ_demo_empty, fol_bound(fol_zero))));
+
+open theorem TypExampleExistentialUsesConjunction:
+  not fol_satisfies(typ_demo_signature, typ_demo_model, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_ex(fol_and(typ_atom(typ_demo_set, fol_bound(fol_zero)), fol_false))) &
+  fol_satisfies(typ_demo_signature, typ_demo_model, fol_zero, fol_zero, fol_zero, fol_zero,
+    fol_ex(fol_imp(typ_atom(typ_demo_set, fol_bound(fol_zero)), fol_false)));
+
+open theorem TypExampleSubtypeWidening:
+  typ_closure(typ_demo_signature, typ_demo_vocabulary, {fol_zero},
+    {typ_conditional_registration(fol_two, typ_type(typ_demo_object, fol_zero),
+      {typ_positive(typ_demo_empty)}, {typ_positive(typ_demo_finite)})}, {fol_free(fol_zero)},
+    typ_demo_seed(fol_free(fol_zero)),
+    {typ_fact(fol_free(fol_zero), typ_positive(typ_demo_set)),
+      typ_fact(fol_free(fol_zero), typ_positive(typ_demo_object)),
+      typ_fact(fol_free(fol_zero), typ_positive(typ_demo_empty)),
+      typ_fact(fol_free(fol_zero), typ_positive(typ_demo_finite))});
+
+open theorem TypExampleFunctorAttributesAccumulate:
+  typ_closure(typ_demo_signature, typ_demo_vocabulary, fol_zero,
+    {typ_demo_functor, typ_functor_registration(typ_demo_four, typ_demo_constant,
+      typ_type(typ_demo_set, {typ_positive(typ_demo_finite)}), {typ_positive(typ_demo_empty)})},
+    {typ_demo_constant}, {typ_fact(typ_demo_constant, typ_positive(typ_demo_set)),
+      typ_fact(typ_demo_constant, typ_positive(typ_demo_finite))}, typ_demo_closed(typ_demo_constant));
+
+open theorem TypExampleKnownRefinedType:
+  typ_known_type(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {fol_free(fol_zero)},
+    typ_demo_closed(fol_free(fol_zero)), fol_free(fol_zero), typ_demo_attributed);
+
+open theorem TypExampleUnknownRefinedType:
+  not typ_known_type(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, {fol_free(fol_zero)},
+    typ_demo_seed(fol_free(fol_zero)), fol_free(fol_zero), typ_demo_attributed);

@@ -1,0 +1,117 @@
+:: SRC-03/v1 -- OPEN PROOF TARGETS ONLY. None imported as accepted facts.
+import ..fol.syntax;
+import ..fol.semantics;
+import .types;
+import .registrations;
+
+open theorem TypGuardCorrespondence:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    G, d, g, b, T, t, c, v being set st
+    typ_guard(S, V, G, d, T, t, c) & fol_eval(S, M, G, d, g, b, t, v) holds
+      (fol_satisfies(S, M, G, d, g, b, c) iff typ_type_holds(M, T, v));
+
+open theorem TypConjunctionCorrespondence:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    G, g, W, F, c being set st typ_state(S, V, G, W, F) &
+    fol_interpretation(S, M) & fol_assignment(M.domain, G, g) &
+    typ_conjunction(S, G, fol_zero, F, c) holds
+      (fol_satisfies(S, M, G, fol_zero, g, fol_zero, c) iff typ_facts_hold(S, M, G, g, F));
+
+:: Requires finite set/sequence formation and the FOL well-formedness lemmas.
+open theorem TypObligationExists:
+  for S being FolSignature, V being TypVocabulary, r being set st
+    typ_registration(S, V, r) holds ex o being set st typ_obligation(S, V, r, o);
+
+:: Includes existence, conditional coherence and guarded ground-functor coherence.
+open theorem TypObligationCorrespondence:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    r, o being set st fol_interpretation(S, M) & typ_obligation(S, V, r, o) holds
+      (fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, o) iff
+        typ_registration_holds(S, M, r));
+
+:: Different enumeration witnesses need not yield syntactically equal formulas.
+open theorem TypObligationWitnessIndependence:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    r, p, q being set st fol_interpretation(S, M) &
+    typ_obligation(S, V, r, p) & typ_obligation(S, V, r, q) holds
+      (fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, p) iff
+       fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, q));
+
+:: A semantic inhabitant follows only conditionally on an actual model.
+open theorem TypInhabitationSound:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    B, R, T being set st typ_justified(S, V, B, R) & fol_models(S, M, B) &
+    typ_inhabitation(S, V, R, T) holds ex v being set st typ_type_holds(M, T, v);
+
+open theorem TypInstanceSound:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    G, g, W, r, t, A, b being set st typ_instance(S, V, G, W, r, t, A, b) &
+    typ_registration_holds(S, M, r) & typ_facts_hold(S, M, G, g, A) holds
+      typ_facts_hold(S, M, G, g, {b});
+
+open theorem TypStepSound:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    G, g, B, R, W, F, H being set st typ_justified(S, V, B, R) &
+    fol_models(S, M, B) & typ_step(S, V, G, R, W, F, H) &
+    typ_facts_hold(S, M, G, g, F) holds typ_facts_hold(S, M, G, g, H);
+
+open theorem TypUniverseExists:
+  for S being FolSignature, V being TypVocabulary, G, W being set st
+    typ_vocabulary(S, V) & typ_terms(S, G, W) holds
+      ex U being set st typ_universe(S, V, G, W, U);
+
+open theorem TypStepInflationaryMonotone:
+  for S being FolSignature, V being TypVocabulary, G, R, W, F, H, K, L being set st
+    typ_step(S, V, G, R, W, F, H) & typ_step(S, V, G, R, W, K, L) &
+    fol_subset(F, K) holds fol_subset(F, H) & fol_subset(H, L);
+
+:: Injection from strict transitions into U minus the initial facts.
+:: Informally |U| = |W| * (2 + 2 * |attribute_symbols|); no numeric cap semantics.
+open theorem TypStrictGrowthBound:
+  for S being FolSignature, V being TypVocabulary, G, R, W, F, D, k, U being set st
+    typ_trace(S, V, G, R, W, F, D, k) & typ_universe(S, V, G, W, U) holds
+      ex N being set st typ_growth(D, k, N) &
+        (for i, a being set st fol_value(N, i, a) holds a in U & not a in F);
+
+open theorem TypClosureTerminatesOrConflicts:
+  for S being FolSignature, V being TypVocabulary, G, R, W, F being set st
+    typ_database(S, V, R) & typ_state(S, V, G, W, F) holds
+      ex H being set st typ_closure(S, V, G, R, W, F, H) or typ_fatal(S, V, G, R, W, F, H);
+
+open theorem TypClosureLeast:
+  for S being FolSignature, V being TypVocabulary, G, R, W, F, H, K being set st
+    typ_closure(S, V, G, R, W, F, H) & fol_subset(F, K) &
+    typ_step(S, V, G, R, W, K, K) holds fol_subset(H, K);
+
+open theorem TypClosureUnique:
+  for S being FolSignature, V being TypVocabulary, G, R, W, F, H, K being set st
+    typ_closure(S, V, G, R, W, F, H) & typ_closure(S, V, G, R, W, F, K) holds H = K;
+
+open theorem TypClosureSound:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    G, g, B, R, W, F, H being set st typ_justified(S, V, B, R) & fol_models(S, M, B) &
+    typ_facts_hold(S, M, G, g, F) & typ_closure(S, V, G, R, W, F, H) holds
+      typ_facts_hold(S, M, G, g, H);
+
+:: A conflict cannot be exported as success or arise under these common-model
+:: hypotheses. This does NOT prove consistency or foundation-model existence.
+open theorem TypCommonModelExcludesFatal:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    G, g, B, R, W, F being set st typ_justified(S, V, B, R) & fol_models(S, M, B) &
+    typ_facts_hold(S, M, G, g, F) holds
+      for H being set holds not typ_fatal(S, V, G, R, W, F, H);
+
+open theorem TypSuccessFatalDisjoint:
+  for S being FolSignature, V being TypVocabulary, G, R, W, F, H, K being set st
+    typ_closure(S, V, G, R, W, F, H) holds not typ_fatal(S, V, G, R, W, F, K);
+
+open theorem TypActivationNoRetroactivity:
+  for R, J, imported, P, site, A, r, i being set st
+    typ_activation(R, J, imported, P, site, A) & fol_value(P, r, i) &
+    not i in site holds not r in A;
+
+open theorem TypKnownTypeSound:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    G, g, W, F, t, T being set st typ_known_type(S, V, G, W, F, t, T) &
+    typ_facts_hold(S, M, G, g, F) holds ex v being set st
+      fol_eval(S, M, G, fol_zero, g, fol_zero, t, v) & typ_type_holds(M, T, v);

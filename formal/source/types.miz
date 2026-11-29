@@ -1,0 +1,257 @@
+:: SRC-03/v1 -- DRAFT ONLY. No source acceptance, execution or proof.
+:: Pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: See types-registration.md for scope, authority and conditional obligations.
+:: Parenthesized predicate applications retain pending owner direction L2.
+import ..fol.syntax;
+import ..fol.semantics;
+import .syntax;
+import .environments;
+
+definition
+  let p, t be set;
+  func TypAtomDef: typ_atom(p, t) -> set equals
+    fol_atom(p, {fol_pair(fol_zero, t)});
+end;
+
+definition
+  let p be set;
+  func TypPositiveDef: typ_positive(p) -> set equals fol_pair(fol_one, p);
+end;
+
+definition
+  let p be set;
+  func TypNegativeDef: typ_negative(p) -> set equals fol_pair(fol_zero, p);
+end;
+
+definition
+  let r, L be set;
+  func TypTypeDef: typ_type(r, L) -> set equals fol_pair(r, L);
+end;
+
+definition
+  let t, l be set;
+  func TypFactDef: typ_fact(t, l) -> set equals fol_pair(t, l);
+end;
+
+definition
+  struct TypVocabulary where
+    field object_symbol -> set;
+    field set_symbol -> set;
+    field attribute_symbols -> set;
+    field attribute_bases -> set;
+    field identities -> set;
+  end;
+end;
+
+definition
+  let V be TypVocabulary;
+  let p be set;
+  pred TypSymbolDef: typ_symbol(V, p) means
+    p = V.object_symbol or p = V.set_symbol or p in V.attribute_symbols;
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  pred TypVocabularyDef: typ_vocabulary(S, V) means
+    fol_signature(S) & fol_finite(V.attribute_symbols) &
+    V.object_symbol <> V.set_symbol &
+    not V.object_symbol in V.attribute_symbols & not V.set_symbol in V.attribute_symbols &
+    fol_graph(V.attribute_bases, V.attribute_symbols) &
+    (for p, q being set st fol_value(V.attribute_bases, p, q) holds
+      q = V.object_symbol or q = V.set_symbol) &
+    (ex P being set st fol_finite(P) &
+      (for p being set holds (p in P iff typ_symbol(V, p))) &
+      fol_graph(V.identities, P) &
+      (for p being set st p in P holds
+        p in S.predicates & fol_value(S.predicate_arities, p, fol_one)) &
+      (for p, q, d being set st fol_value(V.identities, p, d) &
+        fol_value(V.identities, q, d) holds p = q));
+end;
+
+definition
+  let V be TypVocabulary;
+  let L be set;
+  pred TypAttributesDef: typ_attributes(V, L) means
+    fol_finite(L) & (for l being set st l in L holds
+      ex p being set st p in V.attribute_symbols &
+        (l = typ_positive(p) or l = typ_negative(p)));
+end;
+
+definition
+  let V be TypVocabulary;
+  let r, l be set;
+  pred TypAttributeApplicableDef: typ_attribute_applicable(V, r, l) means
+    ex p, q being set st p in V.attribute_symbols &
+      (l = typ_positive(p) or l = typ_negative(p)) & fol_value(V.attribute_bases, p, q) &
+      (q = V.object_symbol or q = r);
+end;
+
+definition
+  let V be TypVocabulary;
+  let T, A be set;
+  pred TypAttributesApplicableDef: typ_attributes_applicable(V, T, A) means
+    typ_attributes(V, A) & (ex r, L being set st T = typ_type(r, L) &
+      (for l being set st l in A holds typ_attribute_applicable(V, r, l)));
+end;
+
+definition
+  let L be set;
+  pred TypOpposedDef: typ_opposed(L) means
+    ex p being set st typ_positive(p) in L & typ_negative(p) in L;
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let T be set;
+  pred TypWfTypeDef: typ_wf_type(S, V, T) means
+    typ_vocabulary(S, V) & (ex r, L being set st T = typ_type(r, L) &
+      (r = V.object_symbol or r = V.set_symbol) &
+      typ_attributes_applicable(V, T, L));
+end;
+
+:: Positive radix facts and signed attributes only. Negative radix facts are
+:: outside the closure vocabulary, though ordinary FOL may express them.
+definition
+  let V be TypVocabulary;
+  let l be set;
+  pred TypLiteralDef: typ_literal(V, l) means
+    l = typ_positive(V.object_symbol) or l = typ_positive(V.set_symbol) or
+    (ex p being set st p in V.attribute_symbols &
+      (l = typ_positive(p) or l = typ_negative(p)));
+end;
+
+definition
+  let a, p be set;
+  pred TypFactFormulaDef: typ_fact_formula(a, p) means
+    ex t, q being set st
+      (a = typ_fact(t, typ_positive(q)) & p = typ_atom(q, t)) or
+      (a = typ_fact(t, typ_negative(q)) & p = fol_not(typ_atom(q, t)));
+end;
+
+:: Exact finite conjunction, represented by a finite construction witness.
+:: Enumeration order/repetitions affect syntax only; no canonical AST claim.
+definition
+  let S be FolSignature;
+  let G, d, F, c be set;
+  pred TypConjunctionDef: typ_conjunction(S, G, d, F, c) means
+    fol_finite(F) & fol_wf_formula(S, G, d, c) &
+    (ex E, H, n, m being set st fol_sequence(E, n) & fol_successor(n, m) &
+      fol_sequence(H, m) &
+      (for a being set holds (a in F iff ex i being set st i in n & fol_value(E, i, a))) &
+      fol_value(H, fol_zero, fol_not(fol_false)) & fol_value(H, n, c) &
+      (for i being set st i in n holds ex j, a, p, q being set st
+        fol_successor(i, j) & fol_value(E, i, a) & typ_fact_formula(a, p) &
+        fol_wf_formula(S, G, d, p) & fol_value(H, i, q) &
+        fol_value(H, j, fol_and(q, p))));
+end;
+
+:: The full guard: radix, attributes on T, and any extra antecedent A.
+definition
+  let T, A, t, F be set;
+  pred TypRequirementsDef: typ_requirements(T, A, t, F) means
+    ex r, L being set st T = typ_type(r, L) & fol_finite(F) &
+      (for a being set holds (a in F iff a = typ_fact(t, typ_positive(r)) or
+        ex l being set st (l in L or l in A) & a = typ_fact(t, l)));
+end;
+
+definition
+  let B, t, F be set;
+  pred TypConclusionsDef: typ_conclusions(B, t, F) means
+    fol_finite(F) & (for a being set holds
+      (a in F iff ex l being set st l in B & a = typ_fact(t, l)));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, d, T, t, c be set;
+  pred TypGuardDef: typ_guard(S, V, G, d, T, t, c) means
+    typ_wf_type(S, V, T) & fol_wf_term(S, G, d, t) &
+    (ex F being set st typ_requirements(T, fol_zero, t, F) &
+      typ_conjunction(S, G, d, F, c));
+end;
+
+:: The body already uses index 0 for the newly bound subject. No insertion
+:: beneath existing binders or unproved capture-avoiding substitution is hidden.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, T, p, q be set;
+  pred TypUniversalDef: typ_universal(S, V, G, T, p, q) means
+    fol_wf_formula(S, G, fol_one, p) &
+    (ex c being set st typ_guard(S, V, G, fol_one, T, fol_bound(fol_zero), c) &
+      q = fol_all(fol_imp(c, p)));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, T, p, q be set;
+  pred TypExistentialDef: typ_existential(S, V, G, T, p, q) means
+    fol_wf_formula(S, G, fol_one, p) &
+    (ex c being set st typ_guard(S, V, G, fol_one, T, fol_bound(fol_zero), c) &
+      q = fol_ex(fol_and(c, p)));
+end;
+
+:: Explicit hypotheses about the selected source universe, never assumed
+:: consequences of signature validation or a model-existence assertion.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let B be set;
+  pred TypCoreTheoryDef: typ_core_theory(S, V, B) means
+    typ_vocabulary(S, V) & fol_theory(S, fol_zero, B) &
+    fol_sentence_consequence(S, B,
+      fol_all(typ_atom(V.object_symbol, fol_bound(fol_zero)))) &
+    fol_sentence_consequence(S, B, fol_all(fol_imp(
+      typ_atom(V.set_symbol, fol_bound(fol_zero)),
+      typ_atom(V.object_symbol, fol_bound(fol_zero))))) &
+    fol_sentence_consequence(S, B,
+      fol_ex(typ_atom(V.set_symbol, fol_bound(fol_zero))));
+end;
+
+definition
+  let M be FolInterpretation;
+  let l, v be set;
+  pred TypLiteralHoldsDef: typ_literal_holds(M, l, v) means
+    v in M.domain & (ex p, E being set st fol_value(M.predicate_values, p, E) &
+      ((l = typ_positive(p) & {fol_pair(fol_zero, v)} in E) or
+       (l = typ_negative(p) & not {fol_pair(fol_zero, v)} in E)));
+end;
+
+definition
+  let M be FolInterpretation;
+  let T, v be set;
+  pred TypTypeHoldsDef: typ_type_holds(M, T, v) means
+    ex r, L being set st T = typ_type(r, L) &
+      typ_literal_holds(M, typ_positive(r), v) &
+      (for l being set st l in L holds typ_literal_holds(M, l, v));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, g, F be set;
+  pred TypFactsHoldDef: typ_facts_hold(S, M, G, g, F) means
+    fol_interpretation(S, M) & fol_assignment(M.domain, G, g) &
+    (for a being set st a in F holds ex t, l, v being set st
+      a = typ_fact(t, l) & fol_eval(S, M, G, fol_zero, g, fol_zero, t, v) &
+      typ_literal_holds(M, l, v));
+end;
+
+:: Bridge only the unchanged S0 object-role identities. No set/attribute
+:: source resolver, type inference or authenticated core is provided here.
+definition
+  let I be SrcInput;
+  let E be SrcEnvironment;
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R be set;
+  pred TypS0AlignmentDef: typ_s0_alignment(I, E, R, S, V) means
+    env_resolution(I, E, R) & typ_vocabulary(S, V) &
+    (ex d being set st fol_value(V.identities, V.object_symbol, d) &
+      fol_value(E.roles, d, src_object) &
+      (for u being set st env_reference(I.nodes, u, src_object) holds fol_value(R, u, d)));
+end;
