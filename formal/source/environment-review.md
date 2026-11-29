@@ -1,5 +1,7 @@
 # Issue #9 self-review and audit handoff
 
+**Historical report:** commands/counts below describe the #10/#9 reviewed revisions, not #16. The owner E1 decision is resolved; Issue #16 now aligns SRC-02/v2 and its positive/negative expectations under the explicit task-contract overlay. See the [current self-review](../../tracer/resolution-typing-review.md) for changed bytes and checks. Old statements about an unchanged cross-role gate describe the historical interface only.
+
 Scope: **SRC-02/v1**, environments/scope/import visibility/name resolution over **INIT-02/v1 S0**. Issue [#9](https://github.com/aabaa/mizar-evo-formal/issues/9); branch `issue-9-environments-scope-resolution`. Base `91eaea499b75deb18a02abe26815b3dca20f27e5` is the merged Issue #8/PR #33. Specification and syntax tool stay **`22d63fd0673b9b00e589ef4c363f67ca350277ec`**. No upstream modification, repin, parser/adapter/host semantics, runtime or PR creation is part of this work.
 
 ## Self-review protocol and independent comparison

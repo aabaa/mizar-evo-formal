@@ -1,0 +1,134 @@
+:: TR-03/v1 -- DRAFT Algorithm refinements; no execution or proof.
+:: Spec/tool pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: Mathematical data functions below need LIB-01 executable bindings (L4).
+:: They are NOT certified computation primitives; no Pick or host fallback.
+import formal.fol.syntax, formal.foundation.collections, formal.source.syntax;
+
+definition
+  let A, B be set;
+  func TrcUnionDef: trc_union(A, B) -> set means
+    for z being object holds (z in it iff z in A or z in B);
+end;
+
+definition
+  let A, B be set;
+  func TrcDifferenceDef: trc_difference(A, B) -> set means
+    for z being object holds (z in it iff z in A & not z in B);
+end;
+
+:: Total projection with explicit malformed fallback; callers check shape.
+definition
+  let z be set;
+  func TrcLeftDef: trc_left(z) -> set means
+    ((ex a, b being set st z = fol_pair(a, b)) &
+      ex b being set st z = fol_pair(it, b)) or
+    (not (ex a, b being set st z = fol_pair(a, b)) & it = fol_zero);
+end;
+
+definition
+  let z be set;
+  func TrcRightDef: trc_right(z) -> set means
+    ((ex a, b being set st z = fol_pair(a, b)) &
+      ex a being set st z = fol_pair(a, it)) or
+    (not (ex a, b being set st z = fol_pair(a, b)) & it = fol_zero);
+end;
+
+:: Defined on all sets; zero is only a default, never evidence of a key.
+definition
+  let R, k be set;
+  func TrcGetDef: trc_get(R, k) -> set means
+    ((ex v being set st fol_value(R, k, v)) &
+      (for v being set st fol_value(R, k, v) holds v = it)) or
+    ((not (ex v being set st fol_value(R, k, v)) or
+      ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & it = fol_zero);
+end;
+
+definition
+  let R be set;
+  func TrcKeysDef: trc_keys(R) -> set means
+    for k being set holds (k in it iff ex v being set st fol_value(R, k, v));
+end;
+
+definition
+  let R, k, v be set;
+  func TrcPutDef: trc_put(R, k, v) -> set means
+    for z being object holds (z in it iff z = fol_pair(k, v) or
+      (z in R & not (ex w being set st z = fol_pair(k, w))));
+end;
+
+definition
+  let n be set;
+  func TrcSuccessorDef: trc_successor(n) -> set equals trc_union(n, {n});
+end;
+
+:: A distinct length, not an arbitrary graph key count; only use after the
+:: sequence gate. Exact finite-domain cardinality is an L4 binding obligation.
+definition
+  let A be set;
+  assume fol_finite(A);
+  func TrcSizeDef: trc_size(A) -> set means
+    ex E being set st lib_enumerates(E, it, A);
+end;
+
+:: Local result tags. There is deliberately no Accepted constructor.
+definition
+  func TrcInvalidDef: trc_invalid -> set equals {src_external};
+end;
+definition
+  func TrcUnsupportedDef: trc_unsupported -> set equals {trc_invalid};
+end;
+definition
+  func TrcResolutionErrorDef: trc_resolution_error -> set equals {trc_unsupported};
+end;
+definition
+  func TrcTypingErrorDef: trc_typing_error -> set equals {trc_resolution_error};
+end;
+definition
+  func TrcBlockedDef: trc_blocked -> set equals {trc_typing_error};
+end;
+
+:: lib_ok means this subroutine completed its stated finite task, NOT a
+:: Generated TranslationResult, authenticated receipt or accepted environment.
+definition
+  let tag, detail be set;
+  func TrcErrorDef: trc_error(tag, detail) -> set equals lib_err(fol_pair(tag, detail));
+end;
+
+definition
+  let A, B be set;
+  algorithm trc_subset(A, B) -> set
+    requires fol_finite(A) & fol_finite(B)
+    ensures (result = fol_one iff fol_subset(A, B)) & result in {fol_zero, fol_one}
+  do
+    for x in A do
+      if not x in B do return fol_zero; end;
+    end;
+    return fol_one;
+  end;
+end;
+
+:: No collection enumeration order affects this result.
+definition
+  let M, D, roots be set;
+  algorithm trc_reachable(M, D, roots) -> set
+    requires fol_finite(M) & fol_finite(D) & fol_subset(roots, M)
+  do
+    var seen := roots;
+    var changed := fol_one;
+    while changed = fol_one do
+      invariant fol_subset(seen, M);
+      var next := seen;
+      for edge in D do
+        const a := trc_left(edge);
+        const b := trc_right(edge);
+        if edge = fol_pair(a, b) & a in seen & b in M do
+          next := trc_union(next, {b});
+        end;
+      end;
+      changed := fol_zero;
+      if next <> seen do changed := fol_one; end;
+      seen := next;
+    end;
+    return seen;
+  end;
+end;

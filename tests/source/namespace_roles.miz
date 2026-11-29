@@ -1,0 +1,27 @@
+:: Binding-resolution designs under the explicit owner E1 overlay.
+:: Syntax observations alone do not establish resolution or proof acceptance.
+theorem SharedRoleName: for A being object holds A = A
+proof
+  let A be object;
+  assume A: A = A;
+  thus A = A by A;
+end;
+
+:: A visible module label may share a variable's spelling, but S0 still has
+:: no nonlocal citations. No occurrence below cites the module theorem A.
+theorem A: contradiction;
+theorem ModuleRoleName: for A being object holds A = A;
+
+:: Negative: only a variable named V is available; by V cannot use it.
+theorem NoVariableAsCitation: contradiction
+proof
+  let V be object;
+  thus contradiction by V;
+end;
+
+:: Negative: only the proposition label L exists; it cannot supply a term.
+theorem NoCitationAsVariable: contradiction
+proof
+  assume L: contradiction;
+  thus L = L;
+end;

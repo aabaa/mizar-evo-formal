@@ -1,0 +1,66 @@
+:: TR-03/v1 -- DRAFT declaration validation, never an acceptance producer.
+:: Corrected SRC-06/v1 B1/B2 at reviewed head 3ca21a02cafba77616fcb725c9043cca6d485197.
+import formal.fol.syntax, formal.foundation.collections, formal.foundation.data;
+import formal.source.types, formal.source.registrations, formal.source.definitions, formal.source.staged_origins;
+import formal.source.conditional_obligations;
+import .values, .prerequisites;
+
+:: Consume independently constructed finite introduction witnesses. #17 owns
+:: FOL goal construction; this routine checks the frozen declaration boundary.
+:: No semantic entailment search, def_admissible or def_release is called.
+:: D2 conditional definientia have NO supported DefDeclaration kind here.
+definition
+  let S, N be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let F be TrOriginData;
+  let L be TrDeclarationSite;
+  let U, O, failed, M, ids, J, static_keys, K, a be set;
+  algorithm trc_definition_candidate(S, V, D, N, F, L, U, O, failed, M, ids, J, static_keys, K, a) -> set
+    ensures result = lib_ok(fol_pair(a, K)) implies
+      tr_definition_introduction(S, V, D, N, F, L, U, O, failed, M, ids, J, static_keys, K, a)
+  do
+    if not D.kind in {fol_zero, fol_one, fol_two, fol_three} do
+      return trc_error(trc_unsupported, D.identity);
+    end;
+    if not def_declaration(S, V, D) do return trc_error(trc_invalid, D.identity); end;
+    if not tr_staged_reference(F, U, O, failed) or
+      not fol_natural(L.declaration_event) or not L.declaration_event in L.extension_event or
+      not L.extension_event in F.event_count do return trc_error(trc_blocked, D.identity); end;
+    :: J is externally authenticated static typing/definedness under the EXACT
+    :: stamp and direct IDs. An arbitrary set member is not authentication.
+    if not tr_static_stamp(tr_declaration_stamp(S, V, D, L), static_keys) in J do
+      return trc_error(trc_blocked, D.identity);
+    end;
+    const stat := trc_support(U, O, failed, static_keys, L.declaration_event);
+    if trc_left(stat) <> fol_two do return stat; end;
+    :: Old signature, exact goal kind, source origin, declaration identity,
+    :: declaration-time parameter/return/mode inhabitation, side-direct support,
+    :: empty closed static contexts, and extension stage are checked TOGETHER.
+    :: These are finite mathematical witness validators; their executable
+    :: bindings/refinement remain explicit blockers (see resolution-typing.md).
+    if not tr_definition_introduction(S, V, D, N, F, L, U, O, failed,
+      M, ids, J, static_keys, K, a) do return trc_error(trc_blocked, D.identity); end;
+    return lib_ok(fol_pair(a, K));
+  end;
+end;
+
+:: Later visibility cannot replace the declaration snapshot or repair a
+:: missing type/static prerequisite. The exact installed edge must exist.
+definition
+  let S, N be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let F be TrOriginData;
+  let L be TrDeclarationSite;
+  let U, O, failed, visible, site, M, ids, J, static_keys, K, a be set;
+  algorithm trc_definition_use(S, V, D, N, F, L, U, O, failed, visible, site, M, ids, J, static_keys, K, a) -> set
+  do
+    const candidate := trc_definition_candidate(S, V, D, N, F, L,
+      U, O, failed, M, ids, J, static_keys, K, a);
+    if trc_left(candidate) <> fol_two do return candidate; end;
+    if not tr_definition_use(S, V, D, N, F, L, U, O, failed,
+      visible, site, M, ids, J, static_keys, K, a) do return trc_error(trc_blocked, D.identity); end;
+    return candidate;
+  end;
+end;

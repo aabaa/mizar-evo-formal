@@ -1,0 +1,323 @@
+:: TR-03/v1 -- DRAFT ONLY. SRC-01/v1.1 and SRC-02/v2 (owner E1 overlay).
+:: See resolution-typing.md for finite-test/library and authentication blockers.
+import formal.fol.syntax, formal.foundation.collections, formal.foundation.data;
+import formal.source.syntax, formal.source.environments;
+import .values;
+
+definition
+  let N, i be set;
+  func TrcNodeKindDef: trc_node_kind(N, i) -> set equals
+    trc_left(trc_right(trc_right(trc_get(N, i))));
+end;
+definition
+  let N, i be set;
+  func TrcAnchorsDef: trc_anchors(N, i) -> set equals
+    trc_left(trc_right(trc_right(trc_right(trc_get(N, i)))));
+end;
+definition
+  let N, i be set;
+  func TrcChildrenDef: trc_children(N, i) -> set equals
+    trc_left(trc_right(trc_right(trc_right(trc_right(trc_get(N, i))))));
+end;
+definition
+  let I be SrcInput;
+  let i be set;
+  func TrcNameDef: trc_name(I, i) -> set equals
+    trc_right(trc_right(trc_get(I.tokens, trc_get(trc_anchors(I.nodes, i), fol_zero))));
+end;
+
+:: No vacuous empty-slice escape. n,l,h,m are finite ordinal byte offsets.
+definition
+  let S, n, l, h, B be set;
+  algorithm trc_slice(S, n, l, h, B) -> set
+    ensures result in {fol_zero, fol_one} & (result = fol_one iff src_slice(S, n, l, h, B))
+  do
+    if not lib_byte_sequence(S, n) or not fol_natural(l) or not fol_natural(h) do
+      return fol_zero;
+    end;
+    if not (l in h or l = h) or not (h in n or h = n) do return fol_zero; end;
+    if not fol_finite(B) do return fol_zero; end;
+    const m := trc_size(trc_keys(B));
+    if not lib_byte_sequence(B, m) do return fol_zero; end;
+    var i := l;
+    var j := fol_zero;
+    while j in m do
+      if not fol_pair(i, trc_get(B, j)) in S do return fol_zero; end;
+      i := trc_successor(i);
+      j := trc_successor(j);
+    end;
+    if i <> h do return fol_zero; end;
+    return fol_one;
+  end;
+end;
+
+:: Leaf carrier/row tests below are the finite SRC-01 clauses, not parser
+:: decisions. Their executable refinement is blocked with the LIB-01 bindings.
+:: Always reject diagnostics as well as recovery; neither can be cleared.
+definition
+  let I be SrcInput;
+  algorithm trc_validate(I) -> set
+    ensures result = lib_ok(fol_zero) implies src_s0_input(I)
+  do
+    if I.version <> fol_one or not src_identity(I.source_id) or
+      not src_environment(I.environment) or not src_origin(I.origin) or
+      not src_bytes(I.diagnostics) or not I.recovered in {fol_zero, fol_one} do
+      return trc_error(trc_invalid, fol_zero);
+    end;
+    if not fol_finite(I.source_bytes) or not fol_finite(I.nodes) do
+      return trc_error(trc_invalid, fol_one);
+    end;
+    const n := trc_size(trc_keys(I.source_bytes));
+    const count := trc_size(trc_keys(I.nodes));
+    if not lib_byte_sequence(I.source_bytes, n) or not fol_sequence(I.nodes, count) or
+      count = fol_zero or not src_tokens(I.tokens, I.source_bytes, I.source_id, n) do
+      return trc_error(trc_invalid, fol_one);
+    end;
+    :: Tokens' range guard is not a substitute for checking the slice itself.
+    for key in trc_keys(I.tokens) do
+      const tok := trc_get(I.tokens, key);
+      const span := trc_left(tok);
+      const l := trc_left(trc_right(span));
+      const h := trc_right(trc_right(span));
+      const bytes := trc_right(trc_right(tok));
+      const valid := trc_slice(I.source_bytes, n, l, h, bytes);
+      if valid <> fol_one do return trc_error(trc_invalid, key); end;
+    end;
+    :: Find the last ordinal without treating the unordered map as a sequence.
+    var root := fol_zero;
+    for i in count do
+      if trc_successor(i) = count do root := i; end;
+      if not src_row(I.nodes, I.tokens, I.source_id, n, i) do
+        return trc_error(trc_invalid, i);
+      end;
+    end;
+    if not src_node_sort(I.nodes, root, src_unit) or
+      not src_node_range(I.nodes, root, src_span(I.source_id, fol_zero, n)) do
+      return trc_error(trc_invalid, root);
+    end;
+    for i in root do
+      var parents := fol_zero;
+      for p in count do
+        if src_child(I.nodes, p, i) do parents := trc_union(parents, {p}); end;
+      end;
+      if trc_size(parents) <> fol_one do return trc_error(trc_invalid, i); end;
+    end;
+    if I.diagnostics <> fol_zero or I.recovered <> fol_zero do
+      return trc_error(trc_invalid, fol_two);
+    end;
+    :: Exact S0 gate includes the parenthesized-iff restriction. Known opaque,
+    :: unsupported, notation and alternative carriers have no selected branch.
+    if not src_s0_input(I) do return trc_error(trc_unsupported, fol_zero); end;
+    return lib_ok(fol_zero);
+  end;
+end;
+
+:: Build the descendant relation including zero-edge paths. No byte-range
+:: containment is used for lexical scope.
+definition
+  let N be set;
+  algorithm trc_ancestry(N) -> set
+    requires ex n being set st fol_sequence(N, n)
+  do
+    const U := trc_keys(N);
+    var edges := fol_zero;
+    for p in U do
+      for row in trc_children(N, p) do
+        edges := trc_union(edges, {fol_pair(p, trc_right(row))});
+      end;
+    end;
+    var A := fol_zero;
+    for p in U do
+      const reached := trc_reachable(U, edges, {p});
+      for u in reached do A := trc_union(A, {fol_pair(p, u)}); end;
+    end;
+    return A;
+  end;
+end;
+
+definition
+  let C, j, ancestry be set;
+  algorithm trc_later_region(C, j, ancestry) -> set
+  do
+    var region := fol_zero;
+    for row in C do
+      if j in trc_left(row) do
+        for edge in ancestry do
+          if trc_left(edge) = trc_right(row) do
+            region := trc_union(region, {trc_right(edge)});
+          end;
+        end;
+      end;
+    end;
+    return region;
+  end;
+end;
+
+:: d -> [role, scope node, exact visible occurrence set]. A module label
+:: remains recorded for duplicate/no-shadowing and unsupported-citation checks.
+definition
+  let I be SrcInput;
+  let ancestry be set;
+  algorithm trc_scopes(I, ancestry) -> set
+    requires src_s0_input(I)
+  do
+    var D := fol_zero;
+    for q in trc_keys(I.nodes) do
+      const kind := trc_node_kind(I.nodes, q);
+      const C := trc_children(I.nodes, q);
+      if kind = src_all or kind = src_ex do
+        const L := trc_get(C, fol_zero);
+        const body := trc_get(C, fol_one);
+        var region := fol_zero;
+        for edge in ancestry do
+          if trc_left(edge) = body do region := trc_union(region, {trc_right(edge)}); end;
+        end;
+        for row in trc_children(I.nodes, L) do
+          D := trc_put(D, trc_right(row), src_seq3(env_variable, q, region));
+        end;
+      end;
+      if kind = src_proof or kind = src_root do
+        for row in C do
+          const statement := trc_right(row);
+          const sk := trc_node_kind(I.nodes, statement);
+          const SC := trc_children(I.nodes, statement);
+          const region := trc_later_region(C, trc_left(row), ancestry);
+          if kind = src_proof & sk = src_let do
+            for binder in trc_children(I.nodes, trc_get(SC, fol_zero)) do
+              D := trc_put(D, trc_right(binder), src_seq3(env_variable, q, region));
+            end;
+          end;
+          if (kind = src_root & (sk = src_theorem or sk = src_lemma)) or
+            (kind = src_proof & (sk = src_assume or sk = src_assert or sk = src_thus)) do
+            const label := trc_get(SC, fol_zero);
+            if trc_node_kind(I.nodes, label) = src_label_decl do
+              D := trc_put(D, label, src_seq3(env_proposition, q, region));
+            end;
+          end;
+        end;
+      end;
+    end;
+    return D;
+  end;
+end;
+
+:: SRC-02 exact closure/order validation precedes all source resolution.
+:: Return accessible identities only; never an accepted semantic environment.
+definition
+  let E be SrcEnvironment;
+  algorithm trc_environment(E) -> set
+  do
+    if not env_environment(E) do return trc_error(trc_invalid, fol_zero); end;
+    const closure := trc_reachable(E.modules, E.dependencies, E.roots);
+    if closure <> E.modules do return trc_error(trc_invalid, fol_one); end;
+    const public_modules := trc_reachable(E.modules, E.reexports, E.roots);
+    var visible := fol_zero;
+    for d in E.public_symbols do
+      if trc_get(E.owners, d) in public_modules do visible := trc_union(visible, {d}); end;
+    end;
+    return lib_ok(visible);
+  end;
+end;
+
+definition
+  let I be SrcInput;
+  let E be SrcEnvironment;
+  algorithm trc_resolve(I, E) -> set
+    ensures trc_left(result) = fol_two implies env_resolution(I, E, trc_right(result))
+  do
+    const structure := trc_validate(I);
+    :: Invalid environment outranks known unsupported source syntax.
+    const environment := trc_environment(E);
+    if trc_left(environment) <> fol_two do return environment; end;
+    if I.environment <> E.syntax_environment do return trc_error(trc_invalid, fol_zero); end;
+    if structure <> lib_ok(fol_zero) do return structure; end;
+    const ancestry := trc_ancestry(I.nodes);
+    const D := trc_scopes(I, ancestry);
+    :: Recognized nonlocal S0 citations are unsupported before resolution
+    :: errors, even if an unrelated declaration would also be invalid.
+    for u in trc_keys(I.nodes) do
+      if trc_node_kind(I.nodes, u) = src_label_ref do
+        var local_match := fol_zero;
+        var module_match := fol_zero;
+        for d in trc_keys(D) do
+          const a := trc_get(D, d);
+          if trc_get(a, fol_zero) = env_proposition & u in trc_get(a, fol_two) &
+            trc_name(I, d) = trc_name(I, u) do
+            if trc_node_kind(I.nodes, trc_get(a, fol_one)) = src_root do
+              module_match := fol_one;
+            else local_match := fol_one; end;
+          end;
+        end;
+        if local_match = fol_zero & module_match = fol_one do
+          return trc_error(trc_unsupported, u);
+        end;
+      end;
+    end;
+    :: Same-role collision rules only. No cross-role spelling gate.
+    for d in trc_keys(D) do
+      const a := trc_get(D, d);
+      for e in trc_keys(D) do
+        const b := trc_get(D, e);
+        if d <> e & trc_name(I, d) = trc_name(I, e) &
+          trc_get(a, fol_zero) = trc_get(b, fol_zero) &
+          (trc_get(a, fol_one) = trc_get(b, fol_one) or
+            (trc_get(a, fol_zero) = env_proposition &
+              (d in trc_get(b, fol_two) or e in trc_get(a, fol_two)))) do
+          return trc_error(trc_resolution_error, trc_union({d}, {e}));
+        end;
+      end;
+    end;
+    var R := fol_zero;
+    for u in trc_keys(I.nodes) do
+      const kind := trc_node_kind(I.nodes, u);
+      var candidates := fol_zero;
+      if kind = src_var or kind = src_label_ref do
+        var role := env_variable;
+        if kind = src_label_ref do role := env_proposition; end;
+        for d in trc_keys(D) do
+          const a := trc_get(D, d);
+          if trc_get(a, fol_zero) = role & u in trc_get(a, fol_two) &
+            trc_name(I, d) = trc_name(I, u) &
+            trc_node_kind(I.nodes, trc_get(a, fol_one)) <> src_root do
+            var shadowed := fol_zero;
+            for e in trc_keys(D) do
+              const b := trc_get(D, e);
+              if trc_get(b, fol_zero) = role & u in trc_get(b, fol_two) &
+                trc_name(I, e) = trc_name(I, u) & trc_get(a, fol_one) <> trc_get(b, fol_one) &
+                fol_pair(trc_get(a, fol_one), trc_get(b, fol_one)) in ancestry do
+                shadowed := fol_one;
+              end;
+            end;
+            if shadowed = fol_zero do
+              candidates := trc_union(candidates, {env_local_id(I.source_id, d)});
+            end;
+          end;
+        end;
+        if kind = src_label_ref & candidates = fol_zero do
+          for d in trc_keys(D) do
+            const a := trc_get(D, d);
+            if trc_get(a, fol_zero) = env_proposition & u in trc_get(a, fol_two) &
+              trc_name(I, d) = trc_name(I, u) &
+              trc_node_kind(I.nodes, trc_get(a, fol_one)) = src_root do
+              return trc_error(trc_unsupported, u);
+            end;
+          end;
+        end;
+      end;
+      if kind = src_object or kind = src_eq or kind = src_neq do
+        var role := src_eq;
+        if kind = src_object do role := src_object; end;
+        for d in trc_right(environment) do
+          if fol_pair(d, role) in E.roles do candidates := trc_union(candidates, {d}); end;
+        end;
+      end;
+      if kind in {src_var, src_label_ref, src_object, src_eq, src_neq} do
+        if trc_size(candidates) <> fol_one do
+          return trc_error(trc_resolution_error, fol_pair(u, candidates));
+        end;
+        for d in candidates do R := trc_put(R, u, d); end;
+      end;
+    end;
+    return lib_ok(R);
+  end;
+end;

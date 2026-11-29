@@ -1,4 +1,4 @@
-:: SRC-02/v1 -- DRAFT ONLY; no mechanical acceptance/execution/proof.
+:: SRC-02/v2 -- DRAFT ONLY; no mechanical acceptance/execution/proof.
 :: Specification/tool: 22d63fd0673b9b00e589ef4c363f67ca350277ec.
 :: See environments.md for authority, exact scope, assumptions and outcomes.
 :: Parenthesized predicates retain the pending owner-approved L2 direction.
@@ -162,18 +162,15 @@ definition
     for d, e being set holds not (env_declaration_conflict(I, d, e));
 end;
 
-:: E1 spelling sharing is owner-approved (PR #34). This old gate remains
-:: unchanged until #16 aligns the pinned interface; no decision is pending.
+:: SRC-02/v2 E1 overlay: owner rule at upstream f3cf0b613403c4643128dae491b25c4313d18b40.
+:: A cross-role spelling match alone is never a declaration conflict.
+:: Keep this compatibility predicate explicitly empty; same-role checks above
+:: and the role-directed candidate relation remain mandatory.
 definition
   let I be SrcInput;
   let d, e be set;
   pred EnvCrossRoleConflictDef: env_cross_role_conflict(I, d, e) means
-    ex a, b, B being set st
-      (env_declaration(I.nodes, d, env_variable, a)) &
-      (env_declaration(I.nodes, e, env_proposition, b)) &
-      (env_name(I, d, B)) & (env_name(I, e, B)) &
-      (a = b or (env_visible(I.nodes, d, env_variable, e)) or
-        (env_visible(I.nodes, e, env_proposition, d)));
+    d <> d;
 end;
 
 definition
@@ -342,7 +339,6 @@ definition
   pred EnvResolutionDef: env_resolution(I, E, R) means
     (src_s0_input(I)) & (env_environment(E)) & I.environment = E.syntax_environment &
     (env_declarations(I)) &
-    (for d, e being set holds not (env_cross_role_conflict(I, d, e))) &
     (ex U being set st (fol_finite(U)) &
       (for u being set holds (u in U iff ex role being set st (env_reference(I.nodes, u, role)))) &
       (fol_graph(R, U)) &

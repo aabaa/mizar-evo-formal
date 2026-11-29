@@ -30,7 +30,7 @@ Unsupported: parameterized/dependent types or attributes, modes, structures/redu
 
 `TypVocabulary` supplies distinct unary FOL symbols for object/set, a finite disjoint attribute-symbol set, an exact attribute-to-base graph, and an injective exact-domain symbol-to-declaration-identity graph. `typ_vocabulary(S,V)` checks those carriers and signature arities. Identities retain SRC-02's declaration identity discipline; equal spelling is never a symbol identity. The mathematical graph checks do not authenticate declaration ownership, definitions, imports or the intended core.
 
-`typ_s0_alignment(I,E,R,S,V)` requires the existing exact S0 resolution graph and links its object references to the **same** object-role identity as the vocabulary. It does not extend SRC-02's roles to `set`/attributes/registrations, revise its old E1 gate, or implement an enriched source resolver. E1 is already owner-decided; #16 owns alignment of that unchanged gate.
+`typ_s0_alignment(I,E,R,S,V)` requires the existing exact S0 resolution graph and links its object references to the **same** object-role identity as the vocabulary. It does not extend SRC-02's roles to `set`/attributes/registrations, or implement an enriched source resolver. Issue #16 separately aligns that resolution judgment with the explicit SRC-02/v2 E1 overlay; the vocabulary/object identity discipline is unchanged.
 
 The following are set encodings, not Mizar-evo source syntax:
 

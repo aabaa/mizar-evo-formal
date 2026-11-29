@@ -1,6 +1,6 @@
 # Resolution examples and negative controls
 
-These are **hand-authored SRC-02/v1 mathematical expectations**, not executed resolver tests or accepted proofs. `Pair`, sequence lists, natural numbers and quoted UTF-8 byte strings abbreviate the set codes in [SRC-01](README.md). Expand the existing complete [binding/proof fixture](fixtures.md#complete-bindingproof-fixture) to obtain `I_id`; retain its 136 source bytes, 84 tokens, 38 nodes, identity and snapshot exactly. No production AST or elaborated identity supplies these traces. For every mutation allocate a new bundle/unit identity and update spans consistently; no mutable fixture is falsely given an old identity.
+These are **hand-authored SRC-02/v2 mathematical expectations**, not executed resolver tests or accepted proofs. `Pair`, sequence lists, natural numbers and quoted UTF-8 byte strings abbreviate the set codes in [SRC-01](README.md). Expand the existing complete [binding/proof fixture](fixtures.md#complete-bindingproof-fixture) to obtain `I_id`; retain its 136 source bytes, 84 tokens, 38 nodes, identity and snapshot exactly. No production AST or elaborated identity supplies these traces. For every mutation allocate a new bundle/unit identity and update spans consistently; no mutable fixture is falsely given an old identity.
 
 ## Complete SRC-01 proof trace
 
@@ -65,7 +65,7 @@ With proof binder `d` and assertion quantifier binder `e`, the quantifier scope 
 | A later proof declares a label equal to an earlier visible module theorem name | Invalid label shadowing under §15.10. The earlier module result itself is outside the local citation subset. |
 | Two separate proof blocks each contain local label A | Neither is visible in the other: permitted label reuse. A reference from the other proof to the first A still fails. |
 | `theorem First: contradiction; theorem Second: contradiction proof thus contradiction by First; end;` | `env_nonlocal_reference`: known module result, unsupported S0 citation. Do not select First or report that the full language lacks module citations. |
-| `let A be object; assume A: A = A;` | E1 spelling sharing is owner-approved (PR #34). The unchanged interface still blocks it until #16 aligns the gate; future controls require separate variable/label identities and no cross-role fallback. |
+| `let A be object; assume A: A = A;` | SRC-02/v2 allows it under the explicit E1 overlay. Variables and citations resolve to distinct occurrence identities; see the complete [TR-03 mutation trace](../../tests/tracer/README.md#complete-e1-trace). Missing candidates never fall back across roles. |
 | Dotted `by M.T`, explicit imports, nested reasoning blocks or a `Notation`/`Alternatives` node | Unsupported S0, preserving the original construct. Do not choose a lexical alternative or extend scope rules silently. |
 | Corrupt snapshot, node/tree/spelling anchor, version, recovery or diagnostics | Fail preflight; no candidate-resolution claim salvages invalid input. |
 | Omit one entry from the proposed graph above, add an entry for a declaration, or map row 17 to binder 2 | Fails exact reference domain or selected-identity requirement. |
@@ -89,4 +89,4 @@ The concrete environment constructors and open expectations are in [environment_
 | Give one identity both Object and Eq roles or assign an unknown role | Invalid core-interface input. Distinct identities may share a role and then produce ambiguity. |
 | Change supplied core axioms/acceptance receipts without changing the binding graph fields | Outside this judgment. Authentication, core semantics and evidence admission remain independent obligations. |
 
-The 48 formal expectations and these traces remain open. Text consistency, external syntax diagnostics or agreement with an upstream resolver would not evaluate/prove them.
+The 50 formal expectations and these traces remain open. Text consistency, external syntax diagnostics or agreement with an upstream resolver would not evaluate/prove them.

@@ -1,0 +1,209 @@
+:: TR-03/v1 -- DRAFT conditional generation helpers over reviewed SRC-06/v1.
+:: Pending supports NEVER enter typ_activation, J, unconditional B or exports.
+import formal.fol.syntax, formal.foundation.collections, formal.foundation.data;
+import formal.source.types, formal.source.registrations, formal.source.definitions, formal.source.staged_origins;
+import formal.source.conditional_obligations;
+import .values, .typing;
+
+definition
+  let F be set;
+  pred TrcAnnotatedDef: trc_annotated(F) means
+    fol_finite(F) & (for z being set st z in F holds
+      ex a, K being set st z = tr_fact(a, K) & fol_finite(K));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, W, F be set;
+  pred TrcConditionalStateDef: trc_conditional_state(S, V, G, W, F) means
+    trc_annotated(F) & (ex H being set st typ_state(S, V, G, W, H) &
+      (for a being set holds (a in H iff ex K being set st tr_fact(a, K) in F)));
+end;
+
+definition
+  let E be set;
+  pred TrcSupportTableDef: trc_support_table(E) means
+    fol_finite(E) & fol_graph(E, trc_keys(E)) &
+    (for r, K being set st fol_value(E, r, K) holds fol_finite(K));
+end;
+
+definition
+  let row be set;
+  func TrcRowSupportDef: trc_row_support(row) -> set equals
+    trc_left(trc_right(trc_right(trc_right(row))));
+end;
+
+:: Exact union of direct IDs and their already-transitive recorded supports.
+:: Refuse malformed/missing/future/failed/circular dependencies. Do not repair
+:: a nontransitive ledger by silently adding its omitted edges.
+definition
+  let U, O, failed, direct, site be set;
+  algorithm trc_support(U, O, failed, direct, site) -> set
+  do
+    if not fol_natural(site) or not fol_finite(U) or not fol_finite(failed) or
+      not fol_graph(O, U) or not fol_finite(direct) do
+      return trc_error(trc_invalid, direct);
+    end;
+    var K := direct;
+    for d in direct do
+      if not d in U do return trc_error(trc_blocked, d); end;
+      const L := trc_row_support(trc_get(O, d));
+      if not fol_finite(L) do return trc_error(trc_invalid, d); end;
+      K := trc_union(K, L);
+    end;
+    for d in K do
+      if not d in U or d in failed or not fol_natural(d) or not d in site do
+        return trc_error(trc_blocked, d);
+      end;
+      const row := trc_get(O, d);
+      const L := trc_row_support(row);
+      if row <> tr_row(trc_left(row), trc_left(trc_right(row)),
+        trc_left(trc_right(trc_right(row))), L,
+        trc_right(trc_right(trc_right(trc_right(row))))) or not fol_finite(L) do
+        return trc_error(trc_invalid, d);
+      end;
+      const transitive := trc_subset(L, K);
+      if transitive <> fol_one do return trc_error(trc_blocked, d); end;
+      for k in L do
+        if not fol_natural(k) or not k in d do return trc_error(trc_blocked, k); end;
+      end;
+    end;
+    return lib_ok(K);
+  end;
+end;
+
+:: Every requested local registration has its OWN exact obligation event.
+:: Mathematical origin checking is a finite-witness gate, not sequent proof.
+:: S0 has no registration source nodes; #17 supplies these independent records.
+:: Imported assumptions require a separate authenticated producer, never this
+:: local-obligation path. R is the exact set requested by this conditional use.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let F be TrOriginData;
+  let U, O, failed, R, visible, P, ids, site be set;
+  algorithm trc_registration_table(S, V, F, U, O, failed, R, visible, P, ids, site) -> set
+  do
+    if not typ_database(S, V, R) or not fol_graph(ids, R) or
+      not tr_staged_reference(F, U, O, failed) do return trc_error(trc_blocked, site); end;
+    var E := fol_zero;
+    for r in R do
+      const key := trc_get(ids, r);
+      const support := trc_support(U, O, failed, {key}, site);
+      if trc_left(support) <> fol_two do return support; end;
+      const K := trc_right(support);
+      if not tr_registration_use(S, V, F, U, O, failed, visible, P, site, r, key, K) do
+        return trc_error(trc_blocked, fol_pair(r, key));
+      end;
+      E := trc_put(E, r, K);
+    end;
+    return lib_ok(E);
+  end;
+end;
+
+:: Enumerate ALL ways to know every required fact, retaining the exact union
+:: of the chosen supports. Missing one antecedent empties the options. Equal
+:: formulas with different support sets are not collapsed to one derivation.
+definition
+  let A, F be set;
+  algorithm trc_choices(A, F) -> set
+  do
+    var options := {fol_zero};
+    for a in A do
+      var next := fol_zero;
+      for K in options do
+        for entry in F do
+          if trc_left(entry) = a do
+            next := trc_union(next, {trc_union(K, trc_right(entry))});
+          end;
+        end;
+      end;
+      options := next;
+    end;
+    return options;
+  end;
+end;
+
+:: E has already passed trc_registration_table at THIS site. initial is
+:: authenticated against the exact same signature/context/assignment by the
+:: independent caller (#17); shape or empty support alone is not authenticity.
+:: No unconditional facts or Accepted environment are returned.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, W, E, initial be set;
+  algorithm trc_conditional_closure(S, V, G, W, E, initial) -> set
+    requires typ_database(S, V, trc_keys(E)) & trc_support_table(E) &
+      trc_conditional_state(S, V, G, W, initial)
+  do
+    var facts := initial;
+    while fol_zero = fol_zero do
+      var plain := fol_zero;
+      for entry in facts do plain := trc_union(plain, {trc_left(entry)}); end;
+      const conflict := trc_conflict(plain);
+      :: Opposed conditional facts can be incompatible only under their
+      :: combined supports. Conservatively block; do not prove source invalid.
+      if conflict = fol_one do return trc_error(trc_blocked, facts); end;
+      var next := facts;
+      for t in W do
+        for entry in facts do
+          if trc_left(entry) = typ_fact(t, typ_positive(V.set_symbol)) do
+            next := trc_union(next,
+              {tr_fact(typ_fact(t, typ_positive(V.object_symbol)), trc_right(entry))});
+          end;
+        end;
+      end;
+      for r in trc_keys(E) do
+        const rules := trc_instances({r}, W);
+        for rule in rules do
+          const choices := trc_choices(trc_left(rule), facts);
+          for K in choices do
+            next := trc_union(next,
+              {tr_fact(trc_right(rule), trc_union(K, trc_get(E, r)))});
+          end;
+        end;
+      end;
+      if next = facts do return lib_ok(facts); end;
+      facts := next;
+    end;
+  end;
+end;
+
+:: Combine full guard support and (when introducing a value) the exact full
+:: normalized inhabitation key. Bare bases have empty inhabitation support.
+:: All available existence alternatives are retained; none prove a fact of t.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, W, E, facts, t, T, introducing be set;
+  algorithm trc_conditional_type(S, V, G, W, E, facts, t, T, introducing) -> set
+    requires typ_database(S, V, trc_keys(E)) & trc_support_table(E) &
+      trc_conditional_state(S, V, G, W, facts)
+  do
+    if not t in W do return trc_error(trc_invalid, t); end;
+    var plain := fol_zero;
+    for entry in facts do plain := trc_union(plain, {trc_left(entry)}); end;
+    const conflict := trc_conflict(plain);
+    if conflict = fol_one do return trc_error(trc_blocked, T); end;
+    if not typ_wf_type(S, V, T) or typ_opposed(trc_right(T)) or
+      not introducing in {fol_zero, fol_one} do return trc_error(trc_invalid, T); end;
+    const needs := trc_requirements(T, fol_zero, t);
+    const guards := trc_choices(needs, facts);
+    var inhabiting := {fol_zero};
+    if introducing = fol_one & trc_right(T) <> fol_zero do
+      inhabiting := fol_zero;
+      for r in trc_keys(E) do
+        if trc_left(r) = fol_zero & trc_right(trc_right(r)) = T do
+          inhabiting := trc_union(inhabiting, {trc_get(E, r)});
+        end;
+      end;
+    end;
+    var supports := fol_zero;
+    for G in guards do
+      for K in inhabiting do supports := trc_union(supports, {trc_union(G, K)}); end;
+    end;
+    if supports = fol_zero do return trc_error(trc_blocked, T); end;
+    return lib_ok(supports);
+  end;
+end;

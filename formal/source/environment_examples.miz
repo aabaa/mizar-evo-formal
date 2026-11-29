@@ -1,4 +1,4 @@
-:: SRC-02/v1 -- OPEN DRAFT EXPECTATIONS; none evaluated or proved.
+:: SRC-02/v2 -- OPEN DRAFT EXPECTATIONS; none evaluated or proved.
 :: Synthetic set codes are fixture inputs, never selected core artifacts.
 import ..fol.syntax, .syntax, .examples, .environments;
 
@@ -357,11 +357,28 @@ open theorem EnvDiagnosticBlocksResolution:
   for I being SrcInput st I.diagnostics <> fol_zero holds
     for E being SrcEnvironment holds for R being set holds not (env_resolution(I, E, R));
 
-:: E1 is owner-approved; this old blocked expectation awaits #16 alignment.
-open theorem EnvCrossRoleCollisionBlocked:
-  for I being SrcInput holds for E being SrcEnvironment holds
-    for d, e, R being set st (env_cross_role_conflict(I, d, e)) holds
-      not (env_resolution(I, E, R));
+:: E1 legality does not assert that every other resolution gate succeeds.
+open theorem EnvCrossRoleSpellingPermitted:
+  for I being SrcInput holds for d, e being set holds
+    not (env_cross_role_conflict(I, d, e));
+
+open theorem EnvSeparateRoleIdentities:
+  for I being SrcInput st (src_s0_input(I)) holds
+    for E being SrcEnvironment holds for R, u, v, d, e, B being set st
+      (env_resolution(I, E, R)) & d <> e &
+      (env_kind(I.nodes, u, src_var)) & (env_kind(I.nodes, v, src_label_ref)) &
+      (env_name(I, u, B)) & (env_name(I, v, B)) &
+      (env_local_candidate(I, u, env_variable, d)) &
+      (env_local_candidate(I, v, env_proposition, e)) holds
+        (fol_value(R, u, env_local_id(I.source_id, d))) &
+        (fol_value(R, v, env_local_id(I.source_id, e)));
+
+open theorem EnvNoLabelVariableFallback:
+  for I being SrcInput st (src_s0_input(I)) holds
+    for E being SrcEnvironment holds for u, d being set st
+      (env_kind(I.nodes, u, src_label_ref)) &
+      not (ex v being set st (env_local_candidate(I, u, env_proposition, v))) holds
+      not (env_candidate(I, E, u, d));
 
 open theorem EnvCoreRolesAreSingleValued:
   for E being SrcEnvironment st (env_environment(E)) holds

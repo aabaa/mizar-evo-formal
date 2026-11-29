@@ -1,4 +1,4 @@
-:: SRC-01/v1 -- OPEN DRAFT EXPECTATIONS. None evaluated or proved.
+:: SRC-01/v1.1 -- OPEN DRAFT EXPECTATIONS. None evaluated or proved.
 :: Shape expectations deliberately do not assert faithful source parsing.
 import ..fol.syntax, .syntax;
 
@@ -34,6 +34,20 @@ open theorem SrcHalfOpenSpan:
 :: Zero-width ranges are allowed, including at EOF.
 open theorem SrcEmptyBoundarySpan:
   (src_range(src_span(src_example_id, fol_three, fol_three), src_example_id, fol_three));
+
+:: Issue #16: slice itself must enforce bounds, even with no byte comparisons.
+open theorem SrcEmptySliceAtEof:
+  (src_slice(src_seq1(fol_zero), fol_one, fol_one, fol_one, fol_zero));
+
+open theorem SrcEmptySlicePastEofInvalid:
+  not (src_slice(src_seq1(fol_zero), fol_one, fol_two, fol_two, fol_zero));
+
+open theorem SrcReversedSliceInvalid:
+  not (src_slice(src_seq1(fol_zero), fol_one, fol_one, fol_zero, fol_zero));
+
+open theorem SrcNonnaturalEmptySliceInvalid:
+  for l being set st not (fol_natural(l)) holds
+    not (src_slice(src_seq1(fol_zero), fol_one, l, l, fol_zero));
 
 :: A reversed interval is malformed.
 open theorem SrcReversedSpanInvalid:

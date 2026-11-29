@@ -1,0 +1,219 @@
+:: TR-03/v1 -- DRAFT finite typing/closure routines; no acceptance or proof.
+:: SRC-03/v1 resolved fragment only; not additional S0 source syntax.
+import formal.fol.syntax, formal.foundation.collections, formal.foundation.data;
+import formal.source.types, formal.source.registrations;
+import formal.source.syntax, formal.source.environments, formal.source.translation;
+import .values, .resolution;
+
+:: S0 has only explicit bare-object variables and term parentheses. Return
+:: separate exact term/guard graphs, never evidence that the guard is true.
+:: Formula/binder/proof-obligation generation remains #17.
+definition
+  let I be SrcInput;
+  let E be SrcEnvironment;
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R be set;
+  algorithm trc_s0_types(I, E, S, V, R) -> set
+    requires env_resolution(I, E, R)
+  do
+    if not typ_s0_alignment(I, E, R, S, V) do return trc_error(trc_blocked, fol_zero); end;
+    var G := fol_zero;
+    for u in trc_keys(I.nodes) do
+      if trc_node_kind(I.nodes, u) = src_binder do G := trc_union(G, {u}); end;
+    end;
+    var T := fol_zero;
+    var guards := fol_zero;
+    var u := fol_zero;
+    const count := trc_size(trc_keys(I.nodes));
+    while u in count do
+      const kind := trc_node_kind(I.nodes, u);
+      if kind = src_var or kind = src_term_paren do
+        var t := fol_zero;
+        if kind = src_var do
+          const target := trc_get(R, u);
+          const a := trc_right(trc_right(target));
+          if target <> env_local_id(I.source_id, a) or not a in G do
+            return trc_error(trc_invalid, u);
+          end;
+          t := fol_free(a);
+        else
+          const child := trc_get(trc_children(I.nodes, u), fol_zero);
+          if not child in trc_keys(T) do return trc_error(trc_blocked, u); end;
+          t := trc_get(T, child);
+        end;
+        if not fol_wf_term(S, G, fol_zero, t) do return trc_error(trc_typing_error, u); end;
+        T := trc_put(T, u, t);
+        guards := trc_put(guards, u, typ_atom(V.object_symbol, t));
+      end;
+      u := trc_successor(u);
+    end;
+    return lib_ok(fol_pair(T, guards));
+  end;
+end;
+
+definition
+  let T, A, t be set;
+  algorithm trc_requirements(T, A, t) -> set
+  do
+    var F := {typ_fact(t, typ_positive(trc_left(T)))};
+    const literals := trc_union(trc_right(T), A);
+    for l in literals do F := trc_union(F, {typ_fact(t, l)}); end;
+    return F;
+  end;
+end;
+
+:: Explicit finite instance construction. Existentials have no branch here.
+:: Rows are [requirements, one conclusion]; no new subject is constructed.
+definition
+  let R, W be set;
+  algorithm trc_instances(R, W) -> set
+  do
+    var rules := fol_zero;
+    for r in R do
+      const kind := trc_left(r);
+      const data := trc_right(trc_right(r));
+      for t in W do
+        var T := fol_zero;
+        var extra := fol_zero;
+        var B := fol_zero;
+        if kind = fol_one do
+          T := trc_left(data);
+          extra := trc_left(trc_right(data));
+          B := trc_right(trc_right(data));
+        end;
+        if kind = fol_two & trc_left(data) = t do
+          T := trc_left(trc_right(data));
+          B := trc_right(trc_right(data));
+        end;
+        if B <> fol_zero do
+          const A := trc_requirements(T, extra, t);
+          for l in B do rules := trc_union(rules, {fol_pair(A, typ_fact(t, l))}); end;
+        end;
+      end;
+    end;
+    return rules;
+  end;
+end;
+
+definition
+  let V be TypVocabulary;
+  let W, F, rules be set;
+  algorithm trc_step(V, W, F, rules) -> set
+  do
+    var H := F;
+    for t in W do
+      if typ_fact(t, typ_positive(V.set_symbol)) in F do
+        H := trc_union(H, {typ_fact(t, typ_positive(V.object_symbol))});
+      end;
+    end;
+    for rule in rules do
+      const applicable := trc_subset(trc_left(rule), F);
+      if applicable = fol_one do H := trc_union(H, {trc_right(rule)}); end;
+    end;
+    return H;
+  end;
+end;
+
+definition
+  let F be set;
+  algorithm trc_conflict(F) -> set
+  do
+    for fact in F do
+      const t := trc_left(fact);
+      const l := trc_right(fact);
+      const p := trc_right(l);
+      if typ_fact(t, typ_positive(p)) in F & typ_fact(t, typ_negative(p)) in F do
+        return fol_one;
+      end;
+    end;
+    return fol_zero;
+  end;
+end;
+
+:: Caller supplies the active database, not all visible/pending rules.
+:: Eligibility is separate from correctness-evidence authentication.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, R, W, F be set;
+  algorithm trc_closure(S, V, G, R, W, F) -> set
+    ensures trc_left(result) = fol_two implies typ_closure(S, V, G, R, W, F, trc_right(result))
+  do
+    if not typ_database(S, V, R) or not typ_state(S, V, G, W, F) do
+      return trc_error(trc_invalid, fol_zero);
+    end;
+    const rules := trc_instances(R, W);
+    var H := F;
+    while fol_zero = fol_zero do
+      invariant typ_state(S, V, G, W, H) & fol_subset(F, H);
+      const fatal := trc_conflict(H);
+      if fatal = fol_one do return trc_error(trc_typing_error, H); end;
+      const next := trc_step(V, W, H, rules);
+      if next = H do return lib_ok(H); end;
+      H := next;
+    end;
+  end;
+end;
+
+:: typ_activation, not proof checking: J is an explicit EXTERNAL premise.
+:: This routine never adds an r to J and does not inspect generated goals.
+definition
+  let R, J, imported, P, site be set;
+  algorithm trc_active(R, J, imported, P, site) -> set
+    ensures trc_left(result) = fol_two implies typ_activation(R, J, imported, P, site, trc_right(result))
+  do
+    if not typ_order(R, imported, P) or not fol_finite(J) or
+      not fol_subset(J, R) or not fol_natural(site) do
+      return trc_error(trc_invalid, fol_zero);
+    end;
+    var A := fol_zero;
+    for r in J do
+      if r in imported or trc_get(P, r) in site do A := trc_union(A, {r}); end;
+    end;
+    return lib_ok(A);
+  end;
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, T be set;
+  algorithm trc_inhabitation(S, V, R, T) -> set
+    requires typ_database(S, V, R)
+    ensures (result = fol_one iff typ_inhabitation(S, V, R, T)) & result in {fol_zero, fol_one}
+  do
+    if not typ_wf_type(S, V, T) or typ_opposed(trc_right(T)) do return fol_zero; end;
+    if trc_right(T) = fol_zero do return fol_one; end;
+    for r in R do
+      if trc_left(r) = fol_zero & trc_right(trc_right(r)) = T do return fol_one; end;
+    end;
+    return fol_zero;
+  end;
+end;
+
+:: Classification of an existing term and the value-introduction gate are
+:: different outputs. No existence registration creates a fact about t.
+:: complete=0 says relevant prerequisites remain unavailable; missing facts
+:: then BLOCK rather than giving a final type error. Neither case accepts.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, R, W, F, t, T, introducing, complete be set;
+  algorithm trc_check_type(S, V, G, R, W, F, t, T, introducing, complete) -> set
+  do
+    if not introducing in {fol_zero, fol_one} or not complete in {fol_zero, fol_one} or
+      not typ_wf_type(S, V, T) or not t in W do return trc_error(trc_invalid, t); end;
+    const closed := trc_closure(S, V, G, R, W, F);
+    if trc_left(closed) <> fol_two do return closed; end;
+    const H := trc_right(closed);
+    const needs := trc_requirements(T, fol_zero, t);
+    const known := trc_subset(needs, H);
+    const inhabited := trc_inhabitation(S, V, R, T);
+    if known <> fol_one or (introducing = fol_one & inhabited <> fol_one) do
+      if complete = fol_zero do return trc_error(trc_blocked, T); end;
+      return trc_error(trc_typing_error, T);
+    end;
+    return lib_ok(fol_pair(H, needs));
+  end;
+end;

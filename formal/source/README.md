@@ -1,4 +1,4 @@
-# Source syntax: SRC-01/v1
+# Source syntax: SRC-01/v1.1
 
 Issue [#8](https://github.com/aabaa/mizar-evo-formal/issues/8), fragment [INIT-02/v1 S0](../../docs/supported-fragments.md). Language and syntax-probe tool pin: [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](../../docs/upstream-spec.md). The independent mathematical definitions are in [syntax.miz](syntax.miz); [examples.miz](examples.miz) contains open expectations. [Fixtures](fixtures.md) are hand-authored, independent of any parser. [Self-review](review.md) records actual checks and blockers.
 
@@ -26,13 +26,13 @@ The raw chunk classes and set encodings below are **our representation**, not ne
 
 ## Stable independent input contract
 
-SRC-01/v1 is a mathematical contract over finite sets, not a JSON format, parser export schema or execution API. #10/#18 may choose a wire encoding only if it preserves these fields and distinctions. No upstream type, reflected `expr`, TypedAst, elaborated ID or compiler dependency is used. Unknown versions, unknown kinds, missing fields and malformed sequences fail closed. A feature code in a known `Unsupported` node is distinct from an unknown constructor tag.
+SRC-01/v1.1 is a mathematical contract over finite sets, not a JSON format, parser export schema or execution API. #10/#18 may choose a wire encoding only if it preserves these fields and distinctions. No upstream type, reflected `expr`, TypedAst, elaborated ID or compiler dependency is used. Unknown versions, unknown kinds, missing fields and malformed sequences fail closed. A feature code in a known `Unsupported` node is distinct from an unknown constructor tag.
 
 The set substrate is [FOL-01](../fol/README.md): `fol_pair` is the Kuratowski pair, natural numbers are finite ordinals, and a finite sequence of length `n` is an exact single-valued graph with domain `n`. Bytes and addition reuse the reviewed **draft** [LIB-01](../foundation/README.md) interface; this indirect #3 dependency introduces no executable library assumption. All finite-ordinal, pair/tag, graph and arithmetic facts remain conditional on those drafts. No unbounded recursive definition is used. Sort and constructor tags are the distinct singleton-chain constants in source definition order, starting above `fol_tag_predicate_symbol`; disjointness and injectivity still need proof. Names in the tables abbreviate `src_` constants, with `TermParen` = `src_term_paren`, etc.
 
 | `SrcInput` field | Contract |
 | --- | --- |
-| `version` | Exactly ordinal 1; binds this contract, S0 inventory and full specification pin above. An update requires a new version and explicit migration. |
+| `version` | Exactly ordinal 1; binds this contract, S0 inventory and full specification pin above. A carrier change requires a new version and explicit migration. The #16 bounds correction is revision v1.1 with unchanged carrier version 1; request profiles must select it explicitly. |
 | `source_id` | Pair of nonempty bundle identity bytes and unit ordinal. The producer must use an immutable bundle identity; spans are always relative to that original byte object. Changing bytes/environment requires a new bundle identity. Local node/token numbers alone are not globally stable IDs. |
 | `source_bytes` | Exact finite byte sequence, including BOM, comments and original line endings. Never a normalized parser snapshot. |
 | `environment` | Pair of nonempty environment identity bytes and exact syntax-environment snapshot bytes. The producer supplies edition, full specification pin, fixed core lexical spellings/kinds and their provenance, and any preprocessing/coordinate-map information in the snapshot. S0 has no imports, local notation declarations or dynamic fixities. The encoding/validation of a real snapshot is for #10/#18; this draft only checks that bytes exist. It does not select a semantic core or certify the snapshot's contents. |
@@ -50,7 +50,7 @@ Identity immutability, truthful external revision metadata and environment fidel
 
 `Token(span, class, bytes) = Pair(span, Pair(class, bytes))`. Classes are `Code`, `Space`, `LineComment`, `BlockComment`, `DocComment`, `Bom`, `Opaque`. `Code` intentionally makes **no** resolved identifier/symbol choice; the bytes retain the spelling. Class assertions, token boundaries, comment nesting/termination, UTF-8 validity and longest match belong to lexical correspondence, not these structural predicates. An opaque chunk preserves an unclassified/error region for inspection and blocks S0.
 
-`src_tokens` checks natural bounds, source identity, nonempty chunks, ordered adjacency, complete coverage and byte-for-byte equality with the corresponding original slice. It checks no keyword/identifier grammar or lexer semantics. EOF is a position, never a fabricated byte token. Trivia has its own ranges; syntax nodes may omit trivia anchors because the full byte partition remains available.
+`src_slice` itself requires natural endpoints with `0 <= l <= h <= n`, including an empty slice at EOF; an empty slice past EOF is invalid. The #16 correction retains byte equality and length/addition conditions. `src_tokens` separately checks natural bounds, source identity, nonempty chunks, ordered adjacency, complete coverage and byte-for-byte equality with the corresponding original slice. It checks no keyword/identifier grammar or lexer semantics. EOF is a position, never a fabricated byte token. Trivia has its own ranges; syntax nodes may omit trivia anchors because the full byte partition remains available.
 
 ### Occurrence rows and formation table
 
@@ -124,7 +124,7 @@ Remaining formal obligations include tag/constructor disjointness and injectivit
 
 ## Environment and resolution dependency
 
-[SRC-02/v1](environments.md) (#9) consumes this unchanged unresolved interface. It drafts explicit environment/dependency inputs, declaration identities, lexical scope and name resolution with missing/ambiguous-reference rejection. [Concrete traces](environment-fixtures.md) consume the hand-authored fixtures without a parser. Its [48 open expectations](environment_examples.miz) are unevaluated; authored sources reject at the unchanged syntax pin. Binding resolution is separate from structural validity, faithful parsing, typing and proof acceptance. See the [environment self-review](environment-review.md).
+[SRC-02/v2](environments.md) (#9) consumes this unchanged unresolved interface. It drafts explicit environment/dependency inputs, declaration identities, lexical scope and name resolution with missing/ambiguous-reference rejection. [Concrete traces](environment-fixtures.md) consume the hand-authored fixtures without a parser. Its [50 open expectations](environment_examples.miz) are unevaluated; authored sources reject at the unchanged syntax pin. Binding resolution is separate from structural validity, faithful parsing, typing and proof acceptance. See the [environment self-review](environment-review.md).
 
 [SRC-03/v1](types-registration.md) (#11) adds a separate resolved mathematical interface for object/set guards, unary attributes, registration obligations and closure. It links S0's existing object-role identities without extending this AST or SRC-02 roles. Attributed/set source syntax and registration parsing/resolution remain unsupported by S0. The [55 open examples](type_registration_examples.miz) and [19 open correctness targets](type_registration_lemmas.miz) have no evaluation/proof credit; see the [self-review](type-registration-review.md).
 
