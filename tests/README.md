@@ -3,3 +3,7 @@
 Version-pinned positive, negative and unsupported fixtures and independent expected outcomes. Differential comparisons are evidence of agreement only. [LIB-01 capability probes](capabilities/README.md) (#3) record actual syntax and bounded upstream checker/VC observations, with invalid source controls and explicit runtime blockers. They do not constitute a Tracer conformance corpus. Start that corpus with #20 using hand-authored AST fixtures; add external parser adapter/source fixtures as #18 becomes available. Record actual runtime and checker results, distinguishing AST validity from faithful source parsing.
 
 [SRC-01 source controls](source/README.md) (#8) cover S0 syntax, invalid formulas and valid upstream syntax excluded by S0, using the pinned syntax launcher only. [Hand-authored independent AST fixtures](../formal/source/fixtures.md) bypass parsing; their structural expectations remain drafted, not evaluated by an independent validator.
+
+## TR-01 architecture cases
+
+[Tracer boundary examples](tracer-boundary.md) (#10) specify parser-free requests, invalid/unsupported/error cases, paired production-to-reference direction/coverage controls, process failures and future codec/adapter/export activation gates. #20 owns the corpus; #19 owns semantic checking and #18 byte transport. They are hand-reviewed design expectations, not executed Tracer/Checker tests or checked proofs.
