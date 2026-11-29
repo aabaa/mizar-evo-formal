@@ -39,101 +39,101 @@ end;
 definition
   let S, n, i, r be set;
   pred LibAtDef: lib_at(S, n, i, r) means
-    (fol_sequence S, n) & (fol_natural i) &
-    ((i in n & ex x being set st (fol_value S, i, x) & r = lib_some(x)) or
+    (fol_sequence(S, n)) & (fol_natural(i)) &
+    ((i in n & ex x being set st (fol_value(S, i, x)) & r = lib_some(x)) or
      (not i in n & r = lib_none));
 end;
 
 definition
   let S, n, x, T be set;
   pred LibAppendDef: lib_append(S, n, x, T) means
-    (fol_sequence S, n) &
-    (ex m being set st (fol_successor n, m) & (fol_sequence T, m)) &
-    (fol_value T, n, x) &
+    (fol_sequence(S, n)) &
+    (ex m being set st (fol_successor(n, m)) & (fol_sequence(T, m))) &
+    (fol_value(T, n, x)) &
     (for i, y being set st i in n holds
-      ((fol_value T, i, y) iff (fol_value S, i, y)));
+      ((fol_value(T, i, y)) iff (fol_value(S, i, y))));
 end;
 
 definition
   let S, n, T, m, U be set;
   pred LibConcatDef: lib_concat(S, n, T, m, U) means
-    (fol_sequence S, n) & (fol_sequence T, m) &
-    (ex length being set st (lib_nat_add n, m, length) & (fol_sequence U, length)) &
+    (fol_sequence(S, n)) & (fol_sequence(T, m)) &
+    (ex length being set st (lib_nat_add(n, m, length)) & (fol_sequence(U, length))) &
     (for i, x being set st i in n holds
-      ((fol_value U, i, x) iff (fol_value S, i, x))) &
-    (for j, k, x being set st j in m & (lib_nat_add n, j, k) holds
-      ((fol_value U, k, x) iff (fol_value T, j, x)));
+      ((fol_value(U, i, x)) iff (fol_value(S, i, x)))) &
+    (for j, k, x being set st j in m & (lib_nat_add(n, j, k)) holds
+      ((fol_value(U, k, x)) iff (fol_value(T, j, x))));
 end;
 
 definition
   let S, n, A be set;
   pred LibEnumeratesDef: lib_enumerates(S, n, A) means
-    (fol_set_members A) & (fol_sequence S, n) &
+    (fol_set_members(A)) & (fol_sequence(S, n)) &
     (for x being set holds (x in A iff
-      ex i being set st i in n & (fol_value S, i, x))) &
+      ex i being set st i in n & (fol_value(S, i, x)))) &
     (for i, j, x being set st i in n & j in n &
-      (fol_value S, i, x) & (fol_value S, j, x) holds i = j);
+      (fol_value(S, i, x)) & (fol_value(S, j, x)) holds i = j);
 end;
 
 definition
   let S, n, i, x, T be set;
   pred LibReplaceDef: lib_replace(S, n, i, x, T) means
-    (fol_sequence S, n) & i in n & (fol_sequence T, n) &
-    (fol_value T, i, x) &
+    (fol_sequence(S, n)) & i in n & (fol_sequence(T, n)) &
+    (fol_value(T, i, x)) &
     (for j, y being set st j in n & j <> i holds
-      ((fol_value T, j, y) iff (fol_value S, j, y)));
+      ((fol_value(T, j, y)) iff (fol_value(S, j, y))));
 end;
 
 :: A finite map is a function with an explicitly supplied exact finite domain.
 definition
   let R, A be set;
-  pred LibMapDef: lib_map(R, A) means (fol_finite A) & (fol_graph R, A);
+  pred LibMapDef: lib_map(R, A) means (fol_finite(A)) & (fol_graph(R, A));
 end;
 
 definition
   let R, A, k, r be set;
   pred LibLookupDef: lib_lookup(R, A, k, r) means
-    (lib_map R, A) &
-    ((k in A & ex x being set st (fol_value R, k, x) & r = lib_some(x)) or
+    (lib_map(R, A)) &
+    ((k in A & ex x being set st (fol_value(R, k, x)) & r = lib_some(x)) or
      (not k in A & r = lib_none));
 end;
 
 definition
   let R, A, k, v, T, B be set;
   pred LibPutDef: lib_put(R, A, k, v, T, B) means
-    (lib_map R, A) & (lib_map T, B) &
+    (lib_map(R, A)) & (lib_map(T, B)) &
     (for x being object holds (x in B iff x in A or x = k)) &
-    (fol_value T, k, v) &
+    (fol_value(T, k, v)) &
     (for x, y being set st x in A & x <> k holds
-      ((fol_value T, x, y) iff (fol_value R, x, y)));
+      ((fol_value(T, x, y)) iff (fol_value(R, x, y))));
 end;
 
 definition
   let R, A, k, T, B be set;
   pred LibRemoveDef: lib_remove(R, A, k, T, B) means
-    (lib_map R, A) & (lib_map T, B) &
+    (lib_map(R, A)) & (lib_map(T, B)) &
     (for x being object holds (x in B iff x in A & x <> k)) &
     (for x, y being set st x in B holds
-      ((fol_value T, x, y) iff (fol_value R, x, y)));
+      ((fol_value(T, x, y)) iff (fol_value(R, x, y))));
 end;
 
 definition
   let A, B, C be set;
   pred LibUnionDef: lib_union(A, B, C) means
-    (fol_finite A) & (fol_finite B) & (fol_finite C) &
+    (fol_finite(A)) & (fol_finite(B)) & (fol_finite(C)) &
     (for x being object holds (x in C iff x in A or x in B));
 end;
 
 definition
   let A, B, C be set;
   pred LibIntersectionDef: lib_intersection(A, B, C) means
-    (fol_finite A) & (fol_finite B) & (fol_finite C) &
+    (fol_finite(A)) & (fol_finite(B)) & (fol_finite(C)) &
     (for x being object holds (x in C iff x in A & x in B));
 end;
 
 definition
   let A, B, C be set;
   pred LibDifferenceDef: lib_difference(A, B, C) means
-    (fol_finite A) & (fol_finite B) & (fol_finite C) &
+    (fol_finite(A)) & (fol_finite(B)) & (fol_finite(C)) &
     (for x being object holds (x in C iff x in A & not x in B));
 end;

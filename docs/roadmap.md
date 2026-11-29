@@ -4,7 +4,7 @@ GitHub Issues are authoritative for dependencies and completion. This is an exec
 
 After #1, perform #2 first: pin the upstream specification and inventory supported fragments. Its [reviewed pin](upstream-spec.md), [INIT-02/v1 matrix](supported-fragments.md) and [owner findings](parser-boundary.md) record the scope and limitations; GitHub issue state remains authoritative for completion.
 
-After #2, #3 (library/capability probes) and #4 (FOL syntax) can proceed independently. For one spare local slot, prefer #4 then #5 and #6 while the upstream runtime is unavailable; #3 can still draft definitions and probe available routes. #8 can start after #4, alongside #5. #9 follows #8; #10 waits for #2/#3/#4/#8. #7 follows #5/#6. These are opportunities, not instructions to run multiple agents on the same slot.
+After #2, #3 (library/capability probes) and #4 (FOL syntax) can proceed independently. For one spare local slot, prefer #4 then #5 and #6 while the upstream runtime is unavailable; #3 can still draft definitions and probe available routes. #8 can start after #4, alongside #5. #9 follows #8; #10 waits for #2/#3/#4/#8. #7 follows #5/#6. These are opportunities, not instructions to run multiple agents on the same slot. The owner-directed PR #30 revision holds #5 until the revised #3 foundation interface has owner review; do not start it on the superseded interface.
 
 Next, #11 follows #6/#9, #12 follows #6/#9/#11, and #14 follows #5/#6/#8/#9/#11/#12. #13 extends the formal fragment after #11/#12 and is not a prerequisite for the initial #14 fragment.
 

@@ -22,166 +22,203 @@ definition
 end;
 
 open theorem EmptySequence:
-  (fol_sequence fol_zero, fol_zero) & (lib_at fol_zero, fol_zero, fol_zero, lib_none);
+  (fol_sequence(fol_zero, fol_zero)) & (lib_at(fol_zero, fol_zero, fol_zero, lib_none));
 
 open theorem AppendAndAt:
-  (lib_append fol_zero, fol_zero, fol_one, lib_singleton_sequence(fol_one)) &
-  (lib_at lib_singleton_sequence(fol_one), fol_one, fol_zero, lib_some(fol_one));
+  (lib_append(fol_zero, fol_zero, fol_one, lib_singleton_sequence(fol_one))) &
+  (lib_at(lib_singleton_sequence(fol_one), fol_one, fol_zero, lib_some(fol_one)));
 
 open theorem AtEndIsNone:
-  (lib_at lib_singleton_sequence(fol_one), fol_one, fol_one, lib_none);
+  (lib_at(lib_singleton_sequence(fol_one), fol_one, fol_one, lib_none));
 
 open theorem ConcatWithEmpty:
-  (lib_concat lib_singleton_sequence(fol_one), fol_one, fol_zero, fol_zero,
-    lib_singleton_sequence(fol_one));
+  (lib_concat(lib_singleton_sequence(fol_one), fol_one, fol_zero, fol_zero,
+    lib_singleton_sequence(fol_one)));
 
 open theorem ExplicitEnumeration:
-  (lib_enumerates lib_singleton_sequence(fol_one), fol_one, {fol_one});
+  (lib_enumerates(lib_singleton_sequence(fol_one), fol_one, {fol_one}));
 
 open theorem RepeatedEnumerationInvalid:
-  not (lib_enumerates {fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)},
-    fol_two, {fol_one});
+  not (lib_enumerates({fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)},
+    fol_two, {fol_one}));
 
 open theorem ReplacePreservesLength:
-  (lib_replace lib_singleton_sequence(fol_one), fol_one, fol_zero, fol_two,
-    lib_singleton_sequence(fol_two));
+  (lib_replace(lib_singleton_sequence(fol_one), fol_one, fol_zero, fol_two,
+    lib_singleton_sequence(fol_two)));
 
 open theorem ReplaceOutOfRangeInvalid:
-  not (lib_replace fol_zero, fol_zero, fol_zero, fol_one, fol_zero);
+  not (lib_replace(fol_zero, fol_zero, fol_zero, fol_one, fol_zero));
 
 open theorem GappedSequenceInvalid:
-  not (fol_sequence {fol_pair(fol_one, fol_zero)}, fol_one);
+  not (fol_sequence({fol_pair(fol_one, fol_zero)}, fol_one));
 
 open theorem ConflictingMapInvalid:
-  not (lib_map {fol_pair(fol_zero, fol_one), fol_pair(fol_zero, fol_two)}, {fol_zero});
+  not (lib_map({fol_pair(fol_zero, fol_one), fol_pair(fol_zero, fol_two)}, {fol_zero}));
 
 open theorem JunkMapInvalid:
-  not (lib_map {fol_zero}, fol_zero);
+  not (lib_map({fol_zero}, fol_zero));
 
 open theorem ExtraMapEntryInvalid:
-  not (lib_map lib_singleton_sequence(fol_one), fol_zero);
+  not (lib_map(lib_singleton_sequence(fol_one), fol_zero));
 
 open theorem MissingMapEntryInvalid:
-  not (lib_map fol_zero, {fol_zero});
+  not (lib_map(fol_zero, {fol_zero}));
 
 open theorem PresentEmptyIsSome:
-  (lib_lookup lib_singleton_sequence(fol_zero), {fol_zero}, fol_zero, lib_some(fol_zero)) &
+  (lib_lookup(lib_singleton_sequence(fol_zero), {fol_zero}, fol_zero, lib_some(fol_zero))) &
   lib_some(fol_zero) <> lib_none;
 
 open theorem AbsentIsNone:
-  (lib_lookup fol_zero, fol_zero, fol_one, lib_none);
+  (lib_lookup(fol_zero, fol_zero, fol_one, lib_none));
 
 open theorem PutOverwrites:
-  (lib_put lib_singleton_sequence(fol_one), {fol_zero}, fol_zero, fol_two,
-    lib_singleton_sequence(fol_two), {fol_zero});
+  (lib_put(lib_singleton_sequence(fol_one), {fol_zero}, fol_zero, fol_two,
+    lib_singleton_sequence(fol_two), {fol_zero}));
 
 open theorem PutAdds:
-  (lib_put fol_zero, fol_zero, fol_zero, fol_one, lib_singleton_sequence(fol_one),
-    {fol_zero});
+  (lib_put(fol_zero, fol_zero, fol_zero, fol_one, lib_singleton_sequence(fol_one),
+    {fol_zero}));
 
 open theorem RemoveAbsentIsIdentity:
-  (lib_remove lib_singleton_sequence(fol_one), {fol_zero}, fol_one,
-    lib_singleton_sequence(fol_one), {fol_zero});
+  (lib_remove(lib_singleton_sequence(fol_one), {fol_zero}, fol_one,
+    lib_singleton_sequence(fol_one), {fol_zero}));
 
 open theorem RemovePresent:
-  (lib_remove lib_singleton_sequence(fol_one), {fol_zero}, fol_zero, fol_zero, fol_zero);
+  (lib_remove(lib_singleton_sequence(fol_one), {fol_zero}, fol_zero, fol_zero, fol_zero));
 
 open theorem SetOperations:
-  (lib_union {fol_zero}, {fol_one}, fol_two) &
-  (lib_intersection fol_two, {fol_one}, {fol_one}) &
-  (lib_difference fol_two, {fol_one}, {fol_zero});
+  (lib_union({fol_zero}, {fol_one}, fol_two)) &
+  (lib_intersection(fol_two, {fol_one}, {fol_one})) &
+  (lib_difference(fol_two, {fol_one}, {fol_zero}));
 
 open theorem BadUnionInvalid:
-  not (lib_union {fol_zero}, {fol_one}, {fol_zero});
+  not (lib_union({fol_zero}, {fol_one}, {fol_zero}));
 
 open theorem OptionAndResult:
-  (lib_option lib_none, fol_zero) & (lib_option lib_some(fol_zero), {fol_zero}) &
-  (lib_result lib_ok(fol_zero), {fol_zero}, fol_zero) &
-  (lib_result lib_err(fol_one), fol_zero, {fol_one});
+  (lib_option(lib_none, fol_zero)) & (lib_option(lib_some(fol_zero), {fol_zero})) &
+  (lib_result(lib_ok(fol_zero), {fol_zero}, fol_zero)) &
+  (lib_result(lib_err(fol_one), fol_zero, {fol_one}));
 
 open theorem TagsAreDistinct:
   lib_none <> lib_some(fol_zero) & lib_some(fol_zero) <> lib_ok(fol_zero) &
   lib_ok(fol_zero) <> lib_err(fol_zero);
 
 open theorem BadOptionPayloadInvalid:
-  not (lib_option fol_pair(fol_zero, fol_one), {fol_one});
+  not (lib_option(fol_pair(fol_zero, fol_one), {fol_one}));
 
 open theorem WrongResultCarrierInvalid:
-  not (lib_result lib_ok(fol_one), {fol_zero}, {fol_one});
+  not (lib_result(lib_ok(fol_one), {fol_zero}, {fol_one}));
 
 open theorem ExactNaturalArithmetic:
-  (lib_nat_add fol_one, fol_two, fol_three) &
-  (lib_nat_mul fol_zero, fol_three, fol_zero) &
-  (lib_power_two fol_one, fol_two);
+  (lib_nat_add(fol_one, fol_two, fol_three)) &
+  (lib_nat_mul(fol_zero, fol_three, fol_zero)) &
+  (lib_power_two(fol_one, fol_two));
 
 open theorem WrongNaturalSumInvalid:
-  not (lib_nat_add fol_one, fol_one, fol_three);
+  not (lib_nat_add(fol_one, fol_one, fol_three));
 
 open theorem NonNaturalInputInvalid:
-  not (lib_nat_add {fol_one}, fol_zero, {fol_one});
+  not (lib_nat_add({fol_one}, fol_zero, {fol_one}));
 
 open theorem CanonicalZero:
-  lib_positive(fol_zero) = lib_negative(fol_zero) & (lib_integer lib_positive(fol_zero));
+  lib_positive(fol_zero) = fol_zero & lib_negative(fol_zero) = fol_zero &
+  lib_integer(fol_zero) & not lib_integer(fol_pair(fol_zero, fol_zero));
 
-open theorem UnreducedIntegerInvalid:
-  not (lib_integer fol_pair(fol_one, fol_one));
+open theorem OldSignedPairInvalid:
+  not (lib_integer(fol_pair(fol_one, fol_one)));
 
 open theorem SignedArithmetic:
-  (lib_int_add lib_negative(fol_two), lib_positive(fol_three), lib_positive(fol_one)) &
-  (lib_int_sub lib_positive(fol_one), lib_positive(fol_three), lib_negative(fol_two)) &
-  (lib_int_mul lib_negative(fol_one), lib_negative(fol_two), lib_positive(fol_two)) &
-  (lib_int_le lib_negative(fol_one), lib_positive(fol_zero));
+  (lib_int_add(lib_negative(fol_two), lib_positive(fol_three), lib_positive(fol_one))) &
+  (lib_int_sub(lib_positive(fol_one), lib_positive(fol_three), lib_negative(fol_two))) &
+  (lib_int_mul(lib_negative(fol_one), lib_negative(fol_two), lib_positive(fol_two))) &
+  (lib_int_le(lib_negative(fol_one), lib_positive(fol_zero)));
 
-:: -3 = 2*(-2)+1 = (-2)*2+1; remainder is nonnegative for either divisor sign.
+open theorem NaturalIntegerInclusion:
+  for n being set st fol_natural(n) holds
+    lib_positive(n) = n & lib_integer(n) & lib_integer(lib_negative(n));
+
+open theorem NegativeRepresentation:
+  lib_negative(fol_one) = fol_pair(fol_zero, fol_one) &
+  lib_negative(fol_two) = fol_pair(fol_zero, fol_two) &
+  lib_negative(fol_one) <> fol_one & not fol_natural(lib_negative(fol_one));
+
+open theorem MalformedNegativeInvalid:
+  not lib_integer(fol_pair(fol_zero, {fol_one}));
+
+open theorem NegationAndCancellation:
+  lib_negate(fol_zero, fol_zero) & lib_negate(fol_two, lib_negative(fol_two)) &
+  lib_negate(lib_negative(fol_two), fol_two) &
+  lib_int_add(fol_two, lib_negative(fol_two), fol_zero) &
+  lib_int_mul(fol_zero, lib_negative(fol_two), fol_zero);
+
+open theorem SignedOrderAndWrongSum:
+  lib_int_le(lib_negative(fol_two), lib_negative(fol_one)) &
+  not lib_int_le(fol_zero, lib_negative(fol_one)) &
+  not lib_int_add(lib_negative(fol_two), fol_three, fol_two);
+
+:: Floor division: -3 = 2*(-2)+1 = (-2)*1+(-1).
 open theorem NegativeDividendDivision:
-  (lib_divmod lib_negative(fol_three), lib_positive(fol_two), lib_negative(fol_two), fol_one) &
-  (lib_divmod lib_negative(fol_three), lib_negative(fol_two), lib_positive(fol_two), fol_one);
+  lib_divmod(lib_negative(fol_three), fol_two, lib_negative(fol_two), fol_one) &
+  lib_divmod(lib_negative(fol_three), lib_negative(fol_two), fol_one, lib_negative(fol_one));
 
-open theorem ZeroDivisorInvalid:
-  not (lib_divmod lib_positive(fol_one), lib_positive(fol_zero), lib_positive(fol_zero),
-    fol_one);
+open theorem PositiveDividendDivision:
+  lib_divmod(fol_three, fol_two, fol_one, fol_one) &
+  lib_divmod(fol_three, lib_negative(fol_two), lib_negative(fol_two), lib_negative(fol_one));
+
+open theorem ExactAndZeroDividendDivision:
+  lib_divmod(lib_negative(fol_two), lib_negative(fol_two), fol_one, fol_zero) &
+  lib_divmod(fol_zero, lib_negative(fol_two), fol_zero, fol_zero);
+
+open theorem DivisionByZeroConvention:
+  lib_divmod(fol_one, fol_zero, fol_zero, fol_zero) &
+  lib_divmod(lib_negative(fol_one), fol_zero, fol_zero, fol_zero) &
+  not lib_divmod(fol_one, fol_zero, fol_one, fol_zero);
+
+open theorem WrongRemainderSignInvalid:
+  not lib_divmod(lib_negative(fol_three), lib_negative(fol_two), fol_two, fol_one);
 
 open theorem RemainderBoundInvalid:
-  not (lib_divmod lib_positive(fol_two), lib_positive(fol_two), lib_positive(fol_zero), fol_two);
+  not lib_divmod(fol_two, fol_two, fol_zero, fol_two);
 
 open theorem BytesAndStrings:
-  (lib_byte fol_zero) & (lib_byte fol_three) &
-  (lib_byte_sequence fol_zero, fol_zero) & (lib_string fol_zero, fol_zero) &
-  (lib_string lib_singleton_sequence(fol_zero), fol_one);
+  (lib_byte(fol_zero)) & (lib_byte(fol_three)) &
+  (lib_byte_sequence(fol_zero, fol_zero)) & (lib_string(fol_zero, fol_zero)) &
+  (lib_string(lib_singleton_sequence(fol_zero), fol_one));
 
 open theorem NonNaturalByteInvalid:
-  not (lib_byte {fol_one});
+  not (lib_byte({fol_one})) & not lib_byte(lib_negative(fol_one)) &
+  not lib_scalar(lib_negative(fol_one));
 
 open theorem ByteBoundary:
-  for four, eight, limit, last being set st (lib_nat_add fol_two, fol_two, four) &
-    (lib_nat_add four, four, eight) & (lib_power_two eight, limit) &
-    (fol_successor last, limit) holds (lib_byte last) & not (lib_byte limit);
+  for four, eight, limit, last being set st (lib_nat_add(fol_two, fol_two, four)) &
+    (lib_nat_add(four, four, eight)) & (lib_power_two(eight, limit)) &
+    (fol_successor(last, limit)) holds (lib_byte(last)) & not (lib_byte(limit));
 
 open theorem ScalarBoundaries:
   for low, high, upper, beforelow, beforehigh, last being set st
-    (lib_scalar_bounds low, high, upper) & (fol_successor beforelow, low) &
-    (fol_successor beforehigh, high) & (fol_successor last, upper) holds
-    (lib_scalar beforelow) & not (lib_scalar low) & not (lib_scalar beforehigh) &
-    (lib_scalar high) & (lib_scalar last) & not (lib_scalar upper);
+    (lib_scalar_bounds(low, high, upper)) & (fol_successor(beforelow, low)) &
+    (fol_successor(beforehigh, high)) & (fol_successor(last, upper)) holds
+    (lib_scalar(beforelow)) & not (lib_scalar(low)) & not (lib_scalar(beforehigh)) &
+    (lib_scalar(high)) & (lib_scalar(last)) & not (lib_scalar(upper));
 
 open theorem IdentityAndSpelling:
-  (lib_identifier lib_id(fol_zero, fol_one)) &
+  (lib_identifier(lib_id(fol_zero, fol_one))) &
   lib_id(fol_zero, fol_one) <> lib_id(fol_one, fol_one) &
-  not (lib_spelling fol_zero, fol_zero);
+  not (lib_spelling(fol_zero, fol_zero));
 
 open theorem NonNaturalIdentityInvalid:
-  not (lib_identifier lib_id(fol_zero, {fol_one}));
+  not (lib_identifier(lib_id(fol_zero, {fol_one})));
 
 open theorem LeafAndUnaryTrees:
-  (lib_tree lib_sample_schema, fol_two, lib_leaf) &
-  (lib_tree lib_sample_schema, fol_two, lib_unary);
+  (lib_tree(lib_sample_schema, fol_two, lib_leaf)) &
+  (lib_tree(lib_sample_schema, fol_two, lib_unary));
 
 open theorem UnknownTreeTagInvalid:
-  not (lib_tree lib_sample_schema, fol_two, lib_node(fol_two, fol_zero, fol_zero));
+  not (lib_tree(lib_sample_schema, fol_two, lib_node(fol_two, fol_zero, fol_zero)));
 
 open theorem TreeArityInvalid:
-  not (lib_tree lib_sample_schema, fol_two, lib_node(fol_one, fol_zero, fol_zero));
+  not (lib_tree(lib_sample_schema, fol_two, lib_node(fol_one, fol_zero, fol_zero)));
 
 open theorem TreeSelfSupportInvalid:
-  not (lib_tree_witness lib_sample_schema, fol_two, lib_singleton_sequence(lib_unary),
-    fol_zero, lib_unary);
+  not (lib_tree_witness(lib_sample_schema, fol_two, lib_singleton_sequence(lib_unary),
+    fol_zero, lib_unary));
