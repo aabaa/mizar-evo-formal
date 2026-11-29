@@ -1,0 +1,159 @@
+:: SRC-06/v1 -- OPEN TARGETS ONLY; none proved or used as evidence.
+import ..fol.syntax, ..fol.binding, ..fol.semantics;
+import .syntax, .environments, .types, .registrations, .definitions;
+import .translation, .meaning, .proof_obligations, .staged_origins, .conditional_obligations;
+
+open theorem TrTranslationExists:
+  for I being SrcInput, E being SrcEnvironment, S being FolSignature,
+      V being TypVocabulary, R, G being set st
+    typ_s0_alignment(I, E, R, S, V) & tr_context(I.nodes, G) holds
+      ex T being set st tr_translation(I, E, R, S, V, G, T);
+
+open theorem TrTranslationUnique:
+  for I being SrcInput, E being SrcEnvironment, S being FolSignature,
+      V being TypVocabulary, R, G, T, H being set st
+    tr_translation(I, E, R, S, V, G, T) & tr_translation(I, E, R, S, V, G, H) holds T = H;
+
+open theorem TrSourceMeaningExists:
+  for I being SrcInput, E being SrcEnvironment, S being FolSignature,
+      M being FolInterpretation, V being TypVocabulary, R, G being set st
+    typ_s0_alignment(I, E, R, S, V) & tr_context(I.nodes, G) & fol_interpretation(S, M) holds
+      ex H being set st tr_source_meaning(I, E, R, S, M, V, G, H);
+
+open theorem TrTermMeaningPreserved:
+  for I being SrcInput, E being SrcEnvironment, S being FolSignature,
+      M being FolInterpretation, V being TypVocabulary, R, G, T, H, u, t, g, v being set st
+    tr_translation(I, E, R, S, V, G, T) & tr_source_meaning(I, E, R, S, M, V, G, H) &
+    src_node_sort(I.nodes, u, src_term) & fol_value(T, u, t) & fol_assignment(M.domain, G, g) holds
+      (tr_source_value(H, u, fol_zero, g, v) iff
+        fol_eval(S, M, G, fol_zero, g, fol_zero, t, v));
+
+open theorem TrFormulaMeaningPreserved:
+  for I being SrcInput, E being SrcEnvironment, S being FolSignature,
+      M being FolInterpretation, V being TypVocabulary, R, G, T, H, u, p, g being set st
+    tr_translation(I, E, R, S, V, G, T) & tr_source_meaning(I, E, R, S, M, V, G, H) &
+    src_node_sort(I.nodes, u, src_formula) & fol_value(T, u, p) & fol_assignment(M.domain, G, g) holds
+      (tr_source_value(H, u, fol_one, g, fol_one) iff
+        fol_satisfies(S, M, G, fol_zero, g, fol_zero, p));
+
+open theorem TrSequentClosureCorrect:
+  for S being FolSignature, G, A, p, q, B being set st
+    tr_sequent(S, G, A, p, q) & fol_theory(S, fol_zero, B) holds
+      (fol_sentence_consequence(S, B, q) iff
+        for M being FolInterpretation, g being set st fol_models(S, M, B) &
+          fol_satisfies_theory(S, M, G, g, A) holds
+            fol_satisfies(S, M, G, fol_zero, g, fol_zero, p));
+
+open theorem TrLedgerNoSelfDependency:
+  for S being FolSignature, U, O, failed, i, G, A, p, K, origin being set st
+    tr_ledger(S, U, O, failed) & fol_value(O, i, tr_row(G, A, p, K, origin)) holds not i in K;
+
+open theorem TrSupportTransitive:
+  for S being FolSignature, U, O, failed, D, K, k, G, A, p, L, origin being set st
+    tr_ledger(S, U, O, failed) & tr_support(O, D, K) & k in K &
+    fol_value(O, k, tr_row(G, A, p, L, origin)) holds fol_subset(L, K);
+
+:: Main S0 reference-sufficiency target. B is justified core only, never
+:: augmented with pending local claims. All proof leaves must be in Q.
+open theorem TrTheoremObligationsSuffice:
+  for I being SrcInput, E being SrcEnvironment, S being FolSignature,
+      V being TypVocabulary, R, G, T, item, U, O, Q, B, f, p being set st
+    tr_theorem(I, E, R, S, V, G, T, item, U, O, Q) & typ_core_theory(S, V, B) &
+    tr_valid_bundle(S, B, Q) & env_slot(I.nodes, item, fol_one, f) & fol_value(T, f, p) holds
+      fol_sentence_consequence(S, B, p);
+
+open theorem TrSourceTheoremSufficiency:
+  for I being SrcInput, E being SrcEnvironment, S being FolSignature,
+      M being FolInterpretation, V being TypVocabulary,
+      R, G, T, H, item, U, O, Q, B, f, g being set st
+    tr_theorem(I, E, R, S, V, G, T, item, U, O, Q) & typ_core_theory(S, V, B) &
+    tr_valid_bundle(S, B, Q) & fol_models(S, M, B) &
+    tr_source_meaning(I, E, R, S, M, V, G, H) & env_slot(I.nodes, item, fol_one, f) &
+    fol_assignment(M.domain, G, g) holds tr_source_value(H, f, fol_one, g, fol_one);
+
+open theorem TrRegistrationConditionalSound:
+  for S being FolSignature, M being FolInterpretation, V being TypVocabulary,
+      F being TrOriginData, U, O, failed, visible, P, site, r, key, K, A, p, L, origin being set st
+    tr_registration_use(S, V, F, U, O, failed, visible, P, site, r, key, K) &
+    fol_value(O, key, tr_row(fol_zero, A, p, L, origin)) & fol_interpretation(S, M) &
+    fol_satisfies_theory(S, M, fol_zero, fol_zero, A) &
+    (ex q being set st tr_sequent(S, fol_zero, A, p, q) &
+      fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, q)) holds
+        typ_registration_holds(S, M, r);
+
+:: Completeness of the definition rows plus actual truth of their OLD
+:: premises/goals yields introduction conditions; no new axiom proves itself.
+open theorem TrDefinitionRowsSuffice:
+  for S being FolSignature, V being TypVocabulary, D being DefDeclaration,
+      M being FolInterpretation, F being TrOriginData, L being TrDeclarationSite,
+      U, O, failed, goals, ids, K being set st
+    tr_definition_rows(S, V, D, F, L, U, O, failed, goals, ids, K) & fol_interpretation(S, M) &
+    (for k, p being set st fol_value(goals, k, p) holds
+      fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, p)) holds
+        def_introduction_holds(S, M, D);
+
+open theorem TrConditionalDefinitionExpansion:
+  for S, N being FolSignature, M being FolInterpretation,
+      V being TypVocabulary, D being DefDeclaration, a being set st
+    def_declaration(S, V, D) & def_axiom(S, V, D, N, a) &
+    def_introduction_holds(S, M, D) holds
+      ex H being FolInterpretation st def_reduct(S, N, M, H) &
+        fol_satisfies(N, H, fol_zero, fol_zero, fol_zero, fol_zero, a);
+
+open theorem TrComparisonSufficiency:
+  for S being FolSignature, B, production, reference being set st
+    tr_sufficient(S, B, production, reference) & tr_valid_bundle(S, B, production) holds
+      tr_valid_bundle(S, B, reference);
+
+:: External sets below denote independently authenticated requests/static
+:: receipts, NOT arbitrary generated flags. Authentication asserts faithful
+:: supported records, exact event/provenance/context/coverage/side-direct
+:: tables, visible imports and the frozen old declaration snapshots. Static
+:: receipts assert source typing/definedness under their exact listed keys;
+:: they do not assert pending goal validity. Core/import meanings and model
+:: existence are explicit hypotheses; sequent validity is separate.
+open theorem TrStagedObligationsSuffice:
+  for F being TrOriginData, S being FolSignature, V being TypVocabulary,
+      M being FolInterpretation, U, O, failed, authenticated_requests, authenticated_static being set st
+    fol_pair(F, fol_pair(U, O)) in authenticated_requests & tr_staged_reference(F, U, O, failed) &
+    tr_stage_signature(F, fol_zero, S) & typ_core_theory(S, V, F.background) &
+    fol_models(S, M, F.background) & tr_stage_validity(F, O) &
+    (for e being set, X being TrExtension st fol_value(F.extensions, e, X) holds
+      ex H being FolSignature st tr_stage_signature(F, e, H) &
+        typ_core_theory(H, X.vocabulary, F.background) &
+        tr_static_stamp(tr_declaration_stamp(H, X.vocabulary, X.declaration, X.location),
+          X.static_direct) in authenticated_static) holds
+      (ex path being set st tr_model_path(F, M, path)) &
+      (for path being set st tr_model_path(F, M, path) holds tr_path_claims(F, O, path));
+
+:: With validity discharged, all supported conditional claims hold under
+:: their original lexical contexts. A final CLOSED row needs no assumption.
+open theorem TrStagedClosedClaimSuffices:
+  for F being TrOriginData, O, path, i, A, p, K, origin being set,
+      S being FolSignature, M being FolInterpretation st
+    tr_path_claims(F, O, path) & fol_value(O, i, tr_row(fol_zero, A, p, K, origin)) &
+    fol_value(F.contexts, i, fol_pair(fol_zero, fol_zero)) &
+    tr_stage_signature(F, i, S) & fol_value(path, i, M) & fol_interpretation(S, M) holds
+      fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, p);
+
+open theorem TrDefinitionDeclarationBoundary:
+  for S, N being FolSignature, V being TypVocabulary, D being DefDeclaration,
+      F being TrOriginData, L being TrDeclarationSite,
+      U, O, failed, goals, ids, J, static_keys, K, a being set st
+    tr_definition_introduction(S, V, D, N, F, L, U, O, failed, goals, ids, J, static_keys, K, a) holds
+      (for k being set st k in static_keys holds k in L.declaration_event) &
+      (for k being set st k in K holds k in L.extension_event);
+
+:: Source-level composition at the ACTUAL signature of the closed claim.
+:: The staged theorem supplies path/claims under its external hypotheses;
+:: independent meaning preservation is still an open proof obligation.
+open theorem TrStagedSourceClaimSuffices:
+  for F being TrOriginData, I being SrcInput, E being SrcEnvironment,
+      S being FolSignature, M being FolInterpretation, V being TypVocabulary,
+      R, G, T, H, O, path, i, A, p, K, origin, u, g being set st
+    tr_path_claims(F, O, path) & fol_value(O, i, tr_row(G, A, p, K, origin)) &
+    fol_value(F.contexts, i, fol_pair(G, fol_zero)) & tr_stage_signature(F, i, S) &
+    fol_value(path, i, M) & fol_assignment(M.domain, G, g) & fol_sentence(S, p) &
+    tr_translation(I, E, R, S, V, G, T) & tr_source_meaning(I, E, R, S, M, V, G, H) &
+    src_node_sort(I.nodes, u, src_formula) & fol_value(T, u, p) holds
+      tr_source_value(H, u, fol_one, g, fol_one);

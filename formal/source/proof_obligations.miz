@@ -1,0 +1,217 @@
+:: SRC-06/v1 -- DRAFT ONLY. Pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: S0 declarative skeleton and pending reference bundle; see translation.md.
+import ..fol.syntax, ..fol.binding, ..fol.semantics;
+import .syntax, .environments, .types, .registrations, .definitions;
+import .translation;
+
+:: Control marker, not the FOL truth formula. An empty proof of true still
+:: has a terminal obligation; it must not look like an already finished proof.
+definition
+  func TrDoneDef: tr_done -> set equals fol_zero;
+end;
+
+definition
+  let G, A, p, K, origin be set;
+  func TrRowDef: tr_row(G, A, p, K, origin) -> set equals
+    fol_pair(G, fol_pair(A, fol_pair(p, fol_pair(K, origin))));
+end;
+
+:: Complete graph range, not positional matching. Metadata/coverage must be
+:: validated separately against tr_theorem or the staged declaration rules.
+definition
+  let S be FolSignature;
+  let Q, p be set;
+  pred TrAllDef: tr_all(S, Q, p) means
+    (ex U, F being set st fol_finite(U) & fol_graph(Q, U) &
+      (for q being set holds (q in F iff ex i being set st i in U & fol_value(Q, i, q))) &
+      tr_conjunction(S, fol_zero, F, p));
+end;
+
+:: Mathematical interface, NOT a decision procedure or checker verdict.
+:: Both graphs have already been closed and aligned to this common signature.
+definition
+  let S be FolSignature;
+  let B, production, reference be set;
+  pred TrSufficientDef: tr_sufficient(S, B, production, reference) means
+    ex p, r being set st tr_all(S, production, p) & tr_all(S, reference, r) &
+      fol_sentence_consequence(S, B, fol_imp(p, r));
+end;
+
+definition
+  let I be SrcInput;
+  let u, origin be set;
+  pred TrOriginDef: tr_origin(I, u, origin) means
+    ex s being set st src_node_range(I.nodes, u, s) &
+      origin = fol_pair(I.source_id, fol_pair(u, s));
+end;
+
+:: Exact pending graph. Keys are source-ordered event ordinals. Failed keys
+:: are supplied separately; there is deliberately no accepted-status field.
+definition
+  let S be FolSignature;
+  let U, O, failed be set;
+  pred TrLedgerDef: tr_ledger(S, U, O, failed) means
+    fol_context(U) & fol_graph(O, U) & fol_finite(failed) &
+    (for i being set st i in U holds not i in failed) &
+    (for i, r being set st fol_value(O, i, r) holds
+      ex G, A, p, K, origin, q being set st r = tr_row(G, A, p, K, origin) &
+        tr_sequent(S, G, A, p, q) & fol_finite(K) & fol_subset(K, U) &
+        (for j being set st j in K holds j in i &
+          ex H, C, t, L, provenance being set st
+            fol_value(O, j, tr_row(H, C, t, L, provenance)) & fol_subset(L, K)));
+end;
+
+:: Direct use IDs D plus their recorded transitive prerequisites, exactly.
+definition
+  let O, D, K be set;
+  pred TrSupportDef: tr_support(O, D, K) means
+    fol_finite(D) & fol_finite(K) &
+    (for d being set st d in D holds ex G, A, p, L, origin being set st
+      fol_value(O, d, tr_row(G, A, p, L, origin))) &
+    (for k being set holds (k in K iff k in D or
+      ex d, G, A, p, L, origin being set st d in D &
+        fol_value(O, d, tr_row(G, A, p, L, origin)) & k in L));
+end;
+
+definition
+  let S be FolSignature;
+  let U, O, failed, Q be set;
+  pred TrBundleDef: tr_bundle(S, U, O, failed, Q) means
+    tr_ledger(S, U, O, failed) & fol_graph(Q, U) &
+    (for i, q being set st fol_value(Q, i, q) holds
+      ex G, A, p, K, origin being set st fol_value(O, i, tr_row(G, A, p, K, origin)) &
+        tr_sequent(S, G, A, p, q));
+end;
+
+definition
+  let S be FolSignature;
+  let B, Q be set;
+  pred TrValidBundleDef: tr_valid_bundle(S, B, Q) means
+    fol_theory(S, fol_zero, B) &
+    (ex U being set st fol_finite(U) & fol_graph(Q, U)) &
+    (for i, q being set st fol_value(Q, i, q) holds fol_sentence_consequence(S, B, q));
+end;
+
+:: Assume/assert/labeled thus connect label identity to the actual formula.
+definition
+  let N, s, l, f be set;
+  pred TrLabeledDef: tr_labeled(N, s, l, f) means
+    env_slot(N, s, fol_zero, l) & env_kind(N, l, src_label_decl) &
+    env_slot(N, s, fol_one, f) &
+    (env_kind(N, s, src_assume) or env_kind(N, s, src_assert) or env_kind(N, s, src_thus));
+end;
+
+definition
+  let N, s, f, j be set;
+  pred TrLeafDef: tr_leaf(N, s, f, j) means
+    (env_kind(N, s, src_assert) & env_slot(N, s, fol_one, f) &
+      env_slot(N, s, fol_two, j)) or
+    (env_kind(N, s, src_thus) &
+      ((env_slot(N, s, fol_zero, f) & src_node_sort(N, f, src_formula) &
+        env_slot(N, s, fol_one, j)) or
+       (env_slot(N, s, fol_one, f) & src_node_sort(N, f, src_formula) &
+        env_slot(N, s, fol_two, j))));
+end;
+
+:: EXACT by facts. An omitted by supplies zero proposition facts. Resolution
+:: enforces strict earlier scope; no theorem/import/premise widening.
+definition
+  let I be SrcInput;
+  let R, T, j, F, D be set;
+  pred TrCitationsDef: tr_citations(I, R, T, j, F, D) means
+    fol_finite(F) & fol_finite(D) &
+    ((env_kind(I.nodes, j, src_missing) & F = fol_zero & D = fol_zero) or
+     (env_kind(I.nodes, j, src_by) &
+      (for p being set holds (p in F iff ex ref, l, s, f being set st
+        src_child(I.nodes, j, ref) & fol_value(R, ref, env_local_id(I.source_id, l)) &
+        tr_labeled(I.nodes, s, l, f) & fol_value(T, f, p))) &
+      (for s being set holds (s in D iff ex ref, l, f being set st
+        src_child(I.nodes, j, ref) & fol_value(R, ref, env_local_id(I.source_id, l)) &
+        tr_labeled(I.nodes, s, l, f) & not env_kind(I.nodes, s, src_assume)))));
+end;
+
+:: Bare-object guards for EXACTLY earlier let declarations in this block_node.
+definition
+  let V be TypVocabulary;
+  let N, block_node, site, F be set;
+  pred TrTypeContextDef: tr_type_context(V, N, block_node, site, F) means
+    fol_finite(F) & (for p being set holds (p in F iff
+      ex i, s, L, a being set st i in site & env_slot(N, block_node, i, s) &
+        env_kind(N, s, src_let) & env_slot(N, s, fol_zero, L) & src_child(N, L, a) &
+        p = typ_atom(V.object_symbol, fol_free(a))));
+end;
+
+:: Narrow, explicit skeleton matching: leading universal, implication,
+:: conjunction-left or whole-goal conclusion. No invented block_node search rule.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let N, G, T, s, p, q be set;
+  pred TrSkeletonStepDef: tr_skeleton_step(S, V, N, G, T, s, p, q) means
+    (env_kind(N, s, src_let) & ex L being set st env_slot(N, s, fol_zero, L) &
+      tr_bind_list(S, V, N, G, L, src_all, q, p) &
+      (for a being set st src_child(N, L, a) holds not fol_occurs(p, a))) or
+    (env_kind(N, s, src_assume) & ex f, a being set st
+      env_slot(N, s, fol_one, f) & fol_value(T, f, a) & p = fol_imp(a, q)) or
+    (env_kind(N, s, src_assert) & p = q) or
+    (env_kind(N, s, src_thus) & ex f, j, a being set st
+      tr_leaf(N, s, f, j) & fol_value(T, f, a) &
+      ((p = a & q = tr_done) or p = fol_and(a, q)));
+end;
+
+:: Every leaf, even omitted-by leaves, remains an obligation. The row retains
+:: exactly its type context and cited propositions, plus all prerequisite IDs.
+definition
+  let I be SrcInput;
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, G, T, block_node, U, O be set;
+  pred TrProofRowsDef: tr_proof_rows(I, S, V, R, G, T, block_node, U, O) means
+    fol_context(U) & fol_graph(O, U) &
+    (for s being set holds (s in U iff src_child(I.nodes, block_node, s) &
+      ex f, j being set st tr_leaf(I.nodes, s, f, j))) &
+    (for s being set st s in U holds
+      ex i, f, j, p, F, D, K, C, A, origin being set st
+        env_slot(I.nodes, block_node, i, s) & tr_leaf(I.nodes, s, f, j) & fol_value(T, f, p) &
+        tr_citations(I, R, T, j, F, D) & tr_support(O, D, K) &
+        tr_type_context(V, I.nodes, block_node, i, C) & def_union(C, F, A) &
+        tr_origin(I, s, origin) & fol_value(O, s, tr_row(G, A, p, K, origin)) &
+        fol_wf_formula(S, G, fol_zero, p));
+end;
+
+definition
+  let I be SrcInput;
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, T, block_node, goal be set;
+  pred TrSkeletonDef: tr_skeleton(I, S, V, G, T, block_node, goal) means
+    env_kind(I.nodes, block_node, src_proof) &
+    (ex C, n, m, H being set st tr_children(I.nodes, block_node, C) & fol_sequence(C, n) &
+      fol_successor(n, m) & fol_sequence(H, m) &
+      fol_value(H, fol_zero, goal) & fol_value(H, n, tr_done) &
+      (for i being set st i in n holds ex j, s, p, q being set st
+        fol_successor(i, j) & fol_value(C, i, s) & fol_value(H, i, p) & fol_value(H, j, q) &
+        (p = tr_done or fol_wf_formula(S, G, fol_zero, p)) &
+        (q = tr_done or fol_wf_formula(S, G, fol_zero, q)) &
+        tr_skeleton_step(S, V, I.nodes, G, T, s, p, q)));
+end;
+
+:: A single complete theorem/lemma reference bundle. Formula is closed, and
+:: the theorem label itself is NEVER a leaf premise or an acceptance receipt.
+definition
+  let I be SrcInput;
+  let E be SrcEnvironment;
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, G, T, item, U, O, Q be set;
+  pred TrTheoremDef: tr_theorem(I, E, R, S, V, G, T, item, U, O, Q) means
+    tr_translation(I, E, R, S, V, G, T) &
+    (env_kind(I.nodes, item, src_theorem) or env_kind(I.nodes, item, src_lemma)) &
+    (ex f, j, p being set st env_slot(I.nodes, item, fol_one, f) &
+      env_slot(I.nodes, item, fol_two, j) & fol_value(T, f, p) & fol_sentence(S, p) &
+      ((env_kind(I.nodes, j, src_missing) & U = {item} &
+        ex origin being set st tr_origin(I, item, origin) &
+          O = {fol_pair(item, tr_row(G, fol_zero, p, fol_zero, origin))}) or
+       (tr_skeleton(I, S, V, G, T, j, p) & tr_proof_rows(I, S, V, R, G, T, j, U, O)))) &
+    tr_bundle(S, U, O, fol_zero, Q);
+end;

@@ -1,0 +1,110 @@
+:: SRC-06/v1 -- independent source interpretation, DRAFT ONLY.
+:: No translated FOL formula or production elaboration occurs in these clauses.
+:: Pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+import ..fol.syntax, ..fol.binding, ..fol.semantics;
+import .syntax, .environments, .types, .registrations, .definitions;
+import .translation;
+
+definition
+  let H, u, sort, g, v be set;
+  pred TrSourceValueDef: tr_source_value(H, u, sort, g, v) means
+    ex table being set st fol_value(H, u, table) &
+      fol_table_value(table, sort, g, fol_zero, v);
+end;
+
+definition
+  let domain, G, g, a, v, h be set;
+  pred TrReplaceDef: tr_replace(domain, G, g, a, v, h) means
+    fol_assignment(domain, G, g) & fol_assignment(domain, G, h) & a in G & v in domain &
+    fol_value(h, a, v) &
+    (for b, w being set st b in G & b <> a & fol_value(g, b, w) holds fol_value(h, b, w));
+end;
+
+:: Source binder-list truth, right to left, using assignments to declaration
+:: occurrences. No fol_close/open, de Bruijn indices or translated ASTs.
+definition
+  let M be FolInterpretation;
+  let V be TypVocabulary;
+  let N, G, L, kind, body_table, out_table be set;
+  pred TrSourceQuantifierDef: tr_source_quantifier(M, V, N, G, L, kind, body_table, out_table) means
+    ex C, n, m, H being set st tr_children(N, L, C) & fol_sequence(C, n) &
+      fol_successor(n, m) & fol_sequence(H, m) &
+      fol_value(H, n, body_table) & fol_value(H, fol_zero, out_table) &
+      (for i, table being set st i in m & fol_value(H, i, table) holds
+        fol_semantic_table(M.domain, G, fol_zero, fol_one, table)) &
+      (for i being set st i in n holds ex j, a, t, u being set st
+        fol_successor(i, j) & fol_value(C, i, a) & fol_value(H, i, t) & fol_value(H, j, u) &
+        (for g being set st fol_assignment(M.domain, G, g) holds
+          (fol_table_value(t, fol_one, g, fol_zero, fol_one) iff
+            (kind = src_all & for v, h being set st
+              tr_replace(M.domain, G, g, a, v, h) &
+              typ_literal_holds(M, typ_positive(V.object_symbol), v) holds
+                fol_table_value(u, fol_one, h, fol_zero, fol_one)) or
+            (kind = src_ex & ex v, h being set st
+              tr_replace(M.domain, G, g, a, v, h) &
+              typ_literal_holds(M, typ_positive(V.object_symbol), v) &
+              fol_table_value(u, fol_one, h, fol_zero, fol_one)))));
+end;
+
+definition
+  let I be SrcInput;
+  let R, H, u, g, v be set;
+  pred TrSourceTermDef: tr_source_term(I, R, H, u, g, v) means
+    (env_kind(I.nodes, u, src_var) & ex a being set st
+      fol_value(R, u, env_local_id(I.source_id, a)) & fol_value(g, a, v)) or
+    (env_kind(I.nodes, u, src_term_paren) & ex a being set st
+      env_slot(I.nodes, u, fol_zero, a) & tr_source_value(H, a, fol_zero, g, v));
+end;
+
+definition
+  let I be SrcInput;
+  let M be FolInterpretation;
+  let V be TypVocabulary;
+  let G, H, u, g be set;
+  pred TrSourceTruthDef: tr_source_truth(I, M, V, G, H, u, g) means
+    (ex a, b, x, y being set st env_slot(I.nodes, u, fol_zero, a) &
+      env_slot(I.nodes, u, fol_one, b) & tr_source_value(H, a, fol_zero, g, x) &
+      tr_source_value(H, b, fol_zero, g, y) &
+      ((env_kind(I.nodes, u, src_eq) & x = y) or (env_kind(I.nodes, u, src_neq) & x <> y))) or
+    (ex a being set st env_slot(I.nodes, u, fol_zero, a) &
+      ((env_kind(I.nodes, u, src_not) & tr_source_value(H, a, fol_one, g, fol_zero)) or
+       (env_kind(I.nodes, u, src_formula_paren) & tr_source_value(H, a, fol_one, g, fol_one)))) or
+    (ex a, b, x, y being set st env_slot(I.nodes, u, fol_zero, a) &
+      env_slot(I.nodes, u, fol_one, b) & tr_source_value(H, a, fol_one, g, x) &
+      tr_source_value(H, b, fol_one, g, y) &
+      ((env_kind(I.nodes, u, src_and) & x = fol_one & y = fol_one) or
+       (env_kind(I.nodes, u, src_or) & (x = fol_one or y = fol_one)) or
+       (env_kind(I.nodes, u, src_imp) & (x = fol_zero or y = fol_one)) or
+       (env_kind(I.nodes, u, src_iff) & x = y))) or
+    (ex L, b, kind, body_table, out_table being set st
+      (kind = src_all or kind = src_ex) & env_kind(I.nodes, u, kind) &
+      env_slot(I.nodes, u, fol_zero, L) & env_slot(I.nodes, u, fol_one, b) &
+      fol_value(H, b, body_table) &
+      tr_source_quantifier(M, V, I.nodes, G, L, kind, body_table, out_table) &
+      fol_table_value(out_table, fol_one, g, fol_zero, fol_one));
+end;
+
+:: Falsum has no truth clause. Table totality forces its value to false.
+definition
+  let I be SrcInput;
+  let E be SrcEnvironment;
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let V be TypVocabulary;
+  let R, G, H be set;
+  pred TrSourceMeaningDef: tr_source_meaning(I, E, R, S, M, V, G, H) means
+    typ_s0_alignment(I, E, R, S, V) & fol_interpretation(S, M) & tr_context(I.nodes, G) &
+    (ex U being set st fol_finite(U) & fol_graph(H, U) &
+      (for u being set holds (u in U iff
+        src_node_sort(I.nodes, u, src_term) or src_node_sort(I.nodes, u, src_formula)))) &
+    (for u, table being set st fol_value(H, u, table) holds
+      (src_node_sort(I.nodes, u, src_term) &
+        fol_semantic_table(M.domain, G, fol_zero, fol_zero, table) &
+        (for g, v being set st fol_assignment(M.domain, G, g) &
+          fol_table_value(table, fol_zero, g, fol_zero, v) holds tr_source_term(I, R, H, u, g, v))) or
+      (src_node_sort(I.nodes, u, src_formula) &
+        fol_semantic_table(M.domain, G, fol_zero, fol_one, table) &
+        (for g being set st fol_assignment(M.domain, G, g) holds
+          (fol_table_value(table, fol_one, g, fol_zero, fol_one) iff
+            tr_source_truth(I, M, V, G, H, u, g)))));
+end;
