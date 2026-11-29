@@ -1,5 +1,7 @@
 # Issue #10 round 1 self-review and audit handoff
 
+**Historical report:** commands/counts below describe the #10/#9 reviewed revisions, not #16. The owner E1 decision is resolved; Issue #16 now aligns SRC-02/v2 and its positive/negative expectations under the explicit task-contract overlay. See the [current self-review](resolution-typing-review.md) for changed bytes and checks. Old statements about an unchanged cross-role gate describe the historical interface only.
+
 Scope: **TR-01/v1 design**, **INIT-02/v1 S0**, branch `issue-10-tracer-architecture-host-boundary`, revising PR #35 from head `161e23a76faa758e45b52d980634a88d592a44a4`. Specification and inspected tool source remain **`22d63fd0673b9b00e589ef4c363f67ca350277ec`**. No formal definition/body, Algorithm implementation, upstream file, dependency pin, runtime or infrastructure is changed. Three `.miz` files have E1 comment corrections only. Owner authorization is to commit/push this branch; PR #35 already exists, merge is held, and **independent audit of the revised head is pending**. The earlier head's audit/receipt does not apply to this revision.
 
 ## Self-review protocol and authority

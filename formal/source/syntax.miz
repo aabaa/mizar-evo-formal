@@ -1,4 +1,4 @@
-:: SRC-01/v1 -- DRAFT ONLY; no acceptance, execution or proof claimed.
+:: SRC-01/v1.1 -- DRAFT ONLY; no acceptance, execution or proof claimed.
 :: Language/tool pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec.
 :: Parenthesized ordinary predicates follow the pending owner-approved L2
 :: direction, not an implemented extension at this pin. See review.md.
@@ -364,6 +364,8 @@ definition
   let S, n, l, h, B be set;
   pred SrcSliceDef: src_slice(S, n, l, h, B) means
     (lib_byte_sequence(S, n)) &
+    (fol_natural(l)) & (fol_natural(h)) &
+    (l in h or l = h) & (h in n or h = n) &
     (ex m being set st (lib_byte_sequence(B, m)) & (lib_nat_add(l, m, h)) &
       (for j, b being set st j in m & (fol_value(B, j, b)) holds
         ex i being set st (lib_nat_add(l, j, i)) & (fol_value(S, i, b))));

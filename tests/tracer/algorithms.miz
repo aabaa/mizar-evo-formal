@@ -1,0 +1,175 @@
+:: TR-03/v1 DRAFT Algorithm regression calls. NOT EXECUTED, not proofs.
+:: Each algorithm returns failing case IDs, empty only when its comparisons pass.
+:: No `by computation` receipt, terminating promotion or runtime is fabricated.
+import formal.fol.syntax, formal.foundation.collections;
+import formal.source.syntax, formal.source.types, formal.source.registrations;
+import formal.source.proof_obligations, formal.source.conditional_obligations;
+import formal.source.examples, formal.source.environment_examples;
+import formal.source.type_registration_examples;
+import tracer.values, tracer.resolution, tracer.typing, tracer.prerequisites;
+
+definition
+  algorithm trc_test_slices() -> set
+  do
+    var failures := fol_zero;
+    const at_eof := trc_slice(src_seq1(fol_zero), fol_one, fol_one, fol_one, fol_zero);
+    if at_eof <> fol_one do failures := trc_union(failures, {fol_zero}); end;
+    const past_eof := trc_slice(src_seq1(fol_zero), fol_one, fol_two, fol_two, fol_zero);
+    if past_eof <> fol_zero do failures := trc_union(failures, {fol_one}); end;
+    const reversed := trc_slice(src_seq1(fol_zero), fol_one, fol_one, fol_zero, fol_zero);
+    if reversed <> fol_zero do failures := trc_union(failures, {fol_two}); end;
+    const wrong_byte := trc_slice(src_seq1(fol_zero), fol_one, fol_zero, fol_one, src_seq1(fol_one));
+    if wrong_byte <> fol_zero do failures := trc_union(failures, {fol_three}); end;
+    const empty_source := trc_slice(fol_zero, fol_zero, fol_zero, fol_zero, fol_zero);
+    if empty_source <> fol_one do failures := trc_union(failures, {typ_demo_four}); end;
+    const ordinary := trc_slice(src_seq1(fol_zero), fol_one, fol_zero, fol_one, src_seq1(fol_zero));
+    if ordinary <> fol_one do failures := trc_union(failures, {trc_successor(typ_demo_four)}); end;
+    const past_end := trc_slice(src_seq1(fol_zero), fol_one, fol_zero, fol_two, src_seq2(fol_zero, fol_zero));
+    if past_end <> fol_zero do
+      failures := trc_union(failures, {trc_successor(trc_successor(typ_demo_four))});
+    end;
+    const nonnatural := trc_slice(src_seq1(fol_zero), fol_one, {fol_one}, {fol_one}, fol_zero);
+    if nonnatural <> fol_zero do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(typ_demo_four)))});
+    end;
+    return failures;
+  end;
+end;
+
+definition
+  algorithm trc_test_environments() -> set
+  do
+    var failures := fol_zero;
+    const empty := trc_resolve(src_empty_example, env_empty_example);
+    if empty <> lib_ok(fol_zero) do failures := trc_union(failures, {fol_zero}); end;
+    const direct := trc_environment(env_direct_example);
+    if direct <> lib_ok({env_symbol_a}) do failures := trc_union(failures, {fol_one}); end;
+    const exported := trc_environment(env_export_example);
+    if exported <> lib_ok({env_symbol_a, env_symbol_b}) do failures := trc_union(failures, {fol_two}); end;
+    const bad := trc_environment(env_bad_order_example);
+    if trc_left(bad) <> fol_three do failures := trc_union(failures, {fol_three}); end;
+    return failures;
+  end;
+end;
+
+definition
+  algorithm trc_test_closure() -> set
+  do
+    var failures := fol_zero;
+    const t := typ_demo_constant;
+    const R := {typ_demo_empty_finite, typ_demo_finite_countable};
+    const closed := trc_closure(typ_demo_signature, typ_demo_vocabulary, fol_zero, R, {t}, typ_demo_seed(t));
+    if closed <> lib_ok(typ_demo_closed(t)) do failures := trc_union(failures, {fol_zero}); end;
+    const no_guard := trc_closure(typ_demo_signature, typ_demo_vocabulary, fol_zero,
+      {typ_demo_functor}, {t}, {typ_fact(t, typ_positive(typ_demo_set))});
+    if no_guard <> lib_ok({typ_fact(t, typ_positive(typ_demo_set)),
+      typ_fact(t, typ_positive(typ_demo_object))}) do failures := trc_union(failures, {fol_one}); end;
+    const exists_only := trc_closure(typ_demo_signature, typ_demo_vocabulary,
+      fol_zero, {typ_demo_exists}, {t}, fol_zero);
+    if exists_only <> lib_ok(fol_zero) do failures := trc_union(failures, {fol_two}); end;
+    const conflict := trc_closure(typ_demo_signature, typ_demo_vocabulary, fol_zero, fol_zero,
+      {t}, {typ_fact(t, typ_positive(typ_demo_empty)), typ_fact(t, typ_negative(typ_demo_empty))});
+    if trc_left(conflict) <> fol_three do failures := trc_union(failures, {fol_three}); end;
+    return failures;
+  end;
+end;
+
+definition
+  algorithm trc_test_support() -> set
+  do
+    var failures := fol_zero;
+    const r0 := tr_row(fol_zero, fol_zero, fol_false, fol_zero, fol_zero);
+    const r1 := tr_row(fol_zero, fol_zero, fol_false, {fol_zero}, fol_one);
+    const O := src_seq2(r0, r1);
+    const full := trc_support(fol_two, O, fol_zero, {fol_one}, fol_two);
+    if full <> lib_ok(fol_two) do failures := trc_union(failures, {fol_zero}); end;
+    const missing := trc_support(fol_two, O, fol_zero, {fol_two}, fol_three);
+    if trc_left(missing) <> fol_three do failures := trc_union(failures, {fol_one}); end;
+    const failed := trc_support(fol_two, O, {fol_zero}, {fol_one}, fol_two);
+    if trc_left(failed) <> fol_three do failures := trc_union(failures, {fol_two}); end;
+    const future := trc_support(fol_two, O, fol_zero, {fol_one}, fol_one);
+    if trc_left(future) <> fol_three do failures := trc_union(failures, {fol_three}); end;
+    :: Aggregate K={0,1,2} masks row 2's omitted 0 unless checked row-wise.
+    const r2 := tr_row(fol_zero, fol_zero, fol_false, {fol_one}, fol_two);
+    const masked := trc_support(fol_three, src_seq3(r0, r1, r2), fol_zero,
+      {fol_zero, fol_two}, fol_three);
+    if masked <> trc_error(trc_blocked, fol_two) do
+      failures := trc_union(failures, {typ_demo_four});
+    end;
+    const r2_full := tr_row(fol_zero, fol_zero, fol_false, fol_two, fol_two);
+    const unmasked := trc_support(fol_three, src_seq3(r0, r1, r2_full), fol_zero,
+      {fol_zero, fol_two}, fol_three);
+    if unmasked <> lib_ok(fol_three) do
+      failures := trc_union(failures, {trc_successor(typ_demo_four)});
+    end;
+    return failures;
+  end;
+end;
+
+:: Alternative supports are both retained, not intersected or chosen by order.
+definition
+  algorithm trc_test_conditional() -> set
+  do
+    var failures := fol_zero;
+    const t := typ_demo_constant;
+    const seed := {tr_fact(typ_fact(t, typ_positive(typ_demo_set)), fol_zero),
+      tr_fact(typ_fact(t, typ_positive(typ_demo_empty)), {fol_zero}),
+      tr_fact(typ_fact(t, typ_positive(typ_demo_empty)), {fol_one})};
+    const E := {fol_pair(typ_demo_empty_finite, {fol_two})};
+    const closed := trc_conditional_closure(typ_demo_signature, typ_demo_vocabulary, fol_zero, {t}, E, seed);
+    const F := trc_right(closed);
+    if trc_left(closed) <> fol_two or
+      not tr_fact(typ_fact(t, typ_positive(typ_demo_finite)), {fol_zero, fol_two}) in F or
+      not tr_fact(typ_fact(t, typ_positive(typ_demo_finite)), {fol_one, fol_two}) in F do
+      failures := trc_union(failures, {fol_zero});
+    end;
+    :: Never query an error payload as if it were a completed fact set.
+    if trc_left(closed) <> fol_two do return failures; end;
+    :: Mathematical fixture eligibility only: actual site/seed/table
+    :: authentication is an external #17 obligation, not proved by this test.
+    const no_existence := trc_conditional_type(typ_demo_signature, typ_demo_vocabulary,
+      fol_zero, {t}, E, seed, F, t, typ_demo_attributed, fol_one);
+    if trc_left(no_existence) <> fol_three do failures := trc_union(failures, {fol_one}); end;
+    const choices := trc_choices({fol_zero, fol_one},
+      {tr_fact(fol_zero, {fol_zero}), tr_fact(fol_one, {fol_one})});
+    if choices <> {fol_two} do failures := trc_union(failures, {fol_two}); end;
+    const missing_guard := trc_choices({fol_zero, fol_one}, {tr_fact(fol_zero, fol_zero)});
+    if missing_guard <> fol_zero do failures := trc_union(failures, {fol_three}); end;
+    :: Reuse the SAME conflict-free completion for two existing-term queries.
+    const classified := trc_conditional_type(typ_demo_signature, typ_demo_vocabulary,
+      fol_zero, {t}, E, seed, F, t, typ_demo_attributed, fol_zero);
+    :: Independent antecedent choices also retain the mixed union {0,1,2}.
+    if classified <> lib_ok({{fol_zero, fol_two}, {fol_one, fol_two}, fol_three}) do
+      failures := trc_union(failures, {typ_demo_four});
+    end;
+    const base := trc_conditional_type(typ_demo_signature, typ_demo_vocabulary,
+      fol_zero, {t}, E, seed, F, t, typ_demo_base, fol_zero);
+    if base <> lib_ok({fol_zero}) do
+      failures := trc_union(failures, {trc_successor(typ_demo_four)});
+    end;
+    :: This fixed point contains facts not derivable from the changed seed.
+    if trc_completed(typ_demo_signature, typ_demo_vocabulary, fol_zero, {t}, E,
+      {tr_fact(typ_fact(t, typ_positive(typ_demo_set)), fol_zero)}, F) do
+      failures := trc_union(failures, {trc_successor(trc_successor(typ_demo_four))});
+    end;
+    :: Owner B1: A=empty. Existing A-set classification would be premature.
+    const opposed_rule := typ_conditional_registration(fol_three, typ_demo_base,
+      {typ_positive(typ_demo_empty)}, {typ_negative(typ_demo_empty)});
+    const opposed_table := {fol_pair(opposed_rule, {fol_two})};
+    const unsaturated := {tr_fact(typ_fact(t, typ_positive(typ_demo_set)), fol_zero),
+      tr_fact(typ_fact(t, typ_positive(typ_demo_empty)), {fol_zero})};
+    :: Test INELIGIBILITY, never invoke a query with a false precondition.
+    if trc_completed(typ_demo_signature, typ_demo_vocabulary, fol_zero, {t},
+      opposed_table, unsaturated, unsaturated) do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(typ_demo_four)))});
+    end;
+    const opposed := trc_conditional_closure(typ_demo_signature, typ_demo_vocabulary,
+      fol_zero, {t}, opposed_table, unsaturated);
+    if opposed <> trc_error(trc_blocked, trc_union(unsaturated,
+      {tr_fact(typ_fact(t, typ_positive(typ_demo_object)), fol_zero),
+       tr_fact(typ_fact(t, typ_negative(typ_demo_empty)), {fol_zero, fol_two})})) do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(typ_demo_four))))});
+    end;
+    return failures;
+  end;
+end;

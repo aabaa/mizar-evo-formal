@@ -6,7 +6,7 @@ This document records the design boundary (#1), refined by [TR-01/v1](../tracer/
 
 The [reviewed, revision-pinned Mizar-evo language specification](upstream-spec.md) (#2) is the starting authority. An independent mathematical definition is developed in Mizar-evo; discrepancies with upstream prose or grammar are reported and resolved explicitly. The production Rust processor is a comparison target, not a semantic oracle. Track specification and toolchain revisions separately.
 
-[SRC-02/v1](../formal/source/environments.md) (#9) drafts the next independent boundary: explicit environment inputs, declaration identity, lexical scope, exact dependency closure/order, public re-export visibility and unique binding resolution. A resolution graph identifies declarations; it supplies no accepted premise or theorem status. Core authentication/interpretation, typing and executable Tracer remain separate obligations.
+[SRC-02/v2](../formal/source/environments.md) (#9) drafts the next independent boundary: explicit environment inputs, declaration identity, lexical scope, exact dependency closure/order, public re-export visibility and unique binding resolution. A resolution graph identifies declarations; it supplies no accepted premise or theorem status. Core authentication/interpretation, typing and executable Tracer remain separate obligations.
 
 [SRC-03/v1](../formal/source/types-registration.md) (#11) drafts object/set guards, signed unary attributes with declared-base applicability, separate existence/coherence obligations and finite closure on frozen existing terms. Activation is conditional on external correctness evidence, visibility and strict source order; generated goals do not activate themselves. Its restricted resolved registration interface does not extend S0 or authenticate declaration meanings. Guard/obligation/closure soundness and termination targets are open, and actual core/evidence/source integration remains a separate obligation.
 
@@ -43,7 +43,7 @@ TR-01/v1 specifies explicit pinned reference requests and disjoint invalid/unsup
 
 Normal semantic results are distinct from unavailable/failed/incomplete runtime or transport observations. Checker unknown/timeout/error never validates, and a failed check is not a proved counterexample. MVM is the first execution route to re-evaluate once authentic producers exist; extraction and an independent interpreter have separate gates. No runtime is selected at this pin. #18 must demonstrate a runtime and lossless payload codec under the small transport envelope and integrate independently specified export schemas. Unavailable execution does not block mathematical drafts.
 
-E1 is owner-decided (PR #34): variables and proposition labels may share spelling while lookup remains separate. #16 tracks alignment with RESOLVE-VARIABLE-LABEL-NAMESPACE and revision of the old SRC-02 gate. Those cases remain unsupported by the unchanged pinned interface; no owner decision is pending and no repin occurs here.
+E1 is owner-decided (PR #34): variables and proposition labels may share spelling while lookup remains separate. SRC-02/v2 now implements the owner-approved E1 overlay at upstream task-contract revision `f3cf0b613403c4643128dae491b25c4313d18b40`: spelling sharing is legal, lookup stays role-directed, and same-role rules remain. The normative specification/tool pin is unchanged; upstream acceptance is unclaimed. [TR-03](../tracer/resolution-typing.md) records the draft routines and operational blockers.
 
 ## Assurance
 

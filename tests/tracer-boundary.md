@@ -1,6 +1,6 @@
 # TR-01 boundary examples and future checks
 
-Issue [#10](https://github.com/aabaa/mizar-evo-formal/issues/10): **hand-reviewed design expectations only**, not executed Tracer/Checker tests. No runtime, wire codec, structural Algorithm, translator or Translation Checker is available. These cases exercise the [architecture](../tracer/architecture.md) and [host contract](../host/boundary.md); no semantic Algorithm outcome is observed or proved. #16/#17/#19 own semantic activation, #18 transport/export integration and #20 the direction/coverage corpus. No parser is needed to construct the hand inputs below.
+Issue [#10](https://github.com/aabaa/mizar-evo-formal/issues/10): **hand-reviewed design expectations only**, not executed Tracer/Checker tests. No runtime, wire codec, runnable translator or Translation Checker is available. #16 supplies [draft structural/resolution/typing routines and regression calls](tracer/README.md), with operational blockers. These cases exercise the [architecture](../tracer/architecture.md) and [host contract](../host/boundary.md); no semantic Algorithm outcome is observed or proved. #16/#17/#19 own semantic activation, #18 transport/export integration and #20 the direction/coverage corpus. No parser is needed to construct the hand inputs below.
 
 ## Parser-free input path
 
@@ -17,7 +17,7 @@ Every mutation below uses a new immutable bundle identity and updates all source
 | Minimal complete hand request above, no parser installed | Constructible without source parsing; structural gates can proceed in a future Algorithm; actual execution and generation blocked as stated above |
 | 38-node hand proof request with supplied core parameters | Proposed 20-row binding trace only; typing/core authentication and all proof obligations remain pending |
 | Unknown/mixed contract or SRC version, missing/extra field or unknown node kind | `InvalidInput`, no bundle |
-| Byte partition gap/overlap, changed slice, foreign/out-of-range/reversed span | `InvalidInput`, no resolution or bundle |
+| Byte partition gap/overlap, changed slice, foreign/out-of-range/reversed span, empty slice past EOF | `InvalidInput`, no resolution or bundle |
 | Forward/self child, shared/orphan node, wrong sort/anchor/trivia reference | `InvalidInput` before semantic work |
 | Same source identity reused with different bytes/environment/dependency binding | Contract violation; refuse when observed; no claim that one request detects all global identity reuse |
 | Snapshot mismatch, dependency table key missing/extra, different interface bytes for same frozen module | `InvalidInput`; host cannot repair the environment |
@@ -30,7 +30,7 @@ Every mutation below uses a new immutable bundle identity and updates all source
 | Two distinct visible providers of `Object`/`Eq` | `ResolutionError` for ambiguity; swapping valid dependency order cannot choose one |
 | Same provider reached by two public re-export paths | One identity under SRC-02, not two candidates; private dependency edges grant no visibility |
 | Known earlier module theorem cited in local-only S0 | `Unsupported`; fragment extension required |
-| E1: variable and proposition label share spelling | Owner already permits this (PR #34); unchanged SRC-02 gate still gives `Unsupported` until #16 aligns the pinned interface. No pending owner decision. Future aligned tests require separate identities and no cross-role lookup fallback |
+| E1: variable and proposition label share spelling | SRC-02/v2 permits it under the explicit owner overlay at `f3cf0b613403c4643128dae491b25c4313d18b40`. Distinct variable/citation identities resolve independently; missing roles never fall back. No normative repin or upstream acceptance claim |
 | Syntactically valid restricted `for ... st`, source imports or nonlocal citations | `Unsupported` S0, never silently dropped or described as malformed upstream syntax |
 | No external AST; required alternative or original-coordinate map unavailable | Parser/adapter refusal before constructing a semantic input; no fabricated root or elaborated fallback |
 | Externally clean AST with incorrect bytes-to-tree grammar grouping | May pass structural validation; source fidelity remains a trust obligation, not inferred |
