@@ -1,0 +1,159 @@
+"""Real pinned parser/adapter controls. Optional tool is never simulated."""
+import copy
+import os
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+from host.syntax_adapter import adapt
+from host.wrapper import BoundaryError, json_bytes, parse_source, strict_json
+
+LAUNCHER = os.environ.get('HOST01_LAUNCHER')
+SHA256 = os.environ.get('HOST01_LAUNCHER_SHA256')
+MINIMAL = b'theorem T: contradiction;'
+PROOF = b'theorem Id: for x being object holds x = x implies x = x proof let x be object; assume A: x = x; B: x = x by A; thus x = x by A, B; end;'
+
+
+@unittest.skipUnless(LAUNCHER and SHA256, 'set HOST01_LAUNCHER and HOST01_LAUNCHER_SHA256 for the real pinned parser')
+class PinnedSyntaxAdapter(unittest.TestCase):
+    def run_source(self, source):
+        result = parse_source(source, Path(LAUNCHER), SHA256)
+        self.assertEqual(result['observation'], 'completed', result.get('reason'))
+        return result
+
+    def view(self, source):
+        result = self.run_source(source)
+        self.assertEqual(result['syntax']['disposition'], 'adapted', result['syntax'])
+        return result['syntax']['input']
+
+    def test_minimal_matches_independent_src01_table(self):
+        view = self.view(MINIMAL)
+        expected = [
+            ('label', 'LabelDecl', [8,9], [2], []),
+            ('formula', 'False', [11,24], [5], []),
+            ('justification', 'Missing', [24,24], [], []),
+            ('item', 'Theorem', [0,25], [0], [0,1,2]),
+            ('unit', 'Root', [0,25], [], [3]),
+        ]
+        self.assertEqual([(n['sort'], n['kind'], n['range'], n['anchors'], n['children']) for n in view['nodes']], expected)
+        self.assertEqual(len(view['tokens']), 7)
+        self.assertEqual(bytes.fromhex(view['source_bytes_hex']), MINIMAL)
+        self.assertEqual(view['origin'][0], 'External')
+        self.assertEqual(view['source_id'][1], 0)
+
+    def test_binding_proof_matches_independent_occurrences(self):
+        view = self.view(PROOF)
+        self.assertEqual(len(view['tokens']), 84)
+        self.assertEqual(len(view['nodes']), 38)
+        # SRC-01 independent hand table: distinct binders/labels and ordered citations.
+        for i, tag, span, anchors, children in [
+            (2,'Binder',[16,30],[7,9],[1]), (13,'Binder',[67,78],[33,35],[12]),
+            (25,'LabelRef',[109,110],[63],[]), (31,'LabelRef',[126,127],[76],[]),
+            (32,'LabelRef',[129,130],[79],[]), (33,'By',[123,130],[74],[31,32]),
+            (35,'Proof',[57,135],[29,82],[15,20,27,34]),
+            (36,'Theorem',[0,136],[0],[0,11,35]), (37,'Root',[0,136],[],[36])]:
+            n = view['nodes'][i]
+            self.assertEqual((n['kind'], n['range'], n['anchors'], n['children']), (tag,span,anchors,children))
+        self.assertTrue(all(n['detail_hex'] == '' for n in view['nodes']))
+        self.assertFalse(any('resolved' in n or 'accepted' in n for n in view['nodes']))
+
+    def test_all_s0_constructor_families(self):
+        view = self.view(Path('tests/source/s0.miz').read_bytes())
+        tags = {n['kind'] for n in view['nodes']}
+        self.assertTrue({'All','Ex','TermParen','FormulaParen','Not','Eq','Neq','And','Or','Imp','Iff',
+                         'Theorem','Lemma','Let','Assume','Assert','Thus','Proof','Missing','By'} <= tags)
+        self.assertEqual(len(view['nodes']), 95)
+
+    def test_original_bytes_maps_bom_crlf_unicode_comments(self):
+        source = b'\xef\xbb\xbf:: ' + '雪'.encode() + b'\r\ntheorem T: contradiction;\r\n'
+        view = self.view(source)
+        self.assertEqual(bytes.fromhex(view['source_bytes_hex']), source)
+        self.assertEqual(b''.join(bytes.fromhex(t['bytes_hex']) for t in view['tokens']), source)
+        self.assertEqual(view['tokens'][0]['class'], 'Bom')
+        self.assertEqual(view['nodes'][0]['range'], [source.index(b'T:'), source.index(b'T:')+1])
+        self.assertEqual(view['nodes'][-1]['range'], [0,len(source)])
+        snapshot = strict_json(bytes.fromhex(view['environment'][1]))
+        self.assertEqual(snapshot['upstream'], '22d63fd0673b9b00e589ef4c363f67ca350277ec')
+        self.assertTrue(snapshot['coordinate_maps']['source_hex'])
+        self.assertTrue(snapshot['coordinate_maps']['preprocessed_hex'])
+
+    def test_repeated_and_unresolved_citations_remain(self):
+        source = b'theorem T: contradiction proof thus contradiction by Later,Later; end;'
+        view = self.view(source)
+        refs = [n for n in view['nodes'] if n['kind'] == 'LabelRef']
+        self.assertEqual(len(refs), 2)
+        self.assertNotEqual(refs[0]['range'], refs[1]['range'])
+        self.assertEqual([bytes.fromhex(view['tokens'][n['anchors'][0]]['bytes_hex']) for n in refs], [b'Later',b'Later'])
+
+    def test_invalid_diagnosed_recovered_and_missing_ast(self):
+        for source in (b'end;', Path('tests/source/invalid_formula.miz').read_bytes(),
+                       Path('tests/source/invalid_iff.miz').read_bytes(), b'theorem T: contradiction \x00;'):
+            with self.subTest(source=source):
+                result = self.run_source(source)
+                self.assertEqual(result['syntax']['disposition'], 'syntax-error')
+                self.assertNotIn('input', result['syntax'])
+        # A diagnosed but unrecovered AST is equally refused.
+        result = self.run_source(Path('tests/capabilities/invalid_return.miz').read_bytes())
+        self.assertEqual(result['syntax']['disposition'], 'syntax-error')
+        export = strict_json(bytes.fromhex(result['stdout_hex']))
+        self.assertFalse(any(n['recovered'] for n in export['ast']['nodes']))
+
+    def test_unsupported_does_not_choose_meaning_or_drop_syntax(self):
+        for source in (b'theorem T: for x being object holds x is object;',
+                       b'theorem T: for x, y being object holds x = y;',
+                       b'theorem T: for x being object st x = x holds x = x;',
+                       b'theorem T: contradiction iff contradiction;',
+                       b'open theorem T: contradiction;',
+                       b'theorem T: contradiction proof thus contradiction by M.T; end;'):
+            with self.subTest(source=source):
+                result = self.run_source(source)
+                self.assertEqual(result['syntax']['disposition'], 'unsupported')
+                self.assertNotIn('input', result['syntax'])
+                self.assertEqual(strict_json(bytes.fromhex(result['stdout_hex']))['source_hex'], source.hex())
+        # Imports without an explicit summary are a parser diagnostic, never searched.
+        result = self.run_source(b'import M; theorem T: contradiction;')
+        self.assertEqual(result['syntax']['disposition'], 'syntax-error')
+
+    def test_export_corruption_refuses_conversion(self):
+        result = self.run_source(MINIMAL)
+        export = strict_json(bytes.fromhex(result['stdout_hex']))
+        provenance = {k:result[k] for k in ('launcher_sha256','launcher_source_sha256','adapter_sha256')}
+        mutations = [
+            lambda x: x.update(format='unknown/v1'), lambda x: x.update(upstream='0'*40),
+            lambda x: x.update(source_hex='00'), lambda x: x.update(extra=[]),
+            lambda x: x['ast'].update(root=None), lambda x: x['ast'].update(token_nodes=[0,0]),
+            lambda x: x['ast']['nodes'][0].update(range=[0,len(MINIMAL)+1]),
+            lambda x: x['ast']['nodes'][0].update(children=[0]),
+            lambda x: x['ast']['nodes'][0]['kind']['Token'].update(text='changed'),
+            lambda x: x['ast']['nodes'][0]['kind']['Token'].update(text='\ud800'),
+        ]
+        for mutate in mutations:
+            with self.subTest(mutate=mutate):
+                corrupt = copy.deepcopy(export)
+                mutate(corrupt)
+                with self.assertRaises(BoundaryError):
+                    adapt(json_bytes(corrupt), MINIMAL, provenance)
+        for raw in (b'{', json_bytes(export)+b'{}', b'{"format":"x","format":"y"}'):
+            with self.assertRaises(BoundaryError):
+                adapt(raw, MINIMAL, provenance)
+
+    def test_tool_identity_failure_and_failed_launcher(self):
+        with self.assertRaisesRegex(BoundaryError, 'identity mismatch'):
+            parse_source(MINIMAL, Path(LAUNCHER), '0'*64)
+        result = parse_source(b'\xff', Path(LAUNCHER), SHA256)
+        self.assertEqual(result['observation'], 'failed')
+        self.assertNotIn('syntax', result)
+        self.assertTrue(result['stderr_hex'])
+        # Fault controls exercise failure reporting only; no fake syntax/runtime success.
+        with patch('host.syntax_adapter.adapt', side_effect=RecursionError):
+            result = parse_source(MINIMAL, Path(LAUNCHER), SHA256)
+        self.assertEqual(result['observation'], 'incomplete')
+        self.assertNotIn('syntax', result)
+        with patch('host.wrapper.observe', return_value={'observation': 'completed', 'stdout_hex': '', 'stderr_hex': ''}):
+            result = parse_source(MINIMAL, Path(LAUNCHER), SHA256)
+        self.assertEqual(result['observation'], 'protocol-error')
+        self.assertNotIn('syntax', result)
+
+
+if __name__ == '__main__':
+    unittest.main()
