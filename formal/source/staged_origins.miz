@@ -1,0 +1,221 @@
+:: SRC-06/v1 round 1 -- DRAFT ONLY. No authentication or proof producer.
+:: Pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec. See translation.md.
+import ..fol.syntax, ..fol.binding, ..fol.semantics;
+import .syntax, .environments, .types, .registrations, .definitions;
+import .translation, .proof_obligations;
+
+:: A declaration snapshot is immutable across later uses. Introduction rows
+:: occur at/after declaration_event and strictly before extension_event.
+:: visible/positions describe DECLARATION visibility, never later visibility.
+definition
+  struct TrDeclarationSite where
+    field declaration_event -> set;
+    field extension_event -> set;
+    field visible_inputs -> set;
+    field declaration_positions -> set;
+    field source_origin -> set;
+  end;
+end;
+
+definition
+  struct TrExtension where
+    field declaration -> DefDeclaration;
+    field vocabulary -> TypVocabulary;
+    field location -> TrDeclarationSite;
+    field goals -> set;
+    field goal_ids -> set;
+    field static_receipts -> set;
+    field static_direct -> set;
+    field edge_support -> set;
+    field axiom -> set;
+  end;
+end;
+
+:: All tables are finite request data. External authentication must identify
+:: the exact bytes/revisions, event order, lexical contexts, source origins,
+:: required rows/direct side conditions and declaration snapshots. Membership
+:: alone is NOT authentication. See TrStagedObligationsSuffice hypotheses.
+:: contexts[i]=(allocation G, ALL active assumptions/guards C), not hints A.
+:: premises[i] is a SET of origin witnesses, retaining distinct equal facts.
+definition
+  struct TrOriginData where
+    field request_identity -> set;
+    field event_count -> set;
+    field signatures -> set;
+    field background -> set;
+    field contexts -> set;
+    field provenance -> set;
+    field premises -> set;
+    field side_direct -> set;
+    field extensions -> set;
+  end;
+end;
+
+definition
+  let F be TrOriginData;
+  let S be FolSignature;
+  let i be set;
+  pred TrStageSignatureDef: tr_stage_signature(F, i, S) means
+    fol_value(F.signatures, i, S) & fol_signature(S);
+end;
+
+:: Tags: 0 justified background, 1 lexical assumption/guard, 2 earlier row
+:: claim, 3 defining axiom of an earlier extension. w identifies its origin.
+definition
+  let p, K, tag, w be set;
+  func TrPremiseDef: tr_premise(p, K, tag, w) -> set equals
+    fol_pair(p, fol_pair(K, fol_pair(tag, w)));
+end;
+
+definition
+  let F be TrOriginData;
+  let i, kind, owner, slot, origin be set;
+  pred TrOwnedOriginDef: tr_owned_origin(F, i, kind, owner, slot, origin) means
+    ex raw being set st fol_value(F.provenance, i, raw) &
+      origin = fol_pair(F.request_identity, fol_pair(raw,
+        fol_pair(kind, fol_pair(owner, slot))));
+end;
+
+:: Full snapshot/old signature, not only a symbol name or matching goal AST.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let L be TrDeclarationSite;
+  func TrDeclarationStampDef: tr_declaration_stamp(S, V, D, L) -> set equals
+    fol_pair(S, fol_pair(V, fol_pair(D, L)));
+end;
+
+definition
+  let stamp, direct be set;
+  func TrStaticStampDef: tr_static_stamp(stamp, direct) -> set equals fol_pair(stamp, direct);
+end;
+
+:: Every stage depends on precisely the supports of ALL prior extensions.
+:: This deliberate whole-stage policy includes unused earlier definitions;
+:: minimal symbol slicing is not part of this fragment.
+definition
+  let F be TrOriginData;
+  let i, K be set;
+  pred TrStageSupportDef: tr_stage_support(F, i, K) means
+    fol_finite(K) & (for k being set holds (k in K iff
+      ex e being set, X being TrExtension st e in i &
+        fol_value(F.extensions, e, X) & k in X.edge_support));
+end;
+
+:: Claim contexts include ALL active lexical assumptions/guards, even ones
+:: absent from its chosen hint set A. Applicability uses the SAME free IDs
+:: and assignment; no independent closure/substitution or dropped context.
+definition
+  let F be TrOriginData;
+  let O, i, G, C, p, K, tag, w be set;
+  pred TrPremiseOriginDef: tr_premise_origin(F, O, i, G, C, p, K, tag, w) means
+    (ex S being FolSignature st tr_stage_signature(F, i, S) &
+      fol_wf_formula(S, G, fol_zero, p)) &
+    ((tag = fol_zero & w = p & p in F.background & K = fol_zero) or
+     (tag = fol_one & w = fol_pair(i, p) & p in C & K = fol_zero) or
+     (tag = fol_two & w in i &
+      ex H, B, A, L, origin being set st
+        fol_value(F.contexts, w, fol_pair(H, B)) & fol_subset(H, G) & fol_subset(B, C) &
+        fol_value(O, w, tr_row(H, A, p, L, origin)) & tr_support(O, {w}, K)) or
+     (tag = fol_three & w in i & ex X being TrExtension st
+       fol_value(F.extensions, w, X) & p = X.axiom & K = X.edge_support));
+end;
+
+:: A finite derivation graph: EVERY row's premises have origin witnesses.
+:: Only earlier rows/edges may be parents, so the natural event order is a
+:: well-founded derivation witness; no separate proof search is required.
+:: K is EXACTLY premise support + whole-stage support + direct static uses.
+definition
+  let F be TrOriginData;
+  let U, O, failed be set;
+  pred TrOriginLedgerDef: tr_origin_ledger(F, U, O, failed) means
+    fol_natural(F.event_count) & fol_subset(U, F.event_count) &
+    fol_graph(F.contexts, F.event_count) & fol_graph(F.provenance, F.event_count) &
+    fol_graph(F.premises, U) & fol_graph(F.side_direct, U) &
+    (ex n being set, S being FolSignature st fol_successor(F.event_count, n) &
+      fol_graph(F.signatures, n) & tr_stage_signature(F, F.event_count, S) &
+      tr_ledger(S, U, O, failed)) &
+    (for i being set st i in F.event_count holds
+      ex S being FolSignature, G, C being set st tr_stage_signature(F, i, S) &
+        fol_value(F.contexts, i, fol_pair(G, C)) & fol_context(G) & fol_theory(S, G, C)) &
+    (for i, G, A, p, K, origin being set st fol_value(O, i, tr_row(G, A, p, K, origin)) holds
+      ex S being FolSignature, C, W, direct, side, stage, q being set st
+        tr_stage_signature(F, i, S) & tr_sequent(S, G, A, p, q) &
+        (ex raw being set st fol_value(F.provenance, i, raw) &
+          (origin = raw or ex kind, owner, slot being set st
+            tr_owned_origin(F, i, kind, owner, slot, origin))) &
+        fol_value(F.contexts, i, fol_pair(G, C)) &
+        fol_value(F.premises, i, W) & fol_finite(W) &
+        fol_value(F.side_direct, i, direct) & tr_support(O, direct, side) &
+        tr_stage_support(F, i, stage) &
+        (for z being set st z in W holds ex a, L, tag, w being set st
+          z = tr_premise(a, L, tag, w) & tr_premise_origin(F, O, i, G, C, a, L, tag, w)) &
+        (for a being set holds (a in A iff ex L, tag, w being set st tr_premise(a, L, tag, w) in W)) &
+        (for k being set holds (k in K iff k in side or k in stage or
+          ex a, L, tag, w being set st tr_premise(a, L, tag, w) in W & k in L)));
+end;
+
+:: A schedule checks fresh signature changes; full licensing of each edge
+:: is added by tr_staged_reference, after definition-use is defined.
+definition
+  let F be TrOriginData;
+  pred TrStageScheduleDef: tr_stage_schedule(F) means
+    ex E being set st fol_finite(E) & fol_subset(E, F.event_count) & fol_graph(F.extensions, E) &
+      (for i being set st i in F.event_count holds
+        ex j being set, S, N being FolSignature st fol_successor(i, j) &
+          tr_stage_signature(F, i, S) & tr_stage_signature(F, j, N) &
+          ((not i in E & S = N) or
+           (i in E & ex X being TrExtension st fol_value(F.extensions, i, X) &
+             X.location.extension_event = i & def_signature(S, X.declaration, N))));
+end;
+
+:: All stage B_i are just the authenticated OLD background plus earlier
+:: defining formulas. No pending goal or arbitrary production axiom enters.
+definition
+  let F be TrOriginData;
+  let i, B be set;
+  pred TrStageBackgroundDef: tr_stage_background(F, i, B) means
+    for p being set holds (p in B iff p in F.background or
+      ex e being set, X being TrExtension st e in i & fol_value(F.extensions, e, X) & p = X.axiom);
+end;
+
+definition
+  let F be TrOriginData;
+  let O be set;
+  pred TrStageValidityDef: tr_stage_validity(F, O) means
+    for i, G, A, p, K, origin being set st fol_value(O, i, tr_row(G, A, p, K, origin)) holds
+      ex S being FolSignature, B, q being set st tr_stage_signature(F, i, S) &
+        tr_stage_background(F, i, B) & tr_sequent(S, G, A, p, q) &
+        fol_sentence_consequence(S, B, q);
+end;
+
+:: A model path is a semantic witness, NEVER a generation requirement.
+definition
+  let F be TrOriginData;
+  let M be FolInterpretation;
+  let path be set;
+  pred TrModelPathDef: tr_model_path(F, M, path) means
+    ex n being set st fol_successor(F.event_count, n) & fol_graph(path, n) &
+      fol_value(path, fol_zero, M) &
+      (for i being set st i in F.event_count holds
+        ex j being set, S, N being FolSignature, H, J being FolInterpretation st
+          fol_successor(i, j) & tr_stage_signature(F, i, S) & tr_stage_signature(F, j, N) &
+          fol_value(path, i, H) & fol_value(path, j, J) &
+          ((H = J & not ex X being TrExtension st fol_value(F.extensions, i, X)) or
+           (ex X being TrExtension st fol_value(F.extensions, i, X) &
+             def_reduct(S, N, H, J) & def_introduction_holds(S, H, X.declaration) &
+             fol_satisfies(N, J, fol_zero, fol_zero, fol_zero, fol_zero, X.axiom))));
+end;
+
+definition
+  let F be TrOriginData;
+  let O, path be set;
+  pred TrPathClaimsDef: tr_path_claims(F, O, path) means
+    for i, G, A, p, K, origin being set st fol_value(O, i, tr_row(G, A, p, K, origin)) holds
+      for S being FolSignature, M being FolInterpretation, C, g being set st
+        tr_stage_signature(F, i, S) & fol_value(path, i, M) &
+        fol_value(F.contexts, i, fol_pair(G, C)) &
+        fol_satisfies_theory(S, M, G, g, C) holds
+          fol_satisfies(S, M, G, fol_zero, g, fol_zero, p);
+end;

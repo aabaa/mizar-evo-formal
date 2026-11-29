@@ -2,21 +2,24 @@
 :: Pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec. See translation.md.
 import ..fol.syntax, ..fol.binding, ..fol.semantics;
 import .syntax, .environments, .types, .registrations, .definitions;
-import .proof_obligations;
+import .proof_obligations, .staged_origins;
 
-:: Conditional registration is visible, supported, strictly earlier, and has
-:: its exact correctness goal in the reference ledger. A may contain only
-:: independently justified old facts or explicitly tracked conditional uses.
+:: Exact declaration/event origin AND the finite premise derivation are
+:: required; a merely shape-correct false-premise row cannot supply evidence.
 definition
   let S be FolSignature;
   let V be TypVocabulary;
+  let F be TrOriginData;
   let U, O, failed, visible, P, site, r, key, K be set;
-  pred TrRegistrationUseDef: tr_registration_use(S, V, U, O, failed, visible, P, site, r, key, K) means
-    tr_ledger(S, U, O, failed) & typ_registration(S, V, r) & not typ_static_conflict(r) &
-    r in visible & fol_natural(site) &
-    (ex i being set st fol_value(P, r, i) & fol_natural(i) & i in site) &
-    key in U & (ex A, p, L, origin being set st
-      typ_obligation(S, V, r, p) &
+  pred TrRegistrationUseDef: tr_registration_use(S, V, F, U, O, failed, visible, P, site, r, key, K) means
+    tr_origin_ledger(F, U, O, failed) & typ_registration(S, V, r) & not typ_static_conflict(r) &
+    r in visible & fol_natural(site) & site in F.event_count &
+    (ex d, A, p, L, origin being set, H being FolSignature st
+      fol_value(P, r, d) & fol_natural(d) & d in site & key in U &
+      (d = key or d in key) & key in site & tr_stage_signature(F, key, H) &
+      tr_stage_signature(F, d, H) & typ_obligation(H, V, r, p) & typ_obligation(S, V, r, p) &
+      fol_value(F.contexts, key, fol_pair(fol_zero, fol_zero)) &
+      tr_owned_origin(F, key, fol_zero, fol_pair(r, d), fol_zero, origin) &
       fol_value(O, key, tr_row(fol_zero, A, p, L, origin))) &
     tr_support(O, {key}, K) & (for k being set st k in K holds k in site);
 end;
@@ -69,13 +72,14 @@ end;
 definition
   let S be FolSignature;
   let V be TypVocabulary;
+  let F be TrOriginData;
   let U, O, failed, visible, P, site, T, K be set;
-  pred TrTypeUseDef: tr_type_use(S, V, U, O, failed, visible, P, site, T, K) means
+  pred TrTypeUseDef: tr_type_use(S, V, F, U, O, failed, visible, P, site, T, K) means
     typ_wf_type(S, V, T) &
     (ex q, L being set st T = typ_type(q, L) & not typ_opposed(L) &
       ((L = fol_zero & K = fol_zero) or
        (L <> fol_zero & ex id, key being set st
-        tr_registration_use(S, V, U, O, failed, visible, P, site,
+        tr_registration_use(S, V, F, U, O, failed, visible, P, site,
           typ_exists_registration(id, T), key, K))));
 end;
 
@@ -97,60 +101,125 @@ definition
         def_forall(S, fol_one, fol_imp(c, r), p) & fol_value(M, fol_three, p)));
 end;
 
-:: Bind EVERY required goal to an exact reference row, old signature only.
-:: Keys includes transitive support and is not an acceptance certificate.
+:: Bind EVERY introduction goal to the actual declaration snapshot, kind,
+:: original provenance and OLD signature. Its lexical context is empty:
+:: declared parameters/assumptions are already guarded INSIDE the goal.
 definition
   let S be FolSignature;
   let V be TypVocabulary;
   let D be DefDeclaration;
+  let F be TrOriginData;
+  let L be TrDeclarationSite;
   let U, O, failed, M, ids, keys be set;
-  pred TrDefinitionRowsDef: tr_definition_rows(S, V, D, U, O, failed, M, ids, keys) means
-    tr_ledger(S, U, O, failed) & tr_definition_goals(S, V, D, M) &
+  pred TrDefinitionRowsDef: tr_definition_rows(S, V, D, F, L, U, O, failed, M, ids, keys) means
+    tr_origin_ledger(F, U, O, failed) & tr_definition_goals(S, V, D, M) &
+    tr_stage_signature(F, L.declaration_event, S) &
+    fol_value(F.provenance, L.declaration_event, L.source_origin) &
+    fol_natural(L.declaration_event) & L.declaration_event in L.extension_event &
+    L.extension_event in F.event_count &
     (ex H, direct being set st fol_finite(H) & fol_graph(M, H) & fol_graph(ids, H) &
       (for k, i being set st fol_value(ids, k, i) holds i in U &
-        ex p, A, L, origin being set st fol_value(M, k, p) &
-          fol_value(O, i, tr_row(fol_zero, A, p, L, origin))) &
+        (L.declaration_event = i or L.declaration_event in i) & i in L.extension_event &
+        tr_stage_signature(F, i, S) &
+        fol_value(F.contexts, i, fol_pair(fol_zero, fol_zero)) &
+        ex p, A, K, origin being set st fol_value(M, k, p) &
+          tr_owned_origin(F, i, fol_one, tr_declaration_stamp(S, V, D, L), k, origin) &
+          fol_value(O, i, tr_row(fol_zero, A, p, K, origin))) &
       (for i being set holds (i in direct iff ex k being set st k in H & fol_value(ids, k, i))) &
-      tr_support(O, direct, keys));
+      tr_support(O, direct, keys) &
+      (for i being set st i in keys holds i in L.extension_event));
 end;
 
-:: Conditional candidate only: exact fresh extension and candidate axiom.
-:: Type-support and authenticated source-static gates are additional premises
-:: of the staged rule in translation.md, not inferred from this constructor.
+:: Introduction is separate from later visibility/use. All type and static
+:: dependencies must PRECEDE declaration_event; goals precede extension_event.
 definition
   let S, N be FolSignature;
   let V be TypVocabulary;
   let D be DefDeclaration;
-  let U, O, failed, visible, P, site, M, ids, K, a be set;
-  pred TrDefinitionCandidateDef: tr_definition_candidate(S, V, D, N, U, O, failed, visible, P, site, M, ids, K, a) means
-    D in visible & fol_natural(site) &
-    (ex i being set st fol_value(P, D, i) & fol_natural(i) & i in site) &
-    tr_definition_rows(S, V, D, U, O, failed, M, ids, K) & def_axiom(S, V, D, N, a);
+  let F be TrOriginData;
+  let L be TrDeclarationSite;
+  let U, O, failed, M, ids, K, a be set;
+  pred TrDefinitionCandidateDef: tr_definition_candidate(S, V, D, N, F, L, U, O, failed, M, ids, K, a) means
+    tr_definition_rows(S, V, D, F, L, U, O, failed, M, ids, K) & def_axiom(S, V, D, N, a);
 end;
 
-:: Full staged definition use. J is EXTERNALLY AUTHENTICATED static evidence
-:: for this exact old environment/site/declaration under static_keys, not a
-:: correctness receipt or a set a reference generator may manufacture.
 definition
-  let S, N be FolSignature;
+  let S be FolSignature;
   let V be TypVocabulary;
   let D be DefDeclaration;
-  let U, O, failed, visible, P, site, M, ids, J, static_keys, K, a be set;
-  pred TrDefinitionUseDef: tr_definition_use(S, V, D, N, U, O, failed, visible, P, site, M, ids, J, static_keys, K, a) means
-    D in J & (ex intro, param, result, mode_keys, stat being set st
-      tr_definition_candidate(S, V, D, N, U, O, failed, visible, P, site, M, ids, intro, a) &
-      tr_support(O, static_keys, stat) &
+  let F be TrOriginData;
+  let L be TrDeclarationSite;
+  let U, O, failed, param, result, mode_keys be set;
+  pred TrDefinitionTypesDef: tr_definition_types(S, V, D, F, L, U, O, failed, param, result, mode_keys) means
       (((D.kind = fol_zero or D.kind = fol_one or D.kind = fol_two) &
-         tr_type_use(S, V, U, O, failed, visible, P, site, D.parameter_type, param)) or
+         tr_type_use(S, V, F, U, O, failed, L.visible_inputs, L.declaration_positions,
+           L.declaration_event, D.parameter_type, param)) or
        (D.kind = fol_three & param = fol_zero)) &
       (((D.kind = fol_one or D.kind = fol_two) &
-         tr_type_use(S, V, U, O, failed, visible, P, site, D.result_type, result)) or
+         tr_type_use(S, V, F, U, O, failed, L.visible_inputs, L.declaration_positions,
+           L.declaration_event, D.result_type, result)) or
        ((D.kind = fol_zero or D.kind = fol_three) & result = fol_zero)) &
-      ((D.kind = fol_three & tr_type_use(S, V, U, O, failed, visible, P, site, D.body, mode_keys)) or
-       (D.kind <> fol_three & mode_keys = fol_zero)) &
+      ((D.kind = fol_three & tr_type_use(S, V, F, U, O, failed, L.visible_inputs,
+         L.declaration_positions, L.declaration_event, D.body, mode_keys)) or
+       (D.kind <> fol_three & mode_keys = fol_zero));
+end;
+
+definition
+  let S, N be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let F be TrOriginData;
+  let L be TrDeclarationSite;
+  let U, O, failed, M, ids, J, static_keys, K, a be set;
+  pred TrDefinitionIntroductionDef: tr_definition_introduction(S, V, D, N, F, L, U, O, failed, M, ids, J, static_keys, K, a) means
+    tr_static_stamp(tr_declaration_stamp(S, V, D, L), static_keys) in J &
+    fol_value(F.contexts, L.declaration_event, fol_pair(fol_zero, fol_zero)) &
+    tr_stage_signature(F, L.extension_event, S) &
+    (ex intro, param, result, mode_keys, stat being set st
+      tr_definition_candidate(S, V, D, N, F, L, U, O, failed, M, ids, intro, a) &
+      tr_support(O, static_keys, stat) &
+      (for k being set st k in stat holds k in L.declaration_event) &
+      (for k being set st k in static_keys holds
+        fol_value(F.contexts, k, fol_pair(fol_zero, fol_zero))) &
+      tr_definition_types(S, V, D, F, L, U, O, failed, param, result, mode_keys) &
+      (for goal, i being set st fol_value(ids, goal, i) holds
+        ex direct being set st fol_value(F.side_direct, i, direct) &
+          (for k being set holds (k in direct iff
+            k in param or k in result or k in mode_keys or k in stat))) &
       fol_finite(K) &
       (for k being set holds (k in K iff k in intro or k in param or k in result or k in mode_keys or k in stat)) &
-      (for k being set st k in K holds k in site));
+      (for k being set st k in K holds k in L.extension_event));
+end;
+
+:: Later use cannot change the frozen introduction boundary or its support.
+:: The extension must actually exist, with this exact axiom and full support.
+definition
+  let S, N be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let F be TrOriginData;
+  let L be TrDeclarationSite;
+  let U, O, failed, visible, site, M, ids, J, static_keys, K, a be set;
+  pred TrDefinitionUseDef: tr_definition_use(S, V, D, N, F, L, U, O, failed, visible, site, M, ids, J, static_keys, K, a) means
+    D in visible & fol_natural(site) & site in F.event_count & L.extension_event in site &
+    tr_definition_introduction(S, V, D, N, F, L, U, O, failed, M, ids, J, static_keys, K, a) &
+    (ex X being TrExtension st fol_value(F.extensions, L.extension_event, X) &
+      X.declaration = D & X.vocabulary = V & X.location = L & X.goals = M & X.goal_ids = ids &
+      X.static_receipts = J & X.static_direct = static_keys & X.edge_support = K & X.axiom = a);
+end;
+
+:: The COMPLETE finite staged judgment checks all edges, as well as every
+:: premise origin. No generic schedule/ledger alone licenses an extension.
+definition
+  let F be TrOriginData;
+  let U, O, failed be set;
+  pred TrStagedReferenceDef: tr_staged_reference(F, U, O, failed) means
+    tr_origin_ledger(F, U, O, failed) & tr_stage_schedule(F) &
+    (for e being set, X being TrExtension st fol_value(F.extensions, e, X) holds
+      ex j being set, S, N being FolSignature st fol_successor(e, j) &
+        tr_stage_signature(F, e, S) & tr_stage_signature(F, j, N) &
+        tr_definition_introduction(S, X.vocabulary, X.declaration, N, F, X.location,
+          U, O, failed, X.goals, X.goal_ids, X.static_receipts, X.static_direct, X.edge_support, X.axiom));
 end;
 
 :: Earlier CLOSED S0 claim: include its WHOLE theorem bundle, not merely the
@@ -160,9 +229,10 @@ definition
   let E be SrcEnvironment;
   let S be FolSignature;
   let V be TypVocabulary;
+  let F be TrOriginData;
   let R, G, T, item, C, H, Q, U, O, failed, site, p, K be set;
-  pred TrClaimUseDef: tr_claim_use(I, E, R, S, V, G, T, item, C, H, Q, U, O, failed, site, p, K) means
-    tr_theorem(I, E, R, S, V, G, T, item, C, H, Q) & tr_ledger(S, U, O, failed) &
+  pred TrClaimUseDef: tr_claim_use(I, E, R, S, V, F, G, T, item, C, H, Q, U, O, failed, site, p, K) means
+    tr_theorem(I, E, R, S, V, G, T, item, C, H, Q) & tr_origin_ledger(F, U, O, failed) &
     item in site & fol_natural(site) & fol_subset(C, U) & fol_subset(H, O) &
     (ex f being set st env_slot(I.nodes, item, fol_one, f) & fol_value(T, f, p)) &
     fol_sentence(S, p) & tr_support(O, C, K) &

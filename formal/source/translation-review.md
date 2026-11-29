@@ -1,46 +1,46 @@
-# Issue #14 self-review and independent audit handoff
+# Issue #14 round 1 self-review and independent audit handoff
 
-Scope: **SRC-06/v1**, independent S0 source-to-FOL translation and theorem obligations, plus the separate conditional reference interfaces for the reviewed SRC-03/SRC-04 resolved fragments. Issue [#14](https://github.com/aabaa/mizar-evo-formal/issues/14); branch `issue-14-source-fol-translation`. Base and observed remote main: **`c6b829ada67cecb636efb9d4e824619ff38f3c35`**, including merged Issue #12. Specification/syntax tool: **`22d63fd0673b9b00e589ef4c363f67ca350277ec`**, unchanged. D2 owner decision is separately cited at `589d2b234e858744c419ffa152bf45c3a57c0aa9`; it is not a specification repin. No upstream edits, new source syntax, host semantics, executable Tracer or new infrastructure.
+Scope: **SRC-06/v1**, PR [#42](https://github.com/aabaa/mizar-evo-formal/pull/42), branch `issue-14-source-fol-translation`. Fix input: the owner's [REQUEST CHANGES, B1/B2](https://github.com/aabaa/mizar-evo-formal/pull/42#issuecomment-7256558894) on **`f2aa9727d5634bf2675a38ef40f773260e289f42`**. The earlier audit/receipt applies to that old head only and is superseded for this revision. This document is an author self-review, not independent approval or proof.
 
-## Protocol and specification review
+Specification and syntax tool remain **`22d63fd0673b9b00e589ef4c363f67ca350277ec`**. D2 remains the separate owner decision at **`589d2b234e858744c419ffa152bf45c3a57c0aa9`**, not a repin. Conditional definitions, new source syntax and unsupported proof strategies stay outside this milestone. No upstream changes, host semantic code, proof search, executable Tracer or acceptance producer is added.
 
-Attempted `gh issue view 14 --repo aabaa/mizar-evo-formal` first. The sandbox had no GitHub network connection; a scoped retry returned HTTP 504. The connected GitHub read tools then supplied the complete issue, including the PR #35 translation-validation boundary, PR #36 conditional-reference follow-up and PR #41 D2 owner decision. There are no Issue #14 comments. Read the complete bodies/states and owner completion comments of #5/#6/#8/#9/#11/#12: all CLOSED, with independently audited draft interfaces merged in PRs #31/#32/#33/#34/#36/#41. Their unproved targets and tool blockers remain in force; closure does not mean mechanically proved.
+## Review input and governing interfaces
 
-Read AGENTS.md, README.md, docs/architecture.md, docs/roadmap.md and CONTRIBUTING.md before editing, followed by the pin/fragment/parser records and the existing FOL, source, registration/definition and Tracer interfaces. [AGENTS.md](../../AGENTS.md) and [CONTRIBUTING.md](../../CONTRIBUTING.md) supply the self-review protocol: compare against independent specification authority, state fragment/revisions, actual commands/results, unresolved obligations and blockers. This report applies that protocol. It is **not an independent audit, approval receipt or theorem acceptance**. No task was delegated to another agent.
+Read AGENTS.md, README.md, docs/architecture.md, docs/roadmap.md and CONTRIBUTING.md before editing. Connected GitHub reads supplied Issue #14, its empty comment list, PR #42's body and exact owner comment, and the complete bodies/states of dependencies #5/#6/#8/#9/#11/#12 (all closed). Their reviewed draft interfaces and unproved obligations remain the dependency boundary; issue closure does not imply mechanical proof.
 
-Reviewed the pinned English Chapters 3/4/7/9/10/13–17 and their existing draft correspondence; controlling clauses are cited in [translation.md](translation.md#authority-and-fragment). Read the complete owner D2 task contract via the connected GitHub tool. Local specification/crate inputs were checked against the pinned recursive Git tree before using the external syntax probe. Production elaboration, solver success and differential agreement were not semantic authorities.
+Reviewed the existing independent FOL, source, type/registration, definition and translation interfaces and the pinned specification. In particular, pinned **§7.8** requires full normalized mode-RHS inhabitation; **§17.3.4** requires evidence at the value-introducing/assuming point in item order, including attributed parameters and returns. Source order is measured at declaration, not a later use. The existing [authority table](translation.md#authority-and-fragment) and unchanged S0/SRC-03/SRC-04 support boundaries still govern.
 
-| Acceptance/scope item | Self-review evidence and limits |
+## Changes against B1 and B2
+
+| Owner finding | Revised mathematical specification and open cases |
 | --- | --- |
-| Typed terms/formulas | `translation.miz`: exact resolved occurrence IDs, explicit object guard, all S0 constructors, capture-avoiding closing and right-folded single-variable segments. Required guards are not proof receipts. Source typing outside S0 remains unsupported. |
-| Independent meaning | `meaning.miz`: source-value/truth tables, direct domain equality and source-assignment quantifiers, without translated FOL or production output. Meaning preservation/existence targets are open. |
-| Declarative proof/context | `proof_obligations.miz`: narrow leading universal/implication, conjunction-left/whole-goal skeleton; exact earlier-local citations and type context; omitted `by` adds no proposition facts. Separate done marker prevents empty proofs from silently discharging FOL true. |
-| Complete obligations | Every assertion/`thus`, even unused assertions, remains in the exact row/key graph. Omitted item justification produces a target obligation. Whole sequents are closed under one assignment, retaining guards, support IDs and original spans. |
-| Conditional registration/typing | Separate use constructors retain exact SRC-03 goal and all transitive/guard-fact support; full inhabitation keys and strict visibility/order. Existing accepted activation/closure is unchanged. Conditional fact derivability alone is not a completed conflict-free typing closure. |
-| Conditional definitions/claims | All SRC-04 goals, static `equals` result typing, parameter/return/mode inhabitation and external source-static gates. Fresh old-signature checks precede model-extension edges. A theorem claim links its entire bundle. No pending axiom or claim enters unconditional B, accepted environments or exports. |
-| Admissible premises | The staged finite origin rule specifies the only permitted origins. Generic carriers do not authenticate arbitrary `A`; an untracked false premise is explicitly refused by the full judgment. Authenticated source/static integration and the executable origin derivation remain #16/#17 work. |
-| Sufficiency and comparison | 14 Mizar-evo open targets include meaning preservation, local closure, S0 obligation/source sufficiency, dependency soundness, conditional introduction/expansion and P-to-R composition. The full staged sufficiency target and induction plan are stated separately in the contract; its stronger Mizar-evo carrier/proof is deferred to #17/#23. Complete R plus justified interpretation/background/context/extension alignment is required. |
-| Examples and invalid inputs | 38 open mathematical expectations, including a canonical five-node theorem-to-bundle case; full parser-free Id/falsum/conditional-chain traces and mutation outcomes in `translation-fixtures.md`. None evaluated/proved. Invalid dependency, coverage, guard, closure, receipt and comparison cases are retained. |
-| Owner findings | S1 source/static/staged integration, S2 unchanged syntax/runtime limits and S3 strategy coverage routed to aabaa through this audit handoff. D2 explicitly owner-decided with residual fallback/overlap discipline, unsupported conditional definitions and unchanged pin. Earlier SRC-04 D2 wording updated; historical review left intact. |
+| B1: arbitrary premises and staged sufficiency | New [staged_origins.miz](staged_origins.miz) defines finite event signatures, exact full lexical contexts, four premise origins, original provenance, exact premise/support projection, finite source-ordered origin derivation and extension schedule. Every earlier row is checked, and an earlier claim retains all applicable assumptions/guards and full support. `tr_staged_reference` checks every definition edge against introduction gates; schedule/ledger shape alone cannot license one. No future symbol, false-premise wrapper or context laundering is admitted by the complete judgment. |
+| B1: explicit sufficiency hypotheses | `TrStagedObligationsSuffice` states authentication of the exact request/row graph and exact static receipts, justified core/import meanings, complete staged derivation, and independent sequent validity. It targets existence of a reduct-preserving model path and contextual claim truth on every such path. Closed/source-claim corollaries compose with independent source interpretation. Authentication and validity remain external hypotheses, not generated acceptance. |
+| B1: fixtures | Open false existential-registration and false mode-goal fixtures use an explicit model: `false -> goal` is valid, but the false premise has no origin. A complete positive two-row staged dependency and a declaration/extension trace retain full support. Context-loss and lexical-origin negatives cover guards/assumptions. |
+| B2: three availability boundaries | `TrDeclarationSite` freezes declaration event, original source origin, visible inputs and position map. Goal IDs bind the actual full declaration, old signature, snapshot, goal kind and original event provenance. Declaration-time type/static support precedes declaration; each introduction goal and its dependencies precede the extension; later use requires the exact existing edge and cannot mutate the snapshot. |
+| B2: full-type keys and examples | `tr_definition_types` checks parameter/return/mode-RHS support at `L.declaration_event` with declaration visibility/order. Three isolated negative role gates refuse the only matching registration placed after declaration, even if before use. The positive earlier-registration case remains conditional with support `{0}`. Static direct claims require closed contexts; introduction rows retain exactly their type/static side support. |
+| Consistency and boundaries | [translation.md](translation.md), [parser-free traces](translation-fixtures.md), examples/targets and current overview documents agree. Accepted registration activation/definition release, exact S0 proof leaves/citations/closure and the production-to-reference implication direction are unchanged. No source-to-record adapter, general theorem-export adapter or new syntax support is claimed. |
 
-Self-review corrections: replaced reserved module name `conditional` and variable `proof`/`mode` with `conditional_obligations`, `block_node` and `mode_keys`; added direct lexical imports needed by the existing bounded syntax launcher. These were authoring/probe-input errors, not upstream defect claims. Used a separate done marker instead of FOL true, added its empty-proof negative, and required a finite graph in `tr_valid_bundle`. Complete claim use was strengthened to link the entire earlier theorem bundle instead of accepting a bare target row. Added a use-site bound on every registration support ID, including its own correctness key, and a future-key negative. The staged origin invariant is documented explicitly so arbitrary generic row premises cannot masquerade as source-derived references.
+The whole-stage support policy deliberately carries all earlier extension supports, including unused definitions. This is exact relative to the chosen signature-stage dependency, not a minimal symbol slice. Equal formula premises can retain several distinct origin witnesses; their supports cannot disappear through set deduplication. Source authentication covers complete `(F,U,O)` data, including row coverage, source order, identities, contexts, direct side-condition selection and immutable snapshots. Static authentication asserts typing/definedness under exact prerequisite IDs, never pending correctness. These external boundaries do not replace the origin derivation now specified mathematically here.
 
 ## Actual commands and results
 
-Checks on 2026-11-29. Temporary scripts, copied inputs, isolated manifest/lock and logs are under `/tmp`; none are project infrastructure. Rust **`1.99.1 (58cf8f9c3 2026-10-13)`**; Cargo **`1.99.1 (5f94df478 2026-08-27)`**.
+Checks on 2026-11-29. Review scripts, syntax copies and logs are temporary files under `/tmp`, not project infrastructure. No mathematical judgment or negative expectation was executed. The existing probe binary was reused; this round did not rebuild Cargo or change upstream files.
 
-- `git status --short --branch`, `git rev-parse HEAD origin/main`, `git log -5 --oneline`: requested branch initially clean at the base above. Connected GitHub GET of `git/ref/heads/main` matched that base. No reset, upstream edit or merge was performed.
-- `python3 /tmp/check_src14.py`: **765** local upstream specification/crate/manifest/lock blobs match the #2 pin; **420** named definitions including unchanged dependencies pass earlier-only known-name, unique-label and delimiter checks; **3,444** declaration/call arity occurrences match; **195** definition/expectation blocks pass declared/quantified variable-token coverage. Self-reference, unknown-name, duplicate-definition and undeclared-variable corruptions are rejected by the text checker. These are text integrity observations, not lexical-scope/type checking or semantic evaluation. The new files contain **47** mathematical definitions, **37** open expectations and **14** open targets.
-- `python3 /tmp/probe_src14.py`: prepared byte-identical authored copies and separate prefix localization copies. Probe lock dependency identities (versions/sources/checksums and dependency-name inclusion) match the pinned lock; only `src06-syntax-probe 0.0.0` is new. The launcher is unchanged [tests/capabilities/parse.rs](../../tests/capabilities/parse.rs) with the pinned `mizar-frontend`, `mizar-session`, `mizar-lexer` path dependencies.
-- `CARGO_TARGET_DIR=/tmp/issue-3-upstream-pin/target cargo build --offline --locked --manifest-path /tmp/issue-14-probe/Cargo.toml`: **exit 0**. No upstream/parser patches.
+- `git status --short`, `git branch --show-current`, `git rev-parse HEAD`: clean starting tree on the requested branch at the exact reviewed head above.
+- `python3 /tmp/check_src14_round1.py`: **765** local upstream specification/crate/manifest/lock blob matches against the pinned Git tree; **442** named definitions (including unchanged dependencies), **3,735** arity occurrences and **230** variable-token-coverage blocks pass. Self-reference, unknown-name, duplicate-definition and undeclared-variable corruptions are rejected. This is text integrity only, not scope/type/semantic checking.
+- `python3 /tmp/probe_src14_round1.py`: byte-identical authored copies and separate prefix localization copies prepared. Probe dependency version/source/checksum identities match the pinned lock; only the existing probe package is additional.
+- `python3 /tmp/check_src14_round1_docs.py`: local/upstream targets, heading anchors, reference labels and balanced fences pass, with missing-file/floating-pin negative controls. The seven authored syntax inputs are byte-identical to the repository. **47** examples and **18** theorem targets remain explicitly `open`.
+- `git diff --check`: passed. Staged whitespace and exact commit checks are also required before handoff. These are repository-integrity checks only.
 
-Final authored-source probe (edition `2026`, direct-import lexical summaries, no extra implicit core):
+The reused syntax launcher is [tests/capabilities/parse.rs](../../tests/capabilities/parse.rs), using pinned `mizar-frontend`, `mizar-session` and `mizar-lexer`, edition `2026`, direct-import lexical summaries and no added implicit core. Commands:
 
 ```sh
 /tmp/issue-3-upstream-pin/target/debug/src06-syntax-probe /tmp/issue-14-input \
   reject formal/source/translation.miz \
   reject formal/source/meaning.miz \
   reject formal/source/proof_obligations.miz \
+  reject formal/source/staged_origins.miz \
   reject formal/source/conditional_obligations.miz \
   reject formal/source/translation_examples.miz \
   reject formal/source/translation_lemmas.miz \
@@ -48,45 +48,39 @@ Final authored-source probe (edition `2026`, direct-import lexical summaries, no
   reject tests/capabilities/invalid_predicate_call.miz
 ```
 
-**Exit 0 means the expected rejection/control observations matched, not source acceptance.** Log: `/tmp/issue-14-authored-syntax.log`.
+**Exit 0** means expected rejection/control observations matched, not source acceptance. Log: `/tmp/issue-14-round1-authored-syntax.log`.
 
-| Input | AST | Diagnostics | Recovered nodes | Observation |
+| Authored input | AST | Diagnostics | Recovered nodes | Observation |
 | --- | --- | --- | --- | --- |
-| `translation.miz` | present | 24 | 24 | Authored syntax rejected |
-| `meaning.miz` | present | 15 | 14 | Authored syntax rejected |
-| `proof_obligations.miz` | present | 34 | 33 | Authored syntax rejected |
-| `conditional_obligations.miz` | present | 20 | 19 | Authored syntax rejected |
-| `translation_examples.miz` | present | 73 | 82 | Authored syntax rejected; expectations open |
-| `translation_lemmas.miz` | present | 52 | 48 | Authored syntax rejected; targets open |
+| `translation.miz` | present | 24 | 24 | Rejected |
+| `meaning.miz` | present | 15 | 14 | Rejected |
+| `proof_obligations.miz` | present | 34 | 33 | Rejected |
+| `staged_origins.miz` | present | 26 | 24 | Rejected |
+| `conditional_obligations.miz` | present | 27 | 26 | Rejected |
+| `translation_examples.miz` | present | 96 | 104 | Rejected; expectations open |
+| `translation_lemmas.miz` | present | 65 | 60 | Rejected; targets open |
 | Existing prefix control | present | 0 | 0 | Syntax-clean control |
-| Existing parenthesized invalid-call control | present | 2 | 2 | Existing L2 rejection control |
+| Existing invalid-call control | present | 2 | 2 | Rejection control |
 
-For localization only, the separate copies replace ordinary predicate calls with the old prefix term-list form, retaining predicate definition heads and all other syntax:
+For localization only, separate copies replace ordinary predicate calls with old prefix term lists; predicate definition heads and other syntax remain intact:
 
 ```sh
 /tmp/issue-3-upstream-pin/target/debug/src06-syntax-probe /tmp/issue-14-prefix \
   clean formal/source/translation.miz \
   clean formal/source/meaning.miz \
   clean formal/source/proof_obligations.miz \
+  clean formal/source/staged_origins.miz \
   clean formal/source/conditional_obligations.miz \
   clean formal/source/translation_examples.miz \
   clean formal/source/translation_lemmas.miz
 ```
 
-**Exit 0**; all six have ASTs with **zero diagnostics and zero recovered nodes**. Log: `/tmp/issue-14-prefix-syntax.log`. These copies are not authored artifacts, language extensions, accepted dependency closures or proofs. Imports are used as lexical summaries and are not type/proof checked by this launcher; syntax recovery can conceal further source errors.
+**Exit 0**, all seven have zero diagnostics/recovered nodes. Log: `/tmp/issue-14-round1-prefix-syntax.log`. These are temporary localization copies with unchecked imports, not authored-source acceptance, a language extension, source typing or proof. The authored predicate-parentheses blocker remains unchanged.
 
-`python3 /tmp/check_src14_docs.py` passed **152** local/upstream target, heading, reference-label and fence checks, with missing-file/floating-pin negative controls refused. Authored copies match the six repository sources byte-for-byte; 38 examples and 14 targets remain explicitly open. `git diff --check` passed. `git diff --cached --check` also passed after staging. The linked worktree index required scoped sandbox escalation because it resides outside the writable worktree. None is a language verification result.
+## Status and fresh audit handoff
 
-## Remaining obligations and handoff
+**Drafted:** the finite staged mathematical derivation, immutable declaration/introduction/use boundaries, sufficiency/meaning targets and positive/negative fixtures. **Mechanically checked:** only the recorded text/blob/link/whitespace integrity and bounded syntax observations. All seven authored sources reject at the unchanged parser pin. **Executed:** repository/GitHub reads, temporary integrity scripts and the external syntax probe only. **Proved:** nothing.
 
-**Drafted:** 47 mathematical definitions, 38 open expectations, 14 Mizar-evo open targets, the additional staged origin/sufficiency rule and proof plan, complete parser-free traces, exclusions and owner findings. S0 and SRC-03/SRC-04 support boundaries stay unchanged.
+Foundation/model existence, FOL binding/model theory, SRC-03/SRC-04 soundness/model expansion, source/record fidelity, authenticated core/import/static receipts, conflict-complete conditional typing, executable Tracer/runtime and evidence/Kernel assurance remain open or blocked. #16/#17 implement/authenticate the mathematical interface; #20 supplies executable fixtures; #23/#24 prove sufficiency/refinement; #15 and #25/#26 retain source/evidence composition responsibilities. Unavailable execution does not prevent this draft.
 
-**Mechanically checked:** only recorded blob/text/link/whitespace integrity and bounded syntax observations. **All six authored sources reject at the unchanged pin.** No source typing, dependency/evidence acceptance or proof checking.
-
-**Executed:** read-only GitHub/repository inspection, local text checks and the external Rust syntax probe. No source translation judgment, Mizar-evo Algorithm, Tracer, runtime, ATP or evidence checker executed.
-
-**Proved:** nothing. In particular no foundation model/consistency, FOL binding/model-theory result, registration/definition soundness, staged model extension, source sufficiency/correspondence or original theorem proof.
-
-Recipient: **aabaa**, through the independent audit following this push. Authentic input/core/dependency/source-static receipts, the full staged derivation implementation, conflict-complete conditional closure, source-to-AST fidelity and evidence/Kernel assurance remain explicit conditions with their existing owners (#15–#17/#20/#23–#26). No unavailable runtime was required to write the mathematical draft. Review this head against the cited specification and exact supported fragment; semantic carrier well-formedness alone is insufficient.
-
-The user authorized commit/push of this topic branch only. **No PR is created, no issue is closed, and no merge is performed.**
+The user explicitly requested a **fresh independent audit on the revised commit**. That audit must inspect the exact committed head against independent specification authority and the B1/B2 counterexamples, not inherit the old PASS. Its result and exact SHA will be recorded in PR #42 together with one owner re-review request. The author will push this topic branch only; no issue closure or merge is authorized.

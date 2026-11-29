@@ -2,7 +2,7 @@
 :: Synthetic mathematical inputs; source fixture trace is translation-fixtures.md.
 import ..fol.syntax, ..fol.binding, ..fol.semantics;
 import .syntax, .environments, .types, .registrations, .definitions;
-import .translation, .meaning, .proof_obligations, .conditional_obligations;
+import .translation, .meaning, .proof_obligations, .staged_origins, .conditional_obligations;
 import .examples, .environment_examples, .definition_examples, .type_registration_examples;
 
 :: Canonical five-node omitted-justification fixture. Spans/anchors/bytes are
@@ -125,38 +125,72 @@ open theorem TrExistentialImplicationRefused:
   not tr_bind(def_demo_signature, def_demo_vocabulary, {fol_zero}, fol_zero, src_ex,
     fol_false, fol_ex(fol_imp(typ_atom(fol_predicate_symbol(fol_zero), fol_bound(fol_zero)), fol_false)));
 
+:: A complete four-event, one-signature frame. Its origin data are synthetic,
+:: not authenticated source records. W and H specify exact premise/side maps.
+definition
+  let S be FolSignature;
+  let W, H be set;
+  func TrDemoFrameDef: tr_demo_frame(S, W, H) -> TrOriginData equals
+    TrOriginData(request_identity: fol_zero, event_count: typ_demo_four,
+      signatures: {fol_pair(fol_zero, S), fol_pair(fol_one, S), fol_pair(fol_two, S),
+        fol_pair(fol_three, S), fol_pair(typ_demo_four, S)},
+      background: fol_zero,
+      contexts: {fol_pair(fol_zero, fol_pair(fol_zero, fol_zero)),
+        fol_pair(fol_one, fol_pair(fol_zero, fol_zero)),
+        fol_pair(fol_two, fol_pair(fol_zero, fol_zero)),
+        fol_pair(fol_three, fol_pair(fol_zero, fol_zero))},
+      provenance: {fol_pair(fol_zero, fol_zero), fol_pair(fol_one, fol_one),
+        fol_pair(fol_two, fol_two), fol_pair(fol_three, fol_three)},
+      premises: W, side_direct: H, extensions: fol_zero);
+end;
+
+definition
+  let F be TrOriginData;
+  let r, p be set;
+  func TrDemoRegistrationRowsDef: tr_demo_registration_rows(F, r, p) -> set equals
+    {fol_pair(fol_zero, tr_row(fol_zero, fol_zero, p, fol_zero,
+      fol_pair(F.request_identity, fol_pair(fol_zero,
+        fol_pair(fol_zero, fol_pair(fol_pair(r, fol_zero), fol_zero))))))};
+end;
+
 open theorem TrBareObjectNoConditionalEvidence:
-  tr_type_use(def_demo_signature, def_demo_vocabulary, fol_zero, fol_zero, fol_zero,
+  for F being TrOriginData holds tr_type_use(def_demo_signature, def_demo_vocabulary, F, fol_zero, fol_zero, fol_zero,
     fol_zero, fol_zero, fol_zero, def_demo_object, fol_zero);
 
 open theorem TrAttributedTypeMissingEvidence:
-  not tr_type_use(def_demo_signature, def_demo_vocabulary, fol_zero, fol_zero, fol_zero,
+  for F being TrOriginData holds not tr_type_use(def_demo_signature, def_demo_vocabulary, F, fol_zero, fol_zero, fol_zero,
     fol_zero, fol_zero, fol_one, def_demo_attributed, fol_zero);
 
 open theorem TrConditionalRegistrationBeforeProof:
-  for p being set st typ_obligation(typ_demo_signature, typ_demo_vocabulary, typ_demo_exists, p) holds
-    tr_registration_use(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, tr_demo_one(p), fol_zero,
-      {typ_demo_exists}, {fol_pair(typ_demo_exists, fol_zero)}, fol_one,
-      typ_demo_exists, fol_zero, {fol_zero});
+  for p being set, F being TrOriginData st
+    F = tr_demo_frame(typ_demo_signature, {fol_pair(fol_zero, fol_zero)}, {fol_pair(fol_zero, fol_zero)}) &
+    typ_obligation(typ_demo_signature, typ_demo_vocabulary, typ_demo_exists, p) holds
+      tr_registration_use(typ_demo_signature, typ_demo_vocabulary, F, {fol_zero},
+        tr_demo_registration_rows(F, typ_demo_exists, p), fol_zero,
+        {typ_demo_exists}, {fol_pair(typ_demo_exists, fol_zero)}, fol_one,
+        typ_demo_exists, fol_zero, {fol_zero});
 
 open theorem TrSameItemRegistrationRefused:
-  for p, K being set holds
-    not tr_registration_use(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, tr_demo_one(p), fol_zero,
+  for F being TrOriginData, p, K being set holds
+    not tr_registration_use(typ_demo_signature, typ_demo_vocabulary, F, {fol_zero},
+      tr_demo_registration_rows(F, typ_demo_exists, p), fol_zero,
       {typ_demo_exists}, {fol_pair(typ_demo_exists, fol_one)}, fol_one, typ_demo_exists, fol_zero, K);
 
 open theorem TrFutureCorrectnessKeyRefused:
-  for p, K being set holds
-    not tr_registration_use(typ_demo_signature, typ_demo_vocabulary, fol_two, tr_demo_two(p), fol_zero,
+  for F being TrOriginData, p, K being set holds
+    not tr_registration_use(typ_demo_signature, typ_demo_vocabulary, F, fol_two, tr_demo_two(p), fol_zero,
       {typ_demo_exists}, {fol_pair(typ_demo_exists, fol_zero)}, fol_one, typ_demo_exists, fol_one, K);
 
 open theorem TrHiddenRegistrationRefused:
-  for p, K being set holds
-    not tr_registration_use(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, tr_demo_one(p), fol_zero,
+  for F being TrOriginData, p, K being set holds
+    not tr_registration_use(typ_demo_signature, typ_demo_vocabulary, F, {fol_zero},
+      tr_demo_registration_rows(F, typ_demo_exists, p), fol_zero,
       fol_zero, {fol_pair(typ_demo_exists, fol_zero)}, fol_one, typ_demo_exists, fol_zero, K);
 
 open theorem TrFailedRegistrationRefused:
-  for p, K being set holds
-    not tr_registration_use(typ_demo_signature, typ_demo_vocabulary, {fol_zero}, tr_demo_one(p), {fol_zero},
+  for F being TrOriginData, p, K being set holds
+    not tr_registration_use(typ_demo_signature, typ_demo_vocabulary, F, {fol_zero},
+      tr_demo_registration_rows(F, typ_demo_exists, p), {fol_zero},
       {typ_demo_exists}, {fol_pair(typ_demo_exists, fol_zero)}, fol_one, typ_demo_exists, fol_zero, K);
 
 open theorem TrConditionalIsNotAcceptedActivation:
@@ -184,14 +218,15 @@ open theorem TrEqualsStaticTypingRetained:
     fol_graph(M, {fol_three}) & fol_value(M, fol_three, p);
 
 open theorem TrMissingUniquenessRefused:
-  for p, ids, K being set holds
-    not tr_definition_rows(def_demo_signature, def_demo_vocabulary, def_demo_identity,
+  for F being TrOriginData, L being TrDeclarationSite, p, ids, K being set holds
+    not tr_definition_rows(def_demo_signature, def_demo_vocabulary, def_demo_identity, F, L,
       {fol_zero}, tr_demo_one(p), fol_zero, {fol_pair(fol_zero, p)}, ids, K);
 
 open theorem TrEmptyStaticReceiptRefused:
-  for N being FolSignature, U, O, visible, P, site, M, ids, K, a being set holds
-    not tr_definition_use(def_demo_signature, def_demo_vocabulary, def_demo_identity, N,
-      U, O, fol_zero, visible, P, site, M, ids, fol_zero, fol_zero, K, a);
+  for N being FolSignature, F being TrOriginData, L being TrDeclarationSite,
+      U, O, visible, site, M, ids, K, a being set holds
+    not tr_definition_use(def_demo_signature, def_demo_vocabulary, def_demo_identity, N, F, L,
+      U, O, fol_zero, visible, site, M, ids, fol_zero, fol_zero, K, a);
 
 open theorem TrComparisonDirectionPositive:
   tr_sufficient(def_demo_signature, def_demo_background,
@@ -204,3 +239,105 @@ open theorem TrComparisonConverseInsufficient:
 open theorem TrExtraPremiseCannotValidateFalse:
   not tr_sufficient(def_demo_signature, def_demo_background,
     {fol_pair(fol_zero, fol_imp(fol_false, fol_false))}, {fol_pair(fol_zero, fol_false)});
+
+:: B1: the implication is valid, but falsum has no admissible origin.
+:: Neither a supported false registration nor a false mode goal is repaired.
+definition
+  func TrDemoEmptyTypeDef: tr_demo_empty_type -> set equals
+    typ_type(fol_predicate_symbol(fol_one), {typ_negative(fol_predicate_symbol(fol_two))});
+end;
+
+definition
+  let p, origin be set;
+  func TrDemoLaunderedDef: tr_demo_laundered(p, origin) -> set equals
+    {fol_pair(fol_zero, tr_row(fol_zero, {fol_false}, p, fol_zero, origin))};
+end;
+
+open theorem TrFalseRegistrationPremiseRefused:
+  for p, origin being set, F being TrOriginData st
+    F = tr_demo_frame(def_demo_signature,
+      {fol_pair(fol_zero, {tr_premise(fol_false, fol_zero, fol_zero, fol_false)})},
+      {fol_pair(fol_zero, fol_zero)}) &
+    typ_obligation(def_demo_signature, def_demo_vocabulary,
+      typ_exists_registration(fol_zero, tr_demo_empty_type), p) holds
+      not typ_registration_holds(def_demo_signature, def_demo_model,
+        typ_exists_registration(fol_zero, tr_demo_empty_type)) &
+      fol_valid(def_demo_signature, fol_zero, fol_imp(fol_false, p)) &
+      not tr_origin_ledger(F, {fol_zero}, tr_demo_laundered(p, origin), fol_zero);
+
+open theorem TrFalseDefinitionPremiseRefused:
+  for p, origin being set, F being TrOriginData st
+    F = tr_demo_frame(def_demo_signature,
+      {fol_pair(fol_zero, {tr_premise(fol_false, fol_zero, fol_zero, fol_false)})},
+      {fol_pair(fol_zero, fol_zero)}) &
+    def_obligation(def_demo_signature, def_demo_vocabulary,
+      def_demo_mode(tr_demo_empty_type), fol_zero, p) holds
+      not def_introduction_holds(def_demo_signature, def_demo_model, def_demo_mode(tr_demo_empty_type)) &
+      fol_valid(def_demo_signature, fol_zero, fol_imp(fol_false, p)) &
+      not tr_origin_ledger(F, {fol_zero}, tr_demo_laundered(p, origin), fol_zero);
+
+open theorem TrPositiveStagedDependency:
+  for F being TrOriginData st
+    F = tr_demo_frame(def_demo_signature,
+      {fol_pair(fol_zero, fol_zero),
+       fol_pair(fol_one, {tr_premise(fol_not(fol_false), {fol_zero}, fol_two, fol_zero)})},
+      {fol_pair(fol_zero, fol_zero), fol_pair(fol_one, fol_zero)}) holds
+      tr_staged_reference(F, fol_two, tr_demo_two(fol_not(fol_false)), fol_zero) &
+      tr_stage_validity(F, tr_demo_two(fol_not(fol_false)));
+
+:: No arbitrary tag, no laundering through a later row, no dropped lexical
+:: guard. Generic uninstantiated H/B are the earlier claim's EXACT context.
+open theorem TrNoFalseLexicalOriginOutsideScope:
+  for F being TrOriginData, O, i, p, K, w being set holds
+    not tr_premise_origin(F, O, i, fol_zero, fol_zero, p, K, fol_one, w);
+
+open theorem TrEarlierClaimContextCannotDisappear:
+  for F being TrOriginData, O, i, j, G, C, H, B, p, K being set st
+    fol_graph(F.contexts, F.event_count) &
+    fol_value(F.contexts, j, fol_pair(H, B)) & not fol_subset(B, C) holds
+      not tr_premise_origin(F, O, i, G, C, p, K, fol_two, j);
+
+:: B2: declaration=1, extension=2, later use=3. The only matching full-type
+:: registration is at event 2: visible at use, too late for declaration.
+definition
+  let r, at being set;
+  func TrDemoSiteDef: tr_demo_site(r, at) -> TrDeclarationSite equals
+    TrDeclarationSite(declaration_event: fol_one, extension_event: fol_two,
+      visible_inputs: {r}, declaration_positions: {fol_pair(r, at)}, source_origin: fol_one);
+end;
+
+definition
+  func TrDemoAttributedParameterDef: tr_demo_attributed_parameter -> DefDeclaration equals
+    DefDeclaration(identity: fol_one, kind: fol_one, symbol: fol_function_symbol(fol_zero),
+      parameter_type: def_demo_attributed, assumption: fol_not(fol_false), result_type: def_demo_object,
+      body: fol_eq(fol_free(fol_one), fol_free(fol_zero)), coherence_request: fol_zero);
+end;
+
+open theorem TrLateModeRhsRegistrationRefused:
+  for F being TrOriginData, U, O, failed, param, result, rhs being set holds
+    not tr_definition_types(def_demo_signature, def_demo_vocabulary, def_demo_mode(def_demo_attributed),
+      F, tr_demo_site(typ_exists_registration(fol_zero, def_demo_attributed), fol_two),
+      U, O, failed, param, result, rhs);
+
+open theorem TrLateFunctorParameterRegistrationRefused:
+  for F being TrOriginData, U, O, failed, param, result, rhs being set holds
+    not tr_definition_types(def_demo_signature, def_demo_vocabulary, tr_demo_attributed_parameter,
+      F, tr_demo_site(typ_exists_registration(fol_zero, def_demo_attributed), fol_two),
+      U, O, failed, param, result, rhs);
+
+open theorem TrLateFunctorReturnRegistrationRefused:
+  for F being TrOriginData, U, O, failed, param, result, rhs being set holds
+    not tr_definition_types(def_demo_signature, def_demo_vocabulary,
+      def_demo_equals(def_demo_attributed, fol_free(fol_zero), fol_zero),
+      F, tr_demo_site(typ_exists_registration(fol_zero, def_demo_attributed), fol_two),
+      U, O, failed, param, result, rhs);
+
+open theorem TrEarlierRegistrationSupportsDeclaration:
+  for F being TrOriginData, p being set st
+    F = tr_demo_frame(def_demo_signature, {fol_pair(fol_zero, fol_zero)}, {fol_pair(fol_zero, fol_zero)}) &
+    typ_obligation(def_demo_signature, def_demo_vocabulary,
+      typ_exists_registration(fol_zero, def_demo_attributed), p) holds
+      tr_definition_types(def_demo_signature, def_demo_vocabulary, def_demo_mode(def_demo_attributed),
+        F, tr_demo_site(typ_exists_registration(fol_zero, def_demo_attributed), fol_zero),
+        {fol_zero}, tr_demo_registration_rows(F, typ_exists_registration(fol_zero, def_demo_attributed), p),
+        fol_zero, fol_zero, fol_zero, {fol_zero});

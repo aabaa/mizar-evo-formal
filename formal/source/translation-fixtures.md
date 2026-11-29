@@ -56,12 +56,31 @@ Omitting a justification leaves the obligation pending. Under the existing expli
 
 This uses resolved SRC-03/SRC-04 records, **not invented source syntax or an extension of S0**. Provide an authenticated, strictly source-ordered event map; natural IDs below abbreviate those events and retain their original declaration identities/spans in the request.
 
-1. Earlier local existential registration `r` for the exact attributed type `T` generates old-signature goal `e = exists y. Guard_T(y)` at key 0. It is pending. Conditional inhabitation can carry support `{0}`; ordinary accepted `typ_activation` with no correctness receipt still returns no accepted registration.
-2. A fresh unary `means` functor declaration `D` with parameter and return `T` generates **both** SRC-04 goals at keys 1 and 2: guarded typed existence and guarded typed uniqueness. All body/static source uses are checked against the old signature. Parameter/return inhabitation uses the exact key from step 1, even if the domain is vacuous. Conditional guard facts have the union of their original fact supports and registration support; no existential registration becomes a fact about an arbitrary argument.
-3. `tr_definition_use` returns total support `{0,1,2}` plus any transitive/static supports, after authenticated static input and exact type gates. It does not call `def_release`. Once these old conditions hold, the model-extension edge chooses the fresh function satisfying the full guarded result/definiens formula. This is the first point where that axiom is eligible in the **conditional extended stage**; it remains outside unconditional `B`.
-4. A later theorem use of that function must establish the full declared domain, source definedness and typing, and carry the whole edge support. Its complete rows include every leaf and side condition. A later claim carries that entire theorem bundle and all introduction support. For pure S0 theorem claims, `tr_claim_use` links the complete exact `tr_theorem` bundle directly.
+Use events 0–4, an event count at least 5, and retain each event's original source span and owner identity. Events 0–3 have old signature `S`; the successor of extension event 3 and event 4 have `N`. All these declaration/introduction contexts are empty: parameter assumptions/guards occur inside the closed goals.
 
-Each row's old premises must have one of the admissible origins in the staged judgment. In particular, `A={false}` with no origin derivation is refused even if the resulting implication is a tautology. Generic row-shape predicates cannot certify this invariant. A failed prerequisite blocks dependent use; an unsupported introduction is not represented by an empty goal list. All these expectations and the staged induction/model-extension proof remain open.
+| Event | Row or edge | Premise origins / exact support |
+| --- | --- | --- |
+| 0 | Registration `r` for exact attributed type `T`; pending goal `e = exists y. Guard_T(y)` | `A={}`, `K={}`, original registration/declaration owner. Nothing proves `e` during generation. |
+| 1 | Declaration `D` and its first introduction event: typed existence goal | Frozen declaration snapshot at 1 sees `r` from 0. Type support `{0}` is strictly before declaration. Row's side-direct set `{0}` retains that dependence; `A={}`, `K={0}`. Owner includes exact `S,V,D,snapshot,goal-kind` and original span. |
+| 2 | `D`'s typed uniqueness goal | Same old signature/snapshot, a distinct exact goal ID and kind; `A={}`, side-direct `{0}`, `K={0}`. Every required goal remains pending. |
+| 3 | Definition extension edge | Exact goals map `{existence -> 1, uniqueness -> 2}`, authenticated source-static stamp for `S,V,D,snapshot` with empty additional static keys, parameter/return type support `{0}`. Full edge support `{0,1,2}`. All introduction support precedes 3. |
+| 4 | Later closed claim `a` using the defining formula | Witness `tr_premise(a,{0,1,2},3,3)` selects the actual edge. `A={a}`, full stage/premise support `{0,1,2}`. `a -> a` is valid, conditional on that edge; it does not prove its introduction goals. |
+
+This describes exact `TrOriginData`, `TrDeclarationSite` and `TrExtension` inputs to the mathematical judgment. Source/record/order/static authentication is an external assumption; these are resolved records, not new source syntax. `tr_staged_reference` checks every row origin and the extension gate. `tr_stage_validity` is a **separate** hypothesis, never a reference-generation task: if goals 0–2 are valid, each old model can be expanded at 3 before row 4 is interpreted. If any is false, generation can remain pending but the sufficiency hypothesis fails. Ordinary `typ_activation` and `def_release` still receive no accepted evidence.
+
+The fully instantiated, single-signature positive expectation `TrPositiveStagedDependency` uses rows 0 and 1 with true goals: row 0 has no premises/support, row 1 selects that exact earlier row with support `{0}`. It supplies complete premise/context/provenance/signature/side maps and an empty extension graph. Both the staged derivation and its validity are open expectations. The table above adds the selected definition-extension trace, also unexecuted and unproved.
+
+### B1: unjustified falsum and contextual laundering
+
+`TrFalseRegistrationPremiseRefused` and `TrFalseDefinitionPremiseRefused` use the explicit `def_demo_model`. Take `T = set with the negative existing attribute 2`; its only set value has the positive attribute, so the supported existential registration and mode inhabitation goal are false. The forged row `A={false}, K={}` has a valid closed implication `false -> goal`. Its claimed background witness is rejected because `false` is absent from the justified background, the lexical context is empty, and no earlier row or edge exists. This holds even if the row has the correct registration/definition owner stamp. A valid implication alone cannot license the goal.
+
+Moving falsum into an earlier forged row does not repair it: **every** row needs its origin derivation and full support. A genuinely pending earlier false goal may be represented, but its validity must be supplied separately; later tautologies cannot remove it from the bundle. Likewise, a claim made under a lexical false assumption or type guard cannot be used after that context disappears, even if the earlier explicit hint set omitted the assumption. `TrEarlierClaimContextCannotDisappear` records that negative expectation under an exact functional context map.
+
+### B2: registration after declaration cannot repair it
+
+Fix declaration at 1, introduction before extension at 2, later use at 3. For a mode RHS, attributed functor parameter, or attributed functor return, put the only exact matching existential registration at 2. Even if visible before the later use and even if its goal is valid, `tr_definition_types` checks the immutable declaration snapshot at **1** and rejects all three cases. `TrLateModeRhsRegistrationRefused`, `TrLateFunctorParameterRegistrationRefused` and `TrLateFunctorReturnRegistrationRefused` isolate those role gates, without relying on missing correctness goals or receipts for refusal.
+
+For the positive mutation put that same registration and goal at **0**, visible in the declaration snapshot. `TrEarlierRegistrationSupportsDeclaration` retains support `{0}` at declaration; it remains conditional, without an accepted registration receipt. Introduction goal IDs still belong to `D` in its old signature and must precede its own extension, with all static/type prerequisites preceding 1. Substituting a goal with the same formula from another declaration, using an introduction row in the extended signature, or moving a static prerequisite from before declaration to between declaration and use must be refused.
 
 ## Required negative outcomes
 
@@ -77,6 +96,10 @@ Each row's old premises must have one of the admissible origins in the staged ju
 | Remove row 27 while retaining row 34's dependency | Missing prerequisite and incomplete coverage; refuse |
 | Remove key 0 from a derived conditional type support, or use a weaker inhabitation key | Inexact support/type evidence; refuse |
 | Use a registration/definition from the same or a future item, a hidden import, or a failed/unsupported goal | Unavailable prerequisite; refuse without widening imports |
+| Wrap a false registration/definition goal in an unjustified `false` premise, or launder it through another row | Invalid origin derivation; tautological closed implication supplies no goal truth |
+| Reuse an earlier row after one of its lexical assumptions/guards leaves scope | Inapplicable full context; refuse |
+| Put mode-RHS/functor-parameter/functor-return registration after declaration but before later use | Declaration-stage type gate fails; no retroactive repair |
+| Use another declaration's equal goal or move static support after declaration | Wrong owner/snapshot or unavailable static prerequisite; refuse |
 | Keep functor existence but omit uniqueness; use pending `F(x)` to prove its own result guard | Incomplete introduction or old-signature violation; refuse |
 | Use the candidate axiom before its model-extension edge/type/static gates | Premature symbol/definition use; refuse |
 | Production has only `false -> false` while R requires `false` | P is insufficient; the extra false premise does not validate R |
