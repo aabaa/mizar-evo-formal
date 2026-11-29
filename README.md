@@ -32,6 +32,8 @@ Issue #2 pins upstream specification `22d63fd0673b9b00e589ef4c363f67ca350277ec` 
 
 [TR-03/v1](tracer/resolution-typing.md) (#16) adds draft Mizar-evo Algorithm routines for structural preflight, explicit environments/scope resolution, finite type/attribute closure, conditional prerequisite support and frozen declaration validation. SRC-01/v1.1 fixes empty-slice bounds; SRC-02/v2 applies the explicit owner E1 overlay with separate term/citation lookup. Authored routines remain syntax-blocked; executable predicate/library bindings, runtime, authentication and proofs remain unavailable or deferred. No accepted environment or proof is produced. See the [self-review](tracer/resolution-typing-review.md).
 
+[TR-04/v1](tracer/reference-translation.md) (#17) adds draft Mizar-evo Algorithms for independent S0 FOL translation, complete pending obligations, staged resolved registration/definition goals and reusable conditional typing snapshots. [Concrete hand-authored ASTs and 43 draft checks](tests/tracer/translation.md) remain unexecuted. All seven new authored implementation/test files reject at the unchanged syntax pin; temporary prefix copies are syntax-clean with unchecked imports. Authentication, executable bindings, runtime/codec, public request/diagnostic integration and proofs remain blocked/deferred. No accepted status, source-fidelity, translation execution or proof is claimed. See the [self-review and audit handoff](tracer/reference-translation-review.md).
+
 Use [GitHub Issues](https://github.com/aabaa/mizar-evo-formal/issues) and PRs for task management. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 
 ## License

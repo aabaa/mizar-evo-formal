@@ -1,0 +1,107 @@
+:: TR-04/v1 DRAFT implementation of TR-03 Eligible call-site contract.
+:: Completed closure is reusable only for EXACTLY these independently
+:: authenticated inputs. Authentication membership is an external hypothesis.
+import formal.fol.syntax;
+import formal.foundation.collections;
+import formal.source.types, formal.source.registrations;
+import formal.source.staged_origins, formal.source.conditional_obligations;
+import .values, .prerequisites;
+
+definition
+  struct TrcTypeInputs where
+    field origins -> TrOriginData;
+    field row_ids -> set;
+    field rows -> set;
+    field failed -> set;
+    field visible -> set;
+    field positions -> set;
+    field registration_ids -> set;
+    field site -> set;
+    field signature -> FolSignature;
+    field vocabulary -> TypVocabulary;
+    field allocation -> set;
+    field lexical -> set;
+    field assignment_identity -> set;
+    field terms -> set;
+    field initial -> set;
+    field table -> set;
+    field seed_origins -> set;
+  end;
+end;
+
+definition
+  let X be TrcTypeInputs;
+  pred TrcSeedInputsDef: trc_seed_inputs(X) means
+    tr_stage_signature(X.origins, X.site, X.signature) &
+    fol_value(X.origins.contexts, X.site, fol_pair(X.allocation, X.lexical)) &
+    trc_conditional_state(X.signature, X.vocabulary, X.allocation, X.terms, X.initial) &
+    fol_graph(X.seed_origins, X.initial) &
+    (for entry, z being set st fol_value(X.seed_origins, entry, z) holds
+      ex a, K, p, tag, w being set st entry = tr_fact(a, K) & typ_fact_formula(a, p) &
+        z = tr_premise(p, K, tag, w) &
+        tr_premise_origin(X.origins, X.rows, X.site, X.allocation, X.lexical, p, K, tag, w));
+end;
+
+definition
+  let X be TrcTypeInputs;
+  pred TrcCheckedInputsDef: trc_checked_inputs(X) means
+    tr_staged_reference(X.origins, X.row_ids, X.rows, X.failed) &
+    typ_database(X.signature, X.vocabulary, trc_keys(X.table)) & trc_support_table(X.table) &
+    fol_graph(X.registration_ids, trc_keys(X.table)) &
+    (for r, K being set st fol_value(X.table, r, K) holds
+      tr_registration_use(X.signature, X.vocabulary, X.origins, X.row_ids, X.rows, X.failed,
+        X.visible, X.positions, X.site, r, trc_get(X.registration_ids, r), K));
+end;
+
+definition
+  let X, Y be TrcTypeInputs;
+  let authenticated, facts be set;
+  pred TrcEligibleDef: trc_eligible(X, Y, authenticated, facts) means
+    X = Y & X in authenticated & trc_seed_inputs(X) & trc_checked_inputs(X) &
+    trc_completed(X.signature, X.vocabulary, X.allocation, X.terms, X.table, X.initial, facts);
+end;
+
+:: No completion flag, arbitrary fixed point, production fact, or unauthored
+:: seed may enter here. The stamp covers alpha and EVERY other input field.
+definition
+  let X be TrcTypeInputs;
+  let authenticated be set;
+  algorithm trc_prepare_types(X, authenticated) -> set
+  do
+    if not X in authenticated or not trc_seed_inputs(X) or not trc_checked_inputs(X) do
+      return trc_error(trc_blocked, X.site);
+    end;
+    const checked := trc_registration_table(X.signature, X.vocabulary, X.origins,
+      X.row_ids, X.rows, X.failed, trc_keys(X.table), X.visible, X.positions, X.registration_ids, X.site);
+    if trc_left(checked) <> fol_two do return checked; end;
+    if trc_right(checked) <> X.table do return trc_error(trc_blocked, X.site); end;
+    const completed := trc_conditional_closure(X.signature, X.vocabulary,
+      X.allocation, X.terms, X.table, X.initial);
+    if trc_left(completed) <> fol_two do return completed; end;
+    if not trc_eligible(X, X, authenticated, trc_right(completed)) do
+      return trc_error(trc_blocked, X.site);
+    end;
+    return lib_ok(fol_pair(X, trc_right(completed)));
+  end;
+end;
+
+:: X is the requested snapshot; Y,facts are the retained successful closure.
+:: Several calls can reuse Y,facts; this wrapper NEVER re-saturates.
+definition
+  let X, Y be TrcTypeInputs;
+  let authenticated, facts, t, T, introducing be set;
+  algorithm trc_query_type(X, Y, authenticated, facts, t, T, introducing) -> set
+  do
+    if not trc_eligible(X, Y, authenticated, facts) do return trc_error(trc_blocked, X.site); end;
+    const query := trc_conditional_type(X.signature, X.vocabulary, X.allocation, X.terms,
+      X.table, X.initial, facts, t, T, introducing);
+    if trc_left(query) <> fol_two do return query; end;
+    :: Retain EVERY support alternative, checking each transitive row's support.
+    for K in trc_right(query) do
+      const supported := trc_support(X.row_ids, X.rows, X.failed, K, X.site);
+      if trc_left(supported) <> fol_two do return supported; end;
+      if trc_right(supported) <> K do return trc_error(trc_blocked, X.site); end;
+    end;
+    return query;
+  end;
+end;

@@ -1,0 +1,385 @@
+:: TR-04/v1 -- DRAFT independent S0 translation, no production input.
+:: Spec/tool 22d63fd0673b9b00e589ef4c363f67ca350277ec; SRC-06/v1.
+import formal.fol.syntax, formal.fol.binding;
+import formal.fol.semantics;
+import formal.foundation.collections;
+import formal.source.syntax, formal.source.environments, formal.source.types;
+import formal.source.translation, formal.source.proof_obligations;
+import formal.source.staged_origins, formal.source.conditional_obligations;
+import .values, .resolution, .typing, .prerequisites, .fol;
+
+:: Semantic payload, NOT a TR-01 wire envelope or an accepted environment.
+:: source retains every token/By occurrence, including repeated citations.
+definition
+  struct TrcReference where
+    field source -> SrcInput;
+    field environment -> SrcEnvironment;
+    field signature -> FolSignature;
+    field vocabulary -> TypVocabulary;
+    field resolution -> set;
+    field allocation -> set;
+    field expressions -> set;
+    field term_guards -> set;
+    field origins -> TrOriginData;
+    field rows -> set;
+    field closed_rows -> set;
+    field row_order -> set;
+    field assignment_identity -> set;
+  end;
+end;
+
+:: Expected domain is derived ONLY from the unresolved AST, independently of
+:: the rows/closed formulas being audited. Missing or extra rows both refuse.
+definition
+  let I be SrcInput;
+  let O, Q be set;
+  algorithm trc_s0_coverage(I, O, Q) -> set
+  do
+    const valid := trc_validate(I);
+    if trc_left(valid) <> fol_two do return valid; end;
+    var required := fol_zero;
+    for item in trc_keys(I.nodes) do
+      if trc_node_kind(I.nodes, item) in {src_theorem, src_lemma} do
+        const block_node := trc_get(trc_children(I.nodes, item), fol_two);
+        if trc_node_kind(I.nodes, block_node) = src_missing do
+          required := trc_union(required, {item});
+        else
+          const block_kind := trc_node_kind(I.nodes, block_node);
+          if block_kind <> src_proof do return trc_error(trc_unsupported, block_node); end;
+          for row in trc_children(I.nodes, block_node) do
+            const s := trc_right(row);
+            if trc_node_kind(I.nodes, s) in {src_assert, src_thus} do
+              required := trc_union(required, {s});
+            end;
+          end;
+        end;
+      end;
+    end;
+    if not fol_graph(O, required) or not fol_graph(Q, required) do
+      return trc_error(trc_blocked, required);
+    end;
+    return lib_ok(required);
+  end;
+end;
+
+definition
+  let I be SrcInput;
+  let E be SrcEnvironment;
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R be set;
+  algorithm trc_expressions(I, E, S, V, R) -> set
+    requires env_resolution(I, E, R)
+  do
+    const typed := trc_s0_types(I, E, S, V, R);
+    if trc_left(typed) <> fol_two do return typed; end;
+    var G := fol_zero;
+    for u in trc_keys(I.nodes) do
+      if trc_node_kind(I.nodes, u) = src_binder do G := trc_union(G, {u}); end;
+    end;
+    var T := trc_left(trc_right(typed));
+    const guards := trc_right(trc_right(typed));
+    const count := trc_size(trc_keys(I.nodes));
+    var u := fol_zero;
+    while u in count do
+      if src_node_sort(I.nodes, u, src_formula) do
+        const kind := trc_node_kind(I.nodes, u);
+        const C := trc_children(I.nodes, u);
+        const a := trc_get(C, fol_zero);
+        const b := trc_get(C, fol_one);
+        var p := fol_false;
+        if kind <> src_false do
+          if kind = src_all or kind = src_ex do
+            if not b in trc_keys(T) do return trc_error(trc_blocked, u); end;
+            const bound := trc_bind_list(S, V, I.nodes, G, a, kind, trc_get(T, b));
+            if trc_left(bound) <> fol_two do return bound; end;
+            p := trc_right(bound);
+          else
+            const child_keys := trc_keys(T);
+            if not a in child_keys do return trc_error(trc_blocked, u); end;
+            const lhs := trc_get(T, a);
+            if kind = src_not do p := fol_not(lhs); end;
+            if kind = src_formula_paren do p := lhs; end;
+            if kind in {src_eq, src_neq, src_and, src_or, src_imp, src_iff} do
+              if not b in trc_keys(T) do return trc_error(trc_blocked, u); end;
+              const rhs := trc_get(T, b);
+              if kind = src_eq do p := fol_eq(lhs, rhs); end;
+              if kind = src_neq do p := fol_not(fol_eq(lhs, rhs)); end;
+              if kind = src_and do p := fol_and(lhs, rhs); end;
+              if kind = src_or do p := fol_or(lhs, rhs); end;
+              if kind = src_imp do p := fol_imp(lhs, rhs); end;
+              if kind = src_iff do p := fol_iff(lhs, rhs); end;
+            end;
+          end;
+        end;
+        if not tr_formula_clause(I, S, V, G, T, u, p) or
+          not fol_wf_formula(S, G, fol_zero, p) do return trc_error(trc_blocked, u); end;
+        T := trc_put(T, u, p);
+      end;
+      u := trc_successor(u);
+    end;
+    if not tr_translation(I, E, R, S, V, G, T) do return trc_error(trc_blocked, T); end;
+    return lib_ok(fol_pair(G, fol_pair(T, guards)));
+  end;
+end;
+
+:: Narrow SRC-06 skeleton, not a proof search or validity test.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let N, G, T, s, p be set;
+  algorithm trc_residual(S, V, N, G, T, s, p) -> set
+  do
+    const kind := trc_node_kind(N, s);
+    const C := trc_children(N, s);
+    var q := p;
+    if kind = src_let do
+      const L := trc_get(C, fol_zero);
+      const binders := trc_children(N, L);
+      const n := trc_size(trc_keys(binders));
+      var i := fol_zero;
+      while i in n do
+        const a := trc_get(binders, i);
+        if fol_occurs(p, a) or trc_left(q) <> fol_tag_all do
+          return trc_error(trc_unsupported, s);
+        end;
+        const opened := trc_open_formula(S, G, a, trc_right(q));
+        if trc_left(opened) <> fol_two do return opened; end;
+        const body := trc_right(opened);
+        if trc_left(body) <> fol_tag_imp or
+          trc_left(trc_right(body)) <> typ_atom(V.object_symbol, fol_free(a)) do
+          return trc_error(trc_unsupported, s);
+        end;
+        q := trc_right(trc_right(body));
+        i := trc_successor(i);
+      end;
+    end;
+    if kind = src_assume do
+      const antecedent := trc_get(T, trc_get(C, fol_one));
+      if trc_left(p) <> fol_tag_imp or trc_left(trc_right(p)) <> antecedent do
+        return trc_error(trc_unsupported, s);
+      end;
+      q := trc_right(trc_right(p));
+    end;
+    if kind = src_thus do
+      var f := trc_get(C, fol_zero);
+      if trc_node_kind(N, f) = src_label_decl do f := trc_get(C, fol_one); end;
+      const conclusion := trc_get(T, f);
+      if p = conclusion do q := tr_done;
+      else
+        const residual_kind := trc_left(p);
+        if residual_kind <> fol_tag_and or trc_left(trc_right(p)) <> conclusion do
+          return trc_error(trc_unsupported, s);
+        end;
+        q := trc_right(trc_right(p));
+      end;
+    end;
+    if not tr_skeleton_step(S, V, N, G, T, s, p, q) do
+      return trc_error(trc_unsupported, s);
+    end;
+    return lib_ok(q);
+  end;
+end;
+
+definition
+  let I be SrcInput;
+  let E be SrcEnvironment;
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let binding, B be set;
+  func TrcS0StampDef: trc_s0_stamp(I, E, S, V, binding, B) -> set equals
+    fol_pair(I, fol_pair(E, fol_pair(S, fol_pair(V, fol_pair(binding, B)))));
+end;
+
+:: Internal generation entry. binding identifies exact request/revisions;
+:: authenticated is an EXTERNAL admissibility premise covering source, core,
+:: imports, interpretation and B. Membership is NOT an authenticator, proof
+:: receipt or implementation of the TR-01 decoder. Missing inputs Block.
+definition
+  let I be SrcInput;
+  let E be SrcEnvironment;
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let binding, B, authenticated be set;
+  algorithm trc_translate_s0(I, E, S, V, binding, B, authenticated) -> set
+  do
+    const resolved := trc_resolve(I, E);
+    if trc_left(resolved) <> fol_two do return resolved; end;
+    const R := trc_right(resolved);
+    if not trc_s0_stamp(I, E, S, V, binding, B) in authenticated do
+      return trc_error(trc_blocked, binding);
+    end;
+    const translated := trc_expressions(I, E, S, V, R);
+    if trc_left(translated) <> fol_two do return translated; end;
+    if not fol_theory(S, fol_zero, B) do return trc_error(trc_invalid, B); end;
+    const G := trc_left(trc_right(translated));
+    const T := trc_left(trc_right(trc_right(translated)));
+    const guards := trc_right(trc_right(trc_right(translated)));
+    const count := trc_size(trc_keys(I.nodes));
+    var signatures := fol_zero;
+    var contexts := fol_zero;
+    var provenance := fol_zero;
+    var u := fol_zero;
+    while u in count do
+      signatures := trc_put(signatures, u, S);
+      contexts := trc_put(contexts, u, fol_pair(G, fol_zero));
+      const span := trc_left(trc_right(trc_get(I.nodes, u)));
+      provenance := trc_put(provenance, u, fol_pair(I.source_id, fol_pair(u, span)));
+      u := trc_successor(u);
+    end;
+    signatures := trc_put(signatures, count, S);
+    var O := fol_zero;
+    var Q := fol_zero;
+    var W := fol_zero;
+    var side := fol_zero;
+    var order := fol_zero;
+    var next_row := fol_zero;
+    u := fol_zero;
+    while u in count do
+      const kind := trc_node_kind(I.nodes, u);
+      if kind = src_theorem or kind = src_lemma do
+        const C := trc_children(I.nodes, u);
+        const p := trc_get(T, trc_get(C, fol_one));
+        const block_node := trc_get(C, fol_two);
+        if not fol_sentence(S, p) do return trc_error(trc_typing_error, u); end;
+        if trc_node_kind(I.nodes, block_node) = src_missing do
+          O := trc_put(O, u, tr_row(G, fol_zero, p, fol_zero, trc_get(provenance, u)));
+          const closed := trc_sequent(S, G, fol_zero, fol_zero, p);
+          if trc_left(closed) <> fol_two do return closed; end;
+          Q := trc_put(Q, u, trc_right(closed));
+          W := trc_put(W, u, fol_zero);
+          side := trc_put(side, u, fol_zero);
+          order := trc_put(order, next_row, u);
+          next_row := trc_successor(next_row);
+        else
+          const block_kind := trc_node_kind(I.nodes, block_node);
+          if block_kind <> src_proof do return trc_error(trc_unsupported, block_node); end;
+          const steps := trc_children(I.nodes, block_node);
+          const n := trc_size(trc_keys(steps));
+          var residual := p;
+          var lexical := fol_zero;
+          var type_premises := fol_zero;
+          var type_order := fol_zero;
+          var labels := fol_zero;
+          var i := fol_zero;
+          while i in n do
+            const s := trc_get(steps, i);
+            const sk := trc_node_kind(I.nodes, s);
+            const SC := trc_children(I.nodes, s);
+            contexts := trc_put(contexts, s, fol_pair(G, lexical));
+            const matched := trc_residual(S, V, I.nodes, G, T, s, residual);
+            if trc_left(matched) <> fol_two do return matched; end;
+            residual := trc_right(matched);
+            if sk = src_let do
+              const binders := trc_children(I.nodes, trc_get(SC, fol_zero));
+              const nb := trc_size(trc_keys(binders));
+              var j := fol_zero;
+              while j in nb do
+                const guard := typ_atom(V.object_symbol, fol_free(trc_get(binders, j)));
+                type_premises := trc_union(type_premises, {guard});
+                lexical := trc_union(lexical, {guard});
+                type_order := trc_put(type_order, trc_size(trc_keys(type_order)), guard);
+                j := trc_successor(j);
+              end;
+            end;
+            if sk = src_assume do
+              const a := trc_get(T, trc_get(SC, fol_one));
+              labels := trc_put(labels, trc_get(SC, fol_zero), src_seq3(a, fol_one, s));
+              lexical := trc_union(lexical, {a});
+            end;
+            if sk = src_assert or sk = src_thus do
+              var f := trc_get(SC, fol_zero);
+              var justification := trc_get(SC, fol_one);
+              if trc_node_kind(I.nodes, f) = src_label_decl do
+                f := trc_get(SC, fol_one);
+                justification := trc_get(SC, fol_two);
+              end;
+              const goal := trc_get(T, f);
+              var A := type_premises;
+              var enumeration := type_order;
+              var premises := fol_zero;
+              var direct := fol_zero;
+              for guard in type_premises do
+                premises := trc_union(premises,
+                  {tr_premise(guard, fol_zero, fol_one, fol_pair(s, guard))});
+              end;
+              const refs := trc_children(I.nodes, justification);
+              const nr := trc_size(trc_keys(refs));
+              var j := fol_zero;
+              while j in nr do
+                const ref := trc_get(refs, j);
+                const id := trc_get(R, ref);
+                const label := trc_right(trc_right(id));
+                if id <> env_local_id(I.source_id, label) or not label in trc_keys(labels) do
+                  return trc_error(trc_blocked, ref);
+                end;
+                const fact := trc_get(labels, label);
+                const a := trc_get(fact, fol_zero);
+                const tag := trc_get(fact, fol_one);
+                var origin := fol_pair(s, a);
+                var support := fol_zero;
+                if tag = fol_two do
+                  origin := trc_get(fact, fol_two);
+                  const supported := trc_support(trc_keys(O), O, fol_zero, {origin}, s);
+                  if trc_left(supported) <> fol_two do return supported; end;
+                  support := trc_right(supported);
+                  direct := trc_union(direct, {origin});
+                end;
+                A := trc_union(A, {a});
+                enumeration := trc_put(enumeration, trc_size(trc_keys(enumeration)), a);
+                premises := trc_union(premises, {tr_premise(a, support, tag, origin)});
+                j := trc_successor(j);
+              end;
+              const supported := trc_support(trc_keys(O), O, fol_zero, direct, s);
+              if trc_left(supported) <> fol_two do return supported; end;
+              O := trc_put(O, s, tr_row(G, A, goal, trc_right(supported), trc_get(provenance, s)));
+              W := trc_put(W, s, premises);
+              side := trc_put(side, s, fol_zero);
+              const closed := trc_sequent(S, G, A, enumeration, goal);
+              if trc_left(closed) <> fol_two do return closed; end;
+              Q := trc_put(Q, s, trc_right(closed));
+              order := trc_put(order, next_row, s);
+              next_row := trc_successor(next_row);
+              if trc_node_kind(I.nodes, trc_get(SC, fol_zero)) = src_label_decl do
+                labels := trc_put(labels, trc_get(SC, fol_zero), src_seq3(goal, fol_two, s));
+              end;
+            end;
+            i := trc_successor(i);
+          end;
+          if residual <> tr_done do return trc_error(trc_unsupported, block_node); end;
+          if not tr_skeleton(I, S, V, G, T, block_node, p) do return trc_error(trc_blocked, block_node); end;
+        end;
+      end;
+      u := trc_successor(u);
+    end;
+    const F := TrOriginData(request_identity: binding, event_count: count,
+      signatures: signatures, background: B, contexts: contexts, provenance: provenance,
+      premises: W, side_direct: side, extensions: fol_zero);
+    const coverage := trc_s0_coverage(I, O, Q);
+    if trc_left(coverage) <> fol_two do return coverage; end;
+    if not tr_staged_reference(F, trc_keys(O), O, fol_zero) or
+      not tr_bundle(S, trc_keys(O), O, fol_zero, Q) do return trc_error(trc_blocked, O); end;
+    :: Independent coverage audit: compare each theorem's exact projection to
+    :: tr_theorem. Whole-unit O may include other theorems; never omit a leaf.
+    for item in trc_keys(I.nodes) do
+      if trc_node_kind(I.nodes, item) in {src_theorem, src_lemma} do
+        const C := trc_children(I.nodes, item);
+        const block_node := trc_get(C, fol_two);
+        var H := fol_zero;
+        var Z := fol_zero;
+        for key in trc_keys(O) do
+          if key = item or src_child(I.nodes, block_node, key) do
+            H := trc_put(H, key, trc_get(O, key));
+            Z := trc_put(Z, key, trc_get(Q, key));
+          end;
+        end;
+        if not tr_theorem(I, E, R, S, V, G, T, item, trc_keys(H), H, Z) do
+          return trc_error(trc_blocked, item);
+        end;
+      end;
+    end;
+    return lib_ok(TrcReference(source: I, environment: E, signature: S, vocabulary: V,
+      resolution: R, allocation: G, expressions: T, term_guards: guards, origins: F,
+      rows: O, closed_rows: Q, row_order: order, assignment_identity: fol_pair(binding, G)));
+  end;
+end;

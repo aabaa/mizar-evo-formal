@@ -1,0 +1,340 @@
+:: TR-04/v1 DRAFT regression Algorithms. NOT EXECUTED, not proofs.
+:: Authentication sets are synthetic EXTERNAL test premises, never receipts.
+:: Each returns failing case IDs; no computation receipt or acceptance bit.
+import formal.fol.syntax;
+import formal.foundation.collections;
+import formal.source.syntax, formal.source.environments, formal.source.types;
+import formal.source.registrations, formal.source.definitions;
+import formal.source.proof_obligations, formal.source.staged_origins;
+import formal.source.conditional_obligations;
+import formal.source.definition_examples, formal.source.translation_examples;
+import tracer.values, tracer.fol, tracer.goals, tracer.translation;
+import tracer.obligations, tracer.conditional_types;
+import .translation_fixtures;
+
+definition
+  algorithm trc_test_fol_translation() -> set
+  do
+    var failures := fol_zero;
+    const S := def_demo_signature;
+    const x := fol_free(fol_zero);
+    const nested := fol_all(fol_eq(x, fol_bound(fol_zero)));
+    const closed := trc_close_formula(S, fol_one, fol_zero, nested);
+    if closed <> lib_ok(fol_all(fol_eq(fol_bound(fol_one), fol_bound(fol_zero)))) do
+      failures := trc_union(failures, {fol_zero});
+    end;
+    const opened := trc_open_formula(S, fol_one, fol_zero,
+      fol_all(fol_eq(fol_bound(fol_one), fol_bound(fol_zero))));
+    if opened <> lib_ok(nested) do failures := trc_union(failures, {fol_one}); end;
+    const sequent := trc_sequent(S, fol_one, {fol_eq(x, x)}, src_seq1(fol_eq(x, x)), fol_false);
+    if sequent <> lib_ok(fol_all(fol_imp(
+      fol_and(fol_not(fol_false), fol_eq(fol_bound(fol_zero), fol_bound(fol_zero))), fol_false))) do
+      failures := trc_union(failures, {fol_two});
+    end;
+    const extra := trc_sequent(S, fol_one, {fol_eq(x, x)}, src_seq2(fol_eq(x, x), fol_false), fol_false);
+    if trc_left(extra) <> fol_three do failures := trc_union(failures, {fol_three}); end;
+    const dangling := trc_sequent(S, fol_zero, fol_zero, fol_zero,
+      fol_eq(fol_bound(fol_zero), fol_bound(fol_zero)));
+    if trc_left(dangling) <> fol_three do failures := trc_union(failures, {trc_fixture_4}); end;
+    const substitution := trc_substitute_formula(S, fol_two, fol_three, fol_one, fol_free(fol_two),
+      fol_all(fol_eq(fol_free(fol_one), fol_bound(fol_zero))));
+    if substitution <> lib_ok(fol_all(fol_eq(fol_free(fol_two), fol_bound(fol_zero)))) do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_one)});
+    end;
+    return failures;
+  end;
+end;
+
+definition
+  algorithm trc_test_s0_translation() -> set
+  do
+    var failures := fol_zero;
+    const simple := trc_translate_s0(trc_fixture_false, trc_fixture_environment,
+      def_demo_signature, trc_fixture_vocabulary, fol_zero, def_demo_background, {trc_s0_stamp(trc_fixture_false, trc_fixture_environment,
+      def_demo_signature, trc_fixture_vocabulary, fol_zero, def_demo_background)});
+    if trc_left(simple) <> fol_two do return {fol_zero}; end;
+    const A := trc_right(simple) as TrcReference;
+    if trc_keys(A.rows) <> {fol_three} or
+      A.closed_rows <> {fol_pair(fol_three, fol_imp(fol_not(fol_false), fol_false))} do
+      failures := trc_union(failures, {fol_one});
+    end;
+    const missing := trc_s0_coverage(trc_fixture_false, fol_zero, fol_zero);
+    if trc_left(missing) <> fol_three do failures := trc_union(failures, {fol_two}); end;
+    const id := trc_translate_s0(trc_fixture_id, trc_fixture_environment,
+      def_demo_signature, trc_fixture_vocabulary, fol_one, def_demo_background, {trc_s0_stamp(trc_fixture_id, trc_fixture_environment,
+      def_demo_signature, trc_fixture_vocabulary, fol_one, def_demo_background)});
+    if trc_left(id) <> fol_two do return trc_union(failures, {fol_three}); end;
+    const Z := trc_right(id) as TrcReference;
+    const a := trc_fixture_sum(trc_fixture_8, trc_fixture_sum(trc_fixture_4, fol_one));
+    const first := trc_fixture_sum(trc_fixture_16, trc_fixture_sum(trc_fixture_8, fol_three));
+    const last := trc_fixture_sum(trc_fixture_32, fol_two);
+    const eq := fol_eq(fol_free(a), fol_free(a));
+    const guard := typ_atom(trc_fixture_vocabulary.object_symbol, fol_free(a));
+    const allocation := {fol_two, a};
+    const p1 := fol_pair(trc_fixture_id_identity, fol_pair(first,
+      src_span(trc_fixture_id_identity, trc_fixture_sum(trc_fixture_64, trc_fixture_sum(trc_fixture_32, fol_one)),
+        trc_fixture_sum(trc_fixture_64, trc_fixture_sum(trc_fixture_32, trc_fixture_sum(trc_fixture_8, trc_fixture_sum(trc_fixture_4, fol_three)))))));
+    const p2 := trc_get(Z.origins.provenance, last);
+    if Z.allocation <> allocation or Z.rows <> {
+      fol_pair(first, tr_row(allocation, {guard, eq}, eq, fol_zero, p1)),
+      fol_pair(last, tr_row(allocation, {guard, eq}, eq, {first}, p2))} do
+      failures := trc_union(failures, {trc_fixture_4});
+    end;
+    :: Equal formula projections retain BOTH A and B identities in W[last].
+    if trc_size(trc_get(Z.origins.premises, last)) <> fol_three do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_one)});
+    end;
+    const dropped := trc_s0_coverage(trc_fixture_id,
+      trc_put(fol_zero, last, trc_get(Z.rows, last)), trc_put(fol_zero, last, trc_get(Z.closed_rows, last)));
+    if trc_left(dropped) <> fol_three do failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_two)}); end;
+    if Z.row_order <> src_seq2(first, last) do failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_three)}); end;
+    if trc_size(trc_keys(Z.expressions)) <> trc_fixture_sum(trc_fixture_16, fol_one) do
+      failures := trc_union(failures, {trc_fixture_8});
+    end;
+    const untrusted := trc_translate_s0(trc_fixture_false, trc_fixture_environment,
+      def_demo_signature, trc_fixture_vocabulary, fol_zero, def_demo_background, fol_zero);
+    if untrusted <> trc_error(trc_blocked, fol_zero) do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_8, fol_one)});
+    end;
+    const assumption := trc_fixture_sum(trc_fixture_16, trc_fixture_4);
+    const mismatch := trc_residual(def_demo_signature, trc_fixture_vocabulary,
+      trc_fixture_id.nodes, Z.allocation, Z.expressions, assumption, fol_imp(fol_false, eq));
+    if mismatch <> trc_error(trc_unsupported, assumption) do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_8, fol_two)});
+    end;
+    return failures;
+  end;
+end;
+
+definition
+  algorithm trc_test_bad_translation_inputs() -> set
+  do
+    var failures := fol_zero;
+    const I := trc_fixture_false;
+    const diagnosed := trc_translate_s0(trc_fixture_mutate(I, I.nodes, src_seq1(fol_one), fol_zero),
+      trc_fixture_environment, def_demo_signature, trc_fixture_vocabulary, fol_zero, def_demo_background, {trc_s0_stamp(trc_fixture_mutate(I, I.nodes, src_seq1(fol_one), fol_zero),
+      trc_fixture_environment, def_demo_signature, trc_fixture_vocabulary, fol_zero, def_demo_background)});
+    if trc_left(diagnosed) <> fol_three or trc_left(trc_right(diagnosed)) <> trc_invalid do
+      failures := trc_union(failures, {fol_zero});
+    end;
+    const recovered := trc_translate_s0(trc_fixture_mutate(I, I.nodes, fol_zero, fol_one),
+      trc_fixture_environment, def_demo_signature, trc_fixture_vocabulary, fol_zero, def_demo_background, {trc_s0_stamp(trc_fixture_mutate(I, I.nodes, fol_zero, fol_one),
+      trc_fixture_environment, def_demo_signature, trc_fixture_vocabulary, fol_zero, def_demo_background)});
+    if trc_left(recovered) <> fol_three or trc_left(trc_right(recovered)) <> trc_invalid do
+      failures := trc_union(failures, {fol_one});
+    end;
+    const orphan := trc_translate_s0(trc_fixture_mutate(I,
+      trc_put(I.nodes, trc_fixture_4, trc_get(I.nodes, fol_three)), fol_zero, fol_zero),
+      trc_fixture_environment, def_demo_signature, trc_fixture_vocabulary, fol_zero, def_demo_background, {trc_s0_stamp(trc_fixture_mutate(I,
+      trc_put(I.nodes, trc_fixture_4, trc_get(I.nodes, fol_three)), fol_zero, fol_zero),
+      trc_fixture_environment, def_demo_signature, trc_fixture_vocabulary, fol_zero, def_demo_background)});
+    if trc_left(orphan) <> fol_three or trc_left(trc_right(orphan)) <> trc_invalid do
+      failures := trc_union(failures, {fol_two});
+    end;
+    const cycle := trc_translate_s0(trc_fixture_mutate(I, trc_put(I.nodes, fol_three,
+      src_node(src_item, src_span(I.source_id, fol_zero, trc_fixture_sum(trc_fixture_16, trc_fixture_sum(trc_fixture_8, fol_one))),
+        src_theorem, src_seq1(fol_zero), src_seq3(fol_zero, fol_one, fol_three), fol_zero)), fol_zero, fol_zero),
+      trc_fixture_environment, def_demo_signature, trc_fixture_vocabulary, fol_zero, def_demo_background, {trc_s0_stamp(trc_fixture_mutate(I, trc_put(I.nodes, fol_three,
+      src_node(src_item, src_span(I.source_id, fol_zero, trc_fixture_sum(trc_fixture_16, trc_fixture_sum(trc_fixture_8, fol_one))),
+        src_theorem, src_seq1(fol_zero), src_seq3(fol_zero, fol_one, fol_three), fol_zero)), fol_zero, fol_zero),
+      trc_fixture_environment, def_demo_signature, trc_fixture_vocabulary, fol_zero, def_demo_background)});
+    if trc_left(cycle) <> fol_three or trc_left(trc_right(cycle)) <> trc_invalid do
+      failures := trc_union(failures, {fol_three});
+    end;
+    :: Known unsupported formula carrier, structurally valid before S0 gate.
+    const unsupported := trc_translate_s0(trc_fixture_mutate(I, trc_put(I.nodes, fol_one,
+      src_node(src_formula, src_span(I.source_id, trc_fixture_sum(trc_fixture_8, fol_three),
+        trc_fixture_sum(trc_fixture_16, trc_fixture_8)), src_unsupported, src_seq1(trc_fixture_sum(trc_fixture_4, fol_one)),
+        fol_zero, src_seq1(fol_one))), fol_zero, fol_zero),
+      trc_fixture_environment, def_demo_signature, trc_fixture_vocabulary, fol_zero, def_demo_background, {trc_s0_stamp(trc_fixture_mutate(I, trc_put(I.nodes, fol_one,
+      src_node(src_formula, src_span(I.source_id, trc_fixture_sum(trc_fixture_8, fol_three),
+        trc_fixture_sum(trc_fixture_16, trc_fixture_8)), src_unsupported, src_seq1(trc_fixture_sum(trc_fixture_4, fol_one)),
+        fol_zero, src_seq1(fol_one))), fol_zero, fol_zero),
+      trc_fixture_environment, def_demo_signature, trc_fixture_vocabulary, fol_zero, def_demo_background)});
+    if trc_left(unsupported) <> fol_three or trc_left(trc_right(unsupported)) <> trc_unsupported do
+      failures := trc_union(failures, {trc_fixture_4});
+    end;
+    return failures;
+  end;
+end;
+
+definition
+  let alpha be set;
+  func TrcFixtureTypeInputsDef: trc_fixture_type_inputs(alpha) -> TrcTypeInputs equals
+    TrcTypeInputs(origins: TrOriginData(request_identity: fol_zero, event_count: fol_one,
+        signatures: src_seq2(def_demo_signature, def_demo_signature), background: fol_zero,
+        contexts: src_seq1(fol_pair(fol_one, {typ_atom(fol_predicate_symbol(fol_zero), fol_free(fol_zero))})),
+        provenance: src_seq1(fol_zero), premises: fol_zero, side_direct: fol_zero, extensions: fol_zero),
+      row_ids: fol_zero, rows: fol_zero, failed: fol_zero, visible: fol_zero, positions: fol_zero,
+      registration_ids: fol_zero, site: fol_zero, signature: def_demo_signature, vocabulary: def_demo_vocabulary,
+      allocation: fol_one, lexical: {typ_atom(fol_predicate_symbol(fol_zero), fol_free(fol_zero))},
+      assignment_identity: alpha, terms: {fol_free(fol_zero)},
+      initial: {tr_fact(typ_fact(fol_free(fol_zero), typ_positive(fol_predicate_symbol(fol_zero))), fol_zero)},
+      table: fol_zero, seed_origins: {fol_pair(
+        tr_fact(typ_fact(fol_free(fol_zero), typ_positive(fol_predicate_symbol(fol_zero))), fol_zero),
+        tr_premise(typ_atom(fol_predicate_symbol(fol_zero), fol_free(fol_zero)), fol_zero, fol_one,
+          fol_pair(fol_zero, typ_atom(fol_predicate_symbol(fol_zero), fol_free(fol_zero)))))});
+end;
+
+definition
+  algorithm trc_test_type_snapshot() -> set
+  do
+    var failures := fol_zero;
+    const X := trc_fixture_type_inputs(fol_zero);
+    :: Synthetic authentication PREMISE only, not an implemented authenticator.
+    const authenticated := {X};
+    const completed := trc_prepare_types(X, authenticated);
+    if completed <> lib_ok(fol_pair(X, X.initial)) do return {fol_zero}; end;
+    const facts := trc_right(trc_right(completed));
+    const existing := trc_query_type(X, X, authenticated, facts, fol_free(fol_zero), def_demo_object, fol_zero);
+    if existing <> lib_ok({fol_zero}) do failures := trc_union(failures, {fol_one}); end;
+    const introducing := trc_query_type(X, X, authenticated, facts, fol_free(fol_zero), def_demo_object, fol_one);
+    if introducing <> lib_ok({fol_zero}) do failures := trc_union(failures, {fol_two}); end;
+    const Y := trc_fixture_type_inputs(fol_one);
+    const mismatch := trc_query_type(Y, X, {X, Y}, facts, fol_free(fol_zero), def_demo_object, fol_zero);
+    if mismatch <> trc_error(trc_blocked, fol_zero) do failures := trc_union(failures, {fol_three}); end;
+    const arbitrary := trc_query_type(X, X, authenticated,
+      trc_union(facts, {tr_fact(typ_fact(fol_free(fol_zero), typ_positive(fol_predicate_symbol(fol_two))), fol_zero)}),
+      fol_free(fol_zero), def_demo_object, fol_zero);
+    if arbitrary <> trc_error(trc_blocked, fol_zero) do failures := trc_union(failures, {trc_fixture_4}); end;
+    const unauthenticated := trc_prepare_types(X, fol_zero);
+    if unauthenticated <> trc_error(trc_blocked, fol_zero) do failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_one)}); end;
+    return failures;
+  end;
+end;
+
+definition
+  let S, N be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let r, M, ids, receipts be set;
+  func TrcFixtureExtensionFrameDef: trc_fixture_extension_frame(S, N, V, D, r, M, ids, receipts) -> TrOriginData equals
+    TrOriginData(request_identity: fol_zero, event_count: trc_fixture_4,
+      signatures: {fol_pair(fol_zero, S), fol_pair(fol_one, S), fol_pair(fol_two, S),
+        fol_pair(fol_three, S), fol_pair(trc_fixture_4, N)}, background: fol_zero,
+      contexts: {fol_pair(fol_zero, fol_pair(fol_zero, fol_zero)), fol_pair(fol_one, fol_pair(fol_zero, fol_zero)),
+        fol_pair(fol_two, fol_pair(fol_zero, fol_zero)), fol_pair(fol_three, fol_pair(fol_zero, fol_zero))},
+      provenance: {fol_pair(fol_zero, fol_zero), fol_pair(fol_one, fol_one), fol_pair(fol_two, fol_two), fol_pair(fol_three, fol_three)},
+      premises: {fol_pair(fol_zero, fol_zero), fol_pair(fol_one, fol_zero), fol_pair(fol_two, fol_zero)},
+      side_direct: {fol_pair(fol_zero, fol_zero), fol_pair(fol_one, {fol_zero}), fol_pair(fol_two, {fol_zero})},
+      extensions: {fol_pair(fol_three, TrExtension(declaration: D, vocabulary: V,
+        location: TrDeclarationSite(declaration_event: fol_one, extension_event: fol_three,
+          visible_inputs: {r}, declaration_positions: {fol_pair(r, fol_zero)}, source_origin: fol_one),
+        goals: M, goal_ids: ids, static_receipts: receipts, static_direct: fol_zero,
+        edge_support: fol_three, axiom: fol_zero))});
+end;
+
+:: Substitute the independently CONSTRUCTED axiom into the plan, not a
+:: production formula. Exact equality is rechecked by the bundle constructor.
+definition
+  let F be TrOriginData;
+  let a be set;
+  func TrcFixtureInstallAxiomDef: trc_fixture_install_axiom(F, a) -> TrOriginData means
+    it.request_identity = F.request_identity & it.event_count = F.event_count &
+    it.signatures = F.signatures & it.background = F.background & it.contexts = F.contexts &
+    it.provenance = F.provenance & it.premises = F.premises & it.side_direct = F.side_direct &
+    (ex X being TrExtension st fol_value(F.extensions, fol_three, X) &
+      it.extensions = {fol_pair(fol_three, TrExtension(declaration: X.declaration, vocabulary: X.vocabulary,
+        location: X.location, goals: X.goals, goal_ids: X.goal_ids, static_receipts: X.static_receipts,
+        static_direct: X.static_direct, edge_support: X.edge_support, axiom: a))});
+end;
+
+definition
+  algorithm trc_test_staged_introduction() -> set
+  do
+    var failures := fol_zero;
+    const S := def_demo_signature;
+    const V := def_demo_vocabulary;
+    const N := FolSignature(functions: {fol_function_symbol(fol_zero)},
+      function_arities: {fol_pair(fol_function_symbol(fol_zero), fol_one)},
+      predicates: S.predicates, predicate_arities: S.predicate_arities);
+    const D := def_demo_means(fol_not(fol_false), def_demo_attributed,
+      fol_eq(fol_free(fol_one), fol_free(fol_zero)));
+    const r := typ_exists_registration(fol_zero, def_demo_attributed);
+    const L := TrDeclarationSite(declaration_event: fol_one, extension_event: fol_three,
+      visible_inputs: {r}, declaration_positions: {fol_pair(r, fol_zero)}, source_origin: fol_one);
+    const goals := trc_definition_goals(S, V, D);
+    const axiom := trc_defining_formula(S, V, D, N);
+    if trc_left(goals) <> fol_two or trc_left(axiom) <> fol_two do return {fol_zero}; end;
+    const ids := src_seq2(fol_one, fol_two);
+    const receipts := {tr_static_stamp(tr_declaration_stamp(S, V, D, L), fol_zero)};
+    const F := trc_fixture_install_axiom(trc_fixture_extension_frame(S, N, V, D, r,
+      trc_right(goals), ids, receipts), trc_right(axiom));
+    const enumerations := src_seq3(fol_zero, fol_zero, fol_zero);
+    const generated := trc_resolved_obligations(F, V, src_seq1(r), {fol_pair(r, fol_zero)}, enumerations, fol_zero, {trc_resolved_stamp(F, V, src_seq1(r), {fol_pair(r, fol_zero)}, enumerations, fol_zero)});
+    if trc_left(generated) <> fol_two do failures := trc_union(failures, {fol_one}); end;
+    const missing_goal := trc_fixture_install_axiom(trc_fixture_extension_frame(S, N, V, D, r,
+      trc_right(goals), src_seq1(fol_one), receipts), trc_right(axiom));
+    const missing := trc_resolved_obligations(missing_goal, V, src_seq1(r), {fol_pair(r, fol_zero)}, enumerations, fol_zero, {trc_resolved_stamp(missing_goal, V, src_seq1(r), {fol_pair(r, fol_zero)}, enumerations, fol_zero)});
+    if trc_left(missing) <> fol_three do failures := trc_union(failures, {fol_two}); end;
+    const no_static := trc_fixture_install_axiom(trc_fixture_extension_frame(S, N, V, D, r,
+      trc_right(goals), ids, fol_zero), trc_right(axiom));
+    const blocked := trc_resolved_obligations(no_static, V, src_seq1(r), {fol_pair(r, fol_zero)}, enumerations, fol_zero, {trc_resolved_stamp(no_static, V, src_seq1(r), {fol_pair(r, fol_zero)}, enumerations, fol_zero)});
+    if trc_left(blocked) <> fol_three do failures := trc_union(failures, {fol_three}); end;
+    return failures;
+  end;
+end;
+
+definition
+  algorithm trc_test_introduction_goals() -> set
+  do
+    var failures := fol_zero;
+    const S := def_demo_signature;
+    const V := def_demo_vocabulary;
+    const existence_goal := trc_registration_goal(S, V, typ_exists_registration(fol_zero, def_demo_attributed));
+    if trc_left(existence_goal) <> fol_two or not typ_obligation(S, V,
+      typ_exists_registration(fol_zero, def_demo_attributed), trc_right(existence_goal)) do
+      failures := trc_union(failures, {fol_zero});
+    end;
+    const means_goals := trc_definition_goals(S, V, def_demo_identity);
+    if trc_left(means_goals) <> fol_two or trc_keys(trc_right(means_goals)) <> fol_two do
+      failures := trc_union(failures, {fol_one});
+    end;
+    const equals_goals := trc_definition_goals(S, V, def_demo_equals(def_demo_object, fol_free(fol_zero), fol_zero));
+    if trc_left(equals_goals) <> fol_two or trc_keys(trc_right(equals_goals)) <> {fol_three} do
+      failures := trc_union(failures, {fol_two});
+    end;
+    const coherence_goals := trc_definition_goals(S, V, def_demo_equals(def_demo_object, fol_free(fol_zero), fol_one));
+    if trc_left(coherence_goals) <> fol_two or trc_keys(trc_right(coherence_goals)) <> {fol_two, fol_three} do
+      failures := trc_union(failures, {fol_three});
+    end;
+    const operation := trc_definition_goals(S, V, def_demo_mode(def_demo_attributed));
+    if trc_left(operation) <> fol_two or trc_keys(trc_right(operation)) <> {fol_zero} do
+      failures := trc_union(failures, {trc_fixture_4});
+    end;
+    const predicate := trc_definition_goals(S, V, def_demo_predicate(fol_false));
+    if predicate <> lib_ok(fol_zero) do failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_one)}); end;
+    return failures;
+  end;
+end;
+
+:: Origin counterexamples are not decided by a closed implication's truth.
+definition
+  algorithm trc_test_origin_generation() -> set
+  do
+    var failures := fol_zero;
+    const S := def_demo_signature;
+    const V := def_demo_vocabulary;
+    const r := typ_exists_registration(fol_zero, def_demo_attributed);
+    const M := {fol_pair(fol_zero, r)};
+    const positions := {fol_pair(r, fol_zero)};
+    const enumerations := {fol_pair(fol_zero, fol_zero)};
+    const good := tr_demo_frame(S, {fol_pair(fol_zero, fol_zero)}, {fol_pair(fol_zero, fol_zero)});
+    const generated := trc_resolved_obligations(good, V, M, positions, enumerations, fol_zero, {trc_resolved_stamp(good, V, M, positions, enumerations, fol_zero)});
+    if trc_left(generated) <> fol_two do failures := trc_union(failures, {fol_zero}); end;
+    const forged := tr_demo_frame(S, {fol_pair(fol_zero,
+      {tr_premise(fol_false, fol_zero, fol_zero, fol_false)})}, {fol_pair(fol_zero, fol_zero)});
+    const false_premise := trc_resolved_obligations(forged, V, M, positions,
+      {fol_pair(fol_zero, src_seq1(fol_false))}, fol_zero, {trc_resolved_stamp(forged, V, M, positions,
+      {fol_pair(fol_zero, src_seq1(fol_false))}, fol_zero)});
+    if trc_left(false_premise) <> fol_three do failures := trc_union(failures, {fol_one}); end;
+    const missing_enumeration := trc_resolved_obligations(good, V, M, positions, fol_zero, fol_zero, {trc_resolved_stamp(good, V, M, positions, fol_zero, fol_zero)});
+    if trc_left(missing_enumeration) <> fol_three do failures := trc_union(failures, {fol_two}); end;
+    const failed := trc_resolved_obligations(good, V, M, positions, enumerations, {fol_zero}, {trc_resolved_stamp(good, V, M, positions, enumerations, {fol_zero})});
+    if trc_left(failed) <> fol_three do failures := trc_union(failures, {fol_three}); end;
+    const future := tr_demo_frame(S, {fol_pair(fol_zero, fol_zero)}, {fol_pair(fol_zero, {fol_one})});
+    const blocked := trc_resolved_obligations(future, V, M, positions, enumerations, fol_zero, {trc_resolved_stamp(future, V, M, positions, enumerations, fol_zero)});
+    if trc_left(blocked) <> fol_three do failures := trc_union(failures, {trc_fixture_4}); end;
+    return failures;
+  end;
+end;
