@@ -1,6 +1,9 @@
 :: TR-03/v1 DRAFT Algorithm regression calls. NOT EXECUTED, not proofs.
 :: Each algorithm returns failing case IDs, empty only when its comparisons pass.
 :: No `by computation` receipt, terminating promotion or runtime is fabricated.
+import formal.fol.syntax, formal.foundation.collections;
+import formal.source.syntax, formal.source.types, formal.source.registrations;
+import formal.source.proof_obligations, formal.source.conditional_obligations;
 import formal.source.examples, formal.source.environment_examples;
 import formal.source.type_registration_examples;
 import tracer.values, tracer.resolution, tracer.typing, tracer.prerequisites;
@@ -86,6 +89,19 @@ definition
     if trc_left(failed) <> fol_three do failures := trc_union(failures, {fol_two}); end;
     const future := trc_support(fol_two, O, fol_zero, {fol_one}, fol_one);
     if trc_left(future) <> fol_three do failures := trc_union(failures, {fol_three}); end;
+    :: Aggregate K={0,1,2} masks row 2's omitted 0 unless checked row-wise.
+    const r2 := tr_row(fol_zero, fol_zero, fol_false, {fol_one}, fol_two);
+    const masked := trc_support(fol_three, src_seq3(r0, r1, r2), fol_zero,
+      {fol_zero, fol_two}, fol_three);
+    if masked <> trc_error(trc_blocked, fol_two) do
+      failures := trc_union(failures, {typ_demo_four});
+    end;
+    const r2_full := tr_row(fol_zero, fol_zero, fol_false, fol_two, fol_two);
+    const unmasked := trc_support(fol_three, src_seq3(r0, r1, r2_full), fol_zero,
+      {fol_zero, fol_two}, fol_three);
+    if unmasked <> lib_ok(fol_three) do
+      failures := trc_union(failures, {trc_successor(typ_demo_four)});
+    end;
     return failures;
   end;
 end;
@@ -107,14 +123,53 @@ definition
       not tr_fact(typ_fact(t, typ_positive(typ_demo_finite)), {fol_one, fol_two}) in F do
       failures := trc_union(failures, {fol_zero});
     end;
+    :: Never query an error payload as if it were a completed fact set.
+    if trc_left(closed) <> fol_two do return failures; end;
+    :: Mathematical fixture eligibility only: actual site/seed/table
+    :: authentication is an external #17 obligation, not proved by this test.
     const no_existence := trc_conditional_type(typ_demo_signature, typ_demo_vocabulary,
-      fol_zero, {t}, E, F, t, typ_demo_attributed, fol_one);
+      fol_zero, {t}, E, seed, F, t, typ_demo_attributed, fol_one);
     if trc_left(no_existence) <> fol_three do failures := trc_union(failures, {fol_one}); end;
     const choices := trc_choices({fol_zero, fol_one},
       {tr_fact(fol_zero, {fol_zero}), tr_fact(fol_one, {fol_one})});
     if choices <> {fol_two} do failures := trc_union(failures, {fol_two}); end;
     const missing_guard := trc_choices({fol_zero, fol_one}, {tr_fact(fol_zero, fol_zero)});
     if missing_guard <> fol_zero do failures := trc_union(failures, {fol_three}); end;
+    :: Reuse the SAME conflict-free completion for two existing-term queries.
+    const classified := trc_conditional_type(typ_demo_signature, typ_demo_vocabulary,
+      fol_zero, {t}, E, seed, F, t, typ_demo_attributed, fol_zero);
+    :: Independent antecedent choices also retain the mixed union {0,1,2}.
+    if classified <> lib_ok({{fol_zero, fol_two}, {fol_one, fol_two}, fol_three}) do
+      failures := trc_union(failures, {typ_demo_four});
+    end;
+    const base := trc_conditional_type(typ_demo_signature, typ_demo_vocabulary,
+      fol_zero, {t}, E, seed, F, t, typ_demo_base, fol_zero);
+    if base <> lib_ok({fol_zero}) do
+      failures := trc_union(failures, {trc_successor(typ_demo_four)});
+    end;
+    :: This fixed point contains facts not derivable from the changed seed.
+    if trc_completed(typ_demo_signature, typ_demo_vocabulary, fol_zero, {t}, E,
+      {tr_fact(typ_fact(t, typ_positive(typ_demo_set)), fol_zero)}, F) do
+      failures := trc_union(failures, {trc_successor(trc_successor(typ_demo_four))});
+    end;
+    :: Owner B1: A=empty. Existing A-set classification would be premature.
+    const opposed_rule := typ_conditional_registration(fol_three, typ_demo_base,
+      {typ_positive(typ_demo_empty)}, {typ_negative(typ_demo_empty)});
+    const opposed_table := {fol_pair(opposed_rule, {fol_two})};
+    const unsaturated := {tr_fact(typ_fact(t, typ_positive(typ_demo_set)), fol_zero),
+      tr_fact(typ_fact(t, typ_positive(typ_demo_empty)), {fol_zero})};
+    :: Test INELIGIBILITY, never invoke a query with a false precondition.
+    if trc_completed(typ_demo_signature, typ_demo_vocabulary, fol_zero, {t},
+      opposed_table, unsaturated, unsaturated) do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(typ_demo_four)))});
+    end;
+    const opposed := trc_conditional_closure(typ_demo_signature, typ_demo_vocabulary,
+      fol_zero, {t}, opposed_table, unsaturated);
+    if opposed <> trc_error(trc_blocked, trc_union(unsaturated,
+      {tr_fact(typ_fact(t, typ_positive(typ_demo_object)), fol_zero),
+       tr_fact(typ_fact(t, typ_negative(typ_demo_empty)), {fol_zero, fol_two})})) do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(typ_demo_four))))});
+    end;
     return failures;
   end;
 end;

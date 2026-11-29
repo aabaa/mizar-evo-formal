@@ -2,17 +2,21 @@
 
 Issue #16 supplies [draft Algorithm calls](algorithms.miz) against the [independent formal judgments](../../tracer/resolution-typing.md), plus the complete mutation traces below. These are **drafted, unexecuted and unproved**. A syntax-clean importing file does not check its dependencies or run its Algorithm calls. #20 owns later corpus execution; #17 owns complete generation. No host implementation of these semantic tests is supplied.
 
-The five test Algorithms currently contain 24 comparisons, each returning its failing case IDs. An empty return would mean those comparisons passed on a demonstrated runtime, not a proof, an accepted environment or complete source verification. No such return was observed. `lib_ok` is a subroutine result, never a TR-01 `Generated` result. The synthetic core/vocabulary examples from #9/#11 remain parameters without authenticated library meanings.
+The five test Algorithms currently contain 31 comparisons, each returning its failing case IDs. An empty return would mean those comparisons passed on a demonstrated runtime, not a proof, an accepted environment or complete source verification. No such return was observed. `lib_ok` is a subroutine result, never a TR-01 `Generated` result. The synthetic core/vocabulary examples from #9/#11 remain parameters without authenticated library meanings. The tests now import the owning modules directly under pinned Chapter 12; global name availability or dependency reachability supplies no module visibility or type acceptance.
 
 | Suite / case IDs | Expected comparison and independent judgment |
 | --- | --- |
 | Slices 0–7 | Empty at EOF (including empty source) and ordinary in-range slices succeed; empty past EOF, reversed endpoints, changed bytes, nonempty past-EOF slices and nonnatural endpoints reject. `src_slice` itself has bounds, independent of `src_range`. Four new open formal slice expectations also include nonnatural offsets. |
 | Environments 0–3 | Empty hand fixture resolves to empty graph; dependency-only B stays private to compilation; explicit re-export exposes its public identity; reversed dependency order fails. Compare SRC-02 environment examples. |
 | Closure 0–3 | Chain plus set-to-object widening equals `typ_demo_closed(t)`; a functor registration without its full result guard does not fire; an existential produces no arbitrary subject fact; an opposed seed fails. Compare `typ_closure/fatal`. |
-| Support 0–3 | Exact two-row transitive support; missing, failed and current/future IDs block. The fabricated rows test bookkeeping only, never premise authenticity. |
-| Conditional 0–3 | Both alternative supports survive propagation; no attributed value introduction without exact existence evidence; all antecedents union their support; a missing antecedent supplies no choices. Compare `tr_propagation/type_use`. |
+| Support 0–5 | Exact two-row transitive support; missing, failed and current/future IDs block. Rows `L_0={}`, `L_1={0}`, `L_2={1}` with direct `{0,2}` must block on row 2 despite aggregate `{0,1,2}`; supplying the full `L_2={0,1}` succeeds. Fabricated rows test bookkeeping only, never premise authenticity or whole-ledger admissibility. |
+| Conditional 0–3 | Both alternative supports survive propagation; no attributed value introduction without exact existence evidence; all antecedents union their support; a missing antecedent supplies no choices. Queries receive the actual seed as well as the completed facts. Compare `tr_propagation/type_use`. |
+| Conditional 4–6 | Reuse one conflict-free completion for attributed existing-term classification and bare-set classification. Full guard choices retain `{0,2}`, `{1,2}` **and** the mixed `{0,1,2}`; base support is `{}`. The same fixed-point facts with a changed seed lacking the empty fact are ineligible: `trc_completed` must fail. |
+| Conditional 7–8 (owner B1) | Unsaturated `set(t):{}, empty(t):{0}` with supported `set & empty -> not empty` (support `{2}`) is ineligible, so no type query is called. Saturation must return `Blocked` with the retained seed, `object(t):{}` and `not empty(t):{0,2}`. The intended premature query is existing-term `empty set`, `introducing=0`. |
 
 Additional invalid/unsupported traces below are hand-reviewed expectations, not runtime results. Existing #11/#14 examples retain the wider multi-antecedent, static conflict, cycle, false-premise, full-type, definition and declaration-order coverage. The test Algorithms are intentionally ordinary unpromoted Algorithms: no unproved `terminating`, assumed postcondition proof or fabricated `by computation` is used.
+
+The completed-closure predicate comparisons are mathematical draft gates, with no executable decision binding supplied. Successful closure's new postcondition and its query precondition remain unproved; the calls do not establish them mechanically. Site/seed/table authentication is external even for these synthetic examples. An ineligible query is tested through its precondition, not by making an out-of-contract call and asserting an unspecified result.
 
 ## Complete E1 trace
 
@@ -53,12 +57,17 @@ Expected annotations: `object(t):{}`, `finite(t):{0,1}`, `countable(t):{0,1,2}`.
 | --- | --- |
 | Delete goal 1 but retain its ID; mark it failed; make it current/future; add self or 1↔2 cycle | Block support/use; no conditional fact, accepted environment or complete generated bundle |
 | Row 2 omits transitive prerequisite 0 | Nontransitive ledger blocked; do not repair by quietly adding it |
+| Same rows `L_0={}`, `L_1={0}`, `L_2={1}`, but direct is `{0,2}` | `trc_support` itself blocks on row 2; aggregate membership of 0 is insufficient |
 | Supply goal `False -> existence` with no origin for False | `tr_staged_reference`/origin gate blocks, even if the closed sequent would be valid |
 | Replace the registration's own goal by another declaration's equal AST | Exact owner/event/signature/provenance gate blocks |
 | Add opposite attribute through any available support | Conservatively block provisional closure; this is not a proof of source invalidity |
 | Only an existential for `empty finite set`, query `empty set` | Exact normalized inhabitation key absent; block |
 | Imported row reachable but not explicitly admissible/visible | No local-obligation shortcut or root widening; block |
 | Resource cutoff before fixed point | Incomplete runtime observation; no successful closure result |
+
+For B1, use A=`empty` and exact query type `typ_type(typ_demo_set,{typ_positive(typ_demo_empty)})`, with `introducing=0`. Its guards are already present in the unsaturated seed above; that alone does not make a query eligible. The negative literal is generated on the first exact round and conflicts with the seed on the next conflict check. There is no conflict-free `trc_completed` witness. This is the reviewed subroutine-contract counterexample, not evidence of an accepted-environment bypass.
+
+The [site-indexed Eligible relation](../../tracer/resolution-typing.md#completed-closure-input-contract-b1-option-b) supplies the further hand-reviewed mismatch controls for #17: retain the same successful closed facts but change C by adding/removing a lexical assumption, change shared assignment identity α, change G, or move the checked table to another site/request. In each case `Ξq ≠ Ξ`, so Eligible fails and the caller must Block without a query. Equal ground fact bytes do not authorize reuse under a new context. Similarly, retaining facts while deleting their actual seed origin or changing the rule/support table is ineligible. These are mathematical call-site expectations, not an implemented authentication checker. No runtime or proof is required to draft them; all remain unexecuted/unproved.
 
 ## Declaration-site trace and negative gates
 

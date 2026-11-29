@@ -2,7 +2,7 @@
 :: Pending supports NEVER enter typ_activation, J, unconditional B or exports.
 import formal.fol.syntax, formal.foundation.collections, formal.foundation.data;
 import formal.source.types, formal.source.registrations, formal.source.definitions, formal.source.staged_origins;
-import formal.source.conditional_obligations;
+import formal.source.proof_obligations, formal.source.conditional_obligations;
 import .values, .typing;
 
 definition
@@ -37,6 +37,8 @@ end;
 :: Exact union of direct IDs and their already-transitive recorded supports.
 :: Refuse malformed/missing/future/failed/circular dependencies. Do not repair
 :: a nontransitive ledger by silently adding its omitted edges.
+:: Validate only K = direct union the recorded supports of direct rows and
+:: every edge inside K. Whole-ledger admissibility is tr_staged_reference.
 definition
   let U, O, failed, direct, site be set;
   algorithm trc_support(U, O, failed, direct, site) -> set
@@ -66,7 +68,18 @@ definition
       const transitive := trc_subset(L, K);
       if transitive <> fol_one do return trc_error(trc_blocked, d); end;
       for k in L do
-        if not fol_natural(k) or not k in d do return trc_error(trc_blocked, k); end;
+        if not k in U or k in failed or not fol_natural(k) or not k in d do
+          return trc_error(trc_blocked, k);
+        end;
+        const parent := trc_get(O, k);
+        const M := trc_row_support(parent);
+        if parent <> tr_row(trc_left(parent), trc_left(trc_right(parent)),
+          trc_left(trc_right(trc_right(parent))), M,
+          trc_right(trc_right(trc_right(trc_right(parent))))) or not fol_finite(M) do
+          return trc_error(trc_invalid, k);
+        end;
+        const row_closed := trc_subset(M, L);
+        if row_closed <> fol_one do return trc_error(trc_blocked, d); end;
       end;
     end;
     return lib_ok(K);
@@ -125,6 +138,46 @@ definition
   end;
 end;
 
+:: Mathematical parallel round: retain EVERY existing annotated fact and
+:: EVERY propagation/support alternative. No unsupported facts may be added.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, W, E, F, H be set;
+  pred TrcConditionalStepDef: trc_conditional_step(S, V, G, W, E, F, H) means
+    typ_database(S, V, trc_keys(E)) & trc_support_table(E) &
+    trc_conditional_state(S, V, G, W, F) & trc_conditional_state(S, V, G, W, H) &
+    (for z being set holds (z in H iff z in F or
+      ex b, K being set st z = tr_fact(b, K) & tr_propagation(S, V, G, W, E, F, b, K)));
+end;
+
+definition
+  let F be set;
+  pred TrcConditionalClearDef: trc_conditional_clear(F) means
+    not (ex t, p, K, L being set st
+      tr_fact(typ_fact(t, typ_positive(p)), K) in F &
+      tr_fact(typ_fact(t, typ_negative(p)), L) in F);
+end;
+
+:: Reusable completed-closure precondition (owner B1, option B). A finite
+:: exact-round derivation FROM initial, ending at a conflict-free fixed point,
+:: is required; a fixed point alone or a completion flag is insufficient.
+:: This is mathematical specification, not a new executable witness checker.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, W, E, initial, facts be set;
+  pred TrcCompletedDef: trc_completed(S, V, G, W, E, initial, facts) means
+    ex D, last, n being set st fol_successor(last, n) & fol_sequence(D, n) &
+      fol_value(D, fol_zero, initial) & fol_value(D, last, facts) &
+      (for i, H being set st i in n & fol_value(D, i, H) holds
+        trc_conditional_state(S, V, G, W, H) & trc_conditional_clear(H)) &
+      (for i being set st i in last holds ex j, H, N being set st
+        fol_successor(i, j) & fol_value(D, i, H) & fol_value(D, j, N) & H <> N &
+        trc_conditional_step(S, V, G, W, E, H, N)) &
+      trc_conditional_step(S, V, G, W, E, facts, facts);
+end;
+
 :: E has already passed trc_registration_table at THIS site. initial is
 :: authenticated against the exact same signature/context/assignment by the
 :: independent caller (#17); shape or empty support alone is not authenticity.
@@ -136,6 +189,8 @@ definition
   algorithm trc_conditional_closure(S, V, G, W, E, initial) -> set
     requires typ_database(S, V, trc_keys(E)) & trc_support_table(E) &
       trc_conditional_state(S, V, G, W, initial)
+    ensures trc_left(result) = fol_two implies
+      trc_completed(S, V, G, W, E, initial, trc_right(result))
   do
     var facts := initial;
     while fol_zero = fol_zero do
@@ -173,13 +228,19 @@ end;
 :: Combine full guard support and (when introducing a value) the exact full
 :: normalized inhabitation key. Bare bases have empty inhabitation support.
 :: All available existence alternatives are retained; none prove a fact of t.
+:: #17 MUST establish the site-indexed Eligible relation in resolution-typing.md:
+:: independently justified initial + checked E, SAME request/site, S,V,G,
+:: lexical assumptions/guards and shared assignment, frozen W and exact inputs
+:: of a successful closure. trc_completed alone authenticates neither input.
+:: Reuse that completed result across queries; do not saturate again here.
+:: Outside this precondition the query is INELIGIBLE, with no result promised;
+:: #17 must Block rather than call it or publish an accepted environment.
 definition
   let S be FolSignature;
   let V be TypVocabulary;
-  let G, W, E, facts, t, T, introducing be set;
-  algorithm trc_conditional_type(S, V, G, W, E, facts, t, T, introducing) -> set
-    requires typ_database(S, V, trc_keys(E)) & trc_support_table(E) &
-      trc_conditional_state(S, V, G, W, facts)
+  let G, W, E, initial, facts, t, T, introducing be set;
+  algorithm trc_conditional_type(S, V, G, W, E, initial, facts, t, T, introducing) -> set
+    requires trc_completed(S, V, G, W, E, initial, facts)
   do
     if not t in W do return trc_error(trc_invalid, t); end;
     var plain := fol_zero;
