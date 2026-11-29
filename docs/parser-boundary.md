@@ -1,6 +1,6 @@
 # Initial parser boundary and owner findings
 
-Applies to fragment INIT-02/v1 and upstream [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](upstream-spec.md). This is an inspected candidate boundary and a proposal for #10/#18, not an installed adapter. Independent semantic definitions must consume their own unresolved AST contract (#8), with hand-authored ASTs available first. They must not depend on compiler-private types, IDs or algorithms.
+Applies to fragment INIT-02/v1 and upstream [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](upstream-spec.md). This is an inspected candidate boundary and a proposal for #10/#18, not an installed adapter. Independent semantic definitions must consume [SRC-01/v1’s unresolved AST contract](../formal/source/README.md) (#8), with [hand-authored AST fixtures](../formal/source/fixtures.md) available first. This is a drafted mathematical contract, not an installed exporter/adapter or a mechanically accepted definition. They must not depend on compiler-private types, IDs or algorithms.
 
 ## Available pre-elaboration surfaces
 

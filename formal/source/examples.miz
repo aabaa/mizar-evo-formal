@@ -1,0 +1,350 @@
+:: SRC-01/v1 -- OPEN DRAFT EXPECTATIONS. None evaluated or proved.
+:: Shape expectations deliberately do not assert faithful source parsing.
+import ..fol.syntax, .syntax;
+
+definition
+  func SrcExampleIdDef: src_example_id -> set equals
+    fol_pair(src_seq1(fol_zero), fol_zero);
+end;
+
+definition
+  func SrcExampleEnvironmentDef: src_example_environment -> set equals
+    fol_pair(src_seq1(fol_zero), src_seq1(fol_zero));
+end;
+
+:: The zero byte IDs/snapshot below are structural placeholders, not a selected
+:: core environment or an upstream spelling. This fixture requires no parser.
+definition
+  func SrcEmptyExampleDef: src_empty_example -> SrcInput equals
+    SrcInput(version: fol_one, source_id: src_example_id, source_bytes: fol_zero,
+      environment: src_example_environment, origin: fol_pair(src_hand, fol_zero),
+      tokens: fol_zero, nodes: src_seq1(src_node(src_unit,
+        src_span(src_example_id, fol_zero, fol_zero), src_root, fol_zero, fol_zero, fol_zero)),
+      diagnostics: fol_zero, recovered: fol_zero);
+end;
+
+:: Empty hand-authored occurrence tree; no parsing premise.
+open theorem SrcEmptyFixtureStructural:
+  (src_s0_input(src_empty_example));
+
+:: A byte range ending before the source length.
+open theorem SrcHalfOpenSpan:
+  (src_range(src_span(src_example_id, fol_one, fol_two), src_example_id, fol_three));
+
+:: Zero-width ranges are allowed, including at EOF.
+open theorem SrcEmptyBoundarySpan:
+  (src_range(src_span(src_example_id, fol_three, fol_three), src_example_id, fol_three));
+
+:: A reversed interval is malformed.
+open theorem SrcReversedSpanInvalid:
+  not (src_range(src_span(src_example_id, fol_two, fol_one), src_example_id, fol_three));
+
+:: The end must be bounded by the original byte length.
+open theorem SrcPastEndSpanInvalid:
+  not (src_range(src_span(src_example_id, fol_zero, fol_three), src_example_id, fol_two));
+
+:: The same offsets in a different source are not this span.
+open theorem SrcForeignSourceInvalid:
+  not (src_range(src_span(src_example_id, fol_zero, fol_one), fol_zero, fol_two));
+
+:: No tokens is the exact partition of empty bytes.
+open theorem SrcEmptyTokenPartition:
+  (src_tokens(fol_zero, fol_zero, src_example_id, fol_zero));
+
+:: Raw code chunks are uninterpreted; zero is a byte, not valid source syntax.
+open theorem SrcTokenBytesRetained:
+  (src_tokens(src_seq1(src_token(src_span(src_example_id, fol_zero, fol_one),
+    src_code, src_seq1(fol_zero))), src_seq1(fol_zero), src_example_id, fol_one));
+
+:: A nonempty source cannot have an empty partition.
+open theorem SrcMissingTokenInvalid:
+  not (src_tokens(fol_zero, src_seq1(fol_zero), src_example_id, fol_one));
+
+:: Byte equality is transport consistency, not lexer correctness.
+open theorem SrcWrongTokenBytesInvalid:
+  not (src_tokens(src_seq1(src_token(src_span(src_example_id, fol_zero, fol_one),
+    src_code, src_seq1(fol_one))), src_seq1(fol_zero), src_example_id, fol_one));
+
+:: Raw tokens are nonempty; an EOF pseudo-token is not a byte chunk.
+open theorem SrcZeroWidthTokenInvalid:
+  not (src_tokens(src_seq1(src_token(src_span(src_example_id, fol_zero, fol_zero),
+    src_code, fol_zero)), fol_zero, src_example_id, fol_zero));
+
+:: Raw chunks may not overlap or duplicate bytes.
+open theorem SrcOverlappingTokensInvalid:
+  not (src_tokens(src_seq2(
+    src_token(src_span(src_example_id, fol_zero, fol_one), src_code, src_seq1(fol_zero)),
+    src_token(src_span(src_example_id, fol_zero, fol_one), src_code, src_seq1(fol_zero))),
+    src_seq1(fol_zero), src_example_id, fol_one));
+
+:: Leaf shape only; token spelling belongs to source correspondence.
+open theorem SrcVarShape:
+  (src_core_shape(fol_zero, src_term, src_var, src_seq1(fol_zero), fol_zero, fol_zero));
+
+:: Leaf shape only; token spelling belongs to source correspondence.
+open theorem SrcObjectShape:
+  (src_core_shape(fol_zero, src_type, src_object, src_seq1(fol_zero), fol_zero, fol_zero));
+
+:: Leaf shape only; token spelling belongs to source correspondence.
+open theorem SrcFalseShape:
+  (src_core_shape(fol_zero, src_formula, src_false, src_seq1(fol_zero), fol_zero, fol_zero));
+
+:: Leaf shape only; token spelling belongs to source correspondence.
+open theorem SrcLabelShape:
+  (src_core_shape(fol_zero, src_label, src_label_decl, src_seq1(fol_zero), fol_zero, fol_zero));
+
+:: Leaf shape only; token spelling belongs to source correspondence.
+open theorem SrcReferenceShape:
+  (src_core_shape(fol_zero, src_reference, src_label_ref, src_seq1(fol_zero), fol_zero, fol_zero));
+
+:: Leaf shape only; token spelling belongs to source correspondence.
+open theorem SrcMissingShape:
+  (src_core_shape(fol_zero, src_justification, src_missing, fol_zero, fol_zero, fol_zero));
+
+:: Term/formula sorts remain distinct.
+open theorem SrcFormulaAsTermInvalid:
+  not (src_core_shape(fol_zero, src_term, src_false, src_seq1(fol_zero), fol_zero, fol_zero));
+
+:: An unrecognized node kind is not an unsupported feature code.
+open theorem SrcUnknownKindInvalid:
+  not (src_shape(fol_zero, src_term, fol_zero, fol_zero, fol_zero, fol_zero));
+
+:: Known constructors reject unversioned extra detail.
+open theorem SrcExtraDetailInvalid:
+  not (src_core_shape(fol_zero, src_term, src_var, src_seq1(fol_zero), fol_zero, fol_one));
+
+:: Quantification and let need at least one explicit segment.
+open theorem SrcEmptyBinderListInvalid:
+  not (src_core_shape(fol_zero, src_bindings, src_binder_list, fol_zero, fol_zero, fol_zero));
+
+:: A written by list cannot be empty (A.15 references).
+open theorem SrcEmptyByInvalid:
+  not (src_core_shape(fol_zero, src_justification, src_by, src_seq1(fol_zero), fol_zero, fol_zero));
+
+:: An empty proof body is structurally representable; its goal is not proved.
+open theorem SrcEmptyProofShape:
+  (src_core_shape(fol_zero, src_justification, src_proof,
+    src_seq2(fol_zero, fol_one), fol_zero, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcTermParenShape:
+  for N, C being set st (src_sorts(N, C, src_seq1(src_term))) holds
+    (src_core_shape(N, src_term, src_term_paren, src_seq2(fol_zero, fol_one), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcBinderShape:
+  for N, C being set st (src_sorts(N, C, src_seq1(src_type))) holds
+    (src_core_shape(N, src_binding, src_binder, src_seq2(fol_zero, fol_one), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcEqualityShape:
+  for N, C being set st (src_sorts(N, C, src_seq2(src_term, src_term))) holds
+    (src_core_shape(N, src_formula, src_eq, src_seq1(fol_zero), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcInequalityShape:
+  for N, C being set st (src_sorts(N, C, src_seq2(src_term, src_term))) holds
+    (src_core_shape(N, src_formula, src_neq, src_seq1(fol_zero), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcNotShape:
+  for N, C being set st (src_sorts(N, C, src_seq1(src_formula))) holds
+    (src_core_shape(N, src_formula, src_not, src_seq1(fol_zero), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcAndShape:
+  for N, C being set st (src_sorts(N, C, src_seq2(src_formula, src_formula))) holds
+    (src_core_shape(N, src_formula, src_and, src_seq1(fol_zero), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcOrShape:
+  for N, C being set st (src_sorts(N, C, src_seq2(src_formula, src_formula))) holds
+    (src_core_shape(N, src_formula, src_or, src_seq1(fol_zero), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcImpliesShape:
+  for N, C being set st (src_sorts(N, C, src_seq2(src_formula, src_formula))) holds
+    (src_core_shape(N, src_formula, src_imp, src_seq1(fol_zero), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcIffShape:
+  for N, C being set st (src_sorts(N, C, src_seq2(src_formula, src_formula))) holds
+    (src_core_shape(N, src_formula, src_iff, src_seq1(fol_zero), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcFormulaParenShape:
+  for N, C being set st (src_sorts(N, C, src_seq1(src_formula))) holds
+    (src_core_shape(N, src_formula, src_formula_paren, src_seq2(fol_zero, fol_one), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcUniversalShape:
+  for N, C being set st (src_sorts(N, C, src_seq2(src_bindings, src_formula))) holds
+    (src_core_shape(N, src_formula, src_all, src_seq2(fol_zero, fol_one), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcExistentialShape:
+  for N, C being set st (src_sorts(N, C, src_seq2(src_bindings, src_formula))) holds
+    (src_core_shape(N, src_formula, src_ex, src_seq2(fol_zero, fol_one), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcLetShape:
+  for N, C being set st (src_sorts(N, C, src_seq1(src_bindings))) holds
+    (src_core_shape(N, src_step, src_let, src_seq1(fol_zero), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcAssumeShape:
+  for N, C being set st (src_sorts(N, C, src_seq2(src_label, src_formula))) holds
+    (src_core_shape(N, src_step, src_assume, src_seq1(fol_zero), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcAssertionShape:
+  for N, C being set st (src_sorts(N, C, src_seq3(src_label, src_formula, src_justification))) holds
+    (src_core_shape(N, src_step, src_assert, fol_zero, C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcThusShape:
+  for N, C being set st (src_sorts(N, C, src_seq2(src_formula, src_justification))) holds
+    (src_core_shape(N, src_step, src_thus, src_seq1(fol_zero), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcLabeledThusShape:
+  for N, C being set st (src_sorts(N, C, src_seq3(src_label, src_formula, src_justification))) holds
+    (src_core_shape(N, src_step, src_thus, src_seq1(fol_zero), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcTheoremShape:
+  for N, C being set st (src_sorts(N, C, src_seq3(src_label, src_formula, src_justification))) holds
+    (src_core_shape(N, src_item, src_theorem, src_seq1(fol_zero), C, fol_zero));
+
+:: Child sorts determine formation; row/envelope invariants are additional.
+open theorem SrcLemmaShape:
+  for N, C being set st (src_sorts(N, C, src_seq3(src_label, src_formula, src_justification))) holds
+    (src_core_shape(N, src_item, src_lemma, src_seq1(fol_zero), C, fol_zero));
+
+:: Order is retained; no lookup or inference is performed.
+open theorem SrcBinderListShape:
+  for N, C being set st C <> fol_zero & (src_all_sorts(N, C, src_binding)) holds
+    (src_core_shape(N, src_bindings, src_binder_list, fol_zero, C, fol_zero));
+
+:: Order is retained; no lookup or inference is performed.
+open theorem SrcByListShape:
+  for N, C being set st C <> fol_zero & (src_all_sorts(N, C, src_reference)) holds
+    (src_core_shape(N, src_justification, src_by, src_seq1(fol_zero), C, fol_zero));
+
+:: One unit retains item order.
+open theorem SrcRootShape:
+  for N, C being set st (src_all_sorts(N, C, src_item)) holds
+    (src_core_shape(N, src_unit, src_root, fol_zero, C, fol_zero));
+
+:: A nonempty reason is retained with the claimed syntactic sort.
+open theorem SrcUnsupportedCarrier:
+  (src_shape(fol_zero, src_formula, src_unsupported, fol_zero, fol_zero, src_seq1(fol_zero)));
+
+:: An unsupported node requires an explicit feature/reason byte string.
+open theorem SrcUnsupportedReasonMissingInvalid:
+  not (src_shape(fol_zero, src_formula, src_unsupported, fol_zero, fol_zero, fol_zero));
+
+:: An unresolved notation shell records a family without choosing a meaning.
+open theorem SrcNotationCarrier:
+  (src_shape(fol_zero, src_formula, src_notation, fol_zero, fol_zero, src_seq1(fol_zero)));
+
+:: Each alternative retains the same claimed sort; no preferred candidate.
+open theorem SrcTwoAlternatives:
+  for N, C being set st (fol_sequence(C, fol_two)) &
+    (src_all_sorts(N, C, src_formula)) holds
+    (src_shape(N, src_formula, src_alternatives, fol_zero, C, fol_zero));
+
+:: An alternatives node requires at least two candidates.
+open theorem SrcSingleAlternativeInvalid:
+  for N being set holds not (src_shape(N, src_formula, src_alternatives,
+    fol_zero, src_seq1(fol_zero), fol_zero));
+
+:: A child at the current row cannot justify itself.
+open theorem SrcForwardReferenceInvalid:
+  for N, T, s being set holds not (src_links(N, T, fol_zero, s, src_not,
+    src_seq1(fol_zero), src_seq1(fol_zero)));
+
+:: Unknown contract versions fail closed.
+open theorem SrcWrongVersionInvalid:
+  for I being SrcInput st I.version <> fol_one holds not (src_input(I));
+
+:: Recovered syntax is retained for inspection but cannot enter S0 translation.
+open theorem SrcRecoveredCannotEnterS0:
+  for I being SrcInput st I.recovered = fol_one holds not (src_s0_input(I));
+
+:: Diagnostics block translation even if an AST exists.
+open theorem SrcDiagnosticsCannotEnterS0:
+  for I being SrcInput st I.diagnostics <> fol_zero holds not (src_s0_input(I));
+
+:: No unsupported subtree may be silently skipped.
+open theorem SrcUnsupportedCannotEnterS0:
+  for I being SrcInput st (ex i, s, A, d being set st
+    (fol_value(I.nodes, i, src_node(src_formula, s, src_unsupported, A, fol_zero, d))))
+    holds not (src_s0_input(I));
+
+:: An opaque raw chunk also blocks S0, even if nodes look supported.
+open theorem SrcOpaqueCannotEnterS0:
+  for I being SrcInput st (ex i, s, B being set st
+    (src_token_at(I.tokens, i, s, src_opaque, B))) holds not (src_s0_input(I));
+
+:: A deliberately unrelated AST/byte pair. Structural validation alone cannot
+:: establish that NUL parses as an empty source unit. Never send this to Tracer
+:: with a source-fidelity claim.
+definition
+  func SrcUnrelatedBytesExampleDef: src_unrelated_bytes_example -> SrcInput equals
+    SrcInput(version: fol_one, source_id: src_example_id, source_bytes: src_seq1(fol_zero),
+      environment: src_example_environment, origin: fol_pair(src_hand, fol_zero),
+      tokens: src_seq1(src_token(src_span(src_example_id, fol_zero, fol_one),
+        src_code, src_seq1(fol_zero))),
+      nodes: src_seq1(src_node(src_unit, src_span(src_example_id, fol_zero, fol_one),
+        src_root, fol_zero, fol_zero, fol_zero)), diagnostics: fol_zero, recovered: fol_zero);
+end;
+
+:: Expected structural validity does not assert a valid S0 source program.
+open theorem SrcStructureDoesNotEstablishParsing:
+  (src_s0_input(src_unrelated_bytes_example));
+
+:: Detached roots cannot be hidden in a carrier.
+open theorem SrcOrphanInvalid:
+  for I being SrcInput st I.nodes = src_seq2(
+    src_node(src_unit, src_span(I.source_id, fol_zero, fol_zero),
+      src_root, fol_zero, fol_zero, fol_zero),
+    src_node(src_unit, src_span(I.source_id, fol_zero, fol_zero),
+      src_root, fol_zero, fol_zero, fol_zero)) holds not (src_input(I));
+
+:: A known formula row cannot stand in for a term child of equality.
+open theorem SrcEqualitySortInvalid:
+  for N, C being set st (fol_sequence(C, fol_two)) &
+    (src_all_sorts(N, C, src_formula)) & (fol_sequence(N, fol_two)) holds
+    not (src_core_shape(N, src_formula, src_eq, src_seq1(fol_zero), C, fol_zero));
+
+:: No token table means even a well-shaped name has no valid anchor.
+open theorem SrcMissingAnchorInvalid:
+  for N, s being set holds not (src_links(N, fol_zero, fol_zero, s, src_var,
+    src_seq1(fol_zero), fol_zero));
+
+:: Raw trivia cannot be used as a name/operator anchor.
+open theorem SrcTriviaAnchorInvalid:
+  for N, s being set holds not (src_links(N,
+    src_seq1(src_token(s, src_space, src_seq1(fol_zero))), fol_zero, s, src_var,
+    src_seq1(fol_zero), fol_zero));
+
+:: Duplicate anchors are not a two-token parenthesis pair.
+open theorem SrcDuplicateAnchorInvalid:
+  for N, T, i, s being set holds not (src_links(N, T, i, s, src_term_paren,
+    src_seq2(fol_zero, fol_zero), fol_zero));
+
+:: Even an alternatives node cannot share the very same child row twice.
+open theorem SrcSharedAlternativeInvalid:
+  for N, T, i, s being set holds not (src_links(N, T, i, s, src_alternatives,
+    fol_zero, src_seq2(fol_zero, fol_zero)));
+
+:: Empty node tables cannot supply a unit root.
+open theorem SrcMissingRootInvalid:
+  for I being SrcInput st I.nodes = fol_zero holds not (src_input(I));
+
+:: Alternatives are not a selectable S0 branch.
+open theorem SrcAlternativesCannotEnterS0:
+  for I being SrcInput st (ex i, q, s, A, C being set st
+    (fol_value(I.nodes, i, src_node(q, s, src_alternatives, A, C, fol_zero))))
+    holds not (src_s0_input(I));
