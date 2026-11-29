@@ -1,0 +1,328 @@
+:: SRC-04/v1 -- DRAFT ONLY. No acceptance, execution or proof.
+:: Spec/tool: 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: See definitions.md. These are resolved mathematical inputs, not source ASTs.
+:: Parenthesized predicate applications retain the pending L2 direction.
+import ..fol.syntax;
+import ..fol.binding;
+import ..fol.semantics;
+import .types;
+import .registrations;
+
+definition
+  struct DefDeclaration where
+    field identity -> set;
+    field kind -> set;
+    field symbol -> set;
+    field parameter_type -> set;
+    field assumption -> set;
+    field result_type -> set;
+    field body -> set;
+    field coherence_request -> set;
+  end;
+end;
+
+:: Kinds: 0 predicate means, 1 functor means, 2 functor equals, 3 mode is.
+:: Free IDs: 0 parameter x; 1 result y; 2 second result z.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  pred DefDeclarationDef: def_declaration(S, V, D) means
+    typ_vocabulary(S, V) &
+    ((D.kind = fol_zero & D.result_type = fol_zero & D.coherence_request = fol_zero &
+      typ_wf_type(S, V, D.parameter_type) &
+      fol_wf_formula(S, fol_one, fol_zero, D.assumption) &
+      fol_wf_formula(S, fol_one, fol_zero, D.body)) or
+     (D.kind = fol_one & D.coherence_request = fol_zero &
+      typ_wf_type(S, V, D.parameter_type) & typ_wf_type(S, V, D.result_type) &
+      fol_wf_formula(S, fol_one, fol_zero, D.assumption) &
+      fol_wf_formula(S, fol_two, fol_zero, D.body)) or
+     (D.kind = fol_two & (D.coherence_request = fol_zero or D.coherence_request = fol_one) &
+      (D.coherence_request = fol_one implies D.assumption = fol_not(fol_false)) &
+      typ_wf_type(S, V, D.parameter_type) & typ_wf_type(S, V, D.result_type) &
+      fol_wf_formula(S, fol_one, fol_zero, D.assumption) &
+      fol_wf_term(S, fol_one, fol_zero, D.body)) or
+     (D.kind = fol_three & D.parameter_type = fol_zero &
+      D.assumption = fol_not(fol_false) & D.result_type = fol_zero &
+      D.coherence_request = fol_zero & typ_wf_type(S, V, D.body))) &
+    ((D.kind = fol_zero or D.kind = fol_three) implies
+      ex i being set st fol_natural(i) & D.symbol = fol_predicate_symbol(i) &
+        not D.symbol in S.predicates) &
+    ((D.kind = fol_one or D.kind = fol_two) implies
+      ex i being set st fol_natural(i) & D.symbol = fol_function_symbol(i) &
+        not D.symbol in S.functions);
+end;
+
+definition
+  let A, B, C be set;
+  pred DefUnionDef: def_union(A, B, C) means
+    for z being object holds (z in C iff z in A or z in B);
+end;
+
+:: Exact fresh signature extension. The OLD signature checks every definiens.
+definition
+  let S, N be FolSignature;
+  let D be DefDeclaration;
+  pred DefSignatureDef: def_signature(S, D, N) means
+    fol_signature(S) & fol_signature(N) &
+    (((D.kind = fol_zero or D.kind = fol_three) &
+       not D.symbol in S.predicates & N.functions = S.functions &
+       N.function_arities = S.function_arities &
+       def_union(S.predicates, {D.symbol}, N.predicates) &
+       def_union(S.predicate_arities, {fol_pair(D.symbol, fol_one)}, N.predicate_arities)) or
+     ((D.kind = fol_one or D.kind = fol_two) &
+       not D.symbol in S.functions & N.predicates = S.predicates &
+       N.predicate_arities = S.predicate_arities &
+       def_union(S.functions, {D.symbol}, N.functions) &
+       def_union(S.function_arities, {fol_pair(D.symbol, fol_one)}, N.function_arities)));
+end;
+
+:: Universally close exactly free IDs 0..n-1, using FOL-02 capture avoidance.
+:: Closing order is ascending: the last ID becomes the outermost quantifier.
+definition
+  let S be FolSignature;
+  let n, p, q be set;
+  pred DefForallDef: def_forall(S, n, p, q) means
+    (n = fol_zero or n = fol_one or n = fol_two or n = fol_three) &
+    fol_wf_formula(S, n, fol_zero, p) &
+    fol_wf_formula(S, fol_zero, fol_zero, q) &
+    (ex H, m being set st fol_successor(n, m) & fol_sequence(H, m) &
+      fol_value(H, fol_zero, p) & fol_value(H, n, q) &
+      (for i being set st i in n holds ex j, a, b being set st
+        fol_successor(i, j) & fol_value(H, i, a) &
+        fol_close(S, n, fol_zero, i, fol_one, a, b) &
+        fol_value(H, j, fol_all(b))));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let G, c be set;
+  pred DefDomainDef: def_domain(S, V, D, G, c) means
+    ex g being set st
+      typ_guard(S, V, G, fol_zero, D.parameter_type, fol_free(fol_zero), g) &
+      c = fol_and(g, D.assumption) & fol_wf_formula(S, G, fol_zero, c);
+end;
+
+:: Replace only result ID 1, simultaneously and capture-avoidantly. The
+:: parameter survives as free ID 0. No textual replacement of nested binders.
+definition
+  let S be FolSignature;
+  let D be DefDeclaration;
+  let G, t, p be set;
+  pred DefInstanceDef: def_instance(S, D, G, t, p) means
+    fol_subst(S, fol_two, G, fol_zero, {fol_one},
+      {fol_pair(fol_one, t)}, fol_one, D.body, p);
+end;
+
+:: Generated goals contain OLD vocabulary only. Goal row = (obligation kind, closed goal).
+:: No occurrence of the pending function or its result-type fact is a premise.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let k, o be set;
+  pred DefObligationDef: def_obligation(S, V, D, k, o) means
+    def_declaration(S, V, D) & fol_wf_formula(S, fol_zero, fol_zero, o) &
+    ((D.kind = fol_one & k = fol_zero &
+      ex c, r, b being set st def_domain(S, V, D, fol_one, c) &
+        typ_guard(S, V, fol_two, fol_zero, D.result_type, fol_free(fol_one), r) &
+        fol_close(S, fol_two, fol_zero, fol_one, fol_one, fol_and(r, D.body), b) &
+        def_forall(S, fol_one, fol_imp(c, fol_ex(b)), o)) or
+     (D.kind = fol_one & k = fol_one &
+      ex c, r, s, p, q being set st def_domain(S, V, D, fol_three, c) &
+        typ_guard(S, V, fol_three, fol_zero, D.result_type, fol_free(fol_one), r) &
+        typ_guard(S, V, fol_three, fol_zero, D.result_type, fol_free(fol_two), s) &
+        def_instance(S, D, fol_three, fol_free(fol_one), p) &
+        def_instance(S, D, fol_three, fol_free(fol_two), q) &
+        def_forall(S, fol_three,
+          fol_imp(fol_and(c, fol_and(r, fol_and(s, fol_and(p, q)))),
+            fol_eq(fol_free(fol_one), fol_free(fol_two))), o)) or
+     (D.kind = fol_two & D.coherence_request = fol_one & k = fol_two &
+      ex c, r being set st def_domain(S, V, D, fol_one, c) &
+        typ_guard(S, V, fol_one, fol_zero, D.result_type, D.body, r) &
+        def_forall(S, fol_one, fol_imp(c, r), o)) or
+     (D.kind = fol_three & k = fol_zero &
+      ex g, b being set st
+        typ_guard(S, V, fol_one, fol_zero, D.body, fol_free(fol_zero), g) &
+        fol_close(S, fol_one, fol_zero, fol_zero, fol_one, g, b) & o = fol_ex(b)));
+end;
+
+:: Exact finite key domain, ONE construction witness per required kind.
+:: Guard-conjunction witnesses may differ syntactically; do not collect all.
+definition
+  let D be DefDeclaration;
+  let K be set;
+  pred DefRequiredDef: def_required(D, K) means
+    ((D.kind = fol_zero or (D.kind = fol_two & D.coherence_request = fol_zero)) & K = fol_zero) or
+    (D.kind = fol_one & K = fol_two) or
+    (D.kind = fol_two & D.coherence_request = fol_one & K = {fol_two}) or
+    (D.kind = fol_three & K = {fol_zero});
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let O be set;
+  pred DefObligationsDef: def_obligations(S, V, D, O) means
+    def_declaration(S, V, D) & fol_finite(O) &
+    (ex K being set st def_required(D, K) & fol_graph(O, K)) &
+    (for k, o being set st fol_value(O, k, o) holds def_obligation(S, V, D, k, o));
+end;
+
+:: A separate semantic constraint for static result typing, even when the
+:: optional equals coherence clause is absent. This is not a new source block.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let B be set;
+  let D be DefDeclaration;
+  pred DefResultTypedDef: def_result_typed(S, V, B, D) means
+    def_declaration(S, V, D) & fol_theory(S, fol_zero, B) &
+    (D.kind = fol_two implies ex c, r, o being set st
+      def_domain(S, V, D, fol_one, c) &
+      typ_guard(S, V, fol_one, fol_zero, D.result_type, D.body, r) &
+      def_forall(S, fol_one, fol_imp(c, r), o) & fol_sentence_consequence(S, B, o));
+end;
+
+:: Pinned section 17.3.4 gates ALL attributed type uses, including parameter
+:: declarations and functor returns. Vacuous domain goals do not bypass it.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R be set;
+  let D be DefDeclaration;
+  pred DefTypeEvidenceDef: def_type_evidence(S, V, R, D) means
+    ((D.kind = fol_zero or D.kind = fol_one or D.kind = fol_two) implies
+      typ_inhabitation(S, V, R, D.parameter_type)) &
+    ((D.kind = fol_one or D.kind = fol_two) implies
+      typ_inhabitation(S, V, R, D.result_type)) &
+    (D.kind = fol_three implies typ_inhabitation(S, V, R, D.body));
+end;
+
+:: R must be the visible, already accepted/active registration set AT THIS
+:: declaration site. Its authentication/order is not supplied by this relation.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let B, R be set;
+  let D be DefDeclaration;
+  pred DefAdmissibleDef: def_admissible(S, V, B, R, D) means
+    def_declaration(S, V, D) & typ_justified(S, V, B, R) &
+    def_result_typed(S, V, B, D) &
+    (ex O being set st def_obligations(S, V, D, O) &
+      (for k, o being set st fol_value(O, k, o) holds fol_sentence_consequence(S, B, o))) &
+    def_type_evidence(S, V, R, D);
+end;
+
+:: Defining formulas in the exact extended signature, with return guards.
+:: Existential/unique-existence GOALS are not installed as pending premises.
+definition
+  let S, N be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let a be set;
+  pred DefAxiomDef: def_axiom(S, V, D, N, a) means
+    def_declaration(S, V, D) & def_signature(S, D, N) &
+    ((D.kind = fol_zero & ex c being set st def_domain(S, V, D, fol_one, c) &
+      def_forall(N, fol_one, fol_imp(c,
+        fol_iff(typ_atom(D.symbol, fol_free(fol_zero)), D.body)), a)) or
+     (D.kind = fol_one & ex c, r, p being set st
+      def_domain(S, V, D, fol_one, c) &
+      typ_guard(N, V, fol_one, fol_zero, D.result_type,
+        fol_app(D.symbol, {fol_pair(fol_zero, fol_free(fol_zero))}), r) &
+      def_instance(N, D, fol_one,
+        fol_app(D.symbol, {fol_pair(fol_zero, fol_free(fol_zero))}), p) &
+      def_forall(N, fol_one, fol_imp(c, fol_and(r, p)), a)) or
+     (D.kind = fol_two & ex c, r being set st
+      def_domain(S, V, D, fol_one, c) &
+      typ_guard(N, V, fol_one, fol_zero, D.result_type,
+        fol_app(D.symbol, {fol_pair(fol_zero, fol_free(fol_zero))}), r) &
+      def_forall(N, fol_one, fol_imp(c, fol_and(r,
+        fol_eq(fol_app(D.symbol, {fol_pair(fol_zero, fol_free(fol_zero))}), D.body))), a)) or
+     (D.kind = fol_three & ex g being set st
+      typ_guard(S, V, fol_one, fol_zero, D.body, fol_free(fol_zero), g) &
+      def_forall(N, fol_one, fol_iff(typ_atom(D.symbol, fol_free(fol_zero)), g), a)));
+end;
+
+:: J is an EXTERNAL authenticated source-typing/definedness/dependency and
+:: correctness receipt premise for this exact declaration, not a generated
+:: verdict. Empty/missing J never releases even an obligation-free predicate.
+definition
+  let S, N be FolSignature;
+  let V be TypVocabulary;
+  let B, R, J, C be set;
+  let D be DefDeclaration;
+  pred DefReleaseDef: def_release(S, V, B, R, J, D, N, C) means
+    D in J & def_admissible(S, V, B, R, D) &
+    (ex a being set st def_axiom(S, V, D, N, a) & def_union(B, {a}, C));
+end;
+
+:: Same carrier need not mean same acceptance. Visibility is an additional
+:: source-site premise; strict local order excludes current/future items.
+definition
+  let D be DefDeclaration;
+  let J, visible, imported, P, site be set;
+  pred DefAvailableDef: def_available(D, J, visible, imported, P, site) means
+    D in J & D in visible & fol_natural(site) &
+    (D in imported or ex i being set st fol_value(P, D, i) & fol_natural(i) & i in site);
+end;
+
+:: Conservative-extension target uses exact reduct, never equality of records
+:: with different signatures. Tables on all old symbols are preserved.
+definition
+  let S, N be FolSignature;
+  let M, H be FolInterpretation;
+  pred DefReductDef: def_reduct(S, N, M, H) means
+    fol_interpretation(S, M) & fol_interpretation(N, H) & M.domain = H.domain &
+    (for f being set st f in S.functions holds ex T being set st
+      fol_value(M.function_values, f, T) & fol_value(H.function_values, f, T)) &
+    (for p being set st p in S.predicates holds ex T being set st
+      fol_value(M.predicate_values, p, T) & fol_value(H.predicate_values, p, T));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let D be DefDeclaration;
+  let x be set;
+  pred DefDomainHoldsDef: def_domain_holds(S, M, D, x) means
+    typ_type_holds(M, D.parameter_type, x) &
+    fol_satisfies(S, M, fol_one, fol_zero,
+      {fol_pair(fol_zero, x)}, fol_zero, D.assumption);
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let D be DefDeclaration;
+  let x, y be set;
+  pred DefRelationHoldsDef: def_relation_holds(S, M, D, x, y) means
+    fol_satisfies(S, M, fol_two, fol_zero,
+      {fol_pair(fol_zero, x), fol_pair(fol_one, y)}, fol_zero, D.body);
+end;
+
+:: Model-level meaning of introduction conditions, independent of goal ASTs.
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let D be DefDeclaration;
+  pred DefIntroductionHoldsDef: def_introduction_holds(S, M, D) means
+    fol_interpretation(S, M) &
+    ((D.kind = fol_zero) or
+     (D.kind = fol_one &
+       (for x being set st x in M.domain & def_domain_holds(S, M, D, x) holds
+         (ex y being set st typ_type_holds(M, D.result_type, y) &
+           def_relation_holds(S, M, D, x, y)) &
+         (for y, z being set st typ_type_holds(M, D.result_type, y) &
+           typ_type_holds(M, D.result_type, z) & def_relation_holds(S, M, D, x, y) &
+           def_relation_holds(S, M, D, x, z) holds y = z))) or
+     (D.kind = fol_two &
+       (for x being set st x in M.domain & def_domain_holds(S, M, D, x) holds
+         ex y being set st fol_eval(S, M, fol_one, fol_zero,
+           {fol_pair(fol_zero, x)}, fol_zero, D.body, y) &
+           typ_type_holds(M, D.result_type, y))) or
+     (D.kind = fol_three & ex y being set st typ_type_holds(M, D.body, y)));
+end;
