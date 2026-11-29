@@ -1,0 +1,291 @@
+:: FOL-02/v1 -- DRAFT ONLY. No source acceptance, execution or proof.
+:: Language/tool pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: Parenthesized predicates follow the owner-approved pending extension (L2).
+:: See binding.md for independent rules, scope, status and pinned references.
+import .syntax;
+import ..foundation.integers;
+
+definition
+  let S be FolSignature;
+  let G, d, s, t be set;
+  pred FolWfNodeDef: fol_wf_node(S, G, d, s, t) means
+    (s = fol_zero & fol_wf_term(S, G, d, t)) or
+    (s = fol_one & fol_wf_formula(S, G, d, t));
+end;
+
+:: Canonical binding identity; only well-formed nodes of the same sort.
+definition
+  let S be FolSignature;
+  let G, d, s, t, u be set;
+  pred FolAlphaDef: fol_alpha(S, G, d, s, t, u) means
+    fol_wf_node(S, G, d, s, t) & t = u;
+end;
+
+:: Immediate AST child; no descent into IDs, indices or graph encodings.
+definition
+  let t, u be set;
+  pred FolChildDef: fol_child(t, u) means
+    (ex h, a, n, j being set st
+      (t = fol_app(h, a) or t = fol_atom(h, a)) &
+      fol_sequence(a, n) & j in n & fol_value(a, j, u)) or
+    (ex v, w being set st
+      (t = fol_eq(v, w) or t = fol_and(v, w) or t = fol_or(v, w) or
+       t = fol_imp(v, w) or t = fol_iff(v, w)) & (u = v or u = w)) or
+    t = fol_not(u) or t = fol_all(u) or t = fol_ex(u);
+end;
+
+:: A finite downward path, including the zero-edge path.
+definition
+  let t, a be set;
+  pred FolOccursDef: fol_occurs(t, a) means
+    fol_natural(a) &
+    (ex D, k, n being set st fol_successor(k, n) & fol_sequence(D, n) &
+      fol_value(D, fol_zero, t) & fol_value(D, k, fol_free(a)) &
+      (for i being set st i in k holds ex j, v, w being set st
+        fol_successor(i, j) & fol_value(D, i, v) & fol_value(D, j, w) &
+        fol_child(v, w)));
+end;
+
+definition
+  let S be FolSignature;
+  let G, d, s, t, V be set;
+  pred FolFvDef: fol_fv(S, G, d, s, t, V) means
+    fol_wf_node(S, G, d, s, t) & fol_context(V) &
+    (for a being set holds (a in V iff fol_occurs(t, a)));
+end;
+
+definition
+  let S be FolSignature;
+  let G, d, s, t, a be set;
+  pred FolFreshDef: fol_fresh(S, G, d, s, t, a) means
+    fol_wf_node(S, G, d, s, t) & fol_natural(a) & not fol_occurs(t, a);
+end;
+
+:: Shared structural reconstruction, parameterized by a FINITE LEAF GRAPH E.
+:: Key = pair(local binder depth, input variable node). Output is inserted once.
+definition
+  let s, c, t, u be set;
+  func FolRewriteRowDef: fol_rewrite_row(s, c, t, u) -> set equals
+    fol_pair(s, fol_pair(c, fol_pair(t, u)));
+end;
+
+definition
+  let D, i, s, c, t, u be set;
+  pred FolRewritePriorDef: fol_rewrite_prior(D, i, s, c, t, u) means
+    ex j being set st j in i & fol_value(D, j, fol_rewrite_row(s, c, t, u));
+end;
+
+definition
+  let D, i, c, a, b be set;
+  pred FolRewriteArgsDef: fol_rewrite_args(D, i, c, a, b) means
+    ex n being set st fol_sequence(a, n) & fol_sequence(b, n) &
+      (for j being set st j in n holds ex t, u being set st
+        fol_value(a, j, t) & fol_value(b, j, u) &
+        fol_rewrite_prior(D, i, fol_zero, c, t, u));
+end;
+
+definition
+  let E, D, i, c, t, u be set;
+  pred FolRewriteTermStepDef: fol_rewrite_term_step(E, D, i, c, t, u) means
+    ((ex a being set st fol_natural(a) &
+        (t = fol_free(a) or t = fol_bound(a))) &
+      fol_value(E, fol_pair(c, t), u)) or
+    (ex h, a, b being set st t = fol_app(h, a) & u = fol_app(h, b) &
+      fol_rewrite_args(D, i, c, a, b));
+end;
+
+definition
+  let D, i, c, t, u be set;
+  pred FolRewriteFormulaStepDef: fol_rewrite_formula_step(D, i, c, t, u) means
+    (ex h, a, b being set st t = fol_atom(h, a) & u = fol_atom(h, b) &
+      fol_rewrite_args(D, i, c, a, b)) or
+    (ex v, w, x, y being set st t = fol_eq(v, w) & u = fol_eq(x, y) &
+      fol_rewrite_prior(D, i, fol_zero, c, v, x) &
+      fol_rewrite_prior(D, i, fol_zero, c, w, y)) or
+    (t = fol_false & u = fol_false) or
+    (ex v, w being set st t = fol_not(v) & u = fol_not(w) &
+      fol_rewrite_prior(D, i, fol_one, c, v, w)) or
+    (ex v, w, x, y being set st
+      ((t = fol_and(v, w) & u = fol_and(x, y)) or
+       (t = fol_or(v, w) & u = fol_or(x, y)) or
+       (t = fol_imp(v, w) & u = fol_imp(x, y)) or
+       (t = fol_iff(v, w) & u = fol_iff(x, y))) &
+      fol_rewrite_prior(D, i, fol_one, c, v, x) &
+      fol_rewrite_prior(D, i, fol_one, c, w, y)) or
+    (ex v, w, e being set st
+      ((t = fol_all(v) & u = fol_all(w)) or
+       (t = fol_ex(v) & u = fol_ex(w))) &
+      fol_successor(c, e) & fol_rewrite_prior(D, i, fol_one, e, v, w));
+end;
+
+definition
+  let E, D, i be set;
+  pred FolRewriteStepDef: fol_rewrite_step(E, D, i) means
+    ex c, t, u being set st fol_natural(c) &
+      ((fol_value(D, i, fol_rewrite_row(fol_zero, c, t, u)) &
+        fol_rewrite_term_step(E, D, i, c, t, u)) or
+       (fol_value(D, i, fol_rewrite_row(fol_one, c, t, u)) &
+        fol_rewrite_formula_step(D, i, c, t, u)));
+end;
+
+definition
+  let E, s, c, t, u be set;
+  pred FolRebuildDef: fol_rebuild(E, s, c, t, u) means
+    (ex K being set st fol_finite(K) & fol_graph(E, K)) &
+    fol_natural(c) &
+    (ex D, k, n being set st fol_successor(k, n) & fol_sequence(D, n) &
+      (for i being set st i in n holds fol_rewrite_step(E, D, i)) &
+      fol_value(D, k, fol_rewrite_row(s, c, t, u)));
+end;
+
+:: Shift leaves: preserve locally bound k<c; add n to external indices.
+definition
+  let n, c, t, u be set;
+  pred FolShiftLeafDef: fol_shift_leaf(n, c, t, u) means
+    fol_natural(n) & fol_natural(c) &
+    ((ex a being set st fol_natural(a) & t = fol_free(a) & u = t) or
+     (ex k being set st fol_natural(k) & t = fol_bound(k) &
+       ((k in c & u = t) or
+        (not k in c & ex j being set st lib_nat_add(k, n, j) &
+          u = fol_bound(j)))));
+end;
+
+definition
+  let S be FolSignature;
+  let G, d, n, s, t, u be set;
+  pred FolShiftDef: fol_shift(S, G, d, n, s, t, u) means
+    fol_wf_node(S, G, d, s, t) &
+    (ex e being set st lib_nat_add(d, n, e) & fol_wf_node(S, G, e, s, u)) &
+    (ex E being set st fol_rebuild(E, s, fol_zero, t, u) &
+      (for c, v, w being set st fol_value(E, fol_pair(c, v), w)
+        holds fol_shift_leaf(n, c, v, w)) &
+      (for z being object st z in E holds ex c, v, w being set st
+        z = fol_pair(fol_pair(c, v), w)));
+end;
+
+:: A is an explicit exact domain, possibly containing unused free IDs.
+:: All entries are terms well formed at the ROOT ambient depth d.
+definition
+  let S be FolSignature;
+  let G, H, d, A, R be set;
+  pred FolSubstitutionDef: fol_substitution(S, G, H, d, A, R) means
+    fol_signature(S) & fol_context(G) & fol_context(H) & fol_natural(d) &
+    fol_context(A) & fol_graph(R, A) &
+    (for a, r being set st fol_value(R, a, r) holds fol_wf_term(S, H, d, r)) &
+    (for a being set st a in G & not a in A holds a in H);
+end;
+
+definition
+  let S be FolSignature;
+  let H, d, A, R, c, t, u be set;
+  pred FolSubstLeafDef: fol_subst_leaf(S, H, d, A, R, c, t, u) means
+    fol_natural(c) &
+    ((ex a being set st fol_natural(a) & t = fol_free(a) &
+       ((not a in A & u = t) or
+        (a in A & ex r being set st fol_value(R, a, r) &
+          fol_shift(S, H, d, c, fol_zero, r, u)))) or
+     (ex k being set st fol_natural(k) & t = fol_bound(k) & u = t));
+end;
+
+definition
+  let S be FolSignature;
+  let G, H, d, A, R, s, t, u be set;
+  pred FolSubstDef: fol_subst(S, G, H, d, A, R, s, t, u) means
+    fol_substitution(S, G, H, d, A, R) & fol_wf_node(S, G, d, s, t) &
+    fol_wf_node(S, H, d, s, u) &
+    (ex E being set st fol_rebuild(E, s, fol_zero, t, u) &
+      (for c, v, w being set st fol_value(E, fol_pair(c, v), w)
+        holds fol_subst_leaf(S, H, d, A, R, c, v, w)) &
+      (for z being object st z in E holds ex c, v, w being set st
+        z = fol_pair(fol_pair(c, v), w)));
+end;
+
+:: Free renaming is a substitution of Free IDs; injective on surviving IDs.
+:: Injectivity on G of the identity-extended map prevents merging surviving IDs.
+definition
+  let A, R, a, b be set;
+  pred FolRenameValueDef: fol_rename_value(A, R, a, b) means
+    fol_natural(a) & fol_natural(b) &
+    ((a in A & fol_value(R, a, fol_free(b))) or (not a in A & b = a));
+end;
+
+definition
+  let S be FolSignature;
+  let G, H, d, A, R, s, t, u be set;
+  pred FolRenameDef: fol_rename(S, G, H, d, A, R, s, t, u) means
+    fol_subst(S, G, H, d, A, R, s, t, u) &
+    (for a being set st a in A holds ex b being set st
+      fol_natural(b) & fol_value(R, a, fol_free(b))) &
+    (for a, b, x, y being set st a in G & b in G &
+      fol_rename_value(A, R, a, x) & fol_rename_value(A, R, b, y) & x = y
+        holds a = b);
+end;
+
+:: Opening removes one ambient binder. The replacement is rooted at depth d.
+definition
+  let S be FolSignature;
+  let G, d, r, c, t, u be set;
+  pred FolOpenLeafDef: fol_open_leaf(S, G, d, r, c, t, u) means
+    fol_natural(c) &
+    ((ex a being set st fol_natural(a) & t = fol_free(a) & u = t) or
+     (ex k being set st fol_natural(k) & t = fol_bound(k) &
+       ((k in c & u = t) or
+        (k = c & fol_shift(S, G, d, c, fol_zero, r, u)) or
+        (c in k & ex j being set st fol_successor(j, k) & u = fol_bound(j)))));
+end;
+
+definition
+  let S be FolSignature;
+  let G, d, r, s, t, u be set;
+  pred FolOpenDef: fol_open(S, G, d, r, s, t, u) means
+    fol_wf_term(S, G, d, r) &
+    (ex e being set st fol_successor(d, e) & fol_wf_node(S, G, e, s, t)) &
+    fol_wf_node(S, G, d, s, u) &
+    (ex E being set st fol_rebuild(E, s, fol_zero, t, u) &
+      (for c, v, w being set st fol_value(E, fol_pair(c, v), w)
+        holds fol_open_leaf(S, G, d, r, c, v, w)) &
+      (for z being object st z in E holds ex c, v, w being set st
+        z = fol_pair(fol_pair(c, v), w)));
+end;
+
+:: Closing inserts an ambient binder for free ID a, shifting external indices.
+definition
+  let a, c, t, u be set;
+  pred FolCloseLeafDef: fol_close_leaf(a, c, t, u) means
+    fol_natural(a) & fol_natural(c) &
+    ((ex b being set st fol_natural(b) & t = fol_free(b) &
+       ((b = a & u = fol_bound(c)) or (b <> a & u = t))) or
+     (ex k being set st fol_natural(k) & t = fol_bound(k) &
+       ((k in c & u = t) or
+        (not k in c & ex j being set st fol_successor(k, j) & u = fol_bound(j)))));
+end;
+
+definition
+  let S be FolSignature;
+  let G, d, a, s, t, u be set;
+  pred FolCloseDef: fol_close(S, G, d, a, s, t, u) means
+    fol_natural(a) & fol_wf_node(S, G, d, s, t) &
+    (ex e being set st fol_successor(d, e) & fol_wf_node(S, G, e, s, u)) &
+    (ex E being set st fol_rebuild(E, s, fol_zero, t, u) &
+      (for c, v, w being set st fol_value(E, fol_pair(c, v), w)
+        holds fol_close_leaf(a, c, v, w)) &
+      (for z being object st z in E holds ex c, v, w being set st
+        z = fol_pair(fol_pair(c, v), w)));
+end;
+
+:: Composition C = Q after R: transform every R image by Q; retain Q on B\A.
+:: K is the exact union of A and B. No disjointness assumption is needed.
+definition
+  let S be FolSignature;
+  let G, H, J, d, A, R, B, Q, K, C be set;
+  pred FolSubstComposeDef: fol_subst_compose(S, G, H, J, d, A, R, B, Q, K, C) means
+    fol_substitution(S, G, H, d, A, R) &
+    fol_substitution(S, H, J, d, B, Q) &
+    fol_substitution(S, G, J, d, K, C) &
+    (for a being set holds (a in K iff a in A or a in B)) &
+    (for a, r being set st a in A & fol_value(R, a, r) holds
+      ex v being set st fol_value(C, a, v) &
+        fol_subst(S, H, J, d, B, Q, fol_zero, r, v)) &
+    (for a, r being set st a in B & not a in A & fol_value(Q, a, r)
+      holds fol_value(C, a, r));
+end;

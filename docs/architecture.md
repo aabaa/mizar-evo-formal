@@ -6,7 +6,7 @@ This document records the initial design boundary (#1), not a completed formal s
 
 The [reviewed, revision-pinned Mizar-evo language specification](upstream-spec.md) (#2) is the starting authority. An independent mathematical definition is developed in Mizar-evo; discrepancies with upstream prose or grammar are reported and resolved explicitly. The production Rust processor is a comparison target, not a semantic oracle. Track specification and toolchain revisions separately.
 
-The initial mathematical layers are FOL signatures, syntax, binding and substitution, model semantics and consequence; then source syntax, environments, types, registration, definitions and proof obligations. Algorithm state and VC semantics follow. The [INIT-02/v1 inventory](supported-fragments.md) selects the initial fragment; [FOL-01/v1](../formal/fol/README.md) (#4) drafts locally nameless binding with finite derivation witnesses; mechanical acceptance remains separate. Unsupported constructs must be reported, never approximated silently.
+The initial mathematical layers are FOL signatures, syntax, binding and substitution, model semantics and consequence; then source syntax, environments, types, registration, definitions and proof obligations. Algorithm state and VC semantics follow. The [INIT-02/v1 inventory](supported-fragments.md) selects the initial fragment; [FOL-01/v1](../formal/fol/README.md) (#4) drafts locally nameless binding with finite derivation witnesses; [FOL-02/v1](../formal/fol/binding.md) (#5) adds drafted binding/substitution relations and open obligations on that interface; mechanical acceptance remains separate. Unsupported constructs must be reported, never approximated silently.
 
 ## Tracer and host
 

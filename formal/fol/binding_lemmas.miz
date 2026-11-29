@@ -1,0 +1,126 @@
+:: FOL-02/v1 -- THEOREM STATEMENTS ONLY; all open, no proofs supplied.
+:: No examples or open theorem modules are imported as facts for definitions.
+import .syntax;
+import .binding;
+import ..foundation.integers;
+
+open theorem BindingAlphaEquivalence:
+  for S being FolSignature, G, d, s, t, u, v being set st
+    fol_wf_node(S, G, d, s, t) holds
+      fol_alpha(S, G, d, s, t, t) &
+      (fol_alpha(S, G, d, s, t, u) implies fol_alpha(S, G, d, s, u, t)) &
+      ((fol_alpha(S, G, d, s, t, u) & fol_alpha(S, G, d, s, u, v))
+        implies fol_alpha(S, G, d, s, t, v));
+
+:: Exact FV exists uniquely and is contained in the permitted free context.
+open theorem BindingFvExistsUnique:
+  for S being FolSignature, G, d, s, t being set st
+    fol_wf_node(S, G, d, s, t) holds
+      (ex V being set st fol_fv(S, G, d, s, t, V)) &
+      (for V, W being set st fol_fv(S, G, d, s, t, V) &
+        fol_fv(S, G, d, s, t, W) holds V = W & fol_subset(V, G));
+
+open theorem BindingFreshExists:
+  for S being FolSignature, G, d, s, t, A being set st
+    fol_wf_node(S, G, d, s, t) & fol_context(A) holds
+      ex a being set st not a in A & fol_fresh(S, G, d, s, t, a);
+
+:: Finite-witness induction and natural arithmetic are still obligations.
+open theorem BindingShiftExistsUnique:
+  for S being FolSignature, G, d, n, s, t being set st
+    fol_wf_node(S, G, d, s, t) & fol_natural(n) holds
+      (ex u being set st fol_shift(S, G, d, n, s, t, u)) &
+      (for u, v being set st fol_shift(S, G, d, n, s, t, u) &
+        fol_shift(S, G, d, n, s, t, v) holds u = v);
+
+open theorem BindingShiftZero:
+  for S being FolSignature, G, d, s, t being set st
+    fol_wf_node(S, G, d, s, t) holds fol_shift(S, G, d, fol_zero, s, t, t);
+
+open theorem BindingShiftPreservesFv:
+  for S being FolSignature, G, d, n, s, t, u, a being set st
+    fol_shift(S, G, d, n, s, t, u) holds
+      (fol_occurs(t, a) iff fol_occurs(u, a));
+
+:: The output guard in fol_subst is not a proof that an output exists.
+:: This is the substantive totality/preservation obligation.
+open theorem BindingSubstExists:
+  for S being FolSignature, G, H, d, A, R, s, t being set st
+    fol_substitution(S, G, H, d, A, R) & fol_wf_node(S, G, d, s, t) holds
+      ex u being set st fol_subst(S, G, H, d, A, R, s, t, u);
+
+open theorem BindingSubstUnique:
+  for S being FolSignature, G, H, d, A, R, s, t, u, v being set st
+    fol_subst(S, G, H, d, A, R, s, t, u) &
+    fol_subst(S, G, H, d, A, R, s, t, v) holds u = v;
+
+:: A guarded projection, not an independent preservation proof.
+open theorem BindingSubstWellFormed:
+  for S being FolSignature, G, H, d, A, R, s, t, u being set st
+    fol_subst(S, G, H, d, A, R, s, t, u) holds fol_wf_node(S, H, d, s, u);
+
+open theorem BindingSubstEmpty:
+  for S being FolSignature, G, d, s, t being set st
+    fol_wf_node(S, G, d, s, t) holds
+      fol_subst(S, G, G, d, fol_zero, fol_zero, s, t, t);
+
+open theorem BindingSubstIrrelevant:
+  for S being FolSignature, G, H, d, A, R, s, t being set st
+    fol_substitution(S, G, H, d, A, R) & fol_wf_node(S, G, d, s, t) &
+    (for a being set st a in A holds not fol_occurs(t, a)) holds
+      fol_subst(S, G, H, d, A, R, s, t, t);
+
+:: Exact FV equation, including simultaneous insertion without cascading.
+open theorem BindingSubstFv:
+  for S being FolSignature, G, H, d, A, R, s, t, u, b being set st
+    fol_subst(S, G, H, d, A, R, s, t, u) holds
+      (fol_occurs(u, b) iff
+        (fol_occurs(t, b) & not b in A) or
+        (ex a, r being set st a in A & fol_occurs(t, a) &
+          fol_value(R, a, r) & fol_occurs(r, b)));
+
+open theorem BindingRenameFv:
+  for S being FolSignature, G, H, d, A, R, s, t, u, b being set st
+    fol_rename(S, G, H, d, A, R, s, t, u) holds
+      (fol_occurs(u, b) iff ex a being set st
+        fol_occurs(t, a) & fol_rename_value(A, R, a, b));
+
+open theorem BindingComposeExists:
+  for S being FolSignature, G, H, J, d, A, R, B, Q being set st
+    fol_substitution(S, G, H, d, A, R) &
+    fol_substitution(S, H, J, d, B, Q) holds
+      ex K, C being set st fol_subst_compose(S, G, H, J, d, A, R, B, Q, K, C);
+
+open theorem BindingSubstComposition:
+  for S being FolSignature, G, H, J, d, A, R, B, Q, K, C, s, t, u, v, w being set st
+    fol_subst_compose(S, G, H, J, d, A, R, B, Q, K, C) &
+    fol_subst(S, G, H, d, A, R, s, t, u) &
+    fol_subst(S, H, J, d, B, Q, s, u, v) &
+    fol_subst(S, G, J, d, K, C, s, t, w) holds v = w;
+
+open theorem BindingOpenExistsUnique:
+  for S being FolSignature, G, d, e, r, s, t being set st
+    fol_successor(d, e) & fol_wf_node(S, G, e, s, t) &
+    fol_wf_term(S, G, d, r) holds
+      (ex u being set st fol_open(S, G, d, r, s, t, u)) &
+      (for u, v being set st fol_open(S, G, d, r, s, t, u) &
+        fol_open(S, G, d, r, s, t, v) holds u = v);
+
+open theorem BindingCloseExistsUnique:
+  for S being FolSignature, G, d, a, s, t being set st
+    fol_wf_node(S, G, d, s, t) & fol_natural(a) holds
+      (ex u being set st fol_close(S, G, d, a, s, t, u)) &
+      (for u, v being set st fol_close(S, G, d, a, s, t, u) &
+        fol_close(S, G, d, a, s, t, v) holds u = v);
+
+:: Opening a just-closed node with its free ID recovers the original node.
+open theorem BindingOpenClose:
+  for S being FolSignature, G, d, a, s, t, u being set st
+    a in G & fol_close(S, G, d, a, s, t, u) holds
+      fol_open(S, G, d, fol_free(a), s, u, t);
+
+:: The reverse requires freshness in the original open fragment.
+open theorem BindingCloseOpenFresh:
+  for S being FolSignature, G, d, e, a, s, t, u being set st
+    a in G & fol_successor(d, e) & fol_fresh(S, G, e, s, t, a) &
+    fol_open(S, G, d, fol_free(a), s, t, u) holds fol_close(S, G, d, a, s, u, t);
