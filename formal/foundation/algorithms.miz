@@ -1,0 +1,38 @@
+:: LIB-01/v1 -- DRAFT pure Algorithm bodies. Syntax probing is not verification.
+:: These wrappers expose the value constructors to Algorithm callers.
+import .collections;
+
+definition
+  algorithm lib_make_none() -> set
+    ensures result = lib_none
+  do
+    return lib_none;
+  end;
+end;
+
+definition
+  let x be set;
+  algorithm lib_make_some(x) -> set
+    ensures result = lib_some(x)
+  do
+    return lib_some(x);
+  end;
+end;
+
+definition
+  let x be set;
+  algorithm lib_make_ok(x) -> set
+    ensures result = lib_ok(x)
+  do
+    return lib_ok(x);
+  end;
+end;
+
+definition
+  let e be set;
+  algorithm lib_make_err(e) -> set
+    ensures result = lib_err(e)
+  do
+    return lib_err(e);
+  end;
+end;
