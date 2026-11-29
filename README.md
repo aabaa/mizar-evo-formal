@@ -20,6 +20,8 @@ Issue #2 pins upstream specification `22d63fd0673b9b00e589ef4c363f67ca350277ec` 
 
 [SRC-01/v1](formal/source/README.md) (#8) drafts exact-byte tokens/spans and an independent unresolved S0 AST contract, with parser-free hand-authored fixtures and 66 open structural expectations. Its authored files reject at the unchanged syntax pin; temporary prefix variants are syntax-clean with unchecked imports. Structural validity does not establish source-to-AST correspondence, resolution or proof acceptance. See the [self-review](formal/source/review.md).
 
+[SRC-02/v1](formal/source/environments.md) (#9) drafts explicit environments, declaration identity, lexical scope/shadowing, dependency order, public re-export visibility and unique resolution over S0. Its 48 expectations and concrete missing/ambiguous-reference traces remain open. Both authored files reject at the unchanged syntax pin; temporary prefix variants are syntax-clean with unchecked imports. Resolution supplies identities only; typing, acceptance, core authentication and proof remain deferred. See the [self-review](formal/source/environment-review.md).
+
 Use [GitHub Issues](https://github.com/aabaa/mizar-evo-formal/issues) and PRs for task management. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 
 ## License

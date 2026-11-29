@@ -121,3 +121,7 @@ Remaining formal obligations include tag/constructor disjointness and injectivit
 [theorems]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/16.theorems_and_proofs.md
 [grammar]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/appendix_a.grammar_summary.md
 [precedence]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/appendix_b.operator_precedence.md
+
+## Environment and resolution dependency
+
+[SRC-02/v1](environments.md) (#9) consumes this unchanged unresolved interface. It drafts explicit environment/dependency inputs, declaration identities, lexical scope and name resolution with missing/ambiguous-reference rejection. [Concrete traces](environment-fixtures.md) consume the hand-authored fixtures without a parser. Its [48 open expectations](environment_examples.miz) are unevaluated; authored sources reject at the unchanged syntax pin. Binding resolution is separate from structural validity, faithful parsing, typing and proof acceptance. See the [environment self-review](environment-review.md).
