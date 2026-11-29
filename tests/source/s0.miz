@@ -1,0 +1,13 @@
+:: SRC-01/v1 source examples, not checked proofs or independent AST exports.
+:: INIT-02/v1 S0; language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+theorem EqRefl: for x being object holds x = x;
+lemma FormulaForms: for x be object, y being object holds
+  (not (x <> y) & (x = x or contradiction)) implies (x = y iff y = x);
+theorem Nested: for x being object holds ex y being object st (x) = y;
+theorem Id: for x being object holds x = x implies x = x
+proof
+  let x be object;
+  assume A: x = x;
+  B: x = x by A;
+  thus C: x = x by A, B;
+end;

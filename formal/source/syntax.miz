@@ -1,0 +1,591 @@
+:: SRC-01/v1 -- DRAFT ONLY; no acceptance, execution or proof claimed.
+:: Language/tool pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: Parenthesized ordinary predicates follow the pending owner-approved L2
+:: direction, not an implemented extension at this pin. See review.md.
+:: These are independent set codes, not upstream SurfaceAst or reflected expr.
+import ..fol.syntax, ..foundation.integers, ..foundation.data;
+
+definition
+  func SrcTermDef: src_term -> set equals
+    {fol_tag_predicate_symbol};
+end;
+
+definition
+  func SrcFormulaDef: src_formula -> set equals
+    {src_term};
+end;
+
+definition
+  func SrcTypeDef: src_type -> set equals
+    {src_formula};
+end;
+
+definition
+  func SrcBindingDef: src_binding -> set equals
+    {src_type};
+end;
+
+definition
+  func SrcBindingsDef: src_bindings -> set equals
+    {src_binding};
+end;
+
+definition
+  func SrcLabelDef: src_label -> set equals
+    {src_bindings};
+end;
+
+definition
+  func SrcReferenceDef: src_reference -> set equals
+    {src_label};
+end;
+
+definition
+  func SrcJustificationDef: src_justification -> set equals
+    {src_reference};
+end;
+
+definition
+  func SrcStepDef: src_step -> set equals
+    {src_justification};
+end;
+
+definition
+  func SrcItemDef: src_item -> set equals
+    {src_step};
+end;
+
+definition
+  func SrcUnitDef: src_unit -> set equals
+    {src_item};
+end;
+
+definition
+  func SrcVarDef: src_var -> set equals
+    {src_unit};
+end;
+
+definition
+  func SrcTermParenDef: src_term_paren -> set equals
+    {src_var};
+end;
+
+definition
+  func SrcObjectDef: src_object -> set equals
+    {src_term_paren};
+end;
+
+definition
+  func SrcBinderDef: src_binder -> set equals
+    {src_object};
+end;
+
+definition
+  func SrcBinderListDef: src_binder_list -> set equals
+    {src_binder};
+end;
+
+definition
+  func SrcEqDef: src_eq -> set equals
+    {src_binder_list};
+end;
+
+definition
+  func SrcNeqDef: src_neq -> set equals
+    {src_eq};
+end;
+
+definition
+  func SrcFalseDef: src_false -> set equals
+    {src_neq};
+end;
+
+definition
+  func SrcNotDef: src_not -> set equals
+    {src_false};
+end;
+
+definition
+  func SrcAndDef: src_and -> set equals
+    {src_not};
+end;
+
+definition
+  func SrcOrDef: src_or -> set equals
+    {src_and};
+end;
+
+definition
+  func SrcImpDef: src_imp -> set equals
+    {src_or};
+end;
+
+definition
+  func SrcIffDef: src_iff -> set equals
+    {src_imp};
+end;
+
+definition
+  func SrcFormulaParenDef: src_formula_paren -> set equals
+    {src_iff};
+end;
+
+definition
+  func SrcAllDef: src_all -> set equals
+    {src_formula_paren};
+end;
+
+definition
+  func SrcExDef: src_ex -> set equals
+    {src_all};
+end;
+
+definition
+  func SrcLabelDeclDef: src_label_decl -> set equals
+    {src_ex};
+end;
+
+definition
+  func SrcLabelRefDef: src_label_ref -> set equals
+    {src_label_decl};
+end;
+
+definition
+  func SrcMissingDef: src_missing -> set equals
+    {src_label_ref};
+end;
+
+definition
+  func SrcByDef: src_by -> set equals
+    {src_missing};
+end;
+
+definition
+  func SrcLetDef: src_let -> set equals
+    {src_by};
+end;
+
+definition
+  func SrcAssumeDef: src_assume -> set equals
+    {src_let};
+end;
+
+definition
+  func SrcAssertDef: src_assert -> set equals
+    {src_assume};
+end;
+
+definition
+  func SrcThusDef: src_thus -> set equals
+    {src_assert};
+end;
+
+definition
+  func SrcProofDef: src_proof -> set equals
+    {src_thus};
+end;
+
+definition
+  func SrcTheoremDef: src_theorem -> set equals
+    {src_proof};
+end;
+
+definition
+  func SrcLemmaDef: src_lemma -> set equals
+    {src_theorem};
+end;
+
+definition
+  func SrcRootDef: src_root -> set equals
+    {src_lemma};
+end;
+
+definition
+  func SrcUnsupportedDef: src_unsupported -> set equals
+    {src_root};
+end;
+
+definition
+  func SrcNotationDef: src_notation -> set equals
+    {src_unsupported};
+end;
+
+definition
+  func SrcAlternativesDef: src_alternatives -> set equals
+    {src_notation};
+end;
+
+definition
+  func SrcCodeDef: src_code -> set equals
+    {src_alternatives};
+end;
+
+definition
+  func SrcSpaceDef: src_space -> set equals
+    {src_code};
+end;
+
+definition
+  func SrcLineCommentDef: src_line_comment -> set equals
+    {src_space};
+end;
+
+definition
+  func SrcBlockCommentDef: src_block_comment -> set equals
+    {src_line_comment};
+end;
+
+definition
+  func SrcDocCommentDef: src_doc_comment -> set equals
+    {src_block_comment};
+end;
+
+definition
+  func SrcBomDef: src_bom -> set equals
+    {src_doc_comment};
+end;
+
+definition
+  func SrcOpaqueDef: src_opaque -> set equals
+    {src_bom};
+end;
+
+definition
+  func SrcHandDef: src_hand -> set equals
+    {src_opaque};
+end;
+
+definition
+  func SrcExternalDef: src_external -> set equals
+    {src_hand};
+end;
+
+definition
+  let x be set;
+  func SrcSeq1Def: src_seq1(x) -> set equals
+    {fol_pair(fol_zero, x)};
+end;
+
+definition
+  let x, y be set;
+  func SrcSeq2Def: src_seq2(x, y) -> set equals
+    {fol_pair(fol_zero, x), fol_pair(fol_one, y)};
+end;
+
+definition
+  let x, y, z be set;
+  func SrcSeq3Def: src_seq3(x, y, z) -> set equals
+    {fol_pair(fol_zero, x), fol_pair(fol_one, y), fol_pair(fol_two, z)};
+end;
+
+definition
+  let s, l, h be set;
+  func SrcSpanDef: src_span(s, l, h) -> set equals
+    fol_pair(s, fol_pair(l, h));
+end;
+
+definition
+  let s, k, b be set;
+  func SrcTokenDef: src_token(s, k, b) -> set equals
+    fol_pair(s, fol_pair(k, b));
+end;
+
+definition
+  let q, s, k, A, C, d be set;
+  func SrcNodeDef: src_node(q, s, k, A, C, d) -> set equals
+    fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d)))));
+end;
+
+definition
+  let B be set;
+  pred SrcBytesDef: src_bytes(B) means
+    ex n being set st (lib_byte_sequence(B, n));
+end;
+
+definition
+  let B be set;
+  pred SrcNonemptyBytesDef: src_nonempty_bytes(B) means
+    ex n being set st n <> fol_zero & (lib_byte_sequence(B, n));
+end;
+
+definition
+  let s be set;
+  pred SrcIdentityDef: src_identity(s) means
+    ex bundle, unit being set st
+      s = fol_pair(bundle, unit) & (src_nonempty_bytes(bundle)) & (fol_natural(unit));
+end;
+
+definition
+  let E be set;
+  pred SrcEnvironmentDef: src_environment(E) means
+    ex identity, snapshot_bytes being set st
+      E = fol_pair(identity, snapshot_bytes) & (src_nonempty_bytes(identity)) &
+      (src_nonempty_bytes(snapshot_bytes));
+end;
+
+definition
+  let o be set;
+  pred SrcOriginDef: src_origin(o) means
+    o = fol_pair(src_hand, fol_zero) or
+    (ex parser, adapter being set st o = fol_pair(src_external, fol_pair(parser, adapter)) &
+      (src_nonempty_bytes(parser)) & (src_nonempty_bytes(adapter)));
+end;
+
+definition
+  let q be set;
+  pred SrcSortDef: src_sort(q) means
+    q in {src_term, src_formula, src_type, src_binding, src_bindings,
+      src_label, src_reference, src_justification, src_step, src_item, src_unit};
+end;
+
+definition
+  let s, id, n be set;
+  pred SrcRangeDef: src_range(s, id, n) means
+    (fol_natural(n)) & (ex l, h being set st s = src_span(id, l, h) &
+      (fol_natural(l)) & (fol_natural(h)) & (l in h or l = h) & (h in n or h = n));
+end;
+
+definition
+  let s, t be set;
+  pred SrcInsideDef: src_inside(s, t) means
+    ex id, l, h, a, b being set st
+      s = src_span(id, l, h) & t = src_span(id, a, b) &
+      (a in l or a = l) & (h in b or h = b);
+end;
+
+definition
+  let s, t be set;
+  pred SrcBeforeDef: src_before(s, t) means
+    ex id, l, h, a, b being set st
+      s = src_span(id, l, h) & t = src_span(id, a, b) & (h in a or h = a);
+end;
+
+definition
+  let S, n, l, h, B be set;
+  pred SrcSliceDef: src_slice(S, n, l, h, B) means
+    (lib_byte_sequence(S, n)) &
+    (ex m being set st (lib_byte_sequence(B, m)) & (lib_nat_add(l, m, h)) &
+      (for j, b being set st j in m & (fol_value(B, j, b)) holds
+        ex i being set st (lib_nat_add(l, j, i)) & (fol_value(S, i, b))));
+end;
+
+definition
+  let T, i, s, k, B be set;
+  pred SrcTokenAtDef: src_token_at(T, i, s, k, B) means
+    (fol_value(T, i, src_token(s, k, B)));
+end;
+
+definition
+  let T, i, s be set;
+  pred SrcTokenRangeDef: src_token_range(T, i, s) means
+    ex k, B being set st (src_token_at(T, i, s, k, B));
+end;
+
+definition
+  let T, S, id, n be set;
+  pred SrcTokensDef: src_tokens(T, S, id, n) means
+    (lib_byte_sequence(S, n)) & (src_identity(id)) &
+    (ex m being set st (fol_sequence(T, m)) &
+      (for i being set st i in m holds ex l, h, k, B being set st
+        (src_token_at(T, i, src_span(id, l, h), k, B)) &
+        (src_range(src_span(id, l, h), id, n)) & l in h &
+        k in {src_code, src_space, src_line_comment, src_block_comment,
+          src_doc_comment, src_bom, src_opaque} & (src_slice(S, n, l, h, B))) &
+      ((m = fol_zero & n = fol_zero) or
+       (ex last, firstspan, lastspan, h, l being set st
+         (fol_successor(last, m)) & firstspan = src_span(id, fol_zero, h) &
+         lastspan = src_span(id, l, n) & (src_token_range(T, fol_zero, firstspan)) &
+         (src_token_range(T, last, lastspan)))) &
+      (for i, j being set st i in m & j in m & (fol_successor(i, j)) holds
+        ex l, h, b being set st (src_token_range(T, i, src_span(id, l, h))) &
+          (src_token_range(T, j, src_span(id, h, b)))));
+end;
+
+definition
+  let N, i, q be set;
+  pred SrcNodeSortDef: src_node_sort(N, i, q) means
+    ex s, k, A, C, d being set st
+      (fol_value(N, i, src_node(q, s, k, A, C, d)));
+end;
+
+definition
+  let N, i, s be set;
+  pred SrcNodeRangeDef: src_node_range(N, i, s) means
+    ex q, k, A, C, d being set st
+      (fol_value(N, i, src_node(q, s, k, A, C, d)));
+end;
+
+definition
+  let N, p, i be set;
+  pred SrcChildDef: src_child(N, p, i) means
+    ex q, s, k, A, C, d, j being set st
+      (fol_value(N, p, src_node(q, s, k, A, C, d))) & (fol_value(C, j, i));
+end;
+
+definition
+  let N, C, Q be set;
+  pred SrcSortsDef: src_sorts(N, C, Q) means
+    ex n being set st (fol_sequence(C, n)) & (fol_sequence(Q, n)) &
+      (for j, i, q being set st j in n & (fol_value(C, j, i)) & (fol_value(Q, j, q))
+        holds (src_node_sort(N, i, q)));
+end;
+
+definition
+  let N, C, q be set;
+  pred SrcAllSortsDef: src_all_sorts(N, C, q) means
+    ex n being set st (fol_sequence(C, n)) &
+      (for j, i being set st j in n & (fol_value(C, j, i)) holds (src_node_sort(N, i, q)));
+end;
+
+definition
+  let N, q, k, A, C, d be set;
+  pred SrcCoreShapeDef: src_core_shape(N, q, k, A, C, d) means
+    d = fol_zero &
+    ((q = src_term & k = src_var & (fol_sequence(A, fol_one)) & C = fol_zero) or
+     (q = src_term & k = src_term_paren & (fol_sequence(A, fol_two)) & (src_sorts(N, C,
+       src_seq1(src_term)))) or
+     (q = src_type & k = src_object & (fol_sequence(A, fol_one)) & C = fol_zero) or
+     (q = src_binding & k = src_binder & (fol_sequence(A, fol_two)) & (src_sorts(N, C,
+       src_seq1(src_type)))) or
+     (q = src_formula & k = src_eq & (fol_sequence(A, fol_one)) & (src_sorts(N, C,
+       src_seq2(src_term, src_term)))) or
+     (q = src_formula & k = src_neq & (fol_sequence(A, fol_one)) & (src_sorts(N, C,
+       src_seq2(src_term, src_term)))) or
+     (q = src_formula & k = src_false & (fol_sequence(A, fol_one)) & C = fol_zero) or
+     (q = src_formula & k = src_not & (fol_sequence(A, fol_one)) & (src_sorts(N, C,
+       src_seq1(src_formula)))) or
+     (q = src_formula & k = src_and & (fol_sequence(A, fol_one)) & (src_sorts(N, C,
+       src_seq2(src_formula, src_formula)))) or
+     (q = src_formula & k = src_or & (fol_sequence(A, fol_one)) & (src_sorts(N, C,
+       src_seq2(src_formula, src_formula)))) or
+     (q = src_formula & k = src_imp & (fol_sequence(A, fol_one)) & (src_sorts(N, C,
+       src_seq2(src_formula, src_formula)))) or
+     (q = src_formula & k = src_iff & (fol_sequence(A, fol_one)) & (src_sorts(N, C,
+       src_seq2(src_formula, src_formula)))) or
+     (q = src_formula & k = src_formula_paren & (fol_sequence(A, fol_two)) & (src_sorts(N, C,
+       src_seq1(src_formula)))) or
+     (q = src_formula & k = src_all & (fol_sequence(A, fol_two)) & (src_sorts(N, C,
+       src_seq2(src_bindings, src_formula)))) or
+     (q = src_formula & k = src_ex & (fol_sequence(A, fol_two)) & (src_sorts(N, C,
+       src_seq2(src_bindings, src_formula)))) or
+     (q = src_label & k = src_label_decl & (fol_sequence(A, fol_one)) & C = fol_zero) or
+     (q = src_reference & k = src_label_ref & (fol_sequence(A, fol_one)) & C = fol_zero) or
+     (q = src_justification & k = src_missing & (fol_sequence(A, fol_zero)) & C = fol_zero) or
+     (q = src_step & k = src_let & (fol_sequence(A, fol_one)) & (src_sorts(N, C,
+       src_seq1(src_bindings)))) or
+     (q = src_step & k = src_assume & (fol_sequence(A, fol_one)) & (src_sorts(N, C,
+       src_seq2(src_label, src_formula)))) or
+     (q = src_step & k = src_assert & (fol_sequence(A, fol_zero)) & (src_sorts(N, C,
+       src_seq3(src_label, src_formula, src_justification)))) or
+     (q = src_step & k = src_thus & (fol_sequence(A, fol_one)) & (src_sorts(N, C,
+       src_seq2(src_formula, src_justification)))) or
+     (q = src_step & k = src_thus & (fol_sequence(A, fol_one)) & (src_sorts(N, C,
+       src_seq3(src_label, src_formula, src_justification)))) or
+     (q = src_item & k = src_theorem & (fol_sequence(A, fol_one)) & (src_sorts(N, C,
+       src_seq3(src_label, src_formula, src_justification)))) or
+     (q = src_item & k = src_lemma & (fol_sequence(A, fol_one)) & (src_sorts(N, C,
+       src_seq3(src_label, src_formula, src_justification)))) or
+     (q = src_bindings & k = src_binder_list & (fol_sequence(A, fol_zero)) &
+       (src_all_sorts(N, C, src_binding)) & C <> fol_zero) or
+     (q = src_justification & k = src_by & (fol_sequence(A, fol_one)) &
+       (src_all_sorts(N, C, src_reference)) & C <> fol_zero) or
+     (q = src_justification & k = src_proof & (fol_sequence(A, fol_two)) &
+       (src_all_sorts(N, C, src_step))) or
+     (q = src_unit & k = src_root & (fol_sequence(A, fol_zero)) &
+       (src_all_sorts(N, C, src_item))));
+end;
+
+definition
+  let N, q, k, A, C, d be set;
+  pred SrcShapeDef: src_shape(N, q, k, A, C, d) means
+    (src_core_shape(N, q, k, A, C, d)) or
+    ((src_sort(q)) & k = src_unsupported & C = fol_zero & (src_nonempty_bytes(d))) or
+    ((src_sort(q)) & k = src_notation & (src_nonempty_bytes(d))) or
+    ((src_sort(q)) & k = src_alternatives & d = fol_zero &
+      (ex m being set st (fol_sequence(C, m)) & fol_one in m) &
+      (src_all_sorts(N, C, q)));
+end;
+
+definition
+  let N, T, i, s, k, A, C be set;
+  pred SrcLinksDef: src_links(N, T, i, s, k, A, C) means
+    (ex a being set st (fol_sequence(A, a)) &
+      (for j, t being set st j in a & (fol_value(A, j, t)) holds
+        ex ts, B being set st (src_token_at(T, t, ts, src_code, B)) & (src_inside(ts, s))) &
+      (for j, h, t, u being set st j in h & h in a &
+        (fol_value(A, j, t)) & (fol_value(A, h, u)) holds t in u)) &
+    (ex c being set st (fol_sequence(C, c)) &
+      (for j, u being set st j in c & (fol_value(C, j, u)) holds
+        u in i & (ex us being set st (src_node_range(N, u, us)) & (src_inside(us, s)))) &
+      (for j, h, u being set st j in c & h in c &
+        (fol_value(C, j, u)) & (fol_value(C, h, u)) holds j = h) &
+      (for j, h, u, v, us, vs being set st j in h & h in c &
+        (fol_value(C, j, u)) & (fol_value(C, h, v)) &
+        (src_node_range(N, u, us)) & (src_node_range(N, v, vs)) holds
+          k = src_alternatives or (src_before(us, vs))));
+end;
+
+definition
+  let N, T, id, n, i be set;
+  pred SrcRowDef: src_row(N, T, id, n, i) means
+    ex q, s, k, A, C, d being set st
+      (fol_value(N, i, src_node(q, s, k, A, C, d))) & (src_range(s, id, n)) &
+      (src_shape(N, q, k, A, C, d)) & (src_links(N, T, i, s, k, A, C)) &
+      (k = src_missing implies ex l being set st s = src_span(id, l, l)) &
+      (k = src_theorem or k = src_lemma implies
+        ex j, js, jk, JA, JC, jd being set st (fol_value(C, fol_two, j)) &
+          (fol_value(N, j, src_node(src_justification, js, jk, JA, JC, jd))) &
+          jk in {src_missing, src_proof, src_unsupported, src_notation, src_alternatives}) &
+      (k = src_assert or k = src_thus implies
+        for j, js, jk, JA, JC, jd being set st (src_child(N, i, j)) &
+          (fol_value(N, j, src_node(src_justification, js, jk, JA, JC, jd))) holds
+            jk in {src_missing, src_by, src_unsupported, src_notation, src_alternatives});
+end;
+
+definition
+  struct SrcInput where
+    field version -> set;
+    field source_id -> set;
+    field source_bytes -> set;
+    field environment -> set;
+    field origin -> set;
+    field tokens -> set;
+    field nodes -> set;
+    field diagnostics -> set;
+    field recovered -> set;
+  end;
+end;
+
+definition
+  let I be SrcInput;
+  pred SrcInputDef: src_input(I) means
+    I.version = fol_one & (src_identity(I.source_id)) &
+    (src_environment(I.environment)) & (src_origin(I.origin)) &
+    (src_bytes(I.diagnostics)) & I.recovered in {fol_zero, fol_one} &
+    (ex n, count, last being set st (lib_byte_sequence(I.source_bytes, n)) &
+      (src_tokens(I.tokens, I.source_bytes, I.source_id, n)) &
+      (fol_sequence(I.nodes, count)) & (fol_successor(last, count)) &
+      (src_node_sort(I.nodes, last, src_unit)) &
+      (src_node_range(I.nodes, last, src_span(I.source_id, fol_zero, n))) &
+      (for i being set st i in count holds (src_row(I.nodes, I.tokens, I.source_id, n, i))) &
+      (for i being set st i in last holds
+        (ex p being set st p in count & (src_child(I.nodes, p, i))) &
+        (for p, r being set st p in count & r in count &
+          (src_child(I.nodes, p, i)) & (src_child(I.nodes, r, i)) holds p = r)));
+end;
+
+:: This is a structural subset predicate, never a source acceptance verdict.
+definition
+  let I be SrcInput;
+  pred SrcS0InputDef: src_s0_input(I) means
+    (src_input(I)) & I.diagnostics = fol_zero & I.recovered = fol_zero &
+    (for i, s, k, B being set st (src_token_at(I.tokens, i, s, k, B)) holds
+      k <> src_opaque) &
+    (for i, q, s, k, A, C, d being set st
+      (fol_value(I.nodes, i, src_node(q, s, k, A, C, d))) holds
+        (src_core_shape(I.nodes, q, k, A, C, d)) &
+        (k = src_iff implies
+          ex p, ps, PA, PC being set st (src_child(I.nodes, p, i)) &
+            (fol_value(I.nodes, p,
+              src_node(src_formula, ps, src_formula_paren, PA, PC, fol_zero)))));
+end;
