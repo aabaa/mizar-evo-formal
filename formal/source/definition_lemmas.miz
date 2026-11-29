@@ -1,0 +1,99 @@
+:: SRC-04/v1 -- OPEN TARGETS ONLY. No theorem imported as accepted evidence.
+import ..fol.syntax;
+import ..fol.binding;
+import ..fol.semantics;
+import .types;
+import .registrations;
+import .definitions;
+
+open theorem DefClosureCorrespondence:
+  for S being FolSignature, M being FolInterpretation, n, p, q being set st
+    fol_interpretation(S, M) & def_forall(S, n, p, q) holds
+      (fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, q) iff
+        for g being set st fol_assignment(M.domain, n, g) holds
+          fol_satisfies(S, M, n, fol_zero, g, fol_zero, p));
+
+open theorem DefSignatureExists:
+  for S being FolSignature, V being TypVocabulary, D being DefDeclaration st
+    def_declaration(S, V, D) holds ex N being FolSignature st def_signature(S, D, N);
+
+open theorem DefBundleExists:
+  for S being FolSignature, V being TypVocabulary, D being DefDeclaration st
+    def_declaration(S, V, D) holds ex O being set st def_obligations(S, V, D, O);
+
+:: For equals with no coherence, result typing is supplied separately by
+:: def_result_typed; the empty correctness bundle alone proves nothing about it.
+open theorem DefIntroductionCorrespondence:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    D being DefDeclaration, O being set st def_obligations(S, V, D, O) &
+    fol_interpretation(S, M) & not (D.kind = fol_two & D.coherence_request = fol_zero) holds
+      (def_introduction_holds(S, M, D) iff for k, o being set st fol_value(O, k, o) holds
+        fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, o));
+
+open theorem DefBundleWitnessIndependence:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    D being DefDeclaration, O, Q being set st def_obligations(S, V, D, O) &
+    def_obligations(S, V, D, Q) & fol_interpretation(S, M) holds
+      ((for k, o being set st fol_value(O, k, o) holds
+        fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, o)) iff
+       (for k, o being set st fol_value(Q, k, o) holds
+        fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, o)));
+
+open theorem DefAdmissibleIntroductionSound:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    D being DefDeclaration, B, R being set st def_admissible(S, V, B, R, D) &
+    fol_models(S, M, B) holds def_introduction_holds(S, M, D);
+
+open theorem DefAxiomExists:
+  for S, N being FolSignature, V being TypVocabulary, D being DefDeclaration st
+    def_declaration(S, V, D) & def_signature(S, D, N) holds
+      ex a being set st def_axiom(S, V, D, N, a);
+
+open theorem DefOldFormulaPreserved:
+  for S, N being FolSignature, M, H being FolInterpretation,
+    G, d, g, b, p being set st def_reduct(S, N, M, H) &
+    fol_wf_formula(S, G, d, p) & fol_environment(M.domain, G, d, g, b) holds
+      (fol_satisfies(S, M, G, d, g, b, p) iff fol_satisfies(N, H, G, d, g, b, p));
+
+:: Conditional model expansion, NOT foundation consistency/model existence.
+:: Outside a partial definition's domain choose an arbitrary domain value;
+:: no source-level call or result fact is thereby licensed.
+open theorem DefModelExpansion:
+  for S, N being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    D being DefDeclaration, B, R, a, C being set st def_admissible(S, V, B, R, D) &
+    fol_models(S, M, B) & def_axiom(S, V, D, N, a) & def_union(B, {a}, C) holds
+      ex H being FolInterpretation st def_reduct(S, N, M, H) & fol_models(N, H, C);
+
+open theorem DefConservativeExtension:
+  for S, N being FolSignature, V being TypVocabulary, D being DefDeclaration,
+    B, R, a, C, p being set st def_admissible(S, V, B, R, D) &
+    def_axiom(S, V, D, N, a) & def_union(B, {a}, C) &
+    fol_wf_formula(S, fol_zero, fol_zero, p) & fol_sentence_consequence(N, C, p) holds
+      fol_sentence_consequence(S, B, p);
+
+open theorem DefMissingReceiptBlocksRelease:
+  for S, N being FolSignature, V being TypVocabulary, D being DefDeclaration,
+    B, R, J, C being set st not D in J holds not def_release(S, V, B, R, J, D, N, C);
+
+open theorem DefModeNeedsExactInhabitation:
+  for S being FolSignature, V being TypVocabulary, D being DefDeclaration,
+    B, R being set st D.kind = fol_three & def_admissible(S, V, B, R, D) holds
+      typ_inhabitation(S, V, R, D.body);
+
+open theorem DefLocalAvailabilityStrict:
+  for D being DefDeclaration, J, visible, imported, P, site being set st
+    not D in imported & (for i being set st fol_value(P, D, i) holds not i in site) holds
+      not def_available(D, J, visible, imported, P, site);
+
+open theorem DefReleaseAddsOnlyDefinition:
+  for S, N being FolSignature, V being TypVocabulary, D being DefDeclaration,
+    B, R, J, C being set st def_release(S, V, B, R, J, D, N, C) holds
+      ex a being set st def_axiom(S, V, D, N, a) &
+        (for p being object holds (p in C iff p in B or p = a));
+
+open theorem DefParameterReturnNeedExactInhabitation:
+  for S being FolSignature, V being TypVocabulary, D being DefDeclaration,
+    B, R being set st def_admissible(S, V, B, R, D) holds
+      ((D.kind = fol_zero or D.kind = fol_one or D.kind = fol_two) implies
+        typ_inhabitation(S, V, R, D.parameter_type)) &
+      ((D.kind = fol_one or D.kind = fol_two) implies typ_inhabitation(S, V, R, D.result_type));

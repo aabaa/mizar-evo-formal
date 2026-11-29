@@ -1,0 +1,328 @@
+:: SRC-04/v1 -- OPEN EXPECTATIONS, never evaluated or proved.
+:: Synthetic OLD signature/model and resolved declaration records only.
+import ..fol.syntax;
+import ..fol.binding;
+import ..fol.semantics;
+import .types;
+import .registrations;
+import .definitions;
+
+definition
+  func DefDemoSignatureDef: def_demo_signature -> FolSignature equals
+    FolSignature(functions: fol_zero, function_arities: fol_zero,
+      predicates: {fol_predicate_symbol(fol_zero), fol_predicate_symbol(fol_one),
+        fol_predicate_symbol(fol_two)},
+      predicate_arities: {fol_pair(fol_predicate_symbol(fol_zero), fol_one),
+        fol_pair(fol_predicate_symbol(fol_one), fol_one),
+        fol_pair(fol_predicate_symbol(fol_two), fol_one)});
+end;
+
+definition
+  func DefDemoVocabularyDef: def_demo_vocabulary -> TypVocabulary equals
+    TypVocabulary(object_symbol: fol_predicate_symbol(fol_zero),
+      set_symbol: fol_predicate_symbol(fol_one), attribute_symbols: {fol_predicate_symbol(fol_two)},
+      attribute_bases: {fol_pair(fol_predicate_symbol(fol_two), fol_predicate_symbol(fol_zero))},
+      identities: {fol_pair(fol_predicate_symbol(fol_zero), fol_zero),
+        fol_pair(fol_predicate_symbol(fol_one), fol_one),
+        fol_pair(fol_predicate_symbol(fol_two), fol_two)});
+end;
+
+definition
+  func DefDemoObjectDef: def_demo_object -> set equals
+    typ_type(fol_predicate_symbol(fol_zero), fol_zero);
+end;
+
+definition
+  func DefDemoSetDef: def_demo_set -> set equals
+    typ_type(fol_predicate_symbol(fol_one), fol_zero);
+end;
+
+definition
+  func DefDemoAttributedDef: def_demo_attributed -> set equals
+    typ_type(fol_predicate_symbol(fol_one), {typ_positive(fol_predicate_symbol(fol_two))});
+end;
+
+definition
+  func DefDemoBackgroundDef: def_demo_background -> set equals
+    {fol_all(typ_atom(fol_predicate_symbol(fol_zero), fol_bound(fol_zero))),
+     fol_all(fol_imp(typ_atom(fol_predicate_symbol(fol_one), fol_bound(fol_zero)),
+       typ_atom(fol_predicate_symbol(fol_zero), fol_bound(fol_zero)))),
+     fol_ex(typ_atom(fol_predicate_symbol(fol_one), fol_bound(fol_zero))),
+     fol_ex(fol_and(typ_atom(fol_predicate_symbol(fol_one), fol_bound(fol_zero)),
+       typ_atom(fol_predicate_symbol(fol_two), fol_bound(fol_zero))))};
+end;
+
+definition
+  func DefDemoModelDef: def_demo_model -> FolInterpretation equals
+    FolInterpretation(domain: fol_two, function_values: fol_zero,
+      predicate_values: {fol_pair(fol_predicate_symbol(fol_zero),
+          {{fol_pair(fol_zero, fol_zero)}, {fol_pair(fol_zero, fol_one)}}),
+        fol_pair(fol_predicate_symbol(fol_one), {{fol_pair(fol_zero, fol_zero)}}),
+        fol_pair(fol_predicate_symbol(fol_two), {{fol_pair(fol_zero, fol_zero)}})});
+end;
+
+definition
+  let p be set;
+  func DefDemoPredicateDef: def_demo_predicate(p) -> DefDeclaration equals
+    DefDeclaration(identity: fol_zero, kind: fol_zero, symbol: fol_predicate_symbol(fol_three),
+      parameter_type: def_demo_object, assumption: fol_not(fol_false),
+      result_type: fol_zero, body: p, coherence_request: fol_zero);
+end;
+
+definition
+  let A, T, p be set;
+  func DefDemoMeansDef: def_demo_means(A, T, p) -> DefDeclaration equals
+    DefDeclaration(identity: fol_one, kind: fol_one, symbol: fol_function_symbol(fol_zero),
+      parameter_type: def_demo_object, assumption: A, result_type: T, body: p, coherence_request: fol_zero);
+end;
+
+definition
+  let T, t, c be set;
+  func DefDemoEqualsDef: def_demo_equals(T, t, c) -> DefDeclaration equals
+    DefDeclaration(identity: fol_two, kind: fol_two, symbol: fol_function_symbol(fol_zero),
+      parameter_type: def_demo_object, assumption: fol_not(fol_false),
+      result_type: T, body: t, coherence_request: c);
+end;
+
+definition
+  let T be set;
+  func DefDemoModeDef: def_demo_mode(T) -> DefDeclaration equals
+    DefDeclaration(identity: fol_three, kind: fol_three, symbol: fol_predicate_symbol(fol_three),
+      parameter_type: fol_zero, assumption: fol_not(fol_false),
+      result_type: fol_zero, body: T, coherence_request: fol_zero);
+end;
+
+definition
+  func DefDemoIdentityDef: def_demo_identity -> DefDeclaration equals
+    def_demo_means(fol_not(fol_false), def_demo_object,
+      fol_eq(fol_free(fol_one), fol_free(fol_zero)));
+end;
+
+definition
+  func DefDemoRegistrationsDef: def_demo_registrations -> set equals
+    {typ_exists_registration(fol_zero, def_demo_attributed)};
+end;
+
+open theorem DefExampleVocabulary:
+  typ_vocabulary(def_demo_signature, def_demo_vocabulary);
+
+open theorem DefExampleOldModel:
+  fol_models(def_demo_signature, def_demo_model, def_demo_background);
+
+open theorem DefExampleCoreAndRegistration:
+  typ_justified(def_demo_signature, def_demo_vocabulary, def_demo_background, def_demo_registrations);
+
+open theorem DefExamplePredicate:
+  def_declaration(def_demo_signature, def_demo_vocabulary,
+    def_demo_predicate(fol_eq(fol_free(fol_zero), fol_free(fol_zero))));
+
+:: A false predicate defines false, so no witness/unique-value requirement.
+open theorem DefExampleFalsePredicate:
+  def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+    def_demo_predicate(fol_false));
+
+open theorem DefExamplePredicateEmptyBundle:
+  def_obligations(def_demo_signature, def_demo_vocabulary, def_demo_predicate(fol_false), fol_zero);
+
+open theorem DefExamplePredicateCannotRequestExistence:
+  for o being set holds not def_obligation(def_demo_signature, def_demo_vocabulary,
+    def_demo_predicate(fol_false), fol_zero, o);
+
+open theorem DefExamplePredicateFreeResultInvalid:
+  not def_declaration(def_demo_signature, def_demo_vocabulary,
+    def_demo_predicate(fol_eq(fol_free(fol_one), fol_free(fol_one))));
+
+open theorem DefExamplePredicateSelfReferenceInvalid:
+  not def_declaration(def_demo_signature, def_demo_vocabulary,
+    def_demo_predicate(typ_atom(fol_predicate_symbol(fol_three), fol_free(fol_zero))));
+
+open theorem DefExampleUnknownSymbolInvalid:
+  not def_declaration(def_demo_signature, def_demo_vocabulary,
+    def_demo_predicate(typ_atom(fol_predicate_symbol(fol_function_symbol(fol_zero)), fol_free(fol_zero))));
+
+open theorem DefExampleIdentityAdmissible:
+  def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero, def_demo_identity);
+
+open theorem DefExampleMeansTwoKeys:
+  def_required(def_demo_identity, fol_two) &
+    not def_obligations(def_demo_signature, def_demo_vocabulary, def_demo_identity, fol_zero);
+
+:: Existence fails at both parameter values; freshness alone grants nothing.
+open theorem DefExampleFalseMeansRefused:
+  not def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+    def_demo_means(fol_not(fol_false), def_demo_object, fol_false));
+
+:: Two distinct object results satisfy true; typed uniqueness fails.
+open theorem DefExampleNonuniqueMeansRefused:
+  not def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+    def_demo_means(fol_not(fol_false), def_demo_object, fol_not(fol_false)));
+
+:: In this model only 0 is set, illustrating why uniqueness is RESULT-guarded.
+open theorem DefExampleUniquenessIsTyped:
+  def_introduction_holds(def_demo_signature, def_demo_model,
+    def_demo_means(fol_not(fol_false), def_demo_set, fol_not(fol_false)));
+
+open theorem DefExampleWrongReturnGuardRefused:
+  not def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+    def_demo_means(fol_not(fol_false), def_demo_set,
+      fol_eq(fol_free(fol_one), fol_free(fol_zero))));
+
+:: Empty assumed domain makes correctness vacuous, never licenses a call.
+open theorem DefExampleVacuousDomain:
+  def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+    def_demo_means(fol_false, def_demo_object, fol_false));
+
+open theorem DefExampleVacuousDomainNoCall:
+  for x being set holds not def_domain_holds(def_demo_signature, def_demo_model,
+    def_demo_means(fol_false, def_demo_object, fol_false), x);
+
+open theorem DefExampleResultEscapesInvalid:
+  not def_declaration(def_demo_signature, def_demo_vocabulary,
+    def_demo_means(fol_not(fol_false), def_demo_object,
+      fol_eq(fol_free(fol_two), fol_free(fol_one))));
+
+open theorem DefExampleDanglingBoundInvalid:
+  not def_declaration(def_demo_signature, def_demo_vocabulary,
+    def_demo_means(fol_not(fol_false), def_demo_object,
+      fol_eq(fol_bound(fol_zero), fol_free(fol_one))));
+
+open theorem DefExampleFunctorSelfReferenceInvalid:
+  not def_declaration(def_demo_signature, def_demo_vocabulary,
+    def_demo_equals(def_demo_object,
+      fol_app(fol_function_symbol(fol_zero), {fol_pair(fol_zero, fol_free(fol_zero))}), fol_zero));
+
+open theorem DefExampleCaptureAvoidance:
+  def_instance(def_demo_signature,
+    def_demo_means(fol_not(fol_false), def_demo_object,
+      fol_all(fol_eq(fol_free(fol_one), fol_bound(fol_zero)))),
+    fol_one, fol_free(fol_zero), fol_all(fol_eq(fol_free(fol_zero), fol_bound(fol_zero))));
+
+open theorem DefExampleUniversalClosing:
+  def_forall(def_demo_signature, fol_one, fol_eq(fol_free(fol_zero), fol_free(fol_zero)),
+    fol_all(fol_eq(fol_bound(fol_zero), fol_bound(fol_zero))));
+
+open theorem DefExampleEqualsNoCorrectnessBlocks:
+  def_obligations(def_demo_signature, def_demo_vocabulary,
+    def_demo_equals(def_demo_object, fol_free(fol_zero), fol_zero), fol_zero);
+
+open theorem DefExampleEqualsAdmissible:
+  def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+    def_demo_equals(def_demo_object, fol_free(fol_zero), fol_zero));
+
+open theorem DefExampleEqualsOptionalCoherence:
+  def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+    def_demo_equals(def_demo_object, fol_free(fol_zero), fol_one));
+
+open theorem DefExampleEqualsCoherenceKey:
+  def_required(def_demo_equals(def_demo_object, fol_free(fol_zero), fol_one), {fol_two});
+
+:: The optional block's absence does not excuse static result typing.
+open theorem DefExampleEqualsWrongTypeRefused:
+  not def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+    def_demo_equals(def_demo_set, fol_free(fol_zero), fol_zero));
+
+open theorem DefExampleFalseCoherenceRefused:
+  not def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+    def_demo_equals(def_demo_set, fol_free(fol_zero), fol_one));
+
+open theorem DefExampleUnknownCoherenceFlagInvalid:
+  not def_declaration(def_demo_signature, def_demo_vocabulary,
+    def_demo_equals(def_demo_object, fol_free(fol_zero), fol_two));
+
+open theorem DefExampleBareModeAdmissible:
+  def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+    def_demo_mode(def_demo_set));
+
+open theorem DefExampleAttributedModeAdmissible:
+  def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, def_demo_registrations,
+    def_demo_mode(def_demo_attributed));
+
+:: Even a semantically true inhabitation statement is insufficient without
+:: the pinned declaration-site active registration for the exact type key.
+open theorem DefExampleModeMissingEvidenceRefused:
+  not def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+    def_demo_mode(def_demo_attributed));
+
+open theorem DefExampleModeWrongEvidenceRefused:
+  not def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background,
+    {typ_exists_registration(fol_zero,
+      typ_type(fol_predicate_symbol(fol_zero), {typ_positive(fol_predicate_symbol(fol_two))}))},
+    def_demo_mode(def_demo_attributed));
+
+open theorem DefExampleContradictoryModeRefused:
+  not def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+    def_demo_mode(typ_type(fol_predicate_symbol(fol_one),
+      {typ_positive(fol_predicate_symbol(fol_two)), typ_negative(fol_predicate_symbol(fol_two))})));
+
+open theorem DefExampleUnknownModeRadixInvalid:
+  not def_declaration(def_demo_signature, def_demo_vocabulary,
+    def_demo_mode(typ_type(fol_predicate_symbol(fol_three), fol_zero)));
+
+open theorem DefExampleNoReceiptNoRelease:
+  for N being FolSignature, C being set holds
+    not def_release(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+      fol_zero, def_demo_predicate(fol_false), N, C);
+
+open theorem DefExampleOwnItemUnavailable:
+  not def_available(def_demo_identity, {def_demo_identity}, {def_demo_identity}, fol_zero,
+    {fol_pair(def_demo_identity, fol_one)}, fol_one);
+
+open theorem DefExampleEarlierItemAvailableConditionally:
+  def_available(def_demo_identity, {def_demo_identity}, {def_demo_identity}, fol_zero,
+    {fol_pair(def_demo_identity, fol_zero)}, fol_one);
+
+open theorem DefExampleInvisibleImportUnavailable:
+  not def_available(def_demo_identity, {def_demo_identity}, fol_zero, {def_demo_identity}, fol_zero, fol_zero);
+
+:: Reuse of an old symbol is a redefinition, excluded by this fresh fragment.
+open theorem DefExampleNonfreshSignatureInvalid:
+  for N being FolSignature holds not def_signature(def_demo_signature,
+    DefDeclaration(identity: fol_zero, kind: fol_zero, symbol: fol_predicate_symbol(fol_zero),
+      parameter_type: def_demo_object, assumption: fol_not(fol_false), result_type: fol_zero,
+      body: fol_false, coherence_request: fol_zero), N);
+
+open theorem DefExampleMissingUniquenessKeyRefused:
+  for o being set st def_obligation(def_demo_signature, def_demo_vocabulary,
+    def_demo_identity, fol_zero, o) holds
+      not def_obligations(def_demo_signature, def_demo_vocabulary, def_demo_identity,
+        {fol_pair(fol_zero, o)});
+
+:: Substituting the pending F for the RHS would prove its own claimed type.
+:: Such a goal is outside the OLD signature and cannot be this coherence goal.
+open theorem DefExampleCircularCoherenceGoalRefused:
+  not def_obligation(def_demo_signature, def_demo_vocabulary,
+    def_demo_equals(def_demo_set, fol_free(fol_zero), fol_one), fol_two,
+    fol_all(typ_atom(fol_predicate_symbol(fol_one),
+      fol_app(fol_function_symbol(fol_zero), {fol_pair(fol_zero, fol_bound(fol_zero))}))));
+
+open theorem DefExampleWrongPredicateArityInvalid:
+  not def_declaration(def_demo_signature, def_demo_vocabulary,
+    def_demo_predicate(fol_atom(fol_predicate_symbol(fol_zero), fol_zero)));
+
+:: Active evidence supplied strictly later cannot repair the earlier mode.
+open theorem DefExampleLateRegistrationDoesNotRepairMode:
+  for A being set st typ_activation(def_demo_registrations, def_demo_registrations, fol_zero,
+    {fol_pair(typ_exists_registration(fol_zero, def_demo_attributed), fol_one)}, fol_one, A) holds
+      A = fol_zero & not def_admissible(def_demo_signature, def_demo_vocabulary,
+        def_demo_background, A, def_demo_mode(def_demo_attributed));
+
+open theorem DefExampleAttributedParameterMissingEvidenceRefused:
+  not def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+    DefDeclaration(identity: fol_zero, kind: fol_zero, symbol: fol_predicate_symbol(fol_three),
+      parameter_type: def_demo_attributed, assumption: fol_not(fol_false), result_type: fol_zero,
+      body: fol_false, coherence_request: fol_zero));
+
+open theorem DefExampleAttributedParameterWithEvidence:
+  def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, def_demo_registrations,
+    DefDeclaration(identity: fol_zero, kind: fol_zero, symbol: fol_predicate_symbol(fol_three),
+      parameter_type: def_demo_attributed, assumption: fol_not(fol_false), result_type: fol_zero,
+      body: fol_false, coherence_request: fol_zero));
+
+:: Even vacuous function correctness does not waive return-type inhabitation.
+open theorem DefExampleAttributedReturnMissingEvidenceRefused:
+  not def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, fol_zero,
+    def_demo_means(fol_false, def_demo_attributed, fol_false));
+
+open theorem DefExampleAttributedReturnWithEvidence:
+  def_admissible(def_demo_signature, def_demo_vocabulary, def_demo_background, def_demo_registrations,
+    def_demo_means(fol_false, def_demo_attributed, fol_false));
