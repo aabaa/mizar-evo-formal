@@ -139,7 +139,7 @@ Remaining formal obligations include tag/constructor disjointness and injectivit
 [SRC-07/v1](algorithms.md) (#21) independently drafts initialized scalar state,
 control exits, partial/safety and total normal-return judgments, and complete
 reference VC schemas. This resolved mathematical block fragment does not extend
-S0 or implement source lowering. [36 hand cases](algorithm-fixtures.md),
-16 open Mizar expectations and 11 theorem targets remain unexecuted/unproved.
+S0 or implement source lowering. [37 hand cases](algorithm-fixtures.md),
+17 open Mizar expectations and 11 theorem targets remain unexecuted/unproved.
 See the [self-review](algorithm-review.md) for exact syntax observations and
 source/prerequisite/runtime boundaries.

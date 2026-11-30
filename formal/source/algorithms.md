@@ -2,7 +2,7 @@
 
 Issue [#21](https://github.com/aabaa/mizar-evo-formal/issues/21), based on merged
 #6/#14 and the chain through #7/#19/#20. **Drafted only:** the six Mizar-evo
-files are mathematical definitions, 11 open theorem targets and 16 open
+files are mathematical definitions, 11 open theorem targets and 17 open
 expectations. No Algorithm, semantic example or VC generator was executed;
 no proof or authored-source acceptance is claimed. See the
 [self-review](algorithm-review.md) and [hand fixtures](algorithm-fixtures.md).
@@ -150,6 +150,15 @@ facts: from x=5, increment produces a new x=6, never x+1=5. There is no alias
 analysis approximation in this scalar fragment. Sequential continuations
 compose these old/new relations. Arbitrary compound source-expression checks
 cannot be omitted merely because the corresponding FOL term is total.
+
+`AlgAssignmentPreCorrect` explicitly requires `fol_interpretation(S, M)`;
+the `FolInterpretation` record type alone supplies no validity. Both
+`alg_truth` and `alg_value` require a valid interpretation, whereas
+`alg_assign_pre` is syntactic. Without this hypothesis an invalid M makes
+the truth side false and the universal successor side vacuously true.
+[A37](algorithm-fixtures.md#malformed-model-assignment-regression-round-1)
+retains this counterexample to the earlier open statement. No VC rule changes,
+VC-generator unsoundness conclusion or proof follows from the repair.
 
 For an unmeasured partial loop generate:
 

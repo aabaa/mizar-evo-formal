@@ -1,5 +1,9 @@
 # Issue #21 self-review and independent audit handoff
 
+The initial handoff below is historical. The current
+[round 1 repair and self-review](#round-1-audit-repair-and-self-review)
+records the finding, changed statement, additional regression and rerun checks.
+
 Implementer self-review, 2026-11-30, **SRC-07/v1**, branch
 `issue-21-algorithm-semantics-vc`. Clean base:
 `7ae5bdf207872ddb4f37eab5cd1b6fdbd83f87ed`, equal to origin/main and remote
@@ -156,3 +160,76 @@ reject, temporary prefix copies are syntax-clean with unchecked imports.
 **Executed:** repository/specification reads, temporary integrity/build/probe
 commands only. **Proved:** nothing. Independent audit is pending on the pushed
 commit; no PR, owner comment, merge or issue closure is performed.
+
+## Round 1 audit repair and self-review
+
+2026-11-30, same branch and **SRC-07/v1**; starting head
+`9c5cbdfd93dc1ced5519844c6118c9dfd09e1df6`, initially clean and tracking the
+matching remote branch. The independent read-only audit
+`2026-11-30-i21-algorithm-semantics-vc-audit` found one blocker:
+`AlgAssignmentPreCorrect` omitted `fol_interpretation(S, M)`. Its concrete
+malformed-model counterexample refutes that open statement. It does not
+establish VC-generator unsoundness.
+
+Re-read repo AGENTS.md, README.md, architecture, roadmap, CONTRIBUTING.md and
+this review; fetched Issue #21 and closed dependencies #6/#14 (also #2) with
+the GitHub connector. Applied the same independent-specification self-review
+protocol above; no delegated agents were used. Reviewed pinned Chapter 20
+§§20.1.4/20.13.3 against the old-state assignment schema, then traced
+`FolInterpretationDef`, `FolSemanticValueDef`, `FolEvalDef`, `FolSatisfiesDef`,
+`AlgTruthDef`, `AlgValueDef`, `AlgAssignPreDef` and the FOL substitution/closing
+definitions independently of any production verdict.
+
+The repair adds the explicit interpretation-validity hypothesis. No semantic
+definition or VC-generation rule changed. A37 and
+`AlgExampleMalformedAssignmentModel` retain all concrete empty-signature,
+store and malformed-record data, construct the syntactic precondition, and
+state false semantic truth, absence of values and the vacuous successor
+clause. Fresh ID 1 closes to bound index 0 without capturing free ID 0. The
+extra function-table key violates the exact signature graph. This is manual
+reasoning and an **open**, unexecuted expectation. The repaired theorem is
+also still open. The nearby Pick equivalence does not have this same
+counterexample: its right side includes an existential semantic truth, so
+both sides are false on an invalid interpretation.
+
+The language, specification and parser pin remains
+`22d63fd0673b9b00e589ef4c363f67ca350277ec`; no upstream files changed.
+Counts/navigation now report **37 hand case groups, 17 open expectations and
+11 open theorem targets**. AC/AS and every previously deferred obligation,
+source/stage/prerequisite assumption and unsupported-feature boundary remain.
+
+Actual round 1 commands/results:
+
+- `python3 /tmp/issue21_checks.py`: exit 0, **765 pinned Git blob matches**,
+  six-file import/name/delimiter/variable-token checks and **562 call-arity
+  checks**. Exact authored copies were byte-checked; prefix localization was
+  applied only to separate temporary copies. These are text/integrity checks,
+  not type, scope, semantic or proof checks.
+- `CARGO_TARGET_DIR=/tmp/issue-3-upstream-pin/target cargo build --offline
+  --locked --manifest-path /tmp/issue-21-probe/Cargo.toml`: exit 0, cached
+  build finished in 0.01s. This reused the retained probe; no fresh compilation
+  is claimed. Its manifest/lock and upstream blobs were checked above.
+- Reran the two probe commands from the initial review with the same six
+  authored/prefix paths and three controls. Logs:
+  `/tmp/issue-21-round1-authored-syntax.log` and
+  `/tmp/issue-21-round1-prefix-syntax.log`; both commands exited 0 for their
+  stated expectations. Authored diagnostics/recovered counts in the original
+  table's order are **40/36, 17/15, 29/27, 2/2, 43/39, 37/38**. Every prefix
+  copy has **0/0**; the clean control has **0/0** and the invalid controls
+  reject with **2/2** and **1/0**. All six authored files still reject at L2;
+  syntax-clean copies have unchecked imports and imply no semantic acceptance.
+- `python3 /tmp/issue21_round1_docs_checks.py`: the earlier temporary script
+  with only its fixture/example inventories updated to 37/17; **213**
+  documentation checks passed, all 37 IDs and 11/17 open-item counts matched,
+  and missing-target/floating-pin negative controls rejected.
+- `git diff --check` passed. No semantic Algorithm runtime, ATP, production
+  differential or proof checker was run. There is no executed semantic-test
+  pass count, verification result or proof from these observations.
+
+**Drafted:** repaired hypothesis and concrete negative regression.
+**Mechanically checked:** only the text/integrity/whitespace checks and bounded
+syntax observations above. **Executed:** those check/build/probe commands;
+semantic execution remains deferred. **Proved:** nothing. The initial review's
+L2, core/library/runtime/codec, authentication and proof blockers remain.
+Push is authorized; no PR creation, owner comment, merge or issue closure is
+authorized or performed. Independent re-audit follows the pushed repair.

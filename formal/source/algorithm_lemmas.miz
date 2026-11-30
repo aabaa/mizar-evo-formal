@@ -16,9 +16,11 @@ open theorem AlgUpdateExists:
     ex h being set st alg_update(D, G, g, x, v, h);
 
 :: Pointwise relational assignment, never rewriting accumulated old facts.
+:: FolInterpretation supplies fields only; semantic totality needs validity.
 open theorem AlgAssignmentPreCorrect:
   for S being FolSignature, M being FolInterpretation, G, x, e, n, w, g being set st
-    x in G & fol_wf_term(S, G, fol_zero, e) & fol_assignment(M.domain, G, g) &
+    fol_interpretation(S, M) & x in G &
+    fol_wf_term(S, G, fol_zero, e) & fol_assignment(M.domain, G, g) &
     alg_assign_pre(S, G, x, e, n, w) holds
       (alg_truth(S, M, G, g, w) iff
         for v, h being set st alg_value(S, M, G, g, e, v) &

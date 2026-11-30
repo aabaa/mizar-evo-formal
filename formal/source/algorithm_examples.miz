@@ -68,3 +68,22 @@ open theorem AlgExampleFalsePickFails:
     fol_interpretation(S, M) & fol_assignment(M.domain, G, g) & fol_natural(a) & not a in G holds
       alg_run_step(S, M, G, alg_pick(x, a, fol_false), k, g,
         alg_config(alg_skip, fol_zero, g, alg_tag_failed, fol_zero));
+
+:: A37: the old assignment theorem fails on this malformed record.
+:: The syntactic precondition holds; semantic truth fails and values are absent.
+open theorem AlgExampleMalformedAssignmentModel:
+  for S being FolSignature, M being FolInterpretation, g, w being set st
+    S.functions = fol_zero & S.predicates = fol_zero &
+    S.function_arities = fol_zero & S.predicate_arities = fol_zero &
+    M.domain = {fol_zero} & M.predicate_values = fol_zero &
+    M.function_values = {fol_pair(fol_function_symbol(fol_zero), fol_zero)} &
+    g = {fol_pair(fol_zero, fol_zero)} &
+    w = fol_all(fol_imp(fol_eq(fol_bound(fol_zero), fol_free(fol_zero)), fol_not(fol_false))) holds
+      fol_signature(S) & fol_assignment(M.domain, {fol_zero}, g) &
+      fol_wf_term(S, {fol_zero}, fol_zero, fol_free(fol_zero)) &
+      alg_assign_pre(S, {fol_zero}, fol_zero, fol_free(fol_zero), fol_not(fol_false), w) &
+      not fol_interpretation(S, M) & not alg_truth(S, M, {fol_zero}, g, w) &
+      (for v being set holds not alg_value(S, M, {fol_zero}, g, fol_free(fol_zero), v)) &
+      (for v, h being set st alg_value(S, M, {fol_zero}, g, fol_free(fol_zero), v) &
+        alg_update(M.domain, {fol_zero}, g, fol_zero, v, h) holds
+          alg_truth(S, M, {fol_zero}, h, fol_not(fol_false)));

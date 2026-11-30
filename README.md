@@ -58,7 +58,7 @@ route to structural #19 validation. See the [self-review](formal/fol/evidence-re
 operational semantics and independent reference VCs for assignment, assertions,
 branching, value return/failure, nonempty Pick and annotated while loops with
 break/continue. Partial/safety and total normal return are distinct; complete
-prerequisite packages, 36 hand case groups, 16 open expectations and 11 open
+prerequisite packages, 37 hand case groups, 17 open expectations and 11 open
 theorem targets retain explicit source/stage/model assumptions. All six authored
 sources reject at the unchanged predicate-parentheses pin; temporary prefix
 copies are syntax-clean with unchecked imports. No semantic execution or proof

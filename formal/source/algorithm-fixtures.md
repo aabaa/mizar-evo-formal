@@ -1,6 +1,6 @@
 # SRC-07/v1 hand-reasoned Algorithm cases
 
-**36 drafted case groups, all unexecuted and unproved.** Sixteen expectations
+**37 drafted case groups, all unexecuted and unproved.** Seventeen expectations
 also appear as `open theorem` items in [algorithm_examples.miz](algorithm_examples.miz).
 The commands below are explanatory resolved mathematical blocks as defined in
 [algorithms.md](algorithms.md), not parser fixtures or claims about the source
@@ -93,9 +93,28 @@ trace returns still needs well-founded Nat and the open simulation theorem.
 | A35 | Treat a reflected expr as its mathematical value; alpha-identify distinct UIDs; use ghost val to drive a branch | Unsupported. Required §20.5.3 structure/Adm/InputOK/library certification and ghost isolation are absent. No ordinary set-code rule supplies them. |
 | A36 | Field update, call (also promoted), recursive call, `for`, void return, snapshot/claim, type-based Pick or message fail | Outside the declared block fragment. Calls cannot be silently replaced by pure FOL apps; return/recursion evidence and O1 message conflict remain explicit. |
 
-The 16 open Mizar examples address A01, A04–A08, A11, A13–A14, A19,
-A21, A17 and A29 plus identity/freshness gates. They are not 16 executed
-semantic tests, and neither they nor the 36 groups are added to an executed
+## Malformed-model assignment regression (round 1)
+
+| ID | Input / mutation | Independent expectation and reason |
+| --- | --- | --- |
+| A37 | Empty valid signature S; G={0}, x=0, g={0↦0}, e=free(0), continuation true. M has domain {0}, empty predicate table and function table {function_symbol(0)↦∅}. | The extraneous function-table key violates `fol_graph(M.function_values, S.functions)`. `alg_assign_pre` still holds, but `alg_truth` and every `alg_value` are false because both require `fol_interpretation(S, M)`. The old assignment theorem gives false iff true; the repaired theorem excludes this M. |
+
+Here 0 is `fol_zero`, true is `fol_not(fol_false)` and the exact precondition
+is `w = fol_all(fol_imp(fol_eq(fol_bound(fol_zero), fol_free(fol_zero)),
+fol_not(fol_false)))`. Choose fresh candidate ID 1: replacement leaves the
+true continuation unchanged, and closing candidate 1 produces bound index 0
+while preserving free source ID 0. This constructs `alg_assign_pre` without
+consulting M. The universal successor clause is vacuous because no value can
+be evaluated in M. These conclusions follow the independent
+[FOL model predicates](../fol/semantics.miz) and
+[assignment-precondition definition](algorithm_vcs.miz); they are a manual
+counterexample to the old open theorem, not a VC-generator unsoundness result.
+`AlgExampleMalformedAssignmentModel` retains the concrete record fields,
+syntactic premises and both sides as an open formal expectation.
+
+The 17 open Mizar examples address A01, A04–A08, A11, A13–A14, A19,
+A21, A17, A29 and A37 plus identity/freshness gates. They are not 17 executed
+semantic tests, and neither they nor the 37 groups are added to an executed
 corpus count. Future #22 tests must bind exact source/AST/typing inputs and
 preserve all these negative cases; #24 must prove implementation refinement.
 
