@@ -309,7 +309,7 @@
         }
       ],
       "expected": "eligible-checked-rule",
-      "reason": "Weaker production premises: p implies h -> p. Do not require equality unnecessarily.",
+      "reason": "Logical-rule-only weakening: p implies h -> p. Literal c0 supplies no origin for h; the integrated counterpart in layers.md stipulates the full lexical context and exact witness.",
       "authority": "README.md#paired-bundles"
     },
     {
@@ -789,9 +789,9 @@
         }
       ],
       "expected": "eligible-alpha",
-      "reason": "Consistent bound names may become y throughout; free identities and assignment stay fixed.",
+      "reason": "Logical-rule-only alpha equivalence after closing the whole formula. Renaming bound names does not align the literal row free IDs or justify guard origins; see the independent integrated counterpart in layers.md.",
       "authority": "README.md#paired-bundles",
-      "alpha_map": {
+      "closure_bound_rename": {
         "x": "y"
       }
     },
@@ -1297,8 +1297,8 @@
           "origin": "stipulated-independent-fixture"
         }
       ],
-      "expected": "inconclusive-no-validation",
-      "reason": "Search unknown/unsupported/timeout/error or unchecked UNSAT evidence is not a rule/certificate.",
+      "expected": "route-dependent-no-bridge-credit",
+      "reason": "An inconclusive optional bridge or unchecked UNSAT supplies no checked basis. An independently successful structural rule on an admissible complete bundle may validate; otherwise no Validated result.",
       "authority": "README.md#paired-bundles",
       "observations": [
         "unknown",
@@ -1306,6 +1306,41 @@
         "timeout",
         "error",
         "unsat-with-unchecked-evidence"
+      ],
+      "route_expectations": [
+        {
+          "subcase": "a",
+          "bridge_attempt": [
+            "unknown",
+            "unsupported",
+            "timeout",
+            "error"
+          ],
+          "bridge_credit": false,
+          "other_route": "completed checked structural identity on the independently admissible complete bundle",
+          "checker_expected": "eligible-structural; validation only on that checked basis"
+        },
+        {
+          "subcase": "b",
+          "bridge_attempt": [
+            "unknown",
+            "unsupported",
+            "timeout",
+            "error"
+          ],
+          "bridge_credit": false,
+          "other_route": "no successful justified route has completed",
+          "checker_expected": "no-Validated on this attempt; no counterexample inferred"
+        },
+        {
+          "subcase": "c",
+          "bridge_attempt": [
+            "unsat-with-unchecked-evidence"
+          ],
+          "bridge_credit": false,
+          "other_route": "separate controls: completed checked structural identity, or no successful justified route",
+          "checker_expected": "respectively eligible-structural on its own basis, or no-Validated; never bridge credit"
+        }
       ]
     },
     {
@@ -1341,7 +1376,7 @@
         }
       ],
       "expected": "no-semantic-result",
-      "reason": "Crash, resource exhaustion or truncated envelope is not NotValidated and not a checked counterexample.",
+      "reason": "Process crash, process resource exhaustion or truncated envelope supplies no semantic result. This differs from bridge-local inconclusiveness and a global checker budget exhausted before a complete justified result.",
       "authority": "README.md#paired-bundles",
       "transport_observations": [
         "crash",
@@ -1727,5 +1762,6 @@
         ]
       }
     }
-  ]
+  ],
+  "layer_contract": "layers.md: complete per-design L/A/I mapping, independent admissibility hypotheses and bounded counterparts; no executable schema"
 }

@@ -1,6 +1,7 @@
 # Issue #20 self-review and audit handoff
 
-Implementer self-review, 2026-11-30. Branch `issue-20-test-corpus` starts at
+Initial implementation self-review, 2026-11-30; the owner-review correction
+record is [below](#owner-review-round-1). Branch `issue-20-test-corpus` starts at
 `3413c66f61fbee5e78f3950a65a262668824f615`, also the fetched origin/main,
 including merged #18. Starting worktree was clean. Independent audit of the
 final pushed commit remains pending. No PR, owner comment, issue mutation,
@@ -153,3 +154,87 @@ Input/core/static/receipt authentication, source-to-record correspondence,
 proofs and #7/#25 production validity assurance remain separate obligations.
 Agreement, a valid closed implication, ledger shape, a finite hand model or an
 unchecked ATP result cannot discharge those obligations.
+
+## Owner review round 1
+
+Correction of reviewed head `969d049361e669e964e4355e264265269b3ea46c`,
+2026-11-30, for PR #46 owner comment
+[7269514196](https://github.com/aabaa/mizar-evo-formal/pull/46#issuecomment-7269514196).
+Read the authoritative dispatch-adjacent `owner-comment.md`, Issue #20 and
+its #2/#8/#10 dependencies, the updated #19 contract, repository instructions,
+and the independent SRC-06 ledger/origin/introduction definitions and FOL-02
+binding contract. Issue text supplied scope and acceptance criteria only.
+The unchanged fragment and upstream/overlay revisions are recorded above.
+
+| Item | Correction and independent review basis |
+| --- | --- |
+| B1 | STG1 now has obligation IDs U={0,1,3,5}, distinct from its empty registration collection, and exactly matching O/Q/premise/side-direct domains. Empty witness/side values still have all row keys; extension events do not add row entries. Event count 6, signatures, two fresh edges and transitive supports are retained. Definition goal keys 0/1/3 are distinguished from owned-origin kind 1. |
+| B1 association audit | Ir has U={1}; shifted Im has U={1,2,3,5,7}. Exact domains, witnesses, supports, boundary/event maps, registration ownership, shifted declaration snapshots/static stamps/goal maps and request/result association are explicit. Ir's term set is empty, since its function-free signature and empty allocation admit no term query; the registration lookup still has support {1}. ASSOC2/STG2 remain separate one-change negatives. Terminal claims remain mathematical staged fixtures, outside the current resolved generator's output scope. |
+| N1 | [layers.md](layers.md) maps every V-ID to logical-rule, admissibility and/or integrated tests, with independent prerequisite/outcome hypotheses. Literal V07/V15 are rule-only, with bounded admissible counterparts specifying lexical/guard witnesses, full contexts and free-ID/shared-assignment alignment. V06 has its exact background witness; V31 has its exact earlier-claim witness and pending prerequisite. Bound-name alpha conversion never silently maps free IDs. |
+| N2 | V27 has three explicit route subcases: inconclusive bridge plus checked structural success; inconclusive bridge with no successful justified route; unchecked UNSAT with either other-route outcome. All give zero bridge credit. V28 process failure, admission refusal and incomplete global-budget attempts remain distinct. Structural identity stays available; no mandatory ATP invocation or scheduling/engine implementation is introduced. |
+
+Changed formal definitions, host/Tracer semantics and upstream files: **none**.
+No dependency, fragment, priority or runtime scope changed. The only runner
+change records the new layer document's SHA-256 alongside the existing
+manifest/pair/resolved/runner digests. All nine manifest-frozen source/retained
+fixture hashes remain unchanged. Inventory remains **12 source designs,
+31 deferred groups and 35 paired groups**, plus the retained 25-test host suite:
+**103 considered**. Counterparts and route subcases are documented within the
+existing V-ID groups, not counted as extra tests or executed semantic checks.
+
+Actual commands and observations for this round (Python 3.12.3):
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 tests/corpus/run.py \
+  --launcher /tmp/issue-3-upstream-pin/target/debug/host01-syntax \
+  --launcher-sha256 a1d83b38b8b3917465da2d4b6300479dcbfb1a6d3e3abbdb5a405c75eae07236 \
+  --require-parser --report /tmp/issue-20-fix1-parser.json
+env -u HOST01_LAUNCHER -u HOST01_LAUNCHER_SHA256 PYTHONDONTWRITEBYTECODE=1 \
+  python3 tests/corpus/run.py --report /tmp/issue-20-fix1-no-parser.json
+env -u HOST01_LAUNCHER -u HOST01_LAUNCHER_SHA256 PYTHONDONTWRITEBYTECODE=1 \
+  python3 tests/corpus/run.py --require-parser \
+  --report /tmp/issue-20-fix1-required-parser.json
+PYTHONDONTWRITEBYTECODE=1 python3 -m host.wrapper translate \
+  tests/capabilities/identity.miz --output /tmp/issue-20-fix1-runtime.json
+PYTHONDONTWRITEBYTECODE=1 python3 -m host.wrapper production-export \
+  /tmp/issue-20-fix1-minimal.miz --output /tmp/issue-20-fix1-export.json
+git diff --check
+```
+
+The first three commands' logs are the corresponding `/tmp/issue-20-fix1-*.log`.
+Results: real launcher **37 passed, 66 deferred**, exit **0**; without parser
+**7 passed, 96 deferred**, exit **0**; missing required parser **blocked-parser**,
+exit **2**. The first run retains every #18 invalid/unsupported/transport control
+and all twelve actual source observations. All source dispositions agree with
+the independent expectations; no expectation was changed to match production.
+The real binary and unchanged local launcher/adapter source hashes match the
+initial record above; no rebuild or upstream modification was needed.
+`/tmp/issue-20-fix1-minimal.miz` is the manifest's exact 25-byte S01 input.
+Both runtime/export probes return **unavailable**, exit **2**, reproducing H1/H2.
+Local inventory checks confirm exactly 35 unique V-IDs in the layer table and
+unchanged retained hashes; local Markdown link checks and `git diff --check`
+pass. These are document/inventory checks, not mathematical execution.
+
+The parser report binds the revised expectations to these fixture digests:
+
+| File | SHA-256 |
+| --- | --- |
+| manifest.json | `062677acc2fc65fccbef175ca9e38d43917f071e11a77e42e8e55256917b1011` |
+| pairs.json | `282f48f2bd19b092c39afb46685419388e307cc1ced9ca4ba21303ba712f89f5` |
+| run.py | `26423e3e56453659b9263d3c689386f310caac72561902dff5107f2e6af572a2` |
+| resolved.md | `8e5574bef9df82696753edd34df694eb33b331f812c3029d3c7a5acdde61c26f` |
+| layers.md | `5b449cec8b64d3c16f7359e9dc88cfbbf463af7b5e8395d27a30382c2480748d` |
+
+The owner explicitly requests a fresh independent audit. Audit the committed
+revision against the owner comment and independent definitions before pushing;
+report the audit's exact revision/result in the handoff without changing the
+audited head merely to record that result. This is separate from the initial
+implementation's self-review and earlier audit. No PR creation, PR comments,
+issue mutation, merge or upstream write is part of this round.
+
+All revised semantic fixtures are **drafted, unexecuted and unproved**.
+Mechanically checked/executed results above concern only the existing syntax,
+byte/process and document/fixture-integrity routes. H1/H2, authentication,
+source fidelity, #19 implementation, #23/#24/#37 proofs and #7/#25 production
+assurance remain explicit blockers/obligations. No ATP, model proof, semantic
+runtime or genuine P/R differential comparison was run.

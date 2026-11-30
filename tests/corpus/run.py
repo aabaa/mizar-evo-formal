@@ -169,7 +169,8 @@ def main():
               'base_revision': manifest['base'],
               'fixture_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                                  for p in (HERE / 'manifest.json', HERE / 'pairs.json',
-                                           HERE / 'run.py', HERE / 'resolved.md')},
+                                           HERE / 'run.py', HERE / 'resolved.md',
+                                           HERE / 'layers.md')},
               'retained_file_sha256': manifest['files'],
               'status': status, 'tests_considered': result.testsRun,
               'executed': result.testsRun - len(result.skipped), 'deferred': len(result.skipped),

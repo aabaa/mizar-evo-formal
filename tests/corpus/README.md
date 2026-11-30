@@ -38,7 +38,11 @@ including EOF; it is not a lexer. The runner checks fixture integrity and
 literal syntax-table correspondence only. It does not interpret the FOL
 notation, evaluate `src_slice`, resolve an AST or decide semantic sufficiency.
 All mathematical cases get separate deferred entries; none is counted as an
-executed semantic success. The unchanged #18 suite is included once, retaining
+executed semantic success. The report records current manifest, pairs, runner,
+resolved-fixture and [layer-contract](layers.md) digests. There are still 35
+paired V-ID groups; V07/V15's documented counterparts and V27's three route
+subcases are expectations within those groups, not extra executed tests.
+The unchanged #18 suite is included once, retaining
 its real-export omission/duplication/unused-delimiter mutations, three comment
 classes, BOM/CRLF/Unicode, repeated citations, empty/trivia units, nested-proof
 refusal and binary/local-source identity interpretation control.
@@ -109,6 +113,13 @@ free identities under the single named assignment. Its closed obligation is
 both sides of that implication. All declared contexts, guards, supports and
 origins are retained; a stipulated origin is an external **fixture hypothesis**,
 not a manufactured source receipt. Case-local IDs never assert source fidelity.
+The defaults do not supply missing premise/guard witnesses. The complete
+[per-design layer mapping](layers.md) distinguishes **L** logical-rule tests,
+**A** bundle admissibility and **I** integrated translation validation. I needs
+both L and A plus complete coverage; logical implication never establishes A.
+V07/V15's literal designs are rule-only; bounded integrated counterparts there
+stipulate lexical/guard origins and justified free-ID/shared-assignment
+alignment. V06/V31 have exact background/earlier-claim witness hypotheses.
 
 Default coverage is the complete same-ID row correspondence; permutation and
 split/merge cases give explicit complete group maps. A group map additionally
@@ -122,13 +133,17 @@ not a requirement that independent reference and production implementations
 have the same revision. A candidate must match its own requested identity.
 
 The target is `B |= All(P) -> All(R)`, plus full admissible correspondence.
-`eligible-*` means mathematically eligible for the named sound rule **after**
-implementation and justification; an identity-only checker may return
+`eligible-*` at L means only logical-rule eligibility; at I it additionally
+requires the independently stipulated A hypotheses in the layer contract,
+**after** rule implementation and justification. An identity-only checker may return
 Unsupported on normalization/grouping/implication cases. `must-not-validate`
 requires refusal and does not itself assert a checked counterexample. The
 displayed countervaluations are informal arguments only. V27/V28 explicitly
-separate inconclusive searches and transport failure from semantic refusal.
-No ATP result, unknown, unsupported or timeout receives success credit.
+separate optional bridge attempts, whole-checker outcomes and process failure
+from semantic refusal. V27's inconclusive bridge or unchecked UNSAT gets no
+bridge credit; independently completed structural identity on an admissible
+complete bundle may validate. With no successful justified route, no Validated
+result follows. The structural fast path stays available and ATP stays optional.
 
 | Coverage | Cases |
 | --- | --- |
@@ -138,7 +153,7 @@ No ATP result, unknown, unsupported or timeout receives success credit.
 | Cyclic/absent prerequisites and conditional laundering | V12–V13, V30–V31 |
 | Shared closure, capture/identity, guards and side conditions | V16–V20 |
 | Revision/request/stage/context/origin binding and unjustified extensions | V14, V23–V26 |
-| Unknown/unsupported/timeout/unchecked ATP evidence; crash/incomplete | V27–V28 |
+| Bridge-local unknown/unsupported/timeout/error/unchecked evidence, independent structural success, no successful route; process crash/incomplete | V27–V28; [route expectations](layers.md#v27-route-outcomes-and-v28-boundary) |
 | Resolved input association and placeholder contexts | V32–V33; [concrete records](resolved.md#association) |
 
 ## Differences and activation

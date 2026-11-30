@@ -179,22 +179,35 @@ request/revision and whole snapshot; they assert no pending correctness.
 
 | Event | Signature at event | Exact own row/edge and origin | Premises, direct side keys, full support |
 | --- | --- | --- | --- |
-| 0 | S0 | Df declaration and existence E_f, kind 0, owner stamp_f, slot 0 | A={}, direct={}, K={} |
-| 1 | S0 | Df uniqueness U_f, kind 1, owner stamp_f, slot 1 | A={}, direct={}, K={} |
+| 0 | S0 | Df declaration and existence E_f, goal key 0, owner stamp_f | A={}, direct={}, K={} |
+| 1 | S0 | Df uniqueness U_f, goal key 1, owner stamp_f | A={}, direct={}, K={} |
 | 2 | S0→S1 | Edge Xf, own map {0→0,1→1}, axiom a_f | static_direct={}, edge_support={0,1} |
-| 3 | S1 | Dg declaration and mandatory static-result goal G_g, kind 3, owner stamp_g, slot 3 | A={}, direct={}, K={0,1} from earlier Xf |
+| 3 | S1 | Dg declaration and mandatory static-result goal G_g, goal key 3, owner stamp_g | A={}, direct={}, K={0,1} from earlier Xf |
 | 4 | S1→S2 | Edge Xg, own map {3→3}, axiom a_g | static_direct={}, edge_support={0,1,3} |
 | 5 | S2 | Closed target H, own claim slot 5 | A={a_f,a_g}, direct={}, K={0,1,3} |
 
 Signature boundaries 0,1,2 are S0; 3,4 are S1; 5 and terminal boundary 6
-are S2. Row order is [0,1,3,5], domain(O)=domain(Q)={0,1,3,5}; no extra
-registration goals, no omitted unused introduction rows. U={}, since this
-fixture has no registrations. Introduction rows have no premise witnesses.
-Event 5 has exactly witnesses `tr_premise(a_f,{0,1},3,2)` and
-`tr_premise(a_g,{0,1,3},3,4)`. Every other event's witness set is empty.
+are S2; event_count=6. The obligation-ID set is U={0,1,3,5}, with row
+order [0,1,3,5] and exactly
+`domain(O)=domain(Q)=domain(F.premises)=domain(F.side_direct)=U`.
+The separate registration collection is empty; there are no registration
+goals or omitted unused introduction rows. F.premises has empty witness sets
+at rows 0,1,3 and exactly `tr_premise(a_f,{0,1},3,2)` and
+`tr_premise(a_g,{0,1,3},3,4)` at row 5. F.side_direct has exactly the four
+keys 0,1,3,5, each with value {}. Non-row extension events 2,4 add no entries
+to either row-keyed map. F.contexts and F.provenance instead have every event
+key 0–5; every context is the empty allocation/lexical context, with the
+shared empty assignment. F.signatures has all boundary keys 0–6 and
+F.extensions has exactly keys 2,4.
 Origins bind the request, exact artifact/slot, row kind and whole owner stamp;
-goals at different events are not interchangeable. All side_direct maps are
-empty. Both Xf and Xg retain their vocabulary, location, complete goals/maps,
+goals at different events are not interchangeable. In `tr_owned_origin`,
+all three definition rows have origin kind 1, with owner stamp_f/stamp_g
+and slot equal to their goal key 0/1/3, respectively; these keys are not
+origin-kind tags. F.provenance[0]=(artifact,`Df`) and
+F.provenance[3]=(artifact,`Dg`) match the declaration snapshots; the other
+raw origins identify the uniqueness, Xf, Xg and claim slots at 1,2,4,5.
+The terminal claim uses its own raw provenance. Both Xf and Xg retain
+their vocabulary, location, complete goals/maps,
 static receipt hypotheses, edge support and axiom. G_g is the SRC-06 semantic
 typing goal even though SRC-04's `equals` correctness bundle is empty. The
 source-static stamp at declaration 3 is distinct from that pending goal.
@@ -207,6 +220,10 @@ in M2. The old-formula induction from REL1 applies to each reduct, hence also
 to their composition. Introduction truth here is a **manual conditional model
 argument**; generation itself neither runs proofs nor issues accepted receipts.
 J for ordinary accepted release remains empty on this staged pending track.
+The terminal claim is part of this mathematical staged-reference fixture.
+It is not an expectation that the current TR-04 resolved-record generator
+emits claims; that hook's supported registration/definition records and S0
+syntax remain unchanged.
 
 STG2 makes each isolated mutation: use a_f as a premise at event 1 before
 Xf; omit row 1 or Xf support 1; remove row 3 from Xg; use old S0 for Dg;
@@ -287,7 +304,7 @@ remain open, with no fabricated proof receipt for this bookkeeping exercise.
 ## Association
 
 ASSOC1 supplies a resolved-registration-only input Ir: request `assoc-r`,
-S0,V from REL1, W={t}, G={}, C={}, alpha, REG declaration identity `rA` at
+S0,V from REL1, W={}, G={}, C={}, alpha, REG declaration identity `rA` at
 event 0, own existence goal at 1, use at 2. V has exact identities O→0,
 Set→1,A→2 and attribute-base A→O. The source-declaration/FOL-symbol map is
 {ObjectDecl→O,SetDecl→Set,AttrDecl→A}; declaration rA is a registration,
@@ -295,6 +312,16 @@ not an inferred predicate symbol. Registration type is `set with positive A`,
 positions={rA→0}, own-goal-map={rA→1}. Pending row 1 has empty premises,
 context and support, closed goal exists y.(Set(y)&A(y)); its own origin
 includes rA, event 1, S0,V and this request. The schedule is S0 throughout.
+There is no existing-term query in this association control; W is empty
+because S0 has no ground function symbols and G is empty. At use event 2,
+the conditional registration lookup has support {1}, without instantiating
+its existential into a subject fact. The registration row's owned origin
+has kind 0, owner (rA,0), slot 0 over its exact raw goal provenance at 1.
+Here event_count=3, the registration collection is {rA}, U={1}, and exactly
+`domain(O)=domain(Q)=domain(F.premises)=domain(F.side_direct)={1}`.
+F.premises[1]=F.side_direct[1]={}; row 1 has K={}. F.contexts and
+F.provenance have keys 0,1,2, F.signatures has keys 0–3 (all S0), and
+F.extensions is empty. The declaration and use events 0,2 are not row keys.
 Supply all of Ir and its independently stipulated input authentication
 alongside the exact generated (F,O,Q,order), with order=[1], not that
 four-tuple alone. No fact is proved or activated.
@@ -310,6 +337,24 @@ is shifted consistently: Xf {2,3}, Xg {2,3,5}; the final row retains both
 edges. Original rA position and own-goal event stay 0 and 1. This is a mixed
 stage fixture, not production-based reconstruction of missing vocabulary.
 
+In Im the registration collection is {rA} and U={1,2,3,5,7}, exactly the
+domain of O,Q,F.premises,F.side_direct. Row supports are respectively
+1:{}, 2:{}, 3:{}, 5:{2,3}, 7:{2,3,5}. F.premises is empty at 1,2,3,5;
+at 7 it contains exactly `tr_premise(a_f,{2,3},3,4)` and
+`tr_premise(a_g,{2,3,5},3,6)`. Every side_direct value is {}, on those five
+keys only. Non-row events 0,4,6 have no entries in either row-keyed map.
+F.contexts/F.provenance have all keys 0–7, signatures all keys 0–8,
+extensions exactly 4,6. Shifted snapshots are
+Lf=(2,4,{rA},{rA→0},(artifact,`Df`)) and
+Lg=(5,6,{rA,Df},{rA→0,Df→2},(artifact,`Dg`)), in the same field order as
+STG1. The visible registration is unused: it adds no definition support.
+Recompute stamp_f=(S0,V,Df,Lf), stamp_g=(S1,V,Dg,Lg), both static stamps
+with direct={}, and every row/edge origin under request assoc-m.
+Xf's own goal map is {0→2,1→3}; Xg's is {3→5}; their old/new signatures,
+axioms and complete goal formulas are unchanged. The claim at 7 has its own
+slot 7, not STG1's slot 5. This shifted terminal claim likewise remains a
+mathematical fixture outside the current resolved generator's output scope.
+
 ASSOC2/V32 mutate one of: remove V or its identity map; swap rA for rB with
 the same goal formula; swap declaration position 0 with own goal 1; use
 assoc-m output with assoc-r input; substitute S1 at REG's goal; or fill any
@@ -317,6 +362,10 @@ missing identity from P/spelling/row order. Each blocks/refuses comparison.
 The positive requires exact independently authenticated input/result
 association, not a proposed new public representation. Formula equality
 alone does not establish it, even in the registration-only case.
+Each ASSOC2 mutation starts independently from the complete Ir or Im above;
+all untouched domains, contexts, supports, stamps and formulas stay fixed.
+In particular exchanging input/output requests does not silently renumber
+events or rebuild stamps, and a stage mutation does not repair the schedule.
 
 ## Contexts
 
