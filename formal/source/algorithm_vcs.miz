@@ -1,0 +1,195 @@
+:: SRC-07/v1 -- DRAFT ONLY; no mechanical acceptance, execution or proof.
+:: Spec/tool: 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
+:: Set-coded mathematical syntax, NOT public expr constructors or a parser.
+:: See algorithms.md for scope, authorities and unresolved obligations.
+import ..fol.syntax, ..fol.binding, ..fol.semantics;
+import .translation, .proof_obligations, .algorithms, .algorithm_flow;
+
+definition
+  struct AlgContract where
+    field variables -> set;
+    field mutable -> set;
+    field result_id -> set;
+    field state_guard -> set;
+    field precondition -> set;
+    field postcondition -> set;
+    field nat_symbol -> set;
+    field less_symbol -> set;
+  end;
+end;
+
+definition
+  let H be AlgContract;
+  let t be set;
+  func AlgNatDef: alg_nat(H, t) -> set equals
+    fol_atom(H.nat_symbol, {fol_pair(fol_zero, t)});
+end;
+
+definition
+  let H be AlgContract;
+  let s, t be set;
+  func AlgLessDef: alg_less(H, s, t) -> set equals
+    fol_atom(H.less_symbol, {fol_pair(fol_zero, s), fol_pair(fol_one, t)});
+end;
+
+definition
+  let S be FolSignature;
+  let H be AlgContract;
+  pred AlgContractDef: alg_contract(S, H) means
+    fol_context(H.variables) & fol_context(H.mutable) & fol_subset(H.mutable, H.variables) &
+    fol_natural(H.result_id) & not H.result_id in H.variables &
+    fol_wf_formula(S, H.variables, fol_zero, H.state_guard) &
+    fol_wf_formula(S, H.variables, fol_zero, H.precondition) &
+    fol_wf_formula(S, alg_union(H.variables, {H.result_id}), fol_zero, H.postcondition) &
+    H.nat_symbol in S.predicates & fol_value(S.predicate_arities, H.nat_symbol, fol_one) &
+    H.less_symbol in S.predicates & fol_value(S.predicate_arities, H.less_symbol, fol_two);
+end;
+
+definition
+  let S be FolSignature;
+  let G, J, a, t, p, q be set;
+  pred AlgReplaceDef: alg_replace(S, G, J, a, t, p, q) means
+    fol_subst(S, G, J, fol_zero, {a}, {fol_pair(a, t)}, fol_one, p, q);
+end;
+
+definition
+  let S be FolSignature;
+  let G, x, e, n, w be set;
+  pred AlgAssignPreDef: alg_assign_pre(S, G, x, e, n, w) means
+    ex a, u, p, b being set st fol_natural(a) & not a in G &
+      alg_replace(S, G, alg_union(G, {a}), x, fol_free(a), n, u) &
+      p = fol_imp(fol_eq(fol_free(a), e), u) &
+      fol_close(S, alg_union(G, {a}), fol_zero, a, fol_one, p, b) & w = fol_all(b) &
+      fol_wf_formula(S, G, fol_zero, w);
+end;
+
+definition
+  let S be FolSignature;
+  let G, x, a, p, n, w be set;
+  pred AlgPickPreDef: alg_pick_pre(S, G, x, a, p, n, w) means
+    ex u, b, d being set st
+      alg_replace(S, G, alg_union(G, {a}), x, fol_free(a), n, u) &
+      fol_close(S, alg_union(G, {a}), fol_zero, a, fol_one, p, b) &
+      fol_close(S, alg_union(G, {a}), fol_zero, a, fol_one, fol_imp(p, u), d) &
+      w = fol_and(fol_ex(b), fol_all(d)) & fol_wf_formula(S, G, fol_zero, w);
+end;
+
+definition
+  let G, c, n, b, d, w, Q be set;
+  func AlgVcRowDef: alg_vc_row(G, c, n, b, d, w, Q) -> set equals
+    fol_pair(G, fol_pair(c, fol_pair(n, fol_pair(b, fol_pair(d, fol_pair(w, Q))))));
+end;
+
+definition
+  let D, i, G, c, n, b, d, w, Q be set;
+  pred AlgVcPriorDef: alg_vc_prior(D, i, G, c, n, b, d, w, Q) means
+    ex j being set st j in i & fol_value(D, j, alg_vc_row(G, c, n, b, d, w, Q));
+end;
+
+definition
+  let S be FolSignature;
+  let H be AlgContract;
+  let total_flag, G, c, n, b, d, w, Q be set;
+  pred AlgVcAtomicDef: alg_vc_atomic(S, H, total_flag, G, c, n, b, d, w, Q) means
+    Q = fol_zero &
+    ((c = alg_skip & w = n) or
+     (c = alg_fail & total_flag = fol_zero & w = fol_not(fol_false)) or
+     (c = alg_break & w = b) or (c = alg_continue & w = d) or
+     (ex p being set st c = alg_assert(p) & w = fol_and(p, n)) or
+     (ex x, e being set st c = alg_assign(x, e) &
+       alg_assign_pre(S, G, x, e, fol_and(H.state_guard, n), w)) or
+     (ex x, a, p being set st c = alg_pick(x, a, p) &
+       alg_pick_pre(S, G, x, a, p, fol_and(H.state_guard, n), w)) or
+     (ex e being set st c = alg_return(e) &
+       alg_replace(S, alg_union(G, {H.result_id}), G, H.result_id, e, H.postcondition, w)));
+end;
+
+definition
+  let S be FolSignature;
+  let H be AlgContract;
+  let D, i, G, c, n, b, d, w, Q be set;
+  pred AlgVcCompoundDef: alg_vc_compound(S, H, D, i, G, c, n, b, d, w, Q) means
+    (ex u, v, a, A, B being set st c = alg_seq(u, v) &
+      alg_vc_prior(D, i, G, v, n, b, d, a, B) &
+      alg_vc_prior(D, i, G, u, a, b, d, w, A) & Q = alg_union(A, B)) or
+    (ex p, u, v, a, h, A, B being set st c = alg_if(p, u, v) &
+      alg_vc_prior(D, i, G, u, n, b, d, a, A) &
+      alg_vc_prior(D, i, G, v, n, b, d, h, B) &
+      w = fol_and(fol_imp(p, a), fol_imp(fol_not(p), h)) & Q = alg_union(A, B));
+end;
+
+definition
+  let S be FolSignature;
+  let H be AlgContract;
+  let total_flag, D, i, G, c, n, w, Q be set;
+  pred AlgVcLoopDef: alg_vc_loop(S, H, total_flag, D, i, G, c, n, w, Q) means
+    ex p, j, m, u, J, A, a, q, r being set st c = alg_while(p, j, m, u) &
+      J = fol_and(H.state_guard, j) & w = J &
+      tr_sequent(S, G, {J, fol_not(p)}, n, q) &
+      ((m = fol_zero & total_flag = fol_zero &
+        alg_vc_prior(D, i, G, u, J, fol_and(J, n), J, a, A) &
+        tr_sequent(S, G, {J, p}, a, r) & Q = alg_union(A, {q, r})) or
+       (ex t, z, C, k, f, s, v being set st m = {t} & fol_natural(z) &
+        not z in G & z <> H.result_id & C = alg_union(G, {z}) &
+        k = fol_and(J, fol_and(alg_nat(H, t), alg_less(H, t, fol_free(z)))) &
+        alg_vc_prior(D, i, C, u, k, fol_and(J, n), k, a, A) &
+        tr_sequent(S, G, {J, p}, alg_nat(H, t), s) &
+        f = fol_eq(fol_free(z), t) &
+        tr_sequent(S, C, {J, p, f}, a, v) &
+        Q = alg_union(A, {q, s, v})));
+end;
+
+definition
+  let S be FolSignature;
+  let H be AlgContract;
+  let total_flag, D, i, G, c, n, b, d, w, Q be set;
+  pred AlgVcStepDef: alg_vc_step(S, H, total_flag, D, i, G, c, n, b, d, w, Q) means
+    total_flag in fol_two & alg_command(S, G, H.mutable, c) &
+    fol_subset(H.variables, G) & not H.result_id in G &
+    fol_wf_formula(S, G, fol_zero, n) & fol_wf_formula(S, G, fol_zero, b) &
+    fol_wf_formula(S, G, fol_zero, d) & fol_wf_formula(S, G, fol_zero, w) &
+    fol_finite(Q) & (for q being set st q in Q holds fol_sentence(S, q)) &
+    (alg_vc_atomic(S, H, total_flag, G, c, n, b, d, w, Q) or
+     alg_vc_compound(S, H, D, i, G, c, n, b, d, w, Q) or
+     alg_vc_loop(S, H, total_flag, D, i, G, c, n, w, Q));
+end;
+
+definition
+  let S be FolSignature;
+  let H be AlgContract;
+  let total_flag, c, D, Q be set;
+  pred AlgReferenceVcsDef: alg_reference_vcs(S, H, total_flag, c, D, Q) means
+    alg_contract(S, H) & alg_command(S, H.variables, H.mutable, c) & alg_body(c) & alg_mode(c, total_flag) &
+    (ex i, k, w, A, q being set st fol_successor(i, k) & fol_sequence(D, k) &
+      fol_value(D, i, alg_vc_row(H.variables, c, fol_false, fol_false, fol_false, w, A)) &
+      tr_sequent(S, H.variables, {H.state_guard, H.precondition}, w, q) & Q = alg_union(A, {q}) &
+      (for j, row being set st j in k & fol_value(D, j, row) holds
+        ex G, u, n, b, d, v, B being set st row = alg_vc_row(G, u, n, b, d, v, B) &
+          alg_vc_step(S, H, total_flag, D, j, G, u, n, b, d, v, B)));
+end;
+
+definition
+  let S be FolSignature;
+  let B, Q be set;
+  pred AlgVcsValidDef: alg_vcs_valid(S, B, Q) means
+    fol_theory(S, fol_zero, B) & fol_finite(Q) &
+    (for q being set st q in Q holds fol_sentence_consequence(S, B, q));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let H be AlgContract;
+  pred AlgNatModelDef: alg_nat_model(S, M, H) means
+    fol_interpretation(S, M) &
+    (ex N, e, T, U being set st
+      (for n being set holds (n in N iff fol_natural(n))) & fol_graph(e, N) &
+      (for n, v being set st fol_value(e, n, v) holds v in M.domain) &
+      (for n, m, v being set st fol_value(e, n, v) & fol_value(e, m, v) holds n = m) &
+      fol_value(M.predicate_values, H.nat_symbol, T) &
+      (for v being set st v in M.domain holds
+        ({fol_pair(fol_zero, v)} in T iff ex n being set st fol_value(e, n, v))) &
+      fol_value(M.predicate_values, H.less_symbol, U) &
+      (for n, m, v, w being set st fol_value(e, n, v) & fol_value(e, m, w) holds
+        ({fol_pair(fol_zero, v), fol_pair(fol_one, w)} in U iff n in m)));
+end;

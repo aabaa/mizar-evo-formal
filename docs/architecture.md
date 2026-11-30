@@ -81,3 +81,11 @@ These are independent dimensions, not automatic promotions. Unsupported, blocked
 ## Open questions
 
 The initial pin and fragment are recorded in #2's inventory; [owner findings and parser/runtime limitations](parser-boundary.md) remain explicit. [LIB-01 capability probes](../tests/capabilities/README.md) (#3) record syntax and bounded upstream checker/VC observations alongside dependency and runtime blockers. Mechanical acceptance and proofs for the drafted FOL syntax (#4), executable library refinements, the demonstrated runtime/payload codec/adapter/export transport (#18), comparison interface/checker (#19), and separate evidence calculus (#7) remain open. [TR-01's self-review and owner handoff](../tracer/review.md) record the architecture checks and unchanged blockers. PR #30 round 1 follows the owner-approved predicate-parentheses direction, with upstream grammar/compatibility review pending and the language/tool pin unchanged. Revised source rejection remains explicit; no extension implementation, host language or crate framework is selected here.
+
+[SRC-07/v1](../formal/source/algorithms.md) (#21) now drafts independent
+initialized scalar-block transitions and reference VCs. Universally closed
+loop cutpoints, old-state scalar updates, every-choice Pick and separate
+normal-return assurance retain the Chapter 20 boundaries. It adds no S0 nodes,
+source adapter or executable Algorithm Tracer. Eleven theorem targets and
+source/stage/prerequisite composition remain open; #22/#23/#24 consume this
+conditional draft interface. See the [self-review](../formal/source/algorithm-review.md).

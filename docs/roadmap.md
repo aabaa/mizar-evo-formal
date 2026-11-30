@@ -37,3 +37,11 @@ Do not treat a drafted prerequisite as mechanically proved. A dependent draft ca
 ## First local dispatch
 
 After bootstrap review/merge, assign #2. Record the exact reviewed upstream commit, chapter/grammar correspondence, a small initial fragment, capability status and unknowns. Do not implement Tracer or change upstream in this task. Submit a PR referencing #2 with actual checks and blockers.
+
+[SRC-07/v1](../formal/source/algorithms.md) (#21) supplies a bounded resolved
+Algorithm-block draft with independent steps, VC generation/coverage targets
+and partial/total sufficiency statements. Authored-source acceptance,
+source-to-block authentication, semantic execution and proofs remain separate
+blocked/deferred milestones. #22 must preserve its complete reference and
+prerequisite coverage; #23/#24 retain sufficiency/refinement proofs. This does
+not expand S0 or waive source parsing and library/runtime gates.

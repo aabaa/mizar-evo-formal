@@ -1,0 +1,396 @@
+:: SRC-07/v1 -- DRAFT ONLY; no mechanical acceptance, execution or proof.
+:: Spec/tool: 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
+:: Set-coded mathematical syntax, NOT public expr constructors or a parser.
+:: See algorithms.md for scope, authorities and unresolved obligations.
+import ..fol.syntax, ..fol.binding, ..fol.semantics;
+
+:: Ordinary finite-set helpers; no undeclared infix operator dictionary.
+:: Existence/uniqueness follows from foundation set formation, still unproved.
+definition
+  let A, B be set;
+  func AlgUnionDef: alg_union(A, B) -> set means
+    for x being object holds (x in it iff x in A or x in B);
+end;
+
+definition
+  let A, B be set;
+  func AlgDifferenceDef: alg_difference(A, B) -> set means
+    for x being object holds (x in it iff x in A & not x in B);
+end;
+
+definition
+  func AlgTagSkipDef: alg_tag_skip -> set equals
+    {fol_zero};
+end;
+
+definition
+  func AlgTagAssignDef: alg_tag_assign -> set equals
+    {alg_tag_skip};
+end;
+
+definition
+  func AlgTagAssertDef: alg_tag_assert -> set equals
+    {alg_tag_assign};
+end;
+
+definition
+  func AlgTagPickDef: alg_tag_pick -> set equals
+    {alg_tag_assert};
+end;
+
+definition
+  func AlgTagReturnDef: alg_tag_return -> set equals
+    {alg_tag_pick};
+end;
+
+definition
+  func AlgTagFailDef: alg_tag_fail -> set equals
+    {alg_tag_return};
+end;
+
+definition
+  func AlgTagBreakDef: alg_tag_break -> set equals
+    {alg_tag_fail};
+end;
+
+definition
+  func AlgTagContinueDef: alg_tag_continue -> set equals
+    {alg_tag_break};
+end;
+
+definition
+  func AlgTagSeqDef: alg_tag_seq -> set equals
+    {alg_tag_continue};
+end;
+
+definition
+  func AlgTagIfDef: alg_tag_if -> set equals
+    {alg_tag_seq};
+end;
+
+definition
+  func AlgTagWhileDef: alg_tag_while -> set equals
+    {alg_tag_if};
+end;
+
+definition
+  func AlgTagActiveDef: alg_tag_active -> set equals
+    {alg_tag_while};
+end;
+
+definition
+  func AlgTagNormalDef: alg_tag_normal -> set equals
+    {alg_tag_active};
+end;
+
+definition
+  func AlgTagReturnedDef: alg_tag_returned -> set equals
+    {alg_tag_normal};
+end;
+
+definition
+  func AlgTagFailedDef: alg_tag_failed -> set equals
+    {alg_tag_returned};
+end;
+
+definition
+  func AlgTagBrokenDef: alg_tag_broken -> set equals
+    {alg_tag_failed};
+end;
+
+definition
+  func AlgTagContinuedDef: alg_tag_continued -> set equals
+    {alg_tag_broken};
+end;
+
+definition
+  func AlgTagAssertErrorDef: alg_tag_assert_error -> set equals
+    {alg_tag_continued};
+end;
+
+definition
+  func AlgTagCommandFrameDef: alg_tag_command_frame -> set equals
+    {alg_tag_assert_error};
+end;
+
+definition
+  func AlgTagLoopFrameDef: alg_tag_loop_frame -> set equals
+    {alg_tag_command_frame};
+end;
+
+definition
+  let x, e be set;
+  func AlgAssignDef: alg_assign(x, e) -> set equals
+    fol_pair(alg_tag_assign, fol_pair(x, fol_pair(e, fol_zero)));
+end;
+
+definition
+  let p be set;
+  func AlgAssertDef: alg_assert(p) -> set equals
+    fol_pair(alg_tag_assert, fol_pair(p, fol_zero));
+end;
+
+definition
+  let x, a, p be set;
+  func AlgPickDef: alg_pick(x, a, p) -> set equals
+    fol_pair(alg_tag_pick, fol_pair(x, fol_pair(a, fol_pair(p, fol_zero))));
+end;
+
+definition
+  let e be set;
+  func AlgReturnDef: alg_return(e) -> set equals
+    fol_pair(alg_tag_return, fol_pair(e, fol_zero));
+end;
+
+definition
+  let c, d be set;
+  func AlgSeqDef: alg_seq(c, d) -> set equals
+    fol_pair(alg_tag_seq, fol_pair(c, fol_pair(d, fol_zero)));
+end;
+
+definition
+  let p, c, d be set;
+  func AlgIfDef: alg_if(p, c, d) -> set equals
+    fol_pair(alg_tag_if, fol_pair(p, fol_pair(c, fol_pair(d, fol_zero))));
+end;
+
+definition
+  let p, i, m, c be set;
+  func AlgWhileDef: alg_while(p, i, m, c) -> set equals
+    fol_pair(alg_tag_while, fol_pair(p, fol_pair(i, fol_pair(m, fol_pair(c, fol_zero)))));
+end;
+
+definition
+  func AlgSkipDef: alg_skip -> set equals
+    fol_pair(alg_tag_skip, fol_zero);
+end;
+
+definition
+  func AlgFailDef: alg_fail -> set equals
+    fol_pair(alg_tag_fail, fol_zero);
+end;
+
+definition
+  func AlgBreakDef: alg_break -> set equals
+    fol_pair(alg_tag_break, fol_zero);
+end;
+
+definition
+  func AlgContinueDef: alg_continue -> set equals
+    fol_pair(alg_tag_continue, fol_zero);
+end;
+
+definition
+  let E, i, c be set;
+  pred AlgPriorDef: alg_prior(E, i, c) means
+    ex j being set st j in i & fol_value(E, j, c);
+end;
+
+definition
+  let S be FolSignature;
+  let G, W, E, i, c be set;
+  pred AlgFormationStepDef: alg_formation_step(S, G, W, E, i, c) means
+    c = alg_skip or c = alg_fail or c = alg_break or c = alg_continue or
+    (ex x, e being set st c = alg_assign(x, e) & x in W & fol_wf_term(S, G, fol_zero, e)) or
+    (ex p being set st c = alg_assert(p) & fol_wf_formula(S, G, fol_zero, p)) or
+    (ex x, a, p being set st c = alg_pick(x, a, p) & x in W & fol_natural(a) &
+      not a in G & fol_wf_formula(S, alg_union(G, {a}), fol_zero, p)) or
+    (ex e being set st c = alg_return(e) & fol_wf_term(S, G, fol_zero, e)) or
+    (ex u, v being set st c = alg_seq(u, v) & alg_prior(E, i, u) & alg_prior(E, i, v)) or
+    (ex p, u, v being set st c = alg_if(p, u, v) & fol_wf_formula(S, G, fol_zero, p) &
+      alg_prior(E, i, u) & alg_prior(E, i, v)) or
+    (ex p, j, m, u being set st c = alg_while(p, j, m, u) &
+      fol_wf_formula(S, G, fol_zero, p) & fol_wf_formula(S, G, fol_zero, j) &
+      (m = fol_zero or ex t being set st m = {t} & fol_wf_term(S, G, fol_zero, t)) &
+      alg_prior(E, i, u));
+end;
+
+definition
+  let S be FolSignature;
+  let G, W, c be set;
+  pred AlgCommandDef: alg_command(S, G, W, c) means
+    fol_context(G) & fol_context(W) & fol_subset(W, G) &
+    (ex E, k, n being set st fol_successor(k, n) & fol_sequence(E, n) & fol_value(E, k, c) &
+      (for i, u being set st i in n & fol_value(E, i, u) holds alg_formation_step(S, G, W, E, i, u)));
+end;
+
+definition
+  let D, G, g, x, v, h be set;
+  pred AlgUpdateDef: alg_update(D, G, g, x, v, h) means
+    x in G & v in D & fol_assignment(D, G, g) & fol_assignment(D, G, h) &
+    fol_value(h, x, v) &
+    (for a, w being set st a in G & a <> x & fol_value(g, a, w) holds fol_value(h, a, w));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, g, p be set;
+  pred AlgTruthDef: alg_truth(S, M, G, g, p) means
+    fol_satisfies(S, M, G, fol_zero, g, fol_zero, p);
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, g, e, v be set;
+  pred AlgValueDef: alg_value(S, M, G, g, e, v) means
+    fol_eval(S, M, G, fol_zero, g, fol_zero, e, v);
+end;
+
+definition
+  let c, k, g, o, v be set;
+  func AlgConfigDef: alg_config(c, k, g, o, v) -> set equals
+    fol_pair(c, fol_pair(k, fol_pair(g, fol_pair(o, v))));
+end;
+
+definition
+  let t, c, k be set;
+  func AlgFrameDef: alg_frame(t, c, k) -> set equals
+    fol_pair(fol_pair(t, c), k);
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, c, k, g, b be set;
+  pred AlgRunStepDef: alg_run_step(S, M, G, c, k, g, b) means
+    (c = alg_skip & b = alg_config(alg_skip, k, g, alg_tag_normal, fol_zero)) or
+    (ex x, e, v, h being set st c = alg_assign(x, e) & alg_value(S, M, G, g, e, v) &
+      alg_update(M.domain, G, g, x, v, h) & b = alg_config(alg_skip, k, h, alg_tag_normal, fol_zero)) or
+    (ex p being set st c = alg_assert(p) &
+      ((alg_truth(S, M, G, g, p) & b = alg_config(alg_skip, k, g, alg_tag_normal, fol_zero)) or
+       (not alg_truth(S, M, G, g, p) & b = alg_config(alg_skip, fol_zero, g, alg_tag_assert_error, fol_zero)))) or
+    (ex x, a, p, v, h, f being set st c = alg_pick(x, a, p) & v in M.domain &
+      fol_assignment(M.domain, alg_union(G, {a}), f) &
+      (for y, w being set st fol_value(g, y, w) holds fol_value(f, y, w)) & fol_value(f, a, v) &
+      alg_truth(S, M, alg_union(G, {a}), f, p) & alg_update(M.domain, G, g, x, v, h) &
+      b = alg_config(alg_skip, k, h, alg_tag_normal, fol_zero)) or
+    (ex x, a, p being set st c = alg_pick(x, a, p) &
+      not (ex f being set st fol_assignment(M.domain, alg_union(G, {a}), f) &
+        (for y, w being set st fol_value(g, y, w) holds fol_value(f, y, w)) &
+        alg_truth(S, M, alg_union(G, {a}), f, p)) &
+      b = alg_config(alg_skip, fol_zero, g, alg_tag_failed, fol_zero)) or
+    (ex e, v being set st c = alg_return(e) & alg_value(S, M, G, g, e, v) &
+      b = alg_config(alg_skip, fol_zero, g, alg_tag_returned, v)) or
+    (c = alg_fail & b = alg_config(alg_skip, fol_zero, g, alg_tag_failed, fol_zero)) or
+    (c = alg_break & b = alg_config(alg_skip, k, g, alg_tag_broken, fol_zero)) or
+    (c = alg_continue & b = alg_config(alg_skip, k, g, alg_tag_continued, fol_zero)) or
+    (ex u, v being set st c = alg_seq(u, v) &
+      b = alg_config(u, alg_frame(alg_tag_command_frame, v, k), g, alg_tag_active, fol_zero)) or
+    (ex p, u, v being set st c = alg_if(p, u, v) &
+      ((alg_truth(S, M, G, g, p) & b = alg_config(u, k, g, alg_tag_active, fol_zero)) or
+       (not alg_truth(S, M, G, g, p) & b = alg_config(v, k, g, alg_tag_active, fol_zero)))) or
+    (ex p, j, m, u being set st c = alg_while(p, j, m, u) &
+      ((alg_truth(S, M, G, g, p) &
+        b = alg_config(u, alg_frame(alg_tag_loop_frame, c, k), g, alg_tag_active, fol_zero)) or
+       (not alg_truth(S, M, G, g, p) & b = alg_config(alg_skip, k, g, alg_tag_normal, fol_zero))));
+end;
+
+definition
+  let c, k, g, o, b be set;
+  pred AlgUnwindStepDef: alg_unwind_step(c, k, g, o, b) means
+    (ex u, h being set st k = alg_frame(alg_tag_command_frame, u, h) &
+      ((o = alg_tag_normal & b = alg_config(u, h, g, alg_tag_active, fol_zero)) or
+       ((o = alg_tag_broken or o = alg_tag_continued) &
+        b = alg_config(alg_skip, h, g, o, fol_zero)))) or
+    (ex u, h being set st k = alg_frame(alg_tag_loop_frame, u, h) &
+      (((o = alg_tag_normal or o = alg_tag_continued) &
+         b = alg_config(u, h, g, alg_tag_active, fol_zero)) or
+       (o = alg_tag_broken & b = alg_config(alg_skip, h, g, alg_tag_normal, fol_zero))));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, a, b be set;
+  pred AlgStepDef: alg_step(S, M, G, a, b) means
+    fol_interpretation(S, M) & fol_context(G) &
+    (ex c, k, g, o, v being set st a = alg_config(c, k, g, o, v) &
+      fol_assignment(M.domain, G, g) &
+      ((o = alg_tag_active & alg_run_step(S, M, G, c, k, g, b)) or
+       alg_unwind_step(c, k, g, o, b)));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, c, g, T, n be set;
+  pred AlgTraceDef: alg_trace(S, M, G, c, g, T, n) means
+    fol_interpretation(S, M) & fol_assignment(M.domain, G, g) &
+    (ex m being set st fol_successor(n, m) & fol_sequence(T, m)) &
+    fol_value(T, fol_zero, alg_config(c, fol_zero, g, alg_tag_active, fol_zero)) &
+    (for i being set st i in n holds ex j, a, b being set st fol_successor(i, j) &
+      fol_value(T, i, a) & fol_value(T, j, b) & alg_step(S, M, G, a, b));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, c, g, b be set;
+  pred AlgReachableDef: alg_reachable(S, M, G, c, g, b) means
+    ex T, n being set st alg_trace(S, M, G, c, g, T, n) & fol_value(T, n, b);
+end;
+
+definition
+  let b be set;
+  pred AlgTerminalDef: alg_terminal(b) means
+    ex g, o, v being set st b = alg_config(alg_skip, fol_zero, g, o, v) &
+      (o = alg_tag_normal or o = alg_tag_returned or o = alg_tag_failed or o = alg_tag_assert_error or
+       o = alg_tag_broken or o = alg_tag_continued);
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, c, g be set;
+  pred AlgInfiniteDef: alg_infinite(S, M, G, c, g) means
+    ex N, T being set st
+      (for n being set holds (n in N iff fol_natural(n))) & fol_graph(T, N) &
+      fol_value(T, fol_zero, alg_config(c, fol_zero, g, alg_tag_active, fol_zero)) &
+      (for i being set st i in N holds ex j, a, b being set st fol_successor(i, j) &
+        fol_value(T, i, a) & fol_value(T, j, b) & alg_step(S, M, G, a, b));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, r, g, v, q be set;
+  pred AlgPostDef: alg_post(S, M, G, r, g, v, q) means
+    ex h being set st fol_assignment(M.domain, alg_union(G, {r}), h) & fol_value(h, r, v) &
+      (for x, w being set st fol_value(g, x, w) holds fol_value(h, x, w)) &
+      alg_truth(S, M, alg_union(G, {r}), h, q);
+end;
+
+:: Return is bound to the complete mathematical block input/model/store.
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, c, g, h, v be set;
+  pred AlgReturnsDef: alg_returns(S, M, G, c, g, h, v) means
+    alg_reachable(S, M, G, c, g, alg_config(alg_skip, fol_zero, h, alg_tag_returned, v));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, c, g, r, q be set;
+  pred AlgPartialDef: alg_partial(S, M, G, c, g, r, q) means
+    (for h, v being set st alg_reachable(S, M, G, c, g,
+      alg_config(alg_skip, fol_zero, h, alg_tag_returned, v)) holds alg_post(S, M, G, r, h, v, q)) &
+    (for h being set holds not alg_reachable(S, M, G, c, g,
+      alg_config(alg_skip, fol_zero, h, alg_tag_assert_error, fol_zero)));
+end;
+
+definition
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, c, g, r, q be set;
+  pred AlgTotalDef: alg_total(S, M, G, c, g, r, q) means
+    alg_partial(S, M, G, c, g, r, q) &
+    (ex h, v being set st alg_returns(S, M, G, c, g, h, v)) &
+    not alg_infinite(S, M, G, c, g) &
+    (for b being set st alg_reachable(S, M, G, c, g, b) &
+      not (ex d being set st alg_step(S, M, G, b, d)) holds
+        ex h, v being set st b = alg_config(alg_skip, fol_zero, h, alg_tag_returned, v));
+end;

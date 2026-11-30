@@ -53,3 +53,13 @@ route to structural #19 validation. See the [self-review](formal/fol/evidence-re
 [MIT](LICENSE) for original project material; third-party material retains its own license and attribution.
 
 [TR-05/v1](tracer/validation.md) (#19) adds a separate draft pure Mizar-evo Translation Checker for exact common-signature/event/context identity alignment, structural/alpha identity, premise weakening and immediate conjunction projection. Complete independent reference-input/output replay, per-side origin/prerequisite admission and every-row coverage precede its finite checked basis. [Six draft test Algorithms / 54 comparisons](tests/tracer/validation.md) preserve the corrected three-layer corpus boundary; all remain unexecuted. Nine soundness/embedding/closure targets are open. Runtime/library/codec, authentication and genuine complete production export remain blocked; no validation execution, production validity or proof is claimed. See the [self-review](tracer/validation-review.md).
+
+[SRC-07/v1](formal/source/algorithms.md) (#21) drafts initialized scalar-block
+operational semantics and independent reference VCs for assignment, assertions,
+branching, value return/failure, nonempty Pick and annotated while loops with
+break/continue. Partial/safety and total normal return are distinct; complete
+prerequisite packages, 36 hand case groups, 16 open expectations and 11 open
+theorem targets retain explicit source/stage/model assumptions. All six authored
+sources reject at the unchanged predicate-parentheses pin; temporary prefix
+copies are syntax-clean with unchecked imports. No semantic execution or proof
+is claimed. See the [self-review](formal/source/algorithm-review.md).

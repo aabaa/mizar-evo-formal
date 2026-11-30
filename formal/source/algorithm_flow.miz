@@ -1,0 +1,79 @@
+:: SRC-07/v1 -- DRAFT ONLY; no mechanical acceptance, execution or proof.
+:: Spec/tool: 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
+:: Set-coded mathematical syntax, NOT public expr constructors or a parser.
+:: See algorithms.md for scope, authorities and unresolved obligations.
+import ..fol.syntax;
+import .algorithms;
+
+definition
+  let c, L, F be set;
+  func AlgFlowRowDef: alg_flow_row(c, L, F) -> set equals
+    fol_pair(c, fol_pair(L, F));
+end;
+
+definition
+  let D, i, c, L, F be set;
+  pred AlgFlowPriorDef: alg_flow_prior(D, i, c, L, F) means
+    ex j being set st j in i & fol_value(D, j, alg_flow_row(c, L, F));
+end;
+
+definition
+  let D, i, c, L, F be set;
+  pred AlgFlowStepDef: alg_flow_step(D, i, c, L, F) means
+    L in fol_two &
+    (((c = alg_skip or ex x, e being set st c = alg_assign(x, e)) or
+      (ex p being set st c = alg_assert(p)) or (ex x, a, p being set st c = alg_pick(x, a, p))) &
+      F = {alg_tag_normal}) or
+    (L in fol_two & (ex e being set st c = alg_return(e)) & F = {alg_tag_returned}) or
+    (L in fol_two & c = alg_fail & F = {alg_tag_failed}) or
+    (L = fol_one & c = alg_break & F = {alg_tag_broken}) or
+    (L = fol_one & c = alg_continue & F = {alg_tag_continued}) or
+    (L in fol_two & ex u, v, A, B being set st c = alg_seq(u, v) &
+      alg_flow_prior(D, i, u, L, A) & alg_flow_prior(D, i, v, L, B) &
+      (for o being set holds (o in F iff (o in A & o <> alg_tag_normal) or
+        (alg_tag_normal in A & o in B)))) or
+    (L in fol_two & ex p, u, v, A, B being set st c = alg_if(p, u, v) &
+      alg_flow_prior(D, i, u, L, A) & alg_flow_prior(D, i, v, L, B) & F = alg_union(A, B)) or
+    (L in fol_two & ex p, j, m, u, A being set st c = alg_while(p, j, m, u) &
+      alg_flow_prior(D, i, u, fol_one, A) &
+      F = alg_union({alg_tag_normal}, alg_difference(A, {alg_tag_normal, alg_tag_broken, alg_tag_continued})));
+end;
+
+definition
+  let c be set;
+  pred AlgBodyDef: alg_body(c) means
+    ex D, k, n, F being set st fol_successor(k, n) & fol_sequence(D, n) &
+      fol_value(D, k, alg_flow_row(c, fol_zero, F)) & not alg_tag_normal in F &
+      (for i, u, L, A being set st i in n & fol_value(D, i, alg_flow_row(u, L, A)) holds
+        alg_flow_step(D, i, u, L, A)) &
+      (for i, z being set st fol_value(D, i, z) holds ex u, L, A being set st z = alg_flow_row(u, L, A));
+end;
+
+definition
+  let D, i, c be set;
+  pred AlgModePriorDef: alg_mode_prior(D, i, c) means
+    ex j being set st j in i & fol_value(D, j, c);
+end;
+
+definition
+  let D, i, c, total_flag be set;
+  pred AlgModeStepDef: alg_mode_step(D, i, c, total_flag) means
+    total_flag in fol_two &
+    (c = alg_skip or c = alg_break or c = alg_continue or
+     (c = alg_fail & total_flag = fol_zero) or
+     (ex x, e being set st c = alg_assign(x, e)) or
+     (ex p being set st c = alg_assert(p)) or
+     (ex x, a, p being set st c = alg_pick(x, a, p)) or
+     (ex e being set st c = alg_return(e)) or
+     (ex u, v being set st c = alg_seq(u, v) & alg_mode_prior(D, i, u) & alg_mode_prior(D, i, v)) or
+     (ex p, u, v being set st c = alg_if(p, u, v) & alg_mode_prior(D, i, u) & alg_mode_prior(D, i, v)) or
+     (ex p, j, m, u being set st c = alg_while(p, j, m, u) & alg_mode_prior(D, i, u) &
+       (total_flag = fol_zero or ex t being set st m = {t})));
+end;
+
+definition
+  let c, total_flag be set;
+  pred AlgModeDef: alg_mode(c, total_flag) means
+    ex D, k, n being set st fol_successor(k, n) & fol_sequence(D, n) & fol_value(D, k, c) &
+      (for i, u being set st i in n & fol_value(D, i, u) holds alg_mode_step(D, i, u, total_flag));
+end;
