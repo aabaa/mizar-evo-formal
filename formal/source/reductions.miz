@@ -1,0 +1,246 @@
+:: SRC-05/v1 -- DRAFT ONLY. Unary, binder-free resolved term chains.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, 17.6.4/17.9.4.
+:: No host rewriting, source acceptance or proof. See elaboration.md.
+import ..fol.syntax;
+import ..fol.binding;
+import .syntax;
+import .types;
+import .specificity;
+import .definitions;
+
+definition
+  let f, t be set;
+  func RedUnaryDef: red_unary(f, t) -> set equals
+    fol_app(f, {fol_pair(fol_zero, t)});
+end;
+
+definition
+  let S be FolSignature;
+  let t, u be set;
+  pred RedChildDef: red_child(S, t, u) means
+    ex f being set st f in S.functions &
+      fol_value(S.function_arities, f, fol_one) & t = red_unary(f, u);
+end;
+
+definition
+  let S be FolSignature;
+  let G, t be set;
+  pred RedLeafDef: red_leaf(S, G, t) means
+    (ex a being set st a in G & t = fol_free(a)) or
+    (ex f being set st f in S.functions &
+      fol_value(S.function_arities, f, fol_zero) & t = fol_app(f, fol_zero));
+end;
+
+:: D lists every occurrence from root to leaf. In this unary fragment its
+:: length n IS resolved AST node count (including each variable occurrence).
+definition
+  let S be FolSignature;
+  let G, t, D, n be set;
+  pred RedChainDef: red_chain(S, G, t, D, n) means
+    fol_wf_term(S, G, fol_zero, t) & fol_sequence(D, n) &
+    fol_value(D, fol_zero, t) &
+    (ex k, v being set st fol_successor(k, n) & fol_value(D, k, v) & red_leaf(S, G, v) &
+      (for i being set st i in k holds ex j, a, b being set st
+        fol_successor(i, j) & fol_value(D, i, a) & fol_value(D, j, b) & red_child(S, a, b)));
+end;
+
+definition
+  let S be FolSignature;
+  let G, t, n be set;
+  pred RedSizeDef: red_size(S, G, t, n) means
+    ex D being set st red_chain(S, G, t, D, n);
+end;
+
+definition
+  struct RedRule where
+    field fqn -> set;
+    field variable_count -> set;
+    field variable_type -> set;
+    field lhs -> set;
+    field rhs -> set;
+    field side_formula -> set;
+  end;
+end;
+
+:: At most ONE pattern variable, exactly free ID 0 if present. Unary chains
+:: cannot duplicate it: the RHS FV and occurrence-count restrictions follow
+:: structurally. Same-size rules never pass; structural sorting is not rank.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let r be RedRule;
+  pred RedRuleDef: red_rule(S, V, r) means
+    src_bytes(r.fqn) & r.fqn <> fol_zero &
+    (r.variable_count = fol_zero or r.variable_count = fol_one) &
+    ((r.variable_count = fol_zero & r.variable_type = fol_zero) or
+      (r.variable_count = fol_one & typ_wf_type(S, V, r.variable_type))) &
+    fol_fv(S, r.variable_count, fol_zero, fol_zero, r.lhs, r.variable_count) &
+    fol_wf_formula(S, r.variable_count, fol_zero, r.side_formula) &
+    (ex m, n being set st red_size(S, r.variable_count, r.lhs, n) &
+      red_size(S, r.variable_count, r.rhs, m) & m in n);
+end;
+
+:: Pending reducibility goal, with the complete type AND such guards.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let r be RedRule;
+  let g, o be set;
+  pred RedGoalDef: red_goal(S, V, r, g, o) means
+    red_rule(S, V, r) &
+    ((r.variable_count = fol_zero & g = fol_not(fol_false)) or
+      (r.variable_count = fol_one &
+        typ_guard(S, V, fol_one, fol_zero, r.variable_type, fol_free(fol_zero), g))) &
+    def_forall(S, r.variable_count,
+      fol_imp(fol_and(g, r.side_formula), fol_eq(r.lhs, r.rhs)), o);
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let A be set;
+  pred RedDatabaseDef: red_database(S, V, A) means
+    typ_vocabulary(S, V) & fol_finite(A) &
+    (for z being set st z in A holds ex r being RedRule st z = r & red_rule(S, V, r)) &
+    (for r, s being RedRule st r in A & s in A & r.fqn = s.fqn holds r = s);
+end;
+
+:: Exact bytewise ASCII FQN lexicographic order, including proper prefixes.
+:: Authentic canonical module.FQN labels are an external input condition.
+definition
+  let a, b be set;
+  pred RedNameLessDef: red_name_less(a, b) means
+    src_bytes(a) & src_bytes(b) &
+    (ex n, m, k being set st fol_sequence(a, n) & fol_sequence(b, m) &
+      ((n in m & (for i, x being set st i in n & fol_value(a, i, x) holds fol_value(b, i, x))) or
+       (k in n & k in m &
+        (for i, x being set st i in k & fol_value(a, i, x) holds fol_value(b, i, x)) &
+        ex x, y being set st fol_value(a, k, x) & fol_value(b, k, y) & x in y)));
+end;
+
+:: J authenticates exact activated rules, their reducibility, static typing,
+:: definedness, declaration prerequisites, scope and strict site order.
+:: E authenticates already discharged formulas AT THIS fixed rewrite site.
+:: Neither set is manufactured by matching or by goal generation.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, J, E, t, u be set;
+  let r be RedRule;
+  pred RedApplicableDef: red_applicable(S, V, G, J, E, r, t, u) means
+    r in J & red_rule(S, V, r) &
+    (ex R, g, c, o, h being set st red_goal(S, V, r, g, o) &
+      fol_subst(S, r.variable_count, G, fol_zero, r.variable_count, R, fol_zero, r.lhs, t) &
+      fol_subst(S, r.variable_count, G, fol_zero, r.variable_count, R, fol_zero, r.rhs, u) &
+      fol_subst(S, r.variable_count, G, fol_zero, r.variable_count, R, fol_one, g, h) &
+      fol_subst(S, r.variable_count, G, fol_zero, r.variable_count, R, fol_one, r.side_formula, c) &
+      (r.variable_count = fol_zero or h in E) &
+      (c = fol_not(fol_false) or c in E));
+end;
+
+:: s pattern-subsumes r iff substituting s's variables gives r's pattern.
+:: Strictly more specific patterns are compared BEFORE any guard or FQN.
+definition
+  let S be FolSignature;
+  let r, s be RedRule;
+  pred RedPatternLeDef: red_pattern_le(S, r, s) means
+    ex R being set st fol_subst(S, s.variable_count, r.variable_count, fol_zero,
+      s.variable_count, R, fol_zero, s.lhs, r.lhs);
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R be set;
+  let r, s be RedRule;
+  pred RedGuardStrictDef: red_guard_strict(S, V, R, r, s) means
+    r.variable_count = fol_one & s.variable_count = fol_one &
+    spc_strict(S, V, R, r.variable_type, s.variable_type);
+end;
+
+:: Collect ALL applicable rules; output witnesses do not delete competitors.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, A, J, E, t, M be set;
+  pred RedMatchesDef: red_matches(S, V, G, A, J, E, t, M) means
+    red_database(S, V, A) & fol_finite(M) &
+    (for z being set holds (z in M iff ex r being RedRule st z = r & r in A &
+      ex u being set st red_applicable(S, V, G, J, E, r, t, u)));
+end;
+
+:: Finite maxima in pattern subsumption, then guard maxima among those,
+:: then lexicographically least FQN. such is absent from both comparisons.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, M, P, Q be set;
+  pred RedPrioritiesDef: red_priorities(S, V, R, M, P, Q) means
+    spc_database(S, V, R) & fol_finite(M) & fol_finite(P) & fol_finite(Q) &
+    (for z being set holds (z in P iff ex r being RedRule st z = r & r in M &
+      not ex s being RedRule st s in M & red_pattern_le(S, s, r) & not red_pattern_le(S, r, s))) &
+    (for z being set holds (z in Q iff ex r being RedRule st z = r & r in P &
+      not ex s being RedRule st s in P & red_guard_strict(S, V, R, s, r)));
+end;
+
+definition
+  let Q be set;
+  let r be RedRule;
+  pred RedLeastDef: red_least(Q, r) means
+    r in Q & (for s being RedRule st s in Q & s <> r holds red_name_less(r.fqn, s.fqn));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, G, A, J, E, t, u be set;
+  let r be RedRule;
+  pred RedRootStepDef: red_root_step(S, V, R, G, A, J, E, t, u, r) means
+    ex M, P, Q being set st red_matches(S, V, G, A, J, E, t, M) &
+      red_priorities(S, V, R, M, P, Q) & red_least(Q, r) &
+      red_applicable(S, V, G, J, E, r, t, u);
+end;
+
+:: One-hole context, innermost occurrence first. D is root-to-leaf;
+:: every strict descendant of chosen i has NO applicable rule. Ancestors
+:: are rebuilt with the same unary head. No left/right choice in this fragment.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, G, A, J, E, t, u be set;
+  let r be RedRule;
+  pred RedStepDef: red_step(S, V, R, G, A, J, E, t, u, r) means
+    ex D, n, i, a, b, H, m being set st red_chain(S, G, t, D, n) & i in n &
+      fol_value(D, i, a) & red_root_step(S, V, R, G, A, J, E, a, b, r) &
+      (for j, v being set st j in n & i in j & fol_value(D, j, v) holds
+        red_matches(S, V, G, A, J, E, v, fol_zero)) &
+      fol_successor(i, m) & fol_sequence(H, m) & fol_value(H, i, b) & fol_value(H, fol_zero, u) &
+      (for j being set st j in i holds ex k, v, w, x, y, f being set st
+        fol_successor(j, k) & fol_value(D, j, v) & fol_value(D, k, w) &
+        fol_value(H, j, x) & fol_value(H, k, y) &
+        v = red_unary(f, w) & x = red_unary(f, y));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let G, A, J, E, t be set;
+  pred RedNormalDef: red_normal(S, V, G, A, J, E, t) means
+    ex D, n being set st red_chain(S, G, t, D, n) &
+      (for i, v being set st fol_value(D, i, v) holds red_matches(S, V, G, A, J, E, v, fol_zero));
+end;
+
+:: Finite complete strategy trace, with one exact rule/FQN per step. No fuel
+:: cutoffs count as normal forms. R/A/J/E are frozen throughout this trace.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, G, A, J, E, t, u, D, L, k be set;
+  pred RedNormalizeDef: red_normalize(S, V, R, G, A, J, E, t, u, D, L, k) means
+    red_database(S, V, A) & spc_database(S, V, R) &
+    (ex m being set st fol_successor(k, m) & fol_sequence(D, m)) & fol_sequence(L, k) &
+    fol_value(D, fol_zero, t) & fol_value(D, k, u) & red_normal(S, V, G, A, J, E, u) &
+    (for i being set st i in k holds ex j, a, b being set, r being RedRule st
+      fol_successor(i, j) & fol_value(D, i, a) & fol_value(D, j, b) &
+      red_step(S, V, R, G, A, J, E, a, b, r) & fol_value(L, i, r.fqn));
+end;
