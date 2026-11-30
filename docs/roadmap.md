@@ -8,6 +8,16 @@ After #2, #3 (library/capability probes) and #4 (FOL syntax) can proceed indepen
 
 Next, #11 follows #6/#9, #12 follows #6/#9/#11, and #14 follows #5/#6/#8/#9/#11/#12. #13 extends the formal fragment after #11/#12 and is not a prerequisite for the initial #14 fragment.
 
+[SRC-05/v1](../formal/source/elaboration.md) (#13) now drafts independent
+ordinary-root overload, non-structure coercion, explicit value-template and
+guarded unary-chain reduction families. The bounded scopes, 40 hand cases,
+39 open expectations and 16 open targets add no S0/Tracer/Checker support.
+Authored syntax, dependency/type/proof checking, source/receipt authentication
+and semantic execution remain blocked/deferred separately; see the
+[self-review](../formal/source/elaboration-review.md). Further family extensions
+must retain the pin and unsupported boundaries rather than treating this
+draft as full Chapter 18/19 or general-reduction support.
+
 Reference Tracer implementation: #16 after #8/#9/#11/#12, using hand-authored unresolved ASTs; #17 after #14/#16. #14/#17 retain independent reference semantics and generation. E1's spelling-sharing policy is owner-decided (PR #34); #16 now supplies [TR-03 draft routines](../tracer/resolution-typing.md) and aligns SRC-02/v2 lookup/fixtures under the explicit owner overlay at `f3cf0b613403c4643128dae491b25c4313d18b40`, preserving separate term/citation identities and same-role rules. The normative specification/tool pin is unchanged; executable bindings, runtime and proofs remain blocked/deferred.
 
 [TR-04/v1](../tracer/reference-translation.md) (#17) now drafts the S0 expression/complete-obligation Algorithms and the separate resolved registration/definition hook, with corrected staged origins and reusable exact-input type closure. [Regression calls](../tests/tracer/translation.md) remain unexecuted. Public request/diagnostic integration, authentication, executable bindings/runtime and #23/#24 proofs remain blocked/deferred; no issue closure or assurance promotion follows from this draft delivery.

@@ -1,0 +1,394 @@
+:: SRC-05/v1 -- OPEN, MANUALLY REASONED EXPECTATIONS. No execution/proof.
+:: See elaboration-fixtures.md for the independent expected derivations.
+import ..fol.syntax;
+import ..fol.binding;
+import .types;
+import .registrations;
+import .specificity;
+import .coercions;
+import .template_instances;
+import .reductions;
+
+definition
+  func ElbSignatureDef: elb_signature -> FolSignature equals
+    FolSignature(functions: {fol_function_symbol(fol_zero), fol_function_symbol(fol_one),
+        fol_function_symbol(fol_two)},
+      function_arities: {fol_pair(fol_function_symbol(fol_zero), fol_one),
+        fol_pair(fol_function_symbol(fol_one), fol_one), fol_pair(fol_function_symbol(fol_two), fol_zero)},
+      predicates: {fol_predicate_symbol(fol_zero), fol_predicate_symbol(fol_one),
+        fol_predicate_symbol(fol_two), fol_predicate_symbol(fol_three)},
+      predicate_arities: {fol_pair(fol_predicate_symbol(fol_zero), fol_one),
+        fol_pair(fol_predicate_symbol(fol_one), fol_one), fol_pair(fol_predicate_symbol(fol_two), fol_one),
+        fol_pair(fol_predicate_symbol(fol_three), fol_one)});
+end;
+
+definition
+  func ElbVocabularyDef: elb_vocabulary -> TypVocabulary equals
+    TypVocabulary(object_symbol: fol_predicate_symbol(fol_zero), set_symbol: fol_predicate_symbol(fol_one),
+      attribute_symbols: {fol_predicate_symbol(fol_two), fol_predicate_symbol(fol_three)},
+      attribute_bases: {fol_pair(fol_predicate_symbol(fol_two), fol_predicate_symbol(fol_zero)),
+        fol_pair(fol_predicate_symbol(fol_three), fol_predicate_symbol(fol_zero))},
+      identities: {fol_pair(fol_predicate_symbol(fol_zero), fol_zero),
+        fol_pair(fol_predicate_symbol(fol_one), fol_one), fol_pair(fol_predicate_symbol(fol_two), fol_two),
+        fol_pair(fol_predicate_symbol(fol_three), fol_three)});
+end;
+
+definition
+  func ElbObjectDef: elb_object -> set equals typ_type(fol_predicate_symbol(fol_zero), fol_zero);
+end;
+
+definition
+  func ElbSetDef: elb_set -> set equals typ_type(fol_predicate_symbol(fol_one), fol_zero);
+end;
+
+definition
+  func ElbADef: elb_a -> set equals
+    typ_type(fol_predicate_symbol(fol_zero), {typ_positive(fol_predicate_symbol(fol_two))});
+end;
+
+definition
+  func ElbBDef: elb_b -> set equals
+    typ_type(fol_predicate_symbol(fol_zero), {typ_positive(fol_predicate_symbol(fol_three))});
+end;
+
+definition
+  func ElbABDef: elb_ab -> set equals typ_type(fol_predicate_symbol(fol_zero),
+    {typ_positive(fol_predicate_symbol(fol_two)), typ_positive(fol_predicate_symbol(fol_three))});
+end;
+
+definition
+  func ElbClustersDef: elb_clusters -> set equals
+    {typ_conditional_registration(fol_zero, elb_object,
+      {typ_positive(fol_predicate_symbol(fol_two))}, {typ_positive(fol_predicate_symbol(fol_three))})};
+end;
+
+definition
+  let id, T, Q be set;
+  func ElbCandidateDef: elb_candidate(id, T, Q) -> SpcCandidate equals
+    SpcCandidate(identity: id, category: fol_zero, name_key: fol_zero,
+      parameters: {fol_pair(fol_zero, T)}, result_contract: Q);
+end;
+
+definition
+  let T be set;
+  func ElbVectorDef: elb_vector(T) -> set equals {fol_pair(fol_zero, T)};
+end;
+
+:: O01: proper specificity and no converse narrowing.
+open theorem ElbSpecificity:
+  spc_strict(elb_signature, elb_vocabulary, fol_zero, elb_a, elb_object) &
+  spc_strict(elb_signature, elb_vocabulary, fol_zero, elb_set, elb_object);
+
+:: O02: without clusters A and B are incomparable.
+open theorem ElbIncomparable:
+  not spc_le(elb_signature, elb_vocabulary, fol_zero, elb_a, elb_b) &
+  not spc_le(elb_signature, elb_vocabulary, fol_zero, elb_b, elb_a);
+
+:: O03: closures, not written attribute counts, determine equivalence.
+open theorem ElbEquivalentClosures:
+  spc_le(elb_signature, elb_vocabulary, elb_clusters, elb_a, elb_ab) &
+  spc_le(elb_signature, elb_vocabulary, elb_clusters, elb_ab, elb_a);
+
+:: O04: candidate A dominates object; result_contract is not compared.
+open theorem ElbUniqueRoot:
+  spc_resolution(elb_signature, elb_vocabulary,
+    {elb_candidate(fol_zero, elb_object, elb_set), elb_candidate(fol_one, elb_a, elb_object)},
+    fol_zero, fol_zero, fol_zero, elb_vector(elb_a), fol_one,
+    {elb_candidate(fol_zero, elb_object, elb_set), elb_candidate(fol_one, elb_a, elb_object)},
+    {elb_candidate(fol_one, elb_a, elb_object)});
+
+:: O05: both maximal alternatives survive, regardless of enumeration order.
+open theorem ElbAmbiguousRoots:
+  spc_resolution(elb_signature, elb_vocabulary,
+    {elb_candidate(fol_zero, elb_a, elb_object), elb_candidate(fol_one, elb_b, elb_object)},
+    fol_zero, fol_zero, fol_zero, elb_vector(elb_ab), fol_one,
+    {elb_candidate(fol_zero, elb_a, elb_object), elb_candidate(fol_one, elb_b, elb_object)},
+    {elb_candidate(fol_zero, elb_a, elb_object), elb_candidate(fol_one, elb_b, elb_object)});
+
+:: O06: unequal written signatures, equivalent closures: STILL two roots.
+open theorem ElbEquivalentRootAmbiguity:
+  spc_resolution(elb_signature, elb_vocabulary,
+    {elb_candidate(fol_zero, elb_a, elb_object), elb_candidate(fol_one, elb_ab, elb_object)},
+    elb_clusters, fol_zero, fol_zero, elb_vector(elb_a), fol_one,
+    {elb_candidate(fol_zero, elb_a, elb_object), elb_candidate(fol_one, elb_ab, elb_object)},
+    {elb_candidate(fol_zero, elb_a, elb_object), elb_candidate(fol_one, elb_ab, elb_object)});
+
+:: O07: same raw parameter signature is a declaration conflict.
+open theorem ElbReturnOnlyConflict:
+  not spc_catalog(elb_signature, elb_vocabulary,
+    {elb_candidate(fol_zero, elb_a, elb_object), elb_candidate(fol_one, elb_a, elb_set)});
+
+:: O08: no viable candidate differs from ambiguous resolution.
+open theorem ElbNoMatch:
+  spc_resolution(elb_signature, elb_vocabulary, {elb_candidate(fol_zero, elb_a, elb_object)},
+    fol_zero, fol_zero, fol_zero, elb_vector(elb_object), fol_one, fol_zero, fol_zero);
+
+:: O09: dropping the B alternative cannot certify unique resolution.
+open theorem ElbMissingAlternative:
+  not spc_resolution(elb_signature, elb_vocabulary,
+    {elb_candidate(fol_zero, elb_a, elb_object), elb_candidate(fol_one, elb_b, elb_object)},
+    fol_zero, fol_zero, fol_zero, elb_vector(elb_ab), fol_one,
+    {elb_candidate(fol_zero, elb_a, elb_object)}, {elb_candidate(fol_zero, elb_a, elb_object)});
+
+:: O10: contradictory argument closure is not a no-match success.
+open theorem ElbConflictingArgument:
+  for E, M being set holds not spc_resolution(elb_signature, elb_vocabulary,
+    {elb_candidate(fol_zero, elb_object, elb_object)}, fol_zero, fol_zero, fol_zero,
+    elb_vector(typ_type(fol_predicate_symbol(fol_zero),
+      {typ_positive(fol_predicate_symbol(fol_two)), typ_negative(fol_predicate_symbol(fol_two))})),
+    fol_one, E, M);
+
+:: O11: better in only one of two positions does not dominate a vector.
+open theorem ElbMixedPositions:
+  not spc_vector_le(elb_signature, elb_vocabulary, fol_zero,
+    {fol_pair(fol_zero, elb_a), fol_pair(fol_one, elb_object)},
+    {fol_pair(fol_zero, elb_object), fol_pair(fol_one, elb_a)}, fol_two) &
+  not spc_vector_le(elb_signature, elb_vocabulary, fol_zero,
+    {fol_pair(fol_zero, elb_object), fol_pair(fol_one, elb_a)},
+    {fol_pair(fol_zero, elb_a), fol_pair(fol_one, elb_object)}, fol_two);
+
+:: O12: wrong category, name and arity rows do not become candidates.
+open theorem ElbLookupFilters:
+  spc_candidates(elb_signature, elb_vocabulary, {elb_candidate(fol_zero, elb_a, elb_object)},
+    fol_one, fol_zero, fol_one, fol_zero) &
+  spc_candidates(elb_signature, elb_vocabulary, {elb_candidate(fol_zero, elb_a, elb_object)},
+    fol_zero, fol_one, fol_one, fol_zero) &
+  spc_candidates(elb_signature, elb_vocabulary, {elb_candidate(fol_zero, elb_a, elb_object)},
+    fol_zero, fol_zero, fol_two, fol_zero);
+
+:: C01/C02: legal qua leaves the term unchanged; reverse direction fails.
+open theorem ElbQuaWiden:
+  coe_qua(elb_signature, elb_vocabulary, fol_zero, elb_ab, elb_a,
+    fol_one, fol_free(fol_zero), fol_free(fol_zero)) &
+  not coe_qua(elb_signature, elb_vocabulary, fol_zero, elb_a, elb_ab,
+    fol_one, fol_free(fol_zero), fol_free(fol_zero));
+
+:: C03: set -> object is implicit; qua's selected subfragment is same-radix.
+open theorem ElbRadixWiden:
+  coe_implicit(elb_signature, elb_vocabulary, fol_zero, elb_set, elb_object,
+    fol_one, fol_free(fol_zero), fol_free(fol_zero)) &
+  not coe_qua(elb_signature, elb_vocabulary, fol_zero, elb_set, elb_object,
+    fol_one, fol_free(fol_zero), fol_free(fol_zero));
+
+:: C04: source A dispatch changes to object; original A facts are not copied.
+open theorem ElbQuaDispatch:
+  not spc_le(elb_signature, elb_vocabulary, fol_zero, elb_object, elb_a);
+
+definition
+  let n, T, c, p be set;
+  func ElbSchemaDef: elb_schema(n, T, c, p) -> TplSchema equals
+    TplSchema(identity: fol_zero, parameter_count: n, parameter_types: T,
+      constraint_formula: c, body_formula: p);
+end;
+
+:: T01: ambient bound 0 shifts to 1 beneath the schema-local forall.
+open theorem ElbCaptureSafe:
+  tpl_instance(elb_signature, elb_vocabulary,
+    elb_schema(fol_one, elb_vector(elb_object), fol_not(fol_false),
+      fol_all(fol_eq(fol_free(fol_zero), fol_bound(fol_zero)))),
+    fol_zero, fol_one, {fol_pair(fol_zero, fol_bound(fol_zero))}, fol_not(fol_false),
+    fol_all(fol_eq(fol_bound(fol_one), fol_bound(fol_zero))));
+
+:: T02: the captured alternative is refused.
+open theorem ElbCaptureRefused:
+  not tpl_instance(elb_signature, elb_vocabulary,
+    elb_schema(fol_one, elb_vector(elb_object), fol_not(fol_false),
+      fol_all(fol_eq(fol_free(fol_zero), fol_bound(fol_zero)))),
+    fol_zero, fol_one, {fol_pair(fol_zero, fol_bound(fol_zero))}, fol_not(fol_false),
+    fol_all(fol_eq(fol_bound(fol_zero), fol_bound(fol_zero))));
+
+:: T03: swap actuals simultaneously, without rewriting one actual in another.
+open theorem ElbSimultaneous:
+  tpl_instance(elb_signature, elb_vocabulary,
+    elb_schema(fol_two, {fol_pair(fol_zero, elb_object), fol_pair(fol_one, elb_object)},
+      fol_not(fol_false), fol_eq(fol_free(fol_zero), fol_free(fol_one))),
+    fol_two, fol_zero, {fol_pair(fol_zero, fol_free(fol_one)), fol_pair(fol_one, fol_free(fol_zero))},
+    fol_not(fol_false), fol_eq(fol_free(fol_one), fol_free(fol_zero)));
+
+:: T04/T05: exact actual domain; no missing or duplicate-key choices.
+open theorem ElbMissingActual:
+  for c, p being set holds not tpl_instance(elb_signature, elb_vocabulary,
+    elb_schema(fol_one, elb_vector(elb_object), fol_not(fol_false), fol_false),
+    fol_one, fol_zero, fol_zero, c, p);
+
+open theorem ElbDuplicateActual:
+  for c, p being set holds not tpl_instance(elb_signature, elb_vocabulary,
+    elb_schema(fol_one, elb_vector(elb_object), fol_not(fol_false), fol_false),
+    fol_two, fol_zero, {fol_pair(fol_zero, fol_free(fol_zero)), fol_pair(fol_zero, fol_free(fol_one))}, c, p);
+
+:: T06: escaped local parameter is not a schema with one value parameter.
+open theorem ElbEscapedParameter:
+  not tpl_schema(elb_signature, elb_vocabulary,
+    elb_schema(fol_one, elb_vector(elb_object), fol_not(fol_false),
+      fol_eq(fol_free(fol_one), fol_free(fol_one))));
+
+:: T07: even a formed pending instance cannot manufacture its body receipt.
+open theorem ElbMissingSchemaReceipt:
+  for D being TplSchema, H, R, c, p, O, E being set holds
+    not tpl_usable(elb_signature, elb_vocabulary, D, H, R, c, p, O, fol_zero, E);
+
+:: T08: no constraint-free use when the instance constraint is absent.
+open theorem ElbMissingTemplateConstraint:
+  for D being TplSchema, H, R, c, p, O, J, E being set st not c in E holds
+    not tpl_usable(elb_signature, elb_vocabulary, D, H, R, c, p, O, J, E);
+
+:: T09: the exact pending key domain includes every parameter guard.
+open theorem ElbMissingTemplateGuard:
+  for c, p being set holds not tpl_pending(elb_signature, elb_vocabulary,
+    elb_schema(fol_one, elb_vector(elb_object), fol_not(fol_false), fol_false),
+    fol_one, {fol_pair(fol_zero, fol_free(fol_zero))}, c, p, {fol_pair(fol_one, c)});
+
+:: T10: extra actual keys are invalid, not silently ignored.
+open theorem ElbSurplusActual:
+  for c, p being set holds not tpl_instance(elb_signature, elb_vocabulary,
+    elb_schema(fol_one, elb_vector(elb_object), fol_not(fol_false), fol_false),
+    fol_two, fol_zero, {fol_pair(fol_zero, fol_free(fol_zero)), fol_pair(fol_one, fol_free(fol_one))}, c, p);
+
+definition
+  let name, T, a, b, c be set;
+  func ElbRuleDef: elb_rule(name, T, a, b, c) -> RedRule equals
+    RedRule(fqn: name, variable_count: fol_one, variable_type: T,
+      lhs: a, rhs: b, side_formula: c);
+end;
+
+:: These are comparator-test byte keys, not claimed source FQNs.
+definition
+  func ElbFirstDef: elb_first -> set equals {fol_pair(fol_zero, fol_one)};
+end;
+
+definition
+  func ElbLastDef: elb_last -> set equals {fol_pair(fol_zero, fol_two)};
+end;
+
+definition
+  let name, T, c be set;
+  func ElbDropDef: elb_drop(name, T, c) -> RedRule equals
+    elb_rule(name, T, red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero)),
+      fol_free(fol_zero), c);
+end;
+
+:: R01: f(x) -> x has size 2 > 1 and no duplication.
+open theorem ElbDecreasingRule:
+  red_rule(elb_signature, elb_vocabulary, elb_drop(elb_first, elb_object, fol_not(fol_false)));
+
+:: R02/R03: same-size and increasing rules cannot be oriented by FQN.
+open theorem ElbSameSizeRefused:
+  not red_rule(elb_signature, elb_vocabulary,
+    elb_rule(elb_first, elb_object, red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero)),
+      red_unary(fol_function_symbol(fol_one), fol_free(fol_zero)), fol_not(fol_false)));
+
+open theorem ElbIncreasingRefused:
+  not red_rule(elb_signature, elb_vocabulary,
+    elb_rule(elb_first, elb_object, fol_free(fol_zero),
+      red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero)), fol_not(fol_false)));
+
+:: R04: fresh RHS variable is illegal even if the term gets smaller.
+open theorem ElbFreshRhsRefused:
+  not red_rule(elb_signature, elb_vocabulary,
+    elb_rule(elb_first, elb_object, red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero)),
+      fol_free(fol_one), fol_not(fol_false)));
+
+:: R05: missing activation receipt blocks the otherwise matching rule.
+open theorem ElbMissingReductionReceipt:
+  for u being set holds not red_applicable(elb_signature, elb_vocabulary, fol_one, fol_zero, fol_zero,
+    elb_drop(elb_first, elb_object, fol_not(fol_false)),
+    red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero)), u);
+
+:: R06: a such condition is not inferred merely from matching.
+open theorem ElbMissingSuch:
+  for E, u being set st not fol_false in E holds
+    not red_applicable(elb_signature, elb_vocabulary, fol_one,
+      {elb_drop(elb_first, elb_object, fol_false)}, E,
+      elb_drop(elb_first, elb_object, fol_false),
+      red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero)), u);
+
+:: R07: f(f(x)) is pattern-more-specific even with a weaker variable guard.
+open theorem ElbPatternFirst:
+  red_priorities(elb_signature, elb_vocabulary, fol_zero,
+    {elb_rule(elb_last, elb_object,
+       red_unary(fol_function_symbol(fol_zero), red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero))),
+       fol_free(fol_zero), fol_not(fol_false)), elb_drop(elb_first, elb_a, fol_not(fol_false))},
+    {elb_rule(elb_last, elb_object,
+       red_unary(fol_function_symbol(fol_zero), red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero))),
+       fol_free(fol_zero), fol_not(fol_false))},
+    {elb_rule(elb_last, elb_object,
+       red_unary(fol_function_symbol(fol_zero), red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero))),
+       fol_free(fol_zero), fol_not(fol_false))});
+
+:: R08: equal patterns: guard specificity beats a smaller FQN.
+open theorem ElbGuardPriority:
+  red_priorities(elb_signature, elb_vocabulary, fol_zero,
+    {elb_drop(elb_first, elb_object, fol_not(fol_false)), elb_drop(elb_last, elb_a, fol_not(fol_false))},
+    {elb_drop(elb_first, elb_object, fol_not(fol_false)), elb_drop(elb_last, elb_a, fol_not(fol_false))},
+    {elb_drop(elb_last, elb_a, fol_not(fol_false))});
+
+:: R09: incomparable guards remain; unlike overloads, FQN decides the tie.
+open theorem ElbReductionTie:
+  red_priorities(elb_signature, elb_vocabulary, fol_zero,
+    {elb_drop(elb_first, elb_a, fol_not(fol_false)), elb_drop(elb_last, elb_b, fol_not(fol_false))},
+    {elb_drop(elb_first, elb_a, fol_not(fol_false)), elb_drop(elb_last, elb_b, fol_not(fol_false))},
+    {elb_drop(elb_first, elb_a, fol_not(fol_false)), elb_drop(elb_last, elb_b, fol_not(fol_false))}) &
+  red_least({elb_drop(elb_first, elb_a, fol_not(fol_false)), elb_drop(elb_last, elb_b, fol_not(fol_false))},
+    elb_drop(elb_first, elb_a, fol_not(fol_false)));
+
+:: R10: adding a such condition never makes a rule more guard-specific.
+open theorem ElbSuchNotSpecificity:
+  not red_guard_strict(elb_signature, elb_vocabulary, fol_zero,
+    elb_drop(elb_last, elb_object, fol_false), elb_drop(elb_first, elb_object, fol_not(fol_false)));
+
+:: R11: prefix FQN sorting is exact and asymmetric.
+open theorem ElbNameOrder:
+  red_name_less(elb_first, elb_last) & not red_name_less(elb_last, elb_first) &
+  red_name_less(elb_first, {fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_zero)});
+
+definition
+  func ElbInnerDef: elb_inner -> RedRule equals
+    elb_rule(elb_first, elb_object, red_unary(fol_function_symbol(fol_one), fol_free(fol_zero)),
+      fol_free(fol_zero), fol_not(fol_false));
+end;
+
+definition
+  func ElbOuterDef: elb_outer -> RedRule equals
+    elb_rule(elb_last, elb_object,
+      red_unary(fol_function_symbol(fol_zero), red_unary(fol_function_symbol(fol_one), fol_free(fol_zero))),
+      fol_free(fol_zero), fol_not(fol_false));
+end;
+
+:: R12: BOTH g(x)->x and f(g(x))->x can match. Innermost wins first:
+:: f(g(x)) -> f(x), now normal. An arbitrary root-first rewrite gives x.
+open theorem ElbInnermostTrace:
+  for g being set st typ_guard(elb_signature, elb_vocabulary, fol_one, fol_zero,
+    elb_object, fol_free(fol_zero), g) holds
+    red_normalize(elb_signature, elb_vocabulary, fol_zero, fol_one,
+      {elb_inner, elb_outer}, {elb_inner, elb_outer}, {g},
+      red_unary(fol_function_symbol(fol_zero), red_unary(fol_function_symbol(fol_one), fol_free(fol_zero))),
+      red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero)),
+      {fol_pair(fol_zero,
+         red_unary(fol_function_symbol(fol_zero), red_unary(fol_function_symbol(fol_one), fol_free(fol_zero)))),
+       fol_pair(fol_one, red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero)))},
+      {fol_pair(fol_zero, elb_first)}, fol_one);
+
+:: R13: a reducibility GOAL does not itself activate its pending rule.
+open theorem ElbPendingRuleNotReceipt:
+  for g, o, u being set st red_goal(elb_signature, elb_vocabulary, elb_inner, g, o) holds
+    not red_applicable(elb_signature, elb_vocabulary, fol_one, fol_zero, {g, o}, elb_inner,
+      red_unary(fol_function_symbol(fol_one), fol_free(fol_zero)), u);
+
+definition
+  func ElbGroundDef: elb_ground -> RedRule equals
+    RedRule(fqn: elb_first, variable_count: fol_zero, variable_type: fol_zero,
+      lhs: red_unary(fol_function_symbol(fol_zero), fol_app(fol_function_symbol(fol_two), fol_zero)),
+      rhs: fol_app(fol_function_symbol(fol_two), fol_zero), side_formula: fol_not(fol_false));
+end;
+
+:: R14: ground f(c)->c needs no fabricated pattern-variable type guard.
+:: J is hypothetical, not a claim that the equality has been proved.
+open theorem ElbGroundTrace:
+  red_rule(elb_signature, elb_vocabulary, elb_ground) &
+  red_normalize(elb_signature, elb_vocabulary, fol_zero, fol_zero,
+    {elb_ground}, {elb_ground}, fol_zero,
+    red_unary(fol_function_symbol(fol_zero), fol_app(fol_function_symbol(fol_two), fol_zero)),
+    fol_app(fol_function_symbol(fol_two), fol_zero),
+    {fol_pair(fol_zero, red_unary(fol_function_symbol(fol_zero), fol_app(fol_function_symbol(fol_two), fol_zero))),
+     fol_pair(fol_one, fol_app(fol_function_symbol(fol_two), fol_zero))},
+    {fol_pair(fol_zero, elb_first)}, fol_one);

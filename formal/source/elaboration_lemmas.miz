@@ -1,0 +1,104 @@
+:: SRC-05/v1 -- OPEN TARGETS ONLY; none is accepted evidence.
+import ..fol.syntax;
+import ..fol.binding;
+import ..fol.semantics;
+import .types;
+import .registrations;
+import .specificity;
+import .coercions;
+import .template_instances;
+import .reductions;
+
+:: Nonconflicting closure is required; inconsistent types are not successes.
+open theorem SpcReflexive:
+  for S being FolSignature, V being TypVocabulary, R, T, H being set st
+    spc_closure(S, V, R, T, H) holds spc_le(S, V, R, T, T);
+
+open theorem SpcTransitive:
+  for S being FolSignature, V being TypVocabulary, R, T, U, W being set st
+    spc_le(S, V, R, T, U) & spc_le(S, V, R, U, W) holds spc_le(S, V, R, T, W);
+
+:: Requires justified core/registration meanings, not just database shape.
+open theorem SpcGuardSound:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    B, R, T, U, x being set st typ_justified(S, V, B, R) & fol_models(S, M, B) &
+    spc_le(S, V, R, T, U) & typ_type_holds(M, T, x) holds typ_type_holds(M, U, x);
+
+open theorem SpcUniqueSelection:
+  for M being set, c, e being SpcCandidate st spc_selected(M, c) & spc_selected(M, e)
+    holds c = e & not spc_ambiguous(M);
+
+open theorem SpcFiniteOutcome:
+  for S being FolSignature, V being TypVocabulary, U, R, k, name, A, n, E, M being set st
+    spc_resolution(S, V, U, R, k, name, A, n, E, M) holds
+      E = fol_zero or spc_ambiguous(M) or ex c being SpcCandidate st spc_selected(M, c);
+
+:: Negative-lookup obligation: every eligible viable row is retained.
+open theorem SpcNoLostCandidate:
+  for S being FolSignature, V being TypVocabulary, U, R, k, name, A, n, E, M being set,
+    c being SpcCandidate st spc_resolution(S, V, U, R, k, name, A, n, E, M) &
+    c in U & c.category = k & c.name_key = name &
+    spc_vector_le(S, V, R, A, c.parameters, n) holds c in E;
+
+open theorem CoeCannotNarrow:
+  for S being FolSignature, V being TypVocabulary, R, T, U, G, t, u being set st
+    spc_strict(S, V, R, U, T) holds not coe_implicit(S, V, R, T, U, G, t, u);
+
+open theorem CoeIdentity:
+  for S being FolSignature, V being TypVocabulary, R, T, U, G, t, u being set st
+    coe_qua(S, V, R, T, U, G, t, u) holds t = u;
+
+open theorem TplInstanceUnique:
+  for S being FolSignature, V being TypVocabulary, D being TplSchema,
+    H, d, R, c, p, e, q being set st tpl_instance(S, V, D, H, d, R, c, p) &
+    tpl_instance(S, V, D, H, d, R, e, q) holds c = e & p = q;
+
+open theorem TplCompletePending:
+  for S being FolSignature, V being TypVocabulary, D being TplSchema,
+    H, R, c, p, O being set st tpl_pending(S, V, D, H, R, c, p, O) holds
+      fol_value(O, D.parameter_count, c) &
+      (for i being set st i in D.parameter_count holds ex g being set st fol_value(O, i, g));
+
+:: Conditional instance validity; J membership alone is deliberately absent.
+open theorem TplInstanceSound:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    D being TplSchema, H, R, c, p, O, g being set st tpl_meaning(S, V, M, D) &
+    tpl_pending(S, V, D, H, R, c, p, O) & fol_assignment(M.domain, H, g) &
+    (for i, q being set st fol_value(O, i, q) holds
+      fol_satisfies(S, M, H, fol_zero, g, fol_zero, q))
+    holds fol_satisfies(S, M, H, fol_zero, g, fol_zero, p);
+
+open theorem RedStepDecreases:
+  for S being FolSignature, V being TypVocabulary, r being RedRule,
+    R, G, A, J, E, t, u, n being set st red_step(S, V, R, G, A, J, E, t, u, r) &
+    red_size(S, G, t, n) holds ex m being set st red_size(S, G, u, m) & m in n;
+
+open theorem RedStepDeterministic:
+  for S being FolSignature, V being TypVocabulary, r, s being RedRule,
+    R, G, A, J, E, t, u, v being set st red_step(S, V, R, G, A, J, E, t, u, r) &
+    red_step(S, V, R, G, A, J, E, t, v, s) holds u = v & r = s;
+
+:: Existence/termination of the fixed strategy, not arbitrary rewrite confluence.
+open theorem RedNormalizationExists:
+  for S being FolSignature, V being TypVocabulary, R, G, A, J, E, t, n being set st
+    spc_database(S, V, R) & red_database(S, V, A) & red_size(S, G, t, n) holds
+      ex u, D, L, k being set st red_normalize(S, V, R, G, A, J, E, t, u, D, L, k);
+
+open theorem RedNormalFormUnique:
+  for S being FolSignature, V being TypVocabulary,
+    R, G, A, J, E, t, u, v, D, F, L, K, n, m being set st
+    red_normalize(S, V, R, G, A, J, E, t, u, D, L, n) &
+    red_normalize(S, V, R, G, A, J, E, t, v, F, K, m) holds u = v & D = F & L = K & n = m;
+
+:: Semantic hypotheses explicitly justify every receipt and site fact.
+:: All reductions preserve denotation under a valid interpretation/assignment.
+open theorem RedStepSound:
+  for S being FolSignature, V being TypVocabulary, M being FolInterpretation,
+    r being RedRule, R, G, A, J, E, t, u, g, x being set st
+    fol_interpretation(S, M) & fol_assignment(M.domain, G, g) &
+    red_step(S, V, R, G, A, J, E, t, u, r) &
+    (for s being RedRule st s in J holds for h, o being set st red_goal(S, V, s, h, o)
+      holds fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, o)) &
+    (for p being set st p in E holds fol_satisfies(S, M, G, fol_zero, g, fol_zero, p)) &
+    fol_eval(S, M, G, fol_zero, g, fol_zero, t, x)
+    holds fol_eval(S, M, G, fol_zero, g, fol_zero, u, x);

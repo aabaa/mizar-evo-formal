@@ -12,6 +12,17 @@ The [reviewed, revision-pinned Mizar-evo language specification](upstream-spec.m
 
 [SRC-04/v1](../formal/source/definitions.md) (#12) drafts fresh unary predicate/functor definitions and unparameterized modes over SRC-03 normalized types. Admissibility goals use only the old signature/background; pending defining equations never prove themselves. Full mode inhabitation evidence is required at the declaration site. Candidate defining formulas, semantic admissibility, external authenticated source-typing/definedness/proof receipts and release/visibility are distinct. No receipt or accepted theorem is produced; source declaration integration and all soundness targets remain open, with no change to S0.
 
+[SRC-05/v1](../formal/source/elaboration.md) (#13) drafts four separate resolved
+families: ordinary-root overload over conflict-free type closure; implicit and
+same-radix `qua` widening; explicit value-template formula instances; guarded
+unary-chain reductions with fixed innermost/pattern/guard/FQN strategy.
+Exact alternatives and pending guards do not authenticate complete source
+lookup, schema validity or active equality receipts. Structure views,
+redefinitions, type/schema-parameter templates and general reductions remain
+unsupported. All semantic execution and 16 theorem targets are deferred;
+S0, Tracer and Checker behavior are unchanged. See the
+[per-family status and self-review](../formal/source/elaboration-review.md).
+
 [SRC-06/v1](../formal/source/translation.md) (#14) drafts the independent S0 reference judgments: guarded translation, separate source interpretation, exact local proof sequents and complete pending bundles with source-ordered transitive prerequisite IDs. Conditional reference registration/definition/theorem use stays separate from accepted activation/release and unconditional background. Fresh definitions require staged model-extension edges after old-signature introduction conditions, exact inhabitation and static gates; a finite mathematical origin derivation binds every premise and support to its context/event/stage. Type/static inputs are frozen at declaration, introduction goals precede extension, and later use cannot repair missing declaration evidence. The S0 sufficiency targets and staged generalization remain open. No Tracer, typing/evidence producer or semantic execution is supplied.
 
 The initial mathematical layers are FOL signatures, syntax, binding and substitution, model semantics and consequence; then source syntax, environments, types, registration, definitions and proof obligations. [SRC-01/v1](../formal/source/README.md) (#8) drafts the independent unresolved source contract: exact byte provenance, explicit binder occurrences, raw notation/alternatives and unsupported carriers; its structural predicates do not assert parsing fidelity or resolution. Algorithm state and VC semantics follow. The [INIT-02/v1 inventory](supported-fragments.md) selects the initial fragment; [FOL-01/v1](../formal/fol/README.md) (#4) drafts locally nameless binding with finite derivation witnesses; [FOL-02/v1](../formal/fol/binding.md) (#5) adds drafted binding/substitution relations and open obligations on that interface; [FOL-03/v1](../formal/fol/semantics.md) (#6) drafts set-coded interpretations, evaluation/satisfaction and local consequence, retaining source guards and foundation assumptions as conditional obligations; mechanical acceptance remains separate. Unsupported constructs must be reported, never approximated silently.
