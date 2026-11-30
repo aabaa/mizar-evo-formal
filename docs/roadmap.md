@@ -55,3 +55,14 @@ source-to-block authentication, semantic execution and proofs remain separate
 blocked/deferred milestones. #22 must preserve its complete reference and
 prerequisite coverage; #23/#24 retain sufficiency/refinement proofs. This does
 not expand S0 or waive source parsing and library/runtime gates.
+
+[TR-06/v1](../tracer/algorithm-obligations.md) (#22) supplies drafted
+initialized scalar-block generation and conservative identity-partition
+comparison using #19. Five draft regression Algorithms / 34 case groups remain
+unexecuted; the full #21 fixtures/expectations are unchanged. Actual complete
+production export, authentic source/static/direct bindings, executable library
+bindings/runtime/codec and #23/#24 proofs remain separate gates. No acceptance
+criterion is waived or issue closed by this implementation handoff. Shared
+continuations, DAGs/caching and incremental generation await measured real
+cases and exact refinement/provenance/invalidation contracts; no new dispatch
+dependency is introduced.

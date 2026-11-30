@@ -78,3 +78,10 @@ For each supported declaration kind, mutate one condition while keeping all othe
 A conditional definition, with or without `otherwise`, remains unsupported. A future D2 extension must separately reject missing explicit fallback, recovery or malformed source before semantic publication; no successful unconditional record may be fabricated from it.
 
 Issue #19 adds [TR-05 three-layer validation tests](validation.md): five draft Algorithms / 48 conditional comparisons against independent rules, bundle admission and complete reference association. They remain unexecuted/unproved and preserve all original TEST-01 layer hypotheses and deferred groups.
+
+Issue #22 adds [TR-06 Algorithm obligation tests](algorithm-obligations.md):
+five draft Algorithms / 34 case groups for exact scalar WP, nested loops and
+fresh heads, every-choice Pick, partial/total gates, missing/equal-formula
+occurrence controls and conservative #19 comparison. All are unexecuted and
+unproved. The complete 37 #21 case groups and 17 open expectations remain
+unchanged; none is counted as an executed corpus pass.

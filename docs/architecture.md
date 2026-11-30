@@ -62,7 +62,7 @@ E1 is owner-decided (PR #34): variables and proposition labels may share spellin
 
 For each complete bundle, represent sequents by correctly closed implications of exact premises to goals, with shared local assignment/binder scope and all guards, prerequisites and admissible external assumptions. Under a justified common background B, signature/identity interpretation and variable/context alignment, the required sufficient-condition direction is **`B |= (AND production obligations) -> (AND reference obligations)`**, not its converse. [TR-01's relation](../tracer/architecture.md#sufficient-condition-relation) specifies closure and the more general model/interpretation correspondence when signatures differ. Production-only axioms, extra premises, symbol identifications, Skolemization and definitional extensions require justification; a production theorem proved under unvalidated assumptions is insufficient. Complete coverage and an acyclic prerequisite ledger are mandatory; split/merged obligations need checked group implication, never positional matching.
 
-#14/#17 retain independent reference semantics/generation. #23 proves reference sufficiency; #24 proves Tracer refinement and checker soundness, including accepted rules and coverage. #21/#22 later extend semantics/VC generation to Algorithm source; this revision stays within S0. General FOL entailment is undecidable; there is no complete implication procedure or guaranteed lower cost promised. No second theorem prover is planned.
+#14/#17 retain independent reference semantics/generation. #23 owns reference sufficiency; #24 owns Tracer refinement and checker soundness, including accepted rules and coverage. #21/#22 supply the bounded Algorithm drafts described below; the S0 route retains its own fragment. General FOL entailment is undecidable; there is no complete implication procedure or guaranteed lower cost promised. No second theorem prover is planned.
 
 Validation is conditional: validity of actual P under the justified background, the sound P-to-R relation, reference sufficiency, complete correspondence and faithful inputs are needed for the supported AST guarantee. Validation alone implies no production Kernel acceptance, source validity or proof of the original theorem. #7/#25 establish separate evidence/Kernel assurance; #26 composes it with conditional translation validation. Strict source-text assurance additionally requires #15 source-to-AST correspondence. Independent evidence-checker existence, ATP success and differential agreement alone establish none of these results.
 
@@ -100,3 +100,15 @@ normal-return assurance retain the Chapter 20 boundaries. It adds no S0 nodes,
 source adapter or executable Algorithm Tracer. Eleven theorem targets and
 source/stage/prerequisite composition remain open; #22/#23/#24 consume this
 conditional draft interface. See the [self-review](../formal/source/algorithm-review.md).
+
+[TR-06/v1](../tracer/algorithm-obligations.md) (#22) now drafts the independent
+resolved scalar-block VC Algorithms. Tree occurrences, child/continuation
+edges, immutable loop heads and selected premise/direct/transitive origins
+remain separate from mathematical formula-set equality. Complete earlier
+ledgers retain their original stages; later introductions cannot justify an
+earlier row. The separate Algorithm comparison entry reuses #19 only under
+authentic exact identity/partition/state/path correspondence. Mismatched
+partitions return Unsupported with concrete missing/extra inventories; no
+split/merge, new prover or source adapter is added. Source/static/direct
+binding, semantic execution and refinement/sufficiency remain conditional,
+blocked or open; see the [self-review](../tracer/algorithm-obligations-review.md).

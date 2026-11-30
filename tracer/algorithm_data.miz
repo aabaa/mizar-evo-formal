@@ -1,0 +1,154 @@
+:: TR-06/v1 DRAFT ONLY: not accepted, executed or proved.
+:: Spec/tool 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
+:: Internal mathematical records, NOT source syntax or executable primitives.
+import formal.fol.syntax, formal.foundation.collections;
+import formal.source.syntax, formal.source.algorithms, formal.source.algorithm_flow;
+import formal.source.algorithm_vcs, formal.source.proof_obligations;
+import formal.source.staged_origins, formal.source.conditional_obligations;
+import formal.validation;
+import .values;
+
+:: The independent bridge binds exact bytes/AST/block, expressions, static
+:: typing/definedness/guards, initialization and EACH direct requirement.
+:: These fields are not authenticated by shape, equal formulas or production.
+definition
+  struct TrcAlgSource where
+    field occurrence -> set;
+    field source_span -> set;
+    field expression_binding -> set;
+    field lexical_context -> set;
+  end;
+end;
+
+definition
+  struct TrcAlgInput where
+    field signature -> FolSignature;
+    field contract -> AlgContract;
+    field total_flag -> set;
+    field command -> set;
+    field earlier -> TvBundle;
+    field site -> set;
+    field sources -> set;
+    field direct -> set;
+    field source_binding -> set;
+    field symbol_origins -> set;
+    field free_origins -> set;
+    field assignment_identity -> set;
+  end;
+end;
+
+definition
+  let I be TrcAlgInput;
+  func TrcAlgStampDef: trc_alg_stamp(I) -> set equals fol_pair(alg_tag_while, I);
+end;
+
+:: Keys are tree paths, NOT command/formula equality. Children use roles 0/1.
+:: route retains branch/sequence edges; it is not an assumed mutable fact.
+:: loops is an innermost-first stack of (path,snapshot) pairs.
+definition
+  struct TrcAlgNode where
+    field command -> set;
+    field allocation -> set;
+    field normal -> set;
+    field broken -> set;
+    field continued -> set;
+    field precondition -> set;
+    field auxiliary -> set;
+    field route -> set;
+    field loops -> set;
+    field fresh -> set;
+    field children -> set;
+    field derivation_index -> set;
+  end;
+end;
+
+definition
+  struct TrcAlgVc where
+    field allocation -> set;
+    field premises -> set;
+    field enumeration -> set;
+    field goal -> set;
+    field closed_formula -> set;
+    field premise_origins -> set;
+    field direct -> set;
+    field support -> set;
+  end;
+end;
+
+definition
+  struct TrcAlgWork where
+    field derivation -> set;
+    field nodes -> set;
+    field vcs -> set;
+    field used -> set;
+  end;
+end;
+
+definition
+  struct TrcAlgReference where
+    field input -> TrcAlgInput;
+    field work -> TrcAlgWork;
+    field formulas -> set;
+    field earlier_closed -> set;
+    field package_formulas -> set;
+  end;
+end;
+
+definition
+  let R, U be set;
+  pred TrcAlgIdentityDef: trc_alg_identity(R, U) means
+    fol_finite(U) & fol_graph(R, U) &
+    (for x, y, z being set st fol_value(R, x, z) & fol_value(R, y, z) holds x = y);
+end;
+
+:: Complete finite range; occurrence coverage is ALWAYS a separate graph.
+definition
+  let R be set;
+  func TrcAlgRangeDef: trc_alg_range(R) -> set means
+    for z being set holds (z in it iff ex k being set st fol_value(R, k, z));
+end;
+
+definition
+  let used be set;
+  algorithm trc_alg_fresh(used) -> set
+    requires fol_context(used)
+  do
+    var a := fol_zero;
+    while a in used do a := trc_successor(a); end;
+    return a;
+  end;
+end;
+
+:: This traversal is independent of P and visits dead syntax too. Formation
+:: must be checked first. Reserve ALL Pick binders before allocating snapshots.
+definition
+  let c, path be set;
+  algorithm trc_alg_inventory(c, path) -> set
+  do
+    const tag := trc_left(c);
+    const data := trc_right(c);
+    var paths := {fol_pair(path, c)};
+    var binders := fol_zero;
+    if tag = alg_tag_pick do
+      binders := {trc_left(trc_right(data))};
+    end;
+    if tag in {alg_tag_seq, alg_tag_if, alg_tag_while} do
+      var u := trc_left(data);
+      var v := trc_left(trc_right(data));
+      if tag = alg_tag_if do
+        u := trc_left(trc_right(data));
+        v := trc_left(trc_right(trc_right(data)));
+      end;
+      if tag = alg_tag_while do u := trc_left(trc_right(trc_right(trc_right(data)))); end;
+      const lhs_inventory := trc_alg_inventory(u, fol_pair(path, fol_zero));
+      paths := trc_union(paths, trc_left(lhs_inventory));
+      binders := trc_union(binders, trc_right(lhs_inventory));
+      if tag <> alg_tag_while do
+        const rhs_inventory := trc_alg_inventory(v, fol_pair(path, fol_one));
+        paths := trc_union(paths, trc_left(rhs_inventory));
+        binders := trc_union(binders, trc_right(rhs_inventory));
+      end;
+    end;
+    return fol_pair(paths, binders);
+  end;
+end;

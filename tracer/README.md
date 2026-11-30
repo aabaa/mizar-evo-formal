@@ -9,3 +9,13 @@ Initially consume hand-authored ASTs or pre-elaboration output via a separate sy
 Issue #17 adds [TR-04/v1 reference translation and obligation bodies](reference-translation.md), [concrete AST fixtures and draft regression calls](../tests/tracer/translation.md), and a [self-review](reference-translation-review.md). S0 and the separate resolved-record hook construct all reference rows independently, retaining exact origin/context/stage/support metadata for #19. No production FOL selects goals, no earlier pending goal needs routine re-proving, and no helper assigns proof status. Public request/authentication/diagnostic integration, executable bindings and runtime remain blocked/deferred.
 
 Issue #19 adds [TR-05/v1](validation.md), [mathematical comparison records/rules](../formal/validation.miz), and [pure Checker Algorithms](validation.miz). Complete reference association and bundle admission stay separate from logical sufficiency. Identity alignment, premise weakening and one conjunction projection are drafted; other transformations/groupings refuse. [Three-layer calls](../tests/tracer/validation.md) are unexecuted and [four soundness targets](../formal/validation_lemmas.miz) remain open. No executable runtime, actual production export or authenticated semantic invocation is available; see the [self-review](validation-review.md).
+
+Issue #22 adds [TR-06/v1 Algorithm obligation generation](algorithm-obligations.md)
+for the reviewed initialized scalar-block calculus, preserving occurrence-indexed
+state/path/loop/child coverage separately from closed-formula sets and retaining
+the complete earlier staged ledger. A separate identity-partition Algorithm
+comparison entry reuses #19 rules; unsupported partitions refuse with concrete
+gaps. [Five test Algorithms / 34 draft groups](../tests/tracer/algorithm-obligations.md)
+remain unexecuted. Source/static authentication, executable bindings/runtime,
+genuine production export and proofs remain blocked/deferred; see the
+[self-review](algorithm-obligations-review.md).

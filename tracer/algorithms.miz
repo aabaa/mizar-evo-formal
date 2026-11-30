@@ -1,0 +1,87 @@
+:: TR-06/v1 DRAFT ONLY: not accepted, executed or proved.
+:: Spec/tool 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
+:: Internal mathematical records, NOT source syntax or executable primitives.
+import formal.fol.syntax, formal.foundation.collections;
+import formal.source.algorithms, formal.source.algorithm_flow, formal.source.algorithm_vcs;
+import formal.source.proof_obligations, formal.source.staged_origins, formal.source.conditional_obligations;
+import formal.validation;
+import .values, .fol, .algorithm_data, .algorithm_vcs;
+
+:: Public resolved-block entry. No parser, elaborator, typing receipt or proof
+:: producer is implemented here. External authentication is a trust premise.
+:: The whole earlier ledger remains at its own stages and is never reclosed
+:: under I.signature to manufacture earlier validity after an introduction.
+definition
+  let I be TrcAlgInput;
+  let authenticated be set;
+  algorithm trc_algorithm(I, authenticated) -> set
+  do
+    if not trc_alg_stamp(I) in authenticated do return trc_error(trc_blocked, I.source_binding); end;
+    const S := I.signature;
+    const H := I.contract;
+    const earlier := I.earlier;
+    const F := earlier.origins;
+    if not alg_contract(S, H) or not alg_command(S, H.variables, H.mutable, I.command) do
+      return trc_error(trc_invalid, I.command);
+    end;
+    if not alg_body(I.command) or not alg_mode(I.command, I.total_flag) do
+      return trc_error(trc_invalid, I.total_flag);
+    end;
+    if I.site <> F.event_count or not tv_bundle(S, earlier, trc_keys(earlier.rows)) or
+      not tr_stage_signature(F, I.site, S) do return trc_error(trc_blocked, I.site); end;
+    if not fol_finite(I.sources) or not fol_finite(I.direct) or
+      not fol_graph(I.direct, trc_keys(I.direct)) do return trc_error(trc_invalid, I.direct); end;
+    const inventory := trc_alg_inventory(I.command, fol_zero);
+    const paths := trc_left(inventory);
+    if not trc_alg_identity(I.symbol_origins, trc_union(S.functions, S.predicates)) or
+      not trc_alg_identity(I.free_origins,
+        trc_union(H.variables, trc_union({H.result_id}, trc_right(inventory)))) do
+      return trc_error(trc_blocked, I.source_binding);
+    end;
+    for symbol in trc_keys(earlier.symbol_origins) do
+      if trc_get(I.symbol_origins, symbol) <> trc_get(earlier.symbol_origins, symbol) do
+        return trc_error(trc_blocked, symbol);
+      end;
+    end;
+    for a in trc_keys(earlier.free_origins) do
+      if a in trc_keys(I.free_origins) & trc_get(I.free_origins, a) <> trc_get(earlier.free_origins, a) do
+        return trc_error(trc_blocked, a);
+      end;
+    end;
+    if I.assignment_identity <> earlier.assignment_identity do return trc_error(trc_blocked, I.site); end;
+    if not fol_graph(I.sources, trc_keys(paths)) do return trc_error(trc_blocked, I.sources); end;
+    var occurrences := fol_zero;
+    for path in trc_keys(paths) do
+      if not trc_get(I.sources, path) is TrcAlgSource do return trc_error(trc_invalid, path); end;
+      const source := trc_get(I.sources, path) as TrcAlgSource;
+      if source.occurrence in occurrences do return trc_error(trc_blocked, path); end;
+      occurrences := trc_union(occurrences, {source.occurrence});
+    end;
+    const initial := TrcAlgWork(derivation: fol_zero, nodes: fol_zero, vcs: fol_zero,
+      used: trc_union(H.variables, trc_union({H.result_id}, trc_right(inventory))));
+    const built := trc_alg_build(I, initial, I.command, fol_zero, H.variables,
+      fol_false, fol_false, fol_false, fol_zero, fol_zero);
+    if trc_left(built) <> fol_two do return built; end;
+    const work := trc_right(built) as TrcAlgWork;
+    const root := trc_get(work.nodes, fol_zero) as TrcAlgNode;
+    const emitted := trc_alg_emit(I, work, fol_zero, fol_zero, H.variables,
+      {H.state_guard, H.precondition},
+      {fol_pair(fol_zero, H.state_guard), fol_pair(fol_one, H.precondition)}, root.precondition);
+    if trc_left(emitted) <> fol_two do return emitted; end;
+    const complete := trc_right(emitted) as TrcAlgWork;
+    if trc_keys(complete.vcs) <> trc_keys(I.direct) or trc_keys(complete.nodes) <> trc_keys(paths) do
+      return trc_error(trc_blocked, I.direct);
+    end;
+    var Q := fol_zero;
+    for id in trc_keys(complete.vcs) do
+      const row := trc_get(complete.vcs, id) as TrcAlgVc;
+      Q := trc_union(Q, {row.closed_formula});
+    end;
+    if not alg_reference_vcs(S, H, I.total_flag, I.command, complete.derivation, Q) do
+      return trc_error(trc_blocked, I.command);
+    end;
+    const old := trc_alg_range(earlier.closed_rows);
+    return lib_ok(TrcAlgReference(input: I, work: complete, formulas: Q,
+      earlier_closed: earlier.closed_rows, package_formulas: trc_union(old, Q)));
+  end;
+end;

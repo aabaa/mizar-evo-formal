@@ -1,0 +1,209 @@
+:: TR-06/v1 DRAFT ONLY: not accepted, executed or proved.
+:: Spec/tool 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
+:: Internal mathematical records, NOT source syntax or executable primitives.
+import formal.fol.syntax, formal.fol.binding;
+import formal.foundation.collections, formal.source.syntax;
+import formal.source.algorithms, formal.source.algorithm_vcs;
+import formal.source.proof_obligations, formal.source.staged_origins;
+import .values, .fol, .prerequisites, .algorithm_data;
+
+:: Internal emission: only the calculus supplies A,E,p. External direct
+:: requirements are independently bound to the WHOLE input before this call.
+:: Every equal closed formula still gets its own (path,rule) record.
+:: rule 0=root, 1=loop exit, 2=loop body, 3=measure Nat.
+definition
+  let I be TrcAlgInput;
+  let W be TrcAlgWork;
+  let path, rule, G, A, E, p be set;
+  algorithm trc_alg_emit(I, W, path, rule, G, A, E, p) -> set
+  do
+    const id := fol_pair(path, rule);
+    if id in trc_keys(W.vcs) or not id in trc_keys(I.direct) do
+      return trc_error(trc_blocked, id);
+    end;
+    const direct := trc_get(I.direct, id);
+    const earlier := I.earlier;
+    const F := earlier.origins;
+    var stage := fol_zero;
+    for e in trc_keys(F.extensions) do
+      if e in I.site do
+        if not trc_get(F.extensions, e) is TrExtension do return trc_error(trc_invalid, e); end;
+        const X := trc_get(F.extensions, e) as TrExtension;
+        stage := trc_union(stage, X.edge_support);
+      end;
+    end;
+    if not tr_stage_support(F, I.site, stage) do return trc_error(trc_blocked, id); end;
+    const supported := trc_support(trc_keys(earlier.rows), earlier.rows, fol_zero,
+      trc_union(direct, stage), I.site);
+    if trc_left(supported) <> fol_two do return supported; end;
+    const closed := trc_sequent(I.signature, G, A, E, p);
+    if trc_left(closed) <> fol_two do return closed; end;
+    var origins := fol_zero;
+    for slot in trc_keys(E) do
+      origins := trc_put(origins, slot, fol_pair(trc_get(E, slot), fol_pair(id, slot)));
+    end;
+    const row := TrcAlgVc(allocation: G, premises: A, enumeration: E, goal: p,
+      closed_formula: trc_right(closed), premise_origins: origins,
+      direct: direct, support: trc_right(supported));
+    return lib_ok(TrcAlgWork(derivation: W.derivation, nodes: W.nodes,
+      vcs: trc_put(W.vcs, id, row), used: W.used));
+  end;
+end;
+
+:: Recursive backward continuation construction; no proof/optimization step.
+:: Each call appends its own row AFTER its children, even unreachable children.
+:: Siblings thread the global fresh pool; contexts pop only local loop heads.
+definition
+  let I be TrcAlgInput;
+  let W be TrcAlgWork;
+  let c, path, G, n, b, d, route, loops be set;
+  algorithm trc_alg_build(I, W, c, path, G, n, b, d, route, loops) -> set
+  do
+    const S := I.signature;
+    const H := I.contract;
+    const tag := trc_left(c);
+    const data := trc_right(c);
+    var work := W;
+    var w := n;
+    var Q := fol_zero;
+    var fresh := fol_zero;
+    var children := fol_zero;
+    if c = alg_skip do w := n;
+    else if c = alg_fail do w := fol_not(fol_false);
+    else if c = alg_break do w := b;
+    else if c = alg_continue do w := d;
+    else if tag = alg_tag_assert do w := fol_and(trc_left(data), n);
+    else if tag = alg_tag_return do
+      const replaced := trc_substitute_formula(S, trc_union(G, {H.result_id}), G,
+        H.result_id, trc_left(data), H.postcondition);
+      if trc_left(replaced) <> fol_two do return replaced; end;
+      w := trc_right(replaced);
+    else if tag = alg_tag_assign or tag = alg_tag_pick do
+      const x := trc_left(data);
+      const rest := trc_right(data);
+      var a := trc_left(rest);
+      if tag = alg_tag_assign do
+        a := trc_alg_fresh(work.used);
+        fresh := {a};
+        work := TrcAlgWork(derivation: work.derivation, nodes: work.nodes,
+          vcs: work.vcs, used: trc_union(work.used, {a}));
+      end;
+      const C := trc_union(G, {a});
+      const substituted := trc_substitute_formula(S, G, C, x, fol_free(a),
+        fol_and(H.state_guard, n));
+      if trc_left(substituted) <> fol_two do return substituted; end;
+      var p := fol_eq(fol_free(a), trc_left(rest));
+      if tag = alg_tag_pick do p := trc_left(trc_right(rest)); end;
+      const closed := trc_close_formula(S, C, a, fol_imp(p, trc_right(substituted)));
+      if trc_left(closed) <> fol_two do return closed; end;
+      w := fol_all(trc_right(closed));
+      if tag = alg_tag_pick do
+        const exists_body := trc_close_formula(S, C, a, p);
+        if trc_left(exists_body) <> fol_two do return exists_body; end;
+        w := fol_and(fol_ex(trc_right(exists_body)), w);
+      end;
+    else if tag = alg_tag_seq or tag = alg_tag_if do
+      const left_path := fol_pair(path, fol_zero);
+      const right_path := fol_pair(path, fol_one);
+      var u := trc_left(data);
+      var v := trc_left(trc_right(data));
+      if tag = alg_tag_if do
+        u := trc_left(trc_right(data));
+        v := trc_left(trc_right(trc_right(data)));
+      end;
+      :: Sequence generates the suffix first; branch order is also fixed.
+      const rhs := trc_alg_build(I, work, v, right_path, G, n, b, d,
+        fol_pair(route, fol_pair(path, fol_one)), loops);
+      if trc_left(rhs) <> fol_two do return rhs; end;
+      const rhs_work := trc_right(rhs) as TrcAlgWork;
+      work := rhs_work;
+      const right_node := trc_get(work.nodes, right_path) as TrcAlgNode;
+      var next := n;
+      if tag = alg_tag_seq do next := right_node.precondition; end;
+      const lhs := trc_alg_build(I, work, u, left_path, G, next, b, d,
+        fol_pair(route, fol_pair(path, fol_zero)), loops);
+      if trc_left(lhs) <> fol_two do return lhs; end;
+      const lhs_work := trc_right(lhs) as TrcAlgWork;
+      work := lhs_work;
+      const left_node := trc_get(work.nodes, left_path) as TrcAlgNode;
+      w := left_node.precondition;
+      if tag = alg_tag_if do
+        const p := trc_left(data);
+        w := fol_and(fol_imp(p, left_node.precondition), fol_imp(fol_not(p), right_node.precondition));
+      end;
+      Q := trc_union(left_node.auxiliary, right_node.auxiliary);
+      children := src_seq2(left_path, right_path);
+    else if tag = alg_tag_while do
+      const p := trc_left(data);
+      const rest := trc_right(data);
+      const j := trc_left(rest);
+      const tail := trc_right(rest);
+      const m := trc_left(tail);
+      const u := trc_left(trc_right(tail));
+      const J := fol_and(H.state_guard, j);
+      var C := G;
+      var k := J;
+      var frozen := fol_zero;
+      var head_ids := fol_zero;
+      if m <> fol_zero do
+        var t := fol_zero;
+        for term in m do t := term; end;
+        const z := trc_alg_fresh(work.used);
+        fresh := {z};
+        head_ids := {z};
+        C := trc_union(G, {z});
+        k := fol_and(J, fol_and(alg_nat(H, t), alg_less(H, t, fol_free(z))));
+        frozen := fol_eq(fol_free(z), t);
+        work := TrcAlgWork(derivation: work.derivation, nodes: work.nodes,
+          vcs: work.vcs, used: trc_union(work.used, {z}));
+        const head := trc_alg_emit(I, work, path, fol_three, G,
+          {J, p}, src_seq2(J, p), alg_nat(H, t));
+        if trc_left(head) <> fol_two do return head; end;
+        const head_work := trc_right(head) as TrcAlgWork;
+        work := head_work;
+      end;
+      const body_path := fol_pair(path, fol_zero);
+      const body := trc_alg_build(I, work, u, body_path, C, k, fol_and(J, n), k,
+        fol_pair(route, fol_pair(path, fol_zero)), fol_pair(fol_pair(path, head_ids), loops));
+      if trc_left(body) <> fol_two do return body; end;
+      const body_work := trc_right(body) as TrcAlgWork;
+      work := body_work;
+      const body_node := trc_get(work.nodes, body_path) as TrcAlgNode;
+      var E := src_seq2(J, p);
+      var A := {J, p};
+      if m <> fol_zero do E := src_seq3(J, p, frozen); A := {J, p, frozen}; end;
+      const preservation := trc_alg_emit(I, work, path, fol_two, C, A, E, body_node.precondition);
+      if trc_left(preservation) <> fol_two do return preservation; end;
+      const preservation_work := trc_right(preservation) as TrcAlgWork;
+      work := preservation_work;
+      const exit := trc_alg_emit(I, work, path, fol_one, G,
+        {J, fol_not(p)}, src_seq2(J, fol_not(p)), n);
+      if trc_left(exit) <> fol_two do return exit; end;
+      const exit_work := trc_right(exit) as TrcAlgWork;
+      work := exit_work;
+      Q := body_node.auxiliary;
+      var rules := {fol_one, fol_two};
+      if m <> fol_zero do rules := trc_union(rules, {fol_three}); end;
+      for rule in rules do
+        const id := fol_pair(path, rule);
+        if not id in trc_keys(work.vcs) do return trc_error(trc_blocked, id); end;
+        const vc := trc_get(work.vcs, id) as TrcAlgVc;
+        Q := trc_union(Q, {vc.closed_formula});
+      end;
+      w := J;
+      children := src_seq1(body_path);
+    else return trc_error(trc_unsupported, path);
+    end;
+    const index := trc_size(trc_keys(work.derivation));
+    if not alg_vc_step(S, H, I.total_flag, work.derivation, index, G, c, n, b, d, w, Q) do
+      return trc_error(trc_blocked, path);
+    end;
+    const node := TrcAlgNode(command: c, allocation: G, normal: n, broken: b,
+      continued: d, precondition: w, auxiliary: Q, route: route, loops: loops,
+      fresh: fresh, children: children, derivation_index: index);
+    if path in trc_keys(work.nodes) do return trc_error(trc_invalid, path); end;
+    return lib_ok(TrcAlgWork(derivation: trc_put(work.derivation, index,
+      alg_vc_row(G, c, n, b, d, w, Q)), nodes: trc_put(work.nodes, path, node),
+      vcs: work.vcs, used: work.used));
+  end;
+end;
