@@ -80,6 +80,15 @@ The nine targets remain open; no evidence checker, encoder or bridge integration
 is implemented, and structural #19 gains no new dependency. See the
 [self-review](../formal/fol/evidence-review.md).
 
+[ASSURE-01/v1](../formal/soundness.md) (#23) now records the simultaneous
+prefix/model/claim derivation, whole-sequent S0 argument, Algorithm safety and
+all-choice termination dependencies, concrete STG1 instantiation and explicit
+stage-local composition. It reuses the existing main targets and adds open
+helpers and draft corollary bodies. No main target is discharged: authored
+syntax, foundation/FOL proofs, model expansion, authentication and #24's
+transfer/refinement remain separate blockers. See the
+[self-review](../formal/soundness-review.md).
+
 ## Status vocabulary
 
 - Drafted: artifact exists; no mechanical acceptance implied.

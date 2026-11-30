@@ -2,6 +2,14 @@
 
 An independent formal specification and reference translation of Mizar-evo, written in Mizar-evo itself. The primary route is translation validation: the independent Tracer constructs reference FOL obligations, and a separate Translation Checker checks that actual production obligations suffice for them under a justified common background/signature/context alignment. Source-to-FOL correspondence, verification-condition soundness and Tracer/Checker refinement remain research proof goals.
 
+[ASSURE-01/v1](formal/soundness.md) (#23) develops conditional derivations for
+S0 correspondence, staged reference sufficiency and Algorithm VC soundness,
+with concrete [STG1 targets](formal/soundness-stg1.md) and explicit stage-local
+P-to-R composition. Four authored derivation bodies and all main soundness
+targets remain open; the fixed parser rejects the authored predicate syntax.
+No mechanically checked proof or completed soundness claim is made. See the
+[self-review and blockers](formal/soundness-review.md).
+
 The upstream language specification is the starting authority; the production Rust implementation is a comparison target, not a semantic oracle. Tracer and Checker semantic algorithms are to be written in Mizar-evo Algorithm; reference generation consumes independent unresolved ASTs. Initially, a pinned external lexer/parser and a separate syntax-only adapter supply ASTs; the Host Wrapper handles I/O, execution transport and parser invocation, never semantic analysis. Source-to-AST correctness remains a trust assumption until #15.
 
 ## Layout

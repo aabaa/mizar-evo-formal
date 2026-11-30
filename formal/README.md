@@ -1,5 +1,13 @@
 # Formal specification
 
+[ASSURE-01/v1](soundness.md) (#23) connects the existing SRC-06/SRC-07 open
+targets through explicit staged/model/assignment induction and conditional
+comparison composition. [Concrete STG1 semantic targets](soundness_stg1.miz)
+retain two fresh definitions; the [instantiation](soundness-stg1.md) retains
+the exact U={0,1,3,5} and full support. New helper statements and four draft
+derivation bodies remain open. No checked proof, semantic execution or source
+fidelity is supplied; see the [self-review](soundness-review.md).
+
 Independent mathematical definitions and proofs written in Mizar-evo. [FOL-01/v1](fol/README.md) (#4) drafts finite first-order signatures, set-coded terms/formulas and scoped well-formedness, with valid and malformed examples. The `.miz` files are drafted only; no language acceptance or proof is claimed. See the [self-review and checks](fol/review.md).
 
 [LIB-01/v1](foundation/README.md) (#3) reuses that substrate for finite collections, Option/Result, tagged trees, bytes, scalar strings, identities and exact integer contracts, with four pure Algorithm constructor drafts. Round 1 aligns integer values/division with pinned MML references and preserves the pending parenthesized predicate direction. Four revised files reject at the unchanged parser pin; the constructor wrapper is syntax-clean with unchecked imports; no dependency closure, typing, execution or proof acceptance is claimed. See the [capability matrix](../tests/capabilities/README.md) and [self-review](foundation/review.md).

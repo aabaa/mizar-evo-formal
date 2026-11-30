@@ -144,6 +144,28 @@ open theorem TrDefinitionDeclarationBoundary:
       (for k being set st k in static_keys holds k in L.declaration_event) &
       (for k being set st k in K holds k in L.extension_event);
 
+:: #37's missing type-support helper: full support, including transitive
+:: registration dependencies, precedes the FROZEN declaration. This does not
+:: require the declaration's own introduction goals to precede declaration.
+:: Draft derivation only; no mechanical proof acceptance (see ../soundness.md).
+open theorem TrDefinitionTypeSupportBeforeDeclaration:
+  for S being FolSignature, V being TypVocabulary, D being DefDeclaration,
+      F being TrOriginData, L being TrDeclarationSite,
+      U, O, failed, param, result, mode_keys, k being set st
+    tr_definition_types(S, V, D, F, L, U, O, failed, param, result, mode_keys) &
+    fol_natural(L.declaration_event) &
+    tr_origin_ledger(F, U, O, failed) &
+    (k in param or k in result or k in mode_keys) holds k in L.declaration_event
+proof
+  let S be FolSignature, V be TypVocabulary, D be DefDeclaration;
+  let F be TrOriginData, L be TrDeclarationSite;
+  let U, O, failed, param, result, mode_keys, k be set;
+  assume A1: tr_definition_types(S, V, D, F, L, U, O, failed, param, result, mode_keys) &
+    fol_natural(L.declaration_event) & tr_origin_ledger(F, U, O, failed) &
+    (k in param or k in result or k in mode_keys);
+  thus thesis by A1, TrDefinitionTypesDef, TrTypeUseDef, TrRegistrationUseDef, FolZeroDef;
+end;
+
 :: Source-level composition at the ACTUAL signature of the closed claim.
 :: The staged theorem supplies path/claims under its external hypotheses;
 :: independent meaning preservation is still an open proof obligation.
