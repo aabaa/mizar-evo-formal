@@ -43,3 +43,5 @@ Use [GitHub Issues](https://github.com/aabaa/mizar-evo-formal/issues) and PRs fo
 ## License
 
 [MIT](LICENSE) for original project material; third-party material retains its own license and attribution.
+
+[TR-05/v1](tracer/validation.md) (#19) adds a separate draft pure Mizar-evo Translation Checker for exact common-signature/event/context identity alignment, structural/alpha identity, premise weakening and immediate conjunction projection. Complete independent reference-input/output replay, per-side origin/prerequisite admission and every-row coverage precede its finite checked basis. [Six draft test Algorithms / 54 comparisons](tests/tracer/validation.md) preserve the corrected three-layer corpus boundary; all remain unexecuted. Nine soundness/embedding/closure targets are open. Runtime/library/codec, authentication and genuine complete production export remain blocked; no validation execution, production validity or proof is claimed. See the [self-review](tracer/validation-review.md).

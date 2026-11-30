@@ -1,0 +1,160 @@
+:: TR-05/v1 DRAFT pure Translation Checker. NOT EXECUTED or PROVED.
+:: Specification/tool pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: All predicate/data helpers still require executable library bindings.
+import formal.fol.syntax, formal.fol.semantics;
+import formal.foundation.collections;
+import formal.source.syntax, formal.source.environments, formal.source.types, formal.source.staged_origins;
+import formal.source.proof_obligations, formal.source.conditional_obligations;
+import formal.validation;
+import .values, .translation, .obligations;
+
+:: Semantic outcomes are disjoint. No Accepted/Proved status or validity bit.
+definition
+  func TvValidatedDef: tv_validated -> set equals fol_zero;
+end;
+definition
+  func TvNotValidatedDef: tv_not_validated -> set equals fol_one;
+end;
+definition
+  func TvUnsupportedDef: tv_unsupported -> set equals fol_two;
+end;
+definition
+  func TvBlockedDef: tv_blocked -> set equals fol_three;
+end;
+definition
+  let tag, binding, detail be set;
+  func TvResultDef: tv_result(tag, binding, detail) -> set equals
+    fol_pair(tag, fol_pair(binding, detail));
+end;
+
+:: LAYER L only. This helper says NOTHING about bundle admission/coverage.
+:: Complete whole-sequent closure is checked separately, under one assignment.
+definition
+  let S be FolSignature;
+  let B, G, A, p, H, r be set;
+  algorithm tv_rule(S, B, G, A, p, H, r) -> set
+    ensures result in {fol_zero, fol_one} &
+      (result = fol_one iff tv_local_rule(S, B, G, A, p, H, r))
+  do
+    if not fol_theory(S, fol_zero, B) or not fol_theory(S, G, A) or
+      not fol_theory(S, G, H) or not fol_wf_formula(S, G, fol_zero, p) or
+      not fol_wf_formula(S, G, fol_zero, r) do return fol_zero; end;
+    for a in A do if not a in H & not a in B do return fol_zero; end; end;
+    :: Structural/alpha identity is the first route (locally nameless FOL).
+    if p = r do return fol_one; end;
+    if trc_left(p) = fol_tag_and do
+      const operands := trc_right(p);
+      if trc_left(operands) = r or trc_right(operands) = r do return fol_one; end;
+    end;
+    return fol_zero;
+  end;
+end;
+
+:: Associate the reference with its exact independently authenticated input.
+:: Replay GENERATION, never a proof of R; production is not consulted here.
+:: Request authentication additionally covers identity maps/shared assignment.
+definition
+  let C be TvRequest;
+  let authenticated be set;
+  algorithm tv_reference(C, authenticated) -> set
+  do
+    const R := C.reference;
+    if C.profile = fol_zero do
+      if not C.reference_output is TrcReference do return fol_zero; end;
+      const T := C.reference_output as TrcReference;
+      if C.independent_input <> trc_s0_stamp(T.source, T.environment, T.signature,
+        T.vocabulary, T.origins.request_identity, T.origins.background) do return fol_zero; end;
+      const generated := trc_translate_s0(T.source, T.environment, T.signature, T.vocabulary,
+        T.origins.request_identity, T.origins.background, authenticated);
+      if generated <> lib_ok(T) or not fol_subset(T.vocabulary.identities, R.symbol_origins) do return fol_zero; end;
+      for a in T.allocation do
+        if not fol_value(R.free_origins, a, env_local_id(T.source.source_id, a)) do return fol_zero; end;
+      end;
+      if R.origins <> T.origins or R.rows <> T.rows or R.closed_rows <> T.closed_rows or
+        R.row_order <> T.row_order or R.assignment_identity <> T.assignment_identity do return fol_zero; end;
+      return fol_one;
+    end;
+    if C.profile = fol_one do
+      if not C.independent_input is TvResolvedInput do return fol_zero; end;
+      const I := C.independent_input as TvResolvedInput;
+      if not fol_subset(I.vocabulary.identities, R.symbol_origins) do return fol_zero; end;
+      for e in trc_keys(I.origins.extensions) do
+        if not trc_get(I.origins.extensions, e) is TrExtension do return fol_zero; end;
+        const X := trc_get(I.origins.extensions, e) as TrExtension;
+        if not fol_subset(X.vocabulary.identities, R.symbol_origins) or
+          not fol_value(R.symbol_origins, X.declaration.symbol, X.declaration.identity) do return fol_zero; end;
+      end;
+      const generated := trc_resolved_obligations(I.origins, I.vocabulary, I.registrations,
+        I.positions, I.enumerations, I.failed, authenticated);
+      if generated <> lib_ok(C.reference_output) or C.reference_output <>
+        fol_pair(R.origins, fol_pair(R.rows, fol_pair(R.closed_rows, R.row_order))) do return fol_zero; end;
+      return fol_one;
+    end;
+    return fol_zero;
+  end;
+end;
+
+:: Public pure entry. expected is frozen by the invoking consumer independently
+:: of the candidate. authenticated is an EXTERNAL trust premise; the host,
+:: exporter or ATP cannot mint it. No actual producer exists at this pin.
+:: The result echoes the ENTIRE binding. Consumption ALSO requires the exact
+:: immutable external whole-request/returned-byte/invocation association in
+:: validation.md (N2); the binding and row-pair basis alone are insufficient.
+definition
+  let C be TvRequest;
+  let expected be TvBinding;
+  let authenticated be set;
+  algorithm tv_check(C, expected, authenticated) -> set
+  do
+    const binding := C.binding;
+    if binding <> expected or not tv_binding(binding) do
+      return tv_result(tv_blocked, binding, fol_zero);
+    end;
+    if not C.profile in {fol_zero, fol_one} do
+      return tv_result(tv_unsupported, binding, C.profile);
+    end;
+    if not tv_request_stamp(C) in authenticated do
+      return tv_result(tv_blocked, binding, fol_one);
+    end;
+    const associated := tv_reference(C, authenticated);
+    if associated <> fol_one do return tv_result(tv_blocked, binding, fol_two); end;
+    const R := C.reference;
+    const P := C.production;
+    const U := trc_keys(R.rows);
+    if R.origins.request_identity <> binding.source_request do
+      return tv_result(tv_blocked, binding, fol_three);
+    end;
+    if not trc_get(R.origins.signatures, R.origins.event_count) is FolSignature do
+      return tv_result(tv_not_validated, binding, fol_zero);
+    end;
+    const S := trc_get(R.origins.signatures, R.origins.event_count) as FolSignature;
+    :: Different stages/signatures/identities need a sound model correspondence;
+    :: v1 implements identity only. Never infer it from spelling/formula bytes.
+    if P.origins.signatures <> R.origins.signatures or P.symbol_origins <> R.symbol_origins or
+      P.free_origins <> R.free_origins do return tv_result(tv_unsupported, binding, fol_zero); end;
+    :: Complete P inventory must already be authenticated against actual export.
+    :: This exact-ID profile refuses splitting/merging/omitting/extra rows.
+    if trc_keys(P.rows) <> U or not tv_bundle(S, R, U) or not tv_bundle(S, P, U) or
+      not tv_alignment(P, R, U) do return tv_result(tv_not_validated, binding, fol_one); end;
+    var basis := fol_zero;
+    var ordinal := fol_zero;
+    const count := trc_size(U);
+    while ordinal in count do
+      const i := trc_get(R.row_order, ordinal);
+      const p_row := trc_get(P.rows, i);
+      const r_row := trc_get(R.rows, i);
+      const G := trc_left(p_row);
+      const A := trc_left(trc_right(p_row));
+      const p := trc_left(trc_right(trc_right(p_row)));
+      const H := trc_left(trc_right(r_row));
+      const r := trc_left(trc_right(trc_right(r_row)));
+      const checked := tv_rule(S, R.origins.background, G, A, p, H, r);
+      if checked <> fol_one do return tv_result(tv_not_validated, binding, i); end;
+      basis := trc_put(basis, i, fol_pair(p_row, r_row));
+      ordinal := trc_successor(ordinal);
+    end;
+    :: Mandatory independent finite basis gate, not a proof/ATP validity check.
+    if not tv_basis(S, P, R, U, basis) do return tv_result(tv_not_validated, binding, fol_two); end;
+    return tv_result(tv_validated, binding, basis);
+  end;
+end;
