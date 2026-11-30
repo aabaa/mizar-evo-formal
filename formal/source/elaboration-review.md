@@ -1,5 +1,103 @@
 # Issue #13 implementer self-review and audit handoff
 
+## Owner-review revision round 1 (current)
+
+2026-11-30, refining **`5aca837cc5b3722d49444d0e96c19e9ec7f33c20`** on
+the same authorized branch, against the [owner's PR #50 review](https://github.com/aabaa/mizar-evo-formal/pull/50#issuecomment-7274625851).
+The user authorizes commits, push and a PR summary comment for this round;
+the original delivery authorization recorded below is historical. Issue #13
+is open; dependencies #11/#12 are closed/completed. This is implementer
+self-review only. The focused independent delta audit and any head-bound
+receipt refresh follow separately; the earlier PASS/receipt covers only the
+old head, not this revision. No receipt is signed/refreshed here, and no
+sub-agent, merge or issue closure is performed.
+
+The fragment remains **SRC-05/v1**, with unchanged specification/parser pin
+**`22d63fd0673b9b00e589ef4c363f67ca350277ec`**, S0 exclusions and per-family
+scopes. Re-read pinned §§19.2.3/19.4.3–4, §§17.6.4/17.9.4 and
+§§18.2.5–6/18.10.1/5, plus `typ_requirements`, `typ_fact_formula`,
+`typ_conjunction`, closure, substitution and existing use relations.
+
+- **F1:** Corrected the vector-strictness prose and O11's explanation;
+  added O13 / `ElbEqualSecondPosition` for (A,O) over (O,O) with arguments
+  (A,O). `specificity.miz`, including `spc_maxima`, is byte-unchanged.
+- **F2:** Added open `SpcResolutionExists` and `SpcResolutionUnique`.
+  Valid finite catalog/database, natural arity and successful conflict-free
+  argument closure are explicit existence premises; resolution is not assumed.
+  Finite-subset construction is an inherited foundation obligation. Unique E,M
+  includes no-match/ambiguity and is distinct from singleton root selection.
+  Outcome, unique-selection and exact-candidate targets remain unchanged.
+- **F3:** Retained the reduction/template relations and added their
+  [typed-fact/evidence-adapter contract](elaboration.md#guard-evidence-contract).
+  Every required radix/signed fact needs independent support at the exact
+  site/context/assignment/stage, preserving full prerequisite origins and
+  separately discharged `such`/constraints. Adapter soundness/completeness
+  remains an explicit unproved future premise. T11/R15 cover permutations,
+  fixed-template-O mismatch and separate-atom representation mismatch;
+  T12/R16 lack +A with no independent derivation. Neither arbitrary-E
+  invariance nor a new acceptance path is asserted.
+
+Current inventory: **45 hand cases, 44 open expectations, 18 open theorem
+targets**. All original 39 expectations and 16 targets are retained verbatim
+apart from comments; exactly five expectations and two targets were added.
+No existing rule relation changed; new mathematical definitions are fixture
+helpers only (binary candidate, two guard orders, radix-only guard, schema
+and pending graph). The only edits in `reductions.miz` and
+`template_instances.miz` are contract comments; coercions are unchanged.
+
+Actual round-1 checks (temporary tooling only, no repository infrastructure):
+
+- `python3 /tmp/issue13_checks.py`: exit 0; **765** pinned Git blob matches,
+  six-file import/name/delimiter checks, **816** call-arity checks and variable
+  token coverage pass; exact authored and separate prefix copies prepared.
+  These are text/integrity checks, not lexical scope or type checking.
+- `python3 /tmp/issue13_round1_docs_checks.py`: exit 0; documentation
+  **230** target/pinned-path/reference/fence checks and **45/44/18** inventories pass;
+  missing-target and floating-pin negative controls reject. This reuses the
+  original temporary checker with the new expected counts.
+- `python3 /tmp/issue13_round1_delta_checks.py`: exit 0; unchanged rule
+  relations and all old expectations/targets confirmed against the starting
+  head; byte-identical authored copies and independently reconstructed prefix
+  transformations checked across **48 formal files**; **nine** local heading links pass.
+  This is a preservation/text check, not an independent mathematical audit.
+- Reused `/tmp/issue-3-upstream-pin/target/debug/src05-syntax-probe` with
+  the exact authored/prefix commands recorded below (same files/controls).
+  Both exit 0 for their expected outcomes. No Cargo rebuild was performed.
+  Edition 2026, direct-import lexical summaries, unchecked imports: authored
+  sources still reject; all six separate prefix copies are clean (0/0).
+- `git ls-remote origin refs/heads/issue-13-overload-coercion-templates-reductions`:
+  initial sandbox DNS failure; scoped network escalation succeeds and confirms
+  the remote still equals the starting head before commit/push.
+
+| Input | Round-1 authored diagnostics / recovered | Prefix diagnostics / recovered |
+| --- | --- | --- |
+| specificity.miz | 26 / 25 | 0 / 0 |
+| coercions.miz | 6 / 6 | 0 / 0 |
+| template_instances.miz | 10 / 10 | 0 / 0 |
+| reductions.miz | 40 / 38 | 0 / 0 |
+| elaboration_lemmas.miz | 73 / 63 | 0 / 0 |
+| elaboration_examples.miz | 70 / 90 | 0 / 0 |
+| existing prefix control | 0 / 0 | not transformed |
+| existing invalid predicate control | 2 / 2 | not transformed |
+| existing invalid return control | 1 / 0 | not transformed |
+
+Logs: `/tmp/issue-13-round1-authored-syntax.log` and
+`/tmp/issue-13-round1-prefix-syntax.log`. `git diff --check` and
+`git diff --cached --check` pass. No semantic tests, runtime, ATP, differential
+comparison or mechanical theorem proofs were run. Syntax/dependency/type/
+runtime/proof blockers and pending-versus-accepted boundaries remain unchanged.
+The evidence adapter/completeness premise is also undischarged; there is no
+concrete producer, canonicalizer or Tracer extension. Follow-ups to #23/#24
+remain conditional on later SRC-05 support, with no new S0 gate or dispatch
+dependency. **Drafted:** revised contracts and open targets/fixtures.
+**Mechanically checked:** the named text/integrity and syntax observations
+only. **Executed:** inspection/check/probe commands only. **Proved:** nothing.
+
+## Original delivery record (historical, before owner revision)
+
+The counts, commands and delivery authorization below describe the original
+40-case / 39-expectation / 16-target implementation, not the current inventory.
+
 2026-11-30, **SRC-05/v1**, branch
 `issue-13-overload-coercion-templates-reductions`. Clean starting HEAD and
 origin/main: **`d68fcc80f7d58e8539cc7e945c11d0be81fe1d7f`**, including merged

@@ -30,8 +30,8 @@ Issue #2 pins upstream specification `22d63fd0673b9b00e589ef4c363f67ca350277ec` 
 overload, identity-term widening, explicit value-template and guarded unary-chain
 reduction families. Complete alternatives, equivalent-root ambiguity,
 capture-safe simultaneous substitution and pattern/guard/FQN priorities have
-[40 hand cases](formal/source/elaboration-fixtures.md), 39 open expectations
-and 16 open theorem targets. All six authored files reject at the unchanged
+[45 hand cases](formal/source/elaboration-fixtures.md), 44 open expectations
+and 18 open theorem targets. All six authored files reject at the unchanged
 syntax pin; temporary prefix copies are syntax-clean with unchecked imports.
 Structure views, redefinitions, type/schema-parameter templates and general
 reductions are excluded. No semantic execution or proof is claimed; see the

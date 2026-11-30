@@ -15,8 +15,8 @@ names below are our mathematical encodings, not proposed language constructs.
 | [Template instances](template_instances.miz) | Explicit value parameters of fixed SRC-03 types, arbitrary FOL formula bodies, simultaneous substitution and use guards | Yes | Same syntax boundary | No | No |
 | [Reductions](reductions.miz) | Binder-free unary chains ending in a variable or nullary symbol; zero/one pattern variable; guarded, activated, size-decreasing rules | Yes | Same syntax boundary | No | No |
 
-[39 open expectations](elaboration_examples.miz),
-[16 open theorem targets](elaboration_lemmas.miz) and
+[44 open expectations](elaboration_examples.miz),
+[18 open theorem targets](elaboration_lemmas.miz) and
 [hand-reasoned fixtures](elaboration-fixtures.md) accompany the families.
 Actual commands, counts, limitations and implementer self-review are in
 [elaboration-review.md](elaboration-review.md). A syntax-clean transformed
@@ -80,8 +80,12 @@ are outside this selected scope rather than treated as arbitrary tie-breaks.
 `spc_candidates` collects **exactly all** matching name/category/arity rows.
 `spc_viable` requires successful argument-type closure and collects **exactly
 all** componentwise compatible roots. `spc_maxima` retains every root for which
-no viable root is strictly more specific in every position. Each comparison
-uses the same frozen R. Resolution exposes both viable E and maximal M:
+no viable root is componentwise at least as specific in every position and
+strictly more specific in at least one position. On well-formed compatible
+closed vectors, this is `spc_vector_le` in one direction and not in the reverse.
+Each comparison uses the same frozen R. O13 has (A,O) uniquely beat (O,O)
+for arguments (A,O), with equality in the second position; O11 retains the
+incomparable (A,O)/(O,A) control. Resolution exposes both viable E and maximal M:
 
 - E empty: no matching definition, with well-formed/conflict-free arguments.
 - M singleton: a selected root identity, conditional on complete inputs.
@@ -94,6 +98,22 @@ O09 and `SpcNoLostCandidate` require the losing/alternative lookup rows too.
 Deleting a row from both U and the result can evade this mathematical check;
 source-prefix completeness remains a separate authentication obligation.
 Selection identifies a declaration; it accepts no theorem, call or obligation.
+
+`SpcResolutionExists` states existence of E,M from an explicit `spc_catalog`,
+`spc_database`, natural arity and `spc_closed_vector` of arguments. The last
+premise includes well-formedness and successful conflict-free closure of every
+argument type; database shape alone does not guarantee it. No selected root or
+resolution derivation is assumed. Finite subset construction and extensionality
+are inherited mathematical obligations: C is a subset of finite U, E of C,
+and M of E. No extra candidate-closure premise is needed for existence of
+these sets: a parameter type without successful compatible closure cannot
+pass `spc_vector_le`. `SpcResolutionUnique` states that identical frozen inputs
+determine identical E,M. This is uniqueness of result sets, including empty
+no-match and multi-root ambiguous results, not a promise of a unique root.
+`SpcFiniteOutcome`, `SpcUniqueSelection` and `SpcNoLostCandidate` retain their
+separate outcome, singleton-selection and exact-candidate coverage targets.
+All remain open, including inherited closure/preorder facts needed for the
+outcome argument; no mechanical existence or uniqueness proof is claimed.
 
 ## Coercions retain the term and change dispatch
 
@@ -140,6 +160,8 @@ gates including attributed parameter-type inhabitation) and already discharged
 formulas E at the use site. No such receipts are produced here. E membership
 without authenticated provenance is not proof. No later use repairs a missing
 declaration gate, and no pending use constraint discharges itself.
+The exact-AST use-guard boundary and required future evidence adapter are
+specified in the [guard evidence contract](#guard-evidence-contract).
 
 `tpl_meaning` states a separate model-level contract: under every assignment
 of typed parameter values satisfying the constraint, the body holds.
@@ -173,6 +195,65 @@ truth needs no `such` evidence. Receipts also carry declaration typing,
 definedness, reducibility, prerequisite, visibility and order obligations.
 The same source/staged obligations as SRC-03/04/06 must be authenticated by a
 future integration; opaque set membership is not a new evidence checker.
+
+### Guard evidence contract
+
+The existing relations retain **exact formula-AST membership** in E.
+`typ_conjunction` permits enumeration permutations and repetitions of the
+same fact set, so `typ_guard` is not a canonical formula constructor.
+`red_applicable` existentially chooses `red_goal`'s guard and its substitution:
+either permitted conjunction order already in E can witness applicability.
+Membership of all individual atom formulas alone does not supply a conjunction
+AST in E. For templates, `tpl_pending` can choose either order, but a **fixed**
+pending graph O stores a particular AST at each parameter key. `tpl_usable`
+requires exactly those formulas in E; a different order alone fails that O.
+These are representation limits of the drafted relations, not evidence that
+a required type fact is false or absent. No invariance for arbitrary E follows.
+
+Future supported integration must satisfy an explicit, independently justified
+**evidence-adapter soundness and completeness premise**. Its semantic input
+contract is correspondence to the complete required typed facts, rather than
+equality to a mandatory guard AST:
+
+- For each matched reduction variable or template actual t at declared type T,
+  take the full F from `typ_requirements(T,fol_zero,t,F)`. Every radix and
+  every signed attribute fact a in F must have authenticated support for its
+  `typ_fact_formula(a,p)`, at the **exact source site, free/binder context,
+  assignment/substitution and model stage** of that use. A positive fact never
+  supplies its negative, nor does unknown mean false. Support may use an
+  independently justified SRC-03 type closure/core consequence, with all its
+  active earlier registration and context assumptions; raw closure/table
+  membership alone is insufficient.
+- Soundness must justify each exposed guard AST from all those supported
+  facts through its `typ_conjunction` witness and capture-safe substitution.
+  Preserve the full transitive prerequisite origins, including core, typing,
+  registration, declaration and stage dependencies. Reordering or repeating
+  leaves must neither drop origins nor admit unsupported facts. A missing
+  required fact with no justified derivation blocks use; matching, a receipt,
+  or a pending guard cannot produce that support.
+- Completeness for each supported demand must expose a suitable exact guard
+  formula in the supplied E whenever the whole required fact set has such
+  support. For a reduction, expose a guard/substitution witness allowed by
+  `red_goal`/`red_applicable`. For an already frozen template O, expose the
+  particular guard AST at **every** parameter key. This need not enumerate
+  all possible conjunction ASTs. Equivalent ordering of complete fact support
+  must not become a false missing-type-evidence outcome. If support is complete
+  but the demanded AST is unavailable, that is a representation/adapter
+  mismatch and blocked integration, not a missing fact or accepted use.
+- Discharge the instantiated reduction `such` condition and template constraint
+  separately, with their own full origins at the same site/context/assignment/
+  stage. Preserve exact constraint key n and every guard key in O. Only the
+  existing literal-True reduction exception needs no `such` evidence. Type-fact
+  correspondence never substitutes for these conditions or for authenticated J.
+
+This premise is a future integration obligation, not an implemented producer,
+data structure, canonicalizer, ATP equivalence search or proved acceptance
+rule. Until independently discharged, the present exact-AST membership results
+say only what the given E/O express. T11/R15 distinguish order permutations
+and representation mismatches; T12/R16 genuinely omit +A with no independent
+derivation. All are mathematical fixtures/open expectations, not executions.
+
+### Fixed reduction strategy
 
 For fixed active A, closure database R, receipts J and site facts E:
 
@@ -209,7 +290,7 @@ not confluence or canonical equality across rule/evidence changes.
 
 ## Obligations and integration
 
-All 16 theorem targets remain open. Foundation finite-graph/tag facts,
+All 18 theorem targets remain open. Foundation finite-graph/tag facts,
 FOL substitution and model lemmas, SRC-03 closure correctness and SRC-04
 declaration gates are also drafts, not accepted premises. In addition to the
 named targets, source integration must establish complete lookup/negative
@@ -219,8 +300,10 @@ Full family extensions above are unsupported, not silently sent to production.
 
 This revision adds no execution route to #16/#17/#19/#22. A future consumer
 must version the supported resolved interface and preserve complete pending
-reference obligations; S0 continues to refuse these source constructs. Any
-production comparison must use the justified complete `B |= All(P) -> All(R)`
+reference obligations; S0 continues to refuse these source constructs.
+Follow-ups to #23/#24 are conditional on later SRC-05 support and add no S0
+gate or dispatch dependency. Any production comparison must use the justified
+complete `B |= All(P) -> All(R)`
 direction. Agreement, timeout, unknown, unsupported, ATP output and syntax
 acceptance establish no semantic verification or original theorem proof.
 

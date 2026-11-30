@@ -136,7 +136,7 @@ Remaining formal obligations include tag/constructor disjointness and injectivit
 ordinary-root overload specificity/ambiguity over SRC-03 closure, implicit and
 same-radix `qua` widening, explicit value-template instances, and guarded
 unary-chain reductions with pattern/guard/FQN priorities and innermost traces.
-Its [40 hand cases](elaboration-fixtures.md), 39 expectations and 16 theorem
+Its [45 hand cases](elaboration-fixtures.md), 44 expectations and 18 theorem
 targets are unexecuted/unproved. Every authored file is syntax-blocked;
 temporary prefix copies are syntax-clean with unchecked imports. Scope and
 status are separate per family. This adds no S0 source support or Tracer

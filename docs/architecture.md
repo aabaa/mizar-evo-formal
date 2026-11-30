@@ -19,7 +19,7 @@ unary-chain reductions with fixed innermost/pattern/guard/FQN strategy.
 Exact alternatives and pending guards do not authenticate complete source
 lookup, schema validity or active equality receipts. Structure views,
 redefinitions, type/schema-parameter templates and general reductions remain
-unsupported. All semantic execution and 16 theorem targets are deferred;
+unsupported. All semantic execution and 18 theorem targets are deferred;
 S0, Tracer and Checker behavior are unchanged. See the
 [per-family status and self-review](../formal/source/elaboration-review.md).
 

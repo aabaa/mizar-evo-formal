@@ -10,8 +10,8 @@ Next, #11 follows #6/#9, #12 follows #6/#9/#11, and #14 follows #5/#6/#8/#9/#11/
 
 [SRC-05/v1](../formal/source/elaboration.md) (#13) now drafts independent
 ordinary-root overload, non-structure coercion, explicit value-template and
-guarded unary-chain reduction families. The bounded scopes, 40 hand cases,
-39 open expectations and 16 open targets add no S0/Tracer/Checker support.
+guarded unary-chain reduction families. The bounded scopes, 45 hand cases,
+44 open expectations and 18 open targets add no S0/Tracer/Checker support.
 Authored syntax, dependency/type/proof checking, source/receipt authentication
 and semantic execution remain blocked/deferred separately; see the
 [self-review](../formal/source/elaboration-review.md). Further family extensions

@@ -15,7 +15,7 @@ mathematical drafts for ordinary-root overload over SRC-03 types,
 non-structure widening, explicit value-template instances and guarded
 unary-chain reductions. These do not change this S0 inventory or parser
 coverage. Each family's unsupported cases and draft/check/execution/proof
-status are explicit; all 39 new expectations and 16 targets remain open.
+status are explicit; all 44 new expectations and 18 targets remain open.
 
 Even S0 needs explicit core identity/type/equality assumptions and proof-context rules. [Owner finding O2](parser-boundary.md#owner-handoff) records the core-input question. The guarded quantifier encodings of [§14.7.5][s14] and typing rules of [§3.7][s03] remain obligations for #9/#14; this selection does not erase guards by fiat or select a set-theoretic foundation.
 

@@ -28,7 +28,7 @@ implementation is deferred to #25. See the [self-review](fol/evidence-review.md)
 overload resolution, non-structure widening, explicit value-template
 instantiation and guarded unary-chain reduction strategy. Complete candidate
 sets, capture controls and specified pattern/guard/FQN priorities accompany
-40 hand cases, 39 open expectations and 16 open targets. Six authored files
+45 hand cases, 44 open expectations and 18 open targets. Six authored files
 remain syntax-blocked; prefix copies are syntax-clean with unchecked imports.
 No semantic execution, proof or S0 expansion is claimed; see the
 [self-review](source/elaboration-review.md).

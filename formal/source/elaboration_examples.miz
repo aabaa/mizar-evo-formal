@@ -138,7 +138,7 @@ open theorem ElbConflictingArgument:
       {typ_positive(fol_predicate_symbol(fol_two)), typ_negative(fol_predicate_symbol(fol_two))})),
     fol_one, E, M);
 
-:: O11: better in only one of two positions does not dominate a vector.
+:: O11: better in one position but worse in another does not dominate.
 open theorem ElbMixedPositions:
   not spc_vector_le(elb_signature, elb_vocabulary, fol_zero,
     {fol_pair(fol_zero, elb_a), fol_pair(fol_one, elb_object)},
@@ -155,6 +155,24 @@ open theorem ElbLookupFilters:
     fol_zero, fol_one, fol_one, fol_zero) &
   spc_candidates(elb_signature, elb_vocabulary, {elb_candidate(fol_zero, elb_a, elb_object)},
     fol_zero, fol_zero, fol_two, fol_zero);
+
+definition
+  let id, T, U be set;
+  func ElbBinaryCandidateDef: elb_binary_candidate(id, T, U) -> SpcCandidate equals
+    SpcCandidate(identity: id, category: fol_zero, name_key: fol_zero,
+      parameters: {fol_pair(fol_zero, T), fol_pair(fol_one, U)}, result_contract: elb_object);
+end;
+
+:: O13: strict in the first position, equal in the second: unique winner.
+open theorem ElbEqualSecondPosition:
+  spc_resolution(elb_signature, elb_vocabulary,
+    {elb_binary_candidate(fol_zero, elb_a, elb_object),
+      elb_binary_candidate(fol_one, elb_object, elb_object)},
+    fol_zero, fol_zero, fol_zero,
+    {fol_pair(fol_zero, elb_a), fol_pair(fol_one, elb_object)}, fol_two,
+    {elb_binary_candidate(fol_zero, elb_a, elb_object),
+      elb_binary_candidate(fol_one, elb_object, elb_object)},
+    {elb_binary_candidate(fol_zero, elb_a, elb_object)});
 
 :: C01/C02: legal qua leaves the term unchanged; reverse direction fails.
 open theorem ElbQuaWiden:
@@ -243,6 +261,68 @@ open theorem ElbSurplusActual:
   for c, p being set holds not tpl_instance(elb_signature, elb_vocabulary,
     elb_schema(fol_one, elb_vector(elb_object), fol_not(fol_false), fol_false),
     fol_two, fol_zero, {fol_pair(fol_zero, fol_free(fol_zero)), fol_pair(fol_one, fol_free(fol_one))}, c, p);
+
+:: Two distinct left-fold conjunctions of the SAME complete typed facts.
+definition
+  func ElbGuardOADef: elb_guard_oa -> set equals
+    fol_and(fol_and(fol_not(fol_false), typ_atom(fol_predicate_symbol(fol_zero), fol_free(fol_zero))),
+      typ_atom(fol_predicate_symbol(fol_two), fol_free(fol_zero)));
+end;
+
+definition
+  func ElbGuardAODef: elb_guard_ao -> set equals
+    fol_and(fol_and(fol_not(fol_false), typ_atom(fol_predicate_symbol(fol_two), fol_free(fol_zero))),
+      typ_atom(fol_predicate_symbol(fol_zero), fol_free(fol_zero)));
+end;
+
+definition
+  func ElbGuardODef: elb_guard_o -> set equals
+    fol_and(fol_not(fol_false), typ_atom(fol_predicate_symbol(fol_zero), fol_free(fol_zero)));
+end;
+
+definition
+  func ElbGuardSchemaDef: elb_guard_schema -> TplSchema equals
+    elb_schema(fol_one, elb_vector(elb_a), fol_not(fol_false),
+      fol_eq(fol_free(fol_zero), fol_free(fol_zero)));
+end;
+
+definition
+  let g be set;
+  func ElbGuardPendingDef: elb_guard_pending(g) -> set equals
+    {fol_pair(fol_zero, g), fol_pair(fol_one, fol_not(fol_false))};
+end;
+
+:: T11: either guard order forms a pending bundle and can be usable with
+:: matching hypothetical evidence. FIXED O with only the other AST refuses.
+:: Future integration must adapt complete fact support to the chosen O;
+:: this is not unconditional representation invariance for arbitrary E.
+open theorem ElbTemplateGuardOrder:
+  typ_requirements(elb_a, fol_zero, fol_free(fol_zero),
+    {typ_fact(fol_free(fol_zero), typ_positive(fol_predicate_symbol(fol_zero))),
+      typ_fact(fol_free(fol_zero), typ_positive(fol_predicate_symbol(fol_two)))}) &
+  typ_guard(elb_signature, elb_vocabulary, fol_one, fol_zero, elb_a, fol_free(fol_zero), elb_guard_oa) &
+  typ_guard(elb_signature, elb_vocabulary, fol_one, fol_zero, elb_a, fol_free(fol_zero), elb_guard_ao) &
+  elb_guard_oa <> elb_guard_ao &
+  tpl_usable(elb_signature, elb_vocabulary, elb_guard_schema, fol_one,
+    {fol_pair(fol_zero, fol_free(fol_zero))}, fol_not(fol_false),
+    fol_eq(fol_free(fol_zero), fol_free(fol_zero)), elb_guard_pending(elb_guard_oa),
+    {elb_guard_schema}, {elb_guard_oa, fol_not(fol_false)}) &
+  tpl_usable(elb_signature, elb_vocabulary, elb_guard_schema, fol_one,
+    {fol_pair(fol_zero, fol_free(fol_zero))}, fol_not(fol_false),
+    fol_eq(fol_free(fol_zero), fol_free(fol_zero)), elb_guard_pending(elb_guard_ao),
+    {elb_guard_schema}, {elb_guard_ao, fol_not(fol_false)}) &
+  not tpl_usable(elb_signature, elb_vocabulary, elb_guard_schema, fol_one,
+    {fol_pair(fol_zero, fol_free(fol_zero))}, fol_not(fol_false),
+    fol_eq(fol_free(fol_zero), fol_free(fol_zero)), elb_guard_pending(elb_guard_oa),
+    {elb_guard_schema}, {elb_guard_ao, fol_not(fol_false)});
+
+:: T12: +A really is missing; no alternative pending guard order repairs it.
+:: No independent support/closure for +A is supplied in this control.
+open theorem ElbTemplateMissingTypeFact:
+  for O being set holds not tpl_usable(elb_signature, elb_vocabulary, elb_guard_schema, fol_one,
+    {fol_pair(fol_zero, fol_free(fol_zero))}, fol_not(fol_false),
+    fol_eq(fol_free(fol_zero), fol_free(fol_zero)), O,
+    {elb_guard_schema}, {elb_guard_o, fol_not(fol_false)});
 
 definition
   let name, T, a, b, c be set;
@@ -392,3 +472,29 @@ open theorem ElbGroundTrace:
     {fol_pair(fol_zero, red_unary(fol_function_symbol(fol_zero), fol_app(fol_function_symbol(fol_two), fol_zero))),
      fol_pair(fol_one, fol_app(fol_function_symbol(fol_two), fol_zero))},
     {fol_pair(fol_zero, elb_first)}, fol_one);
+
+:: R15: existential red_goal permits either conjunction order. Separate
+:: atom membership still needs an evidence adapter to expose a guard AST.
+:: J/E below are hypothetical; no receipt or evidence is produced.
+open theorem ElbReductionGuardOrder:
+  red_applicable(elb_signature, elb_vocabulary, fol_one,
+    {elb_drop(elb_first, elb_a, fol_not(fol_false))}, {elb_guard_oa},
+    elb_drop(elb_first, elb_a, fol_not(fol_false)),
+    red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero)), fol_free(fol_zero)) &
+  red_applicable(elb_signature, elb_vocabulary, fol_one,
+    {elb_drop(elb_first, elb_a, fol_not(fol_false))}, {elb_guard_ao},
+    elb_drop(elb_first, elb_a, fol_not(fol_false)),
+    red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero)), fol_free(fol_zero)) &
+  not red_applicable(elb_signature, elb_vocabulary, fol_one,
+    {elb_drop(elb_first, elb_a, fol_not(fol_false))},
+    {typ_atom(fol_predicate_symbol(fol_zero), fol_free(fol_zero)),
+      typ_atom(fol_predicate_symbol(fol_two), fol_free(fol_zero))},
+    elb_drop(elb_first, elb_a, fol_not(fol_false)),
+    red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero)), fol_free(fol_zero));
+
+:: R16: +A absent, with no independently justified closure deriving it.
+open theorem ElbReductionMissingTypeFact:
+  for u being set holds not red_applicable(elb_signature, elb_vocabulary, fol_one,
+    {elb_drop(elb_first, elb_a, fol_not(fol_false))}, {elb_guard_o},
+    elb_drop(elb_first, elb_a, fol_not(fol_false)),
+    red_unary(fol_function_symbol(fol_zero), fol_free(fol_zero)), u);

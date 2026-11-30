@@ -24,6 +24,23 @@ open theorem SpcGuardSound:
     B, R, T, U, x being set st typ_justified(S, V, B, R) & fol_models(S, M, B) &
     spc_le(S, V, R, T, U) & typ_type_holds(M, T, x) holds typ_type_holds(M, U, x);
 
+:: Total result SETS on valid inputs, including no-match and ambiguity.
+:: Closed argument vectors explicitly require successful conflict-free closure;
+:: finite subset construction is an inherited foundation obligation, not a
+:: premise assuming resolution or a selected root.
+open theorem SpcResolutionExists:
+  for S being FolSignature, V being TypVocabulary, U, R, k, name, A, n being set st
+    spc_catalog(S, V, U) & spc_database(S, V, R) & fol_natural(n) &
+    spc_closed_vector(S, V, R, A, n) holds
+      ex E, M being set st spc_resolution(S, V, U, R, k, name, A, n, E, M);
+
+:: Identical frozen inputs determine E and M, even when M has several roots.
+open theorem SpcResolutionUnique:
+  for S being FolSignature, V being TypVocabulary,
+    U, R, k, name, A, n, E, M, F, N being set st
+    spc_resolution(S, V, U, R, k, name, A, n, E, M) &
+    spc_resolution(S, V, U, R, k, name, A, n, F, N) holds E = F & M = N;
+
 open theorem SpcUniqueSelection:
   for M being set, c, e being SpcCandidate st spc_selected(M, c) & spc_selected(M, e)
     holds c = e & not spc_ambiguous(M);

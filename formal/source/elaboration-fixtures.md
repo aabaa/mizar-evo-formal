@@ -1,6 +1,6 @@
 # SRC-05/v1 hand-reasoned cases
 
-These **40 mathematical cases / 39 open Mizar expectations** are not parser
+These **45 mathematical cases / 44 open Mizar expectations** are not parser
 fixtures, observed production verdicts or executed semantic tests. Their
 independent authority is the pinned chapter correspondence in
 [elaboration.md](elaboration.md#authority-and-exclusions). Concrete terms,
@@ -48,8 +48,9 @@ Authority: pinned Chapter 19 §§19.1, 19.2.1/3, 19.4.1–4.
 | O08 | U={r0(A,O)}, argument O | E=M={}: no-match, not ambiguity. The absent A attribute is not inferred. |
 | O09 | O05 input, alleged E=M={r0} | No resolution derivation: r1 is also eligible and viable; an exact set cannot omit it. |
 | O10 | U={r0(O,O)}, argument O{+A,-A} | No successful argument closure, so no resolution at all; do not report a generated no-match result. |
-| O11 | Vectors (A,O) and (O,A) | Neither dominates componentwise: each loses at a different position. A single better argument is insufficient. |
+| O11 | Vectors (A,O) and (O,A) | Neither dominates componentwise: each loses at a different position. Improvement in one position cannot compensate for being worse in another. |
 | O12 | U={r0(A,O)}, query uses a different category, different name, or arity 2 | Exact candidate C is empty in each case; unrelated lookup rows cannot leak into viable-root selection. |
+| O13 | Binary roots r0 with parameters (A,O), r1 with (O,O), both result O; arguments (A,O) | E=U, M={r0}: componentwise at least as specific, strict only in the first position, equal in the second. |
 
 For O05/O06 there is no declaration/import-order or matching-return rescue.
 For O09, omitting r1 from **both** U and E would give a different input; a
@@ -88,6 +89,8 @@ contract. Use guards/constraints remain pending and no body receipt is created.
 | T08 | Instantiated constraint c absent from E | Not usable even with a schema receipt; c is a required pending entry at key n. |
 | T09 | n=1, pending O has only constraint key 1 | Invalid pending graph: key 0 must retain the actual's type guard. |
 | T10 | n=1 with actual graph keys {0,1} | Refused surplus key 1; the exact parameter domain cannot be extended by unused actuals. |
+| T11 | n=1, type A, True constraint, body Eq(Free(0),Free(0)), actual x; guards gOA=((True & O(x)) & A(x)), gAO=((True & A(x)) & O(x)) | Both are distinct valid guards of the same complete required facts {O(x),+A(x)}. Pending graphs O_OA/O_AO are each usable with hypothetical J={schema}, E={their guard,True}. Fixed O_OA with only E={gAO,True} refuses: representation mismatch, not missing type facts. Future integration must adapt independently supported facts to the stored guard. |
+| T12 | T11 schema/actual, hypothetical J={schema}, E={gO,True}, where gO=(True & O(x)); no support deriving +A | No pending graph is usable with that E. This is genuinely missing required +A support, not merely a permutation. Constraint evidence and a schema receipt do not supply it. |
 
 T01 tests the mathematical ambient-depth interface, not newly claimed source
 template syntax. No inference is run. In particular type-actual ambiguity,
@@ -119,6 +122,16 @@ normalization must first compute that set through `red_matches`.
 | R12 | Active A=J={g(x)->x [1], f(g(x))->x [2]}, input f(g(x)), E={guard_O(x)} | One complete strategy step at the inner g(x) yields f(x); f(x) is normal. Outer-first would yield x, illustrating why traversal matters and confluence is not claimed. |
 | R13 | Generated guarded equality for g(x)->x, J={} | Still not applicable even when the goal bytes occur in E. Pending equality does not authenticate a rule receipt. |
 | R14 | Ground f(c)->c, zero pattern variables, hypothetical receipt, E={} | Rule shape and complete one-step trace hold with empty actual graph and no variable-type evidence. Equality validity remains a separate hypothesis. |
+| R15 | f(x)->x, variable type A, True such, hypothetical J={rule}; gOA/gAO as T11 | E={gOA} and E={gAO} each permit applicability through an existential guard witness. E={O(x),A(x)} alone refuses the exact-AST relation despite complete fact formulas: the future justified adapter must expose a suitable guard. No unconditional arbitrary-E invariance is claimed. |
+| R16 | R15 rule/receipt, E={gO}, no independently justified +A derivation | Not applicable: genuinely missing +A. Reordering cannot repair absent support; receipts and True such do not establish the missing fact. |
+
+T11/R15 are representation controls; T12/R16 are missing-fact controls.
+The [guard evidence contract](elaboration.md#guard-evidence-contract) requires
+support for **every** required radix/signed fact at the exact use site,
+context, assignment and stage, with full prerequisite origins and separately
+discharged constraints/`such`. These exact-AST expectations do not implement
+that adapter or authenticate any hypothetical J/E. No canonical guard order,
+ATP equivalence search or new acceptance path is assumed.
 
 The concrete R12 trace is D=[f(g(x)), f(x)], labels=[[1]], k=1.
 Root and child can both match initially, but `red_step` rejects the root

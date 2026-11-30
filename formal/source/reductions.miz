@@ -122,6 +122,11 @@ end;
 :: definedness, declaration prerequisites, scope and strict site order.
 :: E authenticates already discharged formulas AT THIS fixed rewrite site.
 :: Neither set is manufactured by matching or by goal generation.
+:: The existential guard may choose any typ_conjunction order, but individual
+:: fact formulas in E do not themselves supply a conjunction AST in E.
+:: Future integration requires complete typed-fact support and a justified
+:: evidence adapter; see elaboration.md#guard-evidence-contract. No arbitrary
+:: E invariance or evidence production is asserted by this exact-AST relation.
 definition
   let S be FolSignature;
   let V be TypVocabulary;
