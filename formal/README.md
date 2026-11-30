@@ -1,5 +1,13 @@
 # Formal specification
 
+[ASSURE-05/v1](proof-plan.md) (#37) inventories 146 existing correctness
+targets and 542 open example statements, with theorem-level dependencies,
+informal sketches and 28 new open helpers. It strengthens old-formula
+preservation with new-signature formation, retains registration closure as
+the first proof slice, and covers the registered staged/Algorithm/evidence
+follow-ups. No new proof body or mechanically checked proof is supplied;
+see the [self-review](proof-plan-review.md).
+
 [ASSURE-01/v1](soundness.md) (#23) connects the existing SRC-06/SRC-07 open
 targets through explicit staged/model/assignment induction and conditional
 comparison composition. [Concrete STG1 semantic targets](soundness_stg1.miz)

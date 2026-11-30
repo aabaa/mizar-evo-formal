@@ -1,0 +1,40 @@
+:: ASSURE-05/v1 -- OPEN missing helpers only; no proofs or new semantics.
+:: Upstream pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+import ..fol.syntax, ..fol.semantics;
+import .syntax, .environments, .types, .registrations, .definitions;
+
+open theorem PlanSourceChildEarlier:
+  for I being SrcInput, p, c being set st src_input(I) & src_child(I.nodes, p, c) holds c in p;
+
+open theorem PlanResolutionUnique:
+  for I being SrcInput, E being SrcEnvironment, R, T being set st
+    env_resolution(I, E, R) & env_resolution(I, E, T) holds R = T;
+
+:: No selected-root assumption on a missing/ambiguous reference is introduced.
+open theorem PlanSelectionExcludesErrors:
+  for I being SrcInput, E being SrcEnvironment, u, d being set st env_selected(I, E, u, d) holds
+    not env_missing(I, E, u) & not env_ambiguous(I, E, u);
+
+open theorem PlanStateInUniverse:
+  for S being FolSignature, V being TypVocabulary, G, W, F, U being set st
+    typ_state(S, V, G, W, F) & typ_universe(S, V, G, W, U) holds fol_subset(F, U);
+
+:: Existing TypStepInflationaryMonotone does not construct an exact next round.
+open theorem PlanStepExistsUnique:
+  for S being FolSignature, V being TypVocabulary, G, R, W, F being set st
+    typ_database(S, V, R) & typ_state(S, V, G, W, F) holds
+      (ex H being set st typ_step(S, V, G, R, W, F, H)) &
+      (for H, K being set st typ_step(S, V, G, R, W, F, H) & typ_step(S, V, G, R, W, F, K)
+        holds H = K);
+
+open theorem PlanTraceUniverse:
+  for S being FolSignature, V being TypVocabulary, G, R, W, F, D, k, U, i, H being set st
+    typ_trace(S, V, G, R, W, F, D, k) & typ_universe(S, V, G, W, U) &
+    fol_value(D, i, H) holds fol_subset(F, H) & fol_subset(H, U);
+
+:: Mutual term/formula induction; both signatures' formation is explicit.
+open theorem PlanOldTermPreserved:
+  for S, N being FolSignature, M, H being FolInterpretation, G, d, g, b, t, v being set st
+    def_reduct(S, N, M, H) & fol_wf_term(S, G, d, t) & fol_wf_term(N, G, d, t) &
+    fol_environment(M.domain, G, d, g, b) holds
+      (fol_eval(S, M, G, d, g, b, t, v) iff fol_eval(N, H, G, d, g, b, t, v));

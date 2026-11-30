@@ -49,10 +49,13 @@ open theorem DefAxiomExists:
     def_declaration(S, V, D) & def_signature(S, D, N) holds
       ex a being set st def_axiom(S, V, D, N, a);
 
+:: #37: def_reduct preserves tables, not signature arities. Formation in N
+:: must be established (e.g. by the existing stage-embedding target).
 open theorem DefOldFormulaPreserved:
   for S, N being FolSignature, M, H being FolInterpretation,
     G, d, g, b, p being set st def_reduct(S, N, M, H) &
-    fol_wf_formula(S, G, d, p) & fol_environment(M.domain, G, d, g, b) holds
+    fol_wf_formula(S, G, d, p) & fol_wf_formula(N, G, d, p) &
+    fol_environment(M.domain, G, d, g, b) holds
       (fol_satisfies(S, M, G, d, g, b, p) iff fol_satisfies(N, H, G, d, g, b, p));
 
 :: Conditional model expansion, NOT foundation consistency/model existence.

@@ -1,0 +1,35 @@
+:: ASSURE-05/v1 -- OPEN local mathematical helpers for #25, not Algorithm contracts.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec; see ../proof-plan-evidence.md.
+import .syntax, .semantics, .rup, .encoding;
+import ..foundation.integers, ..foundation.collections;
+
+:: Reuse one library addition/append proof, with explicit correspondence.
+open theorem PlanSatAdditionCorrespondence:
+  for a, b, c being set holds (sat_plus(a, b, c) iff lib_nat_add(a, b, c));
+
+open theorem PlanSatAppendCorrespondence:
+  for path, side, child, n being set st fol_sequence(path, n) & side in fol_two holds
+    (sat_append(path, side, child) iff lib_append(path, n, side, child));
+
+open theorem PlanSatChildBeforeParent:
+  for path, side, child being set st sat_path(path) & sat_append(path, side, child) holds
+    sat_before(fol_pair(fol_zero, child), fol_pair(fol_zero, path));
+
+:: Excluding a Boolean row is satisfied exactly when some coordinate differs.
+:: Repeated coordinates/literals are allowed here; tautology omission is separate.
+open theorem PlanSatExclusionTruth:
+  for V, v, X, b, C, r being set st rup_valuation(V, v) & fol_sequence(X, r) & sat_bits(b, r) &
+    (for j, id being set st fol_value(X, j, id) holds id in V) & sat_exclude_row(X, b, C) holds
+      (rup_clause_true(v, C) iff ex j, id, bit, actual being set st j in r &
+        fol_value(X, j, id) & fol_value(b, j, bit) & fol_value(v, id, actual) & actual <> bit);
+
+:: Construct the SAME-model/assignment truth valuation before proving C0 true.
+:: Atoms may share an ID across occurrences; nonatom occurrences keep distinct IDs.
+open theorem PlanSatTruthValuation:
+  for S being FolSignature, M being FolInterpretation, G, F, O, atoms, aux, a, n, V, g being set st
+    sat_occurrences(S, G, F, O) & sat_maps(O, atoms, aux, a, n) & rup_variables(V) &
+    (for id being set holds (id in V iff fol_natural(id) & id <> fol_zero & (id in n or id = n))) &
+    fol_interpretation(S, M) & fol_assignment(M.domain, G, g) holds
+      ex v being set st rup_valuation(V, v) &
+        (for key, p, id being set st fol_value(O, key, p) & sat_node_id(O, atoms, aux, key, id) holds
+          (fol_value(v, id, fol_one) iff fol_satisfies(S, M, G, fol_zero, g, fol_zero, p)));
