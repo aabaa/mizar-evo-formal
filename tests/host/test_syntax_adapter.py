@@ -2,6 +2,9 @@
 import copy
 import os
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -25,6 +28,22 @@ class PinnedSyntaxAdapter(unittest.TestCase):
         result = self.run_source(source)
         self.assertEqual(result['syntax']['disposition'], 'adapted', result['syntax'])
         return result['syntax']['input']
+
+    def check_cli(self, source, disposition):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            (path / 'input.miz').write_bytes(source)
+            result = subprocess.run(
+                [sys.executable, '-m', 'host.wrapper', 'syntax', str(path / 'input.miz'),
+                 '--launcher', LAUNCHER, '--launcher-sha256', SHA256,
+                 '--output', str(path / 'observation.json')], capture_output=True)
+            self.assertEqual(result.returncode, 0 if disposition == 'adapted' else 2, result.stderr)
+            observation = strict_json((path / 'observation.json').read_bytes())
+            self.assertEqual(observation['syntax']['disposition'], disposition)
+            export = strict_json(bytes.fromhex(observation['stdout_hex']))
+            self.assertEqual(export['source_hex'], source.hex())
+            if disposition != 'adapted':
+                self.assertNotIn('input', observation['syntax'])
 
     def test_minimal_matches_independent_src01_table(self):
         view = self.view(MINIMAL)
@@ -76,6 +95,89 @@ class PinnedSyntaxAdapter(unittest.TestCase):
         self.assertEqual(snapshot['upstream'], '22d63fd0673b9b00e589ef4c363f67ca350277ec')
         self.assertTrue(snapshot['coordinate_maps']['source_hex'])
         self.assertTrue(snapshot['coordinate_maps']['preprocessed_hex'])
+
+    def test_comment_kinds_match_src01(self):
+        # Chapter 2.9.1 spellings; independent SRC-01 classes, never generic Comment.
+        comments = [(b':: line', 'SingleLine', 'LineComment'),
+                    (b'::= block\r\n' + '雪'.encode() + b' =::', 'MultiLine', 'BlockComment'),
+                    (b'::: documentation', 'Documentation', 'DocComment')]
+        for raw, upstream_kind, tag in comments:
+            source = b'\xef\xbb\xbf' + raw + b'\r\n' + MINIMAL
+            with self.subTest(tag=tag):
+                result = self.run_source(source)
+                self.assertEqual(result['syntax']['disposition'], 'adapted')
+                export = strict_json(bytes.fromhex(result['stdout_hex']))
+                self.assertEqual(export['format'], 'host01/syntax-export-v2')
+                # The pinned lexer includes the line ending in line/doc ranges.
+                chunk = raw if tag == 'BlockComment' else raw + b'\r\n'
+                self.assertEqual(export['comments'], [{'kind': upstream_kind, 'range': [3, 3+len(chunk)]}])
+                view = result['syntax']['input']
+                self.assertEqual(view['tokens'][1], {'class': tag, 'range': [3, 3+len(chunk)], 'bytes_hex': chunk.hex()})
+                self.assertEqual(b''.join(bytes.fromhex(t['bytes_hex']) for t in view['tokens']), source)
+                self.assertNotIn('Comment', {t['class'] for t in view['tokens']})
+                self.check_cli(source, 'adapted')
+        source = b'\r\n'.join(raw for raw, _, _ in comments) + b'\r\n' + MINIMAL
+        view = self.view(source)
+        self.assertEqual([t['class'] for t in view['tokens'] if t['class'].endswith('Comment')],
+                         ['LineComment', 'BlockComment', 'DocComment'])
+
+    def test_comment_export_requires_known_kind_and_range(self):
+        source = b':: comment\n' + MINIMAL
+        result = self.run_source(source)
+        export = strict_json(bytes.fromhex(result['stdout_hex']))
+        provenance = {k:result[k] for k in ('launcher_sha256','launcher_source_sha256','adapter_sha256')}
+        for comments in ([[0, 10]], [{'range': [0, 10]}],
+                         [{'kind': 'Comment', 'range': [0, 10]}],
+                         [{'kind': None, 'range': [0, 10]}],
+                         [{'kind': 'SingleLine', 'range': [0, len(source)+1]}]):
+            with self.subTest(comments=comments):
+                corrupt = copy.deepcopy(export)
+                corrupt['comments'] = comments
+                with self.assertRaises(BoundaryError):
+                    adapt(json_bytes(corrupt), source, provenance)
+        export['format'] = 'host01/syntax-export-v1'
+        with self.assertRaisesRegex(BoundaryError, 'revision'):
+            adapt(json_bytes(export), source, provenance)
+
+    def test_compilation_unit_refuses_steps_and_unrepresented_code(self):
+        for source in (b'thus contradiction;', b'let x be object;', b'x', b'iff', b'not contradiction',
+                       b'assume A: contradiction;', b'A: contradiction;', MINIMAL + b' thus contradiction;'):
+            with self.subTest(source=source):
+                result = self.run_source(source)
+                self.assertEqual(result['syntax']['disposition'], 'unsupported', result['syntax'])
+                self.assertNotIn('input', result['syntax'])
+                export = strict_json(bytes.fromhex(result['stdout_hex']))
+                self.assertEqual(export['diagnostics'], [])
+                self.assertEqual(export['source_hex'], source.hex())
+                self.check_cli(source, 'unsupported')
+
+    def test_empty_and_trivia_only_units_remain_representable(self):
+        for source in (b'', b' \r\n\t', b':: comment\n', b'::= block =::\n', b'::: doc\n'):
+            with self.subTest(source=source):
+                view = self.view(source)
+                self.assertEqual(len(view['nodes']), 1)
+                self.assertEqual((view['nodes'][0]['sort'], view['nodes'][0]['kind'],
+                                  view['nodes'][0]['children']), ('unit', 'Root', []))
+                self.assertEqual(b''.join(bytes.fromhex(t['bytes_hex']) for t in view['tokens']), source)
+
+    def test_nested_step_proofs_refused_for_assertions_and_conclusions(self):
+        for step in (b'thus contradiction', b'thus A: contradiction', b'A: contradiction'):
+            source = b'theorem T: contradiction proof ' + step + b' proof thus contradiction; end; end;'
+            with self.subTest(step=step):
+                result = self.run_source(source)
+                self.assertEqual(result['syntax']['disposition'], 'unsupported')
+                self.assertIn('step justification', result['syntax']['reason'])
+                self.assertNotIn('input', result['syntax'])
+                self.assertEqual(strict_json(bytes.fromhex(result['stdout_hex']))['diagnostics'], [])
+                self.check_cli(source, 'unsupported')
+        for source in (b'theorem T: contradiction proof A: contradiction; thus contradiction; end;',
+                       b'lemma T: contradiction proof A: contradiction; thus contradiction by A; end;'):
+            with self.subTest(flat=source):
+                view = self.view(source)
+                self.assertEqual(sum(n['kind'] == 'Proof' for n in view['nodes']), 1)
+                steps = [n for n in view['nodes'] if n['kind'] in {'Assert', 'Thus'}]
+                self.assertEqual(len(steps), 2)
+                self.assertTrue(all(view['nodes'][n['children'][-1]]['kind'] in {'Missing', 'By'} for n in steps))
 
     def test_repeated_and_unresolved_citations_remain(self):
         source = b'theorem T: contradiction proof thus contradiction by Later,Later; end;'

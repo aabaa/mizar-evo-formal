@@ -1,5 +1,46 @@
 # Issue #18 self-review and audit handoff
 
+## Round 1 fix and self-review, 2026-11-30
+
+Requested starting head: `7e9bb5ab89dd7b7c6269fa147cc749fc2b4967c7`, branch `issue-18-host-wrapper`, initially clean. This round addresses the three blocking findings from audit `2026-11-30-i18-host-wrapper-audit`. The earlier implementation review below is historical; its 16 passing tests did not detect these defects. This is implementer self-review, not an independent re-audit or acceptance.
+
+Re-read AGENTS.md, README.md, docs/architecture.md, docs/roadmap.md and CONTRIBUTING.md; fetched Issue #18, its empty comment thread and prerequisite #10 through connected GitHub. #18 remains open and #10 remains closed/completed. Applied the repository protocol: compare against independent SRC-01 and pinned language authorities, include invalid controls, record actual commands/revisions and retain separate assurance dimensions. No sub-agent, PR, issue change, external message or merge is part of this fix.
+
+Scope remains HOST-01/v1, import-free INIT-02/v1 S0 and the SRC-01/v1.1 field view. Specification/parser pin remains `22d63fd0673b9b00e589ef4c363f67ca350277ec`. No formal definitions, Tracer algorithms, host byte-transport implementation, upstream source, dependencies or pins changed. The project-owned launcher schema advances to `host01/syntax-export-v2` because comments now carry `{kind,range}`; v1 is rejected explicitly. Rebuild the launcher and use its new hash. The snapshot/view carriers remain v1, with the SRC-01 comment-tag correction documented in [README.md](README.md).
+
+| Audit finding | Independent authority and change | Executed controls |
+| --- | --- | --- |
+| Generic comment class | [SRC-01 raw tokens](../formal/source/README.md#raw-tokens-and-original-byte-spans), `src_tokens` in syntax.miz, and pinned [Chapter 2 §2.9.1](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/02.lexical_structure.md#291-comment-types). Launcher retains `SingleLine`/`MultiLine` from upstream `CommentKind` and `Documentation` from its separate doc-comment table. Adapter maps to `LineComment`/`BlockComment`/`DocComment`; it does not inspect markers to classify source. | Separate and mixed comment types, BOM/CRLF/Unicode, exact original ranges and byte partition; CLI exit 0. Missing/unknown kinds, malformed ranges, old range-only rows and v1 refuse. The pinned lexer's line/doc ranges include the line ending; those exact mapped bytes are retained. |
+| Invalid compilation-unit shape | [SRC-01 formation table](../formal/source/README.md#occurrence-rows-and-formation-table) requires Root children to be items; pinned [A.12](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/appendix_a.grammar_summary.md) specifies declarations at the compilation-unit boundary. Conversion refuses any non-item root child and the known incomplete case of code tokens with no items. No missing item is reconstructed. | `thus contradiction;`, `let x be object;`, `x`, `iff`, `not contradiction`, top-level assume/assert and an item followed by a step all return `unsupported`, carry no input view and exit 2 through CLI. Empty, whitespace-only and each comment-only unit remain representable. |
+| Nested step proof | SRC-01's same formation contract explicitly restricts step justifications to `Missing`/`By`, while items may have `Proof`. This is narrower than upstream [§15.8.2](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/15.statements.md#1582-full-proof). Assertion/conclusion conversion now refuses a ProofBlock before recursively converting it. | Exact audit reproducer plus labeled conclusion and labeled assertion variants return `unsupported`, no input view, CLI exit 2. Flat theorem/lemma proofs with omitted/By step justifications remain representable; existing independent 5/38-node tables and broader 95-node fixture still pass. |
+
+All refusals retain exact raw launcher output/source binding in observations. These are representation/subset guards in the separate syntax adapter, not name/type resolution, proof checking or execution of the independent structural validator. Byte consistency and passing controls do not prove faithful parsing.
+
+### Actual commands and results
+
+- `git status --short`, `git branch --show-current`, `git rev-parse HEAD`: confirmed the clean requested branch and head before changes.
+- Before edits, a direct `parse_source` reproduction against the original launcher (`7295a6822d5a21a521d36b68dbddc9a2f1b5216f4b0a43c83e3fc2730c2f41b1`) reproduced all three audit findings: each comment style produced generic `Comment`; all five invalid-root examples adapted; the nested proof adapted.
+- `CARGO_TARGET_DIR=/tmp/issue-3-upstream-pin/target cargo build --offline --locked --manifest-path /tmp/issue-18-parser-build/Cargo.toml`: final exit 0. Initial compile needed an explicit closure error type; added it and formatted locally. No network or upstream edits. Python `3.12.3`, rustc `1.99.1 (58cf8f9c3 2026-10-13)`, Cargo `1.99.1 (5f94df478 2026-08-27)`; same external build configuration as the historical review.
+- `HOST01_LAUNCHER=/tmp/issue-3-upstream-pin/target/debug/host01-syntax HOST01_LAUNCHER_SHA256=$(sha256sum /tmp/issue-3-upstream-pin/target/debug/host01-syntax | cut -d ' ' -f1) PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/host -v`: **21 tests passed, no skips**, including real parser and subprocess CLI invocations. The first new comment-range assertions omitted line endings; inspected the pinned lexer and corrected the test expectation to retain its exact ranges, without changing source bytes or launcher mapping. Final run also includes flat theorem/lemma controls.
+- `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/host -v`: seven transport tests passed, fourteen real-parser tests explicitly skipped without configured launcher. `rustfmt --check --edition 2024 host/parser/main.rs` and `git diff --check`: exit 0.
+- Rechecked the isolated upstream archive against `git -C /home/nakasho/mizar-evo ls-tree -rz 22d63fd0673b9b00e589ef4c363f67ca350277ec`: **4,857 tracked blobs matched, zero mismatches**. Compared build-lock package name/version/source/checksum identities: the only identity added relative to the upstream lock is `host01-syntax 0.0.0`. Upstream source and dependency locks remain unchanged.
+
+Final SHA-256 identities:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Launcher binary `/tmp/issue-3-upstream-pin/target/debug/host01-syntax` | `dae79518d78a6ee070130a08e48e10d267c4ad6e15f55dd4d813d2c26cb14b4e` |
+| `host/parser/main.rs` | `7a1cb39c34d0d290d7705eda86147f9f06d7c3a49d7714c0009e33dae6c349dd` |
+| `host/syntax_adapter.py` | `3ec5d56168688acc326f183a45bfcb63f81e5bfbba411d3f84711c4e4abbb7ca` |
+
+### Retained upstream finding and assurance limits
+
+Owner handoff through this branch only: at the unchanged pin, source `x` (also `iff` and `not contradiction`) gives a nonempty token table but an empty ItemList with no diagnostics or recovery. The launcher's exact export is available from `python3 -m host.wrapper syntax` with the binary/hash above; the adapter now returns `unsupported` and CLI exit 2. Expected boundary: represent every compilation-unit item or refuse; retaining unrepresented code bytes cannot justify an empty S0 unit. The pinned parser's [`parse_compilation_unit`](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/crates/mizar-parser/src/module.rs) conditionally skips skeleton parsing. No upstream patch or substitute parser was supplied. This bounded finding does not establish completeness for other source forms.
+
+**Drafted:** revised export/view documentation and this handoff. **Mechanically checked:** Rust launcher compilation, 21 Python transport/representation controls and the stated integrity/format checks. **Executed:** pinned frontend/parser, syntax adapter and OS/CLI processes only. **Proved:** no theorem, parser fidelity, structural/refinement result or semantic property. H1 runtime/codec and H2 suitable actual production FOL export remain unavailable; no Algorithm/Tracer/Checker execution, semantic fallback, production export, proof acceptance or assurance promotion occurred. The full independent re-audit remains pending. Commit/push are a handoff only; no PR creation, issue closure or merge is authorized.
+
+## Initial implementation review (historical, before round 1)
+
 Scope: **HOST-01/v1**, import-free INIT-02/v1 S0 syntax/byte transport; independent SRC-01/v1.1 field views. Branch `issue-18-host-wrapper`, base `49531b61f375012857aa080e0d337b9be4da9e03` (merged #17/PR #44). Specification/parser source pin remains **`22d63fd0673b9b00e589ef4c363f67ca350277ec`**. No formal definition, Tracer semantic algorithm, upstream source, dependency lock or specification pin changed. E1's owner overlay remains separate and was not implemented in the host.
 
 ## Protocol and review

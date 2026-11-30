@@ -9,7 +9,7 @@ import re
 
 from host.wrapper import BoundaryError, SPEC, digest, json_bytes, strict_json
 
-EXPORT = "host01/syntax-export-v1"
+EXPORT = "host01/syntax-export-v2"
 VIEW = "host01/src01-view-v1"
 
 
@@ -49,9 +49,15 @@ class Conversion:
             if source[start:end] != token["text"].encode("utf-8"):
                 raise BoundaryError("token/original-byte mismatch")
             pieces.append((start, end, "Code", index))
-        for span in export["comments"]:
+        comment_classes = {"SingleLine": "LineComment", "MultiLine": "BlockComment",
+                           "Documentation": "DocComment"}
+        for comment in export["comments"]:
+            fields(comment, "kind range")
+            if not isinstance(comment["kind"], str) or comment["kind"] not in comment_classes:
+                raise BoundaryError("unknown exported comment kind")
+            span = comment["range"]
             self.span(span)
-            pieces.append((*span, "Comment", None))
+            pieces.append((*span, comment_classes[comment["kind"]], None))
         position = 0
         for start, end, tag, index in sorted(pieces):
             if start < position or end <= start:
@@ -233,7 +239,15 @@ class Conversion:
             if not offset and len(children) != 2:
                 raise UnsupportedSyntax("S0 requires labeled assertion")
             self.token(c[-1], ";")
-            children.append(self.convert(c[-2]) if len(c) == offset + 3 else self.missing(self.node(c[-1])["range"][0]))
+            if len(c) == offset + 3:
+                if kind(self.node(c[-2]))[0] != "JustificationClause":
+                    raise UnsupportedSyntax("S0 step justification must be Missing or By")
+                justification = self.convert(c[-2])
+                if self.nodes[justification]["kind"] != "By":
+                    raise UnsupportedSyntax("S0 step justification must be Missing or By")
+            else:
+                justification = self.missing(self.node(c[-1])["range"][0])
+            children.append(justification)
             return self.add("step", "Thus" if offset else "Assert", span, anchors, children)
         if k == "JustificationClause" and len(c) == 2:
             a = self.token(c[0], "by")
@@ -266,6 +280,10 @@ class Conversion:
         if kind(items)[0] != "ItemList":
             raise UnsupportedSyntax("unsupported item list")
         children = [self.convert(i) for i in items["children"]]
+        if any(self.nodes[i]["sort"] != "item" for i in children):
+            raise UnsupportedSyntax("S0 root children must be items")
+        if not children and self.anchors:
+            raise UnsupportedSyntax("incomplete compilation unit: code tokens without items")
         self.add("unit", "Root", [0, len(self.source)], children=children)
 
 

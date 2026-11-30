@@ -10,8 +10,8 @@ use mizar_frontend::{
     source::{FrontendSourceLoader, SourceUnitRequest},
 };
 use mizar_session::{
-    BuildSnapshotId, DiskSourceLoader, Edition, InMemorySessionIdAllocator, ModulePath, PackageId,
-    SourceInput, SourceOriginInput, TextRange, normalize_path,
+    BuildSnapshotId, CommentKind, DiskSourceLoader, Edition, InMemorySessionIdAllocator,
+    ModulePath, PackageId, SourceInput, SourceOriginInput, TextRange, normalize_path,
 };
 use serde_json::{Value, json};
 use std::io::{Read, Write};
@@ -97,14 +97,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .preprocessed
         .comments
         .iter()
-        .map(|c| range(c.source_range.start, c.source_range.end))
-        .chain(
-            output
-                .preprocessed
-                .doc_comments
-                .iter()
-                .map(|c| range(c.source_range.start, c.source_range.end)),
-        )
+        .map(|c| -> Result<Value, Box<dyn std::error::Error>> {
+            let kind = match c.kind {
+                CommentKind::SingleLine => "SingleLine",
+                CommentKind::MultiLine => "MultiLine",
+                CommentKind::Documentation => "Documentation",
+                _ => return Err("unsupported upstream comment kind".into()),
+            };
+            Ok(json!({"kind": kind, "range": range(c.source_range.start, c.source_range.end)?}))
+        })
+        .chain(output.preprocessed.doc_comments.iter().map(|c| {
+            Ok(json!({"kind": "Documentation",
+                        "range": range(c.source_range.start, c.source_range.end)?}))
+        }))
         .collect::<Result<Vec<_>, _>>()?;
     let diagnostics = output
         .diagnostics
@@ -118,7 +123,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         "preprocessed_hex": hex(&output.preprocessed.canonical_bytes().ok_or("preprocess storage unavailable")?),
         "tokens_hex": hex(&output.tokens.canonical_bytes().ok_or("token storage unavailable")?),
     });
-    let export = json!({"format": "host01/syntax-export-v1", "upstream": PIN, "edition": "2026",
+    let export = json!({"format": "host01/syntax-export-v2", "upstream": PIN, "edition": "2026",
         "source_hex": hex(&bytes), "ast": ast, "comments": comments, "diagnostics": diagnostics,
         "imports": output.preprocessed.import_stubs.len(),
         "local_symbols": output.tokens.local_declarations.user_symbols.len(),
