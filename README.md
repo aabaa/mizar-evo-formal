@@ -38,6 +38,8 @@ Issue #2 pins upstream specification `22d63fd0673b9b00e589ef4c363f67ca350277ec` 
 
 Use [GitHub Issues](https://github.com/aabaa/mizar-evo-formal/issues) and PRs for task management. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 
+[TEST-01/v1](tests/corpus/README.md) (#20) adds a reproducible corpus runner, version-bound source/hand-AST fixtures, 35 independent paired-bundle designs and resolved release/model-expansion regressions. Available syntax/transport checks execute; semantic Tracer/Checker and actual production export comparisons are explicitly deferred or blocked. Agreement does not establish correctness; no new formal proof is claimed. See the [self-review](tests/corpus/review.md).
+
 ## License
 
 [MIT](LICENSE) for original project material; third-party material retains its own license and attribution.
