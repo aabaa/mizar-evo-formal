@@ -74,6 +74,14 @@ relation. Error is `lib_err((kind,detail))`: kinds 0 incorrect/malformed,
 1 unsupported, 2 structural resource bound, 3 wrong expected request. No error
 is a countermodel, a proof, or a source/bundle acceptance result.
 
+The [success-contract review](contracts.md) records the owner F1/F2 corrections:
+every Ok witness is covered, encoding work fields are bound to the checked
+inputs, and recursive encoding has a limited shape/leaf-frame contract.
+Its exact subtree/state extension refinement remains missing, with hypotheses
+recorded for #25. Tag/projection and record/set representation obligations,
+all eight routines' call-site assumptions and unexecuted hand controls are
+explicit there. These draft contracts establish no execution or proof.
+
 The consumer must additionally associate the entire immutable request and
 payload with the **actual returned bytes**, invocation, checker revision,
 producer/parser/dependency revisions where relevant, runtime and codec.

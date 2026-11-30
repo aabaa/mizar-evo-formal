@@ -10,6 +10,10 @@ FOL-04/v1 F0 replay and strict ordered-hint RUP subset, with exactly
 FullTruthTableTseitin/v1. [Checker scope/contracts](README.md) and
 [regressions](../tests/evidence/README.md) detail the implementation boundary.
 
+The initial and round-1 records below are historical. The final
+[owner contract-correction round](#owner-contract-correction-round-2026-12-01)
+records the current scope and authorization, including one PR comment.
+
 ## Protocol and scope review
 
 Read Issue #25 **in full before editing**, including N1/N2/N3 and its formal
@@ -270,3 +274,93 @@ All L2/O2/L3/L4, runtime/codec/authentication, normal-return refinement,
 composition/soundness and production-correspondence obligations above remain
 open or blocked. Issue #25's acceptance criteria remain unmet. Commit/push
 targets only the authorized branch; no PR, PR comment or merge is authorized.
+
+## Owner contract-correction round (2026-12-01)
+
+Reviewed the owner's [F1/F2 and N1–N4 comment](https://github.com/aabaa/mizar-evo-formal/pull/53#issuecomment-7283153327)
+on `9cb5b66f936e8890e358a521a606f3e2ae875900`. Read the complete open #25
+and closed prerequisite #7 through connected GitHub reads, inspected PR #53,
+and reread AGENTS/README/architecture/roadmap and CONTRIBUTING. Self-review
+followed the independent-specification protocol above, including pinned
+Chapter 5 structure/type boundaries, Chapter 20 contracts/partial recursion,
+Appendix A, actual LIB-01 constructors and Tracer projections. The reviewed
+FOL-04/v1 replay/RUP fragment, FullTruthTableTseitin/v1, language/tool pin
+`22d63fd0673b9b00e589ef4c363f67ca350277ec` and PERF-D07 revision
+`f1aaa67e41e720f82bd3c0f74f05e32be1cba87c` are unchanged.
+
+Changed definitions: new `ec_replay_result` replaces the one-tuple antecedent
+with an arbitrary-witness implication requiring exact input tuple and
+`ev_derives`; `ec_rup_result` now requires existential tuple shape and
+`rup_refutes` for every Ok witness; `ec_encoding_result` now requires an
+actual equal work value, seen/auxiliary/variable/clause field correspondence
+and `sat_encoding`. New `ec_encode_node_result` gives a limited local
+pair/work shape, exact atomic frame and nonatom high/current-entry contract.
+No Algorithm body or independent mathematical rule changed.
+
+The [eight-routine contract audit](contracts.md) records each call-site's
+consumed facts, the informal tag-to-Ok argument, intended success witnesses
+and malformed/wrong-shape/wrong-tuple counterexamples. It explicitly leaves
+exact recursive subtree/state extension statements and their hypotheses open
+for #25; the new local predicate cannot establish the global encoding result
+by itself. Record-to-set construction/recovery remains O2/L3/L4, not an
+assumed theorem that makes successful paths realizable. All strengthened
+clauses reflect the intended return constructors/fields; positive hand
+controls check their mathematical compatibility subject to that unresolved
+representation. They are not executed regression tests or proved contracts.
+
+Actual checks and results:
+
+- `python3 /tmp/issue25_checks.py`: exit 0; 765 retained upstream blobs match
+  the pinned Git hashes; direct-import/name/label/delimiter and **2,564**
+  call-arity checks pass across all 12 Mizar files. Refreshed exact byte
+  copies and separate prefix copies; no upstream edit or repin.
+- `CARGO_TARGET_DIR=/tmp/issue-3-upstream-pin/target cargo build --offline
+  --locked --manifest-path /tmp/issue-25-probe/Cargo.toml`: exit 0; unchanged
+  checked-in syntax launcher and pinned dependencies.
+- `python3 /tmp/issue25_probe.py`: both final launcher invocations exit 0.
+  Seven exact authored files reject; five fixture/test files have zero
+  diagnostics/recovered nodes. All 12 separate prefix copies have zero
+  diagnostics/recovered nodes. Both invalid controls reject; the old-prefix
+  control is clean. Exact commands/file lists remain those recorded above.
+  Final logs are `/tmp/issue-25-input-syntax.log` and
+  `/tmp/issue-25-prefix-syntax.log`. Revised authored diagnostic/recovery
+  counts are encoding **31/22**, replay **23/16**, rup **30/22**; other counts
+  remain those in the original table. An initial direct quantified replay
+  `ensures` produced a lexical scope `MissingEnd` in the prefix probe
+  (exit 101); placing the same formula in the named result predicate, as
+  with the other contracts, resolved that additional syntax failure.
+- `python3 /tmp/issue25_owner_delta_checks.py`: exit 0; **179** other tracked
+  files byte-identical to the owner-reviewed head, and all **eight Algorithm
+  bodies byte-identical**. This includes every evidence fixture/R17 control,
+  original independent rules, encoding/composition definitions, all theorem
+  targets and pins. This temporary text check does not evaluate contracts.
+- `python3 /tmp/issue25_review_checks.py`: exit 0; all **46** protected inputs,
+  original **52** groups/**nine** open targets and **six** additional open
+  targets retained; all **24** rule dispatch/test tags, **830** acyclic
+  mathematical definitions, documentation links/pins/anchors and negative
+  missing-link/floating-pin controls pass. `git diff --check` and the staged
+  whitespace check pass. No new project test/process infrastructure was added.
+
+Host/corpus tests were not rerun for this contract/documentation-only round;
+their historical transport results do not validate evidence. No FOL/RUP
+Algorithm, encoder, solver, converter or performance workload executed.
+
+**Drafted:** repaired success specifications, partial recursive shape/frame
+contract and explicit remaining local refinement statements/hypotheses with
+hand-reasoned controls. **Mechanically checked:** text/blob/import/document
+integrity and syntax-only observations above; authored rejection and unchecked
+imports/types remain explicit. **Executed:** inspection/build/syntax/text
+commands only. **Proved:** nothing. All original acceptance gaps remain:
+foundation and representation, modular/recursive/loop refinement and
+termination, semantic soundness/model correspondence, executable bindings,
+runtime/codec, exact byte/invocation authentication and production evidence
+correspondence. Resource failure and mere normal return confer no logical
+success. The #25/#37/#38/#24 follow-up ownership is recorded in contracts.md;
+no new dependency, mandatory #19 replay or performance threshold was added.
+
+This is implementer self-review, with no sub-agents. The earlier independent
+PASS/receipt covers the old head only. This round is authorized to commit,
+push and post **one** PR #53 summary comment. Focused independent delta
+re-audit, any refreshed head-bound receipt and owner re-review follow
+separately; no receipt is signed/refreshed here and no merge is authorized.
+Issue #25 remains open with its executable-evidence and proof criteria unmet.

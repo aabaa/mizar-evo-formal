@@ -211,10 +211,17 @@ end;
 :: Every row, even unused rows, formation and exact final judgment are checked.
 definition
   let S be FolSignature;
+  let G, A, p, J, K, k, answer be set;
+  pred EcReplayResultDef: ec_replay_result(S, G, A, p, J, K, k, answer) means
+    for w being set st answer = lib_ok(w) holds
+      w = fol_pair(J, fol_pair(K, k)) & ev_derives(S, G, A, p, J, K, k);
+end;
+
+definition
+  let S be FolSignature;
   let G, A, p, J, K, k, limit be set;
   algorithm ec_replay(S, G, A, p, J, K, k, limit) -> set
-    ensures (result = lib_ok(fol_pair(J, fol_pair(K, k))) implies
-      ev_derives(S, G, A, p, J, K, k))
+    ensures ec_replay_result(S, G, A, p, J, K, k, result)
   do
     if not fol_natural(limit) or not fol_natural(k) or not fol_signature(S) or
       not fol_context(G) do return ec_error(fol_zero, G); end;

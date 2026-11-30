@@ -26,12 +26,30 @@ definition
     for v being set holds (v in it iff v in high & v <> fol_zero or v = high & high <> fol_zero);
 end;
 
+:: Local shape/leaf-frame contract only. Exact recursive subtree extension,
+:: its valid-state hypotheses and representation obligations remain open #25;
+:: see contracts.md. This does not assert sat_encoding for an arbitrary subtree.
+definition
+  let p, index, path, atoms, answer be set;
+  let W be EcEncodingWork;
+  pred EcEncodeNodeResultDef: ec_encode_node_result(p, index, path, atoms, W, answer) means
+    for w being set st answer = lib_ok(w) holds
+      ex id being set, next being EcEncodingWork st w = fol_pair(id, next) &
+        ((trc_left(p) in {fol_tag_atom, fol_tag_eq} &
+          id = trc_get(atoms, p) & p in trc_keys(atoms) &
+          next.high = W.high & next.seen = trc_union(W.seen, {p}) &
+          next.auxiliary = W.auxiliary & next.clauses = W.clauses) or
+         (trc_left(p) in {fol_tag_false, fol_tag_not, fol_tag_and, fol_tag_or, fol_tag_imp, fol_tag_iff} &
+          id = next.high & fol_value(next.auxiliary, fol_pair(index, path), id)));
+end;
+
 :: Recursive on already formed finite FOL formulas. path is a sequence, not
 :: a hash of a subtree: identical subtrees receive distinct auxiliary entries.
 definition
   let p, index, path, atoms, limit be set;
   let W be EcEncodingWork;
   algorithm ec_encode_node(p, index, path, atoms, W, limit) -> set
+    ensures ec_encode_node_result(p, index, path, atoms, W, result)
   do
     if not trc_size(path) in limit do return ec_error(fol_two, path); end;
     const tag := trc_left(p);
@@ -107,8 +125,11 @@ definition
   let S be FolSignature;
   let G, F, atoms, auxiliary, V, C0, answer be set;
   pred EcEncodingResultDef: ec_encoding_result(S, G, F, atoms, auxiliary, V, C0, answer) means
-    for W being EcEncodingWork st answer = lib_ok(W) holds
-      sat_encoding(S, G, F, atoms, auxiliary, V, C0);
+    for w being set st answer = lib_ok(w) holds
+      ex W being EcEncodingWork st w = W &
+        W.seen = trc_keys(atoms) & W.auxiliary = auxiliary &
+        ec_ids(W.high) = V & W.clauses = C0 &
+        sat_encoding(S, G, F, atoms, auxiliary, V, C0);
 end;
 
 :: Check a supplied atom bijection; reconstruct aux/V/C0 and compare EXACTLY.

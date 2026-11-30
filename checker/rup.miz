@@ -33,8 +33,9 @@ end;
 definition
   let V, C0, answer be set;
   pred EcRupResultDef: ec_rup_result(V, C0, answer) means
-    for E, Z, k being set st answer = lib_ok(fol_pair(E, fol_pair(Z, k))) holds
-      rup_refutes(V, C0, E, Z, k);
+    for w being set st answer = lib_ok(w) holds
+      ex E, Z, k being set st w = fol_pair(E, fol_pair(Z, k)) &
+        rup_refutes(V, C0, E, Z, k);
 end;
 
 :: Return the complete U witness, computed from a fresh negated candidate.
