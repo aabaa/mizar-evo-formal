@@ -27,3 +27,13 @@ implementation is deferred to #25. See the [self-review](fol/evidence-review.md)
 [SRC-06/v1](source/translation.md) (#14) drafts independent S0 term/formula translation and source interpretation, declarative skeleton matching, exact closed reference sequents and complete pending prerequisite bundles. Separate conditional registration/definition/claim interfaces preserve all introduction/type/static supports without accepted-environment mutation. Its 47 examples and 18 theorem targets remain open, including the mathematical finite staged-origin derivation and declaration-stage gates. All seven authored sources are syntax-blocked at the unchanged pin; temporary prefix copies are syntax-clean with unchecked imports. See the [self-review](source/translation-review.md) and [end-to-end traces](source/translation-fixtures.md).
 
 [TR-05/v1 comparison judgments](validation.miz) (#19) draft exact revision/input bundles, independent identity/context/stage alignment, admissibility, local sufficient-condition rules and complete checked bases. [Nine open soundness/embedding/closure targets](validation_lemmas.miz) connect them to FOL-03/SRC-06; none is proved. Algorithm refinements and external authentication/runtime/export blockers are in the [Checker contract](../tracer/validation.md) and [self-review](../tracer/validation-review.md).
+
+[SRC-07/v1](source/algorithms.md) (#21) drafts initialized scalar-block
+operational semantics and independent reference VCs for assignment, assertions,
+branching, value return/failure, nonempty Pick and annotated while loops with
+break/continue. Partial/safety and total normal return are distinct; complete
+prerequisite packages, 37 hand case groups, 17 open expectations and 11 open
+theorem targets retain explicit source/stage/model assumptions. All six authored
+sources reject at the unchanged predicate-parentheses pin; temporary prefix
+copies are syntax-clean with unchecked imports. No semantic execution or proof
+is claimed. See the [self-review](source/algorithm-review.md).

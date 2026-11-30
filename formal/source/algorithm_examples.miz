@@ -1,0 +1,89 @@
+:: SRC-07/v1 -- OPEN EXPECTATIONS, not executed tests or proofs.
+:: Specification/tool pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: Hand reasoning and additional negative cases: algorithm-fixtures.md.
+import ..fol.syntax, ..fol.semantics;
+import .algorithms, .algorithm_flow, .algorithm_vcs;
+
+open theorem AlgExampleReturnHasNoFallthrough:
+  for x being set holds alg_body(alg_return(fol_free(x)));
+
+open theorem AlgExampleSkipFallsThrough:
+  not alg_body(alg_skip);
+
+open theorem AlgExampleFailureIsBody:
+  alg_body(alg_fail) & alg_mode(alg_fail, fol_zero) & not alg_mode(alg_fail, fol_one);
+
+open theorem AlgExampleDeadFailureStillForbidden:
+  for x being set holds not alg_mode(alg_seq(alg_return(fol_free(x)), alg_fail), fol_one);
+
+open theorem AlgExampleOutsideBreakRejected:
+  not alg_body(alg_seq(alg_break, alg_fail));
+
+open theorem AlgExampleOutsideContinueRejected:
+  not alg_body(alg_seq(alg_continue, alg_fail));
+
+open theorem AlgExampleParameterWriteRejected:
+  for S being FolSignature, G, W, x, e being set st not x in W holds
+    not alg_command(S, G, W, alg_assign(x, e));
+
+open theorem AlgExampleOldValueRead:
+  for S being FolSignature, M being FolInterpretation, G, g, k, x, v being set st
+    fol_interpretation(S, M) & fol_assignment(M.domain, G, g) & fol_value(g, x, v) holds
+      alg_run_step(S, M, G, alg_return(fol_free(x)), k, g,
+        alg_config(alg_skip, fol_zero, g, alg_tag_returned, v));
+
+open theorem AlgExampleCopyDoesNotAlias:
+  for D, G, g, h, x, y, v, w being set st x <> y & y in G & fol_value(g, y, w) &
+    alg_update(D, G, g, x, v, h) holds fol_value(h, y, w);
+
+open theorem AlgExampleFailureDoesNotResume:
+  for S being FolSignature, M being FolInterpretation, G, g, b being set holds
+    not alg_step(S, M, G, alg_config(alg_skip, fol_zero, g, alg_tag_failed, fol_zero), b);
+
+open theorem AlgExampleFalseAssertionFails:
+  for S being FolSignature, M being FolInterpretation, G, g, k being set st
+    fol_interpretation(S, M) & fol_assignment(M.domain, G, g) holds
+      alg_run_step(S, M, G, alg_assert(fol_false), k, g,
+        alg_config(alg_skip, fol_zero, g, alg_tag_assert_error, fol_zero));
+
+open theorem AlgExampleContinueDiscardsRemainingSequence:
+  for u, h, g being set holds
+    alg_unwind_step(alg_skip, alg_frame(alg_tag_command_frame, u, h), g, alg_tag_continued,
+      alg_config(alg_skip, h, g, alg_tag_continued, fol_zero));
+
+open theorem AlgExampleBreakDoesNotAddNegatedGuard:
+  for p, j, m, u, h, g being set holds
+    alg_unwind_step(alg_skip, alg_frame(alg_tag_loop_frame, alg_while(p, j, m, u), h), g,
+      alg_tag_broken, alg_config(alg_skip, h, g, alg_tag_normal, fol_zero));
+
+open theorem AlgExampleUnmeasuredLoopRejectedForTotal:
+  for p, j, u being set holds not alg_mode(alg_while(p, j, fol_zero, u), fol_one);
+
+open theorem AlgExamplePickCandidateFresh:
+  for S being FolSignature, G, W, x, a, p being set st a in G holds
+    not alg_command(S, G, W, alg_pick(x, a, p));
+
+open theorem AlgExampleFalsePickFails:
+  for S being FolSignature, M being FolInterpretation, G, g, x, a, k being set st
+    fol_interpretation(S, M) & fol_assignment(M.domain, G, g) & fol_natural(a) & not a in G holds
+      alg_run_step(S, M, G, alg_pick(x, a, fol_false), k, g,
+        alg_config(alg_skip, fol_zero, g, alg_tag_failed, fol_zero));
+
+:: A37: the old assignment theorem fails on this malformed record.
+:: The syntactic precondition holds; semantic truth fails and values are absent.
+open theorem AlgExampleMalformedAssignmentModel:
+  for S being FolSignature, M being FolInterpretation, g, w being set st
+    S.functions = fol_zero & S.predicates = fol_zero &
+    S.function_arities = fol_zero & S.predicate_arities = fol_zero &
+    M.domain = {fol_zero} & M.predicate_values = fol_zero &
+    M.function_values = {fol_pair(fol_function_symbol(fol_zero), fol_zero)} &
+    g = {fol_pair(fol_zero, fol_zero)} &
+    w = fol_all(fol_imp(fol_eq(fol_bound(fol_zero), fol_free(fol_zero)), fol_not(fol_false))) holds
+      fol_signature(S) & fol_assignment(M.domain, {fol_zero}, g) &
+      fol_wf_term(S, {fol_zero}, fol_zero, fol_free(fol_zero)) &
+      alg_assign_pre(S, {fol_zero}, fol_zero, fol_free(fol_zero), fol_not(fol_false), w) &
+      not fol_interpretation(S, M) & not alg_truth(S, M, {fol_zero}, g, w) &
+      (for v being set holds not alg_value(S, M, {fol_zero}, g, fol_free(fol_zero), v)) &
+      (for v, h being set st alg_value(S, M, {fol_zero}, g, fol_free(fol_zero), v) &
+        alg_update(M.domain, {fol_zero}, g, fol_zero, v, h) holds
+          alg_truth(S, M, {fol_zero}, h, fol_not(fol_false)));

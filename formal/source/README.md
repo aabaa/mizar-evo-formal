@@ -133,3 +133,13 @@ Remaining formal obligations include tag/constructor disjointness and injectivit
 ## Source translation layer
 
 [SRC-06/v1](translation.md) (#14) consumes this unchanged S0 occurrence contract through SRC-02 resolution. It drafts guarded FOL translation, an independent source interpretation, declarative proof skeletons and complete pending obligations with exact provenance and prerequisite IDs. Resolved conditional registration/definition interfaces do not extend this syntax. Its [parser-free traces](translation-fixtures.md), 47 open examples and 18 open Mizar-evo targets, including staged sufficiency and declaration-stage availability claim no source acceptance, execution or proof. See the [self-review](translation-review.md) for syntax observations and blockers.
+
+## Bounded Algorithm semantics
+
+[SRC-07/v1](algorithms.md) (#21) independently drafts initialized scalar state,
+control exits, partial/safety and total normal-return judgments, and complete
+reference VC schemas. This resolved mathematical block fragment does not extend
+S0 or implement source lowering. [37 hand cases](algorithm-fixtures.md),
+17 open Mizar expectations and 11 theorem targets remain unexecuted/unproved.
+See the [self-review](algorithm-review.md) for exact syntax observations and
+source/prerequisite/runtime boundaries.

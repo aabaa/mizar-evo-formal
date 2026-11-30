@@ -1,0 +1,99 @@
+:: SRC-07/v1 -- DRAFT ONLY; no mechanical acceptance, execution or proof.
+:: Spec/tool: 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
+:: Set-coded mathematical syntax, NOT public expr constructors or a parser.
+:: See algorithms.md for scope, authorities and unresolved obligations.
+import ..fol.syntax, ..fol.semantics;
+import .translation, .proof_obligations, .algorithms, .algorithm_flow, .algorithm_vcs, .algorithm_package;
+
+:: Every target is OPEN. See algorithms.md for the source-authentication
+:: and staged-origin hypotheses needed BEYOND the resolved-block targets.
+open theorem AlgUpdateUnique:
+  for D, G, g, x, v, h, k being set st
+    alg_update(D, G, g, x, v, h) & alg_update(D, G, g, x, v, k) holds h = k;
+
+open theorem AlgUpdateExists:
+  for D, G, g, x, v being set st fol_assignment(D, G, g) & x in G & v in D holds
+    ex h being set st alg_update(D, G, g, x, v, h);
+
+:: Pointwise relational assignment, never rewriting accumulated old facts.
+:: FolInterpretation supplies fields only; semantic totality needs validity.
+open theorem AlgAssignmentPreCorrect:
+  for S being FolSignature, M being FolInterpretation, G, x, e, n, w, g being set st
+    fol_interpretation(S, M) & x in G &
+    fol_wf_term(S, G, fol_zero, e) & fol_assignment(M.domain, G, g) &
+    alg_assign_pre(S, G, x, e, n, w) holds
+      (alg_truth(S, M, G, g, w) iff
+        for v, h being set st alg_value(S, M, G, g, e, v) &
+          alg_update(M.domain, G, g, x, v, h) holds alg_truth(S, M, G, h, n));
+
+open theorem AlgPickPreCorrect:
+  for S being FolSignature, M being FolInterpretation, G, x, a, p, n, w, g being set st
+    x in G & fol_natural(a) & not a in G &
+    fol_wf_formula(S, alg_union(G, {a}), fol_zero, p) & fol_assignment(M.domain, G, g) &
+    alg_pick_pre(S, G, x, a, p, n, w) holds
+      (alg_truth(S, M, G, g, w) iff
+        (ex f being set st fol_assignment(M.domain, alg_union(G, {a}), f) &
+          (for y, v being set st fol_value(g, y, v) holds fol_value(f, y, v)) &
+          alg_truth(S, M, alg_union(G, {a}), f, p)) &
+        (for v, h, f being set st fol_assignment(M.domain, alg_union(G, {a}), f) &
+          (for y, z being set st fol_value(g, y, z) holds fol_value(f, y, z)) &
+          fol_value(f, a, v) & alg_truth(S, M, alg_union(G, {a}), f, p) &
+          alg_update(M.domain, G, g, x, v, h) holds alg_truth(S, M, G, h, n)));
+
+open theorem AlgImmutableFrame:
+  for S being FolSignature, M being FolInterpretation, G, W, c, g, h, o, v, x, z being set st
+    alg_command(S, G, W, c) & x in G & not x in W & fol_value(g, x, z) &
+    alg_reachable(S, M, G, c, g, alg_config(alg_skip, fol_zero, h, o, v)) holds fol_value(h, x, z);
+
+open theorem AlgScopedExit:
+  for S being FolSignature, M being FolInterpretation, G, W, c, g, h, o, v being set st
+    alg_command(S, G, W, c) & alg_body(c) &
+    alg_reachable(S, M, G, c, g, alg_config(alg_skip, fol_zero, h, o, v)) holds
+      o <> alg_tag_normal & o <> alg_tag_broken & o <> alg_tag_continued;
+
+:: Main resolved-block partial/safety sufficiency; B contains only justified
+:: sentences. Q is complete and independently generated; no production P.
+open theorem AlgReferencePartialSound:
+  for S being FolSignature, M being FolInterpretation, H being AlgContract,
+      total_flag, c, D, Q, B, g being set st
+    alg_reference_vcs(S, H, total_flag, c, D, Q) & alg_vcs_valid(S, B, Q) & fol_models(S, M, B) &
+    alg_truth(S, M, H.variables, g, H.state_guard) & alg_truth(S, M, H.variables, g, H.precondition) holds
+      alg_partial(S, M, H.variables, c, g, H.result_id, H.postcondition);
+
+:: Nat must really be well-founded in the chosen model, not an uninterpreted
+:: predicate with production-only axioms. No runtime budget promise follows.
+open theorem AlgReferenceTotalSound:
+  for S being FolSignature, M being FolInterpretation, H being AlgContract,
+      c, D, Q, B, g being set st
+    alg_reference_vcs(S, H, fol_one, c, D, Q) & alg_vcs_valid(S, B, Q) &
+    fol_models(S, M, B) & alg_nat_model(S, M, H) &
+    alg_truth(S, M, H.variables, g, H.state_guard) & alg_truth(S, M, H.variables, g, H.precondition) holds
+      alg_total(S, M, H.variables, c, g, H.result_id, H.postcondition);
+
+:: Concrete normal return is an independent semantic relation. No equality
+:: with an unspecified logical function supplies this premise.
+open theorem AlgNormalReturnContract:
+  for S being FolSignature, M being FolInterpretation, H being AlgContract,
+      total_flag, c, D, Q, B, g, h, v being set st
+    alg_reference_vcs(S, H, total_flag, c, D, Q) & alg_vcs_valid(S, B, Q) & fol_models(S, M, B) &
+    alg_truth(S, M, H.variables, g, H.state_guard) & alg_truth(S, M, H.variables, g, H.precondition) &
+    alg_reachable(S, M, H.variables, c, g,
+      alg_config(alg_skip, fol_zero, h, alg_tag_returned, v)) holds
+        alg_post(S, M, H.variables, H.result_id, h, v, H.postcondition);
+
+open theorem AlgPackageCoversAll:
+  for S being FolSignature, H being AlgContract, total_flag, c, D, U, O, failed,
+      direct, support, Q, V, T, B being set st
+    alg_package(S, H, total_flag, c, D, U, O, failed, direct, support, Q, V, T) &
+    alg_vcs_valid(S, B, T) holds alg_vcs_valid(S, B, Q) &
+      (for i, G, A, p, K, origin being set st fol_value(O, i, tr_row(G, A, p, K, origin)) holds
+        ex q being set st tr_sequent(S, G, A, p, q) & fol_sentence_consequence(S, B, q));
+
+:: Generation/coverage completeness relative to the DECLARED invariant/rank
+:: calculus is a separate prose target; no semantic completeness is asserted.
+
+open theorem AlgGenerationExists:
+  for S being FolSignature, H being AlgContract, total_flag, c being set st
+    alg_contract(S, H) & alg_command(S, H.variables, H.mutable, c) &
+    alg_body(c) & alg_mode(c, total_flag) holds
+      ex D, Q being set st alg_reference_vcs(S, H, total_flag, c, D, Q);

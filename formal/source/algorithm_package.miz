@@ -1,0 +1,18 @@
+:: SRC-07/v1 -- DRAFT ONLY; no mechanical acceptance, execution or proof.
+:: Spec/tool: 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
+:: Set-coded mathematical syntax, NOT public expr constructors or a parser.
+:: See algorithms.md for scope, authorities and unresolved obligations.
+import ..fol.syntax;
+import .proof_obligations, .algorithm_vcs;
+
+definition
+  let S be FolSignature;
+  let H be AlgContract;
+  let total_flag, c, D, U, O, failed, direct, support, Q, V, T be set;
+  pred AlgPackageDef: alg_package(S, H, total_flag, c, D, U, O, failed, direct, support, Q, V, T) means
+    alg_reference_vcs(S, H, total_flag, c, D, Q) &
+    tr_ledger(S, U, O, failed) & tr_support(O, direct, support) & fol_subset(support, U) &
+    tr_bundle(S, U, O, failed, V) &
+    (for q being set holds (q in T iff q in Q or
+      ex i being set st i in U & fol_value(V, i, q)));
+end;
