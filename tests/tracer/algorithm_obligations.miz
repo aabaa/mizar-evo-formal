@@ -1,0 +1,360 @@
+:: TR-06/v1 DRAFT ONLY: not accepted, executed or proved.
+:: Spec/tool 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
+:: Internal mathematical records, NOT source syntax or executable primitives.
+import formal.fol.syntax, formal.fol.semantics, formal.foundation.collections;
+import formal.source.syntax, formal.source.algorithms, formal.source.algorithm_flow;
+import formal.source.algorithm_vcs, formal.source.proof_obligations;
+import formal.validation;
+import tracer.values, tracer.fol, tracer.algorithm_data, tracer.algorithm_vcs;
+import tracer.algorithms, tracer.validation, tracer.algorithm_validation;
+import .algorithm_fixtures;
+
+:: T01-T08: fixed hand input tables; exact formulas follow #21's schemas.
+:: Failing-ID sets are future observations; no calls here have been executed.
+definition
+  algorithm trc_test_algorithm_scalar() -> set
+  do
+    var failures := fol_zero;
+    const x := fol_free(fol_zero);
+    const truth := fol_not(fol_false);
+    const root_id := fol_pair(fol_zero, fol_zero);
+    const ret := alg_return(x);
+    const sources := {fol_pair(fol_zero, trc_alg_test_source(fol_zero, ret))};
+    const direct := {fol_pair(root_id, fol_zero)};
+    const I := trc_alg_test_input(ret, fol_zero, sources, direct, fol_zero);
+    const generated := trc_algorithm(I, {trc_alg_stamp(I)});
+    if trc_left(generated) <> fol_two do return {fol_zero}; end;
+    const R := trc_right(generated) as TrcAlgReference;
+    const node := trc_get(R.work.nodes, fol_zero) as TrcAlgNode;
+    const vc := trc_get(R.work.vcs, root_id) as TrcAlgVc;
+    if node.precondition <> fol_eq(x, x) or vc.closed_formula <>
+      fol_all(fol_imp(fol_and(fol_and(truth, truth), truth),
+        fol_eq(fol_bound(fol_zero), fol_bound(fol_zero)))) do
+      failures := trc_union(failures, {fol_zero});
+    end;
+    if trc_algorithm(I, fol_zero) <> trc_error(trc_blocked, I.source_binding) do
+      failures := trc_union(failures, {fol_one});
+    end;
+    const lp := fol_pair(fol_zero, fol_zero);
+    const rp := fol_pair(fol_zero, fol_one);
+    const bad := alg_seq(alg_assert(fol_false), ret);
+    const J := trc_alg_test_input(bad, fol_zero,
+      {fol_pair(fol_zero, trc_alg_test_source(fol_zero, bad)),
+       fol_pair(lp, trc_alg_test_source(lp, alg_assert(fol_false))),
+       fol_pair(rp, trc_alg_test_source(rp, ret))}, direct, fol_zero);
+    const asserted := trc_algorithm(J, {trc_alg_stamp(J)});
+    if trc_left(asserted) <> fol_two do return trc_union(failures, {fol_two}); end;
+    const A := trc_right(asserted) as TrcAlgReference;
+    const assertion := trc_get(A.work.nodes, fol_zero) as TrcAlgNode;
+    if assertion.precondition <> fol_and(fol_false, fol_eq(x, x)) or
+      trc_size(trc_keys(A.work.nodes)) <> fol_three do failures := trc_union(failures, {fol_two}); end;
+    const missing := trc_alg_test_metadata(J, trc_difference(J.sources, {fol_pair(lp, trc_get(J.sources, lp))}), J.direct);
+    if trc_left(trc_algorithm(missing, {trc_alg_stamp(missing)})) <> fol_three do
+      failures := trc_union(failures, {fol_three});
+    end;
+    :: Arbitrary false premise cannot be inserted into the root by this API.
+    const dropped := trc_alg_test_metadata(I, I.sources, fol_zero);
+    if trc_left(trc_algorithm(dropped, {trc_alg_stamp(dropped)})) <> fol_three do
+      failures := trc_union(failures, {trc_successor(fol_three)});
+    end;
+    const future := trc_alg_test_metadata(I, I.sources, {fol_pair(root_id, {fol_zero})});
+    if trc_left(trc_algorithm(future, {trc_alg_stamp(future)})) <> fol_three do
+      failures := trc_union(failures, {trc_successor(trc_successor(fol_three))});
+    end;
+    const dead := alg_seq(alg_return(x), alg_fail);
+    if alg_mode(dead, fol_one) or alg_body(alg_skip) or alg_body(alg_seq(ret, alg_break)) do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(fol_three)))});
+    end;
+    :: A37 remains a model boundary, not a generation failure criterion.
+    const invalid_model := FolInterpretation(domain: {fol_zero},
+      function_values: {fol_pair(fol_function_symbol(fol_zero), fol_zero)}, predicate_values: fol_zero);
+    if fol_interpretation(trc_alg_test_signature, invalid_model) do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))});
+    end;
+    return failures;
+  end;
+end;
+
+:: T09-T14: low-level independent FOL expectations for old-state/capture/Pick.
+definition
+  algorithm trc_test_algorithm_substitution() -> set
+  do
+    var failures := fol_zero;
+    const S := trc_alg_test_signature;
+    const x := fol_free(fol_zero);
+    const a := fol_free(fol_two);
+    const p := fol_or(fol_eq(a, x), fol_eq(a, a));
+    const truth := fol_not(fol_false);
+    const substituted := trc_substitute_formula(S, {fol_zero}, {fol_zero, fol_two}, fol_zero, a,
+      fol_all(fol_eq(x, fol_bound(fol_zero))));
+    if substituted <> lib_ok(fol_all(fol_eq(a, fol_bound(fol_zero)))) do failures := {fol_zero}; end;
+    const I := trc_alg_test_input(alg_fail, fol_zero, fol_zero, fol_zero, fol_zero);
+    const W := TrcAlgWork(derivation: fol_zero, nodes: fol_zero, vcs: fol_zero,
+      used: {fol_zero, fol_one, fol_two});
+    const assignment := trc_alg_build(I, W, alg_assign(fol_zero, x), fol_zero,
+      {fol_zero}, fol_eq(x, x), fol_false, fol_false, fol_zero, fol_zero);
+    if trc_left(assignment) <> fol_two do return {fol_one}; end;
+    const B := trc_right(assignment) as TrcAlgWork;
+    const N := trc_get(B.nodes, fol_zero) as TrcAlgNode;
+    const successor := fol_bound(fol_zero);
+    if N.fresh <> {fol_three} or N.precondition <>
+      fol_all(fol_imp(fol_eq(successor, x), fol_and(truth, fol_eq(successor, successor)))) do
+      failures := trc_union(failures, {fol_one});
+    end;
+    const picked := trc_alg_build(I, W, alg_pick(fol_zero, fol_two, p), fol_zero,
+      {fol_zero}, fol_eq(x, x), fol_false, fol_false, fol_zero, fol_zero);
+    if trc_left(picked) <> fol_two do return trc_union(failures, {fol_two}); end;
+    const C := trc_right(picked) as TrcAlgWork;
+    const P := trc_get(C.nodes, fol_zero) as TrcAlgNode;
+    const relation := fol_or(fol_eq(successor, x), fol_eq(successor, successor));
+    if P.precondition <> fol_and(fol_ex(relation), fol_all(fol_imp(relation,
+      fol_and(truth, fol_eq(successor, successor))))) do failures := trc_union(failures, {fol_two}); end;
+    if alg_command(S, {fol_zero}, fol_zero, alg_assign(fol_zero, x)) or
+      alg_command(S, {fol_zero}, {fol_zero}, alg_pick(fol_zero, fol_zero, truth)) do
+      failures := trc_union(failures, {fol_three});
+    end;
+    const reserved := trc_alg_inventory(alg_seq(alg_while(truth, truth, {x}, alg_skip),
+      alg_pick(fol_zero, fol_two, p)), fol_zero);
+    if trc_right(reserved) <> {fol_two} or
+      trc_alg_fresh(trc_union({fol_zero, fol_one}, trc_right(reserved))) <> fol_three do
+      failures := trc_union(failures, {trc_successor(fol_three)});
+    end;
+    const nested := fol_all(fol_eq(fol_free(fol_one), fol_bound(fol_zero)));
+    const returned := trc_substitute_formula(S, {fol_zero, fol_one}, {fol_zero}, fol_one, x, nested);
+    if returned <> lib_ok(fol_all(fol_eq(x, fol_bound(fol_zero)))) do
+      failures := trc_union(failures, {trc_successor(trc_successor(fol_three))});
+    end;
+    return failures;
+  end;
+end;
+
+:: T15-T20: nested measured loops, fresh lifetimes and innermost exits.
+definition
+  algorithm trc_test_algorithm_loops() -> set
+  do
+    var failures := fol_zero;
+    const truth := fol_not(fol_false);
+    const x := fol_free(fol_zero);
+    const inner := alg_while(truth, truth, {x}, alg_break);
+    const body := alg_seq(inner, alg_continue);
+    const outer := alg_while(truth, truth, {x}, body);
+    const ret := alg_return(x);
+    const c := alg_seq(outer, ret);
+    const op := fol_pair(fol_zero, fol_zero);
+    const rp := fol_pair(fol_zero, fol_one);
+    const bp := fol_pair(op, fol_zero);
+    const ip := fol_pair(bp, fol_zero);
+    const cp := fol_pair(bp, fol_one);
+    const ep := fol_pair(ip, fol_zero);
+    const sources := {
+      fol_pair(fol_zero, trc_alg_test_source(fol_zero, c)),
+      fol_pair(op, trc_alg_test_source(op, outer)), fol_pair(rp, trc_alg_test_source(rp, ret)),
+      fol_pair(bp, trc_alg_test_source(bp, body)), fol_pair(ip, trc_alg_test_source(ip, inner)),
+      fol_pair(cp, trc_alg_test_source(cp, alg_continue)), fol_pair(ep, trc_alg_test_source(ep, alg_break))};
+    const direct := {fol_pair(fol_pair(fol_zero, fol_zero), fol_zero),
+      fol_pair(fol_pair(op, fol_one), fol_zero), fol_pair(fol_pair(op, fol_two), fol_zero),
+      fol_pair(fol_pair(op, fol_three), fol_zero), fol_pair(fol_pair(ip, fol_one), fol_zero),
+      fol_pair(fol_pair(ip, fol_two), fol_zero), fol_pair(fol_pair(ip, fol_three), fol_zero)};
+    const I := trc_alg_test_input(c, fol_one, sources, direct, fol_zero);
+    const generated := trc_algorithm(I, {trc_alg_stamp(I)});
+    if trc_left(generated) <> fol_two do return {fol_zero}; end;
+    const R := trc_right(generated) as TrcAlgReference;
+    const O := trc_get(R.work.nodes, op) as TrcAlgNode;
+    const N := trc_get(R.work.nodes, ip) as TrcAlgNode;
+    const E := trc_get(R.work.nodes, ep) as TrcAlgNode;
+    const C := trc_get(R.work.nodes, cp) as TrcAlgNode;
+    if O.fresh <> {fol_two} or N.fresh <> {fol_three} or
+      N.allocation <> {fol_zero, fol_two} or E.allocation <> {fol_zero, fol_two, fol_three} do
+      failures := trc_union(failures, {fol_zero});
+    end;
+    const J := fol_and(truth, truth);
+    const K := fol_and(J, fol_and(alg_nat(I.contract, x), alg_less(I.contract, x, fol_free(fol_two))));
+    if E.precondition <> fol_and(J, K) or C.precondition <> K or
+      E.loops <> fol_pair(fol_pair(ip, {fol_three}), fol_pair(fol_pair(op, {fol_two}), fol_zero)) do
+      failures := trc_union(failures, {fol_one});
+    end;
+    if trc_keys(R.work.vcs) <> trc_keys(direct) or trc_size(trc_keys(R.work.nodes)) <>
+      trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))) do
+      failures := trc_union(failures, {fol_two});
+    end;
+    const missing_id := fol_pair(ip, fol_three);
+    const missing := trc_alg_test_metadata(I, I.sources,
+      trc_difference(direct, {fol_pair(missing_id, fol_zero)}));
+    if trc_left(trc_algorithm(missing, {trc_alg_stamp(missing)})) <> fol_three do
+      failures := trc_union(failures, {fol_three});
+    end;
+    if alg_mode(alg_while(fol_false, truth, fol_zero, alg_skip), fol_one) do
+      failures := trc_union(failures, {trc_successor(fol_three)});
+    end;
+    :: Independent body rules: dead loop checks survive an earlier return/fail.
+    const dead := alg_seq(alg_fail, outer);
+    if not alg_body(dead) or not alg_mode(dead, fol_zero) do
+      failures := trc_union(failures, {trc_successor(trc_successor(fol_three))});
+    end;
+    return failures;
+  end;
+end;
+
+:: T21-T27: integrated comparison under synthetic external admission premises.
+:: No fixture below is a genuine processor export. No validity is assumed.
+definition
+  algorithm trc_test_algorithm_validation() -> set
+  do
+    var failures := fol_zero;
+    const ret := alg_return(fol_free(fol_zero));
+    const id := fol_pair(fol_zero, fol_zero);
+    const I := trc_alg_test_input(ret, fol_zero,
+      {fol_pair(fol_zero, trc_alg_test_source(fol_zero, ret))}, {fol_pair(id, fol_zero)}, fol_zero);
+    const generated := trc_algorithm(I, {trc_alg_stamp(I)});
+    if trc_left(generated) <> fol_two do return {fol_zero}; end;
+    const R := trc_right(generated) as TrcAlgReference;
+    :: Independently spelled scalar P and correspondence, not copied goals.
+    const truth := fol_not(fol_false);
+    const x := fol_free(fol_zero);
+    const hand_vc := TrcAlgVc(allocation: {fol_zero}, premises: {truth},
+      enumeration: src_seq2(truth, truth), goal: fol_eq(x, x),
+      closed_formula: fol_all(fol_imp(fol_and(fol_and(truth, truth), truth),
+        fol_eq(fol_bound(fol_zero), fol_bound(fol_zero)))),
+      premise_origins: {fol_pair(fol_zero, fol_pair(truth, fol_pair(id, fol_zero))),
+        fol_pair(fol_one, fol_pair(truth, fol_pair(id, fol_one)))},
+      direct: fol_zero, support: fol_zero);
+    const hand_node := TrcAlgNode(command: ret, allocation: {fol_zero}, normal: fol_false,
+      broken: fol_false, continued: fol_false, precondition: fol_eq(x, x), auxiliary: fol_zero,
+      route: fol_zero, loops: fol_zero, fresh: fol_zero, children: fol_zero, derivation_index: fol_zero);
+    const C := TrcAlgComparison(binding: trc_alg_test_binding, reference: R,
+      production_earlier: I.earlier, production_vcs: {fol_pair(id, hand_vc)},
+      correspondence: {fol_pair(fol_zero, hand_node)},
+      symbol_origins: I.symbol_origins, free_origins: I.free_origins, assignment_identity: I.assignment_identity);
+    const authenticated := {trc_alg_stamp(I), trc_alg_comparison_stamp(C)};
+    const checked := tv_algorithm(C, C.binding, authenticated);
+    if trc_left(checked) <> tv_validated do failures := trc_union(failures, {fol_zero}); end;
+    if trc_left(tv_algorithm(C, C.binding, {trc_alg_stamp(I)})) <> tv_blocked do
+      failures := trc_union(failures, {fol_one});
+    end;
+    const missing := TrcAlgComparison(binding: C.binding, reference: R,
+      production_earlier: I.earlier, production_vcs: fol_zero, correspondence: C.correspondence,
+      symbol_origins: C.symbol_origins, free_origins: C.free_origins, assignment_identity: C.assignment_identity);
+    if trc_left(tv_algorithm(missing, C.binding,
+      {trc_alg_stamp(I), trc_alg_comparison_stamp(missing)})) <> tv_unsupported do
+      failures := trc_union(failures, {fol_two});
+    end;
+    const r := trc_get(R.work.vcs, id) as TrcAlgVc;
+    const forged := TrcAlgVc(allocation: r.allocation, premises: trc_union(r.premises, {fol_false}),
+      enumeration: r.enumeration, goal: r.goal, closed_formula: r.closed_formula,
+      premise_origins: r.premise_origins, direct: r.direct, support: r.support);
+    const extra := TrcAlgComparison(binding: C.binding, reference: R,
+      production_earlier: I.earlier, production_vcs: {fol_pair(id, forged)}, correspondence: C.correspondence,
+      symbol_origins: C.symbol_origins, free_origins: C.free_origins, assignment_identity: C.assignment_identity);
+    if trc_left(tv_algorithm(extra, C.binding,
+      {trc_alg_stamp(I), trc_alg_comparison_stamp(extra)})) <> tv_not_validated do
+      failures := trc_union(failures, {fol_three});
+    end;
+    const stale := TrcAlgComparison(binding: C.binding, reference: R,
+      production_earlier: I.earlier, production_vcs: C.production_vcs, correspondence: fol_zero,
+      symbol_origins: C.symbol_origins, free_origins: C.free_origins, assignment_identity: C.assignment_identity);
+    if trc_left(tv_algorithm(stale, C.binding,
+      {trc_alg_stamp(I), trc_alg_comparison_stamp(stale)})) <> tv_unsupported do
+      failures := trc_union(failures, {trc_successor(fol_three)});
+    end;
+    const stronger := TrcAlgVc(allocation: r.allocation, premises: r.premises,
+      enumeration: r.enumeration, goal: fol_and(r.goal, fol_false),
+      closed_formula: fol_all(fol_imp(fol_and(fol_and(fol_not(fol_false), fol_not(fol_false)), fol_not(fol_false)),
+        fol_and(fol_eq(fol_bound(fol_zero), fol_bound(fol_zero)), fol_false))),
+      premise_origins: r.premise_origins, direct: r.direct, support: r.support);
+    const projection := TrcAlgComparison(binding: C.binding, reference: R,
+      production_earlier: I.earlier, production_vcs: {fol_pair(id, stronger)}, correspondence: C.correspondence,
+      symbol_origins: C.symbol_origins, free_origins: C.free_origins, assignment_identity: C.assignment_identity);
+    if trc_left(tv_algorithm(projection, C.binding,
+      {trc_alg_stamp(I), trc_alg_comparison_stamp(projection)})) <> tv_validated do
+      failures := trc_union(failures, {trc_successor(trc_successor(fol_three))});
+    end;
+    :: Even validated projection supplies NO proof of its false conjunct.
+    if r.closed_formula = stronger.closed_formula do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(fol_three)))});
+    end;
+    return failures;
+  end;
+end;
+
+:: T28-T34: identical formulas retain distinct coverage, including dead loops.
+definition
+  algorithm trc_test_algorithm_coverage() -> set
+  do
+    var failures := fol_zero;
+    const truth := fol_not(fol_false);
+    const ret := alg_return(fol_free(fol_zero));
+    const loop := alg_while(truth, truth, fol_zero, alg_skip);
+    const branch := alg_seq(loop, ret);
+    const c := alg_if(truth, branch, branch);
+    const lp := fol_pair(fol_zero, fol_zero);
+    const rp := fol_pair(fol_zero, fol_one);
+    const ll := fol_pair(lp, fol_zero);
+    const rl := fol_pair(rp, fol_zero);
+    const lr := fol_pair(lp, fol_one);
+    const rr := fol_pair(rp, fol_one);
+    const lb := fol_pair(ll, fol_zero);
+    const rb := fol_pair(rl, fol_zero);
+    const sources := {
+      fol_pair(fol_zero, trc_alg_test_source(fol_zero, c)),
+      fol_pair(lp, trc_alg_test_source(lp, branch)), fol_pair(rp, trc_alg_test_source(rp, branch)),
+      fol_pair(ll, trc_alg_test_source(ll, loop)), fol_pair(rl, trc_alg_test_source(rl, loop)),
+      fol_pair(lr, trc_alg_test_source(lr, ret)), fol_pair(rr, trc_alg_test_source(rr, ret)),
+      fol_pair(lb, trc_alg_test_source(lb, alg_skip)), fol_pair(rb, trc_alg_test_source(rb, alg_skip))};
+    const direct := {fol_pair(fol_pair(fol_zero, fol_zero), fol_zero),
+      fol_pair(fol_pair(ll, fol_one), fol_zero), fol_pair(fol_pair(ll, fol_two), fol_zero),
+      fol_pair(fol_pair(rl, fol_one), fol_zero), fol_pair(fol_pair(rl, fol_two), fol_zero)};
+    const I := trc_alg_test_input(c, fol_zero, sources, direct, fol_zero);
+    const generated := trc_algorithm(I, {trc_alg_stamp(I)});
+    if trc_left(generated) <> fol_two do return {fol_zero}; end;
+    const R := trc_right(generated) as TrcAlgReference;
+    if trc_size(trc_keys(R.work.nodes)) <> trc_successor(trc_successor(trc_successor(
+      trc_successor(trc_successor(trc_successor(fol_three)))))) or
+      trc_size(trc_keys(R.work.vcs)) <> trc_successor(trc_successor(fol_three)) or
+      trc_size(R.formulas) <> fol_three do failures := trc_union(failures, {fol_zero}); end;
+    const a := trc_get(R.work.vcs, fol_pair(ll, fol_two)) as TrcAlgVc;
+    const b := trc_get(R.work.vcs, fol_pair(rl, fol_two)) as TrcAlgVc;
+    if a.closed_formula <> b.closed_formula or a.premise_origins = b.premise_origins do
+      failures := trc_union(failures, {fol_one});
+    end;
+    const node := trc_get(R.work.nodes, fol_zero) as TrcAlgNode;
+    const J := fol_and(truth, truth);
+    if node.precondition <> fol_and(fol_imp(truth, J), fol_imp(fol_not(truth), J)) do
+      failures := trc_union(failures, {fol_two});
+    end;
+    const missing := trc_alg_test_metadata(I, sources,
+      trc_difference(direct, {fol_pair(fol_pair(rl, fol_two), fol_zero)}));
+    if trc_left(trc_algorithm(missing, {trc_alg_stamp(missing)})) <> fol_three do
+      failures := trc_union(failures, {fol_three});
+    end;
+    const dead := alg_seq(alg_fail, loop);
+    const D := trc_alg_test_input(dead, fol_zero,
+      {fol_pair(fol_zero, trc_alg_test_source(fol_zero, dead)),
+       fol_pair(lp, trc_alg_test_source(lp, alg_fail)), fol_pair(rp, trc_alg_test_source(rp, loop)),
+       fol_pair(fol_pair(rp, fol_zero), trc_alg_test_source(fol_pair(rp, fol_zero), alg_skip))},
+      {fol_pair(fol_pair(fol_zero, fol_zero), fol_zero),
+       fol_pair(fol_pair(rp, fol_one), fol_zero), fol_pair(fol_pair(rp, fol_two), fol_zero)}, fol_zero);
+    const unreachable := trc_algorithm(D, {trc_alg_stamp(D)});
+    if trc_left(unreachable) <> fol_two do return trc_union(failures, {trc_successor(fol_three)}); end;
+    const U := trc_right(unreachable) as TrcAlgReference;
+    const root := trc_get(U.work.nodes, fol_zero) as TrcAlgNode;
+    if root.precondition <> truth or trc_size(trc_keys(U.work.vcs)) <> fol_three do
+      failures := trc_union(failures, {trc_successor(fol_three)});
+    end;
+    const duplicated := trc_alg_test_metadata(I, trc_put(sources, rp, trc_get(sources, lp)), direct);
+    if trc_left(trc_algorithm(duplicated, {trc_alg_stamp(duplicated)})) <> fol_three do
+      failures := trc_union(failures, {trc_successor(trc_successor(fol_three))});
+    end;
+    const shortened := TrcAlgReference(input: I,
+      work: TrcAlgWork(derivation: R.work.derivation, nodes: trc_put(R.work.nodes, lb, fol_zero),
+        vcs: R.work.vcs, used: R.work.used), formulas: R.formulas,
+      earlier_closed: R.earlier_closed, package_formulas: R.package_formulas);
+    const C := TrcAlgComparison(binding: trc_alg_test_binding, reference: shortened,
+      production_earlier: I.earlier, production_vcs: R.work.vcs, correspondence: R.work.nodes,
+      symbol_origins: I.symbol_origins, free_origins: I.free_origins, assignment_identity: I.assignment_identity);
+    if trc_left(tv_algorithm(C, C.binding,
+      {trc_alg_stamp(I), trc_alg_comparison_stamp(C)})) <> tv_blocked do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(fol_three)))});
+    end;
+    return failures;
+  end;
+end;

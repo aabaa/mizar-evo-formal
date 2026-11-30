@@ -1,0 +1,74 @@
+:: TR-06/v1 DRAFT ONLY: not accepted, executed or proved.
+:: Spec/tool 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
+:: Internal mathematical records, NOT source syntax or executable primitives.
+import formal.fol.syntax, formal.source.syntax;
+import formal.source.algorithms, formal.source.algorithm_vcs, formal.source.staged_origins;
+import formal.validation;
+import tracer.values, tracer.algorithm_data;
+
+:: All identities, source spans, static bindings and authentication premises
+:: here are SYNTHETIC hand-block inputs, not real source or production bytes.
+definition
+  func TrcAlgTestSignatureDef: trc_alg_test_signature -> FolSignature equals
+    FolSignature(functions: fol_zero, function_arities: fol_zero,
+      predicates: {fol_predicate_symbol(fol_zero), fol_predicate_symbol(fol_one)},
+      predicate_arities: {fol_pair(fol_predicate_symbol(fol_zero), fol_one),
+        fol_pair(fol_predicate_symbol(fol_one), fol_two)});
+end;
+
+definition
+  let A be set;
+  func TrcAlgTestIdentitiesDef: trc_alg_test_identities(A) -> set means
+    for z being set holds (z in it iff ex a being set st a in A & z = fol_pair(a, a));
+end;
+
+definition
+  func TrcAlgTestEarlierDef: trc_alg_test_earlier -> TvBundle equals
+    TvBundle(origins: TrOriginData(request_identity: src_seq1(fol_one), event_count: fol_zero,
+      signatures: src_seq1(trc_alg_test_signature), background: fol_zero, contexts: fol_zero,
+      provenance: fol_zero, premises: fol_zero, side_direct: fol_zero, extensions: fol_zero),
+      rows: fol_zero, closed_rows: fol_zero, row_order: fol_zero,
+      symbol_origins: trc_alg_test_identities(trc_alg_test_signature.predicates),
+      free_origins: fol_zero, assignment_identity: fol_pair(src_seq1(fol_one), fol_zero));
+end;
+
+definition
+  let path, c be set;
+  func TrcAlgTestSourceDef: trc_alg_test_source(path, c) -> TrcAlgSource equals
+    TrcAlgSource(occurrence: fol_pair(src_seq1(fol_one), path), source_span: path,
+      expression_binding: c, lexical_context: fol_zero);
+end;
+
+definition
+  let c, total_flag, sources, direct, extra be set;
+  func TrcAlgTestInputDef: trc_alg_test_input(c, total_flag, sources, direct, extra) -> TrcAlgInput equals
+    TrcAlgInput(signature: trc_alg_test_signature,
+      contract: AlgContract(variables: {fol_zero}, mutable: {fol_zero}, result_id: fol_one,
+        state_guard: fol_not(fol_false), precondition: fol_not(fol_false),
+        postcondition: fol_eq(fol_free(fol_one), fol_free(fol_zero)),
+        nat_symbol: fol_predicate_symbol(fol_zero), less_symbol: fol_predicate_symbol(fol_one)),
+      total_flag: total_flag, command: c, earlier: trc_alg_test_earlier, site: fol_zero,
+      sources: sources, direct: direct, source_binding: fol_pair(c, sources),
+      symbol_origins: trc_alg_test_earlier.symbol_origins,
+      free_origins: trc_alg_test_identities(trc_union({fol_zero, fol_one}, extra)),
+      assignment_identity: trc_alg_test_earlier.assignment_identity);
+end;
+
+:: Mutation preserves everything else, including independently frozen binding.
+definition
+  let I be TrcAlgInput;
+  let sources, direct be set;
+  func TrcAlgTestMetadataDef: trc_alg_test_metadata(I, sources, direct) -> TrcAlgInput equals
+    TrcAlgInput(signature: I.signature, contract: I.contract, total_flag: I.total_flag,
+      command: I.command, earlier: I.earlier, site: I.site, sources: sources, direct: direct,
+      source_binding: I.source_binding, symbol_origins: I.symbol_origins,
+      free_origins: I.free_origins, assignment_identity: I.assignment_identity);
+end;
+
+definition
+  func TrcAlgTestBindingDef: trc_alg_test_binding -> TvBinding equals
+    TvBinding(contract: tv_v1, source_request: src_seq1(fol_one), dependencies: src_seq1(fol_one),
+      reference_revision: src_seq1(fol_one), processor_revision: src_seq1(fol_one),
+      exporter_revision: src_seq1(fol_one), export_boundary: src_seq1(fol_one),
+      export_bytes: src_seq1(fol_one), checker_runtime_codec: src_seq1(fol_one));
+end;

@@ -1,0 +1,117 @@
+:: TR-06/v1 DRAFT ONLY: not accepted, executed or proved.
+:: Spec/tool 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
+:: Internal mathematical records, NOT source syntax or executable primitives.
+import formal.fol.syntax, formal.fol.semantics, formal.foundation.collections;
+import formal.source.proof_obligations;
+import formal.validation;
+import .values, .fol, .validation, .algorithm_data, .algorithms;
+
+:: Separate conservative Algorithm entry reuses #19 rules/basis. It does not
+:: add an Algorithm success path to the existing S0/resolved tv_check profile.
+:: correspondence is actual P's independently justified state/path/occurrence
+:: mapping, not a fabricated production derivation or a copy inferred from R.
+definition
+  struct TrcAlgComparison where
+    field binding -> TvBinding;
+    field reference -> TrcAlgReference;
+    field production_earlier -> TvBundle;
+    field production_vcs -> set;
+    field correspondence -> set;
+    field symbol_origins -> set;
+    field free_origins -> set;
+    field assignment_identity -> set;
+  end;
+end;
+
+definition
+  let C be TrcAlgComparison;
+  func TrcAlgComparisonStampDef: trc_alg_comparison_stamp(C) -> set equals
+    fol_pair(trc_alg_stamp(C.reference.input), C);
+end;
+
+:: As in #19, consuming a return ALSO requires an immutable external
+:: association of the WHOLE request, expected binding, actual returned bytes
+:: and actual invoking runtime/codec; a basis or echoed binding is insufficient.
+definition
+  let C be TrcAlgComparison;
+  let expected be TvBinding;
+  let returned_bytes, invoking be set;
+  func TrcAlgAssociationDef: trc_alg_association(C, expected, returned_bytes, invoking) -> set equals
+    fol_pair(trc_alg_comparison_stamp(C), fol_pair(expected, fol_pair(returned_bytes, invoking)));
+end;
+
+:: No proof of P or R is requested. Only full generation replay/admission and
+:: the existing sufficient-condition rule are used. Inconclusive operations
+:: have no normal semantic success; no ATP or runtime-execution inference.
+definition
+  let C be TrcAlgComparison;
+  let expected be TvBinding;
+  let authenticated be set;
+  algorithm tv_algorithm(C, expected, authenticated) -> set
+  do
+    const binding := C.binding;
+    if binding <> expected or not tv_binding(binding) or
+      not trc_alg_comparison_stamp(C) in authenticated do
+      return tv_result(tv_blocked, binding, fol_zero);
+    end;
+    const R := C.reference;
+    const I := R.input;
+    const S := I.signature;
+    const generated := trc_algorithm(I, authenticated);
+    if generated <> lib_ok(R) or I.earlier.origins.request_identity <> binding.source_request do
+      return tv_result(tv_blocked, binding, fol_one);
+    end;
+    if C.symbol_origins <> I.symbol_origins or C.free_origins <> I.free_origins or
+      C.assignment_identity <> I.assignment_identity do
+      return tv_result(tv_unsupported, binding, fol_zero);
+    end;
+    :: State/path mapping includes immutable snapshots, old-state assignment,
+    :: innermost exit targets, child/rule IDs and dead annotation occurrences.
+    if C.correspondence <> R.work.nodes do
+      return tv_result(tv_unsupported, binding, fol_pair(C.correspondence, R.work.nodes));
+    end;
+    const P := C.production_earlier;
+    const E := I.earlier;
+    const U := trc_keys(E.rows);
+    if not tv_bundle(S, P, U) or not tv_alignment(P, E, U) do
+      return tv_result(tv_not_validated, binding, fol_two);
+    end;
+    var earlier_basis := fol_zero;
+    for id in U do
+      const p := trc_get(P.rows, id);
+      const r := trc_get(E.rows, id);
+      const checked := tv_rule(S, E.origins.background, trc_left(p), trc_left(trc_right(p)),
+        trc_left(trc_right(trc_right(p))), trc_left(trc_right(r)), trc_left(trc_right(trc_right(r))));
+      if checked <> fol_one do return tv_result(tv_not_validated, binding, id); end;
+      earlier_basis := trc_put(earlier_basis, id, fol_pair(p, r));
+    end;
+    if not tv_basis(S, P, E, U, earlier_basis) do return tv_result(tv_not_validated, binding, fol_three); end;
+    const required := trc_keys(R.work.vcs);
+    if not fol_graph(C.production_vcs, required) do
+      :: Concrete missing/extra inventories; split/merge has no checked rule.
+      return tv_result(tv_unsupported, binding, fol_pair(
+        trc_difference(required, trc_keys(C.production_vcs)),
+        trc_difference(trc_keys(C.production_vcs), required)));
+    end;
+    var basis := fol_zero;
+    for id in required do
+      if not trc_get(C.production_vcs, id) is TrcAlgVc do return tv_result(tv_blocked, binding, id); end;
+      const p := trc_get(C.production_vcs, id) as TrcAlgVc;
+      const r := trc_get(R.work.vcs, id) as TrcAlgVc;
+      :: v1 admits exact selected premises/origins only. Extra assumptions,
+      :: even false, cannot be licensed by a logical implication or ATP result.
+      if p.allocation <> r.allocation or p.premises <> r.premises or
+        p.enumeration <> r.enumeration or p.premise_origins <> r.premise_origins or
+        p.direct <> r.direct or p.support <> r.support do
+        return tv_result(tv_not_validated, binding, id);
+      end;
+      const closed := trc_sequent(S, p.allocation, p.premises, p.enumeration, p.goal);
+      if closed <> lib_ok(p.closed_formula) do return tv_result(tv_not_validated, binding, id); end;
+      const checked := tv_rule(S, E.origins.background, p.allocation, p.premises, p.goal, r.premises, r.goal);
+      if checked <> fol_one do return tv_result(tv_not_validated, binding, id); end;
+      basis := trc_put(basis, id, fol_pair(p, r));
+    end;
+    if not fol_graph(basis, required) do return tv_result(tv_blocked, binding, required); end;
+    return tv_result(tv_validated, binding, fol_pair(earlier_basis, basis));
+  end;
+end;

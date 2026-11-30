@@ -74,3 +74,15 @@ theorem targets retain explicit source/stage/model assumptions. All six authored
 sources reject at the unchanged predicate-parentheses pin; temporary prefix
 copies are syntax-clean with unchecked imports. No semantic execution or proof
 is claimed. See the [self-review](formal/source/algorithm-review.md).
+
+[TR-06/v1](tracer/algorithm-obligations.md) (#22) adds draft pure Algorithm
+VC generation against SRC-07, exact occurrence/state/path/loop metadata and
+complete earlier staged prerequisites. Its conservative separate comparison
+entry reuses #19 for genuinely matching identity partitions and refuses
+split/merge gaps. Five test Algorithms / 34 draft groups retain the 37 earlier
+case groups and 17 open expectations unchanged. Five new authored files reject
+at the unchanged syntax pin; the fixture file is syntax-clean with unchecked
+imports. All six separate prefix copies are syntax-clean. No semantic
+execution, mechanical acceptance or proof is claimed; source/static bindings,
+runtime/codec and genuine complete export remain blocked. See the
+[self-review](tracer/algorithm-obligations-review.md).
