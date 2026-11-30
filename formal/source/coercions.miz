@@ -1,0 +1,37 @@
+:: SRC-05/v1 -- DRAFT ONLY, no accepted coercions.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: 19.2, 19.3.1, 13.8.7: no term change for the chosen non-structure fragment.
+import ..fol.syntax;
+import .types;
+import .registrations;
+import .specificity;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, T, U, G, t, u be set;
+  pred CoeImplicitDef: coe_implicit(S, V, R, T, U, G, t, u) means
+    fol_wf_term(S, G, fol_zero, t) & u = t & spc_le(S, V, R, T, U);
+end;
+
+:: Explicit qua selects a same-radix widened dispatch type U. Closure is
+:: recomputed from U at the next use, not inherited wholesale from T.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, T, U, G, t, u be set;
+  pred CoeQuaDef: coe_qua(S, V, R, T, U, G, t, u) means
+    coe_implicit(S, V, R, T, U, G, t, u) &
+    (ex r, A, B being set st T = typ_type(r, A) & U = typ_type(r, B));
+end;
+
+:: F is an externally justified, fixed-site closure of facts about actual t.
+:: Classifying t at T is required separately from comparing abstract types.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, G, W, F, T, U, t, u be set;
+  pred CoeUseDef: coe_use(S, V, R, G, W, F, T, U, t, u) means
+    typ_known_type(S, V, G, W, F, t, T) &
+    coe_implicit(S, V, R, T, U, G, t, u);
+end;
