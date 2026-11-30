@@ -1,0 +1,163 @@
+:: ASSURE-03/v1 DRAFT FOL/SAT and complete-request regressions.
+:: No actual runtime, source admission, production export or bridge integration.
+import formal.fol.syntax, formal.fol.evidence, formal.fol.rup, formal.fol.encoding;
+import formal.foundation.collections;
+import checker.rup, checker.replay, checker.encoding, checker.check;
+import tracer.values;
+import .fixtures, .mutations;
+
+definition
+  algorithm ec_test_composition() -> set
+  do
+    var failures := fol_zero;
+    const P := ec_test_sat;
+    const S := ec_test_signature;
+    const G := {fol_zero, fol_one};
+    const p := ec_test_p(ec_test_c);
+    const A := {fol_all(ec_test_p(fol_bound(fol_zero)))};
+    const Q := ec_test_request(fol_two, A, p, fol_zero);
+    const expected := Q;
+    const four := trc_successor(fol_three);
+    const five := trc_successor(four);
+    const six := trc_successor(five);
+    const seven := trc_successor(six);
+    const eight := trc_successor(seven);
+    const nine := trc_successor(eight);
+    :: C01 complete logical result
+    if trc_left(ec_check(Q, expected, P, ec_test_limit)) <> fol_two do failures := trc_union(failures, {fol_zero}); end;
+    :: C02 wrong polarity in derivations
+    if trc_left(ec_check(Q, expected, ec_test_edit(P, fol_one, trc_put(P.derivations, fol_one, fol_pair(sat_seq1(ev_sequent(trc_union(A,{p}), fol_not(p))), fol_pair(sat_seq1(ev_step(ev_tag_hyp, fol_zero)), fol_zero)))), ec_test_limit)) = fol_two do failures := trc_union(failures, {fol_one}); end;
+    :: C03 missing derivation
+    if trc_left(ec_check(Q, expected, ec_test_edit(P, fol_one, trc_difference(P.derivations, {fol_pair(fol_zero, trc_get(P.derivations, fol_zero))})), ec_test_limit)) = fol_two do failures := trc_union(failures, {fol_two}); end;
+    :: C04 absent premise
+    if trc_left(ec_check(ec_test_request(fol_two, fol_zero, p, fol_zero), ec_test_request(fol_two, fol_zero, p, fol_zero), P, ec_test_limit)) = fol_two do failures := trc_union(failures, {fol_three}); end;
+    :: C05 residual quantifier
+    if trc_left(ec_encoding(S, G, sat_seq1(fol_all(ec_test_p(fol_bound(fol_zero)))), P.atoms, P.auxiliary, P.encoding, P.variables, P.cnf, ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(fol_three)}); end;
+    :: C06 extraneous atom
+    if trc_left(ec_check(Q, expected, ec_test_edit(P, fol_two, trc_put(P.atoms, ec_test_p(ec_test_d), fol_one)), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(fol_three))}); end;
+    :: C06 reused auxiliary
+    if trc_left(ec_check(Q, expected, ec_test_edit(P, fol_three, {fol_pair(fol_pair(fol_one, fol_zero), fol_one)}), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(fol_three)))}); end;
+    :: C07 unsupported encoding
+    if trc_left(ec_check(Q, expected, ec_test_edit(P, four, fol_one), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))}); end;
+    :: C07 permuted exact CNF
+    if trc_left(ec_check(Q, expected, ec_test_edit(P, six, ec_test_seq4(trc_get(P.cnf, fol_one), trc_get(P.cnf, fol_zero), trc_get(P.cnf, fol_two), trc_get(P.cnf, fol_three))), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))}); end;
+    :: C07 missing root unit
+    if trc_left(ec_check(Q, expected, ec_test_edit(P, six, sat_seq3(trc_get(P.cnf, fol_zero), trc_get(P.cnf, fol_one), trc_get(P.cnf, fol_two))), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))}); end;
+    :: C11 stale origin
+    if trc_left(ec_check(Q, ec_test_request(fol_two, A, p, fol_one), P, ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))}); end;
+    :: C11 changed request context
+    if trc_left(ec_check(ec_test_request(fol_two, {p}, p, fol_zero), expected, P, ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))}); end;
+    :: C12 no evidence
+    if trc_left(ec_check(Q, expected, fol_one, ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))}); end;
+    :: R16 invented U
+    if trc_left(ec_check(Q, expected, ec_test_edit(P, seven, sat_seq1(rup_add(five, fol_zero, sat_seq3(fol_one, four, fol_three), sat_seq2(fol_zero, fol_zero)))), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))}); end;
+    :: R16 forged state
+    if trc_left(ec_check(Q, expected, ec_test_edit(P, eight, trc_put(P.states, fol_one, trc_get(P.states, fol_zero))), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))}); end;
+    :: R15 empty steps
+    if trc_left(ec_check(Q, expected, ec_test_edit(P, seven, fol_zero), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))}); end;
+    :: R15 resource exhaustion
+    if trc_left(ec_check(Q, expected, P, fol_one)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))}); end;
+    :: fol_one equality instance also has D[0], using the ordinary EqRefl basis.
+    const e := fol_eq(ec_test_c, ec_test_c);
+    const EQ := ec_test_request(fol_two, fol_zero, e, fol_zero);
+    const Delta := {fol_not(e)};
+    const D := sat_seq2(
+      fol_pair(sat_seq1(ev_sequent(Delta, e)), fol_pair(sat_seq1(ev_step(ev_tag_eq_refl, ec_test_c)), fol_zero)),
+      fol_pair(sat_seq1(ev_sequent(Delta, fol_not(e))), fol_pair(sat_seq1(ev_step(ev_tag_hyp, fol_zero)), fol_zero)));
+    const EP := EcSatPayload(formulas: sat_seq2(e, fol_not(e)), derivations: D,
+      atoms: {fol_pair(e, fol_one)}, auxiliary: P.auxiliary, encoding: P.encoding,
+      variables: P.variables, cnf: P.cnf, steps: P.steps, states: P.states, last: P.last);
+    if trc_left(ec_check(EQ, EQ, EP, ec_test_limit)) <> fol_two do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))))});
+    end;
+    if trc_left(ec_check(EQ, EQ, ec_test_edit(EP, fol_one,
+      trc_difference(D, {fol_pair(fol_zero, trc_get(D, fol_zero))})), ec_test_limit)) = fol_two do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))))});
+    end;
+    :: Replay and classical refutation request modes also bind the complete Q.
+    const identity := fol_imp(p, p);
+    const IQ := ec_test_request(fol_zero, fol_zero, identity, fol_zero);
+    const direct := fol_pair(sat_seq2(ev_sequent({p}, p), ev_sequent(fol_zero, identity)),
+      fol_pair(sat_seq2(ev_step(ev_tag_hyp, fol_zero), ev_step(ev_tag_imp_i, fol_pair(fol_zero, p))), fol_one));
+    if trc_left(ec_check(IQ, IQ, direct, ec_test_limit)) <> fol_two do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))))))});
+    end;
+    const RQ := ec_test_request(fol_one, {p}, p, fol_zero);
+    const refutation := fol_pair(sat_seq3(ev_sequent({p, fol_not(p)}, p),
+      ev_sequent({p, fol_not(p)}, fol_not(p)), ev_sequent({p, fol_not(p)}, fol_false)),
+      fol_pair(sat_seq3(ev_step(ev_tag_hyp, fol_zero), ev_step(ev_tag_hyp, fol_zero),
+        ev_step(ev_tag_not_e, fol_pair(fol_zero, fol_one))), fol_two));
+    if trc_left(ec_check(RQ, RQ, refutation, ec_test_limit)) <> fol_two do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))))))});
+    end;
+    return failures;
+  end;
+end;
+
+:: Exact connective tables and distinct equal-subtree occurrences.
+definition
+  algorithm ec_test_encoding() -> set
+  do
+    var failures := fol_zero;
+    const p := ec_test_p(ec_test_c);
+    const atoms := {fol_pair(p, fol_one)};
+    const S := ec_test_signature;
+    const G := {fol_zero, fol_one};
+    const pos := fol_pair(fol_one, fol_one);
+    const neg := fol_pair(fol_zero, fol_one);
+    const z := fol_pair(fol_one, fol_two);
+    const nz := fol_pair(fol_zero, fol_two);
+    const aux := {fol_pair(fol_pair(fol_zero, fol_zero), fol_two)};
+    const V := {fol_one, fol_two};
+    if trc_left(ec_encoding(S, G, sat_seq1(fol_and(p,p)), atoms, aux, sat_full_truth_table, V, sat_seq3({z,neg}, {nz,pos}, {z}), ec_test_limit)) <> fol_two do
+      failures := trc_union(failures, {fol_zero});
+    end;
+    if trc_left(ec_encoding(S, G, sat_seq1(fol_or(p,p)), atoms, aux, sat_full_truth_table, V, sat_seq3({z,neg}, {nz,pos}, {z}), ec_test_limit)) <> fol_two do
+      failures := trc_union(failures, {fol_one});
+    end;
+    if trc_left(ec_encoding(S, G, sat_seq1(fol_imp(p,p)), atoms, aux, sat_full_truth_table, V, sat_seq3({z,pos}, {z,neg}, {z}), ec_test_limit)) <> fol_two do
+      failures := trc_union(failures, {fol_two});
+    end;
+    if trc_left(ec_encoding(S, G, sat_seq1(fol_iff(p,p)), atoms, aux, sat_full_truth_table, V, sat_seq3({z,pos}, {z,neg}, {z}), ec_test_limit)) <> fol_two do
+      failures := trc_union(failures, {fol_three});
+    end;
+    if trc_left(ec_encoding(S, G, sat_seq1(fol_false), fol_zero,
+      {fol_pair(fol_pair(fol_zero, fol_zero), fol_one)}, sat_full_truth_table, {fol_one},
+      sat_seq2({neg}, {pos}), ec_test_limit)) <> fol_two do failures := trc_union(failures, {trc_successor(fol_three)}); end;
+    :: Repeated Not(p) occurrences in an And allocate IDs 2,3,4, never share 2.
+    const W := EcEncodingWork(high: fol_one, seen: fol_zero, auxiliary: fol_zero, clauses: fol_zero);
+    const built := ec_encode_node(fol_and(fol_not(p), fol_not(p)), fol_zero, fol_zero, atoms, W, ec_test_limit);
+    if trc_left(built) <> fol_two do return trc_union(failures, {trc_successor(trc_successor(fol_three))}); end;
+    const output := trc_right(trc_right(built)) as EcEncodingWork;
+    if output.auxiliary <> {
+      fol_pair(fol_pair(fol_zero, sat_seq1(fol_zero)), fol_two),
+      fol_pair(fol_pair(fol_zero, sat_seq1(fol_one)), fol_three),
+      fol_pair(fol_pair(fol_zero, fol_zero), trc_successor(fol_three))} do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(fol_three)))});
+    end;
+    :: Distinct operands fix implication argument order and all four bad rows.
+    const q := ec_test_p(ec_test_d);
+    const other_atoms := {fol_pair(p, fol_one), fol_pair(q, fol_two)};
+    const b := fol_pair(fol_one, fol_two);
+    const nb := fol_pair(fol_zero, fol_two);
+    const c := fol_pair(fol_one, fol_three);
+    const nc := fol_pair(fol_zero, fol_three);
+    const implication := trc_put(ec_test_seq4({c,pos,b}, {c,pos,nb}, {c,neg,nb}, {nc,neg,b}),
+      trc_successor(fol_three), {c});
+    if trc_left(ec_encoding(S, G, sat_seq1(fol_imp(p,q)), other_atoms,
+      {fol_pair(fol_pair(fol_zero, fol_zero), fol_three)}, sat_full_truth_table,
+      {fol_one,fol_two,fol_three}, implication, ec_test_limit)) <> fol_two do
+      failures := trc_union(failures, {fol_pair(fol_three, fol_zero)});
+    end;
+    if trc_left(ec_encoding(S, G, sat_seq1(fol_imp(q,p)), other_atoms,
+      {fol_pair(fol_pair(fol_zero, fol_zero), fol_three)}, sat_full_truth_table,
+      {fol_one,fol_two,fol_three}, implication, ec_test_limit)) = fol_two do
+      failures := trc_union(failures, {fol_pair(fol_three, fol_one)});
+    end;
+    if trc_left(ec_encoding(S, G, fol_zero, fol_zero, fol_zero,
+      sat_full_truth_table, fol_zero, fol_zero, ec_test_limit)) <> fol_two do
+      failures := trc_union(failures, {fol_pair(fol_three, fol_two)});
+    end;
+    return failures;
+  end;
+end;

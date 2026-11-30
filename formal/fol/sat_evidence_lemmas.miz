@@ -1,0 +1,40 @@
+:: ASSURE-03/v1 OPEN mathematical composition targets, none proved.
+:: Original nine FOL-04 targets remain unchanged in evidence_lemmas.miz.
+import .syntax, .semantics, .evidence, .rup, .encoding;
+
+:: Exact baseline output, including occurrence allocation and clause order.
+open theorem SatEncodingDeterministic:
+  for S being FolSignature, G, F, atoms, aux, other, V, W, C0, C1 being set st
+    sat_encoding(S, G, F, atoms, aux, V, C0) &
+    sat_encoding(S, G, F, atoms, other, W, C1) holds aux = other & V = W & C0 = C1;
+
+:: Logical gate 2 includes every equality schema: no special schema receipt.
+open theorem SatInstancesPreserveTruth:
+  for S being FolSignature, M being FolInterpretation, G, Delta, F, D, g being set st
+    sat_instances(S, G, Delta, F, D) & fol_satisfies_theory(S, M, G, g, Delta) holds
+      for i, f being set st fol_value(F, i, f) holds
+        fol_satisfies(S, M, G, fol_zero, g, fol_zero, f);
+
+:: The important encoding direction: a SAME-assignment FOL model extends to
+:: a Boolean model of the exact initial ordered C0. No converse is substituted.
+open theorem SatEncodingModelExtension:
+  for S being FolSignature, M being FolInterpretation,
+      G, F, atoms, aux, V, C0, g being set st
+    sat_encoding(S, G, F, atoms, aux, V, C0) & fol_interpretation(S, M) &
+    fol_assignment(M.domain, G, g) &
+    (for i, f being set st fol_value(F, i, f) holds
+      fol_satisfies(S, M, G, fol_zero, g, fol_zero, f)) holds
+        ex v, M0, m being set st rup_initial(V, C0, M0, m) & rup_models(V, M0, v);
+
+open theorem SatCountermodelToCnf:
+  for S being FolSignature, M being FolInterpretation,
+      G, Delta, F, D, atoms, aux, V, C0, g being set st
+    sat_instances(S, G, Delta, F, D) & sat_encoding(S, G, F, atoms, aux, V, C0) &
+    fol_satisfies_theory(S, M, G, g, Delta) holds
+      ex v, M0, m being set st rup_initial(V, C0, M0, m) & rup_models(V, M0, v);
+
+:: Composition with RupRefutationSound, classical polarity and local semantics.
+open theorem SatEvidenceSound:
+  for S being FolSignature, G, A, p, F, D, atoms, aux, profile, V, C0, E, Z, k being set st
+    sat_evidence(S, G, A, p, F, D, atoms, aux, profile, V, C0, E, Z, k) holds
+      fol_consequence(S, G, A, p);

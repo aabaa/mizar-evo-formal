@@ -67,6 +67,16 @@ composition. Nine soundness targets and all hand examples remain open;
 checker implementation is deferred to #25. This adds no dependency or evidence
 route to structural #19 validation. See the [self-review](formal/fol/evidence-review.md).
 
+[ASSURE-03/v1](checker/README.md) (#25) adds draft independent ordered-hint
+RUP/FOL replay Algorithms, exact FullTruthTableTseitin/v1 reconstruction and
+explicit mathematical FOL-to-SAT composition. Five regression entry Algorithms
+remain unexecuted; six additional targets and the nine FOL-04 targets remain
+open. Seven authored implementation/specification files reject at the unchanged
+syntax pin; five fixture/test files are syntax-clean with unchecked imports.
+Runtime/codec, executable bindings, authentication and production correspondence
+remain blocked. No evidence acceptance, soundness proof or production Kernel
+verification is claimed. See the [self-review](checker/review.md).
+
 ## License
 
 [MIT](LICENSE) for original project material; third-party material retains its own license and attribution.

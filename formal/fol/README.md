@@ -93,3 +93,5 @@ The example file defines a finite signature with serials zero, one and two of ea
 [formulas]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/14.formulas.md
 [modules]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/12.modules_and_namespaces.md
 [proofs]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/16.theorems_and_proofs.md
+
+[ASSURE-03/v1](../../checker/README.md) (#25) drafts the independent RUP-first checker, [exact occurrence/encoding and FOL evidence relations](encoding.miz), and [five open composition targets](sat_evidence_lemmas.miz). The nine original evidence targets and 52 hand groups are unchanged; execution and proofs remain blocked/open.

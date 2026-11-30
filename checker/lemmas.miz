@@ -1,0 +1,9 @@
+:: ASSURE-03/v1 OPEN logical result target, not Algorithm normal-return proof.
+:: Operational refinement is in the Algorithms' unproved ensures clauses.
+:: No unpinned returns primitive or terminating-func promotion is invented.
+import formal.fol.syntax, formal.fol.semantics;
+import .check;
+
+open theorem EcLogicalSound:
+  for Q being EcRequest, payload, witness being set st ec_logical(Q, payload, witness) holds
+    fol_consequence(Q.signature, Q.context, Q.premises, Q.goal);

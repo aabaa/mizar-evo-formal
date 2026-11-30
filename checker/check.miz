@@ -1,0 +1,175 @@
+:: ASSURE-03/v1 DRAFT public independent evidence entry, LAYER L ONLY.
+:: No runtime/codec/authentication, production evidence or source acceptance.
+import formal.fol.syntax, formal.fol.semantics, formal.fol.evidence, formal.fol.rup;
+import formal.fol.encoding;
+import formal.foundation.collections;
+import tracer.values;
+import .rup, .replay, .encoding;
+
+definition
+  struct EcRequest where
+    field signature -> FolSignature;
+    field context -> set;
+    field premises -> set;
+    field goal -> set;
+    field origin -> set;
+    field profile -> set;
+    field route -> set;
+  end;
+end;
+
+definition
+  struct EcSatPayload where
+    field formulas -> set;
+    field derivations -> set;
+    field atoms -> set;
+    field auxiliary -> set;
+    field encoding -> set;
+    field variables -> set;
+    field cnf -> set;
+    field steps -> set;
+    field states -> set;
+    field last -> set;
+  end;
+end;
+
+:: Logical success record; no origin admissibility or invocation authentication.
+definition
+  let Q be EcRequest;
+  let payload, witness be set;
+  pred EcLogicalDef: ec_logical(Q, payload, witness) means
+    Q.profile = fol_zero & fol_finite(Q.premises) &
+    fol_theory(Q.signature, Q.context, Q.premises) &
+    fol_wf_formula(Q.signature, Q.context, fol_zero, Q.goal) &
+    ((Q.route = fol_zero & ex J, K, k being set st
+       payload = fol_pair(J, fol_pair(K, k)) & witness = payload &
+       ev_derives(Q.signature, Q.context, Q.premises, Q.goal, J, K, k)) or
+     (Q.route = fol_one & ex J, K, k, Delta being set st
+       payload = fol_pair(J, fol_pair(K, k)) & witness = payload &
+       ev_add_assumption(Q.premises, fol_not(Q.goal), Delta) &
+       ev_derives(Q.signature, Q.context, Delta, fol_false, J, K, k)) or
+     (Q.route = fol_two & ex P being EcSatPayload st payload = P &
+       witness = fol_pair(P.steps, fol_pair(P.states, P.last)) &
+       sat_evidence(Q.signature, Q.context, Q.premises, Q.goal, P.formulas, P.derivations,
+         P.atoms, P.auxiliary, P.encoding, P.variables, P.cnf, P.steps, P.states, P.last)));
+end;
+
+definition
+  let Q be EcRequest;
+  let payload, answer be set;
+  pred EcSatResultDef: ec_sat_result(Q, payload, answer) means
+    for witness being set st answer = lib_ok(witness) holds ec_logical(Q, payload, witness);
+end;
+
+definition
+  let Q, expected be EcRequest;
+  let payload, answer be set;
+  pred EcCheckResultDef: ec_check_result(Q, expected, payload, answer) means
+    for value being set st answer = lib_ok(value) holds
+      ex witness being set st value = fol_pair(Q, fol_pair(payload, witness)) &
+        Q = expected & ec_logical(Q, payload, witness);
+end;
+
+:: N1: all F members, INCLUDING equality instances, replay from exact Delta.
+:: Recover compact records internally, compute baseline U/Z, then compare the
+:: complete reviewed payload. No schema-name path or Boolean success flag.
+definition
+  let Q be EcRequest;
+  let P be EcSatPayload;
+  let limit be set;
+  algorithm ec_sat(Q, P, limit) -> set
+    ensures ec_sat_result(Q, P, result)
+  do
+    if Q.profile <> fol_zero or Q.route <> fol_two do return ec_error(fol_one, Q.profile); end;
+    if not fol_natural(limit) or not ec_sequence(P.formulas) or not fol_natural(P.last) or
+      not fol_finite(Q.premises) or not fol_theory(Q.signature, Q.context, Q.premises) or
+      not fol_wf_formula(Q.signature, Q.context, fol_zero, Q.goal) do
+      return ec_error(fol_zero, Q.context);
+    end;
+    const Delta := trc_union(Q.premises, {fol_not(Q.goal)});
+    const count := trc_size(P.formulas);
+    if not fol_graph(P.derivations, count) do return ec_error(fol_zero, P.derivations); end;
+    if not count in limit do return ec_error(fol_two, count); end;
+    var i := fol_zero;
+    while i in count do
+      const f := trc_get(P.formulas, i);
+      const d := trc_get(P.derivations, i);
+      const J := trc_left(d);
+      const K := trc_left(trc_right(d));
+      const k := trc_right(trc_right(d));
+      if d <> fol_pair(J, fol_pair(K, k)) do return ec_error(fol_zero, d); end;
+      const checked := ec_replay(Q.signature, Q.context, Delta, f, J, K, k, limit);
+      if trc_left(checked) <> fol_two do return checked; end;
+      i := trc_successor(i);
+    end;
+    const encoded := ec_encoding(Q.signature, Q.context, P.formulas, P.atoms, P.auxiliary,
+      P.encoding, P.variables, P.cnf, limit);
+    if trc_left(encoded) <> fol_two do return encoded; end;
+    const n := trc_successor(P.last);
+    if not fol_sequence(P.steps, n) do return ec_error(fol_zero, P.steps); end;
+    if not n in limit do return ec_error(fol_two, n); end;
+    var records := fol_zero;
+    i := fol_zero;
+    while i in n do
+      const s := trc_get(P.steps, i);
+      const data := trc_right(s);
+      if trc_left(s) = fol_zero do
+        const id := trc_left(data);
+        const C := trc_left(trc_right(data));
+        const pair := trc_right(trc_right(data));
+        const H := trc_left(pair);
+        const U := trc_right(pair);
+        if s <> rup_add(id, C, H, U) do return ec_error(fol_zero, s); end;
+        records := trc_put(records, i, ec_add(id, C, H));
+      else
+        const opcode := trc_left(s);
+        if opcode <> fol_one do return ec_error(fol_one, s); end;
+        if s <> rup_delete(data) do return ec_error(fol_zero, s); end;
+        records := trc_put(records, i, s);
+      end;
+      i := trc_successor(i);
+    end;
+    const replayed := ec_rup(P.variables, P.cnf, records, limit);
+    if trc_left(replayed) <> fol_two do return replayed; end;
+    if trc_right(replayed) <> fol_pair(P.steps, fol_pair(P.states, P.last)) do
+      return ec_error(fol_zero, P.states);
+    end;
+    return replayed;
+  end;
+end;
+
+:: expected is independently frozen by the caller; equality checks the ENTIRE Q.
+:: Full payload + witness are returned. Transport must additionally bind actual
+:: returned bytes and invocation/revisions/runtime/codec; see README, no fake receipt.
+definition
+  let Q, expected be EcRequest;
+  let payload, limit be set;
+  algorithm ec_check(Q, expected, payload, limit) -> set
+    ensures ec_check_result(Q, expected, payload, result)
+  do
+    if Q <> expected do return ec_error(fol_three, Q); end;
+    if Q.profile <> fol_zero or not Q.route in {fol_zero, fol_one, fol_two} do
+      return ec_error(fol_one, Q.profile);
+    end;
+    if not fol_natural(limit) or not fol_finite(Q.premises) or
+      not fol_theory(Q.signature, Q.context, Q.premises) or
+      not fol_wf_formula(Q.signature, Q.context, fol_zero, Q.goal) do return ec_error(fol_zero, Q); end;
+    var checked := ec_error(fol_zero, payload);
+    if Q.route = fol_two do
+      if not payload is EcSatPayload do return ec_error(fol_zero, payload); end;
+      const P := payload as EcSatPayload;
+      checked := ec_sat(Q, P, limit);
+    else
+      const J := trc_left(payload);
+      const K := trc_left(trc_right(payload));
+      const k := trc_right(trc_right(payload));
+      if payload <> fol_pair(J, fol_pair(K, k)) do return ec_error(fol_zero, payload); end;
+      var A := Q.premises;
+      var p := Q.goal;
+      if Q.route = fol_one do A := trc_union(A, {fol_not(p)}); p := fol_false; end;
+      checked := ec_replay(Q.signature, Q.context, A, p, J, K, k, limit);
+    end;
+    if trc_left(checked) <> fol_two do return checked; end;
+    return lib_ok(fol_pair(Q, fol_pair(payload, trc_right(checked))));
+  end;
+end;

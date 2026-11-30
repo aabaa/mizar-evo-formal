@@ -1,0 +1,33 @@
+:: ASSURE-03/v1 DRAFT exact-payload mutations, not a runtime codec.
+import formal.fol.syntax;
+import checker.check;
+import tracer.values;
+
+definition
+  let P be EcSatPayload;
+  let selector, value be set;
+  algorithm ec_test_edit(P, selector, value) -> EcSatPayload
+  do
+    var formulas := P.formulas;
+    var derivations := P.derivations;
+    var atoms := P.atoms;
+    var auxiliary := P.auxiliary;
+    var encoding := P.encoding;
+    var variables := P.variables;
+    var cnf := P.cnf;
+    var steps := P.steps;
+    var states := P.states;
+    var last := P.last;
+    if selector = fol_zero do formulas := value; end;
+    if selector = fol_one do derivations := value; end;
+    if selector = fol_two do atoms := value; end;
+    if selector = fol_three do auxiliary := value; end;
+    if selector = trc_successor(fol_three) do encoding := value; end;
+    if selector = trc_successor(trc_successor(fol_three)) do variables := value; end;
+    if selector = trc_successor(trc_successor(trc_successor(fol_three))) do cnf := value; end;
+    if selector = trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))) do steps := value; end;
+    if selector = trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))) do states := value; end;
+    if selector = trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))) do last := value; end;
+    return EcSatPayload(formulas: formulas, derivations: derivations, atoms: atoms, auxiliary: auxiliary, encoding: encoding, variables: variables, cnf: cnf, steps: steps, states: states, last: last);
+  end;
+end;

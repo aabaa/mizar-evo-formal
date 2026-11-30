@@ -1,0 +1,79 @@
+:: ASSURE-03/v1 DRAFT Algorithm tests. No semantic execution or proof.
+import formal.fol.syntax, formal.fol.evidence, formal.fol.rup, formal.fol.encoding;
+import formal.foundation.collections;
+import checker.rup;
+import tracer.values;
+import .fixtures;
+
+definition
+  algorithm ec_test_rup() -> set
+  do
+    var failures := fol_zero;
+    const one := fol_one;
+    const two := fol_two;
+    const three := fol_three;
+    const four := trc_successor(three);
+    const five := trc_successor(four);
+    const six := trc_successor(five);
+    const pos := fol_pair(one, one);
+    const neg := fol_pair(fol_zero, one);
+    const pos2 := fol_pair(one, two);
+    const neg2 := fol_pair(fol_zero, two);
+    const V := {one, two};
+    const C0 := sat_seq3({pos, pos2}, {neg}, {neg2});
+    const records := sat_seq3(ec_add(four, {pos2}, sat_seq2(two, one)),
+      rup_delete({two}), ec_add(five, fol_zero, sat_seq2(four, three)));
+    :: R01/R12
+    if trc_left(ec_rup(V, C0, records, ec_test_limit)) <> fol_two do failures := trc_union(failures, {fol_zero}); end;
+    :: R02
+    if trc_left(ec_rup({one}, sat_seq2({pos}, {neg}), sat_seq1(ec_add(three, fol_zero, sat_seq2(one, two))), ec_test_limit)) <> fol_two do failures := trc_union(failures, {fol_one}); end;
+    :: R03
+    if trc_left(ec_rup(fol_zero, sat_seq1(fol_zero), sat_seq1(ec_add(two, fol_zero, sat_seq1(one))), ec_test_limit)) <> fol_two do failures := trc_union(failures, {fol_two}); end;
+    :: R04
+    if trc_left(ec_rup(fol_zero, fol_zero, sat_seq1(ec_add(one, fol_zero, fol_zero)), ec_test_limit)) = fol_two do failures := trc_union(failures, {fol_three}); end;
+    :: R05 order
+    if trc_left(ec_rup(V, sat_seq3({pos}, {neg, pos2}, {neg2}), sat_seq1(ec_add(four, fol_zero, sat_seq3(two, one, three))), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(fol_three)}); end;
+    :: R05 valid chain
+    if trc_left(ec_rup(V, sat_seq3({pos}, {neg, pos2}, {neg2}), sat_seq1(ec_add(four, fol_zero, sat_seq3(one, two, three))), ec_test_limit)) <> fol_two do failures := trc_union(failures, {trc_successor(trc_successor(fol_three))}); end;
+    :: R06 final unit
+    if trc_left(ec_rup(V, sat_seq3({pos}, {neg, pos2}, {neg2}), sat_seq1(ec_add(four, fol_zero, sat_seq2(one, two))), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(fol_three)))}); end;
+    :: R07 satisfied
+    if trc_left(ec_rup(V, sat_seq3({pos}, {neg, pos2}, {neg2}), sat_seq1(ec_add(four, fol_zero, ec_test_seq4(one, one, two, three))), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))}); end;
+    :: R08 conflict suffix
+    if trc_left(ec_rup(V, C0, trc_put(records, two, ec_add(five, fol_zero, sat_seq3(four, three, one))), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))}); end;
+    :: R09 deleted
+    if trc_left(ec_rup(V, C0, trc_put(records, two, ec_add(five, fol_zero, sat_seq2(two, three))), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))}); end;
+    :: R09 zero
+    if trc_left(ec_rup(V, C0, trc_put(records, two, ec_add(five, fol_zero, sat_seq2(fol_zero, three))), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))}); end;
+    :: R09 current
+    if trc_left(ec_rup(V, C0, trc_put(records, two, ec_add(five, fol_zero, sat_seq2(five, three))), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))}); end;
+    :: R09 unknown
+    if trc_left(ec_rup(V, C0, trc_put(records, two, ec_add(five, fol_zero, sat_seq2(six, three))), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))}); end;
+    :: R10 reuse
+    if trc_left(ec_rup(V, C0, ec_test_seq4(trc_get(records, fol_zero), rup_delete({four}), rup_delete({two}), ec_add(four, fol_zero, sat_seq2(one, three))), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))}); end;
+    :: R11 absent deletion
+    if trc_left(ec_rup(V, C0, trc_put(records, one, rup_delete({five})), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))}); end;
+    :: R11 empty deletion
+    if trc_left(ec_rup(V, C0, trc_put(records, one, rup_delete(fol_zero)), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))}); end;
+    :: R13 complementary candidate
+    if trc_left(ec_rup(V, C0, trc_put(records, fol_zero, ec_add(four, {pos, neg}, sat_seq1(one))), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))}); end;
+    :: R13 fresh variable
+    if trc_left(ec_rup({one}, C0, records, ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))))}); end;
+    :: R14 unknown tag
+    if trc_left(ec_rup(V, C0, trc_put(records, one, fol_pair(two, fol_zero)), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))))}); end;
+    :: R15 absent final
+    if trc_left(ec_rup(V, C0, sat_seq2(trc_get(records, fol_zero), trc_get(records, one)), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))))))}); end;
+    :: R15 suffix after empty
+    if trc_left(ec_rup(V, C0, ec_test_seq4(trc_get(records, fol_zero), trc_get(records, one), trc_get(records, two), rup_delete({one})), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))))))}); end;
+    :: R15 resource
+    if trc_left(ec_rup(V, C0, records, five)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))))))))}); end;
+    :: R17 valid permutation: hint 2 units a, hint 1 conflicts under -b.
+    :: After deleting 2, hint 4 units b and hint 3 conflicts. U/Z are rebuilt.
+    if trc_left(ec_rup(V, sat_seq3({neg}, {pos, pos2}, {neg2}), records, ec_test_limit)) <> fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))))))))}); end;
+    :: R17 invalid permutation: first hint 2 is {-b}, already true under -b.
+    if trc_left(ec_rup(V, sat_seq3({pos, pos2}, {neg2}, {neg}), records, ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))))))))))}); end;
+    :: missing record domain
+    if trc_left(ec_rup(V, C0, trc_difference(records, {fol_pair(one, trc_get(records, one))}), ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))))))))))}); end;
+    return failures;
+  end;
+end;

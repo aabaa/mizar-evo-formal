@@ -1,0 +1,156 @@
+:: ASSURE-03/v1 DRAFT Algorithm; no execution, acceptance or proof.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
+:: Decoded finite data only. Codec/duplicate wire-key checks remain blocked.
+import formal.fol.syntax, formal.fol.rup;
+import formal.foundation.collections;
+import tracer.values;
+
+:: Errors: malformed/incorrect=0; unsupported=1; resource bound=2.
+:: lib_ok contains reconstructed witnesses, never an UNSAT truth flag.
+definition
+  let kind, detail be set;
+  func EcErrorDef: ec_error(kind, detail) -> set equals lib_err(fol_pair(kind, detail));
+end;
+
+definition
+  let s be set;
+  pred EcSequenceDef: ec_sequence(s) means ex n being set st fol_sequence(s, n);
+end;
+
+:: Compact input Add omits U; Delete is exactly the FOL-04 constructor.
+definition
+  let id, C, H be set;
+  func EcAddDef: ec_add(id, C, H) -> set equals
+    fol_pair(fol_zero, fol_pair(id, fol_pair(C, H)));
+end;
+
+definition
+  let V, M, C, H, answer be set;
+  pred EcOrderedResultDef: ec_ordered_result(V, M, C, H, answer) means
+    for U being set st answer = lib_ok(U) holds rup_ordered(V, M, C, H, U);
+end;
+
+definition
+  let V, C0, answer be set;
+  pred EcRupResultDef: ec_rup_result(V, C0, answer) means
+    for w being set st answer = lib_ok(w) holds
+      ex E, Z, k being set st w = fol_pair(E, fol_pair(Z, k)) &
+        rup_refutes(V, C0, E, Z, k);
+end;
+
+:: Return the complete U witness, computed from a fresh negated candidate.
+definition
+  let V, M, C, H, limit be set;
+  algorithm ec_ordered(V, M, C, H, limit) -> set
+    ensures ec_ordered_result(V, M, C, H, result)
+  do
+    if not fol_natural(limit) do return ec_error(fol_zero, limit); end;
+    if not rup_map(V, M) or not rup_literals(V, C) or not ec_sequence(H) do
+      return ec_error(fol_zero, H);
+    end;
+    if not trc_size(C) in limit or not trc_size(V) in limit do return ec_error(fol_two, C); end;
+    const n := trc_size(H);
+    if n = fol_zero do return ec_error(fol_zero, H); end;
+    if not n in limit do return ec_error(fol_two, n); end;
+    var T := fol_zero;
+    for l in C do
+      var sign := fol_one;
+      if trc_left(l) = fol_one do sign := fol_zero; end;
+      T := trc_union(T, {fol_pair(sign, trc_right(l))});
+    end;
+    var U := {fol_pair(fol_zero, T)};
+    var i := fol_zero;
+    while i in n do
+      const h := trc_get(H, i);
+      if not h in trc_keys(M) do return ec_error(fol_zero, h); end;
+      const D := trc_get(M, h);
+      if not trc_size(D) in limit do return ec_error(fol_two, h); end;
+      var R := fol_zero;
+      for l in D do
+        if l in T do return ec_error(fol_zero, h); end;
+        var sign := fol_one;
+        if trc_left(l) = fol_one do sign := fol_zero; end;
+        if not fol_pair(sign, trc_right(l)) in T do R := trc_union(R, {l}); end;
+      end;
+      const next := trc_successor(i);
+      if R = fol_zero do
+        if next <> n do return ec_error(fol_zero, h); end;
+        U := trc_put(U, next, T);
+        return lib_ok(U);
+      end;
+      if next = n or trc_size(R) <> fol_one do return ec_error(fol_zero, h); end;
+      T := trc_union(T, R);
+      U := trc_put(U, next, T);
+      i := next;
+    end;
+    return ec_error(fol_zero, H);
+  end;
+end;
+
+:: Exact C0, numbering, active map and high-water state. Build baseline E,Z
+:: for refinement; no supplied state/conflict bit is trusted. Full suffix checks.
+definition
+  let V, C0, records, limit be set;
+  algorithm ec_rup(V, C0, records, limit) -> set
+    ensures ec_rup_result(V, C0, result)
+  do
+    if not fol_natural(limit) or not rup_variables(V) or
+      not ec_sequence(C0) or not ec_sequence(records) do return ec_error(fol_zero, C0); end;
+    const m := trc_size(C0);
+    const n := trc_size(records);
+    if n = fol_zero do return ec_error(fol_zero, records); end;
+    if not m in limit or not n in limit do return ec_error(fol_two, limit); end;
+    var M := fol_zero;
+    var i := fol_zero;
+    while i in m do
+      const C := trc_get(C0, i);
+      if not rup_literals(V, C) do return ec_error(fol_zero, i); end;
+      if not trc_size(C) in limit do return ec_error(fol_two, i); end;
+      M := trc_put(M, trc_successor(i), C);
+      i := trc_successor(i);
+    end;
+    var high := m;
+    var Z := {fol_pair(fol_zero, rup_state(high, M))};
+    var E := fol_zero;
+    i := fol_zero;
+    while i in n do
+      const s := trc_get(records, i);
+      const tag := trc_left(s);
+      const data := trc_right(s);
+      const next := trc_successor(i);
+      if tag = fol_zero do
+        const id := trc_left(data);
+        const C := trc_left(trc_right(data));
+        const H := trc_right(trc_right(data));
+        if s <> ec_add(id, C, H) or not fol_natural(id) or not high in id do
+          return ec_error(fol_zero, s);
+        end;
+        if not id in limit do return ec_error(fol_two, id); end;
+        if (C = fol_zero & next <> n) or (C <> fol_zero & next = n) do
+          return ec_error(fol_zero, i);
+        end;
+        const checked := ec_ordered(V, M, C, H, limit);
+        if trc_left(checked) <> fol_two do return checked; end;
+        E := trc_put(E, i, rup_add(id, C, H, trc_right(checked)));
+        M := trc_put(M, id, C);
+        high := id;
+      else
+        const deletion := data;
+        if tag <> fol_one do return ec_error(fol_one, s); end;
+        if s <> rup_delete(deletion) or not fol_finite(deletion) or deletion = fol_zero or next = n do
+          return ec_error(fol_zero, s);
+        end;
+        if not trc_size(deletion) in limit do return ec_error(fol_two, deletion); end;
+        for d in deletion do
+          if not d in trc_keys(M) do return ec_error(fol_zero, d); end;
+        end;
+        for d in deletion do M := trc_difference(M, {fol_pair(d, trc_get(M, d))}); end;
+        E := trc_put(E, i, rup_delete(deletion));
+      end;
+      Z := trc_put(Z, next, rup_state(high, M));
+      if next = n do return lib_ok(fol_pair(E, fol_pair(Z, i))); end;
+      i := next;
+    end;
+    return ec_error(fol_zero, records);
+  end;
+end;

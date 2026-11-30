@@ -74,3 +74,5 @@ criterion is waived or issue closed by this implementation handoff. Shared
 continuations, DAGs/caching and incremental generation await measured real
 cases and exact refinement/provenance/invalidation contracts; no new dispatch
 dependency is introduced.
+
+[ASSURE-03/v1](../checker/README.md) (#25) adds draft RUP-first replay and exact encoding Algorithms, six additional open logical/composition targets and five unexecuted regression entry Algorithms. The reviewed FOL-04 relations, nine original targets and 52 groups remain intact. Syntax/binding/runtime/codec/authentication and normal-return refinement remain blocked or open; this handoff does not waive acceptance criteria or establish production Kernel soundness. No #19 bridge dependency is added; #26 must retain separate production evidence/correspondence and admission/coverage gates.
