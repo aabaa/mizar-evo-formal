@@ -1,0 +1,115 @@
+:: ASSURE-01/v1 -- OPEN targets and DRAFT derivations, never proof receipts.
+:: Pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec. See soundness.md.
+:: Existing SRC-06/SRC-07 targets are reused, not assumed clean or cloned.
+import .fol.syntax, .fol.semantics;
+import .source.types, .source.definitions, .source.proof_obligations;
+import .source.staged_origins, .source.conditional_obligations, .source.translation_lemmas;
+import .source.algorithms, .source.algorithm_vcs, .source.algorithm_lemmas;
+import .validation, .validation_lemmas;
+
+:: Restrict an assignment while changing its allocation context. The existing
+:: ModelFreeVariableAgreement only compares assignments in ONE context.
+open theorem AssureContextRestriction:
+  for S being FolSignature, M being FolInterpretation,
+      G, H, g, h, p being set st
+    fol_interpretation(S, M) & fol_subset(H, G) &
+    fol_assignment(M.domain, G, g) & fol_assignment(M.domain, H, h) &
+    fol_wf_formula(S, H, fol_zero, p) &
+    (for x, v being set st x in H & fol_value(g, x, v) holds fol_value(h, x, v)) holds
+      (fol_satisfies(S, M, G, fol_zero, g, fol_zero, p) iff
+       fol_satisfies(S, M, H, fol_zero, h, fol_zero, p));
+
+:: Truth of LICENSED backgrounds along an actual model path; no row validity
+:: or production acceptance is a premise of this preservation lemma.
+open theorem AssurePathBackground:
+  for F being TrOriginData, S, N being FolSignature, M, H being FolInterpretation,
+      U, O, failed, path, i, B being set st
+    tr_staged_reference(F, U, O, failed) & tr_stage_signature(F, fol_zero, S) &
+    fol_models(S, M, F.background) & tr_model_path(F, M, path) &
+    (i in F.event_count or i = F.event_count) &
+    tr_stage_signature(F, i, N) & fol_value(path, i, H) & tr_stage_background(F, i, B) holds
+      fol_models(N, H, B);
+
+:: Local induction step: only EARLIER claims are hypothesized. The conclusion
+:: is actual truth of every selected premise at the SAME consumer assignment.
+:: This is a target to derive from the four origin cases, not an input flag.
+open theorem AssurePremisesAtEvent:
+  for F being TrOriginData, S, N being FolSignature, M, H being FolInterpretation,
+      U, O, failed, path, i, G, C, A, p, K, origin, g being set st
+    tr_staged_reference(F, U, O, failed) & tr_stage_signature(F, fol_zero, S) &
+    fol_models(S, M, F.background) & tr_model_path(F, M, path) &
+    fol_value(O, i, tr_row(G, A, p, K, origin)) &
+    tr_stage_signature(F, i, N) & fol_value(path, i, H) &
+    fol_value(F.contexts, i, fol_pair(G, C)) & fol_satisfies_theory(N, H, G, g, C) &
+    (for j, J, D, a, L, raw being set st j in i & fol_value(O, j, tr_row(J, D, a, L, raw)) holds
+      for T being FolSignature, V being FolInterpretation, E, h being set st
+        tr_stage_signature(F, j, T) & fol_value(path, j, V) &
+        fol_value(F.contexts, j, fol_pair(J, E)) & fol_satisfies_theory(T, V, J, h, E) holds
+          fol_satisfies(T, V, J, fol_zero, h, fol_zero, a)) holds
+      fol_satisfies_theory(N, H, G, g, A);
+
+:: Semantic composition uses the #24-owned stage-transfer TARGET explicitly.
+:: Its proof is still open; this derivation discharges no checker/refinement,
+:: authentication, core, source-meaning or production/kernel-validity premise.
+open theorem AssureStageComposition:
+  for T, S being FolSignature, P, R being TvBundle, V being TypVocabulary,
+      M being FolInterpretation, U, W, failed, authenticated_requests, authenticated_static being set st
+    tv_basis(T, P, R, U, W) & tr_stage_validity(P.origins, P.rows) &
+    fol_pair(R.origins, fol_pair(U, R.rows)) in authenticated_requests &
+    tr_staged_reference(R.origins, U, R.rows, failed) &
+    tr_stage_signature(R.origins, fol_zero, S) & typ_core_theory(S, V, R.origins.background) &
+    fol_models(S, M, R.origins.background) &
+    (for e being set, X being TrExtension st fol_value(R.origins.extensions, e, X) holds
+      ex H being FolSignature st tr_stage_signature(R.origins, e, H) &
+        typ_core_theory(H, X.vocabulary, R.origins.background) &
+        tr_static_stamp(tr_declaration_stamp(H, X.vocabulary, X.declaration, X.location),
+          X.static_direct) in authenticated_static) holds
+      (ex path being set st tr_model_path(R.origins, M, path)) &
+      (for path being set st tr_model_path(R.origins, M, path) holds
+        tr_path_claims(R.origins, R.rows, path))
+proof
+  let T, S be FolSignature, P, R be TvBundle, V be TypVocabulary;
+  let M be FolInterpretation;
+  let U, W, failed, authenticated_requests, authenticated_static be set;
+  assume A1: tv_basis(T, P, R, U, W) & tr_stage_validity(P.origins, P.rows) &
+    fol_pair(R.origins, fol_pair(U, R.rows)) in authenticated_requests &
+    tr_staged_reference(R.origins, U, R.rows, failed) &
+    tr_stage_signature(R.origins, fol_zero, S) & typ_core_theory(S, V, R.origins.background) &
+    fol_models(S, M, R.origins.background) &
+    (for e being set, X being TrExtension st fol_value(R.origins.extensions, e, X) holds
+      ex H being FolSignature st tr_stage_signature(R.origins, e, H) &
+        typ_core_theory(H, X.vocabulary, R.origins.background) &
+        tr_static_stamp(tr_declaration_stamp(H, X.vocabulary, X.declaration, X.location),
+          X.static_direct) in authenticated_static);
+  A2: tr_stage_validity(R.origins, R.rows) by A1, TvBasisStageValidityTransfer;
+  thus thesis by A1, A2, TrStagedObligationsSuffice;
+end;
+
+:: The resolved Algorithm theorem applies in the model at the ACTUAL event.
+:: Complete Q validity under B_i remains a separate semantic premise. A mere
+:: alg_package, terminal tr_valid_bundle or checked association supplies none.
+open theorem AssureAlgorithmOnPath:
+  for F being TrOriginData, S, N being FolSignature, M, H being FolInterpretation,
+      C being AlgContract, U, O, failed, path, i, B, total_flag, c, D, Q, g being set st
+    tr_staged_reference(F, U, O, failed) & tr_stage_signature(F, fol_zero, S) &
+    fol_models(S, M, F.background) & tr_model_path(F, M, path) &
+    i in F.event_count & tr_stage_signature(F, i, N) & fol_value(path, i, H) &
+    tr_stage_background(F, i, B) & alg_reference_vcs(N, C, total_flag, c, D, Q) &
+    alg_vcs_valid(N, B, Q) & alg_truth(N, H, C.variables, g, C.state_guard) &
+    alg_truth(N, H, C.variables, g, C.precondition) holds
+      alg_partial(N, H, C.variables, c, g, C.result_id, C.postcondition) &
+      ((total_flag = fol_one & alg_nat_model(N, H, C)) implies
+        alg_total(N, H, C.variables, c, g, C.result_id, C.postcondition))
+proof
+  let F be TrOriginData, S, N be FolSignature, M, H be FolInterpretation;
+  let C be AlgContract;
+  let U, O, failed, path, i, B, total_flag, c, D, Q, g be set;
+  assume A1: tr_staged_reference(F, U, O, failed) & tr_stage_signature(F, fol_zero, S) &
+    fol_models(S, M, F.background) & tr_model_path(F, M, path) &
+    i in F.event_count & tr_stage_signature(F, i, N) & fol_value(path, i, H) &
+    tr_stage_background(F, i, B) & alg_reference_vcs(N, C, total_flag, c, D, Q) &
+    alg_vcs_valid(N, B, Q) & alg_truth(N, H, C.variables, g, C.state_guard) &
+    alg_truth(N, H, C.variables, g, C.precondition);
+  A2: fol_models(N, H, B) by A1, AssurePathBackground;
+  thus thesis by A1, A2, AlgReferencePartialSound, AlgReferenceTotalSound;
+end;

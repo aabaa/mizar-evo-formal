@@ -5,7 +5,8 @@
 import ..fol.syntax, ..fol.semantics;
 import .translation, .proof_obligations, .algorithms, .algorithm_flow, .algorithm_vcs, .algorithm_package;
 
-:: Every target is OPEN. See algorithms.md for the source-authentication
+:: Every target is OPEN, including the draft finite-return derivation body.
+:: See ../soundness.md for proof dependencies. See algorithms.md for the source-authentication
 :: and staged-origin hypotheses needed BEYOND the resolved-block targets.
 open theorem AlgUpdateUnique:
   for D, G, g, x, v, h, k being set st
@@ -79,7 +80,20 @@ open theorem AlgNormalReturnContract:
     alg_truth(S, M, H.variables, g, H.state_guard) & alg_truth(S, M, H.variables, g, H.precondition) &
     alg_reachable(S, M, H.variables, c, g,
       alg_config(alg_skip, fol_zero, h, alg_tag_returned, v)) holds
-        alg_post(S, M, H.variables, H.result_id, h, v, H.postcondition);
+        alg_post(S, M, H.variables, H.result_id, h, v, H.postcondition)
+proof
+  let S be FolSignature, M be FolInterpretation, H be AlgContract;
+  let total_flag, c, D, Q, B, g, h, v be set;
+  assume A1: alg_reference_vcs(S, H, total_flag, c, D, Q) &
+    alg_vcs_valid(S, B, Q) & fol_models(S, M, B) &
+    alg_truth(S, M, H.variables, g, H.state_guard) &
+    alg_truth(S, M, H.variables, g, H.precondition) &
+    alg_reachable(S, M, H.variables, c, g,
+      alg_config(alg_skip, fol_zero, h, alg_tag_returned, v));
+  A2: alg_partial(S, M, H.variables, c, g, H.result_id, H.postcondition)
+    by A1, AlgReferencePartialSound;
+  thus thesis by A1, A2, AlgPartialDef;
+end;
 
 open theorem AlgPackageCoversAll:
   for S being FolSignature, H being AlgContract, total_flag, c, D, U, O, failed,

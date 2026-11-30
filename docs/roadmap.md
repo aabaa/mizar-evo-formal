@@ -30,6 +30,14 @@ Primary comparison route: #18 after #10 owns thin host transport, the syntax-onl
 
 Algorithm semantics and assurance: #21 after #6/#14; #22 after #17/#21. These extend reference semantics/VC generation to Algorithm source later, without expanding current S0. #23 after #14/#21 owns reference obligation sufficiency and conditional composition; #24 after #17/#19/#22/#23 owns reference refinement and checker soundness, including every accepted rule, mapping, closure and coverage. Stage declarative S0 proofs before Algorithm VCs without waiving the final prerequisites.
 
+[ASSURE-01/v1](../formal/soundness.md) (#23) supplies derivation drafts,
+missing local helper statements, conditional composition bodies and a concrete
+STG1 semantic instantiation. All proofs remain open; fixed-toolchain syntax
+rejection and foundation/FOL/source proof dependencies remain explicit in its
+[self-review](../formal/soundness-review.md). This delivery does not complete
+#23's soundness proofs, waive acceptance criteria or add a dispatch dependency;
+#24/#37 reuse the same targets and unresolved obligations.
+
 Kernel/evidence assurance is separate: #7 defines the evidence calculus, and #25 follows #7; ordinary structural translation validation does not require production certificate replay, an independent ATP pipeline or re-proving R. Optional ATP bridge search requires independently checked evidence or a proved checker rule before validation; full reference ATP remains research/debug only. Neither is mandatory for initial validation.
 
 [FOL-04/v1](../formal/fol/evidence.md) (#7) supplies the draft replay/RUP

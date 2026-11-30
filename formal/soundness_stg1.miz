@@ -1,0 +1,76 @@
+:: ASSURE-01/v1 -- concrete STG1 OPEN semantic targets, not executed/proved.
+:: Exact staged domains/origins/support remain in soundness-stg1.md.
+:: Initial model target is existing DefExampleOldModel, not duplicated here.
+import .fol.syntax, .fol.semantics;
+import .source.types, .source.definitions, .source.definition_examples;
+import .source.conditional_obligations;
+
+definition
+  func AssureStg1TableDef: assure_stg1_table -> set equals
+    {fol_pair({fol_pair(fol_zero, fol_zero)}, fol_zero),
+     fol_pair({fol_pair(fol_zero, fol_one)}, fol_one)};
+end;
+
+definition
+  func AssureStg1FirstModelDef: assure_stg1_first_model -> FolInterpretation equals
+    FolInterpretation(domain: def_demo_model.domain,
+      function_values: {fol_pair(fol_function_symbol(fol_zero), assure_stg1_table)},
+      predicate_values: def_demo_model.predicate_values);
+end;
+
+definition
+  func AssureStg1SecondModelDef: assure_stg1_second_model -> FolInterpretation equals
+    FolInterpretation(domain: def_demo_model.domain,
+      function_values: {fol_pair(fol_function_symbol(fol_zero), assure_stg1_table),
+        fol_pair(fol_function_symbol(fol_one), assure_stg1_table)},
+      predicate_values: def_demo_model.predicate_values);
+end;
+
+definition
+  func AssureStg1SecondDeclarationDef: assure_stg1_second_declaration -> DefDeclaration equals
+    DefDeclaration(identity: fol_two, kind: fol_two, symbol: fol_function_symbol(fol_one),
+      parameter_type: def_demo_object, assumption: fol_not(fol_false),
+      result_type: def_demo_object,
+      body: fol_app(fol_function_symbol(fol_zero), {fol_pair(fol_zero, fol_free(fol_zero))}),
+      coherence_request: fol_zero);
+end;
+
+definition
+  func AssureStg1ClaimDef: assure_stg1_claim -> set equals
+    fol_all(fol_imp(fol_and(typ_atom(fol_predicate_symbol(fol_zero), fol_bound(fol_zero)),
+      fol_not(fol_false)), fol_eq(fol_app(fol_function_symbol(fol_one),
+        {fol_pair(fol_zero, fol_bound(fol_zero))}), fol_bound(fol_zero))));
+end;
+
+:: Signature/axiom existence is still a prerequisite (DefSignatureExists,
+:: DefAxiomExists), so these conditional statements are not existence proofs.
+open theorem AssureStg1FirstExtension:
+  for N being FolSignature, a being set st
+    def_axiom(def_demo_signature, def_demo_vocabulary, def_demo_identity, N, a) holds
+      def_introduction_holds(def_demo_signature, def_demo_model, def_demo_identity) &
+      def_reduct(def_demo_signature, N, def_demo_model, assure_stg1_first_model) &
+      fol_satisfies(N, assure_stg1_first_model, fol_zero, fol_zero, fol_zero, fol_zero, a);
+
+:: Includes SRC-06 mandatory equals result-typing key 3, despite the empty
+:: optional SRC-04 correctness bundle. f is old here; g is still absent.
+open theorem AssureStg1SecondOldGoals:
+  for S being FolSignature st def_signature(def_demo_signature, def_demo_identity, S) holds
+    def_declaration(S, def_demo_vocabulary, assure_stg1_second_declaration) &
+    def_introduction_holds(S, assure_stg1_first_model, assure_stg1_second_declaration) &
+    (for goals, k, p being set st
+      tr_definition_goals(S, def_demo_vocabulary, assure_stg1_second_declaration, goals) &
+      fol_value(goals, k, p) holds
+        fol_satisfies(S, assure_stg1_first_model, fol_zero, fol_zero, fol_zero, fol_zero, p));
+
+open theorem AssureStg1SecondExtension:
+  for S, N being FolSignature, a being set st
+    def_signature(def_demo_signature, def_demo_identity, S) &
+    def_axiom(S, def_demo_vocabulary, assure_stg1_second_declaration, N, a) holds
+      def_reduct(S, N, assure_stg1_first_model, assure_stg1_second_model) &
+      fol_satisfies(N, assure_stg1_second_model, fol_zero, fol_zero, fol_zero, fol_zero, a);
+
+open theorem AssureStg1TerminalClaim:
+  for S, N being FolSignature st
+    def_signature(def_demo_signature, def_demo_identity, S) &
+    def_signature(S, assure_stg1_second_declaration, N) holds
+      fol_satisfies(N, assure_stg1_second_model, fol_zero, fol_zero, fol_zero, fol_zero, assure_stg1_claim);
