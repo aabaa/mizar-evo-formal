@@ -1,0 +1,339 @@
+{
+  "format": "test01/corpus-v1",
+  "specification": "22d63fd0673b9b00e589ef4c363f67ca350277ec",
+  "base": "3413c66f61fbee5e78f3950a65a262668824f615",
+  "fragment": "INIT-02/v1 S0; SRC-01/v1.1; resolved SRC-03/04/06 mathematical records",
+  "files": {
+    "tests/corpus/hand-minimal.json": "312c763e49cdc3771ca3040422e5d11fbcea4b489b37a12eaf6cfc5f3d8ec8ed",
+    "tests/source/s0.miz": "bceb3ade67daac72d78b43004d88fe944ad7bcb9c4b9d7bb193cf6b675bd308f",
+    "tests/source/invalid_iff.miz": "5bd1c3e3f2e9cfc016847baa46eb22eb3b088ea94f930166d518c120eae33a79",
+    "tests/source/invalid_formula.miz": "1a9cdd0499c04df6e8fde2dd36efdd30c8c8e7e2d6e00a135f2b83871871891d",
+    "tests/source/unsupported.miz": "bd757f1657b71e5545e0741e2a43aff8813875bc9d22270cf9a4ed1d5590f5c6",
+    "tests/source/resolution_duplicate_variable.miz": "1b6694cb69df62951aa39a6ee2713b7fdf78a96fbd14518915646231ec45e46f",
+    "tests/tracer/algorithms.miz": "b05b0740d173cf9195d9f19da356e336f9821dc9fabe747ecb82e715be6b6616",
+    "tests/tracer/translation.miz": "17d8bdcab2e28b3a3eeb64f351fcb3342d310639fa4f63bbe1197a015403cf74",
+    "tests/tracer/translation_fixtures.miz": "75f8aa10413c53c43b891bb81d7fe1f799c0b0b78790a96a0a2f33c9b344cf53"
+  },
+  "source": [
+    {
+      "id": "S01",
+      "expected": "adapted",
+      "reason": "A.16 permits an omitted justification; falsum stays pending, never accepted.",
+      "authority": "README.md#authority",
+      "hand_table": "tests/corpus/hand-minimal.json",
+      "source_hex": "7468656f72656d20543a20636f6e74726164696374696f6e3b"
+    },
+    {
+      "id": "S02",
+      "expected": "adapted",
+      "reason": "Theorem then lemma are two distinct ordered items with exact original spans.",
+      "authority": "README.md#authority",
+      "items": [
+        [
+          "Theorem",
+          [
+            0,
+            25
+          ]
+        ],
+        [
+          "Lemma",
+          [
+            26,
+            49
+          ]
+        ]
+      ],
+      "source_hex": "7468656f72656d20543a20636f6e74726164696374696f6e3b206c656d6d6120553a20636f6e74726164696374696f6e3b"
+    },
+    {
+      "id": "S03",
+      "expected": "adapted",
+      "reason": "All selected S0 constructors are retained; this says nothing about theorem validity.",
+      "authority": "../../formal/source/README.md",
+      "path": "tests/source/s0.miz"
+    },
+    {
+      "id": "S04",
+      "expected": "syntax-error",
+      "reason": "Nonassociative iff cannot chain without parentheses (14.6/A.14).",
+      "authority": "README.md#authority",
+      "path": "tests/source/invalid_iff.miz"
+    },
+    {
+      "id": "S05",
+      "expected": "syntax-error",
+      "reason": "A bare term is not a formula (14.1/A.14).",
+      "authority": "README.md#authority",
+      "path": "tests/source/invalid_formula.miz"
+    },
+    {
+      "id": "S06",
+      "expected": "unsupported",
+      "reason": "Restricted quantification and generic is assertions are legal upstream exclusions from S0.",
+      "authority": "../../formal/source/README.md",
+      "path": "tests/source/unsupported.miz"
+    },
+    {
+      "id": "S07",
+      "expected": "syntax-error",
+      "reason": "Same-scope variable redeclaration is diagnosed; a recovered or merely present AST is insufficient.",
+      "authority": "../../formal/source/environment-fixtures.md",
+      "path": "tests/source/resolution_duplicate_variable.miz"
+    },
+    {
+      "id": "S08",
+      "expected": "adapted",
+      "reason": "Empty compilation unit is an empty syntax carrier, never a substitute for unavailable obligations.",
+      "authority": "../../host/README.md",
+      "source_hex": ""
+    },
+    {
+      "id": "S09",
+      "expected": "adapted",
+      "reason": "Trivia-only unit preserves all original comment/space bytes.",
+      "authority": "../../host/README.md",
+      "source_hex": "3a3a20747269766961206f6e6c790d0a"
+    },
+    {
+      "id": "S10",
+      "expected": "unsupported",
+      "reason": "Restricted universal is outside S0; do not erase its st guard.",
+      "authority": "../../formal/source/README.md",
+      "source_hex": "7468656f72656d20543a20666f722078206265696e67206f626a6563742073742078203d207820686f6c64732078203d20783b"
+    },
+    {
+      "id": "S11",
+      "expected": "unsupported",
+      "reason": "Nested step proof is excluded by S0; refuse the whole conversion.",
+      "authority": "../../host/README.md",
+      "source_hex": "7468656f72656d20543a20636f6e74726164696374696f6e2070726f6f66207468757320636f6e74726164696374696f6e2070726f6f6620656e643b20656e643b"
+    },
+    {
+      "id": "S12",
+      "expected": "adapted",
+      "reason": "Repeated citations are distinct ordered source occurrences, with no deduplication or proof credit.",
+      "authority": "../../formal/source/fixtures.md",
+      "source_hex": "7468656f72656d20543a20636f6e74726164696374696f6e2070726f6f6620413a20636f6e74726164696374696f6e3b207468757320636f6e74726164696374696f6e20627920412c413b20656e643b"
+    }
+  ],
+  "deferred": [
+    {
+      "id": "SL0",
+      "expected": "src_slice(S=[0], n=1, l=h=1, B=[]) = true; matching trc_slice bit",
+      "reason": "Empty at EOF is within the direct contract.",
+      "authority": "../../formal/source/syntax.miz",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "SL1",
+      "expected": "src_slice(S=[], n=0, l=h=0, B=[]) = true; matching trc_slice bit",
+      "reason": "Empty source has a legal empty EOF slice.",
+      "authority": "../../formal/source/syntax.miz",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "SL2",
+      "expected": "src_slice(S=[0], n=1, l=h=2, B=[]) = false; matching trc_slice bit",
+      "reason": "Empty interval still needs h<=n.",
+      "authority": "../../formal/source/syntax.miz",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "SL3",
+      "expected": "src_slice(S=[0], n=1, l=1,h=0, B=[]) = false; matching trc_slice bit",
+      "reason": "Reversed interval violates l<=h.",
+      "authority": "../../formal/source/syntax.miz",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "SL4",
+      "expected": "src_slice(S=[0], n=1, l=0,h=2, B=[0,0]) = false; matching trc_slice bit",
+      "reason": "Nonempty slice exceeds EOF.",
+      "authority": "../../formal/source/syntax.miz",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "SL5",
+      "expected": "src_slice(S=[0], n=1, l=0,h=1, B=[0]) = true; matching trc_slice bit",
+      "reason": "Ordinary exact in-range bytes.",
+      "authority": "../../formal/source/syntax.miz",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "SL6",
+      "expected": "src_slice(S=[0], n=1, l=0,h=1, B=[1]) = false; matching trc_slice bit",
+      "reason": "Bytes differ despite valid bounds.",
+      "authority": "../../formal/source/syntax.miz",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "SL7",
+      "expected": "src_slice(S=[0], n=1, l=h={1}, B=[]) = false; matching trc_slice bit",
+      "reason": "{1} is not an ordinal offset.",
+      "authority": "../../formal/source/syntax.miz",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "A01",
+      "expected": "S0 structural validity, no acceptance",
+      "reason": "Complete parser-free hand-minimal.json record; 136-byte fixture remains in translation_fixtures.miz.",
+      "authority": "README.md#hand-inputs",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "A02",
+      "expected": "InvalidInput for malformed carriers; Unsupported for valid explicit unsupported nodes",
+      "reason": "Fresh-ID mutations retain byte provenance except the deliberately mismatched identity case.",
+      "authority": "resolved.md#ast-controls",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "T03",
+      "expected": "Retain all 31 draft comparisons, including original 24 plus seven corrected additions",
+      "reason": "Slices 8, environments 4, closure 4, support 6, conditional 9; type/dependency acceptance unavailable.",
+      "authority": "../tracer/README.md",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "T04",
+      "expected": "Retain 39 comparisons and four setup gates at reviewed #17 interface",
+      "reason": "Literal files frozen by SHA-256; global known-name checks are not execution.",
+      "authority": "../tracer/translation.md",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "REG1",
+      "expected": "Complete conditional chain; accepted activation unchanged",
+      "reason": "Exact existence/coherence, full-type inhabitation and transitive support retained.",
+      "authority": "resolved.md#registration",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "REG2",
+      "expected": "Refuse missing/unknown/failed/current/future/cyclic/hidden/unguarded use",
+      "reason": "No conditional fact becomes unconditional background or accepted export.",
+      "authority": "resolved.md#registration",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "REL1",
+      "expected": "Conditional def_release with stipulated exact external receipts",
+      "reason": "Exact identity-functor theory extension and two-element reduct tables.",
+      "authority": "resolved.md#release",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "REL2",
+      "expected": "No release for missing/mismatched receipt or inadmissible definition",
+      "reason": "Finite model truth cannot manufacture an authenticated source receipt.",
+      "authority": "resolved.md#release",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "STG1",
+      "expected": "Two fresh sequential definitions with complete stage coverage",
+      "reason": "Identity means followed by equals using first symbol; exact model path and supports.",
+      "authority": "resolved.md#stages",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "STG2",
+      "expected": "Refuse premature axiom, missing support and wrong signatures",
+      "reason": "Same printed formula at another event is not an owned introduction goal.",
+      "authority": "resolved.md#stages",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "ORG1",
+      "expected": "Refuse falsum-premise laundering despite valid closed implication",
+      "reason": "False registration and definition goals in admissible old model.",
+      "authority": "resolved.md#origins",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "ORG2",
+      "expected": "Refuse earlier-claim, assignment/context, guard and support laundering",
+      "reason": "Every premise origin must be justified in its full lexical context.",
+      "authority": "resolved.md#origins",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "DEC1",
+      "expected": "Earlier exact registration supports declaration conditionally",
+      "reason": "All three full-type roles and exact own goal stamps frozen at declaration.",
+      "authority": "resolved.md#declarations",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "DEC2",
+      "expected": "Later registration cannot repair any declaration role",
+      "reason": "Mode RHS, functor parameter and result controls isolate ordering.",
+      "authority": "resolved.md#declarations",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "CLO1",
+      "expected": "Unsaturated opposed-rule seed is ineligible; saturation Blocks",
+      "reason": "No out-of-contract query; successful conflict-free closure reuse retained.",
+      "authority": "resolved.md#closure",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "CLO2",
+      "expected": "Refuse mismatched seed/context/rules/term set/request/site/assignment",
+      "reason": "A fabricated fixed point has no seed-derived witness.",
+      "authority": "resolved.md#closure",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "SUP1",
+      "expected": "Row-wise support rejects masked missing transitive dependency",
+      "reason": "Rows 0={},1={0},2={1},direct={0,2}; full row 2={0,1} positive.",
+      "authority": "resolved.md#closure",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "ASSOC1",
+      "expected": "Exact resolved-registration and mixed-stage input/result association",
+      "reason": "Independent vocabulary/declaration/event/signature/context records accompany F,O,Q,order.",
+      "authority": "resolved.md#association",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "ASSOC2",
+      "expected": "Refuse missing/swapped metadata and production-only identity backfill",
+      "reason": "Equal formulas with different input/stage do not align.",
+      "authority": "resolved.md#association",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "CTX1",
+      "expected": "Obligation rows retain let/assume; placeholder subevents are ineligible",
+      "reason": "Term/subformula occurrence under let/assume is not an authenticated empty-context use site.",
+      "authority": "resolved.md#contexts",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "CTX2",
+      "expected": "Scope exit removes local visibility; no context loss in earlier rows",
+      "reason": "Sibling/out-of-proof identities never leak.",
+      "authority": "resolved.md#contexts",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "D2",
+      "expected": "Unsupported reference constructs, no amended-grammar rejection claim",
+      "reason": "Pin unchanged; conditional definitions excluded; future branch/fallback matrix recorded.",
+      "authority": "resolved.md#d2",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    },
+    {
+      "id": "EXP",
+      "expected": "Blocked; no fabricated production FOL",
+      "reason": "H2 minimal export reproducer and H1 runtime/codec gates retained.",
+      "authority": "../../host/review.md",
+      "blocker": "H1 runtime/codec/executable libraries unavailable; no Algorithm result"
+    }
+  ]
+}
