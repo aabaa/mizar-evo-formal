@@ -1,0 +1,32 @@
+:: TR-05/v1 OPEN soundness/refinement targets for #24, relative to #6/#23.
+:: None proved; no ATP output is used as a substitute.
+import .fol.syntax, .fol.semantics;
+import .source.translation, .source.proof_obligations;
+import .validation;
+
+open theorem TvGoalRuleSound:
+  for S being FolSignature, M being FolInterpretation, G, g, p, r being set st
+    tv_goal_rule(S, G, p, r) & fol_interpretation(S, M) & fol_assignment(M.domain, G, g) &
+    fol_satisfies(S, M, G, fol_zero, g, fol_zero, p) holds
+      fol_satisfies(S, M, G, fol_zero, g, fol_zero, r);
+
+open theorem TvLocalRuleSound:
+  for S being FolSignature, B, G, A, p, H, r, q, t being set st
+    tv_local_rule(S, B, G, A, p, H, r) &
+    tr_sequent(S, G, A, p, q) & tr_sequent(S, G, H, r, t) holds
+      fol_sentence_consequence(S, B, fol_imp(q, t));
+
+open theorem TvBasisSufficient:
+  for S being FolSignature, P, R being TvBundle, U, W being set st
+    tv_basis(S, P, R, U, W) holds
+      tr_sufficient(S, R.origins.background, P.closed_rows, R.closed_rows);
+
+open theorem TvBasisConditionalComposition:
+  for S being FolSignature, P, R being TvBundle, U, W being set st
+    tv_basis(S, P, R, U, W) & tr_valid_bundle(S, R.origins.background, P.closed_rows) holds
+      tr_valid_bundle(S, R.origins.background, R.closed_rows);
+
+:: Algorithm normal-return refinement, reference association/completeness,
+:: authentication/model identity transport, closure, determinism, termination,
+:: and correspondence to actual exported sequents are separate #24 targets;
+:: no returns predicate or executable func promotion is invented here.

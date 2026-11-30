@@ -1,0 +1,390 @@
+:: TR-05/v1 DRAFT three-layer regressions. NOT EXECUTED; no proved assertions.
+:: Returns failing case IDs only. Synthetic auth sets exercise finite gates;
+:: membership is not authentication or evidence of any production validity.
+import formal.fol.syntax, formal.fol.semantics;
+import formal.foundation.collections;
+import formal.source.syntax, formal.source.types, formal.source.definition_examples;
+import formal.source.staged_origins, formal.source.proof_obligations;
+import formal.source.registrations, formal.source.definitions, formal.source.translation_examples;
+import formal.validation;
+import tracer.values, tracer.fol, tracer.translation, tracer.obligations, tracer.goals, tracer.validation;
+import .translation_fixtures, .translation, .validation_fixtures;
+
+:: L: no source-origin/bundle-admissibility claim from these rule-only calls.
+definition
+  algorithm tv_test_rules() -> set
+  do
+    var failures := fol_zero;
+    const S := tv_test_signature;
+    const p := fol_atom(fol_predicate_symbol(fol_zero), fol_zero);
+    const q := fol_atom(fol_predicate_symbol(fol_one), fol_zero);
+    const h := fol_atom(fol_predicate_symbol(fol_two), fol_zero);
+    if tv_rule(S, fol_zero, fol_zero, fol_zero, p, fol_zero, p) <> fol_one do
+      failures := trc_union(failures, {fol_zero});
+    end;
+    if tv_rule(S, fol_zero, fol_zero, fol_zero, fol_and(p, q), fol_zero, p) <> fol_one do
+      failures := trc_union(failures, {fol_one});
+    end;
+    if tv_rule(S, fol_zero, fol_zero, fol_zero, p, fol_zero, fol_and(p, q)) <> fol_zero do
+      failures := trc_union(failures, {fol_two});
+    end;
+    if tv_rule(S, fol_zero, fol_zero, fol_zero, p, {h}, p) <> fol_one do
+      failures := trc_union(failures, {fol_three});
+    end;
+    if tv_rule(S, fol_zero, fol_zero, {h}, p, fol_zero, p) <> fol_zero do
+      failures := trc_union(failures, {trc_fixture_4});
+    end;
+    if tv_rule(S, {h}, fol_zero, {h}, p, fol_zero, p) <> fol_one do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_one)});
+    end;
+    :: Unimplemented double-negation elimination earns no rule credit.
+    if tv_rule(S, fol_zero, fol_zero, fol_zero, fol_not(fol_not(p)), fol_zero, p) <> fol_zero do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_two)});
+    end;
+    :: Bound-name alpha equivalence is literally the same locally nameless tree.
+    const alpha := fol_all(fol_eq(fol_bound(fol_zero), fol_bound(fol_zero)));
+    if tv_rule(S, fol_zero, fol_zero, fol_zero, alpha, fol_zero, alpha) <> fol_one do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_three)});
+    end;
+    :: Free IDs are not alpha renamed. A two-element model separates these.
+    if tv_rule(S, fol_zero, fol_two, fol_zero, fol_eq(fol_free(fol_zero), fol_free(fol_zero)),
+      fol_zero, fol_eq(fol_free(fol_zero), fol_free(fol_one))) <> fol_zero do
+      failures := trc_union(failures, {trc_fixture_8});
+    end;
+    if tv_rule(S, fol_zero, fol_zero, fol_zero, fol_bound(fol_zero), fol_zero, p) <> fol_zero do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_8, fol_one)});
+    end;
+    if tv_rule(S, fol_zero, fol_zero, fol_zero, fol_atom(fol_predicate_symbol(fol_three), fol_zero),
+      fol_zero, p) <> fol_zero do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_8, fol_two)});
+    end;
+    if tv_rule(S, fol_zero, fol_zero, fol_zero, fol_and(q, p), fol_zero, p) <> fol_one do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_8, fol_three)});
+    end;
+    return failures;
+  end;
+end;
+
+:: A: a true logical implication cannot repair any of these malformed bundles.
+definition
+  algorithm tv_test_admission() -> set
+  do
+    var failures := fol_zero;
+    const S := tv_test_signature;
+    const p := fol_atom(fol_predicate_symbol(fol_zero), fol_zero);
+    const D := tv_test_bare(p);
+    const U := {fol_one};
+    if not tv_bundle(S, D, U) do failures := trc_union(failures, {fol_zero}); end;
+    const missing := tv_test_bundle(D, D.origins, D.rows, fol_zero, D.row_order,
+      D.symbol_origins, D.free_origins, D.assignment_identity);
+    if tv_bundle(S, missing, U) do failures := trc_union(failures, {fol_one}); end;
+    const repeated := tv_test_bundle(D, D.origins, D.rows, D.closed_rows, src_seq2(fol_one, fol_one),
+      D.symbol_origins, D.free_origins, D.assignment_identity);
+    if tv_bundle(S, repeated, U) do failures := trc_union(failures, {fol_two}); end;
+    :: Even the tautology (false -> p) has no admissible false origin here.
+    const A := {fol_false};
+    const O := {fol_pair(fol_one, tr_row(fol_zero, A, p, fol_zero, fol_one))};
+    const Q := {fol_pair(fol_one, fol_imp(fol_and(fol_not(fol_false), fol_false), p))};
+    const bad := tv_test_bundle(D, D.origins, O, Q, D.row_order,
+      D.symbol_origins, D.free_origins, D.assignment_identity);
+    if tv_bundle(S, bad, U) do failures := trc_union(failures, {fol_three}); end;
+    const forged := tv_test_origins(D.origins, D.origins.contexts,
+      {fol_pair(fol_one, {tr_premise(fol_false, fol_zero, fol_one, fol_pair(fol_one, fol_false))})});
+    const absent_lexical := tv_test_bundle(D, forged, O, Q, D.row_order,
+      D.symbol_origins, D.free_origins, D.assignment_identity);
+    if tv_bundle(S, absent_lexical, U) do failures := trc_union(failures, {trc_fixture_4}); end;
+    const cyclic := tv_test_bundle(D, D.origins,
+      {fol_pair(fol_one, tr_row(fol_zero, fol_zero, p, {fol_one}, fol_one))}, D.closed_rows,
+      D.row_order, D.symbol_origins, D.free_origins, D.assignment_identity);
+    if tv_bundle(S, cyclic, U) do failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_one)}); end;
+    const no_map := tv_test_bundle(D, D.origins, D.rows, D.closed_rows, D.row_order,
+      fol_zero, D.free_origins, D.assignment_identity);
+    if tv_bundle(S, no_map, U) do failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_two)}); end;
+    const other_assignment := tv_test_bundle(D, D.origins, D.rows, D.closed_rows, D.row_order,
+      D.symbol_origins, D.free_origins, fol_one);
+    if tv_alignment(other_assignment, D, U) do failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_three)}); end;
+    const other_context := tv_test_origins(D.origins,
+      trc_put(D.origins.contexts, fol_one, fol_pair(fol_zero, {p})), D.origins.premises);
+    const scoped := tv_test_bundle(D, other_context, D.rows, D.closed_rows, D.row_order,
+      D.symbol_origins, D.free_origins, D.assignment_identity);
+    if tv_alignment(scoped, D, U) do failures := trc_union(failures, {trc_fixture_8}); end;
+    :: Even an authenticated genuinely empty bundle needs a well-formed B.
+    const empty_frame := TrOriginData(request_identity: D.origins.request_identity,
+      event_count: D.origins.event_count, signatures: D.origins.signatures, background: fol_zero,
+      contexts: D.origins.contexts, provenance: D.origins.provenance,
+      premises: fol_zero, side_direct: fol_zero, extensions: fol_zero);
+    const empty := tv_test_bundle(D, empty_frame, fol_zero, fol_zero, fol_zero,
+      D.symbol_origins, D.free_origins, D.assignment_identity);
+    if not tv_bundle(S, empty, fol_zero) do failures := trc_union(failures, {trc_fixture_sum(trc_fixture_8, fol_one)}); end;
+    const ill_background := TrOriginData(request_identity: empty_frame.request_identity,
+      event_count: empty_frame.event_count, signatures: empty_frame.signatures, background: {fol_bound(fol_zero)},
+      contexts: empty_frame.contexts, provenance: empty_frame.provenance,
+      premises: fol_zero, side_direct: fol_zero, extensions: fol_zero);
+    const ill_empty := tv_test_bundle(D, ill_background, fol_zero, fol_zero, fol_zero,
+      D.symbol_origins, D.free_origins, D.assignment_identity);
+    if tv_bundle(S, ill_empty, fol_zero) do failures := trc_union(failures, {trc_fixture_sum(trc_fixture_8, fol_two)}); end;
+    return failures;
+  end;
+end;
+
+:: I: complete #17-generated S0 reference; P is a hand pair, NOT a real export.
+:: Mutated requests are granted synthetic membership anew to exercise internal
+:: gates rather than passing every negative by missing authentication alone.
+definition
+  algorithm tv_test_integrated() -> set
+  do
+    var failures := fol_zero;
+    const binding := tv_test_binding;
+    const stamp := trc_s0_stamp(trc_fixture_false, trc_fixture_environment,
+      def_demo_signature, trc_fixture_vocabulary, binding.source_request, def_demo_background);
+    const generated := trc_translate_s0(trc_fixture_false, trc_fixture_environment,
+      def_demo_signature, trc_fixture_vocabulary, binding.source_request, def_demo_background, {stamp});
+    if trc_left(generated) <> fol_two do return {fol_zero}; end;
+    const T := trc_right(generated) as TrcReference;
+    const C := tv_test_s0(T);
+    const auth := {stamp, tv_request_stamp(C)};
+    const checked := tv_check(C, binding, auth);
+    if trc_left(checked) <> tv_validated or trc_left(trc_right(checked)) <> binding do
+      failures := trc_union(failures, {fol_one});
+    end;
+    if trc_left(tv_check(C, binding, {stamp})) <> tv_blocked do
+      failures := trc_union(failures, {fol_two});
+    end;
+    :: Same candidate formula with a wrong frozen invocation identity refuses.
+    const wrong_binding := TvBinding(contract: tv_v1, source_request: src_seq1(fol_two),
+      dependencies: binding.dependencies, reference_revision: binding.reference_revision,
+      processor_revision: binding.processor_revision, exporter_revision: binding.exporter_revision,
+      export_boundary: binding.export_boundary, export_bytes: binding.export_bytes,
+      checker_runtime_codec: binding.checker_runtime_codec);
+    if trc_left(tv_check(C, wrong_binding, auth)) <> tv_blocked do
+      failures := trc_union(failures, {fol_three});
+    end;
+    const P := C.production;
+    const empty := tv_test_production(C, tv_test_bundle(P, P.origins, fol_zero, fol_zero,
+      fol_zero, P.symbol_origins, P.free_origins, P.assignment_identity));
+    if trc_left(tv_check(empty, binding, {stamp, tv_request_stamp(empty)})) <> tv_not_validated do
+      failures := trc_union(failures, {trc_fixture_4});
+    end;
+    const omitted := tv_test_production(C, tv_test_bundle(P, P.origins, P.rows, fol_zero,
+      P.row_order, P.symbol_origins, P.free_origins, P.assignment_identity));
+    if trc_left(tv_check(omitted, binding, {stamp, tv_request_stamp(omitted)})) <> tv_not_validated do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_one)});
+    end;
+    const foreign := tv_test_production(C, tv_test_bundle(P, P.origins, P.rows, P.closed_rows,
+      P.row_order, P.symbol_origins, P.free_origins, fol_zero));
+    if trc_left(tv_check(foreign, binding, {stamp, tv_request_stamp(foreign)})) <> tv_not_validated do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_two)});
+    end;
+    const missing_map := tv_test_production(C, tv_test_bundle(P, P.origins, P.rows, P.closed_rows,
+      P.row_order, fol_zero, P.free_origins, P.assignment_identity));
+    if trc_left(tv_check(missing_map, binding, {stamp, tv_request_stamp(missing_map)})) <> tv_unsupported do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_three)});
+    end;
+    const stronger_goal := fol_and(fol_false, fol_false);
+    const stronger := tv_test_production(C, tv_test_bundle(P, P.origins,
+      {fol_pair(fol_three, tr_row(fol_zero, fol_zero, stronger_goal, fol_zero,
+        trc_right(trc_right(trc_right(trc_right(trc_get(P.rows, fol_three)))))))},
+      {fol_pair(fol_three, fol_imp(fol_not(fol_false), stronger_goal))},
+      P.row_order, P.symbol_origins, P.free_origins, P.assignment_identity));
+    if trc_left(tv_check(stronger, binding, {stamp, tv_request_stamp(stronger)})) <> tv_validated do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_8, fol_two)});
+    end;
+    :: A well-formed tautological P sequent with an unlicensed false premise
+    :: must refuse even when a candidate-membership stamp is supplied.
+    const false_assumption := tv_test_production(C, tv_test_bundle(P, P.origins,
+      {fol_pair(fol_three, tr_row(fol_zero, {fol_false}, fol_false, fol_zero,
+        trc_right(trc_right(trc_right(trc_right(trc_get(P.rows, fol_three)))))))},
+      {fol_pair(fol_three, fol_imp(fol_and(fol_not(fol_false), fol_false), fol_false))},
+      P.row_order, P.symbol_origins, P.free_origins, P.assignment_identity));
+    if trc_left(tv_check(false_assumption, binding, {stamp, tv_request_stamp(false_assumption)})) <> tv_not_validated do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_8, fol_three)});
+    end;
+    :: Equal COMPLETE maps on both sides still need reference-input agreement.
+    const bad_symbols := trc_put(P.symbol_origins, T.vocabulary.object_symbol, fol_zero);
+    const bad_reference := tv_test_bundle(C.reference, C.reference.origins, C.reference.rows,
+      C.reference.closed_rows, C.reference.row_order, bad_symbols, C.reference.free_origins,
+      C.reference.assignment_identity);
+    const bad_production := tv_test_bundle(P, P.origins, P.rows, P.closed_rows, P.row_order,
+      bad_symbols, P.free_origins, P.assignment_identity);
+    const bad_identity := TvRequest(binding: binding, profile: C.profile, independent_input: C.independent_input,
+      reference_output: C.reference_output, reference: bad_reference, production: bad_production);
+    if trc_left(tv_check(bad_identity, binding, {stamp, tv_request_stamp(bad_identity)})) <> tv_blocked do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_8, trc_fixture_4)});
+    end;
+    :: A four-tuple does not carry the independent resolved input/vocabulary.
+    const incomplete := TvRequest(binding: binding, profile: fol_one,
+      independent_input: fol_pair(T.origins, fol_pair(T.rows, fol_pair(T.closed_rows, T.row_order))),
+      reference_output: fol_pair(T.origins, fol_pair(T.rows, fol_pair(T.closed_rows, T.row_order))),
+      reference: C.reference, production: C.production);
+    if trc_left(tv_check(incomplete, binding, {stamp, tv_request_stamp(incomplete)})) <> tv_blocked do
+      failures := trc_union(failures, {trc_fixture_8});
+    end;
+    :: No bridge observation is an input or success route. Any unrecognized
+    :: contract/profile is unsupported; optional ATP is not invoked here.
+    const unsupported := TvRequest(binding: binding, profile: fol_two,
+      independent_input: C.independent_input, reference_output: C.reference_output,
+      reference: C.reference, production: C.production);
+    if trc_left(tv_check(unsupported, binding, {tv_request_stamp(unsupported)})) <> tv_unsupported do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_8, fol_one)});
+    end;
+    return failures;
+  end;
+end;
+
+:: N1: genuine resolved input records, not a four-tuple/spelling reconstruction.
+:: The same routine exercises registration-only AND mixed signature stages.
+:: All records/authentication remain hand-authored mathematical hypotheses.
+definition
+  algorithm tv_test_resolved_association() -> set
+  do
+    var failures := fol_zero;
+    const S := def_demo_signature;
+    const V := def_demo_vocabulary;
+    const r := typ_exists_registration(fol_zero, def_demo_attributed);
+    const registrations := src_seq1(r);
+    const positions := {fol_pair(r, fol_zero)};
+    const bare := tv_test_rebind(tr_demo_frame(S, {fol_pair(fol_zero, fol_zero)},
+      {fol_pair(fol_zero, fol_zero)}));
+    const N := FolSignature(functions: {fol_function_symbol(fol_zero)},
+      function_arities: {fol_pair(fol_function_symbol(fol_zero), fol_one)},
+      predicates: S.predicates, predicate_arities: S.predicate_arities);
+    :: Fresh independent declaration ID, disjoint from the core vocabulary IDs.
+    const D := DefDeclaration(identity: fol_pair(tv_v1, fol_zero), kind: fol_one,
+      symbol: fol_function_symbol(fol_zero), parameter_type: def_demo_object,
+      assumption: fol_not(fol_false), result_type: def_demo_attributed,
+      body: fol_eq(fol_free(fol_one), fol_free(fol_zero)), coherence_request: fol_zero);
+    const L := TrDeclarationSite(declaration_event: fol_one, extension_event: fol_three,
+      visible_inputs: {r}, declaration_positions: positions, source_origin: fol_one);
+    const goals := trc_definition_goals(S, V, D);
+    const axiom := trc_defining_formula(S, V, D, N);
+    if trc_left(goals) <> fol_two or trc_left(axiom) <> fol_two do return {fol_zero}; end;
+    const receipts := {tr_static_stamp(tr_declaration_stamp(S, V, D, L), fol_zero)};
+    const mixed := tv_test_rebind(trc_fixture_install_axiom(trc_fixture_extension_frame(S, N, V, D, r,
+      trc_right(goals), src_seq2(fol_one, fol_two), receipts), trc_right(axiom)));
+    var case_id := fol_one;
+    const frames := src_seq2(bare, mixed);
+    var frame_index := fol_zero;
+    while frame_index in fol_two do
+      const F := trc_get(frames, frame_index) as TrOriginData;
+      var enumerations := {fol_pair(fol_zero, fol_zero)};
+      if F = mixed do enumerations := src_seq3(fol_zero, fol_zero, fol_zero); end;
+      const I := TvResolvedInput(origins: F, vocabulary: V, registrations: registrations,
+        positions: positions, enumerations: enumerations, failed: fol_zero);
+      const stamp := trc_resolved_stamp(F, V, registrations, positions, enumerations, fol_zero);
+      const generated := trc_resolved_obligations(F, V, registrations, positions,
+        enumerations, fol_zero, {stamp});
+      if trc_left(generated) <> fol_two do return trc_union(failures, {case_id}); end;
+      const C := tv_test_resolved(I, trc_right(generated));
+      if trc_left(tv_check(C, C.binding, {stamp, tv_request_stamp(C)})) <> tv_validated do
+        failures := trc_union(failures, {case_id});
+      end;
+      case_id := trc_successor(case_id);
+      :: Swapping an OWN event keeps the displayed goal formula identical,
+      :: but fails the independently retained input/output association.
+      const shifted := TvResolvedInput(origins: F, vocabulary: V,
+        registrations: {fol_pair(fol_one, r)}, positions: positions,
+        enumerations: enumerations, failed: fol_zero);
+      const swapped := TvRequest(binding: C.binding, profile: fol_one, independent_input: shifted,
+        reference_output: C.reference_output, reference: C.reference, production: C.production);
+      const shifted_stamp := trc_resolved_stamp(F, V, shifted.registrations, positions, enumerations, fol_zero);
+      if trc_left(tv_check(swapped, C.binding, {shifted_stamp, tv_request_stamp(swapped)})) <> tv_blocked do
+        failures := trc_union(failures, {case_id});
+      end;
+      case_id := trc_successor(case_id);
+      const late := TvResolvedInput(origins: F, vocabulary: V, registrations: registrations,
+        positions: {fol_pair(r, fol_one)}, enumerations: enumerations, failed: fol_zero);
+      const moved := TvRequest(binding: C.binding, profile: fol_one, independent_input: late,
+        reference_output: C.reference_output, reference: C.reference, production: C.production);
+      const late_stamp := trc_resolved_stamp(F, V, registrations, late.positions, enumerations, fol_zero);
+      if trc_left(tv_check(moved, C.binding, {late_stamp, tv_request_stamp(moved)})) <> tv_blocked do
+        failures := trc_union(failures, {case_id});
+      end;
+      case_id := trc_successor(case_id);
+      const original := C.reference;
+      const false_map := trc_put(original.symbol_origins, V.object_symbol, fol_pair(tv_v1, fol_one));
+      const relabeled := tv_test_bundle(original, original.origins, original.rows, original.closed_rows,
+        original.row_order, false_map, original.free_origins, original.assignment_identity);
+      const other_vocab := TvRequest(binding: C.binding, profile: C.profile, independent_input: I,
+        reference_output: C.reference_output, reference: relabeled, production: relabeled);
+      if trc_left(tv_check(other_vocab, C.binding, {stamp, tv_request_stamp(other_vocab)})) <> tv_blocked do
+        failures := trc_union(failures, {case_id});
+      end;
+      case_id := trc_successor(case_id);
+      frame_index := trc_successor(frame_index);
+    end;
+    return failures;
+  end;
+end;
+
+:: V07/V15 admissible counterparts: full lexical C and free identities stay
+:: fixed while the selected premise subset is weakened. Guard origins remain.
+definition
+  algorithm tv_test_weak_premises() -> set
+  do
+    var failures := fol_zero;
+    const binding := tv_test_binding;
+    const stamp := trc_s0_stamp(trc_fixture_id, trc_fixture_environment,
+      def_demo_signature, trc_fixture_vocabulary, binding.source_request, def_demo_background);
+    const generated := trc_translate_s0(trc_fixture_id, trc_fixture_environment,
+      def_demo_signature, trc_fixture_vocabulary, binding.source_request, def_demo_background, {stamp});
+    if trc_left(generated) <> fol_two do return {fol_zero}; end;
+    const T := trc_right(generated) as TrcReference;
+    const C := tv_test_s0(T);
+    if trc_left(tv_check(C, binding, {stamp, tv_request_stamp(C)})) <> tv_validated do
+      failures := trc_union(failures, {fol_one});
+    end;
+    const P := C.production;
+    const i := trc_get(P.row_order, fol_zero);
+    const row := trc_get(P.rows, i);
+    const G := trc_left(row);
+    const A := trc_left(trc_right(row));
+    const p := trc_left(trc_right(trc_right(row)));
+    const K := trc_left(trc_right(trc_right(trc_right(row))));
+    const origin := trc_right(trc_right(trc_right(trc_right(row))));
+    const H := trc_difference(A, {p});
+    var witnesses := fol_zero;
+    var E := fol_zero;
+    var count := fol_zero;
+    for w in trc_get(P.origins.premises, i) do
+      if trc_left(w) <> p do
+        witnesses := trc_union(witnesses, {w});
+        E := trc_put(E, count, trc_left(w));
+        count := trc_successor(count);
+      end;
+    end;
+    const closed := trc_sequent(T.signature, G, H, E, p);
+    if trc_left(closed) <> fol_two do return trc_union(failures, {fol_two}); end;
+    const F := tv_test_origins(P.origins, P.origins.contexts, trc_put(P.origins.premises, i, witnesses));
+    const O := trc_put(P.rows, i, tr_row(G, H, p, K, origin));
+    const Q := trc_put(P.closed_rows, i, trc_right(closed));
+    const weaker := tv_test_production(C, tv_test_bundle(P, F, O, Q, P.row_order,
+      P.symbol_origins, P.free_origins, P.assignment_identity));
+    if trc_left(tv_check(weaker, binding, {stamp, tv_request_stamp(weaker)})) <> tv_validated do
+      failures := trc_union(failures, {fol_three});
+    end;
+    const empty_context := tv_test_origins(F, trc_put(F.contexts, i, fol_pair(G, fol_zero)), F.premises);
+    const lost_context := tv_test_production(C, tv_test_bundle(P, empty_context, O, Q, P.row_order,
+      P.symbol_origins, P.free_origins, P.assignment_identity));
+    if trc_left(tv_check(lost_context, binding, {stamp, tv_request_stamp(lost_context)})) <> tv_not_validated do
+      failures := trc_union(failures, {trc_fixture_4});
+    end;
+    const absent := tv_test_origins(F, F.contexts, trc_put(F.premises, i, fol_zero));
+    const lost_guard := tv_test_production(C, tv_test_bundle(P, absent, O, Q, P.row_order,
+      P.symbol_origins, P.free_origins, P.assignment_identity));
+    if trc_left(tv_check(lost_guard, binding, {stamp, tv_request_stamp(lost_guard)})) <> tv_not_validated do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_one)});
+    end;
+    :: Complete bijective free maps cannot replace actual binder provenance.
+    const original := C.reference;
+    var free_map := fol_zero;
+    for a in T.allocation do free_map := trc_put(free_map, a, fol_pair(tv_v1, a)); end;
+    const renamed := tv_test_bundle(original, original.origins, original.rows, original.closed_rows,
+      original.row_order, original.symbol_origins, free_map, original.assignment_identity);
+    const foreign_binders := TvRequest(binding: binding, profile: C.profile, independent_input: C.independent_input,
+      reference_output: C.reference_output, reference: renamed, production: renamed);
+    if trc_left(tv_check(foreign_binders, binding, {stamp, tv_request_stamp(foreign_binders)})) <> tv_blocked do
+      failures := trc_union(failures, {trc_fixture_sum(trc_fixture_4, fol_two)});
+    end;
+    return failures;
+  end;
+end;

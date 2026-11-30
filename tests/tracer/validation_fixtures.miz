@@ -1,0 +1,128 @@
+:: TR-05/v1 DRAFT hand fixtures; all are synthetic, not actual exports/receipts.
+import formal.fol.syntax;
+import formal.source.syntax, formal.source.environments, formal.source.types, formal.source.staged_origins;
+import formal.source.proof_obligations;
+import formal.validation;
+import tracer.values, tracer.translation;
+
+:: Three independent propositional atoms; no production verdict defines truth.
+definition
+  func TvTestSignatureDef: tv_test_signature -> FolSignature equals
+    FolSignature(functions: fol_zero, function_arities: fol_zero,
+      predicates: {fol_predicate_symbol(fol_zero), fol_predicate_symbol(fol_one), fol_predicate_symbol(fol_two)},
+      predicate_arities: {fol_pair(fol_predicate_symbol(fol_zero), fol_zero),
+        fol_pair(fol_predicate_symbol(fol_one), fol_zero), fol_pair(fol_predicate_symbol(fol_two), fol_zero)});
+end;
+
+definition
+  let A be set;
+  func TvTestIdentityDef: tv_test_identity(A) -> set means
+    for z being set holds (z in it iff ex a being set st a in A & z = fol_pair(a, a));
+end;
+
+:: Source/request/tool strings are deliberately tiny SYNTHETIC byte sequences.
+:: The contract tag fixes the pinned profile; these are not real revisions.
+definition
+  func TvTestBindingDef: tv_test_binding -> TvBinding equals
+    TvBinding(contract: tv_v1, source_request: src_seq1(fol_one), dependencies: src_seq1(fol_two),
+      reference_revision: src_seq1(fol_three), processor_revision: src_seq1(fol_one),
+      exporter_revision: src_seq1(fol_one), export_boundary: src_seq1(fol_one),
+      export_bytes: src_seq1(fol_one), checker_runtime_codec: src_seq1(fol_one));
+end;
+
+:: Single closed row at event 1; full event contexts are genuinely empty.
+:: Symbol origins are stipulated opaque declaration identities, not spellings.
+definition
+  let p be set;
+  func TvTestBareDef: tv_test_bare(p) -> TvBundle equals
+    TvBundle(origins: TrOriginData(request_identity: tv_test_binding.source_request,
+      event_count: fol_two, signatures: src_seq3(tv_test_signature, tv_test_signature, tv_test_signature),
+      background: fol_zero, contexts: src_seq2(fol_pair(fol_zero, fol_zero), fol_pair(fol_zero, fol_zero)),
+      provenance: src_seq2(fol_zero, fol_one), premises: {fol_pair(fol_one, fol_zero)},
+      side_direct: {fol_pair(fol_one, fol_zero)}, extensions: fol_zero),
+      rows: {fol_pair(fol_one, tr_row(fol_zero, fol_zero, p, fol_zero, fol_one))},
+      closed_rows: {fol_pair(fol_one, fol_imp(fol_not(fol_false), p))}, row_order: src_seq1(fol_one),
+      symbol_origins: tv_test_identity(tv_test_signature.predicates), free_origins: fol_zero,
+      assignment_identity: fol_pair(tv_test_binding.source_request, fol_zero));
+end;
+
+:: Mutation helpers preserve every unmentioned field, including missing data.
+definition
+  let F be TrOriginData;
+  let contexts, premises be set;
+  func TvTestOriginsDef: tv_test_origins(F, contexts, premises) -> TrOriginData equals
+    TrOriginData(request_identity: F.request_identity, event_count: F.event_count,
+      signatures: F.signatures, background: F.background, contexts: contexts,
+      provenance: F.provenance, premises: premises, side_direct: F.side_direct, extensions: F.extensions);
+end;
+
+definition
+  let D be TvBundle;
+  let F be TrOriginData;
+  let O, Q, order, symbols, free_ids, assignment be set;
+  func TvTestBundleDef: tv_test_bundle(D, F, O, Q, order, symbols, free_ids, assignment) -> TvBundle equals
+    TvBundle(origins: F, rows: O, closed_rows: Q, row_order: order,
+      symbol_origins: symbols, free_origins: free_ids, assignment_identity: assignment);
+end;
+
+definition
+  let C be TvRequest;
+  let P be TvBundle;
+  func TvTestProductionDef: tv_test_production(C, P) -> TvRequest equals
+    TvRequest(binding: C.binding, profile: C.profile, independent_input: C.independent_input,
+      reference_output: C.reference_output, reference: C.reference, production: P);
+end;
+
+definition
+  let I be SrcInput;
+  let G be set;
+  func TvTestFreeOriginsDef: tv_test_free_origins(I, G) -> set means
+    for z being set holds (z in it iff ex a being set st a in G &
+      z = fol_pair(a, env_local_id(I.source_id, a)));
+end;
+
+:: Exact associated packet from the #17 S0 output, including input retention.
+:: Identities supplied here remain an explicit independent fixture hypothesis.
+definition
+  let T be TrcReference;
+  func TvTestS0Def: tv_test_s0(T) -> TvRequest equals
+    TvRequest(binding: tv_test_binding, profile: fol_zero,
+      independent_input: trc_s0_stamp(T.source, T.environment, T.signature, T.vocabulary,
+        T.origins.request_identity, T.origins.background), reference_output: T,
+      reference: TvBundle(origins: T.origins, rows: T.rows, closed_rows: T.closed_rows,
+        row_order: T.row_order, symbol_origins: T.vocabulary.identities,
+        free_origins: tv_test_free_origins(T.source, T.allocation), assignment_identity: T.assignment_identity),
+      production: TvBundle(origins: T.origins, rows: T.rows, closed_rows: T.closed_rows,
+        row_order: T.row_order, symbol_origins: T.vocabulary.identities,
+        free_origins: tv_test_free_origins(T.source, T.allocation), assignment_identity: T.assignment_identity));
+end;
+
+definition
+  let F be TrOriginData;
+  func TvTestRebindDef: tv_test_rebind(F) -> TrOriginData equals
+    TrOriginData(request_identity: tv_test_binding.source_request, event_count: F.event_count,
+      signatures: F.signatures, background: F.background, contexts: F.contexts,
+      provenance: F.provenance, premises: F.premises, side_direct: F.side_direct, extensions: F.extensions);
+end;
+
+definition
+  let I be TvResolvedInput;
+  func TvTestResolvedSymbolsDef: tv_test_resolved_symbols(I) -> set means
+    for z being set holds (z in it iff z in I.vocabulary.identities or
+      ex e being set, X being TrExtension st fol_value(I.origins.extensions, e, X) &
+        (z in X.vocabulary.identities or z = fol_pair(X.declaration.symbol, X.declaration.identity)));
+end;
+
+definition
+  let I be TvResolvedInput;
+  let output be set;
+  func TvTestResolvedDef: tv_test_resolved(I, output) -> TvRequest means
+    it.binding = tv_test_binding & it.profile = fol_one & it.independent_input = I &
+    it.reference_output = output & it.production = it.reference &
+    (ex S being FolSignature st fol_value(I.origins.signatures, I.origins.event_count, S) &
+      it.reference = TvBundle(origins: I.origins, rows: trc_left(trc_right(output)),
+        closed_rows: trc_left(trc_right(trc_right(output))),
+        row_order: trc_right(trc_right(trc_right(output))),
+        symbol_origins: tv_test_resolved_symbols(I),
+        free_origins: fol_zero, assignment_identity: fol_pair(tv_test_binding.source_request, fol_zero)));
+end;

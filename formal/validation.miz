@@ -1,0 +1,171 @@
+:: TR-05/v1 DRAFT mathematical comparison interface, NOT an authenticator.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec. See tracer/validation.md.
+import .fol.syntax, .fol.semantics;
+import .source.syntax, .source.types, .source.staged_origins;
+import .source.proof_obligations, .source.conditional_obligations;
+
+:: This version tag denotes exactly the pin/interface profile in validation.md.
+:: No wire codec/tag allocation or runtime is selected by this mathematical tag.
+definition
+  func TvV1Def: tv_v1 -> set equals {fol_pair(fol_one, fol_three)};
+end;
+
+definition
+  struct TvBinding where
+    field contract -> set;
+    field source_request -> set;
+    field dependencies -> set;
+    field reference_revision -> set;
+    field processor_revision -> set;
+    field exporter_revision -> set;
+    field export_boundary -> set;
+    field export_bytes -> set;
+    field checker_runtime_codec -> set;
+  end;
+end;
+
+:: Same-ID profile: a single independent source event namespace on both sides.
+:: Maps are COMPLETE, independently justified identities, not printed names.
+definition
+  struct TvBundle where
+    field origins -> TrOriginData;
+    field rows -> set;
+    field closed_rows -> set;
+    field row_order -> set;
+    field symbol_origins -> set;
+    field free_origins -> set;
+    field assignment_identity -> set;
+  end;
+end;
+
+:: Retain the ENTIRE resolved input, including vocabulary and own event maps.
+:: F,O,Q,order alone is deliberately not this type.
+definition
+  struct TvResolvedInput where
+    field origins -> TrOriginData;
+    field vocabulary -> TypVocabulary;
+    field registrations -> set;
+    field positions -> set;
+    field enumerations -> set;
+    field failed -> set;
+  end;
+end;
+
+definition
+  struct TvRequest where
+    field binding -> TvBinding;
+    field profile -> set;
+    field independent_input -> set;
+    field reference_output -> set;
+    field reference -> TvBundle;
+    field production -> TvBundle;
+  end;
+end;
+
+:: The EXTERNAL premise covers faithful complete input/export association,
+:: exact spec/tool/interface revisions, admissible core/import B, context and
+:: guard origins, interpretation identities and the lossless adaptation of
+:: actual verification-boundary bytes. It NEVER asserts P or R validity.
+:: Membership is not an implemented authentication/evidence mechanism.
+definition
+  let C be TvRequest;
+  func TvRequestStampDef: tv_request_stamp(C) -> set equals fol_pair(tv_v1, C);
+end;
+
+definition
+  let B be TvBinding;
+  pred TvBindingDef: tv_binding(B) means
+    B.contract = tv_v1 & src_nonempty_bytes(B.source_request) &
+    src_nonempty_bytes(B.dependencies) & src_nonempty_bytes(B.reference_revision) &
+    src_nonempty_bytes(B.processor_revision) & src_nonempty_bytes(B.exporter_revision) &
+    src_nonempty_bytes(B.export_boundary) & src_nonempty_bytes(B.export_bytes) &
+    src_nonempty_bytes(B.checker_runtime_codec);
+end;
+
+:: Exact enumeration of a finite domain, without repeated or omitted rows.
+definition
+  let E, U be set;
+  pred TvOrderDef: tv_order(E, U) means
+    fol_finite(U) & ex n being set st fol_sequence(E, n) &
+      (for u being set holds (u in U iff ex i being set st i in n & fol_value(E, i, u))) &
+      (for i, j, u being set st i in n & j in n & fol_value(E, i, u) & fol_value(E, j, u) holds i = j);
+end;
+
+:: Stronger production goal / weaker production premises. B consists of
+:: closed, independently justified background sentences, never pending rows.
+:: No normalization, free-ID renaming, ATP search or certificates in v1.
+definition
+  let S be FolSignature;
+  let G, p, r be set;
+  pred TvGoalRuleDef: tv_goal_rule(S, G, p, r) means
+    fol_wf_formula(S, G, fol_zero, p) & fol_wf_formula(S, G, fol_zero, r) &
+    (p = r or ex q being set st p = fol_and(r, q) or p = fol_and(q, r));
+end;
+
+definition
+  let S be FolSignature;
+  let B, G, A, p, H, r be set;
+  pred TvLocalRuleDef: tv_local_rule(S, B, G, A, p, H, r) means
+    fol_theory(S, fol_zero, B) & fol_theory(S, G, A) & fol_theory(S, G, H) &
+    (for a being set st a in A holds a in H or a in B) & tv_goal_rule(S, G, p, r);
+end;
+
+:: Bundle admission is separate from logical rules. Completeness and authentic
+:: input association are additional explicit premises of the public checker.
+:: Every signature stage, lexical context and source event is retained.
+definition
+  let S be FolSignature;
+  let D be TvBundle;
+  let U be set;
+  pred TvBundleDef: tv_bundle(S, D, U) means
+    fol_context(U) & fol_theory(S, fol_zero, D.origins.background) &
+    tr_staged_reference(D.origins, U, D.rows, fol_zero) &
+    tr_stage_signature(D.origins, D.origins.event_count, S) &
+    tr_bundle(S, U, D.rows, fol_zero, D.closed_rows) & tv_order(D.row_order, U) &
+    (ex symbols, allocation being set st
+      (for x being set holds (x in symbols iff x in S.functions or x in S.predicates)) &
+      (for a being set holds (a in allocation iff ex i, G, C being set st
+        i in D.origins.event_count & fol_value(D.origins.contexts, i, fol_pair(G, C)) & a in G)) &
+      fol_graph(D.symbol_origins, symbols) & fol_graph(D.free_origins, allocation) &
+      (for x, y, z being set st fol_value(D.symbol_origins, x, z) & fol_value(D.symbol_origins, y, z) holds x = y) &
+      (for x, y, z being set st fol_value(D.free_origins, x, z) & fol_value(D.free_origins, y, z) holds x = y));
+end;
+
+:: Exact common-signature/event/context profile. Witnesses and selected A may
+:: differ, but EACH side passes its own origin ledger. Equal goals do not
+:: supply missing witnesses, context, prerequisite, or identity metadata.
+definition
+  let P, R be TvBundle;
+  let U be set;
+  pred TvAlignmentDef: tv_alignment(P, R, U) means
+    P.origins.request_identity = R.origins.request_identity &
+    P.origins.event_count = R.origins.event_count &
+    P.origins.signatures = R.origins.signatures &
+    P.origins.background = R.origins.background &
+    P.origins.contexts = R.origins.contexts &
+    P.origins.provenance = R.origins.provenance &
+    P.origins.side_direct = R.origins.side_direct &
+    P.origins.extensions = R.origins.extensions &
+    P.symbol_origins = R.symbol_origins & P.free_origins = R.free_origins &
+    P.assignment_identity = R.assignment_identity &
+    (for i, G, A, p, K, origin being set st
+      fol_value(P.rows, i, tr_row(G, A, p, K, origin)) holds
+      ex H, r being set st fol_value(R.rows, i, tr_row(G, H, r, K, origin))) &
+    fol_graph(P.rows, U) & fol_graph(R.rows, U);
+end;
+
+:: A finite checked basis covers EVERY independently required reference ID.
+:: W's values are the exact P/R row pair, not an untrusted success flag.
+definition
+  let S be FolSignature;
+  let P, R be TvBundle;
+  let U, W be set;
+  pred TvBasisDef: tv_basis(S, P, R, U, W) means
+    tv_bundle(S, P, U) & tv_bundle(S, R, U) & tv_alignment(P, R, U) &
+    fol_graph(W, U) &
+    (for i being set st i in U holds ex G, A, p, H, r, K, origin being set st
+      fol_value(P.rows, i, tr_row(G, A, p, K, origin)) &
+      fol_value(R.rows, i, tr_row(G, H, r, K, origin)) &
+      tv_local_rule(S, R.origins.background, G, A, p, H, r) &
+      fol_value(W, i, fol_pair(tr_row(G, A, p, K, origin), tr_row(G, H, r, K, origin))));
+end;
