@@ -204,3 +204,69 @@ Remaining blockers/targets:
   translation sufficiency and production validity. No mandatory bridge replay
   or new dependency was added. This draft handoff does not close #25 or claim
   that the production Rust Kernel is sound.
+
+## Round 1 audit fix (2026-11-30)
+
+Reviewed the blocking R17 finding from audit
+`2026-11-30-i25-fol-evidence-checker-audit` against audited head
+`4d8ecb5f5be3fedeecf80bb183fd00d492a29523`. Re-read Issue #25 in full and
+confirmed prerequisite #7 closed through connected GitHub reads, with no
+remote messages or updates. Read the repository instructions and required
+README/architecture/roadmap documents. Self-review used the independent
+`rup_initial`, `rup_ordered`, `rup_transition` and `rup_refutes` relations and
+the ordered-propagation specification, rather than production acceptance.
+The fragment, upstream specification/tool revision and PERF-D07 revision
+listed above are unchanged. No mathematical definition, checker Algorithm,
+upstream source or original FOL-04 example/target changed.
+
+The finding is correct: compact records do not freeze U/Z. For
+`C0=[{-a},{a,b},{-b}]`, Add(4,{b},[2,1]) has assignment sequence
+`[{-b},{-b,a},{-b,a}]`. Delete({2}) leaves IDs {1,3,4};
+Add(5,{},[4,3]) has assignments `[{}, {b}, {b}]`. High-water IDs are
+3,4,4,5 and the final step adds empty with all hints consumed. The old
+rejection expectation would flag conforming behavior.
+
+`ec_test_rup` now expects this permutation to succeed and also expects
+`C0=[{a,b},{-b},{-a}]` with the same records to refuse: the initial
+assignment is {-b}, so first hint 2 is satisfied, which the strict profile
+rejects. The regression README records both hand calculations and separates
+local RUP validity from frozen-problem binding. Existing C07/C11 composition
+controls retain exact encoding/request checks and blocked external invocation
+authentication. These calculations are **informal review**, not Mizar
+execution or a checked proof.
+
+Actual fix-round checks, all exit 0:
+
+- `python3 /tmp/issue25_checks.py`: 765 retained upstream blobs match the pin;
+  direct-import/name/label/delimiter and 2,549 call-arity checks pass across
+  12 Mizar files. Refreshed exact authored copies and separate prefix copies.
+- `CARGO_TARGET_DIR=/tmp/issue-3-upstream-pin/target cargo build --offline
+  --locked --manifest-path /tmp/issue-25-probe/Cargo.toml`: rebuilt the
+  unchanged syntax launcher against the pinned dependencies.
+- `python3 /tmp/issue25_probe.py`: both invocations exit 0. Seven authored
+  implementation/specification files still reject with the same diagnostic
+  counts recorded above. All five fixture/test files, including revised
+  `tests/evidence/rup.miz`, have zero diagnostics/recovered nodes. All 12
+  separate prefix copies remain syntax-clean. In both invocations the two
+  invalid controls reject and the old-prefix control is clean. Logs remain
+  `/tmp/issue-25-input-syntax.log` and `/tmp/issue-25-prefix-syntax.log`;
+  the exact launcher commands above still apply.
+- A temporary inline Python text inspection confirmed 25 distinct failure
+  IDs covering 0..24 and the positive/negative R17 comparison operators.
+  This checked regression structure only, not RUP behavior.
+- `python3 /tmp/issue25_review_checks.py`: all 46 protected files, original
+  52 groups/nine targets and six new open targets retained; 216 documentation
+  targets, the 24-rule inventory, 828 acyclic definition checks and invalid
+  link/pin controls pass. `git diff --check` passes. Host/corpus tests were
+  not rerun for this fixture/documentation change; earlier transport results
+  are historical and do not validate evidence.
+
+Self-review found no further issue in this scoped fix. **Drafted:** corrected
+positive and added negative regression expectations. **Mechanically checked:**
+syntax-only and text/blob/document integrity as recorded; imports, types,
+contracts and proofs remain unchecked. **Executed:** review/build/syntax/text
+commands only, with no evidence Algorithm execution. **Proved:** nothing.
+All L2/O2/L3/L4, runtime/codec/authentication, normal-return refinement,
+composition/soundness and production-correspondence obligations above remain
+open or blocked. Issue #25's acceptance criteria remain unmet. Commit/push
+targets only the authorized branch; no PR, PR comment or merge is authorized.
