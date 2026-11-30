@@ -8,8 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from host.syntax_adapter import adapt
-from host.wrapper import BoundaryError, json_bytes, parse_source, strict_json
+from host.syntax_adapter import adapt, kind
+from host.wrapper import BoundaryError, digest, json_bytes, parse_source, strict_json
 
 LAUNCHER = os.environ.get('HOST01_LAUNCHER')
 SHA256 = os.environ.get('HOST01_LAUNCHER_SHA256')
@@ -82,6 +82,167 @@ class PinnedSyntaxAdapter(unittest.TestCase):
         self.assertTrue({'All','Ex','TermParen','FormulaParen','Not','Eq','Neq','And','Or','Imp','Iff',
                          'Theorem','Lemma','Let','Assume','Assert','Thus','Proof','Missing','By'} <= tags)
         self.assertEqual(len(view['nodes']), 95)
+
+    def assert_export_refused(self, corrupt, source, observation):
+        provenance = {k: observation[k] for k in ('launcher_sha256', 'launcher_source_sha256', 'adapter_sha256')}
+        try:
+            result = adapt(json_bytes(corrupt), source, provenance)
+        except BoundaryError:
+            return
+        self.assertEqual(result['disposition'], 'unsupported', result)
+        self.assertNotIn('input', result)
+
+    def test_two_items_preserve_order_spans_and_require_every_token(self):
+        source = b'theorem T: contradiction; theorem U: contradiction;'
+        observation = self.run_source(source)
+        self.assertEqual(observation['syntax']['disposition'], 'adapted')
+        view = observation['syntax']['input']
+        items = [view['nodes'][i] for i in view['nodes'][-1]['children']]
+        self.assertEqual([n['kind'] for n in items], ['Theorem', 'Theorem'])
+        self.assertEqual([n['range'] for n in items], [[0, 25], [26, 51]])
+        for item, label_span, formula_span, label in zip(
+                items, [[8, 9], [34, 35]], [[11, 24], [37, 50]], [b'T', b'U']):
+            decl, formula, missing = [view['nodes'][i] for i in item['children']]
+            self.assertEqual((decl['kind'], decl['range']), ('LabelDecl', label_span))
+            self.assertEqual(bytes.fromhex(view['tokens'][decl['anchors'][0]]['bytes_hex']), label)
+            self.assertEqual((formula['kind'], formula['range']), ('False', formula_span))
+            self.assertEqual((missing['kind'], missing['range']), ('Missing', [item['range'][1]-1]*2))
+
+        export = strict_json(bytes.fromhex(observation['stdout_hex']))
+        nodes = export['ast']['nodes']
+        item_list = next(i for i, n in enumerate(nodes) if n['kind'] == 'ItemList')
+        first, second = nodes[item_list]['children']
+        self.assertEqual([nodes[i]['range'] for i in (first, second)], [[0, 25], [26, 51]])
+        omitted = copy.deepcopy(export)
+        omitted['ast']['nodes'][item_list]['children'].pop()
+        # Exact review counterexample: source, full inventory, all node rows,
+        # diagnostics and recovery flags survive; only the second item edge goes.
+        self.assertEqual(omitted['source_hex'], source.hex())
+        self.assertEqual(omitted['ast']['token_nodes'], export['ast']['token_nodes'])
+        self.assertEqual(omitted['diagnostics'], [])
+        self.assertEqual([n['recovered'] for n in omitted['ast']['nodes']], [n['recovered'] for n in nodes])
+        self.assertEqual(len(omitted['ast']['nodes']), len(nodes))
+        provenance = {k: observation[k] for k in ('launcher_sha256', 'launcher_source_sha256', 'adapter_sha256')}
+        refusal = adapt(json_bytes(omitted), source, provenance)
+        self.assertEqual(refusal['disposition'], 'unsupported')
+        self.assertIn('unconsumed code-token IDs [5, 6, 7, 8, 9]', refusal['reason'])
+        self.assertNotIn('input', refusal)
+
+        duplicate = copy.deepcopy(export)
+        duplicate['ast']['nodes'][item_list]['children'].append(second)
+        swapped = copy.deepcopy(export)
+        swapped['ast']['nodes'][item_list]['children'].reverse()
+        token_child = copy.deepcopy(export)
+        # A token is a leaf even though its ID also occurs in Root's inventory.
+        token_child['ast']['nodes'][1]['children'] = [0]
+        inventory = copy.deepcopy(export)
+        inventory['ast']['token_nodes'].pop()
+        root_inventory = copy.deepcopy(export)
+        root_inventory['ast']['nodes'][export['ast']['root']]['children'].insert(0, 0)
+        root_shape = copy.deepcopy(export)
+        root_shape['ast']['nodes'][export['ast']['root']]['kind'] = {'Root': None}
+        for corrupt in (omitted, duplicate, swapped, token_child, inventory, root_inventory, root_shape):
+            self.assert_export_refused(corrupt, source, observation)
+            # Fault injection at the transport boundary using this real export;
+            # check refusal AND retention of exact corrupted observation bytes.
+            raw = json_bytes(corrupt)
+            captured = {**observation, 'stdout_hex': raw.hex()}
+            captured.pop('syntax')
+            with patch('host.wrapper.observe', return_value=captured):
+                result = parse_source(source, Path(LAUNCHER), SHA256)
+            self.assertEqual(bytes.fromhex(result['stdout_hex']), raw)
+            self.assertEqual(result['stderr_hex'], observation['stderr_hex'])
+            if result['observation'] == 'completed':
+                self.assertEqual(result['syntax']['disposition'], 'unsupported')
+                self.assertNotIn('input', result['syntax'])
+            else:
+                self.assertEqual(result['observation'], 'protocol-error')
+                self.assertNotIn('syntax', result)
+
+    def test_supported_syntax_edges_cannot_be_omitted_or_reused(self):
+        # Real exports exercise every selected branch, including explicit
+        # multi-segment let/quantifiers and repeated spelling at distinct IDs.
+        sources = [Path('tests/source/s0.miz').read_bytes(),
+                   b'theorem T: contradiction proof let x be object, y being object; '
+                   b'A: contradiction; thus contradiction by A,A; end;']
+        checked_kinds = set()
+        punctuation = set()
+        for source in sources:
+            observation = self.run_source(source)
+            self.assertEqual(observation['syntax']['disposition'], 'adapted', observation)
+            export = strict_json(bytes.fromhex(observation['stdout_hex']))
+            # Root repeats the token inventory intentionally. Every other
+            # selected child position must contribute to the conversion.
+            for i, node in enumerate(export['ast']['nodes']):
+                k = kind(node)[0]
+                if k in {'Root', 'Token'}:
+                    continue
+                checked_kinds.add(k)
+                for j, child in enumerate(node['children']):
+                    token_kind, token = kind(export['ast']['nodes'][child])
+                    if token_kind == 'Token' and token['text'] in {':', ';', ',', '(', ')'}:
+                        punctuation.add(token['text'])
+                    with self.subTest(kind=k, child=j, mutation='omit'):
+                        corrupt = copy.deepcopy(export)
+                        del corrupt['ast']['nodes'][i]['children'][j]
+                        self.assert_export_refused(corrupt, source, observation)
+                    with self.subTest(kind=k, child=j, mutation='duplicate'):
+                        corrupt = copy.deepcopy(export)
+                        corrupt['ast']['nodes'][i]['children'].insert(j, child)
+                        self.assert_export_refused(corrupt, source, observation)
+        self.assertEqual(punctuation, {':', ';', ',', '(', ')'})
+        self.assertTrue({'CompilationUnit', 'ItemList', 'TheoremItem', 'LemmaItem', 'ProofBlock',
+                         'LetStatement', 'AssumptionStatement', 'CompactStatement', 'ConclusionStatement',
+                         'Proposition', 'JustificationClause', 'ReferenceList', 'Reference',
+                         'FormulaExpression', 'TermExpression', 'TypeExpression', 'TypeHead',
+                         'QualifiedVariableSegment', 'QuantifierVariableSegment', 'TermReference',
+                         'ParenthesizedTerm', 'ParenthesizedFormula', 'BuiltinPredicateApplication',
+                         'FormulaConstant', 'PrefixFormula', 'BinaryFormula', 'QuantifiedFormula'} <= checked_kinds)
+
+    def test_unconsumed_punctuation_and_unknown_surface_refuse(self):
+        source = b'theorem T: contradiction proof thus contradiction by A,B; end;'
+        observation = self.run_source(source)
+        export = strict_json(bytes.fromhex(observation['stdout_hex']))
+        refs = next(i for i, n in enumerate(export['ast']['nodes']) if n['kind'] == 'ReferenceList')
+        corrupt = copy.deepcopy(export)
+        # Keep both references but remove their comma edge. Its original bytes
+        # and token ID remain in the inventory and in Root bookkeeping.
+        del corrupt['ast']['nodes'][refs]['children'][1]
+        self.assert_export_refused(corrupt, source, observation)
+        for i, node in enumerate(export['ast']['nodes']):
+            if kind(node)[0] in {'Root', 'Token'}:
+                continue
+            with self.subTest(kind=node['kind']):
+                corrupt = copy.deepcopy(export)
+                corrupt['ast']['nodes'][i]['kind'] = 'UnknownSurface'
+                self.assert_export_refused(corrupt, source, observation)
+            if isinstance(node['kind'], str):
+                with self.subTest(kind=node['kind'], mutation='unknown-payload'):
+                    corrupt = copy.deepcopy(export)
+                    corrupt['ast']['nodes'][i]['kind'] = {node['kind']: None}
+                    self.assert_export_refused(corrupt, source, observation)
+
+    def test_source_hash_observes_local_file_without_asserting_build_provenance(self):
+        observation = self.run_source(MINIMAL)
+        local_source = Path('host/parser/main.rs').resolve()
+        self.assertEqual(observation['launcher_sha256'], digest(Path(LAUNCHER).read_bytes()))
+        self.assertEqual(observation['launcher_source_sha256'], digest(local_source.read_bytes()))
+        original_read = Path.read_bytes
+        observed_bytes = b'local observed file, not the executed binary build input'
+
+        def read_with_different_local_source(path):
+            return observed_bytes if path.resolve() == local_source else original_read(path)
+
+        # Change only the observed source-file read; execute the same real
+        # pinned parser binary. No matching-build gate or inference is allowed.
+        with patch.object(Path, 'read_bytes', read_with_different_local_source):
+            changed = self.run_source(MINIMAL)
+        self.assertEqual(changed['syntax']['disposition'], 'adapted')
+        self.assertEqual(changed['launcher_sha256'], observation['launcher_sha256'])
+        self.assertEqual(changed['launcher_source_sha256'], digest(observed_bytes))
+        snapshot = strict_json(bytes.fromhex(changed['syntax']['input']['environment'][1]))
+        self.assertEqual(snapshot['provenance']['launcher_sha256'], changed['launcher_sha256'])
+        self.assertEqual(snapshot['provenance']['launcher_source_sha256'], digest(observed_bytes))
 
     def test_original_bytes_maps_bom_crlf_unicode_comments(self):
         source = b'\xef\xbb\xbf:: ' + '雪'.encode() + b'\r\ntheorem T: contradiction;\r\n'

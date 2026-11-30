@@ -186,6 +186,12 @@ def unavailable(route: str, inputs: dict) -> dict:
 
 
 def parse_source(data: bytes, launcher: Path, expected_sha256: str, *, timeout=10, limit=LIMIT):
+    """Observe syntax with exact executed binary identity.
+
+    launcher_source_sha256 identifies the local parser/main.rs file read at
+    observation time only. It does not identify the binary's build inputs;
+    relating source to executed bytes requires separate build provenance.
+    """
     # Import separately: parser-free routes do not require an adapter or parser.
     from host.syntax_adapter import adapt
     binary = read_exact(launcher, 128 * 1024 * 1024)

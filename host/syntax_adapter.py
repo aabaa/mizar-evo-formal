@@ -38,6 +38,10 @@ class Conversion:
         self.nodes = []
         self.tokens = []
         self.anchors = {}
+        # Export-local IDs, not SRC-01 anchors or byte ranges. Inventory/root
+        # references are bookkeeping; only selected syntax paths consume tokens.
+        self.consumed = set()
+        self.token_ids = export["ast"]["token_nodes"]
         pieces = []
         for index in export["ast"]["token_nodes"]:
             node = self.node(index)
@@ -101,7 +105,25 @@ class Conversion:
                 (spelling is not None and value["text"] != spelling) or
                 (identifier and value["kind"] != "Identifier")):
             raise UnsupportedSyntax("unexpected token in syntax view")
+        if index in self.consumed:
+            raise BoundaryError(f"duplicate syntactic use of code-token ID {index}")
+        self.consumed.add(index)
         return self.anchors[index]
+
+    def surface(self, index, expected=None):
+        """Check the selected representation, without consuming its range."""
+        node = self.node(index)
+        k, _ = kind(node)
+        variants = {"FormulaConstant", "PrefixFormula", "BinaryFormula", "QuantifiedFormula"}
+        if (expected is not None and k not in expected) or (k not in variants and node["kind"] != k):
+            raise UnsupportedSyntax("unexpected syntax surface: " + k)
+        previous = node["range"][0]
+        for child in node["children"]:
+            start, end = self.node(child)["range"]
+            if start < previous or end > node["range"][1]:
+                raise BoundaryError("unordered/overlapping/out-of-parent syntax children")
+            previous = end
+        return node
 
     def add(self, sort, tag, span, anchors=(), children=()):
         index = len(self.nodes)
@@ -114,14 +136,12 @@ class Conversion:
         return self.add("reference" if reference else "label", "LabelRef" if reference else "LabelDecl",
                         self.node(index)["range"], [anchor])
 
-    def bindings(self, segments):
+    def bindings(self, segments, segment_kind):
         if not segments:
             raise UnsupportedSyntax("missing explicit binder segments")
         children = []
         for segment in segments:
-            node = self.node(segment)
-            if kind(node)[0] not in {"QuantifierVariableSegment", "QualifiedVariableSegment"}:
-                raise UnsupportedSyntax("unsupported binder surface")
+            node = self.surface(segment, {segment_kind})
             c = node["children"]
             if len(c) != 3:
                 raise UnsupportedSyntax("implicit or multi-variable binder")
@@ -129,36 +149,42 @@ class Conversion:
             b = self.token(c[1])
             if self.source[slice(*self.node(c[1])["range"])] not in {b"be", b"being"}:
                 raise UnsupportedSyntax("unsupported binder qualifier")
+            self.surface(c[2], {"TypeExpression"})
             t = self.convert(c[2])
             children.append(self.add("binding", "Binder", node["range"], [a, b], [t]))
         return self.add("bindings", "BinderList",
                         [self.node(segments[0])["range"][0], self.node(segments[-1])["range"][1]], children=children)
 
     def proposition(self, index):
-        node = self.node(index)
+        node = self.surface(index, {"Proposition"})
         c = node["children"]
-        if kind(node)[0] != "Proposition":
-            raise UnsupportedSyntax("expected proposition view")
         if len(c) == 3:
             label = self.leaf_label(c[0])
             self.token(c[1], ":")
-            return [label, self.convert(c[2])]
+            return [label, self.convert(c[2], expected="formula")]
         if len(c) == 1:
-            return [self.convert(c[0])]
+            return [self.convert(c[0], expected="formula")]
         raise UnsupportedSyntax("unsupported proposition")
 
     def missing(self, offset):
         return self.add("justification", "Missing", [offset, offset])
 
-    def convert(self, index, parent=None):
-        node = self.node(index)
+    def convert(self, index, parent=None, expected=None):
+        result = self.convert_surface(index, parent)
+        if expected is not None and self.nodes[result]["sort"] != expected:
+            raise UnsupportedSyntax("unexpected converted syntax sort: expected " + expected)
+        return result
+
+    def convert_surface(self, index, parent):
+        node = self.surface(index)
         k, data = kind(node)
         c, span = node["children"], node["range"]
-        if k in {"FormulaExpression", "TermExpression", "TypeHead", "StatementItem"} and len(c) == 1:
-            return self.convert(c[0], parent)
+        if k in {"FormulaExpression", "TermExpression", "StatementItem"} and len(c) == 1:
+            sort = {"FormulaExpression": "formula", "TermExpression": "term", "StatementItem": "step"}[k]
+            return self.convert(c[0], parent, expected=sort)
         if k == "TypeExpression" and len(c) == 1:
-            head = self.node(c[0])
-            if kind(head)[0] != "TypeHead" or len(head["children"]) != 1:
+            head = self.surface(c[0], {"TypeHead"})
+            if len(head["children"]) != 1:
                 raise UnsupportedSyntax("non-object type syntax")
             a = self.token(head["children"][0], "object")
             return self.add("type", "Object", span, [a])
@@ -166,7 +192,7 @@ class Conversion:
             return self.add("term", "Var", span, [self.token(c[0], identifier=True)])
         if k in {"ParenthesizedTerm", "ParenthesizedFormula"} and len(c) == 3:
             a, b = self.token(c[0], "("), self.token(c[2], ")")
-            child = self.convert(c[1], k)
+            child = self.convert(c[1], k, expected="term" if k == "ParenthesizedTerm" else "formula")
             return self.add("term" if k == "ParenthesizedTerm" else "formula",
                             "TermParen" if k == "ParenthesizedTerm" else "FormulaParen", span, [a, b], [child])
         if k == "BuiltinPredicateApplication" and len(c) == 3:
@@ -174,12 +200,12 @@ class Conversion:
             op = self.source[slice(*self.node(c[1])["range"])]
             if op not in {b"=", b"<>"}:
                 raise UnsupportedSyntax("non-S0 builtin predicate")
-            children = [self.convert(c[0]), self.convert(c[2])]
+            children = [self.convert(c[0], expected="term"), self.convert(c[2], expected="term")]
             return self.add("formula", "Eq" if op == b"=" else "Neq", span, [a], children)
         if k == "FormulaConstant" and data == "Contradiction" and len(c) == 1:
             return self.add("formula", "False", span, [self.token(c[0], "contradiction")])
         if k == "PrefixFormula" and data == "Not" and len(c) == 2:
-            a, child = self.token(c[0], "not"), self.convert(c[1])
+            a, child = self.token(c[0], "not"), self.convert(c[1], expected="formula")
             return self.add("formula", "Not", span, [a], [child])
         if k == "BinaryFormula" and len(c) == 3:
             fields(data, "connective repeated")
@@ -190,25 +216,25 @@ class Conversion:
             if tag == "Iff" and parent != "ParenthesizedFormula":
                 raise UnsupportedSyntax("S0 requires parenthesized iff")
             a = self.token(c[1], op)
-            children = [self.convert(c[0]), self.convert(c[2])]
+            children = [self.convert(c[0], expected="formula"), self.convert(c[2], expected="formula")]
             return self.add("formula", tag, span, [a], children)
-        if k == "QuantifiedFormula" and data in {"Universal", "Existential"} and len(c) >= 4:
+        if k == "QuantifiedFormula" and data in {"Universal", "Existential"} and len(c) >= 4 and len(c) % 2 == 0:
             a = self.token(c[0], "for" if data == "Universal" else "ex")
             b = self.token(c[-2], "holds" if data == "Universal" else "st")
             segments = c[1:-2:2]
             for comma in c[2:-2:2]:
                 self.token(comma, ",")
-            children = [self.bindings(segments), self.convert(c[-1])]
+            children = [self.bindings(segments, "QuantifierVariableSegment"), self.convert(c[-1], expected="formula")]
             return self.add("formula", "All" if data == "Universal" else "Ex", span, [a, b], children)
         if k in {"TheoremItem", "LemmaItem"} and len(c) in {5, 6}:
             a = self.token(c[0], "theorem" if k == "TheoremItem" else "lemma")
             label = self.leaf_label(c[1])
             self.token(c[2], ":")
-            formula = self.convert(c[3])
+            formula = self.convert(c[3], expected="formula")
             self.token(c[-1], ";")
-            justification = self.convert(c[4]) if len(c) == 6 else self.missing(self.node(c[-1])["range"][0])
             if len(c) == 6 and kind(self.node(c[4]))[0] != "ProofBlock":
                 raise UnsupportedSyntax("non-proof item justification")
+            justification = self.convert(c[4]) if len(c) == 6 else self.missing(self.node(c[-1])["range"][0])
             return self.add("item", "Theorem" if k == "TheoremItem" else "Lemma", span, [a], [label, formula, justification])
         if k == "ProofBlock" and len(c) >= 2:
             a, b = self.token(c[0], "proof"), self.token(c[-1], "end")
@@ -216,12 +242,12 @@ class Conversion:
             if any(self.nodes[i]["sort"] != "step" for i in children):
                 raise UnsupportedSyntax("non-flat proof")
             return self.add("justification", "Proof", span, [a, b], children)
-        if k == "LetStatement" and len(c) >= 3:
+        if k == "LetStatement" and len(c) >= 3 and len(c) % 2 == 1:
             a = self.token(c[0], "let")
             self.token(c[-1], ";")
             for comma in c[2:-1:2]:
                 self.token(comma, ",")
-            bindings = self.bindings(c[1:-1:2])
+            bindings = self.bindings(c[1:-1:2], "QualifiedVariableSegment")
             return self.add("step", "Let", span, [a], [bindings])
         if k == "AssumptionStatement" and len(c) == 3:
             a = self.token(c[0], "assume")
@@ -251,16 +277,16 @@ class Conversion:
             return self.add("step", "Thus" if offset else "Assert", span, anchors, children)
         if k == "JustificationClause" and len(c) == 2:
             a = self.token(c[0], "by")
-            refs = self.node(c[1])
-            if kind(refs)[0] != "ReferenceList" or not refs["children"]:
+            refs = self.surface(c[1], {"ReferenceList"})
+            if not refs["children"] or len(refs["children"]) % 2 != 1:
                 raise UnsupportedSyntax("unsupported citation list")
             children = []
             for i, ref in enumerate(refs["children"]):
                 if i % 2:
                     self.token(ref, ",")
                 else:
-                    r = self.node(ref)
-                    if kind(r)[0] != "Reference" or len(r["children"]) != 1:
+                    r = self.surface(ref, {"Reference"})
+                    if len(r["children"]) != 1:
                         raise UnsupportedSyntax("nonlocal/grouped citation")
                     children.append(self.leaf_label(r["children"][0], reference=True))
             return self.add("justification", "By", span, [a], children)
@@ -268,22 +294,25 @@ class Conversion:
 
     def root(self, index):
         root = self.node(index)
-        if kind(root)[0] != "Root":
+        if root["kind"] != "Root":
             raise BoundaryError("missing syntax root")
-        structural = [i for i in root["children"] if kind(self.node(i))[0] != "Token"]
+        # grammar.rs::add_root puts the token inventory before the structural
+        # roots. Do not count those repeated inventory edges as syntax use.
+        if root["children"][:len(self.token_ids)] != self.token_ids:
+            raise BoundaryError("root token inventory mismatch")
+        structural = root["children"][len(self.token_ids):]
         if len(structural) != 1:
             raise UnsupportedSyntax("missing/ambiguous compilation unit")
-        unit = self.node(structural[0])
-        if kind(unit)[0] != "CompilationUnit" or len(unit["children"]) != 1:
+        unit = self.surface(structural[0], {"CompilationUnit"})
+        if len(unit["children"]) != 1:
             raise UnsupportedSyntax("unsupported compilation unit")
-        items = self.node(unit["children"][0])
-        if kind(items)[0] != "ItemList":
-            raise UnsupportedSyntax("unsupported item list")
+        items = self.surface(unit["children"][0], {"ItemList"})
         children = [self.convert(i) for i in items["children"]]
         if any(self.nodes[i]["sort"] != "item" for i in children):
             raise UnsupportedSyntax("S0 root children must be items")
-        if not children and self.anchors:
-            raise UnsupportedSyntax("incomplete compilation unit: code tokens without items")
+        unconsumed = self.anchors.keys() - self.consumed
+        if unconsumed:
+            raise UnsupportedSyntax("incomplete syntax: unconsumed code-token IDs " + str(sorted(unconsumed)))
         self.add("unit", "Root", [0, len(self.source)], children=children)
 
 
@@ -325,6 +354,8 @@ def _adapt(data: bytes, source: bytes, provenance: dict) -> dict:
             fields(value, "kind text")
             if not isinstance(value["kind"], str) or not isinstance(value["text"], str):
                 raise BoundaryError("malformed token")
+            if node["children"]:
+                raise BoundaryError("token must be a leaf")
         if (type(node["recovered"]) is not bool or not isinstance(node["children"], list) or
                 any(type(child) is not int or not 0 <= child < i for child in node["children"])):
             raise BoundaryError("malformed export graph/recovery flag")
@@ -335,6 +366,8 @@ def _adapt(data: bytes, source: bytes, provenance: dict) -> dict:
             raise BoundaryError("invalid token index")
     if len(set(export["ast"]["token_nodes"])) != len(export["ast"]["token_nodes"]):
         raise BoundaryError("duplicate token index")
+    if export["ast"]["token_nodes"] != [i for i, n in enumerate(export["ast"]["nodes"]) if kind(n)[0] == "Token"]:
+        raise BoundaryError("incomplete/unordered token inventory")
     if export["diagnostics"] or any(n["recovered"] for n in export["ast"]["nodes"]):
         return {"disposition": "syntax-error", "reason": "diagnosed/recovered syntax", "diagnostics": export["diagnostics"]}
     if type(export["imports"]) is not int or type(export["local_symbols"]) is not int or min(export["imports"], export["local_symbols"]) < 0:
