@@ -1,0 +1,33 @@
+:: ASSURE-02/v1 OPEN representation and negative controls, not executions.
+import formal.fol.syntax, formal.foundation.collections;
+import tracer.values, tracer.validation, tracer.prerequisites;
+
+open theorem RefineOkShapeControl:
+  trc_outcome(lib_ok(fol_zero)) & trc_left(lib_ok(fol_zero)) = fol_two;
+
+open theorem RefineErrorShapeControl:
+  trc_outcome(trc_error(trc_blocked, fol_zero)) &
+    trc_left(trc_error(trc_blocked, fol_zero)) <> fol_two;
+
+:: An unallocated error kind is not a normal result of these interfaces.
+open theorem RefineBadErrorControl:
+  not trc_outcome(trc_error(fol_zero, fol_zero));
+
+:: Malformed non-pair: left defaults to zero, which equals TV's success tag.
+:: Every consumer must retain the full outcome/association contract.
+open theorem RefineFalseSuccessControl:
+  trc_left(fol_zero) = tv_validated & not tv_outcome(fol_zero, fol_zero);
+
+open theorem RefineExtraPayloadControl:
+  not tv_outcome(fol_pair(tv_validated, fol_zero), fol_zero);
+
+open theorem RefineTvBindingControl:
+  for B, C, W being set st B <> C holds
+    not tv_outcome(tv_result(tv_validated, B, W), C);
+
+open theorem RefineNoRequirementControl:
+  trc_support_choice(fol_zero, fol_zero, fol_zero) &
+    not trc_support_choice(fol_zero, fol_zero, {fol_zero});
+
+open theorem RefineMissingFactControl:
+  not trc_support_choice({fol_zero}, fol_zero, fol_zero);

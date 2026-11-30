@@ -42,6 +42,13 @@ end;
 definition
   let U, O, failed, direct, site be set;
   algorithm trc_support(U, O, failed, direct, site) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      tr_support(O, direct, trc_right(result)) & fol_subset(trc_right(result), U) &
+      (for k being set st k in trc_right(result) holds fol_natural(k) & k in site & not k in failed &
+        ex G, A, p, L, origin being set st fol_value(O, k, tr_row(G, A, p, L, origin)) &
+          fol_finite(L) & fol_subset(L, trc_right(result)) &
+          (for j being set st j in L holds j in k &
+            fol_subset(trc_row_support(trc_get(O, j)), L))))
   do
     if not fol_natural(site) or not fol_finite(U) or not fol_finite(failed) or
       not fol_graph(O, U) or not fol_finite(direct) do
@@ -97,6 +104,10 @@ definition
   let F be TrOriginData;
   let U, O, failed, R, visible, P, ids, site be set;
   algorithm trc_registration_table(S, V, F, U, O, failed, R, visible, P, ids, site) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      trc_support_table(trc_right(result)) & fol_graph(trc_right(result), R) &
+      (for r, K being set st fol_value(trc_right(result), r, K) holds
+        tr_registration_use(S, V, F, U, O, failed, visible, P, site, r, trc_get(ids, r), K)))
   do
     if not typ_database(S, V, R) or not fol_graph(ids, R) or
       not tr_staged_reference(F, U, O, failed) do return trc_error(trc_blocked, site); end;
@@ -115,12 +126,27 @@ definition
   end;
 end;
 
+:: Exact support alternatives for a finite set of required facts. This is
+:: a mathematical graph witness, not unrestricted logical entailment/search.
+definition
+  let A, F, K be set;
+  pred TrcSupportChoiceDef: trc_support_choice(A, F, K) means
+    fol_finite(A) & trc_annotated(F) & fol_finite(K) &
+    ex H being set st fol_graph(H, A) &
+      (for a, L being set st fol_value(H, a, L) holds tr_fact(a, L) in F) &
+      (for k being set holds (k in K iff
+        ex a, L being set st fol_value(H, a, L) & k in L));
+end;
+
 :: Enumerate ALL ways to know every required fact, retaining the exact union
 :: of the chosen supports. Missing one antecedent empties the options. Equal
 :: formulas with different support sets are not collapsed to one derivation.
 definition
   let A, F be set;
   algorithm trc_choices(A, F) -> set
+    requires fol_finite(A) & trc_annotated(F)
+    ensures fol_finite(result) &
+      (for K being set holds (K in result iff trc_support_choice(A, F, K)))
   do
     var options := {fol_zero};
     for a in A do
@@ -189,11 +215,18 @@ definition
   algorithm trc_conditional_closure(S, V, G, W, E, initial) -> set
     requires typ_database(S, V, trc_keys(E)) & trc_support_table(E) &
       trc_conditional_state(S, V, G, W, initial)
-    ensures trc_left(result) = fol_two implies
-      trc_completed(S, V, G, W, E, initial, trc_right(result))
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      trc_completed(S, V, G, W, E, initial, trc_right(result)))
   do
     var facts := initial;
     while fol_zero = fol_zero do
+      invariant trc_conditional_state(S, V, G, W, facts) &
+        (ex D, last, n being set st fol_successor(last, n) & fol_sequence(D, n) &
+          fol_value(D, fol_zero, initial) & fol_value(D, last, facts) &
+          (for i being set st i in last holds ex j, H, N being set st
+            fol_successor(i, j) & fol_value(D, i, H) & fol_value(D, j, N) &
+            trc_conditional_clear(H) & H <> N &
+            trc_conditional_step(S, V, G, W, E, H, N)));
       var plain := fol_zero;
       for entry in facts do plain := trc_union(plain, {trc_left(entry)}); end;
       const conflict := trc_conflict(plain);
@@ -225,6 +258,20 @@ definition
   end;
 end;
 
+:: All and only full-guard/inhabitation combinations, with exact support
+:: unions. No existential registration produces a fact of arbitrary t.
+definition
+  let T, t, E, facts, introducing, supports be set;
+  pred TrcTypeAnswersDef: trc_type_answers(T, t, E, facts, introducing, supports) means
+    fol_finite(supports) & supports <> fol_zero &
+    (for K being set holds (K in supports iff ex A, L, J being set st
+      typ_requirements(T, fol_zero, t, A) & trc_support_choice(A, facts, L) &
+      (((introducing = fol_zero or trc_right(T) = fol_zero) & J = fol_zero) or
+       (introducing = fol_one & trc_right(T) <> fol_zero &
+         ex id being set st fol_value(E, typ_exists_registration(id, T), J))) &
+      K = trc_union(L, J)));
+end;
+
 :: Combine full guard support and (when introducing a value) the exact full
 :: normalized inhabitation key. Bare bases have empty inhabitation support.
 :: All available existence alternatives are retained; none prove a fact of t.
@@ -241,6 +288,10 @@ definition
   let G, W, E, initial, facts, t, T, introducing be set;
   algorithm trc_conditional_type(S, V, G, W, E, initial, facts, t, T, introducing) -> set
     requires trc_completed(S, V, G, W, E, initial, facts)
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      t in W & typ_wf_type(S, V, T) & not typ_opposed(trc_right(T)) &
+      introducing in {fol_zero, fol_one} &
+      trc_type_answers(T, t, E, facts, introducing, trc_right(result)))
   do
     if not t in W do return trc_error(trc_invalid, t); end;
     var plain := fol_zero;

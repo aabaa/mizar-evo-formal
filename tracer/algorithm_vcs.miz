@@ -1,6 +1,7 @@
 :: TR-06/v1 DRAFT ONLY: not accepted, executed or proved.
 :: Spec/tool 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
 :: Internal mathematical records, NOT source syntax or executable primitives.
+import formal.source.translation;
 import formal.fol.syntax, formal.fol.binding;
 import formal.foundation.collections, formal.source.syntax;
 import formal.source.algorithms, formal.source.algorithm_vcs;
@@ -16,6 +17,22 @@ definition
   let W be TrcAlgWork;
   let path, rule, G, A, E, p be set;
   algorithm trc_alg_emit(I, W, path, rule, G, A, E, p) -> set
+    requires trc_alg_vcs(I.signature, W)
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      ex Z being TrcAlgWork, row being TrcAlgVc st result = lib_ok(Z) & trc_alg_vcs(I.signature, Z) &
+        Z.derivation = W.derivation & Z.nodes = W.nodes & Z.used = W.used &
+        Z.vcs = trc_put(W.vcs, fol_pair(path, rule), row) &
+        row.allocation = G & row.premises = A & row.enumeration = E & row.goal = p &
+        tr_sequent(I.signature, G, A, p, row.closed_formula) &
+        row.direct = trc_get(I.direct, fol_pair(path, rule)) &
+        (ex stage being set st tr_stage_support(I.earlier.origins, I.site, stage) &
+          tr_support(I.earlier.rows, trc_union(row.direct, stage), row.support)) &
+        fol_graph(row.premise_origins, trc_keys(E)) &
+        (for slot, a being set st fol_value(E, slot, a) holds
+          fol_value(row.premise_origins, slot, fol_pair(a, fol_pair(fol_pair(path, rule), slot)))) &
+        tr_support(I.earlier.rows, row.support, row.support) &
+        fol_subset(row.direct, row.support) &
+        (for k being set st k in row.support holds k in I.site))
   do
     const id := fol_pair(path, rule);
     if id in trc_keys(W.vcs) or not id in trc_keys(I.direct) do
@@ -58,6 +75,25 @@ definition
   let W be TrcAlgWork;
   let c, path, G, n, b, d, route, loops be set;
   algorithm trc_alg_build(I, W, c, path, G, n, b, d, route, loops) -> set
+    requires trc_alg_vcs(I.signature, W)
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      ex Z being TrcAlgWork, node being TrcAlgNode st result = lib_ok(Z) & trc_alg_vcs(I.signature, Z) &
+        fol_value(Z.nodes, path, node) & node.command = c & node.allocation = G &
+        node.normal = n & node.broken = b & node.continued = d &
+        node.route = route & node.loops = loops &
+        alg_vc_step(I.signature, I.contract, I.total_flag, Z.derivation,
+          node.derivation_index, G, c, n, b, d, node.precondition, node.auxiliary) &
+        fol_value(Z.derivation, node.derivation_index,
+          alg_vc_row(G, c, n, b, d, node.precondition, node.auxiliary)) &
+        fol_subset(W.nodes, Z.nodes) & fol_subset(W.vcs, Z.vcs) &
+        fol_subset(W.derivation, Z.derivation) & fol_subset(W.used, Z.used) &
+        (ex P, B being set st trc_alg_inventory_relation(c, path, P, B) &
+          trc_keys(Z.nodes) = trc_union(trc_keys(W.nodes), trc_keys(P)) &
+          (for q, command being set st fol_value(P, q, command) holds
+            ex child being TrcAlgNode st fol_value(Z.nodes, q, child) & child.command = command &
+              fol_value(Z.derivation, child.derivation_index,
+                alg_vc_row(child.allocation, command, child.normal, child.broken,
+                  child.continued, child.precondition, child.auxiliary)))))
   do
     const S := I.signature;
     const H := I.contract;

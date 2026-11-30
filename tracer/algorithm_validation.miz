@@ -2,7 +2,7 @@
 :: Spec/tool 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
 :: Internal mathematical records, NOT source syntax or executable primitives.
 import formal.fol.syntax, formal.fol.semantics, formal.foundation.collections;
-import formal.source.proof_obligations;
+import formal.source.proof_obligations, formal.source.translation;
 import formal.validation;
 import .values, .fol, .validation, .algorithm_data, .algorithms;
 
@@ -40,6 +40,30 @@ definition
     fol_pair(trc_alg_comparison_stamp(C), fol_pair(expected, fol_pair(returned_bytes, invoking)));
 end;
 
+definition
+  let C be TrcAlgComparison;
+  let earlier_basis, basis be set;
+  pred TrcAlgBasisDef: trc_alg_basis(C, earlier_basis, basis) means
+    trc_alg_reference(C.reference) & C.correspondence = C.reference.work.nodes &
+    C.symbol_origins = C.reference.input.symbol_origins &
+    C.free_origins = C.reference.input.free_origins &
+    C.assignment_identity = C.reference.input.assignment_identity &
+    tv_basis(C.reference.input.signature, C.production_earlier, C.reference.input.earlier,
+      trc_keys(C.reference.input.earlier.rows), earlier_basis) &
+    fol_graph(C.production_vcs, trc_keys(C.reference.work.vcs)) &
+    fol_graph(basis, trc_keys(C.reference.work.vcs)) &
+    (for id being set st id in trc_keys(C.reference.work.vcs) holds
+      ex p, r being TrcAlgVc st fol_value(C.production_vcs, id, p) &
+        fol_value(C.reference.work.vcs, id, r) & fol_value(basis, id, fol_pair(p, r)) &
+        p.allocation = r.allocation & p.premises = r.premises &
+        p.enumeration = r.enumeration & p.premise_origins = r.premise_origins &
+        p.direct = r.direct & p.support = r.support &
+        tr_sequent(C.reference.input.signature, p.allocation, p.premises, p.goal, p.closed_formula) &
+        tr_sequent(C.reference.input.signature, r.allocation, r.premises, r.goal, r.closed_formula) &
+        tv_local_rule(C.reference.input.signature, C.reference.input.earlier.origins.background,
+          p.allocation, p.premises, p.goal, r.premises, r.goal));
+end;
+
 :: No proof of P or R is requested. Only full generation replay/admission and
 :: the existing sufficient-condition rule are used. Inconclusive operations
 :: have no normal semantic success; no ATP or runtime-execution inference.
@@ -48,6 +72,12 @@ definition
   let expected be TvBinding;
   let authenticated be set;
   algorithm tv_algorithm(C, expected, authenticated) -> set
+    ensures tv_outcome(result, C.binding) & (trc_left(result) = tv_validated implies
+      ex earlier_basis, basis being set st
+        result = tv_result(tv_validated, expected, fol_pair(earlier_basis, basis)) &
+        C.binding = expected & tv_binding(expected) &
+        trc_alg_comparison_stamp(C) in authenticated &
+        trc_alg_basis(C, earlier_basis, basis))
   do
     const binding := C.binding;
     if binding <> expected or not tv_binding(binding) or

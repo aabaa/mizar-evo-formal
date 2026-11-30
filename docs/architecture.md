@@ -123,3 +123,12 @@ binding, semantic execution and refinement/sufficiency remain conditional,
 blocked or open; see the [self-review](../tracer/algorithm-obligations-review.md).
 
 [ASSURE-03/v1](../checker/README.md) (#25) now supplies draft independent evidence Algorithms and exact FOL-to-CNF composition definitions. Pure checking binds the complete expected request and rechecks every F derivation, encoding entry and RUP witness. Runtime/codec, executable library decisions, actual invocation authentication, proof and production correspondence remain separate blockers. Structural #19 gains no dependency; reference checker existence proves no Rust Kernel property. See the [self-review](../checker/review.md).
+
+[ASSURE-02/v1](../tracer/refinement.md) (#24) now exposes exact normal-success
+payload/refinement contracts across TR-03–06 and develops staged Checker
+transfer with open helpers and two draft derivations. Independent judgments,
+implementation refinement, runtime/codec and faithful source-to-AST (#15)
+remain separate. All contracts/proofs remain unaccepted; quantified-header
+and predicate syntax, library/proof and runtime/export blockers are recorded
+in the [self-review](../tracer/refinement-review.md). This draft handoff
+completes no proof milestone and introduces no new dispatch dependency.

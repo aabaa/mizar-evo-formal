@@ -1,6 +1,7 @@
 :: TR-04/v1 DRAFT staged obligation construction, never proof acceptance.
 :: The finite F inputs require independent source/record/static authentication.
 :: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec; reviewed SRC-06.
+import formal.source.translation;
 import formal.fol.syntax;
 import formal.fol.semantics;
 import formal.foundation.collections;
@@ -16,6 +17,21 @@ definition
   let F be TrOriginData;
   let U, O, failed, i, p, origin, E be set;
   algorithm trc_obligation(F, U, O, failed, i, p, origin, E) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      ex S being FolSignature, G, C, A, K, q being set st
+        result = lib_ok(fol_pair(tr_row(G, A, p, K, origin), q)) &
+        tr_stage_signature(F, i, S) & fol_value(F.contexts, i, fol_pair(G, C)) &
+        tr_sequent(S, G, A, p, q) & tr_support(O, K, K) &
+        (for a being set holds (a in A iff ex L, tag, w being set st
+          tr_premise(a, L, tag, w) in trc_get(F.premises, i))) &
+        (ex side, stage being set st tr_support(O, trc_get(F.side_direct, i), side) &
+          tr_stage_support(F, i, stage) &
+          (for k being set holds (k in K iff k in side or k in stage or
+            ex a, L, tag, w being set st tr_premise(a, L, tag, w) in trc_get(F.premises, i) & k in L))) &
+        (for k being set st k in K holds k in i & not k in failed) &
+        (for z being set st z in trc_get(F.premises, i) holds
+          ex a, L, tag, w being set st z = tr_premise(a, L, tag, w) &
+            tr_premise_origin(F, O, i, G, C, a, L, tag, w)))
   do
     if not fol_natural(i) or not i in F.event_count or i in U or
       not i in trc_keys(F.premises) or not i in trc_keys(F.side_direct) or
@@ -83,6 +99,15 @@ definition
   let V be TypVocabulary;
   let registrations, positions, enumerations, failed, authenticated be set;
   algorithm trc_resolved_obligations(F, V, registrations, positions, enumerations, failed, authenticated) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      ex S being FolSignature, O, Q, order being set st
+        result = lib_ok(fol_pair(F, fol_pair(O, fol_pair(Q, order)))) &
+        tr_stage_signature(F, F.event_count, S) &
+        tr_staged_reference(F, trc_keys(O), O, failed) & tr_bundle(S, trc_keys(O), O, failed, Q) &
+        trc_resolved_stamp(F, V, registrations, positions, enumerations, failed) in authenticated &
+        (for i being set holds (i in trc_keys(O) iff i in trc_keys(registrations) or
+          ex e, kind being set, X being TrExtension st fol_value(F.extensions, e, X) &
+            fol_value(X.goal_ids, kind, i))))
   do
     :: EXTERNAL source/record/coverage/static authentication, not generated
     :: evidence. The mathematical staged checks below remain mandatory.

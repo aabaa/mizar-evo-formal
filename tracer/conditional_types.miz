@@ -2,6 +2,7 @@
 :: Completed closure is reusable only for EXACTLY these independently
 :: authenticated inputs. Authentication membership is an external hypothesis.
 import formal.fol.syntax;
+import formal.source.proof_obligations;
 import formal.foundation.collections;
 import formal.source.types, formal.source.registrations;
 import formal.source.staged_origins, formal.source.conditional_obligations;
@@ -67,6 +68,9 @@ definition
   let X be TrcTypeInputs;
   let authenticated be set;
   algorithm trc_prepare_types(X, authenticated) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      ex facts being set st result = lib_ok(fol_pair(X, facts)) &
+        trc_eligible(X, X, authenticated, facts))
   do
     if not X in authenticated or not trc_seed_inputs(X) or not trc_checked_inputs(X) do
       return trc_error(trc_blocked, X.site);
@@ -91,6 +95,12 @@ definition
   let X, Y be TrcTypeInputs;
   let authenticated, facts, t, T, introducing be set;
   algorithm trc_query_type(X, Y, authenticated, facts, t, T, introducing) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      trc_eligible(X, Y, authenticated, facts) &
+      trc_type_answers(T, t, X.table, facts, introducing, trc_right(result)) &
+      (for K being set st K in trc_right(result) holds
+        tr_support(X.rows, K, K) & fol_subset(K, X.row_ids) &
+        (for k being set st k in K holds k in X.site & not k in X.failed)))
   do
     if not trc_eligible(X, Y, authenticated, facts) do return trc_error(trc_blocked, X.site); end;
     const query := trc_conditional_type(X.signature, X.vocabulary, X.allocation, X.terms,

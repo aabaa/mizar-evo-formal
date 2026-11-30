@@ -1,0 +1,68 @@
+:: ASSURE-02/v1 OPEN supporting targets. No Algorithm is promoted to func.
+:: These are mathematical helpers for contracts, not claims of normal return.
+import .fol.syntax, .foundation.collections;
+import .source.syntax, .source.environments;
+import .source.types, .source.registrations, .source.conditional_obligations;
+import tracer.values, tracer.resolution, tracer.prerequisites;
+import tracer.validation, tracer.algorithm_data, tracer.algorithms, tracer.algorithm_validation;
+import .fol.semantics;
+import .source.staged_origins, .source.proof_obligations;
+
+:: Required before using left/right as a success discriminator.
+open theorem RefineOutcomeShape:
+  for z being set st trc_outcome(z) & trc_left(z) = fol_two holds
+    z = lib_ok(trc_right(z));
+
+open theorem RefineOutcomeErrors:
+  for tag, detail being set st
+    tag in {trc_invalid, trc_unsupported, trc_resolution_error, trc_typing_error, trc_blocked} holds
+      trc_outcome(trc_error(tag, detail)) & trc_left(trc_error(tag, detail)) <> fol_two;
+
+:: TV uses zero for success; default projection on a non-pair ALSO gives zero.
+open theorem RefineTvShape:
+  for z, binding being set st tv_outcome(z, binding) & trc_left(z) = tv_validated holds
+    ex basis being set st z = tv_result(tv_validated, binding, basis);
+
+:: Resolution uniqueness reuses EnvResolutionDeterministic in
+:: source/environment_examples.miz; it is not cloned here.
+
+:: Enumeration-order independence follows from graph witnesses on A. In
+:: particular A={} has exactly the empty support, not zero alternatives.
+open theorem RefineEmptyChoice:
+  for F, K being set st trc_annotated(F) holds
+    (trc_support_choice(fol_zero, F, K) iff K = fol_zero);
+
+:: Relevant completeness is relative to finite annotated propagation. If a
+:: plain conflict occurs the routine may Block, even for incompatible supports.
+:: Do not infer semantic completeness/acceptance for all well-typed programs.
+open theorem RefineCompletedFacts:
+  for S being FolSignature, V being TypVocabulary,
+      G, W, E, initial, facts, a, K being set st
+    trc_completed(S, V, G, W, E, initial, facts) holds
+      (tr_fact(a, K) in facts iff tr_conditional_fact(S, V, G, W, E, initial, a, K));
+
+:: Missing statement needed for the annotated strict-growth argument: every
+:: support is a subset of the finite seed+registration support universe. The
+:: unannotated fact bound and semantic soundness are reused from #40.
+open theorem RefineSupportBound:
+  for S being FolSignature, V being TypVocabulary,
+      G, W, E, initial, J, a, K being set st
+    typ_database(S, V, trc_keys(E)) & trc_support_table(E) &
+    trc_conditional_state(S, V, G, W, initial) & fol_finite(J) &
+    (for r, L being set st fol_value(E, r, L) holds fol_subset(L, J)) &
+    (for b, L being set st tr_fact(b, L) in initial holds fol_subset(L, J)) &
+    tr_conditional_fact(S, V, G, W, E, initial, a, K) holds fol_subset(K, J);
+
+:: Resolved Algorithm comparison composes earlier transfer at its OWN stages
+:: with local VC sufficiency at the actual Algorithm boundary. Actual P truth
+:: is separate; the checker never produces this hypothesis.
+open theorem RefineAlgorithmStageTransfer:
+  for C being TrcAlgComparison, earlier_basis, basis, B being set st
+    trc_alg_basis(C, earlier_basis, basis) &
+    tr_stage_validity(C.production_earlier.origins, C.production_earlier.rows) &
+    tr_stage_background(C.reference.input.earlier.origins, C.reference.input.site, B) &
+    (for id being set, row being TrcAlgVc st fol_value(C.production_vcs, id, row) holds
+      fol_sentence_consequence(C.reference.input.signature, B, row.closed_formula)) holds
+        tr_stage_validity(C.reference.input.earlier.origins, C.reference.input.earlier.rows) &
+        (for q being set st q in C.reference.formulas holds
+          fol_sentence_consequence(C.reference.input.signature, B, q));

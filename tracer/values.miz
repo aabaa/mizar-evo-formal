@@ -3,6 +3,7 @@
 :: Mathematical data functions below need LIB-01 executable bindings (L4).
 :: They are NOT certified computation primitives; no Pick or host fallback.
 import formal.fol.syntax, formal.foundation.collections, formal.source.syntax;
+import formal.source.environments;
 
 definition
   let A, B be set;
@@ -107,11 +108,24 @@ definition
   end;
 end;
 
+:: Normal-return representation only; success semantics belong to EACH caller.
+:: Projection equality alone is insufficient because malformed projections
+:: default to zero. No process timeout/codec failure inhabits this relation.
+definition
+  let z be set;
+  pred TrcOutcomeDef: trc_outcome(z) means
+    (ex x being set st z = lib_ok(x)) or
+    (ex tag, detail being set st
+      tag in {trc_invalid, trc_unsupported, trc_resolution_error, trc_typing_error, trc_blocked} &
+      z = trc_error(tag, detail));
+end;
+
 :: No collection enumeration order affects this result.
 definition
   let M, D, roots be set;
   algorithm trc_reachable(M, D, roots) -> set
-    requires fol_finite(M) & fol_finite(D) & fol_subset(roots, M)
+    requires fol_finite(M) & env_edges(M, D) & fol_finite(roots) & fol_subset(roots, M)
+    ensures env_closure(M, D, roots, result)
   do
     var seen := roots;
     var changed := fol_one;

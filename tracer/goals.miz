@@ -13,6 +13,8 @@ definition
   let S be FolSignature;
   let G, d, F, t be set;
   algorithm trc_fact_conjunction(S, G, d, F, t) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      typ_conjunction(S, G, d, F, trc_right(result)))
   do
     if not fol_finite(F) do return trc_error(trc_invalid, F); end;
     for fact in F do
@@ -57,6 +59,8 @@ definition
   let V be TypVocabulary;
   let G, d, T, t be set;
   algorithm trc_guard(S, V, G, d, T, t) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      typ_guard(S, V, G, d, T, t, trc_right(result)))
   do
     if not typ_wf_type(S, V, T) or not fol_wf_term(S, G, d, t) do
       return trc_error(trc_invalid, T);
@@ -72,6 +76,8 @@ definition
   let V be TypVocabulary;
   let r be set;
   algorithm trc_registration_goal(S, V, r) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      typ_obligation(S, V, r, trc_right(result)))
   do
     if not trc_left(r) in {fol_zero, fol_one, fol_two} do return trc_error(trc_unsupported, r); end;
     if not typ_registration(S, V, r) do return trc_error(trc_invalid, r); end;
@@ -120,6 +126,9 @@ definition
   let D be DefDeclaration;
   let G be set;
   algorithm trc_domain(S, V, D, G) -> set
+    requires def_declaration(S, V, D) & fol_context(G) & fol_zero in G
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      def_domain(S, V, D, G, trc_right(result)))
   do
     const guard := trc_guard(S, V, G, fol_zero, D.parameter_type, fol_free(fol_zero));
     if trc_left(guard) <> fol_two do return guard; end;
@@ -134,6 +143,8 @@ definition
   let V be TypVocabulary;
   let D be DefDeclaration;
   algorithm trc_definition_goals(S, V, D) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      tr_definition_goals(S, V, D, trc_right(result)))
   do
     if not D.kind in {fol_zero, fol_one, fol_two, fol_three} do return trc_error(trc_unsupported, D.identity); end;
     if not def_declaration(S, V, D) do return trc_error(trc_invalid, D.identity); end;
@@ -192,6 +203,8 @@ definition
   let V be TypVocabulary;
   let D be DefDeclaration;
   algorithm trc_defining_formula(S, V, D, N) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      def_axiom(S, V, D, N, trc_right(result)))
   do
     if not def_declaration(S, V, D) or not def_signature(S, D, N) do
       return trc_error(trc_invalid, D.identity);

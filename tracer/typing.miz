@@ -16,6 +16,13 @@ definition
   let R be set;
   algorithm trc_s0_types(I, E, S, V, R) -> set
     requires env_resolution(I, E, R)
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      ex T, guards, G, U being set st result = lib_ok(fol_pair(T, guards)) &
+        typ_s0_alignment(I, E, R, S, V) & tr_context(I.nodes, G) &
+        fol_finite(U) & fol_graph(T, U) & fol_graph(guards, U) &
+        (for u being set holds (u in U iff src_node_sort(I.nodes, u, src_term))) &
+        (for u, t being set st fol_value(T, u, t) holds
+          tr_typed_term(I, S, V, R, G, T, u, t, trc_get(guards, u))))
   do
     if not typ_s0_alignment(I, E, R, S, V) do return trc_error(trc_blocked, fol_zero); end;
     var G := fol_zero;
@@ -55,6 +62,8 @@ end;
 definition
   let T, A, t be set;
   algorithm trc_requirements(T, A, t) -> set
+    requires (ex q, L being set st T = typ_type(q, L) & fol_finite(L)) & fol_finite(A)
+    ensures typ_requirements(T, A, t, result)
   do
     var F := {typ_fact(t, typ_positive(trc_left(T)))};
     const literals := trc_union(trc_right(T), A);
@@ -68,6 +77,14 @@ end;
 definition
   let R, W be set;
   algorithm trc_instances(R, W) -> set
+    requires ex S being FolSignature, V being TypVocabulary, G being set st
+      typ_database(S, V, R) & typ_terms(S, G, W)
+    ensures fol_finite(result) &
+      (for S being FolSignature, V being TypVocabulary, G being set st
+        typ_database(S, V, R) & typ_terms(S, G, W) holds
+          (for A, b being set holds (fol_pair(A, b) in result iff
+            ex r, t being set st r in R & typ_instance(S, V, G, W, r, t, A, b)))) &
+      (for z being set st z in result holds ex A, b being set st z = fol_pair(A, b))
   do
     var rules := fol_zero;
     for r in R do
@@ -100,6 +117,12 @@ definition
   let V be TypVocabulary;
   let W, F, rules be set;
   algorithm trc_step(V, W, F, rules) -> set
+    requires fol_finite(W) & fol_finite(F) & fol_finite(rules) &
+      (for z being set st z in rules holds ex A, b being set st z = fol_pair(A, b) & fol_finite(A))
+    ensures fol_finite(result) & (for b being set holds (b in result iff b in F or
+      (ex t being set st t in W & b = typ_fact(t, typ_positive(V.object_symbol)) &
+        typ_fact(t, typ_positive(V.set_symbol)) in F) or
+      (ex A being set st fol_pair(A, b) in rules & fol_subset(A, F))))
   do
     var H := F;
     for t in W do
@@ -118,6 +141,9 @@ end;
 definition
   let F be set;
   algorithm trc_conflict(F) -> set
+    requires fol_finite(F) & (for fact being set st fact in F holds
+      ex t, l being set st fact = typ_fact(t, l))
+    ensures result in {fol_zero, fol_one} & (result = fol_one iff typ_conflict(F))
   do
     for fact in F do
       const t := trc_left(fact);
@@ -138,7 +164,8 @@ definition
   let V be TypVocabulary;
   let G, R, W, F be set;
   algorithm trc_closure(S, V, G, R, W, F) -> set
-    ensures trc_left(result) = fol_two implies typ_closure(S, V, G, R, W, F, trc_right(result))
+    ensures trc_outcome(result) &
+      (trc_left(result) = fol_two implies typ_closure(S, V, G, R, W, F, trc_right(result)))
   do
     if not typ_database(S, V, R) or not typ_state(S, V, G, W, F) do
       return trc_error(trc_invalid, fol_zero);
@@ -146,7 +173,8 @@ definition
     const rules := trc_instances(R, W);
     var H := F;
     while fol_zero = fol_zero do
-      invariant typ_state(S, V, G, W, H) & fol_subset(F, H);
+      invariant typ_state(S, V, G, W, H) & fol_subset(F, H) &
+        (ex D, k being set st typ_trace(S, V, G, R, W, F, D, k) & fol_value(D, k, H));
       const fatal := trc_conflict(H);
       if fatal = fol_one do return trc_error(trc_typing_error, H); end;
       const next := trc_step(V, W, H, rules);
@@ -161,7 +189,8 @@ end;
 definition
   let R, J, imported, P, site be set;
   algorithm trc_active(R, J, imported, P, site) -> set
-    ensures trc_left(result) = fol_two implies typ_activation(R, J, imported, P, site, trc_right(result))
+    ensures trc_outcome(result) &
+      (trc_left(result) = fol_two implies typ_activation(R, J, imported, P, site, trc_right(result)))
   do
     if not typ_order(R, imported, P) or not fol_finite(J) or
       not fol_subset(J, R) or not fol_natural(site) do
@@ -201,6 +230,11 @@ definition
   let V be TypVocabulary;
   let G, R, W, F, t, T, introducing, complete be set;
   algorithm trc_check_type(S, V, G, R, W, F, t, T, introducing, complete) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      ex H, needs being set st result = lib_ok(fol_pair(H, needs)) &
+        typ_closure(S, V, G, R, W, F, H) & typ_requirements(T, fol_zero, t, needs) &
+        typ_known_type(S, V, G, W, H, t, T) & introducing in {fol_zero, fol_one} &
+        (introducing = fol_one implies typ_inhabitation(S, V, R, T)))
   do
     if not introducing in {fol_zero, fol_one} or not complete in {fol_zero, fol_one} or
       not typ_wf_type(S, V, T) or not t in W do return trc_error(trc_invalid, t); end;

@@ -7,6 +7,32 @@ import formal.source.proof_obligations, formal.source.staged_origins, formal.sou
 import formal.validation;
 import .values, .fol, .algorithm_data, .algorithm_vcs;
 
+definition
+  let R be TrcAlgReference;
+  pred TrcAlgReferenceDef: trc_alg_reference(R) means
+    trc_alg_vcs(R.input.signature, R.work) &
+    R.input.site = R.input.earlier.origins.event_count &
+    tv_bundle(R.input.signature, R.input.earlier, trc_keys(R.input.earlier.rows)) &
+    tr_stage_signature(R.input.earlier.origins, R.input.site, R.input.signature) &
+    alg_reference_vcs(R.input.signature, R.input.contract, R.input.total_flag,
+      R.input.command, R.work.derivation, R.formulas) &
+    R.earlier_closed = R.input.earlier.closed_rows &
+    R.package_formulas = trc_union(trc_alg_range(R.earlier_closed), R.formulas) &
+    trc_keys(R.work.vcs) = trc_keys(R.input.direct) &
+    (ex P, B being set st trc_alg_inventory_relation(R.input.command, fol_zero, P, B) &
+      trc_keys(R.work.nodes) = trc_keys(P) & trc_keys(R.input.sources) = trc_keys(P) &
+      (for path, c being set st fol_value(P, path, c) holds
+        ex node being TrcAlgNode st fol_value(R.work.nodes, path, node) & node.command = c)) &
+    (for id being set holds (id in trc_keys(R.work.vcs) iff
+      id = fol_pair(fol_zero, fol_zero) or
+      ex path, p, J, m, c being set, node being TrcAlgNode st
+        fol_value(R.work.nodes, path, node) & node.command = alg_while(p, J, m, c) &
+        (id = fol_pair(path, fol_one) or id = fol_pair(path, fol_two) or
+         (m <> fol_zero & id = fol_pair(path, fol_three))))) &
+    (for q being set holds (q in R.formulas iff ex id being set, row being TrcAlgVc st
+      fol_value(R.work.vcs, id, row) & row.closed_formula = q));
+end;
+
 :: Public resolved-block entry. No parser, elaborator, typing receipt or proof
 :: producer is implemented here. External authentication is a trust premise.
 :: The whole earlier ledger remains at its own stages and is never reclosed
@@ -15,6 +41,9 @@ definition
   let I be TrcAlgInput;
   let authenticated be set;
   algorithm trc_algorithm(I, authenticated) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      ex R being TrcAlgReference st result = lib_ok(R) & R.input = I &
+        trc_alg_reference(R) & trc_alg_stamp(I) in authenticated)
   do
     if not trc_alg_stamp(I) in authenticated do return trc_error(trc_blocked, I.source_binding); end;
     const S := I.signature;

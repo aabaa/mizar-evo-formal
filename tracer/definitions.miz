@@ -17,8 +17,9 @@ definition
   let L be TrDeclarationSite;
   let U, O, failed, M, ids, J, static_keys, K, a be set;
   algorithm trc_definition_candidate(S, V, D, N, F, L, U, O, failed, M, ids, J, static_keys, K, a) -> set
-    ensures result = lib_ok(fol_pair(a, K)) implies
-      tr_definition_introduction(S, V, D, N, F, L, U, O, failed, M, ids, J, static_keys, K, a)
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      result = lib_ok(fol_pair(a, K)) &
+      tr_definition_introduction(S, V, D, N, F, L, U, O, failed, M, ids, J, static_keys, K, a))
   do
     if not D.kind in {fol_zero, fol_one, fol_two, fol_three} do
       return trc_error(trc_unsupported, D.identity);
@@ -55,6 +56,9 @@ definition
   let L be TrDeclarationSite;
   let U, O, failed, visible, site, M, ids, J, static_keys, K, a be set;
   algorithm trc_definition_use(S, V, D, N, F, L, U, O, failed, visible, site, M, ids, J, static_keys, K, a) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      result = lib_ok(fol_pair(a, K)) &
+      tr_definition_use(S, V, D, N, F, L, U, O, failed, visible, site, M, ids, J, static_keys, K, a))
   do
     const candidate := trc_definition_candidate(S, V, D, N, F, L,
       U, O, failed, M, ids, J, static_keys, K, a);

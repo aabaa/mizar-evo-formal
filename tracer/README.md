@@ -19,3 +19,12 @@ gaps. [Five test Algorithms / 34 draft groups](../tests/tracer/algorithm-obligat
 remain unexecuted. Source/static authentication, executable bindings/runtime,
 genuine production export and proofs remain blocked/deferred; see the
 [self-review](algorithm-obligations-review.md).
+
+[ASSURE-02/v1](refinement.md) (#24) now exposes exact normal-success
+payload/refinement contracts across TR-03–06 and develops staged Checker
+transfer with open helpers and two draft derivations. Independent judgments,
+implementation refinement, runtime/codec and faithful source-to-AST (#15)
+remain separate. All contracts/proofs remain unaccepted; quantified-header
+and predicate syntax, library/proof and runtime/export blockers are recorded
+in the [self-review](refinement-review.md). This draft handoff
+completes no proof milestone and introduces no new dispatch dependency.

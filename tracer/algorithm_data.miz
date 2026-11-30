@@ -1,6 +1,7 @@
 :: TR-06/v1 DRAFT ONLY: not accepted, executed or proved.
 :: Spec/tool 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
 :: Internal mathematical records, NOT source syntax or executable primitives.
+import formal.source.translation;
 import formal.fol.syntax, formal.foundation.collections;
 import formal.source.syntax, formal.source.algorithms, formal.source.algorithm_flow;
 import formal.source.algorithm_vcs, formal.source.proof_obligations;
@@ -108,10 +109,56 @@ definition
     for z being set holds (z in it iff ex k being set st fol_value(R, k, z));
 end;
 
+:: Independent immediate command-child relation; source tree paths remain
+:: separate from formula equality and the VC derivation enumeration.
+definition
+  let c, j, u be set;
+  pred TrcAlgChildDef: trc_alg_child(c, j, u) means
+    (ex v being set st c = alg_seq(u, v) & j = fol_zero) or
+    (ex v being set st c = alg_seq(v, u) & j = fol_one) or
+    (ex p, v being set st c = alg_if(p, u, v) & j = fol_zero) or
+    (ex p, v being set st c = alg_if(p, v, u) & j = fol_one) or
+    (ex p, J, m being set st c = alg_while(p, J, m, u) & j = fol_zero);
+end;
+
+definition
+  let c, path, P, B be set;
+  pred TrcAlgInventoryDef: trc_alg_inventory_relation(c, path, P, B) means
+    fol_finite(P) & fol_graph(P, trc_keys(P)) & fol_value(P, path, c) & fol_context(B) &
+    (for q, u being set st fol_value(P, q, u) holds
+      (q = path or ex p, v, j being set st fol_value(P, p, v) &
+        q = fol_pair(p, j) & trc_alg_child(v, j, u)) &
+      (for j, v being set st trc_alg_child(u, j, v) holds fol_value(P, fol_pair(q, j), v))) &
+    (for a being set holds (a in B iff ex q, x, p being set st
+      fol_value(P, q, alg_pick(x, a, p))));
+end;
+
+:: Shape of accumulated work, not a correctness certificate. Old rows can
+:: be consumed only under the inductive build contract / final calculus gate.
+definition
+  let W be TrcAlgWork;
+  pred TrcAlgWorkDef: trc_alg_work(W) means
+    (ex n being set st fol_sequence(W.derivation, n)) & fol_context(W.used) &
+    fol_finite(W.nodes) & fol_graph(W.nodes, trc_keys(W.nodes)) &
+    fol_finite(W.vcs) & fol_graph(W.vcs, trc_keys(W.vcs)) &
+    (for q, node being set st fol_value(W.nodes, q, node) holds node is TrcAlgNode) &
+    (for id, row being set st fol_value(W.vcs, id, row) holds row is TrcAlgVc);
+end;
+
+definition
+  let S be FolSignature;
+  let W be TrcAlgWork;
+  pred TrcAlgVcsDef: trc_alg_vcs(S, W) means
+    trc_alg_work(W) & (for id being set, row being TrcAlgVc st fol_value(W.vcs, id, row) holds
+      tr_sequent(S, row.allocation, row.premises, row.goal, row.closed_formula));
+end;
+
 definition
   let used be set;
   algorithm trc_alg_fresh(used) -> set
     requires fol_context(used)
+    ensures fol_natural(result) & not result in used &
+      (for a being set st a in result holds a in used)
   do
     var a := fol_zero;
     while a in used do a := trc_successor(a); end;
@@ -124,6 +171,9 @@ end;
 definition
   let c, path be set;
   algorithm trc_alg_inventory(c, path) -> set
+    requires ex S being FolSignature, G, V being set st alg_command(S, G, V, c)
+    ensures ex P, B being set st result = fol_pair(P, B) &
+      trc_alg_inventory_relation(c, path, P, B)
   do
     const tag := trc_left(c);
     const data := trc_right(c);
