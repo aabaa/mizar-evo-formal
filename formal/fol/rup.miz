@@ -1,0 +1,160 @@
+:: FOL-04/v1 -- DRAFT relations only, NOT an executable SAT checker.
+:: No acceptance, execution or proof. See sat-evidence.md for exact profile.
+:: Pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec; pending predicate parentheses.
+import .syntax;
+
+definition
+  let V be set;
+  pred RupVariablesDef: rup_variables(V) means
+    fol_context(V) & not fol_zero in V;
+end;
+
+definition
+  let l, r be set;
+  pred RupComplementDef: rup_complement(l, r) means
+    ex v being set st fol_natural(v) & v <> fol_zero &
+      ((l = fol_pair(fol_zero, v) & r = fol_pair(fol_one, v)) or
+       (l = fol_pair(fol_one, v) & r = fol_pair(fol_zero, v)));
+end;
+
+:: Same consistent finite-literal-set carrier for clauses and partial assignments.
+definition
+  let V, C be set;
+  pred RupLiteralsDef: rup_literals(V, C) means
+    rup_variables(V) & fol_finite(C) &
+    (for l being set st l in C holds ex s, v being set st
+      s in fol_two & v in V & l = fol_pair(s, v)) &
+    (for l, r being set st l in C & r in C holds not rup_complement(l, r));
+end;
+
+definition
+  let V, M be set;
+  pred RupMapDef: rup_map(V, M) means
+    rup_variables(V) & fol_finite(M) &
+    (ex I being set st fol_context(I) & not fol_zero in I & fol_graph(M, I)) &
+    (for h, C being set st fol_value(M, h, C) holds rup_literals(V, C));
+end;
+
+definition
+  let V, C0, M, m be set;
+  pred RupInitialDef: rup_initial(V, C0, M, m) means
+    rup_map(V, M) & fol_sequence(C0, m) &
+    (for i, C being set st i in m & fol_value(C0, i, C) holds
+      ex h being set st fol_successor(i, h) & fol_value(M, h, C)) &
+    (for h, C being set st fol_value(M, h, C) holds h in m or h = m);
+end;
+
+definition
+  let D, T, R be set;
+  pred RupResidualDef: rup_residual(D, T, R) means
+    fol_set_members(R) &
+    (for l being set holds
+      (l in R iff l in D & not ex r being set st r in T & rup_complement(l, r)));
+end;
+
+:: A local witness has one assignment before and after EVERY listed hint.
+:: Each unit is checked against the current assignment, conflict only at last.
+definition
+  let V, M, C, H, U be set;
+  pred RupOrderedDef: rup_ordered(V, M, C, H, U) means
+    rup_map(V, M) & rup_literals(V, C) &
+    (ex k, n, o, T0 being set st fol_successor(k, n) & fol_successor(n, o) &
+      fol_sequence(H, n) & fol_sequence(U, o) & fol_value(U, fol_zero, T0) &
+      (for r being set holds
+        (r in T0 iff ex l being set st l in C & rup_complement(l, r))) &
+      (for i, T being set st i in o & fol_value(U, i, T) holds rup_literals(V, T)) &
+      (for i being set st i in n holds ex j, h, D, T, W, R being set st
+        fol_successor(i, j) & fol_value(H, i, h) & fol_value(M, h, D) &
+        fol_value(U, i, T) & fol_value(U, j, W) & rup_residual(D, T, R) &
+        (for l being set st l in D holds not l in T) &
+        ((i in k & ex l being set st R = {l} &
+          (for r being set holds (r in W iff r in T or r = l))) or
+         (i = k & R = fol_zero & W = T))));
+end;
+
+definition
+  let h, C, H, U be set;
+  func RupAddDef: rup_add(h, C, H, U) -> set equals
+    fol_pair(fol_zero, fol_pair(h, fol_pair(C, fol_pair(H, U))));
+end;
+
+definition
+  let D be set;
+  func RupDeleteDef: rup_delete(D) -> set equals fol_pair(fol_one, D);
+end;
+
+definition
+  let h, M be set;
+  func RupStateDef: rup_state(h, M) -> set equals fol_pair(h, M);
+end;
+
+definition
+  let V, h, M be set;
+  pred RupStateValidDef: rup_state_valid(V, h, M) means
+    fol_natural(h) & rup_map(V, M) &
+    (for j, C being set st fol_value(M, j, C) holds j in h or j = h);
+end;
+
+definition
+  let V, h, M, s, j, N be set;
+  pred RupTransitionDef: rup_transition(V, h, M, s, j, N) means
+    rup_state_valid(V, h, M) & rup_state_valid(V, j, N) &
+    ((ex C, H, U being set st s = rup_add(j, C, H, U) & h in j &
+      rup_ordered(V, M, C, H, U) &
+      (for z being object holds (z in N iff z in M or z = fol_pair(j, C)))) or
+     (ex D being set st s = rup_delete(D) & j = h &
+      fol_finite(D) & D <> fol_zero &
+      (for d being set st d in D holds ex C being set st fol_value(M, d, C)) &
+      (for z being object holds
+        (z in N iff z in M & not ex d, C being set st
+          d in D & z = fol_pair(d, C)))));
+end;
+
+:: Exact full trace: every step/state checked, final step adds empty.
+:: Earlier empty additions and any suffix after the final empty are disallowed.
+definition
+  let V, C0, E, Z, k be set;
+  pred RupRefutesDef: rup_refutes(V, C0, E, Z, k) means
+    ex n, o, m, M0 being set st fol_successor(k, n) & fol_successor(n, o) &
+      fol_sequence(E, n) & fol_sequence(Z, o) & rup_initial(V, C0, M0, m) &
+      fol_value(Z, fol_zero, rup_state(m, M0)) &
+      (for i being set st i in n holds ex t, h, M, s, j, N being set st
+        fol_successor(i, t) & fol_value(Z, i, rup_state(h, M)) &
+        fol_value(E, i, s) & fol_value(Z, t, rup_state(j, N)) &
+        rup_transition(V, h, M, s, j, N)) &
+      (for i, h, C, H, U being set st i in k & fol_value(E, i, rup_add(h, C, H, U))
+        holds C <> fol_zero) &
+      (ex h, H, U being set st fol_value(E, k, rup_add(h, fol_zero, H, U)));
+end;
+
+definition
+  let V, g be set;
+  pred RupValuationDef: rup_valuation(V, g) means
+    rup_variables(V) & fol_graph(g, V) &
+    (for v, s being set st fol_value(g, v, s) holds s in fol_two);
+end;
+
+definition
+  let g, l be set;
+  pred RupLiteralTrueDef: rup_literal_true(g, l) means
+    ex s, v being set st s in fol_two & l = fol_pair(s, v) & fol_value(g, v, s);
+end;
+
+definition
+  let g, C be set;
+  pred RupClauseTrueDef: rup_clause_true(g, C) means
+    ex l being set st l in C & rup_literal_true(g, l);
+end;
+
+definition
+  let V, M, g be set;
+  pred RupModelsDef: rup_models(V, M, g) means
+    rup_map(V, M) & rup_valuation(V, g) &
+    (for h, C being set st fol_value(M, h, C) holds rup_clause_true(g, C));
+end;
+
+definition
+  let V, M be set;
+  pred RupSatisfiableDef: rup_satisfiable(V, M) means
+    rup_map(V, M) & ex g being set st rup_models(V, M, g);
+end;

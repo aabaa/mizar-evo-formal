@@ -40,6 +40,14 @@ Use [GitHub Issues](https://github.com/aabaa/mizar-evo-formal/issues) and PRs fo
 
 [TEST-01/v1](tests/corpus/README.md) (#20) adds a reproducible corpus runner, version-bound source/hand-AST fixtures, 35 independent paired-bundle designs and resolved release/model-expansion regressions. Available syntax/transport checks execute; semantic Tracer/Checker and actual production export comparisons are explicitly deferred or blocked. Agreement does not establish correctness; no new formal proof is claimed. See the [self-review](tests/corpus/review.md).
 
+[FOL-04/v1](formal/fol/evidence.md) (#7) adds a draft evidence format and
+reference FOL replay rules, with whole-sequent substitution, eigenvariable
+conditions and equality. Its independent SAT route specifies ordered-hint RUP
+over an exact initial CNF and the separate FOL instance/polarity/encoding
+composition. Nine soundness targets and all hand examples remain open;
+checker implementation is deferred to #25. This adds no dependency or evidence
+route to structural #19 validation. See the [self-review](formal/fol/evidence-review.md).
+
 ## License
 
 [MIT](LICENSE) for original project material; third-party material retains its own license and attribution.

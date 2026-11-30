@@ -57,6 +57,18 @@ Validation is conditional: validity of actual P under the justified background, 
 
 Self-hosting does not remove bootstrap trust: distinguish logic/foundation, the toolchain that checks formal proofs, execution runtime, host byte transport, and external proof search. Record which assumptions are discharged and which remain.
 
+[FOL-04/v1](../formal/fol/evidence.md) (#7) now drafts explicit-premise FOL
+replay and an independent ordered-hint RUP calculus. RUP soundness refers to
+the exact initial CNF; FOL validity additionally requires checked instances,
+equality, negated-goal polarity and a model-to-CNF preservation argument.
+Logical rules, bundle admission and integrated validation remain separate.
+A failed bridge attempt supplies no bridge credit; a different checked #19
+rule may still validate the complete admitted comparison. Immutable association
+binds the whole evidence request, payload and actual result invocation.
+The nine targets remain open; no evidence checker, encoder or bridge integration
+is implemented, and structural #19 gains no new dependency. See the
+[self-review](../formal/fol/evidence-review.md).
+
 ## Status vocabulary
 
 - Drafted: artifact exists; no mechanical acceptance implied.

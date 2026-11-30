@@ -22,6 +22,14 @@ Algorithm semantics and assurance: #21 after #6/#14; #22 after #17/#21. These ex
 
 Kernel/evidence assurance is separate: #7 defines the evidence calculus, and #25 follows #7; ordinary structural translation validation does not require production certificate replay, an independent ATP pipeline or re-proving R. Optional ATP bridge search requires independently checked evidence or a proved checker rule before validation; full reference ATP remains research/debug only. Neither is mandatory for initial validation.
 
+[FOL-04/v1](../formal/fol/evidence.md) (#7) supplies the draft replay/RUP
+relations, exact evidence binding, hand-reasoned malformed/wrong-context
+examples and nine open soundness targets. Independent checking implementation,
+codec/refinement and mechanical proofs remain #25 work; FOL-to-CNF composition
+is an explicit unproved contract. The upstream language/tool pin is unchanged;
+PERF-D07 is a separately pinned owner direction. No claim of executed evidence,
+production validity or completed soundness proof follows from this delivery.
+
 #26 follows #15/#18/#19/#20/#24/#25 and composes conditional translation validation with separately established validity of actual production obligations (checked evidence or a Kernel guarantee). Report reference/input soundness, P-to-R sufficiency, and production validity separately. Conditional translation demonstrations may precede production-validity assurance and #15, with exact assumptions; validation alone implies no Kernel acceptance, source validity or original theorem proof. Strict source-level/end-to-end claims require all components and remain blocked if source fidelity or production validity is missing.
 
 Do not treat a drafted prerequisite as mechanically proved. A dependent draft can proceed only against a reviewed stable interface when its acceptance criteria do not require a missing proof or runtime. Explicitly record blocked execution or verification; never close an issue by waiving required acceptance criteria. Recheck issue state and shared-file ownership before dispatch.

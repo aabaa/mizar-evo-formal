@@ -1,0 +1,241 @@
+:: FOL-04/v1 -- DRAFT mathematical replay relation, NOT a checker Algorithm.
+:: No source acceptance, execution or proof. See evidence.md for all rules.
+:: Pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec; pending predicate parentheses.
+import .syntax;
+import .binding;
+import .semantics;
+
+definition
+  func EvTagHypDef: ev_tag_hyp -> set equals fol_zero;
+end;
+
+definition
+  func EvTagWeakDef: ev_tag_weak -> set equals {ev_tag_hyp};
+end;
+
+definition
+  func EvTagAndIDef: ev_tag_and_i -> set equals {ev_tag_weak};
+end;
+
+definition
+  func EvTagAndLDef: ev_tag_and_l -> set equals {ev_tag_and_i};
+end;
+
+definition
+  func EvTagAndRDef: ev_tag_and_r -> set equals {ev_tag_and_l};
+end;
+
+definition
+  func EvTagImpIDef: ev_tag_imp_i -> set equals {ev_tag_and_r};
+end;
+
+definition
+  func EvTagImpEDef: ev_tag_imp_e -> set equals {ev_tag_imp_i};
+end;
+
+definition
+  func EvTagFalseEDef: ev_tag_false_e -> set equals {ev_tag_imp_e};
+end;
+
+definition
+  func EvTagNotIDef: ev_tag_not_i -> set equals {ev_tag_false_e};
+end;
+
+definition
+  func EvTagNotEDef: ev_tag_not_e -> set equals {ev_tag_not_i};
+end;
+
+definition
+  func EvTagClassicalDef: ev_tag_classical -> set equals {ev_tag_not_e};
+end;
+
+definition
+  func EvTagOrLDef: ev_tag_or_l -> set equals {ev_tag_classical};
+end;
+
+definition
+  func EvTagOrRDef: ev_tag_or_r -> set equals {ev_tag_or_l};
+end;
+
+definition
+  func EvTagOrEDef: ev_tag_or_e -> set equals {ev_tag_or_r};
+end;
+
+definition
+  func EvTagIffIDef: ev_tag_iff_i -> set equals {ev_tag_or_e};
+end;
+
+definition
+  func EvTagIffLDef: ev_tag_iff_l -> set equals {ev_tag_iff_i};
+end;
+
+definition
+  func EvTagIffRDef: ev_tag_iff_r -> set equals {ev_tag_iff_l};
+end;
+
+definition
+  func EvTagAllIDef: ev_tag_all_i -> set equals {ev_tag_iff_r};
+end;
+
+definition
+  func EvTagAllEDef: ev_tag_all_e -> set equals {ev_tag_all_i};
+end;
+
+definition
+  func EvTagExIDef: ev_tag_ex_i -> set equals {ev_tag_all_e};
+end;
+
+definition
+  func EvTagExEDef: ev_tag_ex_e -> set equals {ev_tag_ex_i};
+end;
+
+definition
+  func EvTagSubstDef: ev_tag_subst -> set equals {ev_tag_ex_e};
+end;
+
+definition
+  func EvTagEqReflDef: ev_tag_eq_refl -> set equals {ev_tag_subst};
+end;
+
+definition
+  func EvTagEqReplaceDef: ev_tag_eq_replace -> set equals {ev_tag_eq_refl};
+end;
+
+definition
+  let A, p be set;
+  func EvSequentDef: ev_sequent(A, p) -> set equals fol_pair(A, p);
+end;
+
+definition
+  let tag, payload be set;
+  func EvStepDef: ev_step(tag, payload) -> set equals fol_pair(tag, payload);
+end;
+
+:: Explicit earlier index j, never existential formula-only lookup.
+definition
+  let J, i, j, A, p be set;
+  pred EvAtDef: ev_at(J, i, j, A, p) means
+    j in i & fol_value(J, j, ev_sequent(A, p));
+end;
+
+definition
+  let A, p, C be set;
+  pred EvAddAssumptionDef: ev_add_assumption(A, p, C) means
+    fol_set_members(C) &
+    (for q being set holds (q in C iff q in A or q = p));
+end;
+
+definition
+  let A, a be set;
+  pred EvFreshTheoryDef: ev_fresh_theory(A, a) means
+    fol_natural(a) & (for q being set st q in A holds not fol_occurs(q, a));
+end;
+
+:: Exact simultaneous image of EVERY premise; no goal-only substitution.
+definition
+  let S be FolSignature;
+  let G, D, R, C, A be set;
+  pred EvSubstTheoryDef: ev_subst_theory(S, G, D, R, C, A) means
+    fol_finite(C) & fol_theory(S, G, C) &
+    fol_finite(A) & fol_theory(S, G, A) &
+    fol_substitution(S, G, G, fol_zero, D, R) &
+    (for q being set st q in C holds ex r being set st r in A &
+      fol_subst(S, G, G, fol_zero, D, R, fol_one, q, r)) &
+    (for r being set st r in A holds ex q being set st q in C &
+      fol_subst(S, G, G, fol_zero, D, R, fol_one, q, r));
+end;
+
+definition
+  let S be FolSignature;
+  let G, a, t, b, q be set;
+  pred EvSingleSubstDef: ev_single_subst(S, G, a, t, b, q) means
+    a in G & fol_subst(S, G, G, fol_zero, {a}, {fol_pair(a, t)}, fol_one, b, q);
+end;
+
+:: All judgments use one fixed S,G and root depth zero. Subcontexts may vary.
+:: Every child row is checked separately by ev_trace; no semantic oracle.
+definition
+  let S be FolSignature;
+  let G, J, i, A, p, s be set;
+  pred EvRuleDef: ev_rule(S, G, J, i, A, p, s) means
+    (s = ev_step(ev_tag_hyp, fol_zero) & p in A) or
+    (ex j, C being set st s = ev_step(ev_tag_weak, j) &
+      ev_at(J, i, j, C, p) & fol_subset(C, A)) or
+    (ex j, l, q, r being set st s = ev_step(ev_tag_and_i, fol_pair(j, l)) &
+      p = fol_and(q, r) & ev_at(J, i, j, A, q) & ev_at(J, i, l, A, r)) or
+    (ex j, q, r being set st ev_at(J, i, j, A, fol_and(q, r)) &
+      ((s = ev_step(ev_tag_and_l, j) & p = q) or
+       (s = ev_step(ev_tag_and_r, j) & p = r))) or
+    (ex j, q, r, C being set st s = ev_step(ev_tag_imp_i, fol_pair(j, q)) &
+      p = fol_imp(q, r) & ev_add_assumption(A, q, C) & ev_at(J, i, j, C, r)) or
+    (ex j, l, q being set st s = ev_step(ev_tag_imp_e, fol_pair(j, l)) &
+      ev_at(J, i, j, A, fol_imp(q, p)) & ev_at(J, i, l, A, q)) or
+    (ex j being set st s = ev_step(ev_tag_false_e, j) &
+      ev_at(J, i, j, A, fol_false)) or
+    (ex j, q, C being set st s = ev_step(ev_tag_not_i, fol_pair(j, q)) &
+      p = fol_not(q) & ev_add_assumption(A, q, C) &
+      ev_at(J, i, j, C, fol_false)) or
+    (ex j, l, q being set st s = ev_step(ev_tag_not_e, fol_pair(j, l)) &
+      p = fol_false & ev_at(J, i, j, A, q) & ev_at(J, i, l, A, fol_not(q))) or
+    (ex j, C being set st s = ev_step(ev_tag_classical, j) &
+      ev_add_assumption(A, fol_not(p), C) & ev_at(J, i, j, C, fol_false)) or
+    (ex j, q, r being set st p = fol_or(q, r) &
+      ((s = ev_step(ev_tag_or_l, fol_pair(j, r)) & ev_at(J, i, j, A, q)) or
+      (s = ev_step(ev_tag_or_r, fol_pair(j, q)) & ev_at(J, i, j, A, r)))) or
+    (ex j, l, m, q, r, C, D being set st
+      s = ev_step(ev_tag_or_e, fol_pair(j, fol_pair(l, m))) &
+      ev_at(J, i, j, A, fol_or(q, r)) & ev_add_assumption(A, q, C) &
+      ev_add_assumption(A, r, D) & ev_at(J, i, l, C, p) & ev_at(J, i, m, D, p)) or
+    (ex j, l, q, r being set st s = ev_step(ev_tag_iff_i, fol_pair(j, l)) &
+      p = fol_iff(q, r) & ev_at(J, i, j, A, fol_imp(q, r)) &
+      ev_at(J, i, l, A, fol_imp(r, q))) or
+    (ex j, q, r being set st ev_at(J, i, j, A, fol_iff(q, r)) &
+      ((s = ev_step(ev_tag_iff_l, j) & p = fol_imp(q, r)) or
+       (s = ev_step(ev_tag_iff_r, j) & p = fol_imp(r, q)))) or
+    (ex j, b, a, q being set st
+      s = ev_step(ev_tag_all_i, fol_pair(j, fol_pair(b, a))) &
+      p = fol_all(b) & a in G & ev_fresh_theory(A, a) & not fol_occurs(b, a) &
+      fol_open(S, G, fol_zero, fol_free(a), fol_one, b, q) & ev_at(J, i, j, A, q)) or
+    (ex j, b, t being set st
+      s = ev_step(ev_tag_all_e, fol_pair(j, fol_pair(b, t))) &
+      ev_at(J, i, j, A, fol_all(b)) & fol_open(S, G, fol_zero, t, fol_one, b, p)) or
+    (ex j, b, t, q being set st
+      s = ev_step(ev_tag_ex_i, fol_pair(j, fol_pair(b, t))) & p = fol_ex(b) &
+      fol_open(S, G, fol_zero, t, fol_one, b, q) & ev_at(J, i, j, A, q)) or
+    (ex j, l, b, a, q, C being set st
+      s = ev_step(ev_tag_ex_e, fol_pair(j, fol_pair(l, fol_pair(b, a)))) &
+      a in G & ev_fresh_theory(A, a) & not fol_occurs(b, a) &
+      not fol_occurs(p, a) & ev_at(J, i, j, A, fol_ex(b)) &
+      fol_open(S, G, fol_zero, fol_free(a), fol_one, b, q) &
+      ev_add_assumption(A, q, C) & ev_at(J, i, l, C, p)) or
+    (ex j, D, R, C, q being set st
+      s = ev_step(ev_tag_subst, fol_pair(j, fol_pair(D, R))) &
+      ev_at(J, i, j, C, q) & ev_subst_theory(S, G, D, R, C, A) &
+      fol_subst(S, G, G, fol_zero, D, R, fol_one, q, p)) or
+    (ex t being set st s = ev_step(ev_tag_eq_refl, t) & p = fol_eq(t, t) &
+      fol_wf_term(S, G, fol_zero, t)) or
+    (ex j, l, a, b, t, u, q being set st
+      s = ev_step(ev_tag_eq_replace, fol_pair(j, fol_pair(l, fol_pair(a, b)))) &
+      ev_at(J, i, j, A, fol_eq(t, u)) & ev_at(J, i, l, A, q) &
+      ev_single_subst(S, G, a, t, b, q) & ev_single_subst(S, G, a, u, b, p));
+end;
+
+definition
+  let S be FolSignature;
+  let G, J, K, k be set;
+  pred EvTraceDef: ev_trace(S, G, J, K, k) means
+    fol_signature(S) & fol_context(G) &
+    (ex n being set st fol_successor(k, n) &
+      fol_sequence(J, n) & fol_sequence(K, n) &
+      (for i being set st i in n holds ex A, p, s being set st
+        fol_value(J, i, ev_sequent(A, p)) & fol_value(K, i, s) &
+        fol_finite(A) & fol_theory(S, G, A) &
+        fol_wf_formula(S, G, fol_zero, p) & ev_rule(S, G, J, i, A, p, s)));
+end;
+
+definition
+  let S be FolSignature;
+  let G, A, p, J, K, k be set;
+  pred EvDerivesDef: ev_derives(S, G, A, p, J, K, k) means
+    ev_trace(S, G, J, K, k) & fol_value(J, k, ev_sequent(A, p));
+end;
