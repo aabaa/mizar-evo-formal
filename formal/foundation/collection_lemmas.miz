@@ -1,0 +1,82 @@
+:: ASSURE-05/v1 -- OPEN prerequisite statements only; no authored proofs.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 16.2.
+:: Pending predicate-parentheses authoring direction; see ../proof-plan.md.
+:: No new definitions, axioms, native collections or computability assumptions.
+import ..fol.syntax, .integers, .collections;
+
+open theorem PlanPairInjective:
+  for a, b, c, d being set st fol_pair(a, b) = fol_pair(c, d) holds a = c & b = d;
+
+open theorem PlanGraphLookup:
+  for R, A, x, y, z being set st fol_graph(R, A) holds
+    (fol_value(R, x, y) implies x in A) &
+    ((fol_value(R, x, y) & fol_value(R, x, z)) implies y = z);
+
+open theorem PlanGraphExtensional:
+  for R, T, A being set st fol_graph(R, A) & fol_graph(T, A) &
+    (for x, y being set st x in A & fol_value(R, x, y) holds fol_value(T, x, y)) holds R = T;
+
+:: Event maps use n, boundary maps use its successor, including boundary n.
+open theorem PlanBoundaryDomain:
+  for R, n, m, i, x being set st fol_successor(n, m) & fol_graph(R, m) &
+    fol_value(R, i, x) holds i in n or i = n;
+
+open theorem PlanSequencePrefix:
+  for R, n, m being set st fol_sequence(R, n) & fol_natural(m) & (m in n or m = n) holds
+    ex P being set st fol_sequence(P, m) &
+      (for i, x being set st i in m holds (fol_value(P, i, x) iff fol_value(R, i, x)));
+
+open theorem PlanAppendExistsUnique:
+  for R, n, x being set st fol_sequence(R, n) holds
+    (ex T being set st lib_append(R, n, x, T)) &
+    (for T, U being set st lib_append(R, n, x, T) & lib_append(R, n, x, U) holds T = U);
+
+open theorem PlanConcatExistsUnique:
+  for R, n, T, m being set st fol_sequence(R, n) & fol_sequence(T, m) holds
+    (ex U being set st lib_concat(R, n, T, m, U)) &
+    (for U, W being set st lib_concat(R, n, T, m, U) & lib_concat(R, n, T, m, W) holds U = W);
+
+:: Natural addition's realization, not assumed machine arithmetic.
+open theorem PlanNaturalAddition:
+  for n, m being set st fol_natural(n) & fol_natural(m) holds
+    (ex k being set st lib_nat_add(n, m, k)) &
+    (for k, j being set st lib_nat_add(n, m, k) & lib_nat_add(n, m, j) holds k = j);
+
+open theorem PlanLookupExistsUnique:
+  for R, A, k being set st lib_map(R, A) holds
+    (ex r being set st lib_lookup(R, A, k, r)) &
+    (for r, s being set st lib_lookup(R, A, k, r) & lib_lookup(R, A, k, s) holds r = s);
+
+open theorem PlanPutExistsUnique:
+  for R, A, k, v being set st lib_map(R, A) holds
+    (ex T, B being set st lib_put(R, A, k, v, T, B)) &
+    (for T, B, U, C being set st lib_put(R, A, k, v, T, B) &
+      lib_put(R, A, k, v, U, C) holds T = U & B = C);
+
+open theorem PlanRemoveExistsUnique:
+  for R, A, k being set st lib_map(R, A) holds
+    (ex T, B being set st lib_remove(R, A, k, T, B)) &
+    (for T, B, U, C being set st lib_remove(R, A, k, T, B) &
+      lib_remove(R, A, k, U, C) holds T = U & B = C);
+
+open theorem PlanFiniteSetOperations:
+  for A, B being set st fol_finite(A) & fol_finite(B) holds
+    ex U, I, D being set st lib_union(A, B, U) & lib_intersection(A, B, I) & lib_difference(A, B, D);
+
+:: Duplicate-free enumeration, not the possibly repeating witness of fol_finite.
+open theorem PlanEnumerationExists:
+  for A being set st fol_finite(A) holds ex E, n being set st lib_enumerates(E, n, A);
+
+open theorem PlanEnumerationLengthUnique:
+  for A, E, F, n, m being set st lib_enumerates(E, n, A) & lib_enumerates(F, m, A) holds n = m;
+
+:: Finite pigeonhole bound used by strict registration and reachability growth.
+open theorem PlanFiniteInjectionBound:
+  for A, E, n, k, R being set st lib_enumerates(E, n, A) & fol_natural(k) & fol_graph(R, k) &
+    (for i, x being set st fol_value(R, i, x) holds x in A) &
+    (for i, j, x being set st fol_value(R, i, x) & fol_value(R, j, x) holds i = j) holds
+      k in n or k = n;
+
+open theorem PlanFiniteProduct:
+  for A, B being set st fol_finite(A) & fol_finite(B) holds ex C being set st fol_finite(C) &
+    (for z being set holds (z in C iff ex a, b being set st a in A & b in B & z = fol_pair(a, b)));
