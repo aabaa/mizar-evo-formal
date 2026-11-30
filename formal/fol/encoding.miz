@@ -1,0 +1,259 @@
+:: ASSURE-03/v1 DRAFT independent FullTruthTableTseitin/v1 specification.
+:: Nonrecursive finite witnesses. No checked proof, syntax acceptance or execution.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec; see sat-evidence.md.
+import .syntax, .binding, .semantics, .evidence, .rup;
+
+definition
+  func SatProfileDef: sat_full_truth_table -> set equals fol_zero;
+end;
+
+definition
+  let x be set;
+  func SatSeq1Def: sat_seq1(x) -> set equals {fol_pair(fol_zero, x)};
+end;
+
+definition
+  let x, y be set;
+  func SatSeq2Def: sat_seq2(x, y) -> set equals
+    {fol_pair(fol_zero, x), fol_pair(fol_one, y)};
+end;
+
+definition
+  let x, y, z be set;
+  func SatSeq3Def: sat_seq3(x, y, z) -> set equals
+    {fol_pair(fol_zero, x), fol_pair(fol_one, y), fol_pair(fol_two, z)};
+end;
+
+:: Finite addition without assuming machine arithmetic or a promoted Algorithm.
+definition
+  let a, b, c be set;
+  pred SatPlusDef: sat_plus(a, b, c) means
+    fol_natural(a) & fol_natural(b) & fol_natural(c) &
+    ex T, n being set st fol_successor(b, n) & fol_sequence(T, n) &
+      fol_value(T, fol_zero, a) & fol_value(T, b, c) &
+      (for i being set st i in b holds ex j, x, y being set st
+        fol_successor(i, j) & fol_value(T, i, x) & fol_value(T, j, y) & fol_successor(x, y));
+end;
+
+definition
+  let path, side, child be set;
+  pred SatAppendDef: sat_append(path, side, child) means
+    side in fol_two & ex n, m being set st fol_sequence(path, n) &
+      fol_successor(n, m) & fol_sequence(child, m) & fol_value(child, n, side) &
+      (for i, x being set st i in n & fol_value(path, i, x) holds fol_value(child, i, x));
+end;
+
+definition
+  let path be set;
+  pred SatPathDef: sat_path(path) means ex n being set st fol_sequence(path, n) &
+    (for i, x being set st fol_value(path, i, x) holds x in fol_two);
+end;
+
+definition
+  let p, L be set;
+  pred SatChildrenDef: sat_children(p, L) means
+    ((ex h, args being set st p = fol_atom(h, args)) & L = fol_zero) or
+    ((ex t, u being set st p = fol_eq(t, u)) & L = fol_zero) or
+    (p = fol_false & L = fol_zero) or
+    (ex q being set st p = fol_not(q) & L = sat_seq1(q)) or
+    (ex q, r being set st L = sat_seq2(q, r) &
+      (p = fol_and(q, r) or p = fol_or(q, r) or p = fol_imp(q, r) or p = fol_iff(q, r)));
+end;
+
+:: O maps (F index,path) to exact formula. Roots, all children and ONLY children.
+:: Parent closure + finite path lengths excludes disconnected invented nodes.
+definition
+  let S be FolSignature;
+  let G, F, O be set;
+  pred SatOccurrencesDef: sat_occurrences(S, G, F, O) means
+    fol_signature(S) & fol_context(G) & fol_finite(O) & (ex I being set st fol_finite(I) & fol_graph(O, I)) &
+    (ex n being set st fol_sequence(F, n) &
+      (for i, p being set st fol_value(F, i, p) holds
+        fol_wf_formula(S, G, fol_zero, p) & fol_value(O, fol_pair(i, fol_zero), p)) &
+      (for key, p being set st fol_value(O, key, p) holds
+        ex i, path, L, r being set st key = fol_pair(i, path) & i in n & sat_path(path) &
+          sat_children(p, L) & fol_sequence(L, r) &
+          (path = fol_zero or ex parent, side, q, K being set st
+            sat_append(parent, side, path) & fol_value(O, fol_pair(i, parent), q) &
+            sat_children(q, K) & fol_value(K, side, p)) &
+          (for side, q being set st fol_value(L, side, q) holds
+            ex child being set st sat_append(path, side, child) & fol_value(O, fol_pair(i, child), q))));
+end;
+
+:: Strict postorder: descendants first, otherwise the first differing side 0<1.
+definition
+  let path, other be set;
+  pred SatPathBeforeDef: sat_path_before(path, other) means
+    sat_path(path) & sat_path(other) & ex n, m being set st
+      fol_sequence(path, n) & fol_sequence(other, m) &
+      ((m in n & for j, x being set st j in m & fol_value(other, j, x) holds fol_value(path, j, x)) or
+       (ex j being set st j in n & j in m & fol_value(path, j, fol_zero) &
+         fol_value(other, j, fol_one) &
+         (for h, x being set st h in j & fol_value(path, h, x) holds fol_value(other, h, x))));
+end;
+
+definition
+  let key, other be set;
+  pred SatBeforeDef: sat_before(key, other) means
+    ex i, j, path, next being set st key = fol_pair(i, path) & other = fol_pair(j, next) &
+      fol_natural(i) & fol_natural(j) & (i in j or (i = j & sat_path_before(path, next)));
+end;
+
+definition
+  let O, W, t be set;
+  pred SatOrderDef: sat_order(O, W, t) means
+    fol_sequence(W, t) &
+    (for key, p being set st fol_value(O, key, p) holds ex i being set st fol_value(W, i, key)) &
+    (for i, key being set st fol_value(W, i, key) holds ex p being set st fol_value(O, key, p)) &
+    (for i, j, key, other being set st fol_value(W, i, key) & fol_value(W, j, other) holds
+      (i = j iff key = other) & (i in j iff sat_before(key, other)));
+end;
+
+:: Atom IDs 1..a, occurrence auxiliary IDs a+1..n; bijections and exact ranges.
+definition
+  let O, atoms, aux, a, n be set;
+  pred SatMapsDef: sat_maps(O, atoms, aux, a, n) means
+    fol_natural(a) & fol_natural(n) & (a in n or a = n) &
+    (ex I being set st fol_finite(I) & fol_graph(atoms, I) &
+      (for p being set holds (p in I iff ex key, h, args being set st
+        fol_value(O, key, p) & (p = fol_atom(h, args) or p = fol_eq(h, args))))) &
+    (ex K being set st fol_finite(K) & fol_graph(aux, K) &
+      (for key being set holds (key in K iff ex p being set st fol_value(O, key, p) &
+        not ex h, args being set st p = fol_atom(h, args) or p = fol_eq(h, args)))) &
+    (for p, v being set st fol_value(atoms, p, v) holds fol_natural(v) & v <> fol_zero & (v in a or v = a)) &
+    (for key, v being set st fol_value(aux, key, v) holds fol_natural(v) & a in v & (v in n or v = n)) &
+    (for v being set st fol_natural(v) & v <> fol_zero & (v in n or v = n) holds
+      ((v in a or v = a) implies ex p being set st fol_value(atoms, p, v)) &
+      (a in v implies ex key being set st fol_value(aux, key, v))) &
+    (for p, q, v being set st fol_value(atoms, p, v) & fol_value(atoms, q, v) holds p = q) &
+    (for key, other, v, w being set st fol_value(aux, key, v) & fol_value(aux, other, w) holds
+      (v = w iff key = other) & (v in w iff sat_before(key, other)));
+end;
+
+definition
+  let O, atoms, aux, key, v be set;
+  pred SatNodeIdDef: sat_node_id(O, atoms, aux, key, v) means
+    (ex p being set st fol_value(O, key, p) & fol_value(atoms, p, v)) or fol_value(aux, key, v);
+end;
+
+:: X has coordinates (z,child) or (z,left,right). False has only z.
+definition
+  let O, atoms, aux, key, X be set;
+  pred SatCoordinatesDef: sat_coordinates(O, atoms, aux, key, X) means
+    ex i, path, p, L, r, s, z being set st key = fol_pair(i, path) &
+      fol_value(O, key, p) & sat_children(p, L) & fol_sequence(L, r) &
+      fol_successor(r, s) & fol_sequence(X, s) & sat_node_id(O, atoms, aux, key, z) &
+      fol_value(X, fol_zero, z) &
+      (for side, q being set st fol_value(L, side, q) holds ex child, v, j being set st
+        sat_append(path, side, child) & sat_node_id(O, atoms, aux, fol_pair(i, child), v) &
+        fol_successor(side, j) & fol_value(X, j, v));
+end;
+
+definition
+  let tag, x, y, z be set;
+  pred SatBooleanDef: sat_boolean(tag, x, y, z) means
+    x in fol_two & y in fol_two & z in fol_two &
+    ((tag = fol_tag_false & z = fol_zero) or
+     (tag = fol_tag_not & ((z = fol_one iff x = fol_zero))) or
+     (tag = fol_tag_and & ((z = fol_one iff x = fol_one & y = fol_one))) or
+     (tag = fol_tag_or & ((z = fol_one iff x = fol_one or y = fol_one))) or
+     (tag = fol_tag_imp & ((z = fol_one iff x = fol_zero or y = fol_one))) or
+     (tag = fol_tag_iff & ((z = fol_one iff x = y))));
+end;
+
+:: All Boolean rows, lexicographically in coordinate order, 0 before 1.
+definition
+  let b, c, r be set;
+  pred SatBitsBeforeDef: sat_bits_before(b, c, r) means
+    fol_sequence(b, r) & fol_sequence(c, r) & ex j being set st j in r &
+      fol_value(b, j, fol_zero) & fol_value(c, j, fol_one) &
+      (for h, x being set st h in j & fol_value(b, h, x) holds fol_value(c, h, x));
+end;
+
+definition
+  let b, r be set;
+  pred SatBitsDef: sat_bits(b, r) means fol_sequence(b, r) &
+    (for j, x being set st fol_value(b, j, x) holds x in fol_two);
+end;
+
+definition
+  let tag, b be set;
+  pred SatBadRowDef: sat_bad_row(tag, b) means
+    ex z, x, y being set st fol_value(b, fol_zero, z) &
+      ((tag = fol_tag_false & x = fol_zero & y = fol_zero) or
+       (tag = fol_tag_not & fol_value(b, fol_one, x) & y = fol_zero) or
+       (tag in {fol_tag_and, fol_tag_or, fol_tag_imp, fol_tag_iff} &
+         fol_value(b, fol_one, x) & fol_value(b, fol_two, y))) & not sat_boolean(tag, x, y, z);
+end;
+
+:: Set construction collapses repeated literals; complementary pairs are omitted
+:: only by sat_block below. Decoder input clauses still forbid duplicates.
+definition
+  let X, b, C be set;
+  pred SatExcludeRowDef: sat_exclude_row(X, b, C) means
+    fol_set_members(C) & (for l being set holds (l in C iff ex j, v, bit, sign being set st
+      fol_value(X, j, v) & fol_value(b, j, bit) & sign in fol_two & sign <> bit & l = fol_pair(sign, v)));
+end;
+
+:: L enumerates exactly the bad, non-tautological truth rows, in lex order.
+:: Repeated clauses remain separate sequence entries when different rows emit them.
+definition
+  let V, tag, X, L be set;
+  pred SatBlockDef: sat_block(V, tag, X, L) means
+    ex r, I, N, count being set st fol_sequence(X, r) & fol_finite(I) & fol_graph(N, I) &
+      fol_sequence(L, count) &
+      (for b being set holds (b in I iff sat_bits(b, r) & sat_bad_row(tag, b) &
+        ex C being set st sat_exclude_row(X, b, C) & rup_literals(V, C))) &
+      (for b, j being set st fol_value(N, b, j) holds j in count &
+        ex C being set st sat_exclude_row(X, b, C) & fol_value(L, j, C)) &
+      (for j being set st j in count holds ex b being set st fol_value(N, b, j)) &
+      (for b, c, j, k being set st fol_value(N, b, j) & fol_value(N, c, k) holds
+        (j = k iff b = c) & (j in k iff sat_bits_before(b, c, r)));
+end;
+
+:: A node emits its block, followed by its root unit iff it is an F root.
+:: B boundaries concatenate these finite pieces exactly; no clause reordering.
+definition
+  let S be FolSignature;
+  let G, F, atoms, aux, V, C0 be set;
+  pred SatEncodingDef: sat_encoding(S, G, F, atoms, aux, V, C0) means
+    ex O, W, t, a, n, B, u, m being set st
+      sat_occurrences(S, G, F, O) & sat_order(O, W, t) & sat_maps(O, atoms, aux, a, n) &
+      rup_variables(V) &
+      (for v being set holds (v in V iff fol_natural(v) & v <> fol_zero & (v in n or v = n))) &
+      fol_successor(t, u) & fol_sequence(B, u) & fol_value(B, fol_zero, fol_zero) &
+      fol_value(B, t, m) & fol_sequence(C0, m) &
+      (for j, key being set st fol_value(W, j, key) holds
+        ex i, path, p, tag, data, X, L, count, start, stop, next, size, z being set st
+          key = fol_pair(i, path) & fol_value(O, key, p) & p = fol_pair(tag, data) &
+          sat_coordinates(O, atoms, aux, key, X) & sat_node_id(O, atoms, aux, key, z) &
+          ((tag in {fol_tag_atom, fol_tag_eq} & L = fol_zero) or sat_block(V, tag, X, L)) &
+          fol_sequence(L, count) & fol_value(B, j, start) & fol_successor(j, next) &
+          fol_value(B, next, stop) &
+          ((path <> fol_zero & size = count) or
+           (path = fol_zero & fol_successor(count, size) & ex pos being set st
+             sat_plus(start, count, pos) & fol_value(C0, pos, {fol_pair(fol_one, z)}))) &
+          sat_plus(start, size, stop) &
+          (for h, C being set st fol_value(L, h, C) holds ex pos being set st
+            sat_plus(start, h, pos) & fol_value(C0, pos, C)));
+end;
+
+:: Exact D domain, EVERY member including equality schemas needs ev_derives.
+definition
+  let S be FolSignature;
+  let G, Delta, F, D be set;
+  pred SatInstancesDef: sat_instances(S, G, Delta, F, D) means
+    ex n being set st fol_sequence(F, n) & fol_graph(D, n) &
+      (for i, f being set st fol_value(F, i, f) holds ex J, K, k being set st
+        fol_value(D, i, fol_pair(J, fol_pair(K, k))) & ev_derives(S, G, Delta, f, J, K, k));
+end;
+
+definition
+  let S be FolSignature;
+  let G, A, p, F, D, atoms, aux, profile, V, C0, E, Z, k be set;
+  pred SatEvidenceDef: sat_evidence(S, G, A, p, F, D, atoms, aux, profile, V, C0, E, Z, k) means
+    fol_finite(A) & fol_theory(S, G, A) & fol_wf_formula(S, G, fol_zero, p) &
+    profile = sat_full_truth_table & ex Delta being set st
+      ev_add_assumption(A, fol_not(p), Delta) & sat_instances(S, G, Delta, F, D) &
+      sat_encoding(S, G, F, atoms, aux, V, C0) & rup_refutes(V, C0, E, Z, k);
+end;

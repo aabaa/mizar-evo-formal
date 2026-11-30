@@ -121,3 +121,5 @@ partitions return Unsupported with concrete missing/extra inventories; no
 split/merge, new prover or source adapter is added. Source/static/direct
 binding, semantic execution and refinement/sufficiency remain conditional,
 blocked or open; see the [self-review](../tracer/algorithm-obligations-review.md).
+
+[ASSURE-03/v1](../checker/README.md) (#25) now supplies draft independent evidence Algorithms and exact FOL-to-CNF composition definitions. Pure checking binds the complete expected request and rechecks every F derivation, encoding entry and RUP witness. Runtime/codec, executable library decisions, actual invocation authentication, proof and production correspondence remain separate blockers. Structural #19 gains no dependency; reference checker existence proves no Rust Kernel property. See the [self-review](../checker/review.md).

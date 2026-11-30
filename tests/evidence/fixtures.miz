@@ -1,0 +1,72 @@
+:: ASSURE-03/v1 DRAFT fixtures. Hand constructed, not solver output.
+:: All tests are unexecuted; mathematical relations do not provide runtime.
+import formal.fol.syntax, formal.fol.evidence, formal.fol.rup, formal.fol.encoding;
+import checker.check;
+import tracer.values;
+
+definition
+  func EcTestSignatureDef: ec_test_signature -> FolSignature equals
+    FolSignature(functions: {fol_function_symbol(fol_zero), fol_function_symbol(fol_one)},
+      predicates: {fol_predicate_symbol(fol_zero)},
+      function_arities: {fol_pair(fol_function_symbol(fol_zero), fol_zero),
+        fol_pair(fol_function_symbol(fol_one), fol_zero)},
+      predicate_arities: {fol_pair(fol_predicate_symbol(fol_zero), fol_one)});
+end;
+definition
+  func EcTestCDef: ec_test_c -> set equals fol_app(fol_function_symbol(fol_zero), fol_zero);
+end;
+definition
+  func EcTestDDef: ec_test_d -> set equals fol_app(fol_function_symbol(fol_one), fol_zero);
+end;
+definition
+  let t be set;
+  func EcTestPDef: ec_test_p(t) -> set equals fol_atom(fol_predicate_symbol(fol_zero), sat_seq1(t));
+end;
+definition
+  let a, b, c, d be set;
+  func EcTestSeq4Def: ec_test_seq4(a, b, c, d) -> set equals
+    {fol_pair(fol_zero, a), fol_pair(fol_one, b), fol_pair(fol_two, c), fol_pair(fol_three, d)};
+end;
+definition
+  func EcTestLimitDef: ec_test_limit -> set equals trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))))))))))))))))));
+end;
+definition
+  let route, A, p, origin be set;
+  func EcTestRequestDef: ec_test_request(route, A, p, origin) -> EcRequest equals
+    EcRequest(signature: ec_test_signature, context: {fol_zero, fol_one}, premises: A,
+      goal: p, origin: origin, profile: fol_zero, route: route);
+end;
+
+:: C01 exact reviewed witness: F=[P(c),Not(P(c))], atom 1, aux 2.
+definition
+  func EcTestSatDef: ec_test_sat -> EcSatPayload equals
+    EcSatPayload(formulas: sat_seq2(ec_test_p(ec_test_c), fol_not(ec_test_p(ec_test_c))),
+      derivations: sat_seq2(
+        fol_pair(sat_seq2(
+          ev_sequent({fol_all(ec_test_p(fol_bound(fol_zero))), fol_not(ec_test_p(ec_test_c))},
+            fol_all(ec_test_p(fol_bound(fol_zero)))),
+          ev_sequent({fol_all(ec_test_p(fol_bound(fol_zero))), fol_not(ec_test_p(ec_test_c))}, ec_test_p(ec_test_c))),
+          fol_pair(sat_seq2(ev_step(ev_tag_hyp, fol_zero),
+            ev_step(ev_tag_all_e, fol_pair(fol_zero, fol_pair(ec_test_p(fol_bound(fol_zero)), ec_test_c)))), fol_one)),
+        fol_pair(sat_seq1(ev_sequent({fol_all(ec_test_p(fol_bound(fol_zero))), fol_not(ec_test_p(ec_test_c))},
+          fol_not(ec_test_p(ec_test_c)))), fol_pair(sat_seq1(ev_step(ev_tag_hyp, fol_zero)), fol_zero))),
+      atoms: {fol_pair(ec_test_p(ec_test_c), fol_one)},
+      auxiliary: {fol_pair(fol_pair(fol_one, fol_zero), fol_two)}, encoding: sat_full_truth_table,
+      variables: {fol_one, fol_two},
+      cnf: ec_test_seq4({fol_pair(fol_one, fol_one)}, {fol_pair(fol_one, fol_one), fol_pair(fol_one, fol_two)},
+        {fol_pair(fol_zero, fol_one), fol_pair(fol_zero, fol_two)}, {fol_pair(fol_one, fol_two)}),
+      steps: sat_seq1(rup_add(trc_successor(trc_successor(fol_three)), fol_zero, sat_seq3(fol_one, trc_successor(fol_three), fol_three),
+        ec_test_seq4(fol_zero, {fol_pair(fol_one, fol_one)},
+          {fol_pair(fol_one, fol_one), fol_pair(fol_one, fol_two)},
+          {fol_pair(fol_one, fol_one), fol_pair(fol_one, fol_two)}))),
+      states: sat_seq2(rup_state(trc_successor(fol_three), {
+          fol_pair(fol_one, {fol_pair(fol_one, fol_one)}),
+          fol_pair(fol_two, {fol_pair(fol_one, fol_one), fol_pair(fol_one, fol_two)}),
+          fol_pair(fol_three, {fol_pair(fol_zero, fol_one), fol_pair(fol_zero, fol_two)}),
+          fol_pair(trc_successor(fol_three), {fol_pair(fol_one, fol_two)})}),
+        rup_state(trc_successor(trc_successor(fol_three)), {
+          fol_pair(fol_one, {fol_pair(fol_one, fol_one)}),
+          fol_pair(fol_two, {fol_pair(fol_one, fol_one), fol_pair(fol_one, fol_two)}),
+          fol_pair(fol_three, {fol_pair(fol_zero, fol_one), fol_pair(fol_zero, fol_two)}),
+          fol_pair(trc_successor(fol_three), {fol_pair(fol_one, fol_two)}), fol_pair(trc_successor(trc_successor(fol_three)), fol_zero)})), last: fol_zero);
+end;

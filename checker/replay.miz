@@ -1,0 +1,240 @@
+:: ASSURE-03/v1 DRAFT pure FOL replay. No execution or proof.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 20/21.
+:: Formation/open/substitution predicates require executable bindings (L4).
+import formal.fol.syntax, formal.fol.binding, formal.fol.semantics, formal.fol.evidence;
+import formal.foundation.collections;
+import tracer.values;
+import .rup;
+
+:: Dispatch is explicit; every selected parent is earlier in the same J.
+:: Payload reconstruction prevents malformed projections from gaining credit.
+definition
+  let S be FolSignature;
+  let G, J, i, A, p, s be set;
+  algorithm ec_rule(S, G, J, i, A, p, s) -> set
+    ensures result in {fol_zero, fol_one} &
+      (result = fol_one implies ev_rule(S, G, J, i, A, p, s))
+  do
+    const tag := trc_left(s);
+    const d := trc_right(s);
+    const j := trc_left(d);
+    const tail := trc_right(d);
+    const l := trc_left(tail);
+    const rest := trc_right(tail);
+    const qj := trc_right(trc_get(J, j));
+    const qd := trc_right(trc_get(J, d));
+    const Cj := trc_left(trc_get(J, j));
+    const Cd := trc_left(trc_get(J, d));
+    if tag = ev_tag_hyp do
+      if s = ev_step(tag, fol_zero) &
+        p in A do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_weak do
+      if s = ev_step(tag, d) &
+        ev_at(J, i, d, Cd, p) &
+        fol_subset(Cd, A) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_and_i do
+      if s = ev_step(tag, fol_pair(j, tail)) &
+        p = fol_and(qj, trc_right(trc_get(J, tail))) &
+        ev_at(J, i, j, A, qj) &
+        ev_at(J, i, tail, A, trc_right(trc_get(J, tail))) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_and_l do
+      if s = ev_step(tag, d) &
+        qd = fol_and(p, trc_right(trc_right(qd))) &
+        ev_at(J, i, d, A, qd) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_and_r do
+      if s = ev_step(tag, d) &
+        qd = fol_and(trc_left(trc_right(qd)), p) &
+        ev_at(J, i, d, A, qd) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_imp_i do
+      if s = ev_step(tag, fol_pair(j, tail)) &
+        p = fol_imp(tail, qj) &
+        ev_at(J, i, j, trc_union(A, {tail}), qj) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_imp_e do
+      const q := trc_right(trc_get(J, tail));
+      if s = ev_step(tag, fol_pair(j, tail)) &
+        ev_at(J, i, j, A, fol_imp(q, p)) &
+        ev_at(J, i, tail, A, q) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_false_e do
+      if s = ev_step(tag, d) &
+        ev_at(J, i, d, A, fol_false) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_not_i do
+      if s = ev_step(tag, fol_pair(j, tail)) &
+        p = fol_not(tail) &
+        ev_at(J, i, j, trc_union(A, {tail}), fol_false) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_not_e do
+      if s = ev_step(tag, fol_pair(j, tail)) &
+        p = fol_false &
+        ev_at(J, i, j, A, qj) &
+        ev_at(J, i, tail, A, fol_not(qj)) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_classical do
+      if s = ev_step(tag, d) &
+        ev_at(J, i, d, trc_union(A, {fol_not(p)}), fol_false) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_or_l do
+      if s = ev_step(tag, fol_pair(j, tail)) &
+        p = fol_or(qj, tail) &
+        ev_at(J, i, j, A, qj) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_or_r do
+      if s = ev_step(tag, fol_pair(j, tail)) &
+        p = fol_or(tail, qj) &
+        ev_at(J, i, j, A, qj) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_or_e do
+      const q := trc_left(trc_right(qj));
+      const r := trc_right(trc_right(qj));
+      if s = ev_step(tag, fol_pair(j, fol_pair(l, rest))) &
+        qj = fol_or(q, r) &
+        ev_at(J, i, j, A, qj) &
+        ev_at(J, i, l, trc_union(A, {q}), p) &
+        ev_at(J, i, rest, trc_union(A, {r}), p) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_iff_i do
+      const q := trc_left(trc_right(p));
+      const r := trc_right(trc_right(p));
+      if s = ev_step(tag, fol_pair(j, tail)) &
+        p = fol_iff(q, r) &
+        ev_at(J, i, j, A, fol_imp(q, r)) &
+        ev_at(J, i, tail, A, fol_imp(r, q)) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_iff_l do
+      const q := trc_left(trc_right(qd));
+      const r := trc_right(trc_right(qd));
+      if s = ev_step(tag, d) &
+        qd = fol_iff(q, r) &
+        p = fol_imp(q, r) &
+        ev_at(J, i, d, A, qd) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_iff_r do
+      const q := trc_left(trc_right(qd));
+      const r := trc_right(trc_right(qd));
+      if s = ev_step(tag, d) &
+        qd = fol_iff(q, r) &
+        p = fol_imp(r, q) &
+        ev_at(J, i, d, A, qd) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_all_i do
+      if s = ev_step(tag, fol_pair(j, fol_pair(l, rest))) &
+        p = fol_all(l) &
+        rest in G &
+        ev_fresh_theory(A, rest) &
+        not fol_occurs(l, rest) &
+        fol_open(S, G, fol_zero, fol_free(rest), fol_one, l, qj) &
+        ev_at(J, i, j, A, qj) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_all_e do
+      if s = ev_step(tag, fol_pair(j, fol_pair(l, rest))) &
+        ev_at(J, i, j, A, fol_all(l)) &
+        fol_open(S, G, fol_zero, rest, fol_one, l, p) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_ex_i do
+      if s = ev_step(tag, fol_pair(j, fol_pair(l, rest))) &
+        p = fol_ex(l) &
+        fol_open(S, G, fol_zero, rest, fol_one, l, qj) &
+        ev_at(J, i, j, A, qj) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_ex_e do
+      const b := trc_left(rest);
+      const a := trc_right(rest);
+      const child_context := trc_left(trc_get(J, l));
+      if not fol_finite(child_context) do return fol_zero; end;
+      for q in child_context do
+        if s = ev_step(tag, fol_pair(j, fol_pair(l, fol_pair(b, a)))) &
+          a in G & ev_fresh_theory(A, a) & not fol_occurs(b, a) & not fol_occurs(p, a) &
+          ev_at(J, i, j, A, fol_ex(b)) &
+          fol_open(S, G, fol_zero, fol_free(a), fol_one, b, q) &
+          ev_at(J, i, l, trc_union(A, {q}), p) do return fol_one; end;
+      end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_subst do
+      if s = ev_step(tag, fol_pair(j, fol_pair(l, rest))) &
+        ev_at(J, i, j, Cj, qj) &
+        ev_subst_theory(S, G, l, rest, Cj, A) &
+        fol_subst(S, G, G, fol_zero, l, rest, fol_one, qj, p) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_eq_refl do
+      if s = ev_step(tag, d) &
+        p = fol_eq(d, d) &
+        fol_wf_term(S, G, fol_zero, d) do return fol_one; end;
+      return fol_zero;
+    end;
+    if tag = ev_tag_eq_replace do
+      const a := trc_left(rest);
+      const b := trc_right(rest);
+      const t := trc_left(trc_right(qj));
+      const u := trc_right(trc_right(qj));
+      const q := trc_right(trc_get(J, l));
+      if s = ev_step(tag, fol_pair(j, fol_pair(l, fol_pair(a, b)))) &
+        qj = fol_eq(t, u) &
+        ev_at(J, i, j, A, qj) &
+        ev_at(J, i, l, A, q) &
+        ev_single_subst(S, G, a, t, b, q) &
+        ev_single_subst(S, G, a, u, b, p) do return fol_one; end;
+      return fol_zero;
+    end;
+    return fol_zero;
+  end;
+end;
+
+:: Every row, even unused rows, formation and exact final judgment are checked.
+definition
+  let S be FolSignature;
+  let G, A, p, J, K, k, limit be set;
+  algorithm ec_replay(S, G, A, p, J, K, k, limit) -> set
+    ensures (result = lib_ok(fol_pair(J, fol_pair(K, k))) implies
+      ev_derives(S, G, A, p, J, K, k))
+  do
+    if not fol_natural(limit) or not fol_natural(k) or not fol_signature(S) or
+      not fol_context(G) do return ec_error(fol_zero, G); end;
+    const n := trc_successor(k);
+    if not fol_sequence(J, n) or not fol_sequence(K, n) do return ec_error(fol_zero, J); end;
+    if not n in limit do return ec_error(fol_two, n); end;
+    var i := fol_zero;
+    while i in n do
+      const row := trc_get(J, i);
+      const C := trc_left(row);
+      const q := trc_right(row);
+      if row <> ev_sequent(C, q) or not fol_finite(C) or
+        not fol_theory(S, G, C) or not fol_wf_formula(S, G, fol_zero, q) do
+        return ec_error(fol_zero, i);
+      end;
+      const checked := ec_rule(S, G, J, i, C, q, trc_get(K, i));
+      if checked <> fol_one do return ec_error(fol_zero, i); end;
+      i := trc_successor(i);
+    end;
+    if trc_get(J, k) <> ev_sequent(A, p) do return ec_error(fol_zero, k); end;
+    return lib_ok(fol_pair(J, fol_pair(K, k)));
+  end;
+end;

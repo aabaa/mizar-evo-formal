@@ -1,0 +1,198 @@
+:: ASSURE-03/v1 DRAFT replay regressions, not executed/proved.
+import formal.fol.syntax, formal.fol.binding, formal.fol.semantics, formal.fol.evidence, formal.fol.encoding;
+import formal.foundation.collections;
+import checker.rup, checker.replay;
+import tracer.values;
+import .fixtures;
+
+definition
+  algorithm ec_test_replay() -> set
+  do
+    var failures := fol_zero;
+    const S := ec_test_signature;
+    const G := {fol_zero, fol_one};
+    const h := ec_test_p(ec_test_c);
+    const q := ec_test_p(ec_test_d);
+    const J := sat_seq2(ev_sequent({h}, h), ev_sequent(fol_zero, fol_imp(h, h)));
+    const K := sat_seq2(ev_step(ev_tag_hyp, fol_zero), ev_step(ev_tag_imp_i, fol_pair(fol_zero, h)));
+    const c := ec_test_c;
+    const d := ec_test_d;
+    const template := ec_test_p(fol_free(fol_zero));
+    const eq := fol_eq(c, d);
+    const Je := sat_seq3(ev_sequent({eq, h}, eq), ev_sequent({eq, h}, h), ev_sequent({eq, h}, q));
+    const Ke := sat_seq3(ev_step(ev_tag_hyp, fol_zero), ev_step(ev_tag_hyp, fol_zero),
+      ev_step(ev_tag_eq_replace, fol_pair(fol_zero, fol_pair(fol_one, fol_pair(fol_zero, template)))));
+    const b := fol_eq(fol_bound(fol_zero), fol_bound(fol_zero));
+    const Ju := sat_seq2(ev_sequent(fol_zero, fol_eq(fol_free(fol_zero), fol_free(fol_zero))),
+      ev_sequent(fol_zero, fol_all(b)));
+    const Ku := sat_seq2(ev_step(ev_tag_eq_refl, fol_free(fol_zero)),
+      ev_step(ev_tag_all_i, fol_pair(fol_zero, fol_pair(b, fol_zero))));
+    :: F01 complete discharge
+    if trc_left(ec_replay(S, G, fol_zero, fol_imp(h, h), J, K, fol_one, ec_test_limit)) <> fol_two do failures := trc_union(failures, {fol_zero}); end;
+    :: F02 equality transport
+    if trc_left(ec_replay(S, G, {eq, h}, q, Je, Ke, fol_two, ec_test_limit)) <> fol_two do failures := trc_union(failures, {fol_one}); end;
+    :: F03 universal identity
+    if trc_left(ec_replay(S, G, fol_zero, fol_all(b), Ju, Ku, fol_one, ec_test_limit)) <> fol_two do failures := trc_union(failures, {fol_two}); end;
+    :: F04 wrong final goal
+    if trc_left(ec_replay(S, G, fol_zero, h, J, K, fol_one, ec_test_limit)) = fol_two do failures := trc_union(failures, {fol_three}); end;
+    :: F05 forward parent
+    if trc_left(ec_replay(S, G, fol_zero, fol_imp(h, h), J, trc_put(K, fol_one, ev_step(ev_tag_imp_i, fol_pair(fol_one, h))), fol_one, ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(fol_three)}); end;
+    :: F06 mismatched length
+    if trc_left(ec_replay(S, G, fol_zero, fol_imp(h, h), J, K, fol_two, ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(fol_three))}); end;
+    :: F07 invalid unused row
+    if trc_left(ec_replay(S, G, fol_zero, fol_imp(h, h), sat_seq3(trc_get(J, fol_zero), ev_sequent(fol_zero, h), trc_get(J, fol_one)), sat_seq3(trc_get(K, fol_zero), ev_step(ev_tag_hyp, fol_zero), ev_step(ev_tag_imp_i, fol_pair(fol_zero, h))), fol_two, ec_test_limit)) = fol_two do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(fol_three)))}); end;
+    :: F19 wrong equality template
+    if ec_rule(S, G, Je, fol_two, {eq, h}, q, ev_step(ev_tag_eq_replace, fol_pair(fol_zero, fol_pair(fol_one, fol_pair(fol_zero, h))))) = fol_one do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))}); end;
+    :: F20 malformed equality term
+    if ec_rule(S, G, fol_zero, fol_zero, fol_zero, fol_eq(h, h), ev_step(ev_tag_eq_refl, h)) = fol_one do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))}); end;
+    :: F23 unsupported tag
+    if ec_rule(S, G, J, fol_two, fol_zero, h, ev_step(fol_three, fol_zero)) = fol_one do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))}); end;
+    :: F10 goal only substitution
+    if ec_rule(S, G, sat_seq1(ev_sequent({template}, template)), fol_one, {template}, h, ev_step(ev_tag_subst, fol_pair(fol_zero, fol_pair({fol_zero}, {fol_pair(fol_zero, c)})))) = fol_one do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))}); end;
+    :: F11 whole sequent substitution
+    if ec_rule(S, G, sat_seq1(ev_sequent({template}, template)), fol_one, {h}, h, ev_step(ev_tag_subst, fol_pair(fol_zero, fol_pair({fol_zero}, {fol_pair(fol_zero, c)})))) <> fol_one do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))}); end;
+    :: F12 simultaneous, not cascading
+    if ec_rule(S, G, sat_seq1(ev_sequent(fol_zero, fol_eq(fol_free(fol_zero), fol_free(fol_one)))), fol_one, fol_zero, fol_eq(fol_free(fol_one), c), ev_step(ev_tag_subst, fol_pair(fol_zero, fol_pair(G, {fol_pair(fol_zero, fol_free(fol_one)), fol_pair(fol_one, c)})))) <> fol_one do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))}); end;
+    :: F13 unused bad substitution image
+    if ec_rule(S, G, sat_seq1(ev_sequent({h}, h)), fol_one, {h}, h, ev_step(ev_tag_subst, fol_pair(fol_zero, fol_pair({fol_zero}, {fol_pair(fol_zero, fol_bound(fol_zero))})))) = fol_one do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))}); end;
+    :: F14 nested opening
+    if ec_rule(S, G, sat_seq1(ev_sequent(fol_zero, fol_all(fol_ex(fol_eq(fol_bound(fol_one), fol_bound(fol_zero)))))), fol_one, fol_zero, fol_ex(fol_eq(c, fol_bound(fol_zero))), ev_step(ev_tag_all_e, fol_pair(fol_zero, fol_pair(fol_ex(fol_eq(fol_bound(fol_one), fol_bound(fol_zero))), c)))) <> fol_one do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))}); end;
+    :: F15 eigen in premise
+    if ec_rule(S, G, sat_seq1(ev_sequent({template}, template)), fol_one, {template}, fol_all(ec_test_p(fol_bound(fol_zero))), ev_step(ev_tag_all_i, fol_pair(fol_zero, fol_pair(ec_test_p(fol_bound(fol_zero)), fol_zero)))) = fol_one do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))}); end;
+    :: F16 eigen in original body
+    if ec_rule(S, G, Ju, fol_one, fol_zero, fol_all(fol_eq(fol_bound(fol_zero), fol_free(fol_zero))), ev_step(ev_tag_all_i, fol_pair(fol_zero, fol_pair(fol_eq(fol_bound(fol_zero), fol_free(fol_zero)), fol_zero)))) = fol_one do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))}); end;
+    :: F17 exported witness
+    if ec_rule(S, G, sat_seq2(ev_sequent(fol_zero, fol_ex(ec_test_p(fol_bound(fol_zero)))), ev_sequent({template}, template)), fol_two, fol_zero, template, ev_step(ev_tag_ex_e, fol_pair(fol_zero, fol_pair(fol_one, fol_pair(ec_test_p(fol_bound(fol_zero)), fol_zero))))) = fol_one do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))))}); end;
+    :: F18 eigen in body
+    if ec_rule(S, G, sat_seq2(ev_sequent(fol_zero, fol_ex(template)), ev_sequent({template}, h)), fol_two, fol_zero, h, ev_step(ev_tag_ex_e, fol_pair(fol_zero, fol_pair(fol_one, fol_pair(template, fol_zero))))) = fol_one do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))))}); end;
+    :: F08 reverse weakening
+    if ec_rule(S, G, sat_seq1(ev_sequent({h}, h)), fol_one, fol_zero, h, ev_step(ev_tag_weak, fol_zero)) = fol_one do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))))))}); end;
+    :: F09 drop unrelated premise
+    if ec_rule(S, G, sat_seq1(ev_sequent({h, q}, h)), fol_one, fol_zero, fol_imp(h, h), ev_step(ev_tag_imp_i, fol_pair(fol_zero, h))) = fol_one do failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))))))}); end;
+    :: F21 a predicate application cannot supply the Eq constructor.
+    if ec_rule(S, G, sat_seq2(ev_sequent({h}, h), ev_sequent({h}, h)), fol_two,
+      {h}, h, ev_step(ev_tag_eq_replace, fol_pair(fol_zero, fol_pair(fol_one,
+        fol_pair(fol_zero, template))))) = fol_one do
+      failures := trc_union(failures, {fol_pair(fol_three, fol_zero)});
+    end;
+    :: F22 complete proof from explicit inconsistent assumptions.
+    if trc_left(ec_replay(S, G, {fol_false}, h,
+      sat_seq2(ev_sequent({fol_false}, fol_false), ev_sequent({fol_false}, h)),
+      sat_seq2(ev_step(ev_tag_hyp, fol_zero), ev_step(ev_tag_false_e, fol_zero)),
+      fol_one, ec_test_limit)) <> fol_two do failures := trc_union(failures, {fol_pair(fol_three, fol_one)}); end;
+    return failures;
+  end;
+end;
+
+:: All 24 local rule branches; parent judgments are stipulated test inputs.
+:: ec_replay above checks complete proofs. No parent here is a truth receipt.
+definition
+  algorithm ec_test_rule_table() -> set
+  do
+    var failures := fol_zero;
+    const S := ec_test_signature;
+    const G := {fol_zero, fol_one};
+    const h := ec_test_p(ec_test_c);
+    const q := ec_test_p(ec_test_d);
+    const c := ec_test_c;
+    const template := ec_test_p(fol_free(fol_zero));
+    const body := ec_test_p(fol_bound(fol_zero));
+    :: Local hyp
+    if ec_rule(S, G, fol_zero, fol_zero, {h}, h, ev_step(ev_tag_hyp, fol_zero)) <> fol_one do
+      failures := trc_union(failures, {fol_zero});
+    end;
+    :: Local weak
+    if ec_rule(S, G, sat_seq1(ev_sequent({h},h)), fol_one, {h,q}, h, ev_step(ev_tag_weak, fol_zero)) <> fol_one do
+      failures := trc_union(failures, {fol_one});
+    end;
+    :: Local and_i
+    if ec_rule(S, G, sat_seq2(ev_sequent({h,q},h),ev_sequent({h,q},q)), fol_two, {h,q}, fol_and(h,q), ev_step(ev_tag_and_i, fol_pair(fol_zero,fol_one))) <> fol_one do
+      failures := trc_union(failures, {fol_two});
+    end;
+    :: Local and_l
+    if ec_rule(S, G, sat_seq1(ev_sequent({h,q},fol_and(h,q))), fol_one, {h,q}, h, ev_step(ev_tag_and_l, fol_zero)) <> fol_one do
+      failures := trc_union(failures, {fol_three});
+    end;
+    :: Local and_r
+    if ec_rule(S, G, sat_seq1(ev_sequent({h,q},fol_and(h,q))), fol_one, {h,q}, q, ev_step(ev_tag_and_r, fol_zero)) <> fol_one do
+      failures := trc_union(failures, {trc_successor(fol_three)});
+    end;
+    :: Local imp_i
+    if ec_rule(S, G, sat_seq1(ev_sequent({h,q},h)), fol_one, {q}, fol_imp(h,h), ev_step(ev_tag_imp_i, fol_pair(fol_zero,h))) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(fol_three))});
+    end;
+    :: Local imp_e
+    if ec_rule(S, G, sat_seq2(ev_sequent({h,q},fol_imp(h,q)),ev_sequent({h,q},h)), fol_two, {h,q}, q, ev_step(ev_tag_imp_e, fol_pair(fol_zero,fol_one))) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(fol_three)))});
+    end;
+    :: Local false_e
+    if ec_rule(S, G, sat_seq1(ev_sequent({fol_false},fol_false)), fol_one, {fol_false}, h, ev_step(ev_tag_false_e, fol_zero)) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))});
+    end;
+    :: Local not_i
+    if ec_rule(S, G, sat_seq1(ev_sequent({h,q},fol_false)), fol_one, {q}, fol_not(h), ev_step(ev_tag_not_i, fol_pair(fol_zero,h))) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))});
+    end;
+    :: Local not_e
+    if ec_rule(S, G, sat_seq2(ev_sequent({h,fol_not(h)},h),ev_sequent({h,fol_not(h)},fol_not(h))), fol_two, {h,fol_not(h)}, fol_false, ev_step(ev_tag_not_e, fol_pair(fol_zero,fol_one))) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))});
+    end;
+    :: Local classical
+    if ec_rule(S, G, sat_seq1(ev_sequent({q,fol_not(h)},fol_false)), fol_one, {q}, h, ev_step(ev_tag_classical, fol_zero)) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))});
+    end;
+    :: Local or_l
+    if ec_rule(S, G, sat_seq1(ev_sequent({h},h)), fol_one, {h}, fol_or(h,q), ev_step(ev_tag_or_l, fol_pair(fol_zero,q))) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))});
+    end;
+    :: Local or_r
+    if ec_rule(S, G, sat_seq1(ev_sequent({h},h)), fol_one, {h}, fol_or(q,h), ev_step(ev_tag_or_r, fol_pair(fol_zero,q))) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))});
+    end;
+    :: Local or_e
+    if ec_rule(S, G, sat_seq3(ev_sequent({fol_or(h,q)},fol_or(h,q)),ev_sequent({fol_or(h,q),h},h),ev_sequent({fol_or(h,q),q},h)), fol_three, {fol_or(h,q)}, h, ev_step(ev_tag_or_e, fol_pair(fol_zero,fol_pair(fol_one,fol_two)))) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))});
+    end;
+    :: Local iff_i
+    if ec_rule(S, G, sat_seq2(ev_sequent({h,q},fol_imp(h,q)),ev_sequent({h,q},fol_imp(q,h))), fol_two, {h,q}, fol_iff(h,q), ev_step(ev_tag_iff_i, fol_pair(fol_zero,fol_one))) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))});
+    end;
+    :: Local iff_l
+    if ec_rule(S, G, sat_seq1(ev_sequent({h,q},fol_iff(h,q))), fol_one, {h,q}, fol_imp(h,q), ev_step(ev_tag_iff_l, fol_zero)) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))});
+    end;
+    :: Local iff_r
+    if ec_rule(S, G, sat_seq1(ev_sequent({h,q},fol_iff(h,q))), fol_one, {h,q}, fol_imp(q,h), ev_step(ev_tag_iff_r, fol_zero)) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))});
+    end;
+    :: Local all_i
+    if ec_rule(S, G, sat_seq1(ev_sequent({h},template)), fol_one, {h}, fol_all(body), ev_step(ev_tag_all_i, fol_pair(fol_zero,fol_pair(body,fol_zero)))) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))))});
+    end;
+    :: Local all_e
+    if ec_rule(S, G, sat_seq1(ev_sequent({h},fol_all(body))), fol_one, {h}, h, ev_step(ev_tag_all_e, fol_pair(fol_zero,fol_pair(body,c)))) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))))});
+    end;
+    :: Local ex_i
+    if ec_rule(S, G, sat_seq1(ev_sequent({h},h)), fol_one, {h}, fol_ex(body), ev_step(ev_tag_ex_i, fol_pair(fol_zero,fol_pair(body,c)))) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))))))});
+    end;
+    :: Local ex_e
+    if ec_rule(S, G, sat_seq2(ev_sequent({h},fol_ex(body)),ev_sequent({h,template},h)), fol_two, {h}, h, ev_step(ev_tag_ex_e, fol_pair(fol_zero,fol_pair(fol_one,fol_pair(body,fol_zero))))) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))))))});
+    end;
+    :: Local subst
+    if ec_rule(S, G, sat_seq1(ev_sequent({template},template)), fol_one, {h}, h, ev_step(ev_tag_subst, fol_pair(fol_zero,fol_pair({fol_zero},{fol_pair(fol_zero,c)})))) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))))))))});
+    end;
+    :: Local eq_refl
+    if ec_rule(S, G, fol_zero, fol_zero, fol_zero, fol_eq(c,c), ev_step(ev_tag_eq_refl, c)) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three)))))))))))))))))))});
+    end;
+    :: Local eq_replace
+    if ec_rule(S, G, sat_seq2(ev_sequent({h},fol_eq(c,c)),ev_sequent({h},h)), fol_two, {h}, h, ev_step(ev_tag_eq_replace, fol_pair(fol_zero,fol_pair(fol_one,fol_pair(fol_zero,template))))) <> fol_one do
+      failures := trc_union(failures, {trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(trc_successor(fol_three))))))))))))))))))))});
+    end;
+    return failures;
+  end;
+end;

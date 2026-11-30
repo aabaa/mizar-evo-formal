@@ -54,3 +54,5 @@ theorem targets retain explicit source/stage/model assumptions. All six authored
 sources reject at the unchanged predicate-parentheses pin; temporary prefix
 copies are syntax-clean with unchecked imports. No semantic execution or proof
 is claimed. See the [self-review](source/algorithm-review.md).
+
+[ASSURE-03/v1](../checker/README.md) (#25) adds [exact SAT encoding definitions](fol/encoding.miz) and [five open composition targets](fol/sat_evidence_lemmas.miz), with a separate logical-result target and unproved Algorithm contracts. No proof or runtime result is claimed.

@@ -1,0 +1,160 @@
+:: ASSURE-03/v1 DRAFT independent deterministic encoder/checker, NOT executed.
+:: FullTruthTableTseitin/v1 only; no production encoder dependency or fallback.
+import formal.fol.syntax, formal.fol.encoding, formal.fol.rup;
+import formal.foundation.collections;
+import tracer.values;
+import .rup;
+
+definition
+  struct EcEncodingWork where
+    field high -> set;
+    field seen -> set;
+    field auxiliary -> set;
+    field clauses -> set;
+  end;
+end;
+
+definition
+  let bit be set;
+  func EcFlipDef: ec_flip(bit) -> set means
+    (bit = fol_zero & it = fol_one) or (bit <> fol_zero & it = fol_zero);
+end;
+
+definition
+  let high be set;
+  func EcIdsDef: ec_ids(high) -> set means
+    for v being set holds (v in it iff v in high & v <> fol_zero or v = high & high <> fol_zero);
+end;
+
+:: Recursive on already formed finite FOL formulas. path is a sequence, not
+:: a hash of a subtree: identical subtrees receive distinct auxiliary entries.
+definition
+  let p, index, path, atoms, limit be set;
+  let W be EcEncodingWork;
+  algorithm ec_encode_node(p, index, path, atoms, W, limit) -> set
+  do
+    if not trc_size(path) in limit do return ec_error(fol_two, path); end;
+    const tag := trc_left(p);
+    const data := trc_right(p);
+    if tag = fol_tag_atom or tag = fol_tag_eq do
+      if not p in trc_keys(atoms) do return ec_error(fol_zero, p); end;
+      const next := EcEncodingWork(high: W.high, seen: trc_union(W.seen, {p}),
+        auxiliary: W.auxiliary, clauses: W.clauses);
+      return lib_ok(fol_pair(trc_get(atoms, p), next));
+    end;
+    if not tag in {fol_tag_false, fol_tag_not, fol_tag_and, fol_tag_or, fol_tag_imp, fol_tag_iff} do
+      return ec_error(fol_one, p);
+    end;
+    var state := W;
+    var lhs := fol_zero;
+    var rhs := fol_zero;
+    if p <> fol_false do
+      var child := data;
+      if tag <> fol_tag_not do child := trc_left(data); end;
+      const output := ec_encode_node(child, index, trc_put(path, trc_size(path), fol_zero), atoms, state, limit);
+      if trc_left(output) <> fol_two do return output; end;
+      lhs := trc_left(trc_right(output));
+      const child_state := trc_right(trc_right(output)) as EcEncodingWork;
+      state := child_state;
+      if tag <> fol_tag_not do
+        const other := ec_encode_node(trc_right(data), index,
+          trc_put(path, trc_size(path), fol_one), atoms, state, limit);
+        if trc_left(other) <> fol_two do return other; end;
+        rhs := trc_left(trc_right(other));
+        const other_state := trc_right(trc_right(other)) as EcEncodingWork;
+        state := other_state;
+      end;
+    end;
+    const id := trc_successor(state.high);
+    if not id in limit do return ec_error(fol_two, id); end;
+    var C0 := state.clauses;
+    var z := fol_zero;
+    :: Coordinate loops fix lexicographic (z,lhs,rhs) row order.
+    while z in fol_two do
+      var x := fol_zero;
+      var xs := fol_two;
+      if p = fol_false do xs := fol_one; end;
+      while x in xs do
+        var y := fol_zero;
+        var ys := fol_two;
+        if p = fol_false or tag = fol_tag_not do ys := fol_one; end;
+        while y in ys do
+          if not sat_boolean(tag, x, y, z) do
+            var C := {fol_pair(ec_flip(z), id)};
+            if p <> fol_false do C := trc_union(C, {fol_pair(ec_flip(x), lhs)}); end;
+            if p <> fol_false & tag <> fol_tag_not do
+              C := trc_union(C, {fol_pair(ec_flip(y), rhs)});
+            end;
+            :: Canonical set construction collapses repeats; tautologies omit.
+            if rup_literals(ec_ids(id), C) do
+              if not trc_size(C0) in limit do return ec_error(fol_two, C0); end;
+              C0 := trc_put(C0, trc_size(C0), C);
+            end;
+          end;
+          y := trc_successor(y);
+        end;
+        x := trc_successor(x);
+      end;
+      z := trc_successor(z);
+    end;
+    const next := EcEncodingWork(high: id, seen: state.seen,
+      auxiliary: trc_put(state.auxiliary, fol_pair(index, path), id), clauses: C0);
+    return lib_ok(fol_pair(id, next));
+  end;
+end;
+
+definition
+  let S be FolSignature;
+  let G, F, atoms, auxiliary, V, C0, answer be set;
+  pred EcEncodingResultDef: ec_encoding_result(S, G, F, atoms, auxiliary, V, C0, answer) means
+    for W being EcEncodingWork st answer = lib_ok(W) holds
+      sat_encoding(S, G, F, atoms, auxiliary, V, C0);
+end;
+
+:: Check a supplied atom bijection; reconstruct aux/V/C0 and compare EXACTLY.
+:: No solver-owned preprocessed problem can replace the actual request's C0.
+definition
+  let S be FolSignature;
+  let G, F, atoms, auxiliary, profile, V, C0, limit be set;
+  algorithm ec_encoding(S, G, F, atoms, auxiliary, profile, V, C0, limit) -> set
+    ensures ec_encoding_result(S, G, F, atoms, auxiliary, V, C0, result)
+  do
+    if profile <> sat_full_truth_table do return ec_error(fol_one, profile); end;
+    if not fol_natural(limit) or not fol_signature(S) or not fol_context(G) or
+      not ec_sequence(F) or not fol_finite(atoms) do
+      return ec_error(fol_zero, F);
+    end;
+    const keys := trc_keys(atoms);
+    if not fol_graph(atoms, keys) do return ec_error(fol_zero, atoms); end;
+    const a := trc_size(keys);
+    if not a in limit or not trc_size(F) in limit do return ec_error(fol_two, limit); end;
+    var used := fol_zero;
+    for atom in keys do
+      const id := trc_get(atoms, atom);
+      if not fol_atomic(S, G, fol_zero, atom) or not id in ec_ids(a) or id in used do
+        return ec_error(fol_zero, atom);
+      end;
+      used := trc_union(used, {id});
+    end;
+    if used <> ec_ids(a) do return ec_error(fol_zero, atoms); end;
+    var W := EcEncodingWork(high: a, seen: fol_zero, auxiliary: fol_zero, clauses: fol_zero);
+    var i := fol_zero;
+    const n := trc_size(F);
+    while i in n do
+      const p := trc_get(F, i);
+      if not fol_wf_formula(S, G, fol_zero, p) do return ec_error(fol_zero, p); end;
+      const output := ec_encode_node(p, i, fol_zero, atoms, W, limit);
+      if trc_left(output) <> fol_two do return output; end;
+      const id := trc_left(trc_right(output));
+      const state := trc_right(trc_right(output)) as EcEncodingWork;
+      if not trc_size(state.clauses) in limit do return ec_error(fol_two, state.clauses); end;
+      W := EcEncodingWork(high: state.high, seen: state.seen, auxiliary: state.auxiliary,
+        clauses: trc_put(state.clauses, trc_size(state.clauses), {fol_pair(fol_one, id)}));
+      i := trc_successor(i);
+    end;
+    if W.seen <> keys or W.auxiliary <> auxiliary or ec_ids(W.high) <> V or W.clauses <> C0 do
+      return ec_error(fol_zero, C0);
+    end;
+    return lib_ok(W);
+  end;
+end;
