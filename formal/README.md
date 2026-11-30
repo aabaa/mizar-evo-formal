@@ -8,6 +8,14 @@ Independent mathematical definitions and proofs written in Mizar-evo. [FOL-01/v1
 
 [FOL-03/v1](fol/semantics.md) (#6) drafts nonempty domains, interpretations, assignments/stacks, term evaluation, classical satisfaction with identity equality, local/sentence consequence and satisfiability. It adds substitution targets, 54 open examples and 12 open lemmas, and states the intended source guard relationship without assuming a foundation model or consistency. Its three authored files reject at the unchanged pin; temporary prefix variants are syntax-clean with unchecked imports. See the [self-review](fol/semantics-review.md).
 
+[FOL-04/v1](fol/evidence.md) (#7) specifies a candidate finite FOL replay
+calculus with explicit premises, simultaneous sequent substitution,
+eigenvariables and equality, plus ordered-hint RUP with exact initial CNF,
+active IDs, additions/deletions and final empty-clause success. FOL-to-CNF
+composition and immutable request/result association are explicit separate
+gates. Nine targets and all hand examples remain open; independent checker
+implementation is deferred to #25. See the [self-review](fol/evidence-review.md).
+
 [SRC-01/v1](source/README.md) (#8) drafts raw byte chunks, original source spans, an independent unresolved S0 occurrence tree, explicit unsupported/notation/alternative carriers and structural input predicates. Its [hand-authored fixtures](source/fixtures.md) require no parser; 66 mathematical expectations remain open. Authored-source syntax rejects at the unchanged pin; temporary prefix variants are syntax-clean with unchecked imports. Structural validation and source-byte correspondence remain separate. See the [self-review](source/review.md).
 
 [SRC-02/v1](source/environments.md) (#9) drafts explicit artifact environments, scope/identity, dependency order, public visibility and unique resolution for the S0 AST. Its 48 expectations remain open, including invalid inputs; both authored files reject at the unchanged syntax pin. Temporary prefix copies are syntax-clean with unchecked imports. No executable resolver, core authentication, typing or proof acceptance is supplied; see the [self-review](source/environment-review.md).

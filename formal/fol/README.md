@@ -1,5 +1,11 @@
 # First-order abstract syntax: FOL-01/v1
 
+[FOL-04/v1 evidence](evidence.md) (#7) extends the binding/model interfaces
+with draft explicit-premise replay rules, equality and ordered-hint RUP.
+[Hand-reasoned examples](evidence-examples.md) and nine open soundness targets
+do not constitute executed checks or proofs; checker implementation is deferred
+to #25. See the [self-review](evidence-review.md) for actual syntax observations.
+
 [Issue #4](https://github.com/aabaa/mizar-evo-formal/issues/4) implements the syntax portion of F0 in [INIT-02/v1](../../docs/supported-fragments.md). The independent definitions are in [syntax.miz](syntax.miz); [examples.miz](examples.miz) contains 57 **draft expectations**, including malformed mathematical ASTs. Both files are **drafted only**. No Mizar-evo parser/checker has accepted either file, no reference algorithm has run, and no theorem has been proved. Mechanical acceptance is a separate milestone; see the [review record](review.md).
 
 ## Authority and authoring language

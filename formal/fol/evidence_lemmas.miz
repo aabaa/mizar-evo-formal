@@ -1,0 +1,66 @@
+:: FOL-04/v1 -- OPEN TARGETS ONLY. No proof, accepted axiom or execution.
+import .syntax;
+import .binding;
+import .semantics;
+import .evidence;
+import .rup;
+
+:: Main replay target, using FOL-03 LOCAL consequence, one shared assignment.
+open theorem EvidenceReplaySound:
+  for S being FolSignature, G, A, p, J, K, k being set st
+    ev_derives(S, G, A, p, J, K, k) holds fol_consequence(S, G, A, p);
+
+:: Classical refutation has the NEGATED exact goal among the assumptions.
+open theorem EvidenceRefutationSound:
+  for S being FolSignature, G, A, p, C, J, K, k being set st
+    fol_finite(A) & fol_theory(S, G, A) & fol_wf_formula(S, G, fol_zero, p) &
+    ev_add_assumption(A, fol_not(p), C) &
+    ev_derives(S, G, C, fol_false, J, K, k) holds fol_consequence(S, G, A, p);
+
+:: Substitution transforms premises as well as goal; requires semantic pullback.
+open theorem EvidenceSequentSubstitution:
+  for S being FolSignature, G, D, R, C, A, q, p being set st
+    fol_consequence(S, G, C, q) & ev_subst_theory(S, G, D, R, C, A) &
+    fol_subst(S, G, G, fol_zero, D, R, fol_one, q, p) holds
+      fol_consequence(S, G, A, p);
+
+:: a is fresh in the ORIGINAL body and all undischarged assumptions.
+open theorem EvidenceUniversalEigenvariable:
+  for S being FolSignature, G, A, b, a, q being set st
+    a in G & fol_finite(A) & fol_theory(S, G, A) & ev_fresh_theory(A, a) &
+    not fol_occurs(b, a) & fol_open(S, G, fol_zero, fol_free(a), fol_one, b, q) &
+    fol_consequence(S, G, A, q) holds fol_consequence(S, G, A, fol_all(b));
+
+open theorem EvidenceExistentialEigenvariable:
+  for S being FolSignature, G, A, C, b, a, q, p being set st
+    a in G & fol_finite(A) & fol_theory(S, G, A) & ev_fresh_theory(A, a) &
+    not fol_occurs(b, a) & not fol_occurs(p, a) &
+    fol_open(S, G, fol_zero, fol_free(a), fol_one, b, q) &
+    ev_add_assumption(A, q, C) & fol_consequence(S, G, A, fol_ex(b)) &
+    fol_consequence(S, G, C, p) holds fol_consequence(S, G, A, p);
+
+:: Equality is model identity. All substitutions retain nested binders.
+open theorem EvidenceEqualityReplacement:
+  for S being FolSignature, G, A, a, b, t, u, q, p being set st
+    fol_consequence(S, G, A, fol_eq(t, u)) & fol_consequence(S, G, A, q) &
+    ev_single_subst(S, G, a, t, b, q) & ev_single_subst(S, G, a, u, b, p) holds
+      fol_consequence(S, G, A, p);
+
+:: RUP entails the candidate clause from the current ACTIVE database.
+open theorem RupOrderedSound:
+  for V, M, C, H, U, g being set st
+    rup_ordered(V, M, C, H, U) & rup_models(V, M, g) holds rup_clause_true(g, C);
+
+:: Same valuation survives addition or deletion; no converse for deletion.
+open theorem RupTransitionPreservesModels:
+  for V, h, M, s, j, N, g being set st
+    rup_transition(V, h, M, s, j, N) & rup_models(V, M, g) holds rup_models(V, N, g);
+
+:: Exact initial CNF, even when its original clauses were later deleted.
+open theorem RupRefutationSound:
+  for V, C0, E, Z, k, M0, m being set st
+    rup_refutes(V, C0, E, Z, k) & rup_initial(V, C0, M0, m) holds
+      not rup_satisfiable(V, M0);
+
+:: FOL instance/encoding composition, byte decoding and implementation
+:: refinement remain explicit PROSE targets in sat-evidence.md, not axioms here.
