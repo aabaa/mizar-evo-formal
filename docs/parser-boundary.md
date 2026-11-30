@@ -1,6 +1,6 @@
 # Initial parser boundary and owner findings
 
-Applies to fragment INIT-02/v1 and upstream [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](upstream-spec.md). This is an inspected candidate boundary and a proposal for #10/#18, not an installed adapter. Independent semantic definitions must consume [SRC-01/v1’s unresolved AST contract](../formal/source/README.md) (#8), with [hand-authored AST fixtures](../formal/source/fixtures.md) available first. This is a drafted mathematical contract, not an installed exporter/adapter or a mechanically accepted definition. They must not depend on compiler-private types, IDs or algorithms.
+Applies to fragment INIT-02/v1 and upstream [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](upstream-spec.md). This records the original inspected candidate boundary for #10/#18. [HOST-01/v1](../host/README.md) now demonstrates an external pinned launcher and separate import-free S0 syntax adapter; its field view is not a runtime codec. The broader environment-sensitive export proposal below remains deferred. Independent semantic definitions must consume [SRC-01/v1’s unresolved AST contract](../formal/source/README.md) (#8), with [hand-authored AST fixtures](../formal/source/fixtures.md) available first. This is a drafted mathematical contract, not an installed exporter/adapter or a mechanically accepted definition. They must not depend on compiler-private types, IDs or algorithms.
 
 ## Available pre-elaboration surfaces
 
@@ -77,3 +77,7 @@ Recipient: **aabaa, upstream language/processor owner**, via this local review r
 [audit]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/design/mizar-parser/en/source_spec_audit.md
 [parser-policy]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/design/mizar-parser/en/README.md
 [mvm]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/design/mizar-vc/en/mvm_readiness.md
+
+## HOST-01 available-boundary implementation
+
+Issue #18 now builds the external launcher against the unchanged pin and tests syntax-only conversion of import-free S0, including the independent 25/136-byte tables, BOM/CRLF/Unicode-comment original maps, diagnosed/recovered/missing ASTs and unsupported surfaces. [Host documentation](../host/README.md) freezes the narrow project export/snapshot/view schema and its trust assumptions; [self-review](../host/review.md) records actual commands and runtime/production-export capability gaps. The earlier source-inspection-only statements describe the original review; they do not replace these later bounded observations. No general notation/import exporter, runtime payload codec, source fidelity proof or semantic acceptance is claimed.

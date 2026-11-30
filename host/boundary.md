@@ -1,6 +1,6 @@
 # Pure host boundary: TR-01/v1
 
-This is the Issue [#10](https://github.com/aabaa/mizar-evo-formal/issues/10) **design**, paired with the [Tracer and Translation Checker contract](../tracer/architecture.md). No wrapper, decoder, parser adapter, checker or runtime is implemented. Mizar-evo syntax/semantics remain governed by the [specification pin](../docs/upstream-spec.md); the protocol labels below are our tool interface, not language extensions or upstream status names. Transport/export integration belongs to #18; the production FOL comparison interface and all semantic adaptation/checking belong to #19.
+This is the Issue [#10](https://github.com/aabaa/mizar-evo-formal/issues/10) **design**, paired with the [Tracer and Translation Checker contract](../tracer/architecture.md). The [HOST-01/v1 implementation](README.md) now supplies byte/process transport and a separate syntax-only adapter with an inspectable SRC-01 field view. No runtime decoder, Checker or Algorithm runtime is implemented. Mizar-evo syntax/semantics remain governed by the [specification pin](../docs/upstream-spec.md); the protocol labels below are our tool interface, not language extensions or upstream status names. Transport/export integration belongs to #18; the production FOL comparison interface and all semantic adaptation/checking belong to #19.
 
 ## Allowed operations
 
