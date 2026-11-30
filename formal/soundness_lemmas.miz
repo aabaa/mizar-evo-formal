@@ -21,12 +21,15 @@ open theorem AssureContextRestriction:
 
 :: Truth of LICENSED backgrounds along an actual model path; no row validity
 :: or production acceptance is a premise of this preservation lemma.
+:: TrModelPathDef supplies fol_graph(path, successor(event_count)). By
+:: FolValueDef/FolGraphDef and pair injectivity, a path value's key belongs
+:: to that exact boundary domain (FolSuccessorDef), including the terminal
+:: boundary. See soundness.md; no duplicate stage bound is needed here.
 open theorem AssurePathBackground:
   for F being TrOriginData, S, N being FolSignature, M, H being FolInterpretation,
       U, O, failed, path, i, B being set st
     tr_staged_reference(F, U, O, failed) & tr_stage_signature(F, fol_zero, S) &
     fol_models(S, M, F.background) & tr_model_path(F, M, path) &
-    (i in F.event_count or i = F.event_count) &
     tr_stage_signature(F, i, N) & fol_value(path, i, H) & tr_stage_background(F, i, B) holds
       fol_models(N, H, B);
 
@@ -85,7 +88,8 @@ proof
   thus thesis by A1, A2, TrStagedObligationsSuffice;
 end;
 
-:: The resolved Algorithm theorem applies in the model at the ACTUAL event.
+:: The resolved Algorithm theorem applies at the ACTUAL stage boundary,
+:: including TR-06's site = earlier.origins.event_count and the empty ledger.
 :: Complete Q validity under B_i remains a separate semantic premise. A mere
 :: alg_package, terminal tr_valid_bundle or checked association supplies none.
 open theorem AssureAlgorithmOnPath:
@@ -93,7 +97,7 @@ open theorem AssureAlgorithmOnPath:
       C being AlgContract, U, O, failed, path, i, B, total_flag, c, D, Q, g being set st
     tr_staged_reference(F, U, O, failed) & tr_stage_signature(F, fol_zero, S) &
     fol_models(S, M, F.background) & tr_model_path(F, M, path) &
-    i in F.event_count & tr_stage_signature(F, i, N) & fol_value(path, i, H) &
+    tr_stage_signature(F, i, N) & fol_value(path, i, H) &
     tr_stage_background(F, i, B) & alg_reference_vcs(N, C, total_flag, c, D, Q) &
     alg_vcs_valid(N, B, Q) & alg_truth(N, H, C.variables, g, C.state_guard) &
     alg_truth(N, H, C.variables, g, C.precondition) holds
@@ -106,7 +110,7 @@ proof
   let U, O, failed, path, i, B, total_flag, c, D, Q, g be set;
   assume A1: tr_staged_reference(F, U, O, failed) & tr_stage_signature(F, fol_zero, S) &
     fol_models(S, M, F.background) & tr_model_path(F, M, path) &
-    i in F.event_count & tr_stage_signature(F, i, N) & fol_value(path, i, H) &
+    tr_stage_signature(F, i, N) & fol_value(path, i, H) &
     tr_stage_background(F, i, B) & alg_reference_vcs(N, C, total_flag, c, D, Q) &
     alg_vcs_valid(N, B, Q) & alg_truth(N, H, C.variables, g, C.state_guard) &
     alg_truth(N, H, C.variables, g, C.precondition);

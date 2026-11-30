@@ -93,6 +93,29 @@ the AST claim. No production acceptance fact enters this argument.
 
 ## Staged origin and model-extension induction
 
+For n=F.event_count there are n **events**, indexed 0..n-1, and n+1
+signature/model **boundaries**, indexed 0..n. In the existing relations,
+`tr_origin_ledger` gives F.signatures an exact successor-domain graph;
+`tr_model_path` gives path the same boundary domain. Obligation IDs U are
+a subset of the event domain, and `tr_stage_schedule` puts extension keys
+there too. Context/provenance maps have the event domain; premise/side maps
+have exactly U. An Algorithm in TR-06 is placed at the earlier ledger's
+terminal boundary: `trc_algorithm` requires I.site=F.event_count.
+
+The boundary guarantee follows from the existing well-formed relations.
+Unfold `TrModelPathDef` in [staged_origins.miz](source/staged_origins.miz)
+to obtain a successor-domain d and `fol_graph(path,d)`. By `FolValueDef`
+in [syntax.miz](fol/syntax.miz), `fol_value(path,i,H)` puts the pair (i,H)
+in path. The no-junk clause of `FolGraphDef` and injectivity of the existing
+set-coded `FolPairDef` give i∈d. `FolSuccessorDef` identifies d with n∪{n}.
+Thus neither `AssurePathBackground` nor `AssureAlgorithmOnPath` needs a
+duplicate ordinal-membership premise. This is a definitional mathematical
+argument using the still-open foundation pair facts, not a checked proof;
+no additional helper target or index representation is introduced.
+Both targets retain staged-reference, stage-signature, actual path/model
+and background premises, and Algorithm composition retains complete VC
+validity. Event/declaration/extension/obligation bounds are unchanged.
+
 Let S_i be F.signatures[i] and B_i exactly B plus axioms of edges e<i.
 At edge event e the signature is still old S_e; its successor gets the
 fresh symbol. Introduction rows precede e. A terminal model cannot justify
@@ -242,14 +265,37 @@ loops, terminates or escapes, and iterations cannot continue infinitely.
 Finite administrative stack steps cannot cause divergence. A declared rank
 without its VCs and genuine Nat interpretation proves nothing.
 
-Also establish every reachable non-return progresses and no finite maximal
-trace ends in failure, AssertError, unscoped exit or stuck evaluation.
-Finite/infinite maximal-path decomposition for possibly infinitely
-branching Pick uses a stated set-theoretic dependent-choice principle on
-the reachable configuration set, or a separately proved equivalent
-decomposition. This is an unresolved foundation obligation. Progress, no
-infinite trace and decomposition supply a finite return and return of every
-maximal trace, including the explicit existence conjunct of `alg_total`.
+Plan the four conjuncts of the existing `AlgTotalDef` directly:
+
+1. Partial correctness and assertion safety follow from the finite-prefix
+   argument for `AlgReferencePartialSound` above.
+2. Construct a finite normal-return trace by structural/VC-derivation
+   induction and well-founded rank induction at loops. At a Pick use its
+   local existential witness, then the every-choice continuation premise;
+   compose the finitely many child traces. Nested loops use their induction
+   hypotheses, and normal/back-edge/continue iterations use strict decrease
+   of the genuine Nat rank. Break and return use their distinct exits.
+   This targets the explicit `ex h,v ... alg_returns` conjunct without
+   first asserting existence of a general maximal path.
+3. Exclude `alg_infinite` by reasoning about any **given** infinite trace.
+   Structural/rank induction rules out an infinite child segment, infinite
+   loop iteration sequence and infinite administrative unwinding. Snapshots
+   and frame preservation retain the old rank; every permitted Pick choice
+   has the required continuation. Constructing a new infinite path from
+   progress is not a step of this argument.
+4. For any reachable configuration with no successor, finite-prefix safety,
+   all-choice progress and scoped-exit/return correspondence show that it
+   is a normal return. Rule out failure, AssertError, unscoped exits and
+   stuck evaluation using the total-mode syntax, VCs and valid-store/model
+   hypotheses, rather than merely recognizing a terminal tag.
+
+These are proof plans, not completed inductions or a demonstration that
+choice has been eliminated. A general maximal-path existence/decomposition
+theorem or Dependent Choice is not a required premise of this plan; add a
+foundation principle only if a concrete remaining proof step demonstrably
+needs it. Missing intermediate statements belong to #37; representation
+abstraction review belongs to #38. Genuine Nat interpretation, immutable
+snapshots, every-choice progress and assertion safety remain obligations.
 Bounded runs supply none of these universal results. Primitive/Pick
 computability and resource-bounded runtime completion remain separate.
 
@@ -282,7 +328,10 @@ The [#19 mixed-stage controls](../tests/tracer/validation.md#stage-local-transfe
 remain: separately justified stage-valid P transfers; future symbols and
 own/premature axioms fail. STG1/ASSOC association supplies no logical truth.
 
-For an Algorithm at i use actual path M_i and B_i. Independently establish
+For an Algorithm at boundary i, including i=F.event_count, use actual path
+M_i and B_i. The [boundary controls](soundness-stg1.md#boundary-controls)
+include an empty earlier ledger and a terminal boundary after extension.
+Independently establish
 validity of **all** Q at this stage, including child/rank/return/side VCs;
 earlier prerequisite rows use their own stages. `AssurePathBackground`
 gives M_i models B_i; `AssureAlgorithmOnPath` then applies existing

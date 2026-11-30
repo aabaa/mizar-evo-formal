@@ -4,12 +4,14 @@ Implementer self-review, 2026-11-30, **ASSURE-01/v1**, branch
 `issue-23-translation-vc-soundness`. Base:
 `95644adf501e3fe7b7ee05887fcaabfd91d2cab5`, equal to origin/main and
 remote main at inspection, including merged #22 and prior #14/#19/#21.
-The remote topic branch was absent. This is a **draft assurance development
+The remote topic branch was absent at initial implementation.
+This is a **draft assurance development
 handoff**, not an independent audit, completed soundness proof, issue closure
-or waiver of the acceptance criteria. The user authorized implementation and
-push, excluding PR creation, owner PR comments and merge. No delegated
+or waiver of the acceptance criteria. Initially the user authorized
+implementation and push, excluding PR creation, owner PR comments and merge. No delegated
 agents, upstream modifications, external messages or GitHub task writes were
-used.
+used in that initial handoff. The round-1 authorization and delta are recorded
+below; PR comments and push are authorized for this revision, merge is not.
 
 ## Protocol and independent specification review
 
@@ -50,7 +52,7 @@ closed terminal claim. They reuse the existing set/FOL/source representations.
 | STG1 | Exact U={0,1,3,5}, distinct from registrations={}, event_count=6, all four row-keyed domains and signatures/edges/owners/supports retained. Detailed conditional arguments establish initial B0, E_f/U_f, old G_g, M1/M2 reduct witnesses and H; four concrete open targets expose semantic checks. No table or runner pass counts as proof. |
 | Corrected ASSOC | Declaration 0 is not a registration obligation row: mixed U={1,2,3,5,7}. Association remains distinct from sufficiency and terminal claim remains outside current resolved-record generation. |
 | P-to-R composition | Draft body invokes named open #24 stage-transfer result, then existing staged sufficiency with all independent core/request/static/model hypotheses. It assumes actual production stage validity separately. Terminal validity is not pulled backward or used circularly. |
-| Algorithm targets | Existing eleven targets and AC/AS are reused. Written argument covers exact stores/frame, A37, nonempty/every-choice Pick, distinct exits, nested cutpoints/snapshots, assertion safety/erasure and rank/progress/maximal paths. Partial, finite return, universal totality, computability and runtime completion remain distinct. |
+| Algorithm targets | Existing eleven targets and AC/AS are reused. Written argument covers exact stores/frame, A37, nonempty/every-choice Pick, distinct exits, nested cutpoints/snapshots, assertion safety/erasure and structural/rank induction with progress. Round 1 plans the four alg_total conjuncts directly. Partial, finite return, universal totality, computability and runtime completion remain distinct. |
 | Algorithm stage/source boundary | Draft resolved composition uses actual path model and B_i and explicitly requires complete Q validity there. It does not infer source/static/prerequisite authentication from package shape. Source-to-block/initializer/contract simulation and assertion-erasure lifting remain explicit AS blockers. |
 | Invalid inputs | Retained controls cover malformed interpretation A37, false premise laundering, missing support/row, wrong/future stage and premature own axiom. STG1 negatives include empty U, missing static-result goal and altered declaration stamp. Existing parser invalid-call/missing-semicolon inputs were actually run. |
 | Optional extensions | SRC-05 assurance comment is recorded but not selected. No reflection/calls/recursion/uninitialized/structure/conditional-definition expansion, host fallback, new prover or process infrastructure. |
@@ -152,8 +154,10 @@ No semantic corpus, production exporter, MVM, ATP or proof checker was run.
   the finite model-path construction. No unconstrained invariant is assumed.
 - Prove store/update and small-step/stack/exit simulation, loop/rank/frame
   invariants, assertion safety and both erasure directions, every-choice
-  progress, maximal-path decomposition (with explicit dependent choice or a
-  proved alternative), actual-Nat well-founded descent, AC and AS.
+  progress, finite-return construction, exclusion of given infinite traces,
+  actual-Nat well-founded descent, AC and AS. Round 1 removes the blanket
+  maximal-path/dependent-choice obligation: any additional foundation
+  principle needs a concrete remaining proof step, not a general requirement.
   Runtime absence does not block these mathematical drafts.
 - #24 still owns TR-05 rule/basis stage transfer, complete association and
   executable Tracer/Checker refinement. The two composition bodies depend
@@ -173,5 +177,73 @@ five concrete constructors and four open derivation bodies.
 and syntax observations; all four authored sources reject.
 **Executed:** read-only inspection and local integrity/build/parser probes.
 **Proved:** nothing; the requested soundness proof milestone remains blocked
-and mathematically incomplete. Independent audit follows the pushed branch;
-no PR, owner PR comment, merge or issue closure is performed.
+and mathematically incomplete. No merge or issue closure is performed.
+The initial independent audit/receipt covers only head `37c4b78`; the revised
+head requires a separate focused independent delta audit and head-bound
+receipt as applicable. The implementer does not sign or refresh that receipt.
+
+## Owner revision round 1: focused delta
+
+Revises owner-reviewed head
+`37c4b7823022c19451942db1a77c5ad5c5e3fdbc` for
+[F1–F3 and N1–N3](https://github.com/aabaa/mizar-evo-formal/pull/52#issuecomment-7280164316).
+Read live #23 acceptance criteria and closed dependencies #14/#21, the
+review and #37/#38 ownership before editing. This round is authorized to
+commit, push and post a PR summary, with no merge or receipt refresh.
+Fragment ASSURE-01/v1 and upstream spec/tool pin
+`22d63fd0673b9b00e589ef4c363f67ca350277ec` are unchanged.
+
+- F1: remove the event-only bound from both the statement and draft assume
+  block of `AssureAlgorithmOnPath`, and the redundant boundary disjunction
+  from `AssurePathBackground`. All other mathematical premises and draft
+  proof steps remain unchanged. No semantic definition changes.
+- F2: document event versus successor-sized boundary domains, deriving
+  lookup admission from `TrModelPathDef`, `FolGraphDef`, `FolValueDef`,
+  `FolPairDef` injectivity and `FolSuccessorDef`. Reuse those definitions
+  and existing open foundation obligations; no new helper is needed for
+  this draft. Retain strict e<i and all source/declaration/support ordering.
+- F3: hand-reasoned empty-ledger and exact three-event STG1-prefix controls
+  show boundary lookups 0/2/3, exclusion of 4 and the new S1/af immediately
+  after edge 2. Original STG1 and negatives remain byte-identical around
+  the inserted section. Domain admission does not establish VC validity.
+- N1–N3: plan the four existing `alg_total` conjuncts directly using local
+  Pick witnesses, structural/rank induction, given traces and progress.
+  No blanket maximal-path or Dependent Choice premise is required by the
+  plan; choice elimination and proof completion are not claimed. Retain
+  genuine Nat/snapshot/all-choice/safety premises. #37 owns missing
+  intermediate statements; #38 owns abstraction review. No new dependency,
+  representation, infrastructure, language feature or supported scope.
+
+Actual focused checks (all commands exit 0 for their stated expectations):
+
+- `python3 /tmp/issue23_round1_checks.py`: exactly four changed files;
+  formal delta equals precisely the three requested bound removals, with
+  every other premise/body retained; 39 open targets (29 prior + ten
+  handoff), four draft bodies; unchanged STG1/negatives; three revised
+  documents' links/anchors/pinned citations/fences/whitespace; changed-file
+  imports/names/delimiters and 93 call arities. This temporary integrity
+  checker is not a semantic or independent audit.
+- `CARGO_TARGET_DIR=/tmp/issue-3-upstream-pin/target cargo build --offline
+  --locked --manifest-path /tmp/issue-23-probe/Cargo.toml`: successful
+  incremental build of the existing pinned syntax probe.
+- `/tmp/issue-3-upstream-pin/target/debug/assure01-syntax-probe
+  /tmp/issue-23-round1-input reject formal/soundness_lemmas.miz
+  clean tests/capabilities/predicate_prefix.miz
+  reject tests/capabilities/invalid_predicate_call.miz
+  reject tests/capabilities/invalid_return.miz`: authored file still rejects
+  with 27 diagnostics / 25 recovered nodes; valid prefix control 0/0;
+  invalid call 2/2 and missing-semicolon 1/0 reject as expected.
+- The same probe with `/tmp/issue-23-round1-prefix clean
+  formal/soundness_lemmas.miz`: 0/0, syntax-only separate prefix variant.
+  Logs: `/tmp/issue-23-round1-authored-syntax.log` and
+  `/tmp/issue-23-round1-prefix-syntax.log`. Authored bytes and current
+  direct-import lexical inputs were copied separately under `/tmp`.
+- `git diff --check` and `git diff --cached --check`: pass.
+
+No full repeat of unaffected checks, upstream edit, semantic execution,
+production export, ATP or proof-checker run. All ten handoff targets and
+four derivation bodies remain open; no main theorem is claimed proved.
+Source/static/production assumptions, pending-versus-accepted boundary and
+all mechanical blockers above remain. #23 stays open for actual proofs.
+Focused independent delta audit against the revised pushed head, receipt
+refresh as applicable and owner re-review remain separate follow-up work.

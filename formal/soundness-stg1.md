@@ -138,6 +138,68 @@ P stage-validity independently. The open #24 transfer target then yields
 these R stage validities; the staged reference target yields the path and
 claim. No validity is obtained merely by equal P/R bytes.
 
+## Boundary controls
+
+These are small **hand-reasoned mathematical controls**, conditional on the
+same set/FOL and model-extension obligations above. They add no test runner,
+authentication record or proved target. The full six-event STG1 and all its
+negative controls remain unchanged.
+
+For the empty earlier ledger F0 take event_count=0, background B0,
+U=O=Q=failed={} and contexts/provenance/premises/side_direct/extensions
+all empty. Its signature graph is exactly {0→S0}; the path is exactly
+{0→M0}. The event domain is empty, while both boundary domains are {0},
+the successor of 0. With the stipulated initial B0-model, the no-event
+schedule/path conditions are vacuous and B_0=B0. Boundary i=0 therefore
+has the required signature and model lookup. TR-06's I.site=F0.event_count
+is compatible with this lookup. There is no earlier obligation or extension
+to invent; source/static/input authentication and the Algorithm contract,
+reference VCs and their actual validity remain independent premises.
+
+For a genuine three-event prefix F3, restrict STG1 to events {0,1,2},
+retaining Df's exact declaration/goal origins, immutable Lf/static stamp,
+E_f/U_f and Xf, with no g declaration or later rows:
+
+| Map / parameter | Exact prefix value or domain |
+| --- | --- |
+| event_count; U; failed; registrations | 3; {0,1}; {}; {} |
+| O, Q, premises, side_direct | Exactly {0,1}, with original rows/goals and empty premise/side sets. |
+| contexts, provenance | Exactly {0,1,2}, retaining the original empty contexts and raw slots. |
+| signatures | Exactly {0→S0,1→S0,2→S0,3→S1}. |
+| extensions | Exactly {2→Xf}, with goal_ids={0→0,1→1} and edge_support={0,1}. |
+| path | Exactly {0→M0,1→M0,2→M0,3→M1}. |
+
+Here M1 is the genuine first-definition model constructed above; its reduct,
+introduction truth and af satisfaction remain conditional/open, rather than
+being inferred from this graph's shape. Removing later events changes none
+of Xf's prerequisites, declaration order or strict introduction-before-edge
+requirements. This is a mathematical prefix, not a claim that a current
+resolved-record generator emitted a terminal row.
+
+The successor boundary domain is exactly {0,1,2,3}. Thus i=0,2,3 are
+admitted: lookups give (S0,M0), (S0,M0), (S1,M1), respectively. At i=2
+edge 2 is not yet earlier, so B_2=B0 and af is unavailable. At terminal
+i=3, 2<3, so B_3=B0∪{af}; the new signature S1 includes f and M1
+satisfies af. This is precisely the stage immediately after a genuine
+extension, usable with TR-06's I.site=F3.event_count=3. No obligation at
+event 3 or provenance/context entry there is added to the earlier ledger.
+The Algorithm's own VC/source association remains separately required.
+
+At i=4, `fol_value(path,4,H)` cannot hold for any H: `FolValueDef` would
+put pair(4,H) in path, while `FolGraphDef` requires every path member to
+be pair(j,J) with j∈{0,1,2,3}. Pair injectivity would force j=4, a
+contradiction. The same argument excludes i=1 from F0's singleton path.
+No invented lookup outside the graph can satisfy `AssureAlgorithmOnPath`.
+This uses the exact existing domain relations, without a duplicate bound.
+
+Boundary admission alone establishes no VC validity: even at i=3 a false
+closed VC is invalid in the displayed B_3-model. Conversely, terminal
+TR-06 placement does not conflict with the retained path/background
+premises; they supply S1,M1,B_3 while complete Q validity, genuine Nat
+interpretation for totality and all source/static/production assumptions
+remain to be justified. No accepted release receipt or completed soundness
+proof follows from any of these controls.
+
 ## Negative controls and unresolved checks
 
 Each mutation below starts afresh from the exact complete fixture.
