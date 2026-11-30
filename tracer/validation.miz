@@ -55,6 +55,7 @@ definition
       tr_stage_signature(I.origins, I.origins.event_count, S) &
       tr_staged_reference(I.origins, trc_keys(C.reference.rows), C.reference.rows, I.failed) &
       tr_bundle(S, trc_keys(C.reference.rows), C.reference.rows, I.failed, C.reference.closed_rows) &
+      trc_resolved_rows(I.origins, I.vocabulary, I.registrations, I.positions, C.reference.rows) &
       fol_subset(I.vocabulary.identities, C.reference.symbol_origins) &
       (for e being set, X being TrExtension st fol_value(I.origins.extensions, e, X) holds
         fol_subset(X.vocabulary.identities, C.reference.symbol_origins) &

@@ -88,6 +88,28 @@ definition
     fol_pair(F, fol_pair(V, fol_pair(registrations, fol_pair(positions, fol_pair(enumerations, failed)))));
 end;
 
+:: Normal-success row correspondence, separate from staged admission/closure.
+:: The ledger alone does not determine an unused registration's goal. Keep
+:: its supplied declaration position, old signature and owned origin here.
+definition
+  let F be TrOriginData;
+  let V be TypVocabulary;
+  let registrations, positions, O be set;
+  pred TrcResolvedRowsDef: trc_resolved_rows(F, V, registrations, positions, O) means
+    fol_finite(registrations) & fol_graph(registrations, trc_keys(registrations)) &
+    (for i being set holds (i in trc_keys(O) iff i in trc_keys(registrations) or
+      ex e, kind being set, X being TrExtension st fol_value(F.extensions, e, X) &
+        fol_value(X.goal_ids, kind, i))) &
+    (for i, r being set st fol_value(registrations, i, r) holds
+      ex S being FolSignature, d, A, p, K, origin being set st
+        fol_value(positions, r, d) & fol_natural(d) & (d = i or d in i) &
+        i in F.event_count & tr_stage_signature(F, d, S) & tr_stage_signature(F, i, S) &
+        typ_obligation(S, V, r, p) &
+        fol_value(F.contexts, i, fol_pair(fol_zero, fol_zero)) &
+        tr_owned_origin(F, i, fol_zero, fol_pair(r, d), fol_zero, origin) &
+        fol_value(O, i, tr_row(fol_zero, A, p, K, origin)));
+end;
+
 :: Separate RESOLVED-record hook. registrations maps own obligation event to
 :: r; positions maps each r to its declaration event. F.extensions contains
 :: the reviewed frozen declaration records. It is NOT an elaborated AST.
@@ -105,9 +127,7 @@ definition
         tr_stage_signature(F, F.event_count, S) &
         tr_staged_reference(F, trc_keys(O), O, failed) & tr_bundle(S, trc_keys(O), O, failed, Q) &
         trc_resolved_stamp(F, V, registrations, positions, enumerations, failed) in authenticated &
-        (for i being set holds (i in trc_keys(O) iff i in trc_keys(registrations) or
-          ex e, kind being set, X being TrExtension st fol_value(F.extensions, e, X) &
-            fol_value(X.goal_ids, kind, i))))
+        trc_resolved_rows(F, V, registrations, positions, O))
   do
     :: EXTERNAL source/record/coverage/static authentication, not generated
     :: evidence. The mathematical staged checks below remain mandatory.

@@ -43,14 +43,14 @@ binding, plus missing-fact and empty-requirement cases; all are open.
 
 | Caller / callee boundary | Required normal-success information |
 | --- | --- |
-| `trc_resolve` → validate/environment/ancestry/scopes | Validation is exactly `lib_ok(0)` and `src_s0_input`; environment enumerates exactly accessible public identities; ancestry equals `env_descendant`; scope rows equal role/scope/visibility judgments. Resolution returns the complete `env_resolution` graph. |
+| `trc_resolve` → validate/environment/ancestry/scopes | Validation is exactly `lib_ok(0)` and `src_s0_input`; environment enumerates exactly accessible public identities; ancestry equals `env_descendant` restricted to actual node IDs, with no surplus pairs or malformed entries; scope rows equal role/scope/visibility judgments. Resolution returns the complete `env_resolution` graph. |
 | `trc_expressions` → `trc_s0_types` | Exact term and guard graphs on the term occurrence domain, `tr_typed_term`, and one binder-ID allocation. Expressions return `(G,(T,guards))` with `tr_translation`, exact guard domain and each bare-object guard. |
 | Closure → requirements/instances/step/conflict | Exact required fact set; all and only finite instance rows; exact parallel round; conflict Boolean equivalence. Successful ordinary closure refines `typ_closure`, not an arbitrary fixed point. |
 | Conditional closure/type query → choices/table/support | `trc_support_choice` retains all unions of one support per required fact; `trc_completed` binds exact initial facts and rounds; `trc_type_answers` retains all full-guard/full-inhabitation combinations. Table rows individually establish `tr_registration_use`. Support success establishes exact `tr_support` and row-wise earlier/transitive support. |
 | `trc_prepare_types` / `trc_query_type` | Preparation returns exactly `(X,facts)` with `trc_eligible(X,X,authenticated,facts)`; queries retain exact X=Y, seeds, site/context/assignment, table and all checked alternatives. Queries never re-saturate. |
 | FOL clients → close/open/substitute/close-all/sequent/binders | Exact `fol_close`, `fol_open`, `fol_subst`, `tr_close`, `tr_sequent`, `tr_bind_list` relations. Whole implication closes under one shared assignment. |
 | Declaration/registration clients → goals/domain/axiom/candidate/use | Actual returned formulas/maps satisfy `typ_conjunction`, `typ_guard`, `typ_obligation`, `def_domain`, `tr_definition_goals`, `def_axiom`, introduction/use respectively. Candidate/use return exactly the supplied `(a,K)` on every success. No evidence/release is generated. |
-| S0/resolved public generation | Typed complete payloads, exact independent input and request association, complete independent row domain, all per-theorem projections, staged admission and closed bundle. Resolved coverage is registration events union every extension's own goal IDs. |
+| S0/resolved public generation | Typed complete payloads, exact independent input and request association, complete independent row domain, all per-theorem projections, staged admission and closed bundle. `trc_resolved_rows` retains registration events union every extension's own goal IDs; each registration row has `typ_obligation` for the supplied registration, its declaration/event signature, empty context and exact owned origin. |
 | Recursive Algorithm builder → emit/children | Typed accumulated work, semantically closed VC rows, root continuation and `alg_vc_step`, derivation-prefix/old-node/old-VC preservation and monotone used IDs. Fresh returns the least unused natural. |
 | Algorithm public generation | Exact retained input, independent command tree inventory, source/node domains and commands, root and every loop rule ID, `alg_reference_vcs`, exact formula range and unchanged earlier closed ledger. Equal formulas cannot replace occurrence records. |
 | TV public comparison | Exact canonical result and whole request; complete reference association, admitted/aligned complete basis. Algorithm comparison additionally retains exact per-VC metadata, both closed sequents, local rule and earlier basis. |
@@ -65,6 +65,27 @@ promises a Boolean and necessary reference shape on true; whole independent
 input/output replay, symbol/free origin association and request authentication
 remain mandatory in its body and the invoking request premise. Its necessary
 shape predicate is not a replacement for those gates.
+
+The round-1 ancestry correction leaves independent `env_descendant` unchanged:
+its singleton path witnesses reflexivity at every set, including off-node IDs.
+The finite Algorithm relation and scope precondition restrict both endpoints
+to `trc_keys(N)` and separately exclude malformed surplus entries. The
+five-node control exhibits a finite satisfying relation and the excluded
+off-node `(5,5)` witness. No source-scope rule is changed.
+
+Resolved registration correspondence must survive every call boundary:
+`trc_registration_goal` supplies `typ_obligation`; goal/owner construction
+retains that formula and the supplied declaration position; `trc_obligation`
+preserves the exact formula in its returned row; `trc_resolved_obligations`
+exposes `trc_resolved_rows` on success. The resolved branch of
+`tv_reference_shape` retains the same predicate, so `tv_reference` and
+`tv_check` carry both registration-goal correspondence and exact row-domain
+coverage to their callers. `tr_staged_reference` remains independent staged
+admission and definition introduction; it does not determine an otherwise
+unused registration's goal. Proving preservation through the finite goal and
+row construction remains an open refinement obligation. The new positive,
+wrong-goal, missing-row and surplus-row controls are open mathematical
+statements, with no executable or proved outcomes.
 
 These are normal-return obligations under the stated helper preconditions
 and actual executable-library refinement, **not verified contracts or runtime

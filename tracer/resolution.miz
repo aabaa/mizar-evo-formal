@@ -118,15 +118,18 @@ definition
   end;
 end;
 
-:: Build the descendant relation including zero-edge paths. No byte-range
-:: containment is used for lexical scope.
+:: Build the descendant relation ON NODE IDS, including zero-edge paths.
+:: env_descendant itself admits a zero-edge path at any set; its restriction
+:: to the finite node domain is essential. No byte-range containment is used.
 definition
   let N be set;
   algorithm trc_ancestry(N) -> set
     requires ex I being SrcInput st src_s0_input(I) & I.nodes = N
     ensures fol_finite(result) &
-      (for a, b being set holds (fol_pair(a, b) in result iff env_descendant(N, a, b))) &
-      (for z being set st z in result holds ex a, b being set st z = fol_pair(a, b))
+      (for a, b being set holds (fol_pair(a, b) in result iff
+        a in trc_keys(N) & b in trc_keys(N) & env_descendant(N, a, b))) &
+      (for z being set st z in result holds ex a, b being set st
+        a in trc_keys(N) & b in trc_keys(N) & z = fol_pair(a, b))
   do
     const U := trc_keys(N);
     var edges := fol_zero;
@@ -174,8 +177,10 @@ definition
   let ancestry be set;
   algorithm trc_scopes(I, ancestry) -> set
     requires src_s0_input(I) & fol_finite(ancestry) &
-      (for a, b being set holds (fol_pair(a, b) in ancestry iff env_descendant(I.nodes, a, b))) &
-      (for z being set st z in ancestry holds ex a, b being set st z = fol_pair(a, b))
+      (for a, b being set holds (fol_pair(a, b) in ancestry iff
+        a in trc_keys(I.nodes) & b in trc_keys(I.nodes) & env_descendant(I.nodes, a, b))) &
+      (for z being set st z in ancestry holds ex a, b being set st
+        a in trc_keys(I.nodes) & b in trc_keys(I.nodes) & z = fol_pair(a, b))
     ensures fol_finite(result) & fol_graph(result, trc_keys(result)) &
       (for d, row being set st fol_value(result, d, row) holds
         ex role, scope, region being set st row = src_seq3(role, scope, region) &

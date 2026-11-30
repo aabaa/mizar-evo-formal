@@ -1,6 +1,11 @@
 :: ASSURE-02/v1 OPEN representation and negative controls, not executions.
 import formal.fol.syntax, formal.foundation.collections;
 import tracer.values, tracer.validation, tracer.prerequisites;
+import formal.source.syntax, formal.source.environments, formal.source.types;
+import formal.source.registrations, formal.source.definition_examples;
+import formal.source.staged_origins, formal.source.proof_obligations;
+import tracer.obligations;
+import .translation_fixtures;
 
 open theorem RefineOkShapeControl:
   trc_outcome(lib_ok(fol_zero)) & trc_left(lib_ok(fol_zero)) = fol_two;
@@ -31,3 +36,69 @@ open theorem RefineNoRequirementControl:
 
 open theorem RefineMissingFactControl:
   not trc_support_choice({fol_zero}, fol_zero, fol_zero);
+
+:: Five-node fixture: 4 -> 3 -> {0,1,2}. This explicit finite witness meets
+:: the revised ancestry/scope interface; 5 still has a raw zero-edge path.
+definition
+  func RefineFalseAncestryDef: refine_false_ancestry -> set equals
+    {fol_pair(fol_zero, fol_zero), fol_pair(fol_one, fol_one),
+     fol_pair(fol_two, fol_two), fol_pair(fol_three, fol_three),
+     fol_pair(trc_fixture_4, trc_fixture_4),
+     fol_pair(fol_three, fol_zero), fol_pair(fol_three, fol_one), fol_pair(fol_three, fol_two),
+     fol_pair(trc_fixture_4, fol_three), fol_pair(trc_fixture_4, fol_zero),
+     fol_pair(trc_fixture_4, fol_one), fol_pair(trc_fixture_4, fol_two)};
+end;
+
+open theorem RefineNodeAncestryControl:
+  fol_finite(refine_false_ancestry) &
+  (for a, b being set holds (fol_pair(a, b) in refine_false_ancestry iff
+    a in trc_keys(trc_fixture_false_nodes) & b in trc_keys(trc_fixture_false_nodes) &
+    env_descendant(trc_fixture_false_nodes, a, b))) &
+  (for z being set st z in refine_false_ancestry holds ex a, b being set st
+    a in trc_keys(trc_fixture_false_nodes) & b in trc_keys(trc_fixture_false_nodes) &
+    z = fol_pair(a, b));
+
+open theorem RefineOffNodePathControl:
+  fol_sequence(src_seq1(trc_fixture_sum(trc_fixture_4, fol_one)), fol_one) &
+  env_descendant(trc_fixture_false_nodes, trc_fixture_sum(trc_fixture_4, fol_one),
+    trc_fixture_sum(trc_fixture_4, fol_one)) &
+  not trc_fixture_sum(trc_fixture_4, fol_one) in trc_keys(trc_fixture_false_nodes) &
+  not fol_pair(trc_fixture_sum(trc_fixture_4, fol_one),
+    trc_fixture_sum(trc_fixture_4, fol_one)) in refine_false_ancestry;
+
+:: Registration-only frame: one own goal at its declaration event, no use
+:: and no extension. Admission/closure alone cannot select that goal.
+definition
+  func RefineRegistrationFrameDef: refine_registration_frame -> TrOriginData equals
+    TrOriginData(request_identity: fol_zero, event_count: fol_one,
+      signatures: src_seq2(def_demo_signature, def_demo_signature), background: fol_zero,
+      contexts: src_seq1(fol_pair(fol_zero, fol_zero)), provenance: src_seq1(fol_zero),
+      premises: src_seq1(fol_zero), side_direct: src_seq1(fol_zero), extensions: fol_zero);
+end;
+
+open theorem RefineRegistrationGoalControl:
+  for p, origin being set st
+    typ_obligation(def_demo_signature, def_demo_vocabulary,
+      typ_exists_registration(fol_zero, def_demo_attributed), p) &
+    tr_owned_origin(refine_registration_frame, fol_zero, fol_zero,
+      fol_pair(typ_exists_registration(fol_zero, def_demo_attributed), fol_zero), fol_zero, origin) holds
+    trc_resolved_rows(refine_registration_frame, def_demo_vocabulary,
+      src_seq1(typ_exists_registration(fol_zero, def_demo_attributed)),
+      {fol_pair(typ_exists_registration(fol_zero, def_demo_attributed), fol_zero)},
+      src_seq1(tr_row(fol_zero, fol_zero, p, fol_zero, origin)));
+
+open theorem RefineWrongRegistrationGoalControl:
+  for origin being set holds
+    not trc_resolved_rows(refine_registration_frame, def_demo_vocabulary,
+      src_seq1(typ_exists_registration(fol_zero, def_demo_attributed)),
+      {fol_pair(typ_exists_registration(fol_zero, def_demo_attributed), fol_zero)},
+      src_seq1(tr_row(fol_zero, fol_zero, fol_not(fol_false), fol_zero, origin)));
+
+open theorem RefineMissingRegistrationRowControl:
+  not trc_resolved_rows(refine_registration_frame, def_demo_vocabulary,
+    src_seq1(typ_exists_registration(fol_zero, def_demo_attributed)),
+    {fol_pair(typ_exists_registration(fol_zero, def_demo_attributed), fol_zero)}, fol_zero);
+
+open theorem RefineSurplusResolvedRowControl:
+  not trc_resolved_rows(refine_registration_frame, def_demo_vocabulary,
+    fol_zero, fol_zero, src_seq1(tr_row(fol_zero, fol_zero, fol_not(fol_false), fol_zero, fol_zero)));

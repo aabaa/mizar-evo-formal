@@ -1,5 +1,88 @@
 # Issue #24 self-review and audit handoff
 
+## Round 1 correction and self-review
+
+2026-12-01, branch `issue-24-tracer-verification`, audited starting head
+`d772cb1ea8933f0e9a44b0d2d52ccc8e1373f758`. Reviewed both blocking findings
+supplied from audit `2026-12-01-i24-tracer-verification-audit`, Issue #24's
+complete body/all three comments (especially 7283178720), dependencies
+#17/#19/#22 (closed drafts) and #23 (open), and the repository governing
+documents. This follows AGENTS.md/CONTRIBUTING.md's independent-specification
+self-review protocol; it is implementer review, not independent acceptance.
+
+The scope remains **ASSURE-02/v1 over the existing S0/resolved fragment**.
+Specification and tool source pin remain
+`22d63fd0673b9b00e589ef4c363f67ca350277ec`. Reviewed pinned Chapter 4 scope,
+Chapter 17 §§17.8.3/17.9.1 registration correctness/encoding and Chapter 20
+§§20.3/20.4.1 caller-visible contracts and normal termination, using the
+retained read-only source archive. See the [pinned citations](refinement.md).
+No language rule or independent SRC definition changes.
+
+| Audit finding | Correction and call-site review |
+| --- | --- |
+| B1: unrestricted ancestry and impossible scope precondition | Both `trc_ancestry` success and `trc_scopes` input now require pair membership iff **both endpoints are actual node IDs** and `env_descendant` holds. Their separate entry-shape clause excludes malformed entries and off-domain surplus pairs. The clauses match at the call boundary. Independent `EnvDescendantDef` keeps its unrestricted zero-edge paths; the Algorithm body keeps its finite node traversal. |
+| B2: missing registration-goal relation and Checker coverage | New Mizar-evo predicate `trc_resolved_rows` binds exact registration/extension row domain and every registration row to `typ_obligation` for its supplied registration, declaration position and shared declaration/goal signature, empty context and owned origin. `trc_resolved_obligations` success exports it; the resolved branch of `tv_reference_shape` retains it, including explicit row coverage. Thus `tv_reference` and public `tv_check` can expose the relation compositionally. |
+
+For B2 the proof path uses the existing `trc_registration_goal` contract,
+preservation in the goal/owner maps, and `trc_obligation`'s exact goal in its
+returned row. Later definition goals cannot overwrite a registration event
+because duplicate IDs refuse. The final staged/bundle gates retain their
+separate admission/closure responsibilities; they are not a substitute for
+registration-goal correspondence. **These preservation/refinement proofs
+remain open.** No executable acceptance counterexample is asserted. Finding 3
+requires no change; all conditional assurance boundaries are retained.
+
+Six additional **open** controls in `tests/tracer/refinement.miz` exhibit
+the exact 12-pair ancestry for the five-node minimal fixture and raw off-node
+singleton path at 5, a correctly related registration goal, refusal of the
+wrong `fol_not(fol_false)` goal, missing registration row and surplus row.
+They are drafted expectations, not executed semantic tests or proved lemmas.
+
+Actual round-1 commands/results:
+
+- `python3 /tmp/issue24_checks.py`: 765 retained upstream blobs match the pin;
+  18 Mizar files pass name/direct-import/delimiter and 2,592 call-arity text
+  checks. Authored/prefix probe copies were refreshed separately.
+- `CARGO_TARGET_DIR=/tmp/issue-24-target cargo build --offline --locked
+  --manifest-path /tmp/issue-24-probe/Cargo.toml`: exit 0, unchanged pinned
+  syntax-probe dependencies and launcher described in the original report.
+- `python3 /tmp/issue24_round1_run_syntax.py`: expected authored/prefix
+  observations, exit 0 each, including the unchanged valid-prefix and three
+  invalid syntax controls. Changed files (diagnostics/recovered): resolution
+  authored 54/34, prefix 3/0; obligations 41/28, prefix 0/0; validation 37/25,
+  prefix 0/0; refinement controls 28/29, prefix 0/0. Authored syntax is still
+  rejected. Logs are `/tmp/issue-24-{input,prefix}-round1-syntax.log`.
+- An inline Python `itertools.permutations` calculation enumerated all simple
+  paths in the independent fixture edges `4->3, 3->0, 3->1, 3->2`. Exactly
+  12 endpoint pairs matched the drafted finite witness. Singleton `(5)` has
+  no child-edge obligations, while `(5,5)` is excluded from the node relation.
+  This is finite witness arithmetic, not execution of `trc_ancestry` or proof.
+- `python3 /tmp/issue24_round1_docs_checks.py`: nine documents / 236 links,
+  pins/fences/whitespace, retained mathematical targets/corpus/regressions,
+  all 55 Algorithm bodies and acyclic 103-module direct import graph pass
+  text checks. This copy of the original checker updates only the control
+  inventory to fourteen (eight retained plus six new); no semantic test quota.
+- Existing `python3 -m unittest discover -s tests/host -v`, with the same
+  pinned launcher and its actual SHA-256 computed by Python: **25 pass, no
+  skips**. Log `/tmp/issue-24-round1-host-tests.log`; transport/adapter
+  regressions only, including invalid inputs.
+- `git diff --check` and staged whitespace checks pass. Full diff reviewed
+  against the independent definitions and pinned contract/registration rules.
+  Default staging hit the linked Git index outside the writable worktree;
+  scoped sandbox escalation staged the seven reviewed files successfully.
+
+**Drafted:** corrected contracts, shared resolved-row predicate and six
+controls. **Mechanically checked:** text integrity, parser observations and
+probe build only. **Executed:** those review commands and existing host tests;
+no semantic Tracer/Checker run. **Proved:** nothing. Predicate-parentheses,
+quantified-header, actual library/type/proof acceptance, primitive refinement,
+runtime/codec/authentication and complete production export blockers remain
+as documented below. Issue #24 remains open. Commit/push only; no upstream
+edit, other-worktree edit, PR creation, owner comment or merge. A fresh
+independent audit of the pushed head remains pending.
+
+## Original submission (historical)
+
 Implementer self-review, 2026-12-01, **ASSURE-02/v1**, branch
 `issue-24-tracer-verification`, base
 `3acc2c5348dce47afe742d61682dc1a2a3c82fbb` (merged #25 and prior chain).
