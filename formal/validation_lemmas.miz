@@ -2,6 +2,7 @@
 :: None proved; no ATP output is used as a substitute.
 import .fol.syntax, .fol.semantics;
 import .source.translation, .source.proof_obligations;
+import .source.staged_origins, .source.conditional_obligations;
 import .validation;
 
 open theorem TvGoalRuleSound:
@@ -25,6 +26,57 @@ open theorem TvBasisConditionalComposition:
   for S being FolSignature, P, R being TvBundle, U, W being set st
     tv_basis(S, P, R, U, W) & tr_valid_bundle(S, R.origins.background, P.closed_rows) holds
       tr_valid_bundle(S, R.origins.background, R.closed_rows);
+
+:: Supporting targets for STAGE-LOCAL transfer; no terminal validity is pulled
+:: back into an old signature. Fresh extensions preserve symbol arities and
+:: old formula trees. Semantic reduct preservation is separately open in
+:: DefOldFormulaPreserved; it does not provide model-expansion coverage.
+open theorem TvStageEmbedding:
+  for F being TrOriginData, S, N being FolSignature, i, j, G, d, p being set st
+    tr_stage_schedule(F) &
+    (ex n being set st fol_successor(F.event_count, n) & fol_graph(F.signatures, n)) &
+    (i in j or i = j) &
+    (j in F.event_count or j = F.event_count) &
+    tr_stage_signature(F, i, S) & tr_stage_signature(F, j, N) &
+    fol_wf_formula(S, G, d, p) holds fol_wf_formula(N, G, d, p);
+
+:: Original B is closed at stage 0. Only e < i edges contribute to B_i;
+:: their axioms are closed in S_(e+1) and embed monotonically into S_i.
+:: Well-formedness/licensed candidate edges assert no axiom validity or release.
+open theorem TvStageBackgroundWellFormed:
+  for S, N being FolSignature, D being TvBundle, U, i, B being set st
+    tv_bundle(S, D, U) & (i in D.origins.event_count or i = D.origins.event_count) &
+    tr_stage_signature(D.origins, i, N) & tr_stage_background(D.origins, i, B) holds
+      fol_theory(N, fol_zero, B) & fol_subset(D.origins.background, B) &
+      fol_theory(N, fol_zero, D.origins.background);
+
+:: Same syntactic WHOLE-sequent closure witnesses/enumeration at old and
+:: terminal stages; never separately close premises and goal or change G.
+open theorem TvStageSequentClosure:
+  for S, N being FolSignature, D being TvBundle, U, i, G, A, p, K, origin, q being set st
+    tv_bundle(S, D, U) & fol_value(D.rows, i, tr_row(G, A, p, K, origin)) &
+    tr_stage_signature(D.origins, i, N) holds
+      (tr_sequent(S, G, A, p, q) iff tr_sequent(N, G, A, p, q));
+
+:: Recover the local rule at the actual COMMON row stage, using old-row
+:: well-formedness from each origin ledger, B subset B_i, and literal goal
+:: identity/projection. This is syntactic rule recovery, not backward validity.
+open theorem TvBasisStageLocalRules:
+  for S, N being FolSignature, P, R being TvBundle,
+      U, W, i, B, G, A, p, H, r, K, origin being set st
+    tv_basis(S, P, R, U, W) &
+    fol_value(P.rows, i, tr_row(G, A, p, K, origin)) &
+    fol_value(R.rows, i, tr_row(G, H, r, K, origin)) &
+    tr_stage_signature(R.origins, i, N) & tr_stage_background(R.origins, i, B) holds
+      tv_local_rule(N, B, G, A, p, H, r);
+
+:: The missing SRC-06 premise: exact shared schedule/extensions, identities,
+:: contexts and assignment, with each P row valid at ITS OWN stage under B_i.
+:: #23/#24/#26 own proof and composition, including licensed model paths.
+open theorem TvBasisStageValidityTransfer:
+  for S being FolSignature, P, R being TvBundle, U, W being set st
+    tv_basis(S, P, R, U, W) & tr_stage_validity(P.origins, P.rows) holds
+      tr_stage_validity(R.origins, R.rows);
 
 :: Algorithm normal-return refinement, reference association/completeness,
 :: authentication/model identity transport, closure, determinism, termination,

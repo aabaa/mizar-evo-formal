@@ -97,7 +97,9 @@ end;
 :: Public pure entry. expected is frozen by the invoking consumer independently
 :: of the candidate. authenticated is an EXTERNAL trust premise; the host,
 :: exporter or ATP cannot mint it. No actual producer exists at this pin.
-:: The result echoes the ENTIRE binding, never just a mutable request label.
+:: The result echoes the ENTIRE binding. Consumption ALSO requires the exact
+:: immutable external whole-request/returned-byte/invocation association in
+:: validation.md (N2); the binding and row-pair basis alone are insufficient.
 definition
   let C be TvRequest;
   let expected be TvBinding;

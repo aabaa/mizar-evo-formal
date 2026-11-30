@@ -45,7 +45,8 @@ retained. Identical staged extensions are checked by SRC-06, including old
 introduction goals, frozen declaration snapshots/static gates and edge support.
 No defining axiom or pending goal is added to unconditional B. Closed older
 rows embed into the common terminal signature without changing their meaning;
-this embedding/refinement remains an open #24 obligation.
+the explicit embedding/closure targets below remain open #24 obligations. The
+terminal statements alone do not supply SRC-06 stage-local validity.
 
 Nonidentity signature/free-ID maps, auxiliary/Skolem symbols, different
 extension schedules, model restrictions and unsupported transformations return
@@ -86,10 +87,11 @@ event/declaration position blocks even when displayed formulas agree.
 `expected` supplied independently by the consumer, checks the version/byte
 carriers, and requires exact external `tv_request_stamp(C)` membership plus the
 #17 input authentication stamp. `R.origins.request_identity` must equal the
-bound complete source request. Every request/result retains all input bytes
-and revisions; changing a field requires a distinct request and matching
+bound complete source request. The request and its required external result
+association retain all input bytes and revisions; changing a field requires a distinct request and matching
 external premise. The result echoes the **whole binding** and, on success,
-the complete row-pair basis.
+the complete row-pair basis. This echo alone does not identify the entire C;
+the immutable external association below is mandatory before consumption.
 
 **Authentication is an explicit external trust premise, not membership magic.**
 It must establish exact supported input/specification/interface association,
@@ -101,6 +103,39 @@ boolean can create it. There is no authenticated producer/consumer or decoder
 at this pin; actual invocations are blocked. Fixture sets merely stipulate
 these hypotheses and never manufacture receipts. Future integration must
 validate this premise rather than trust a serialized `authenticated` array.
+
+### Exact consumer association (owner N2)
+
+v1 chooses an **immutable external request/result association**, with no change
+to `tv_result` and no repeated copying of C into every return. Before using
+any returned result, the consumer must establish exact association of:
+
+- the full immutable C, including both complete bundles and all metadata,
+  independent input/output, original background and stage/alignment data,
+  symbol/free identities, contexts, assignment and every revision;
+- the independently frozen `expected` binding, equal to C.binding;
+- the exact complete request bytes faithfully encoding that C and the exact
+  returned bytes faithfully decoded as this result, with no truncation,
+  substitution or reuse from another invocation;
+- the actual invoking Checker implementation, runtime and lossless codec,
+  matching `C.binding.checker_runtime_codec`, and its normal return.
+
+`tv_association_stamp(C, expected, returned_bytes, invoking)` specifies the
+exact mathematical identity of that association. A consumer may use membership
+only in an independently justified immutable association record; a caller's
+set/flag, mathematical stamp or content ID is **not authentication**. Faithful
+request encoding and byte-to-result correspondence remain explicit premises;
+this identity does not implement them. The decoded binding must equal expected,
+and a successful decoded basis must correspond to this whole C under checked
+normal-return refinement. Matching TvBinding or even every returned row pair
+is insufficient: any change to C forbids reuse. The drafted mismatch controls
+retain identical bindings/bundles/basis candidates while changing independent
+input, and separately change returned bytes and invoking identity.
+
+This specializes [TR-01's exact transport binding](../host/boundary.md#small-wire-envelope).
+No hash, ABI, serialization, receipt producer, runtime or persistent cache is
+selected. #24/#26 must retain this association, faithful encoding/decoding and
+normal-return correspondence as explicit premises until checked.
 
 A concrete export adapter must preserve every constructor (including binder
 depth and equality), exact premise/guard multiplicity/origins, shared free IDs,
@@ -120,8 +155,9 @@ no fabricated P or compiler-to-reference translation is supplied.
    identity comes first. Locally nameless binding makes bound-name alpha
    equivalence literal identity; it never renames free occurrence IDs.
 2. **A — bundle admission:** each bundle separately passes
-   `tr_staged_reference` and `tr_bundle`, including complete correctly closed
-   implications with one assignment, exact origin witnesses, stage support and
+   `tr_staged_reference` and `tr_bundle`, plus closed-theory well-formedness
+   of the original B at **stage 0 and the terminal signature**, including
+   complete correctly closed implications with one assignment, exact origin witnesses, stage support and
    strictly earlier transitively closed prerequisites. Row order enumerates
    the entire domain exactly once. Both sides then match exact request,
    stage/background/context/provenance/side/extension/identity/assignment
@@ -146,14 +182,84 @@ identical. The [V07/V15 counterparts](../tests/corpus/layers.md#bounded-admissib
 explain the distinct origin and free-ID hypotheses. No truth/proof of an
 individual pending obligation is needed to check this relation.
 
-Four [open theorem targets](../formal/validation_lemmas.miz) state goal-rule
-soundness, whole-sequent rule soundness, complete-basis sufficiency and
-conditional composition with separately valid P. Algorithm refinement,
-termination/determinism (including set iteration), normal-return/basis
+Nine [open theorem targets](../formal/validation_lemmas.miz) retain the four
+terminal/goal/local results and add four stage-support targets plus
+`TvBasisStageValidityTransfer`:
+
+`tv_basis(S,P,R,U,W) & tr_stage_validity(P.origins,P.rows)`
+`implies tr_stage_validity(R.origins,R.rows)`.
+
+The original `TvBasisSufficient` and `TvBasisConditionalComposition` remain
+conditional **terminal common-signature** results. They do not establish the
+staged premise of SRC-06 `TrStagedObligationsSuffice`.
+
+### Stage-local hand argument (B1; not a proof)
+
+Fix a required row i. Alignment supplies the identical signature S_i, exact
+allocation G/full lexical C/shared assignment, row identity/support and
+extension schedule on both sides. Each side's origin ledger supplies its own
+old-stage well-formed selected premises and goal, with independently licensed
+origins; equal formulas cannot supply missing origins. Original B is a closed
+theory in S_0 by strengthened `tv_bundle`, even for an empty row domain.
+
+`TvStageEmbedding` states forward well-formedness along the monotone fresh
+schedule with a natural event count and a complete functional signature graph,
+preserving old symbols/arities. These hypotheses come from the admitted ledger;
+a bare schedule alone is insufficient. Together with the licensed edge's
+closed axiom in S_(e+1), it gives `TvStageBackgroundWellFormed`: B_i is a closed
+theory in S_i, comprising B plus **only e < i** extension axioms, and B subset
+B_i. Licensing here checks introduction/static/support contracts, not truth of
+pending introduction goals or an unconditional definition release. Semantic
+reduct preservation remains the separately open `DefOldFormulaPreserved`;
+no old-stage validity follows from terminal validity without a proved coverage/
+model-expansion argument, which this argument does not use.
+
+Recover the same local rule directly in S_i under B_i
+(`TvBasisStageLocalRules`). Premise inclusion A_P subset A_R union B is
+syntactic and hence also holds with B_i. Goal identity/immediate conjunction
+projection is unchanged, and both rows are already well formed at S_i. For
+any S_i model of B_i and the same assignment satisfying A_R, all A_P hold.
+The separately assumed **stage-local P validity** yields p; identity/projection
+yields r. `TvStageSequentClosure` retains the exact whole-implication closure
+witnesses at the row and terminal stages; `TrSequentClosureCorrect` and
+`TvLocalRuleSound` then give B_i |= close_G(A_R -> r). No premise or goal is
+closed separately, and no assignment is changed. Complete same-ID coverage
+supplies this for every R row, which is precisely `tr_stage_validity`.
+
+An introduction row has no access to its own or a later edge axiom. The
+mixed resolved fixture retains its well-formed staged positive; adding its
+later fresh-symbol sentence to initial B refuses, as does citing that future
+axiom at an introduction event. [Stage regression expectations](../tests/tracer/validation.md#stage-local-transfer-expectations)
+also distinguish stage-local transfer from an unsupported terminal-to-old
+inference. No generator terminal-claim expansion or theorem prover is added.
+#23/#24/#26 own proofs and composition with authenticated static/core inputs,
+separate production stage validity and the licensed SRC-06 model path.
+
+Algorithm refinement, termination/determinism (including set iteration), normal-return/basis
 correspondence, reference-generation association, authentication/identity
-transport and signature embedding remain #24 obligations. Mathematical
-predicates and `means` functions still need executable library bindings; an
+transport, exact external request/result association and signature embedding
+remain #24 obligations. Mathematical predicates and `means` functions still need executable library bindings; an
 `ensures` clause and syntax check prove none of these targets.
+
+## Repeated-check measurement follow-up (owner N1)
+
+Keep the current conservative baseline: replay reference generation, check
+both admissions/alignment and every local row, then recheck the mathematical
+predicates at the final basis gate. Cost is unmeasured. Once genuine runtime/
+export exists, measure reference generation/replay, admission/coverage, local
+comparisons and final basis separately, including graph/set/map lookup and
+structural formula equality. Record wall time, allocations and memory as row,
+formula and dependency counts increase, for cold/warm and incremental cases.
+There is no performance target or benchmark claim now.
+
+Under the existing #24 refinement/follow-up contract, later candidates include
+reusable checked immutable reference/bundle/basis data, indexing, formula
+sharing/interning and dependency-scoped incremental validation. Before removing
+any check, prove reuse/refinement and exact identity/invalidation across all
+inputs, stages, contexts, assignments, revisions and request/result association.
+No trusted success flags, unchecked caches, repeated proof search or new
+dispatch gate is licensed. No caches/indexes or additional queue are added in
+this round.
 
 ## Outcomes, bridge attempts and execution boundary
 

@@ -1,5 +1,113 @@
 # Issue #19 self-review and audit handoff
 
+## Fix round 1 — current handoff
+
+Implementer self-review, 2026-11-30, against owner review
+[comment 7270804186](https://github.com/aabaa/mizar-evo-formal/pull/47#issuecomment-7270804186)
+on **62ee9263af184d27fc1fdff381211922f6faf833**. Started clean on
+`issue-19-translation-validation` at that exact head. Read the complete #19
+acceptance criteria/follow-ups and #17/#18 dependency bodies through the
+connected GitHub tools (both dependencies remain closed), PR #47 metadata/body,
+the supplied owner review, AGENTS.md, README.md, docs/architecture.md,
+docs/roadmap.md and CONTRIBUTING.md. The protocol remains independent-specification
+self-review with actual commands/results and explicit assurance dimensions;
+this is **not a fresh independent audit**. The owner acknowledged the previous
+audit PASS at 62ee926; it does not cover this revision. The user specifies a
+fresh independent audit of the revised pushed head next, followed by the
+orchestrator's re-review summary. No PR creation/comment/merge or issue change
+is authorized here; none was performed.
+
+Fragment remains **TR-05/v1**, with the same restricted S0/resolved hook,
+identity-only common schedule/signature/context/assignment, exact row domains
+and all fail-closed gates. Upstream spec/parser/tool pin remains
+**22d63fd0673b9b00e589ef4c363f67ca350277ec**; E1/D2 overlays remain those in the
+original record below. Reviewed against pinned Chapter 14 §§14.7.3–14.7.5,
+Chapter 16 §§16.3.3/16.4/16.5 and Chapter 20 §§20.1–20.2/20.9/20.13, independent
+FOL/SRC-06 definitions and TR-01 host correspondence. No upstream, reference
+generator, host, frozen corpus, dependency, task or priority change.
+
+| Finding | Bounded correction / self-review |
+| --- | --- |
+| B1: initial background | `TvBundleDef` now requires a closed well-formed original B at stage 0 in addition to the terminal check. The schedule/embedding/background targets supply relevant stage well-formedness. Existing per-side admission, origin gates and exact coverage remain. Generation already checks stage 0; this is a contract correction, not a reproduced bad Validated result. |
+| B1: missing staged premise | Keep both terminal basis results unchanged. Add exact `TvBasisStageValidityTransfer`, with four supporting targets: `TvStageEmbedding`, `TvStageBackgroundWellFormed`, `TvStageSequentClosure`, `TvBasisStageLocalRules`. The hand argument applies the same local rule directly at S_i under B_i with the same G/C/assignment. It never derives old validity from terminal validity, assumes a future axiom for its introduction, or releases pending extensions into unconditional B. #23/#24/#26 retain proof/composition. |
+| B1: regressions | Reuse the genuine mixed resolved staged positive; add initial-B later-fresh-symbol and future-axiom-origin negatives. Separate mathematical stage-transfer/weakening and terminal-only/premature-axiom controls are documented, not counted as executed tests. |
+| N1 | Preserve replay/admission/row/final-basis rechecks. Record phase/lookup/equality costs, time/allocations/memory, scaling and cold/warm/incremental cases; later reuse/indexing/sharing/incremental candidates require proved refinement and exact identity/invalidation. No performance target, cache/index, search or dispatch gate. |
+| N2 | Choose mandatory immutable external full-C/expected/returned-bytes/invocation association. `TvAssociationStampDef` specifies exact mathematical identity only; checked faithful encoding/decoding, actual normal invocation and independently justified association remain consumer premises in #24/#26. TvBinding/basis alone cannot authorize reuse. Four drafted identity comparisons include same-binding/same-bundle/basis-candidate but different independent input. No receipt/authentication implementation, ABI/hash/codec or runtime. |
+
+Self-review found that schedule-only embedding would omit the functional
+signature graph and natural event bound. Added the exact successor-domain
+graph hypothesis supplied by admission, before recording the target. Checked
+that the whole-sequent closure target preserves witnesses rather than
+closing premises and goals independently, that B_i contains only edges e < i,
+and that no P/R validity is asserted by the mixed fixture's positive.
+
+Current inventory is **six draft test Algorithms / 54 comparisons**:
+L=12, A=11, integrated S0=12, resolved association/stage controls=10,
+weaker-premise=5, external result-association identity=4. Setup guards and the
+four prose mathematical regression expectations are excluded. There are
+**nine open theorem statements**: four retained plus five added (four
+supporting targets and the stage-transfer target). README, roadmap, formal
+README and test/Checker contracts use these current counts. The original
+48-comparison/four-target record below is historical, not the current status.
+
+### Actual checks on the revised sources
+
+- `python3 /tmp/check_tr05.py`: exit 0; **765** pinned spec/crate/manifest/lock
+  blobs match; **647 definitions, 10,763 arity occurrences, 71 Algorithms**
+  across the selected whole-repo text inventory; name/arity/delimiter/
+  dependency/variable-token checks and negative integrity controls pass.
+  This is textual integrity, not scope/type checking or proof.
+- `python3 /tmp/check_tr05_imports.py`: exit 0; named references in all five
+  TR-05 authored files have direct imports or local declarations.
+- `python3 /tmp/probe_tr05.py`: exit 0; exact authored copies and separate
+  notation-only prefix copies regenerated; pinned locked dependency identities
+  unchanged. Reused the existing syntax-only probe binary/launcher identified
+  in the original record; no new runtime/build claim.
+- The two `tr05-syntax-probe` commands in the original record were rerun with
+  output redirected to `/tmp/issue-19-round1-authored-syntax.log` and
+  `/tmp/issue-19-round1-prefix-syntax.log`: both exit 0 for their declared
+  reject/clean expectations. In the listed file order, authored diagnostic/
+  recovered counts are **17/16, 27/27, 30/20, 8/6, 39/26**. All five authored
+  files still reject at the unchanged syntax pin. All five separate prefix
+  copies have ASTs and **0 diagnostics / 0 recovered nodes**, with **unchecked
+  imports**. This is not acceptance of authored bytes or semantic checking.
+- `PYTHONDONTWRITEBYTECODE=1 python3 tests/corpus/run.py --launcher
+  /tmp/issue-3-upstream-pin/target/debug/host01-syntax --launcher-sha256
+  a1d83b38b8b3917465da2d4b6300479dcbfb1a6d3e3abbdb5a405c75eae07236
+  --require-parser --report /tmp/issue-19-round1-corpus.json`: exit 0;
+  **37 existing checks passed, 66 semantic groups deferred, 103 considered**;
+  frozen fixture integrity passes. This was actually reproduced in this
+  writable worktree/temporary-file environment. The earlier independent
+  read-only audit's temporary-file restriction is a separate historical
+  limitation. None of the 54 draft comparisons is one of these passes.
+- `PYTHONDONTWRITEBYTECODE=1 python3 -m host.wrapper translate
+  tests/capabilities/identity.miz --output /tmp/issue-19-round1-runtime.json`,
+  `production-export /tmp/issue-19-minimal.miz --output
+  /tmp/issue-19-round1-export.json`, and `check-translation
+  /tmp/issue-19-minimal.miz --output /tmp/issue-19-round1-checker.json`:
+  each exits 2, `unavailable`, with no semantic result. The latter two inputs
+  are the retained exact S01 25 source bytes, not a fabricated export/request.
+- **105** local Markdown target/heading checks and balanced fences, exact comparison/theorem
+  inventory, notation-only localization, full diff self-review and
+  `git diff --check`: pass. These are integrity/manual checks only.
+
+| Dimension | Current status |
+| --- | --- |
+| Drafted | Strengthened initial/stage contracts, explicit external consumer association, six test Algorithms / 54 comparisons, nine theorem targets and hand argument |
+| Mechanically checked | Text/import/fixture/document integrity and bounded external syntax observations; all five authored TR-05 sources reject |
+| Executed | Existing corpus syntax/transport checks and local review tools only; no new semantic comparison or Algorithm execution |
+| Proved | Nothing; nine targets, normal-return/refinement, embedding/closure, authentication, stage sufficiency and composition remain open |
+
+H1 runtime/library/codec, H2 actual complete production export, authentic
+input/core/static/export identity/coverage, source fidelity, production stage
+validity and #23/#24/#26 proof/composition remain explicit blockers/premises.
+No cache/performance measurement or theorem proving was attempted. No upstream
+implementation edit or new dependency is needed for these mathematical drafts.
+The revised pushed head still needs the orchestrator's fresh independent audit;
+no previous receipt/audit is reused for it.
+
+## Original implementation record — historical head 62ee926
+
 Implementer self-review, 2026-11-30. Branch
 `issue-19-translation-validation` starts at
 **`4244a0f10ec439ede6b6fce6f96cebcd7fc8de2b`**, refreshed `origin/main`,

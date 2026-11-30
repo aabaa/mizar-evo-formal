@@ -49,6 +49,15 @@ end;
 :: Mutation helpers preserve every unmentioned field, including missing data.
 definition
   let F be TrOriginData;
+  let B be set;
+  func TvTestBackgroundDef: tv_test_background(F, B) -> TrOriginData equals
+    TrOriginData(request_identity: F.request_identity, event_count: F.event_count,
+      signatures: F.signatures, background: B, contexts: F.contexts,
+      provenance: F.provenance, premises: F.premises, side_direct: F.side_direct, extensions: F.extensions);
+end;
+
+definition
+  let F be TrOriginData;
   let contexts, premises be set;
   func TvTestOriginsDef: tv_test_origins(F, contexts, premises) -> TrOriginData equals
     TrOriginData(request_identity: F.request_identity, event_count: F.event_count,

@@ -72,6 +72,19 @@ definition
   func TvRequestStampDef: tv_request_stamp(C) -> set equals fol_pair(tv_v1, C);
 end;
 
+:: Exact mathematical identity of an IMMUTABLE EXTERNAL invocation association.
+:: returned_bytes are the exact complete returned payload, not decoded row pairs.
+:: invoking identifies the actual checker/runtime/codec. Membership in an
+:: independently justified association record is a consumer premise, NOT an
+:: authenticator, content hash, receipt producer, wire format or success flag.
+definition
+  let C be TvRequest;
+  let expected be TvBinding;
+  let returned_bytes, invoking be set;
+  func TvAssociationStampDef: tv_association_stamp(C, expected, returned_bytes, invoking) -> set equals
+    fol_pair(tv_request_stamp(C), fol_pair(expected, fol_pair(returned_bytes, invoking)));
+end;
+
 definition
   let B be TvBinding;
   pred TvBindingDef: tv_binding(B) means
@@ -119,6 +132,8 @@ definition
   let U be set;
   pred TvBundleDef: tv_bundle(S, D, U) means
     fol_context(U) & fol_theory(S, fol_zero, D.origins.background) &
+    (ex initial being FolSignature st tr_stage_signature(D.origins, fol_zero, initial) &
+      fol_theory(initial, fol_zero, D.origins.background)) &
     tr_staged_reference(D.origins, U, D.rows, fol_zero) &
     tr_stage_signature(D.origins, D.origins.event_count, S) &
     tr_bundle(S, U, D.rows, fol_zero, D.closed_rows) & tv_order(D.row_order, U) &

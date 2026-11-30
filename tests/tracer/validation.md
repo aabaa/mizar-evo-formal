@@ -2,7 +2,7 @@
 
 [Issue #19](https://github.com/aabaa/mizar-evo-formal/issues/19) adds
 [validation_fixtures.miz](validation_fixtures.miz) and
-[validation.miz](validation.miz): **five draft test Algorithms, 48 conditional
+[validation.miz](validation.miz): **six draft test Algorithms, 54 conditional
 comparisons**, excluding setup/generation failure guards. All are **unexecuted
 and unproved**. They require the missing Algorithm runtime/library bindings and
 codec; a returned empty failure set has not been observed. Syntax/text checks
@@ -94,8 +94,9 @@ counterpart, distinct from their literal L-only records. Removing full C or
 the selected guard's witness separately refuses. A complete bijective free map with foreign binder origins on both sides blocks against the independent S0 input. Later pending claim support
 stays in the full bundle; no earlier claim is proved or activated.
 
-`tv_test_resolved_association` adds eight comparisons: registration-only and
-mixed definition/registration cases each get a positive exact association,
+`tv_test_resolved_association` has ten comparisons: the original eight association
+cases plus the two B1 controls below. Registration-only and mixed
+definition/registration cases each get a positive exact association,
 a swapped own registration event, a moved declaration position, and a complete but reference-inconsistent identity map. The
 independent `TvResolvedInput` retains F, TypVocabulary, registration ownership,
 positions, enumerations and failed IDs. The mixed case imports #17's complete
@@ -106,6 +107,58 @@ The two input mutations block even if displayed formulas agree; no identity
 is backfilled from P. The four-tuple-only negative above independently covers
 missing vocabulary/input retention. TEST-01 ASSOC1/ASSOC2 and STG1/STG2 remain
 additional deferred mathematical records, not newly executed cases.
+
+## Stage-local transfer expectations
+
+The existing mixed resolved positive is unchanged: S_0 through S_3 use the
+old signature S, extension event 3 introduces its fresh unary function, and
+S_4 is N. Registration/existence/uniqueness rows 0/1/2 remain old-signature
+rows with their exact introduction/static support. The positive asserts only
+conditional translation validation, **not** truth of those pending rows.
+The two new comparisons run only for this mixed frame:
+
+| Local case ID | Independent expectation / layer |
+| --- | --- |
+| 9 | Add the defining sentence to original B. It is closed/well formed in N, but mentions the fresh function absent from S_0; `tv_bundle` refuses at A. This exercises the initial-theory requirement with a well-formed terminal sentence; it does not claim the old integrated checker admitted it (independent generation already checks S_0). |
+| 10 | At introduction row 1, cite extension event 3's exact axiom/support as a tag-3 origin. `tr_premise_origin` refuses: 3 is not earlier than 1 and the fresh-symbol sentence is unavailable in S_1. A future axiom cannot prove its own introduction. |
+
+Additional **mathematical regression expectations**, not extra Algorithm
+comparisons or newly proved theorems, exercise the exact open
+`TvBasisStageValidityTransfer` contract:
+
+| Hypotheses / control | Expected reasoning |
+| --- | --- |
+| Well-formed exact aligned basis and separately stipulated P validity at each S_i under B_i | Derive R validity at those same S_i/B_i by the stage-local rule; shared G/C/assignment and whole-sequent closure are retained. No terminal-to-old inference. |
+| Old-stage row with P selecting fewer justified premises than R | From A_P subset A_R union B subset A_R union B_i, any B_i model satisfying A_R satisfies A_P. P stage validity supplies its goal and the supported goal rule supplies R's. |
+| Replace P stage validity by terminal `tr_valid_bundle` only | No staged conclusion from this contract; the old conditional terminal result remains available. No model coverage/expansion proof has been supplied. |
+| Add an own/future defining axiom to the introduction row's B_i | Violates the exact stage background/origin hypotheses; no transfer credit. A pending edge is not an unconditional assumption. |
+
+The closure/embedding/background/local-rule supporting targets remain open.
+The generator still returns complete pending rows, without a terminal-claim
+extension or proof search. #23/#24/#26 own stage-validity proof/composition.
+
+## Whole-request result association expectations
+
+`tv_test_result_association` adds four **identity-only** comparisons for N2.
+The synthetic packet here is not admitted at I, and its tiny returned byte
+sequence is not a decoded/executed `Validated` result. Membership merely models
+the external immutable association hypothesis in the [consumer contract](../../tracer/validation.md#exact-consumer-association-owner-n2).
+
+| Local case ID | Independent expectation |
+| --- | --- |
+| 0 | Same complete C, frozen expected binding, exact returned bytes and invoking identity have the same association stamp. |
+| 1 | Change the independent input while retaining TvBinding and both entire bundles (hence every candidate row-pair basis). The old association is unavailable; no result reuse. |
+| 2 | Change the returned bytes alone: the old association is unavailable. |
+| 3 | Change the invoking checker/runtime/codec identity alone: the old association is unavailable. |
+
+The consumer must also independently establish faithful exact request/result
+encoding/decoding, actual invocation/normal return and the expected tool
+identities. A mathematical stamp/content ID is not authentication; there is no
+receipt producer, runtime or cache. These premises remain explicit in #24/#26.
+
+Inventory: L=12, A=11, integrated S0=12, resolved association/stage controls=10,
+weaker-premise=5, external association identity=4: **54**. Setup failure guards
+and the four mathematical expectation rows above are excluded from that count.
 
 ## Corrected TEST-01 handoff
 
@@ -128,8 +181,8 @@ calls are not counted as corpus passes.
 | V32/V33 | Exact retained resolved input/output and full contexts/assignment gates; no four-tuple-only or placeholder-context success. |
 
 The 37 existing available source/syntax/transport checks can execute; these
-48 new comparisons, all 66 corpus semantic groups, actual P/R comparison cost,
-serializer/ATP tests (route not implemented) and all four soundness targets
+54 draft comparisons, all 66 corpus semantic groups, actual P/R comparison cost,
+serializer/ATP tests (route not implemented) and all nine soundness/embedding/closure targets
 have no semantic execution/proof result. H1/H2 and authentic input/core/static/
 export correspondence remain explicit blockers, with #23/#24/#37 and #7/#25
 assurance work separate. No end-to-end or source theorem verification is claimed.

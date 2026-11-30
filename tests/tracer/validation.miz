@@ -261,6 +261,10 @@ definition
     const receipts := {tr_static_stamp(tr_declaration_stamp(S, V, D, L), fol_zero)};
     const mixed := tv_test_rebind(trc_fixture_install_axiom(trc_fixture_extension_frame(S, N, V, D, r,
       trc_right(goals), src_seq2(fol_one, fol_two), receipts), trc_right(axiom)));
+    :: B1 controls use the genuine mixed positive below, not a fake schedule.
+    :: Its defining sentence is closed at the terminal stage but mentions the
+    :: later fresh function, so it CANNOT be part of the initial background.
+    :: IDs 9/10 are disjoint from the eight association cases 1..8.
     var case_id := fol_one;
     const frames := src_seq2(bare, mixed);
     var frame_index := fol_zero;
@@ -277,6 +281,26 @@ definition
       const C := tv_test_resolved(I, trc_right(generated));
       if trc_left(tv_check(C, C.binding, {stamp, tv_request_stamp(C)})) <> tv_validated do
         failures := trc_union(failures, {case_id});
+      end;
+      if F = mixed do
+        const original := C.reference;
+        const future := trc_right(axiom);
+        const future_frame := tv_test_background(F, trc_union(F.background, {future}));
+        const future_background := tv_test_bundle(original, future_frame, original.rows,
+          original.closed_rows, original.row_order, original.symbol_origins,
+          original.free_origins, original.assignment_identity);
+        if not fol_theory(N, fol_zero, future_frame.background) or
+          fol_theory(S, fol_zero, future_frame.background) or
+          tv_bundle(N, future_background, trc_keys(original.rows)) do
+          failures := trc_union(failures, {trc_fixture_sum(trc_fixture_8, fol_one)});
+        end;
+        :: Introduction event 1 cannot cite extension event 3's axiom, even
+        :: with its exact full edge support. No new axiom proves itself.
+        const X := trc_get(F.extensions, fol_three) as TrExtension;
+        if tr_premise_origin(F, original.rows, fol_one, fol_zero, fol_zero,
+          future, X.edge_support, fol_three, fol_three) do
+          failures := trc_union(failures, {trc_fixture_sum(trc_fixture_8, fol_two)});
+        end;
       end;
       case_id := trc_successor(case_id);
       :: Swapping an OWN event keeps the displayed goal formula identical,
@@ -311,6 +335,40 @@ definition
       end;
       case_id := trc_successor(case_id);
       frame_index := trc_successor(frame_index);
+    end;
+    return failures;
+  end;
+end;
+
+:: N2: exact identity controls for the required EXTERNAL immutable association.
+:: These synthetic returned bytes are not a runtime result or a receipt.
+:: No C below is asserted to pass integrated admission or to have executed.
+definition
+  algorithm tv_test_result_association() -> set
+  do
+    var failures := fol_zero;
+    const D := tv_test_bare(fol_false);
+    const C := TvRequest(binding: tv_test_binding, profile: fol_zero,
+      independent_input: fol_zero, reference_output: fol_zero, reference: D, production: D);
+    const changed := TvRequest(binding: C.binding, profile: C.profile,
+      independent_input: fol_one, reference_output: C.reference_output,
+      reference: C.reference, production: C.production);
+    const bytes := src_seq1(fol_zero);
+    const invoking := C.binding.checker_runtime_codec;
+    const association := tv_association_stamp(C, C.binding, bytes, invoking);
+    if not tv_association_stamp(C, C.binding, bytes, invoking) in {association} do
+      failures := trc_union(failures, {fol_zero});
+    end;
+    :: Both complete bundles and hence EVERY candidate row-pair basis, as
+    :: well as TvBinding, are identical; the full independent input differs.
+    if tv_association_stamp(changed, changed.binding, bytes, invoking) in {association} do
+      failures := trc_union(failures, {fol_one});
+    end;
+    if tv_association_stamp(C, C.binding, src_seq1(fol_one), invoking) in {association} do
+      failures := trc_union(failures, {fol_two});
+    end;
+    if tv_association_stamp(C, C.binding, bytes, src_seq1(fol_two)) in {association} do
+      failures := trc_union(failures, {fol_three});
     end;
     return failures;
   end;
