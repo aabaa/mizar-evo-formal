@@ -1,0 +1,162 @@
+:: SRC-05/v1 -- DRAFT ONLY. Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: Chapter 19 sections 19.2.1/3, 19.4. Ordinary current-scope roots only.
+:: See elaboration.md; no source lowering, acceptance, execution or proof.
+import ..fol.syntax;
+import .types;
+import .registrations;
+
+:: Type-level closure excludes term-specific functorial registrations.
+:: R is externally authenticated as active/visible strictly before this site.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R be set;
+  pred SpcDatabaseDef: spc_database(S, V, R) means
+    typ_database(S, V, R) &
+    (for r being set st r in R holds ex id, T, A, B being set st
+      r = typ_conditional_registration(id, T, A, B));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, T, H be set;
+  pred SpcClosureDef: spc_closure(S, V, R, T, H) means
+    spc_database(S, V, R) & typ_wf_type(S, V, T) &
+    (ex F being set st typ_requirements(T, fol_zero, fol_free(fol_zero), F) &
+      typ_closure(S, V, fol_one, R, {fol_free(fol_zero)}, F, H));
+end;
+
+:: Radix compatibility AND inclusion of BOTH closed attribute requirements.
+:: set -> object is the only strict radix widening in this fragment.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, T, U be set;
+  pred SpcLeDef: spc_le(S, V, R, T, U) means
+    (ex r, s, A, B being set st T = typ_type(r, A) & U = typ_type(s, B) &
+      (r = s or (r = V.set_symbol & s = V.object_symbol))) &
+    (ex H, K being set st spc_closure(S, V, R, T, H) &
+      spc_closure(S, V, R, U, K) & fol_subset(K, H));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, T, U be set;
+  pred SpcStrictDef: spc_strict(S, V, R, T, U) means
+    spc_le(S, V, R, T, U) & not spc_le(S, V, R, U, T);
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let A, n be set;
+  pred SpcVectorDef: spc_vector(S, V, A, n) means
+    fol_sequence(A, n) &
+    (for i, T being set st fol_value(A, i, T) holds typ_wf_type(S, V, T));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, A, n be set;
+  pred SpcClosedVectorDef: spc_closed_vector(S, V, R, A, n) means
+    spc_vector(S, V, A, n) &
+    (for i, T being set st fol_value(A, i, T) holds ex H being set st spc_closure(S, V, R, T, H));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, A, B, n be set;
+  pred SpcVectorLeDef: spc_vector_le(S, V, R, A, B, n) means
+    spc_vector(S, V, A, n) & spc_vector(S, V, B, n) &
+    (for i, T, U being set st fol_value(A, i, T) & fol_value(B, i, U)
+      holds spc_le(S, V, R, T, U));
+end;
+
+:: Identity is the ordinary definition ROOT, never a return-type discriminator.
+:: kind/name are resolved symbol-category and exact name keys from the caller.
+definition
+  struct SpcCandidate where
+    field identity -> set;
+    field category -> set;
+    field name_key -> set;
+    field parameters -> set;
+    field result_contract -> set;
+  end;
+end;
+
+:: U is the complete earlier declaration prefix in ONE semantic scope.
+:: Repeated raw argument signatures conflict regardless of result contracts.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let U be set;
+  pred SpcCatalogDef: spc_catalog(S, V, U) means
+    fol_finite(U) &
+    (for z being set st z in U holds ex c being SpcCandidate st z = c &
+      ex n being set st spc_vector(S, V, c.parameters, n)) &
+    (for c, e being SpcCandidate st c in U & e in U holds
+      (c.identity = e.identity implies c = e) &
+      (c.category = e.category & c.name_key = e.name_key &
+        c.parameters = e.parameters implies c = e));
+end;
+
+:: Exact candidate and viable sets; no chosen-success-only lookup witness.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let U, k, name, n, C be set;
+  pred SpcCandidatesDef: spc_candidates(S, V, U, k, name, n, C) means
+    spc_catalog(S, V, U) & fol_natural(n) & fol_finite(C) &
+    (for z being set holds (z in C iff ex c being SpcCandidate st
+      z = c & c in U & c.category = k & c.name_key = name &
+      spc_vector(S, V, c.parameters, n)));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, A, n, C, E be set;
+  pred SpcViableDef: spc_viable(S, V, R, A, n, C, E) means
+    spc_database(S, V, R) & spc_closed_vector(S, V, R, A, n) & fol_finite(C) & fol_finite(E) &
+    (for z being set holds (z in E iff ex c being SpcCandidate st
+      z = c & c in C & spc_vector_le(S, V, R, A, c.parameters, n)));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let R, n, E, M be set;
+  pred SpcMaximaDef: spc_maxima(S, V, R, n, E, M) means
+    fol_finite(E) & fol_finite(M) &
+    (for z being set holds (z in M iff ex c being SpcCandidate st z = c & c in E &
+      not ex e being SpcCandidate st e in E &
+        spc_vector_le(S, V, R, e.parameters, c.parameters, n) &
+        not spc_vector_le(S, V, R, c.parameters, e.parameters, n)));
+end;
+
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let U, R, k, name, A, n, E, M be set;
+  pred SpcResolutionDef: spc_resolution(S, V, U, R, k, name, A, n, E, M) means
+    ex C being set st spc_candidates(S, V, U, k, name, n, C) &
+      spc_viable(S, V, R, A, n, C, E) & spc_maxima(S, V, R, n, E, M);
+end;
+
+:: Selection iff M is a singleton; no-match iff E is empty; ambiguity iff
+:: two distinct roots remain in M. These do not authenticate U or accept a call.
+definition
+  let M be set;
+  let c be SpcCandidate;
+  pred SpcSelectedDef: spc_selected(M, c) means M = {c};
+end;
+
+definition
+  let M be set;
+  pred SpcAmbiguousDef: spc_ambiguous(M) means
+    ex c, e being set st c in M & e in M & c <> e;
+end;

@@ -132,6 +132,16 @@ Remaining formal obligations include tag/constructor disjointness and injectivit
 
 ## Source translation layer
 
+[SRC-05/v1](elaboration.md) (#13) supplies a separate resolved extension draft:
+ordinary-root overload specificity/ambiguity over SRC-03 closure, implicit and
+same-radix `qua` widening, explicit value-template instances, and guarded
+unary-chain reductions with pattern/guard/FQN priorities and innermost traces.
+Its [45 hand cases](elaboration-fixtures.md), 44 expectations and 18 theorem
+targets are unexecuted/unproved. Every authored file is syntax-blocked;
+temporary prefix copies are syntax-clean with unchecked imports. Scope and
+status are separate per family. This adds no S0 source support or Tracer
+routine; see the [self-review](elaboration-review.md).
+
 [SRC-06/v1](translation.md) (#14) consumes this unchanged S0 occurrence contract through SRC-02 resolution. It drafts guarded FOL translation, an independent source interpretation, declarative proof skeletons and complete pending obligations with exact provenance and prerequisite IDs. Resolved conditional registration/definition interfaces do not extend this syntax. Its [parser-free traces](translation-fixtures.md), 47 open examples and 18 open Mizar-evo targets, including staged sufficiency and declaration-stage availability claim no source acceptance, execution or proof. See the [self-review](translation-review.md) for syntax observations and blockers.
 
 ## Bounded Algorithm semantics

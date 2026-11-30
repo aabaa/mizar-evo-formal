@@ -1,0 +1,96 @@
+:: SRC-05/v1 -- DRAFT ONLY. Explicit VALUE parameters, fixed vocabulary.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, 18.2.5/6, 18.10.1/5.
+:: Type, pred/func schema parameters and inference are unsupported here.
+import ..fol.syntax;
+import ..fol.binding;
+import ..fol.semantics;
+import .types;
+import .registrations;
+import .specificity;
+
+definition
+  struct TplSchema where
+    field identity -> set;
+    field parameter_count -> set;
+    field parameter_types -> set;
+    field constraint_formula -> set;
+    field body_formula -> set;
+  end;
+end;
+
+:: Every free ID is a declared parameter, all remaining binders are local
+:: de Bruijn binders. No first-order object stands for a schema functor.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let D be TplSchema;
+  pred TplSchemaDef: tpl_schema(S, V, D) means
+    spc_vector(S, V, D.parameter_types, D.parameter_count) &
+    fol_wf_formula(S, D.parameter_count, fol_zero, D.constraint_formula) &
+    fol_wf_formula(S, D.parameter_count, fol_zero, D.body_formula);
+end;
+
+:: Simultaneous, exact-domain replacement; never replace inside actuals a
+:: second time. fol_subst shifts actual bound indices below body binders.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let D be TplSchema;
+  let H, d, R, c, p be set;
+  pred TplInstanceDef: tpl_instance(S, V, D, H, d, R, c, p) means
+    tpl_schema(S, V, D) &
+    fol_subst(S, D.parameter_count, H, d, D.parameter_count, R,
+      fol_one, D.constraint_formula, c) &
+    fol_subst(S, D.parameter_count, H, d, D.parameter_count, R,
+      fol_one, D.body_formula, p);
+end;
+
+:: A schema at depth d=0 can also be placed at ambient d: well-formedness
+:: weakening is explicit through fol_subst, never a source binder heuristic.
+:: All generated guards and constraints are PENDING. Exact domain n + one
+:: records a guard for every parameter and the instantiated constraint.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let D be TplSchema;
+  let H, R, c, p, O be set;
+  pred TplPendingDef: tpl_pending(S, V, D, H, R, c, p, O) means
+    tpl_instance(S, V, D, H, fol_zero, R, c, p) &
+    (ex m being set st fol_successor(D.parameter_count, m) & fol_graph(O, m)) &
+    fol_value(O, D.parameter_count, c) &
+    (for i, T, t being set st fol_value(D.parameter_types, i, T) & fol_value(R, i, t)
+      holds ex g being set st typ_guard(S, V, H, fol_zero, T, t, g) & fol_value(O, i, g));
+end;
+
+:: Symbolic-body receipt J and exact discharged use formulas E are EXTERNAL
+:: authenticated inputs at the declaration/use sites. Shape is not evidence.
+:: Fixed O stores particular guard ASTs; another conjunction order in E does
+:: not satisfy membership for that O. Future integration needs the complete
+:: typed-fact/evidence-adapter premise in elaboration.md#guard-evidence-contract.
+:: All required facts, origins and the separate constraint must be retained.
+:: No producer, axiom release or theorem acceptance is supplied here.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let D be TplSchema;
+  let H, R, c, p, O, J, E be set;
+  pred TplUsableDef: tpl_usable(S, V, D, H, R, c, p, O, J, E) means
+    D in J & tpl_pending(S, V, D, H, R, c, p, O) &
+    (for i, g being set st fol_value(O, i, g) holds g in E);
+end;
+
+:: Independent semantic contract of a symbolically justified value schema.
+:: It is conditional on ALL parameter guards and the such constraint.
+definition
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let M be FolInterpretation;
+  let D be TplSchema;
+  pred TplMeaningDef: tpl_meaning(S, V, M, D) means
+    tpl_schema(S, V, D) & fol_interpretation(S, M) &
+    (for g being set st fol_assignment(M.domain, D.parameter_count, g) &
+      (for i, T, x being set st fol_value(D.parameter_types, i, T) & fol_value(g, i, x)
+        holds typ_type_holds(M, T, x)) &
+      fol_satisfies(S, M, D.parameter_count, fol_zero, g, fol_zero, D.constraint_formula)
+      holds fol_satisfies(S, M, D.parameter_count, fol_zero, g, fol_zero, D.body_formula));
+end;

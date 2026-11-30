@@ -10,6 +10,13 @@ Specification and parser inspection revision: [`22d63fd0673b9b00e589ef4c363f67ca
 
 S0 has no explicit imports, exports, user notation, overloaded names, numeric literals, type inference from `reserve`, multi-variable segments, restricted `for ... st`, elided nested `holds`, formula repetitions, type/attribute `is` assertions, `thesis`, `then`/`hence`, `take`/`consider`, cases, diffuse proofs, computation, annotations, alternate theorem statuses or external citations. Other constructs in the matrix are unsupported by S0. Valid upstream constructs outside S0 must produce an explicit unsupported outcome; malformed inputs must be diagnosed. No silent approximation or forwarding to production semantics.
 
+[SRC-05/v1](../formal/source/elaboration.md) (#13) adds separate resolved
+mathematical drafts for ordinary-root overload over SRC-03 types,
+non-structure widening, explicit value-template instances and guarded
+unary-chain reductions. These do not change this S0 inventory or parser
+coverage. Each family's unsupported cases and draft/check/execution/proof
+status are explicit; all 44 new expectations and 18 targets remain open.
+
 Even S0 needs explicit core identity/type/equality assumptions and proof-context rules. [Owner finding O2](parser-boundary.md#owner-handoff) records the core-input question. The guarded quantifier encodings of [§14.7.5][s14] and typing rules of [§3.7][s03] remain obligations for #9/#14; this selection does not erase guards by fiat or select a set-theoretic foundation.
 
 ## Chapter and grammar correspondence
