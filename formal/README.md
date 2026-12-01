@@ -64,3 +64,12 @@ copies are syntax-clean with unchecked imports. No semantic execution or proof
 is claimed. See the [self-review](source/algorithm-review.md).
 
 [ASSURE-03/v1](../checker/README.md) (#25) adds [exact SAT encoding definitions](fol/encoding.miz) and [five open composition targets](fol/sat_evidence_lemmas.miz), with a separate logical-result target and unproved Algorithm contracts. No proof or runtime result is claimed.
+
+[ASSURE-02/v1](../tracer/refinement.md) (#24) now exposes exact normal-success
+payload/refinement contracts across TR-03–06 and develops staged Checker
+transfer with open helpers and two draft derivations. Independent judgments,
+implementation refinement, runtime/codec and faithful source-to-AST (#15)
+remain separate. All contracts/proofs remain unaccepted; quantified-header
+and predicate syntax, library/proof and runtime/export blockers are recorded
+in the [self-review](../tracer/refinement-review.md). This draft handoff
+completes no proof milestone and introduces no new dispatch dependency.

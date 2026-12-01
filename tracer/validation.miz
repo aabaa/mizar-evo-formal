@@ -27,6 +27,55 @@ definition
     fol_pair(tag, fol_pair(binding, detail));
 end;
 
+definition
+  let z, binding be set;
+  pred TvOutcomeDef: tv_outcome(z, binding) means
+    ex tag, detail being set st
+      tag in {tv_validated, tv_not_validated, tv_unsupported, tv_blocked} &
+      z = tv_result(tag, binding, detail);
+end;
+
+definition
+  let C be TvRequest;
+  pred TvReferenceShapeDef: tv_reference_shape(C) means
+    (C.profile = fol_zero & ex T being TrcReference st C.reference_output = T &
+      trc_s0_reference(T) &
+      C.independent_input = trc_s0_stamp(T.source, T.environment, T.signature,
+        T.vocabulary, T.origins.request_identity, T.origins.background) &
+      C.reference.origins = T.origins & C.reference.rows = T.rows &
+      C.reference.closed_rows = T.closed_rows & C.reference.row_order = T.row_order &
+      C.reference.assignment_identity = T.assignment_identity &
+      fol_subset(T.vocabulary.identities, C.reference.symbol_origins) &
+      (for a being set st a in T.allocation holds
+        fol_value(C.reference.free_origins, a, env_local_id(T.source.source_id, a)))) or
+    (C.profile = fol_one & ex I being TvResolvedInput, S being FolSignature st
+      C.independent_input = I & C.reference.origins = I.origins &
+      C.reference_output = fol_pair(I.origins, fol_pair(C.reference.rows,
+        fol_pair(C.reference.closed_rows, C.reference.row_order))) &
+      tr_stage_signature(I.origins, I.origins.event_count, S) &
+      tr_staged_reference(I.origins, trc_keys(C.reference.rows), C.reference.rows, I.failed) &
+      tr_bundle(S, trc_keys(C.reference.rows), C.reference.rows, I.failed, C.reference.closed_rows) &
+      trc_resolved_rows(I.origins, I.vocabulary, I.registrations, I.positions, C.reference.rows) &
+      fol_subset(I.vocabulary.identities, C.reference.symbol_origins) &
+      (for e being set, X being TrExtension st fol_value(I.origins.extensions, e, X) holds
+        fol_subset(X.vocabulary.identities, C.reference.symbol_origins) &
+        fol_value(C.reference.symbol_origins, X.declaration.symbol, X.declaration.identity)));
+end;
+
+:: Necessary independent input admission retained after generation replay.
+:: Stamps are externally supplied premises, not byte/invocation authentication.
+:: The resolved stamp includes the ACTUAL enumerations and failed set.
+definition
+  let C be TvRequest;
+  let authenticated be set;
+  pred TvReferenceInputDef: tv_reference_input(C, authenticated) means
+    tv_reference_shape(C) &
+    ((C.profile = fol_zero & C.independent_input in authenticated) or
+     (C.profile = fol_one & ex I being TvResolvedInput st C.independent_input = I &
+       trc_resolved_stamp(I.origins, I.vocabulary, I.registrations, I.positions,
+         I.enumerations, I.failed) in authenticated));
+end;
+
 :: LAYER L only. This helper says NOTHING about bundle admission/coverage.
 :: Complete whole-sequent closure is checked separately, under one assignment.
 definition
@@ -57,6 +106,8 @@ definition
   let C be TvRequest;
   let authenticated be set;
   algorithm tv_reference(C, authenticated) -> set
+    ensures result in {fol_zero, fol_one} &
+      (result = fol_one implies tv_reference_input(C, authenticated))
   do
     const R := C.reference;
     if C.profile = fol_zero do
@@ -105,6 +156,13 @@ definition
   let expected be TvBinding;
   let authenticated be set;
   algorithm tv_check(C, expected, authenticated) -> set
+    ensures tv_outcome(result, C.binding) & (trc_left(result) = tv_validated implies
+      ex S being FolSignature, W being set st result = tv_result(tv_validated, expected, W) &
+        C.binding = expected & tv_binding(expected) & tv_request_stamp(C) in authenticated &
+        C.reference.origins.request_identity = expected.source_request &
+        tv_reference_input(C, authenticated) &
+        tr_stage_signature(C.reference.origins, C.reference.origins.event_count, S) &
+        tv_basis(S, C.production, C.reference, trc_keys(C.reference.rows), W))
   do
     const binding := C.binding;
     if binding <> expected or not tv_binding(binding) do
@@ -140,6 +198,15 @@ definition
     var ordinal := fol_zero;
     const count := trc_size(U);
     while ordinal in count do
+      invariant fol_natural(ordinal) & (ordinal in count or ordinal = count) &
+        (ex V being set st fol_graph(basis, V) &
+          (for i being set holds (i in V iff ex j being set st
+            j in ordinal & fol_value(R.row_order, j, i))) &
+          (for i being set st i in V holds ex G, A, p, H, r, K, origin being set st
+            fol_value(P.rows, i, tr_row(G, A, p, K, origin)) &
+            fol_value(R.rows, i, tr_row(G, H, r, K, origin)) &
+            tv_local_rule(S, R.origins.background, G, A, p, H, r) &
+            fol_value(basis, i, fol_pair(tr_row(G, A, p, K, origin), tr_row(G, H, r, K, origin)))));
       const i := trc_get(R.row_order, ordinal);
       const p_row := trc_get(P.rows, i);
       const r_row := trc_get(R.rows, i);

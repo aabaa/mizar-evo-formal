@@ -28,12 +28,72 @@ definition
   end;
 end;
 
+definition
+  let I be SrcInput;
+  let U be set;
+  pred TrcS0DomainDef: trc_s0_domain(I, U) means
+    fol_finite(U) & (for u being set holds (u in U iff
+      ex item, block_node being set st
+        (env_kind(I.nodes, item, src_theorem) or env_kind(I.nodes, item, src_lemma)) &
+        env_slot(I.nodes, item, fol_two, block_node) &
+        ((env_kind(I.nodes, block_node, src_missing) & u = item) or
+         (env_kind(I.nodes, block_node, src_proof) & src_child(I.nodes, block_node, u) &
+          (env_kind(I.nodes, u, src_assert) or env_kind(I.nodes, u, src_thus))))));
+end;
+
+:: Semantic context domain is the actual obligation rows. Formula/token
+:: occurrence placeholders in F.contexts are NOT a full lexical context map.
+definition
+  let I be SrcInput;
+  let V be TypVocabulary;
+  let T, u, C be set;
+  pred TrcS0ContextDef: trc_s0_context(I, V, T, u, C) means
+    ((env_kind(I.nodes, u, src_theorem) or env_kind(I.nodes, u, src_lemma)) & C = fol_zero) or
+    (ex block_node, index, guards being set st env_kind(I.nodes, block_node, src_proof) &
+      env_slot(I.nodes, block_node, index, u) & tr_type_context(V, I.nodes, block_node, index, guards) &
+      fol_finite(C) & (for p being set holds (p in C iff p in guards or
+        ex j, statement, f being set st j in index & env_slot(I.nodes, block_node, j, statement) &
+          env_kind(I.nodes, statement, src_assume) & env_slot(I.nodes, statement, fol_one, f) &
+          fol_value(T, f, p))));
+end;
+
+:: Successful S0 payload contract. Each theorem projection is EXACT; whole
+:: graphs may contain other theorems. No source-text/context-map certification.
+definition
+  let T be TrcReference;
+  pred TrcS0ReferenceDef: trc_s0_reference(T) means
+    tr_translation(T.source, T.environment, T.resolution, T.signature, T.vocabulary,
+      T.allocation, T.expressions) &
+    (ex U being set st fol_graph(T.term_guards, U) &
+      (for u being set holds (u in U iff src_node_sort(T.source.nodes, u, src_term))) &
+      (for u, t being set st u in U & fol_value(T.expressions, u, t) holds
+        fol_value(T.term_guards, u, typ_atom(T.vocabulary.object_symbol, t)))) &
+    trc_s0_domain(T.source, trc_keys(T.rows)) &
+    (for u being set st u in trc_keys(T.rows) holds ex C being set st
+      fol_value(T.origins.contexts, u, fol_pair(T.allocation, C)) &
+      trc_s0_context(T.source, T.vocabulary, T.expressions, u, C)) &
+    tr_staged_reference(T.origins, trc_keys(T.rows), T.rows, fol_zero) &
+    tr_bundle(T.signature, trc_keys(T.rows), T.rows, fol_zero, T.closed_rows) &
+    (for item being set st env_kind(T.source.nodes, item, src_theorem) or
+      env_kind(T.source.nodes, item, src_lemma) holds
+        ex block_node, H, Q being set st env_slot(T.source.nodes, item, fol_two, block_node) &
+          (for k, row being set holds (fol_value(H, k, row) iff
+            fol_value(T.rows, k, row) & (k = item or src_child(T.source.nodes, block_node, k)))) &
+          (for k, q being set holds (fol_value(Q, k, q) iff
+            fol_value(T.closed_rows, k, q) & (k = item or src_child(T.source.nodes, block_node, k)))) &
+          tr_theorem(T.source, T.environment, T.resolution, T.signature, T.vocabulary,
+            T.allocation, T.expressions, item, trc_keys(H), H, Q));
+end;
+
 :: Expected domain is derived ONLY from the unresolved AST, independently of
 :: the rows/closed formulas being audited. Missing or extra rows both refuse.
 definition
   let I be SrcInput;
   let O, Q be set;
   algorithm trc_s0_coverage(I, O, Q) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      src_s0_input(I) & trc_s0_domain(I, trc_right(result)) &
+      fol_graph(O, trc_right(result)) & fol_graph(Q, trc_right(result)))
   do
     const valid := trc_validate(I);
     if trc_left(valid) <> fol_two do return valid; end;
@@ -70,6 +130,13 @@ definition
   let R be set;
   algorithm trc_expressions(I, E, S, V, R) -> set
     requires env_resolution(I, E, R)
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      ex G, T, guards being set st result = lib_ok(fol_pair(G, fol_pair(T, guards))) &
+        tr_translation(I, E, R, S, V, G, T) &
+        (ex U being set st fol_graph(guards, U) &
+          (for u being set holds (u in U iff src_node_sort(I.nodes, u, src_term)))) &
+        (for u, t being set st src_node_sort(I.nodes, u, src_term) & fol_value(T, u, t) holds
+          fol_value(guards, u, typ_atom(V.object_symbol, t))))
   do
     const typed := trc_s0_types(I, E, S, V, R);
     if trc_left(typed) <> fol_two do return typed; end;
@@ -129,6 +196,8 @@ definition
   let V be TypVocabulary;
   let N, G, T, s, p be set;
   algorithm trc_residual(S, V, N, G, T, s, p) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      tr_skeleton_step(S, V, N, G, T, s, p, trc_right(result)))
   do
     const kind := trc_node_kind(N, s);
     const C := trc_children(N, s);
@@ -202,6 +271,12 @@ definition
   let V be TypVocabulary;
   let binding, B, authenticated be set;
   algorithm trc_translate_s0(I, E, S, V, binding, B, authenticated) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      ex T being TrcReference st result = lib_ok(T) & trc_s0_reference(T) &
+        T.source = I & T.environment = E & T.signature = S & T.vocabulary = V &
+        T.origins.request_identity = binding & T.origins.background = B &
+        T.assignment_identity = fol_pair(binding, T.allocation) &
+        trc_s0_stamp(I, E, S, V, binding, B) in authenticated)
   do
     const resolved := trc_resolve(I, E);
     if trc_left(resolved) <> fol_two do return resolved; end;

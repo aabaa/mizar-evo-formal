@@ -104,3 +104,13 @@ imports. All six separate prefix copies are syntax-clean. No semantic
 execution, mechanical acceptance or proof is claimed; source/static bindings,
 runtime/codec and genuine complete export remain blocked. See the
 [self-review](tracer/algorithm-obligations-review.md).
+
+[ASSURE-02/v1](tracer/refinement.md) (#24) adds draft normal-return contracts
+for TR-03–06, exact success/error payload shapes, closure/coverage invariants,
+missing support/composition targets and two stage-transfer derivation bodies.
+All 55 Tracer/Checker Algorithms now expose postconditions, with raw traversal
+shape deliberately separated from checked semantic wrappers. No contract or
+proof is mechanically accepted; the pinned syntax probe reproduces predicate
+parentheses and quantified-header blockers. Runtime/codec, executable bindings,
+authentication and actual production export remain separate gates. See the
+[self-review](tracer/refinement-review.md); Issue #24 remains open for proofs.

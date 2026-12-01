@@ -130,3 +130,10 @@ Recipient: **aabaa, upstream language/processor owner**, through existing PR #30
 [extraction]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/design/mizar-doc/en/extract_select.md
 
 [parens]: https://github.com/aabaa/mizar-evo/blob/642ff5d2add8a16ebf8bde117704cbfdfef5ee1d/doc/design/task_contracts/en/PRED-ARG-PARENS.md
+
+Issue #24 adds [quantified_contract.miz](quantified_contract.miz), a minimal
+quantified `ensures` header permitted by pinned Chapter 20.1/20.4. The unchanged
+pinned frontend reports lexical `ScopeSkeleton(MissingEnd)` (one diagnostic,
+zero recovered nodes), independently of predicate-call parentheses. This is
+an upstream capability reproducer, not intentionally invalid syntax or a
+checked proof. See [ASSURE-02's review](../../tracer/refinement-review.md).

@@ -85,3 +85,11 @@ fresh heads, every-choice Pick, partial/total gates, missing/equal-formula
 occurrence controls and conservative #19 comparison. All are unexecuted and
 unproved. The complete 37 #21 case groups and 17 open expectations remain
 unchanged; none is counted as an executed corpus pass.
+
+[ASSURE-02 representation controls](refinement.miz) add eight open mathematical
+success/error-shape, wrong-binding and support-choice expectations. Round 1
+adds six open controls for finite node ancestry, off-node reflexivity, correct
+and wrong registration goals, missing registration rows and surplus rows. They
+are unexecuted and prove no refinement; all existing semantic regressions remain
+unchanged. See the [contract/proof development](../../tracer/refinement.md)
+and [actual checks](../../tracer/refinement-review.md).

@@ -1,12 +1,13 @@
 :: TR-06/v1 DRAFT ONLY: not accepted, executed or proved.
 :: Spec/tool 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.
 :: Internal mathematical records, NOT source syntax or executable primitives.
-import formal.fol.syntax, formal.foundation.collections;
+import formal.source.translation;
+import formal.fol.syntax, formal.fol.binding, formal.foundation.collections;
 import formal.source.syntax, formal.source.algorithms, formal.source.algorithm_flow;
 import formal.source.algorithm_vcs, formal.source.proof_obligations;
 import formal.source.staged_origins, formal.source.conditional_obligations;
 import formal.validation;
-import .values;
+import .values, .fol;
 
 :: The independent bridge binds exact bytes/AST/block, expressions, static
 :: typing/definedness/guards, initialization and EACH direct requirement.
@@ -108,10 +109,174 @@ definition
     for z being set holds (z in it iff ex k being set st fol_value(R, k, z));
 end;
 
+:: Independent immediate command-child relation; source tree paths remain
+:: separate from formula equality and the VC derivation enumeration.
+definition
+  let c, j, u be set;
+  pred TrcAlgChildDef: trc_alg_child(c, j, u) means
+    (ex v being set st c = alg_seq(u, v) & j = fol_zero) or
+    (ex v being set st c = alg_seq(v, u) & j = fol_one) or
+    (ex p, v being set st c = alg_if(p, u, v) & j = fol_zero) or
+    (ex p, v being set st c = alg_if(p, v, u) & j = fol_one) or
+    (ex p, J, m being set st c = alg_while(p, J, m, u) & j = fol_zero);
+end;
+
+definition
+  let c, path, P, B be set;
+  pred TrcAlgInventoryDef: trc_alg_inventory_relation(c, path, P, B) means
+    fol_finite(P) & fol_graph(P, trc_keys(P)) & fol_value(P, path, c) & fol_context(B) &
+    (for q, u being set st fol_value(P, q, u) holds
+      (q = path or ex p, v, j being set st fol_value(P, p, v) &
+        q = fol_pair(p, j) & trc_alg_child(v, j, u)) &
+      (for j, v being set st trc_alg_child(u, j, v) holds fol_value(P, fol_pair(q, j), v))) &
+    (for a being set holds (a in B iff ex q, x, p being set st
+      fol_value(P, q, alg_pick(x, a, p))));
+end;
+
+:: Shape of accumulated work, not a correctness certificate. Old rows can
+:: be consumed only under the inductive build contract / final calculus gate.
+definition
+  let W be TrcAlgWork;
+  pred TrcAlgWorkDef: trc_alg_work(W) means
+    (ex n being set st fol_sequence(W.derivation, n)) & fol_context(W.used) &
+    fol_finite(W.nodes) & fol_graph(W.nodes, trc_keys(W.nodes)) &
+    fol_finite(W.vcs) & fol_graph(W.vcs, trc_keys(W.vcs)) &
+    (for q, node being set st fol_value(W.nodes, q, node) holds node is TrcAlgNode) &
+    (for id, row being set st fol_value(W.vcs, id, row) holds row is TrcAlgVc);
+end;
+
+definition
+  let S be FolSignature;
+  let W be TrcAlgWork;
+  pred TrcAlgVcsDef: trc_alg_vcs(S, W) means
+    trc_alg_work(W) & (for id being set, row being TrcAlgVc st fol_value(W.vcs, id, row) holds
+      tr_sequent(S, row.allocation, row.premises, row.goal, row.closed_formula));
+end;
+
+:: Exact emission data at one occurrence, independent of formula-set range.
+:: Stage support and transitive earlier requirements belong to this id.
+definition
+  let I be TrcAlgInput;
+  let id, G, A, E, p be set;
+  let row be TrcAlgVc;
+  pred TrcAlgEmissionDef: trc_alg_emission(I, id, G, A, E, p, row) means
+    row.allocation = G & row.premises = A & row.enumeration = E & row.goal = p &
+    trc_enumerated_sequent(I.signature, G, A, E, p, row.closed_formula) &
+    fol_value(I.direct, id, row.direct) &
+    (ex stage being set st tr_stage_support(I.earlier.origins, I.site, stage) &
+      tr_support(I.earlier.rows, trc_union(row.direct, stage), row.support)) &
+    tr_support(I.earlier.rows, row.support, row.support) &
+    fol_subset(row.direct, row.support) &
+    (for k being set st k in row.support holds k in I.site) &
+    fol_graph(row.premise_origins, trc_keys(E)) &
+    (for slot, a being set st fol_value(E, slot, a) holds
+      fol_value(row.premise_origins, slot, fol_pair(a, fol_pair(id, slot))));
+end;
+
+:: A child is the actual path-indexed node and its exact prior derivation
+:: entry, not an arbitrary existential prior row with the same formula.
+definition
+  let I be TrcAlgInput;
+  let W be TrcAlgWork;
+  let path, role, c, G, n, b, d, loops be set;
+  let parent, child be TrcAlgNode;
+  pred TrcAlgLinkDef: trc_alg_link(I, W, path, parent, role, c, G, n, b, d, loops, child) means
+    fol_value(W.nodes, fol_pair(path, role), child) & child.command = c &
+    child.allocation = G & child.normal = n & child.broken = b & child.continued = d &
+    child.route = fol_pair(parent.route, fol_pair(path, role)) & child.loops = loops &
+    child.derivation_index in parent.derivation_index &
+    fol_value(W.derivation, child.derivation_index,
+      alg_vc_row(G, c, n, b, d, child.precondition, child.auxiliary)) &
+    alg_vc_step(I.signature, I.contract, I.total_flag, W.derivation,
+      child.derivation_index, G, c, n, b, d, child.precondition, child.auxiliary);
+end;
+
+:: The loop witnesses are exactly the witnesses in alg_vc_loop, now bound to
+:: the recorded body, snapshot and individual exit/body/Nat sequents.
+definition
+  let I be TrcAlgInput;
+  let W be TrcAlgWork;
+  let path be set;
+  let node be TrcAlgNode;
+  pred TrcAlgLoopDef: trc_alg_loop(I, W, path, node) means
+    ex p, j, m, u, J being set, body being TrcAlgNode, exit, preservation being TrcAlgVc st
+      node.command = alg_while(p, j, m, u) & J = fol_and(I.contract.state_guard, j) &
+      node.precondition = J & node.children = src_seq1(fol_pair(path, fol_zero)) &
+      fol_value(W.vcs, fol_pair(path, fol_one), exit) &
+      fol_value(W.vcs, fol_pair(path, fol_two), preservation) &
+      trc_alg_emission(I, fol_pair(path, fol_one), node.allocation,
+        {J, fol_not(p)}, src_seq2(J, fol_not(p)), node.normal, exit) &
+      ((m = fol_zero & I.total_flag = fol_zero & node.fresh = fol_zero &
+        trc_alg_link(I, W, path, node, fol_zero, u, node.allocation,
+          J, fol_and(J, node.normal), J, fol_pair(fol_pair(path, fol_zero), node.loops), body) &
+        trc_alg_emission(I, fol_pair(path, fol_two), node.allocation,
+          {J, p}, src_seq2(J, p), body.precondition, preservation) &
+        node.auxiliary = trc_union(body.auxiliary, {exit.closed_formula, preservation.closed_formula})) or
+       (ex t, z, C, k, f being set, head being TrcAlgVc st
+        m = {t} & node.fresh = {z} & fol_natural(z) & not z in node.allocation &
+        z <> I.contract.result_id & z in W.used & C = trc_union(node.allocation, {z}) &
+        k = fol_and(J, fol_and(alg_nat(I.contract, t), alg_less(I.contract, t, fol_free(z)))) &
+        f = fol_eq(fol_free(z), t) &
+        trc_alg_link(I, W, path, node, fol_zero, u, C,
+          k, fol_and(J, node.normal), k, fol_pair(fol_pair(path, {z}), node.loops), body) &
+        fol_value(W.vcs, fol_pair(path, fol_three), head) &
+        trc_alg_emission(I, fol_pair(path, fol_three), node.allocation,
+          {J, p}, src_seq2(J, p), alg_nat(I.contract, t), head) &
+        trc_alg_emission(I, fol_pair(path, fol_two), C,
+          {J, p, f}, src_seq3(J, p, f), body.precondition, preservation) &
+        node.auxiliary = trc_union(body.auxiliary,
+          {exit.closed_formula, head.closed_formula, preservation.closed_formula})));
+end;
+
+:: Local occurrence refinement. Applying this to every node ties all prior
+:: witnesses to the same derivation; no production WP layout is postulated.
+definition
+  let I be TrcAlgInput;
+  let W be TrcAlgWork;
+  let path be set;
+  let node be TrcAlgNode;
+  pred TrcAlgNodeDef: trc_alg_node(I, W, path, node) means
+    fol_value(W.nodes, path, node) &
+    fol_value(W.derivation, node.derivation_index,
+      alg_vc_row(node.allocation, node.command, node.normal, node.broken,
+        node.continued, node.precondition, node.auxiliary)) &
+    alg_vc_step(I.signature, I.contract, I.total_flag, W.derivation, node.derivation_index,
+      node.allocation, node.command, node.normal, node.broken, node.continued,
+      node.precondition, node.auxiliary) &
+    ((node.children = fol_zero &
+      alg_vc_atomic(I.signature, I.contract, I.total_flag, node.allocation, node.command,
+        node.normal, node.broken, node.continued, node.precondition, node.auxiliary) &
+      ((node.fresh = fol_zero & not ex x, e being set st node.command = alg_assign(x, e)) or
+       (ex x, e, a, v, b being set st node.command = alg_assign(x, e) & node.fresh = {a} &
+        fol_natural(a) & not a in node.allocation & a <> I.contract.result_id & a in W.used &
+        alg_replace(I.signature, node.allocation, trc_union(node.allocation, {a}), x, fol_free(a),
+          fol_and(I.contract.state_guard, node.normal), v) &
+        fol_close(I.signature, trc_union(node.allocation, {a}), fol_zero, a, fol_one,
+          fol_imp(fol_eq(fol_free(a), e), v), b) & node.precondition = fol_all(b)))) or
+     (ex u, v being set, lhs, rhs being TrcAlgNode st
+      node.fresh = fol_zero & node.children = src_seq2(fol_pair(path, fol_zero), fol_pair(path, fol_one)) &
+      ((node.command = alg_seq(u, v) &
+        trc_alg_link(I, W, path, node, fol_one, v, node.allocation,
+          node.normal, node.broken, node.continued, node.loops, rhs) &
+        trc_alg_link(I, W, path, node, fol_zero, u, node.allocation,
+          rhs.precondition, node.broken, node.continued, node.loops, lhs) &
+        node.precondition = lhs.precondition) or
+       (ex p being set st node.command = alg_if(p, u, v) &
+        trc_alg_link(I, W, path, node, fol_zero, u, node.allocation,
+          node.normal, node.broken, node.continued, node.loops, lhs) &
+        trc_alg_link(I, W, path, node, fol_one, v, node.allocation,
+          node.normal, node.broken, node.continued, node.loops, rhs) &
+        node.precondition = fol_and(fol_imp(p, lhs.precondition), fol_imp(fol_not(p), rhs.precondition)))) &
+      node.auxiliary = trc_union(lhs.auxiliary, rhs.auxiliary)) or
+     trc_alg_loop(I, W, path, node));
+end;
+
 definition
   let used be set;
   algorithm trc_alg_fresh(used) -> set
     requires fol_context(used)
+    ensures fol_natural(result) & not result in used &
+      (for a being set st a in result holds a in used)
   do
     var a := fol_zero;
     while a in used do a := trc_successor(a); end;
@@ -124,6 +289,9 @@ end;
 definition
   let c, path be set;
   algorithm trc_alg_inventory(c, path) -> set
+    requires ex S being FolSignature, G, V being set st alg_command(S, G, V, c)
+    ensures ex P, B being set st result = fol_pair(P, B) &
+      trc_alg_inventory_relation(c, path, P, B)
   do
     const tag := trc_left(c);
     const data := trc_right(c);

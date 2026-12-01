@@ -76,3 +76,12 @@ cases and exact refinement/provenance/invalidation contracts; no new dispatch
 dependency is introduced.
 
 [ASSURE-03/v1](../checker/README.md) (#25) adds draft RUP-first replay and exact encoding Algorithms, six additional open logical/composition targets and five unexecuted regression entry Algorithms. The reviewed FOL-04 relations, nine original targets and 52 groups remain intact. Syntax/binding/runtime/codec/authentication and normal-return refinement remain blocked or open; this handoff does not waive acceptance criteria or establish production Kernel soundness. No #19 bridge dependency is added; #26 must retain separate production evidence/correspondence and admission/coverage gates.
+
+[ASSURE-02/v1](../tracer/refinement.md) (#24) now exposes exact normal-success
+payload/refinement contracts across TR-03–06 and develops staged Checker
+transfer with open helpers and two draft derivations. Independent judgments,
+implementation refinement, runtime/codec and faithful source-to-AST (#15)
+remain separate. All contracts/proofs remain unaccepted; quantified-header
+and predicate syntax, library/proof and runtime/export blockers are recorded
+in the [self-review](../tracer/refinement-review.md). This draft handoff
+completes no proof milestone and introduces no new dispatch dependency.

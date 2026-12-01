@@ -1,6 +1,7 @@
 :: TR-03/v1 -- DRAFT ONLY. SRC-01/v1.1 and SRC-02/v2 (owner E1 overlay).
 :: See resolution-typing.md for finite-test/library and authentication blockers.
 import formal.fol.syntax, formal.foundation.collections, formal.foundation.data;
+import formal.foundation.integers;
 import formal.source.syntax, formal.source.environments;
 import .values;
 
@@ -42,6 +43,10 @@ definition
     var i := l;
     var j := fol_zero;
     while j in m do
+      invariant fol_natural(j) & (j in m or j = m) & fol_natural(i) &
+        (for k, b being set st k in j & fol_value(B, k, b) holds
+          ex offset being set st lib_nat_add(l, k, offset) & fol_value(S, offset, b)) &
+        lib_nat_add(l, j, i);
       if not fol_pair(i, trc_get(B, j)) in S do return fol_zero; end;
       i := trc_successor(i);
       j := trc_successor(j);
@@ -57,7 +62,8 @@ end;
 definition
   let I be SrcInput;
   algorithm trc_validate(I) -> set
-    ensures result = lib_ok(fol_zero) implies src_s0_input(I)
+    ensures trc_outcome(result) &
+      (trc_left(result) = fol_two implies result = lib_ok(fol_zero) & src_s0_input(I))
   do
     if I.version <> fol_one or not src_identity(I.source_id) or
       not src_environment(I.environment) or not src_origin(I.origin) or
@@ -112,12 +118,18 @@ definition
   end;
 end;
 
-:: Build the descendant relation including zero-edge paths. No byte-range
-:: containment is used for lexical scope.
+:: Build the descendant relation ON NODE IDS, including zero-edge paths.
+:: env_descendant itself admits a zero-edge path at any set; its restriction
+:: to the finite node domain is essential. No byte-range containment is used.
 definition
   let N be set;
   algorithm trc_ancestry(N) -> set
-    requires ex n being set st fol_sequence(N, n)
+    requires ex I being SrcInput st src_s0_input(I) & I.nodes = N
+    ensures fol_finite(result) &
+      (for a, b being set holds (fol_pair(a, b) in result iff
+        a in trc_keys(N) & b in trc_keys(N) & env_descendant(N, a, b))) &
+      (for z being set st z in result holds ex a, b being set st
+        a in trc_keys(N) & b in trc_keys(N) & z = fol_pair(a, b))
   do
     const U := trc_keys(N);
     var edges := fol_zero;
@@ -138,6 +150,11 @@ end;
 definition
   let C, j, ancestry be set;
   algorithm trc_later_region(C, j, ancestry) -> set
+    requires fol_finite(C) & fol_finite(ancestry) &
+      (for z being set st z in ancestry holds ex a, b being set st z = fol_pair(a, b))
+    ensures fol_finite(result) & (for u being set holds (u in result iff
+      ex row, p being set st row in C & j in trc_left(row) &
+        p = trc_right(row) & fol_pair(p, u) in ancestry))
   do
     var region := fol_zero;
     for row in C do
@@ -159,7 +176,21 @@ definition
   let I be SrcInput;
   let ancestry be set;
   algorithm trc_scopes(I, ancestry) -> set
-    requires src_s0_input(I)
+    requires src_s0_input(I) & fol_finite(ancestry) &
+      (for a, b being set holds (fol_pair(a, b) in ancestry iff
+        a in trc_keys(I.nodes) & b in trc_keys(I.nodes) & env_descendant(I.nodes, a, b))) &
+      (for z being set st z in ancestry holds ex a, b being set st
+        a in trc_keys(I.nodes) & b in trc_keys(I.nodes) & z = fol_pair(a, b))
+    ensures fol_finite(result) & fol_graph(result, trc_keys(result)) &
+      (for d, row being set st fol_value(result, d, row) holds
+        ex role, scope, region being set st row = src_seq3(role, scope, region) &
+          env_declaration(I.nodes, d, role, scope)) &
+      (for d, role, scope being set holds
+        (env_declaration(I.nodes, d, role, scope) iff
+          ex region being set st fol_value(result, d, src_seq3(role, scope, region)))) &
+      (for d, role, scope, region being set st
+        fol_value(result, d, src_seq3(role, scope, region)) holds
+          for u being set holds (u in region iff env_visible(I.nodes, d, role, u)))
   do
     var D := fol_zero;
     for q in trc_keys(I.nodes) do
@@ -206,6 +237,9 @@ end;
 definition
   let E be SrcEnvironment;
   algorithm trc_environment(E) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      env_environment(E) & fol_finite(trc_right(result)) &
+      (for d being set holds (d in trc_right(result) iff env_accessible(E, d))))
   do
     if not env_environment(E) do return trc_error(trc_invalid, fol_zero); end;
     const closure := trc_reachable(E.modules, E.dependencies, E.roots);
@@ -223,7 +257,8 @@ definition
   let I be SrcInput;
   let E be SrcEnvironment;
   algorithm trc_resolve(I, E) -> set
-    ensures trc_left(result) = fol_two implies env_resolution(I, E, trc_right(result))
+    ensures trc_outcome(result) &
+      (trc_left(result) = fol_two implies env_resolution(I, E, trc_right(result)))
   do
     const structure := trc_validate(I);
     :: Invalid environment outranks known unsupported source syntax.

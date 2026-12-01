@@ -3,16 +3,19 @@
 :: Recursive Algorithms remain partial; no terminating promotion is asserted.
 import formal.fol.syntax, formal.fol.binding;
 import formal.foundation.collections, formal.source.syntax, formal.source.types;
-import formal.source.environments;
+import formal.source.environments, formal.source.translation;
 import .values, .resolution;
 
 :: Internal tree traversal. Callers validate finite FOL syntax first.
+:: Shape-only contract: wrappers MUST check fol_close/open/subst, independently
+:: of this traversal. Strong traversal refinement/termination remains open.
 :: operation 0 closes free a; 1 opens index 0 with Free(a); 2 substitutes free a
 :: by r; 3 shifts external indices by a. c is the LOCAL binder depth.
 :: Substitution shifts the entire replacement, never captures its variables.
 definition
   let operation, a, r, c, t be set;
   algorithm trc_rewrite(operation, a, r, c, t) -> set
+    ensures trc_outcome(result)
   do
     const tag := trc_left(t);
     const data := trc_right(t);
@@ -75,6 +78,8 @@ definition
   let S be FolSignature;
   let G, a, p be set;
   algorithm trc_close_formula(S, G, a, p) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      fol_close(S, G, fol_zero, a, fol_one, p, trc_right(result)))
   do
     if not fol_natural(a) or not fol_wf_formula(S, G, fol_zero, p) do
       return trc_error(trc_invalid, p);
@@ -93,6 +98,8 @@ definition
   let S be FolSignature;
   let G, a, p be set;
   algorithm trc_open_formula(S, G, a, p) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      fol_open(S, G, fol_zero, fol_free(a), fol_one, p, trc_right(result)))
   do
     if not a in G or not fol_wf_formula(S, G, fol_one, p) do
       return trc_error(trc_invalid, p);
@@ -111,6 +118,8 @@ definition
   let S be FolSignature;
   let G, H, a, r, p be set;
   algorithm trc_substitute_formula(S, G, H, a, r, p) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      fol_subst(S, G, H, fol_zero, {a}, {fol_pair(a, r)}, fol_one, p, trc_right(result)))
   do
     if not fol_wf_formula(S, G, fol_zero, p) or not fol_wf_term(S, H, fol_zero, r) do
       return trc_error(trc_invalid, p);
@@ -129,6 +138,8 @@ definition
   let S be FolSignature;
   let G, p be set;
   algorithm trc_universal_close(S, G, p) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      tr_close(S, G, p, trc_right(result)))
   do
     if not fol_context(G) or not fol_wf_formula(S, G, fol_zero, p) do
       return trc_error(trc_invalid, p);
@@ -152,12 +163,30 @@ definition
   end;
 end;
 
+:: Chosen-enumeration refinement of tr_sequent: the conjunction witness uses
+:: THIS E, including repeated slots. It does not choose another formula order.
+definition
+  let S be FolSignature;
+  let G, A, E, p, q be set;
+  pred TrcEnumeratedSequentDef: trc_enumerated_sequent(S, G, A, E, p, q) means
+    tr_sequent(S, G, A, p, q) & fol_finite(E) &
+    (ex n, m, H, c being set st fol_sequence(E, n) & fol_successor(n, m) &
+      fol_sequence(H, m) & fol_value(H, fol_zero, fol_not(fol_false)) & fol_value(H, n, c) &
+      (for a being set holds (a in A iff ex i being set st i in n & fol_value(E, i, a))) &
+      (for i being set st i in n holds ex j, a, b being set st
+        fol_successor(i, j) & fol_value(E, i, a) & fol_wf_formula(S, G, fol_zero, a) &
+        fol_value(H, i, b) & fol_value(H, j, fol_and(b, a))) &
+      tr_close(S, G, fol_imp(c, p), q));
+end;
+
 :: E is an explicit, exact enumeration; repeats allowed by tr_conjunction.
 :: S0 builds E in source order. Hooks must retain their independent E input.
 definition
   let S be FolSignature;
   let G, A, E, p be set;
   algorithm trc_sequent(S, G, A, E, p) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      trc_enumerated_sequent(S, G, A, E, p, trc_right(result)))
   do
     if not fol_finite(E) do return trc_error(trc_invalid, E); end;
     const n := trc_size(trc_keys(E));
@@ -183,6 +212,10 @@ definition
   let V be TypVocabulary;
   let N, G, L, kind, p be set;
   algorithm trc_bind_list(S, V, N, G, L, kind, p) -> set
+    requires (ex I being SrcInput st src_s0_input(I) & I.nodes = N) &
+      tr_context(N, G) & typ_vocabulary(S, V) & fol_wf_formula(S, G, fol_zero, p)
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      tr_bind_list(S, V, N, G, L, kind, p, trc_right(result)))
   do
     if not kind in {src_all, src_ex} do return trc_error(trc_unsupported, kind); end;
     const C := trc_children(N, L);
