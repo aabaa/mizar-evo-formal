@@ -62,6 +62,20 @@ definition
         fol_value(C.reference.symbol_origins, X.declaration.symbol, X.declaration.identity)));
 end;
 
+:: Necessary independent input admission retained after generation replay.
+:: Stamps are externally supplied premises, not byte/invocation authentication.
+:: The resolved stamp includes the ACTUAL enumerations and failed set.
+definition
+  let C be TvRequest;
+  let authenticated be set;
+  pred TvReferenceInputDef: tv_reference_input(C, authenticated) means
+    tv_reference_shape(C) &
+    ((C.profile = fol_zero & C.independent_input in authenticated) or
+     (C.profile = fol_one & ex I being TvResolvedInput st C.independent_input = I &
+       trc_resolved_stamp(I.origins, I.vocabulary, I.registrations, I.positions,
+         I.enumerations, I.failed) in authenticated));
+end;
+
 :: LAYER L only. This helper says NOTHING about bundle admission/coverage.
 :: Complete whole-sequent closure is checked separately, under one assignment.
 definition
@@ -93,7 +107,7 @@ definition
   let authenticated be set;
   algorithm tv_reference(C, authenticated) -> set
     ensures result in {fol_zero, fol_one} &
-      (result = fol_one implies tv_reference_shape(C))
+      (result = fol_one implies tv_reference_input(C, authenticated))
   do
     const R := C.reference;
     if C.profile = fol_zero do
@@ -145,7 +159,8 @@ definition
     ensures tv_outcome(result, C.binding) & (trc_left(result) = tv_validated implies
       ex S being FolSignature, W being set st result = tv_result(tv_validated, expected, W) &
         C.binding = expected & tv_binding(expected) & tv_request_stamp(C) in authenticated &
-        tv_reference_shape(C) &
+        C.reference.origins.request_identity = expected.source_request &
+        tv_reference_input(C, authenticated) &
         tr_stage_signature(C.reference.origins, C.reference.origins.event_count, S) &
         tv_basis(S, C.production, C.reference, trc_keys(C.reference.rows), W))
   do

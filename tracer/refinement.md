@@ -51,20 +51,21 @@ binding, plus missing-fact and empty-requirement cases; all are open.
 | FOL clients → close/open/substitute/close-all/sequent/binders | Exact `fol_close`, `fol_open`, `fol_subst`, `tr_close`, `tr_sequent`, `tr_bind_list` relations. Whole implication closes under one shared assignment. |
 | Declaration/registration clients → goals/domain/axiom/candidate/use | Actual returned formulas/maps satisfy `typ_conjunction`, `typ_guard`, `typ_obligation`, `def_domain`, `tr_definition_goals`, `def_axiom`, introduction/use respectively. Candidate/use return exactly the supplied `(a,K)` on every success. No evidence/release is generated. |
 | S0/resolved public generation | Typed complete payloads, exact independent input and request association, complete independent row domain, all per-theorem projections, staged admission and closed bundle. `trc_resolved_rows` retains registration events union every extension's own goal IDs; each registration row has `typ_obligation` for the supplied registration, its declaration/event signature, empty context and exact owned origin. |
-| Recursive Algorithm builder → emit/children | Typed accumulated work, semantically closed VC rows, root continuation and `alg_vc_step`, derivation-prefix/old-node/old-VC preservation and monotone used IDs. Fresh returns the least unused natural. |
-| Algorithm public generation | Exact retained input, independent command tree inventory, source/node domains and commands, root and every loop rule ID, `alg_reference_vcs`, exact formula range and unchanged earlier closed ledger. Equal formulas cannot replace occurrence records. |
-| TV public comparison | Exact canonical result and whole request; complete reference association, admitted/aligned complete basis. Algorithm comparison additionally retains exact per-VC metadata, both closed sequents, local rule and earlier basis. |
+| Recursive Algorithm builder → emit/children | Exact `trc_alg_emission` and `trc_alg_node` on the constructed subtree: chosen-enumeration sequents, actual child derivation indices/continuations/snapshots, direct/stage/transitive support and premise origins. Preserve old work and monotone used IDs. Fresh returns the least unused natural. |
+| Algorithm public generation | Exact retained input/tree inventory, source/node domains and unique occurrences, bijective node-to-derivation indices, exact root/loop rule sequents and child witnesses, `alg_reference_vcs`, exact formula range and unchanged earlier closed ledger. Equal formulas retain distinct occurrence records. |
+| TV public comparison | Exact canonical result, expected binding, request_identity=expected.source_request, complete request and independent input stamps; reference association and admitted/aligned basis. Algorithm comparison retains its actual generation stamp, exact per-VC metadata, both closed sequents, local rule and earlier basis. |
 
 Two deliberately limited interfaces remain explicit. `trc_rewrite` is an
 internal raw traversal with a **shape-only** contract; its clients MUST use
 the independently checked close/open/substitution wrappers before inferring
 any semantic relation. A malformed raw success cannot pass those relation
 gates. Strong general traversal refinement/termination remains open and is
-not an assumption of callers' semantic postconditions. `tv_reference` only
-promises a Boolean and necessary reference shape on true; whole independent
-input/output replay, symbol/free origin association and request authentication
-remain mandatory in its body and the invoking request premise. Its necessary
-shape predicate is not a replacement for those gates.
+not an assumption of callers' semantic postconditions. `tv_reference` promises a Boolean and, on true, `tv_reference_input`: necessary
+reference shape plus the actual independent S0 or resolved input stamp in
+authenticated. The resolved stamp retains the actual enumerations and failed
+set used by the body. Whole independent input/output generation replay and
+symbol/free origin association remain mandatory in its body; the necessary
+predicate is not a replacement for replay or external invocation association.
 
 The round-1 ancestry correction leaves independent `env_descendant` unchanged:
 its singleton path witnesses reflexivity at every set, including off-node IDs.
@@ -98,6 +99,68 @@ Callers must discharge them, rather than infer decidability or totality from
 an existential mathematical predicate. No routine gains `terminating` or
 promotion to a first-class functor.
 
+## Round-2 exact correspondence and proof boundary
+
+The [owner correction](https://github.com/aabaa/mizar-evo-formal/pull/55#issuecomment-7295495742)
+changes statements, not Algorithm bodies or the independent calculus.
+`trc_alg_emission` binds the actual (path,rule), allocation, premises, chosen
+sequence, goal, closed formula, slot origins and direct/stage/transitive
+support. `trc_enumerated_sequent` specializes the existing `tr_conjunction`
+witness to that sequence, including repeated slots; `trc_sequent` exposes it.
+`trc_alg_node` binds each node's `alg_vc_row` and `alg_vc_step` at its actual
+index. `trc_alg_link` binds compound-rule prior witnesses to exact path-indexed
+children, their earlier indices, allocations, continuations, routes and loop
+stacks. The compound formulas and auxiliary union use those same children.
+`trc_alg_loop` shares the calculus's body/snapshot witnesses with exit rule 1,
+preservation rule 2, and Nat rule 3 precisely when measured. The root uses
+rule 0 and the last derivation index. The index map is a bijection onto the
+whole derivation domain: equal commands/formulas never collapse occurrences.
+The exact VC ID domain, formula range, input source graph and earlier closed
+ledger remain separate requirements. No production WP layout is invented.
+
+Emit/build require the independently supplied direct map to be a finite
+graph, as already checked by the public entry, so an ambiguous raw lookup
+cannot masquerade as an empty direct requirement. Build also requires the
+live allocation and result ID in the used pool.
+
+The recursive preservation/refinement proof remains **open in #24**. Its
+local hypotheses must include: a valid existing derivation prefix and an
+injective old-node/index map onto that prefix; exact node/link and emitted-row
+relations on the already built forest; fresh subtree paths/VC IDs disjoint
+from old work; well-formed actual command/continuations; and a used-ID pool
+containing all initial variables, result and all reserved Pick binders plus
+every earlier allocation. Siblings thread this pool and append derivations;
+each new fresh ID is the least outside the incoming pool. Loop frames retain
+their immutable singleton snapshot (or empty head), and body construction
+pushes that exact frame and pops it without changing outer continuations.
+Prove each returned subtree satisfies `trc_alg_node` at every path, preserves
+all old rows and these prefix/allocation invariants, then prove root emission
+and final inventory compose to `trc_alg_reference`. The public and subtree
+contracts state necessary output relations; they do not discharge these
+hypotheses or their preservation. Global freshness/history and the actual
+primitive bindings still need their own proofs.
+
+`tv_reference_input` deliberately states necessary input admission, rather
+than pretending to characterize generation execution. Full refinement must
+add an exact input/output generation derivation relation: the S0 structural
+translation and row-building derivation for the supplied inputs, or the
+resolved finite goal/owner/row construction using the actual enumerations
+and failed set, with the returned output exactly the compared output. Such
+a relation must preserve all intermediate independent judgments and selected
+enumerations, not assert an opaque success bit. Relating those derivations
+to the existing replay calls remains open; no Algorithm is called from a
+mathematical predicate and no invented returns predicate is used. Successful
+ordinary and Algorithm comparisons now expose source_request equality and
+both enclosing and actual generation input stamps. External immutable whole
+invocation association is still required. No stamp proves bytes, invocation
+correctness or actual P validity.
+
+[Ten hand-reasoned controls](../tests/tracer/refinement.md) give the intended
+loop mapping, same-domain/range swap, wrong direct/support/occurrence,
+equal-formula distinct occurrences, measured snapshot and source-request/
+missing-independent-authentication cases. They include otherwise well-shaped
+references and are neither executed tests nor mechanically checked proofs.
+
 ## Proof slices and dependencies
 
 [Supporting statements](../formal/refinement_lemmas.miz) fill only missing
@@ -120,13 +183,23 @@ added. Existing source/VC/soundness statements and fixtures are retained.
 | Algorithm VCs | Structural induction on command occurrences, then derivation prefix. Every child is visited, including dead syntax. Sequence threads suffix WP; siblings thread global used IDs. Assignment/Pick preserve old-state replacement; nested heads push/pop immutable snapshots and innermost break/continue targets. Keep separate occurrence, edge, rule and formula domains. | Existing `alg_vc_step`/`alg_reference_vcs` and #21/#23 targets, fresh-ID/leastness, capture avoidance and state/path/source correspondence; finite witnesses for existential gates. Semantic all-choice termination is #23, not completion of the generator. |
 | Checker | Finite basis prefix covers exactly the first ordinal row IDs and exact P/R pairs with a successful local rule. Final admission/basis gate preserves complete same-ID coverage and stage/context/assignment identity. See the three layers below. | Existing TvGoalRuleSound/LocalRuleSound/BasisSufficient/Stage* targets plus Algorithm stage transfer. No #25 replay dependency. |
 
+Success soundness, relevant completeness, generator termination and justified
+fatal/error classification are separate proof obligations. In `trc_closure`
+only, its closure-conflict `trc_typing_error(H)` now requires
+`typ_fatal(S,V,G,R,W,F,H)` for the exact seed/database, hence an exact trace
+with no earlier conflict and a reachable first conflict state. Reuse #40's
+`TypClosureTerminatesOrConflicts`, `TypSuccessFatalDisjoint`,
+`TypCommonModelExcludesFatal` and trace/growth helpers; no new theorem family
+or claim about all typing errors is added. Conditional semantic exclusion of
+fatal needs justified registrations and a common valid model/assignment.
 Conditional conflicts may Block even when their support combinations could
 be separately inconsistent. Completeness is relative to finite supported
 propagation and conflict-free completion, not all FOL consequences or
 acceptance of every valid source input. Ordinary/annotated mathematical
 termination bounds assume terminating exact primitives and finite iteration;
 resource budgets, memory exhaustion, codec failure and actual runtime return
-remain separate. No budget exhaustion proves semantic divergence.
+remain separate. Unsupported, Blocked and incomplete/resource-failed invocation
+are not invalidity witnesses. No budget exhaustion proves semantic divergence.
 
 ## Context domain and the three Checker layers
 

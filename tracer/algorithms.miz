@@ -11,6 +11,22 @@ definition
   let R be TrcAlgReference;
   pred TrcAlgReferenceDef: trc_alg_reference(R) means
     trc_alg_vcs(R.input.signature, R.work) &
+    (for path being set, node being TrcAlgNode st fol_value(R.work.nodes, path, node) holds
+      trc_alg_node(R.input, R.work, path, node)) &
+    (ex indices being set st trc_alg_identity(indices, trc_keys(R.work.nodes)) &
+      trc_alg_range(indices) = trc_keys(R.work.derivation) &
+      (for path being set, node being TrcAlgNode st fol_value(R.work.nodes, path, node) holds
+        fol_value(indices, path, node.derivation_index))) &
+    (ex root being TrcAlgNode, row being TrcAlgVc, count being set st
+      fol_value(R.work.nodes, fol_zero, root) & root.command = R.input.command &
+      root.allocation = R.input.contract.variables & root.normal = fol_false &
+      root.broken = fol_false & root.continued = fol_false & root.route = fol_zero & root.loops = fol_zero &
+      fol_successor(root.derivation_index, count) & fol_sequence(R.work.derivation, count) &
+      fol_value(R.work.vcs, fol_pair(fol_zero, fol_zero), row) &
+      trc_alg_emission(R.input, fol_pair(fol_zero, fol_zero), R.input.contract.variables,
+        {R.input.contract.state_guard, R.input.contract.precondition},
+        {fol_pair(fol_zero, R.input.contract.state_guard), fol_pair(fol_one, R.input.contract.precondition)},
+        root.precondition, row)) &
     R.input.site = R.input.earlier.origins.event_count &
     tv_bundle(R.input.signature, R.input.earlier, trc_keys(R.input.earlier.rows)) &
     tr_stage_signature(R.input.earlier.origins, R.input.site, R.input.signature) &
@@ -18,11 +34,18 @@ definition
       R.input.command, R.work.derivation, R.formulas) &
     R.earlier_closed = R.input.earlier.closed_rows &
     R.package_formulas = trc_union(trc_alg_range(R.earlier_closed), R.formulas) &
+    fol_finite(R.input.direct) & fol_graph(R.input.direct, trc_keys(R.work.vcs)) &
     trc_keys(R.work.vcs) = trc_keys(R.input.direct) &
     (ex P, B being set st trc_alg_inventory_relation(R.input.command, fol_zero, P, B) &
-      trc_keys(R.work.nodes) = trc_keys(P) & trc_keys(R.input.sources) = trc_keys(P) &
+      trc_keys(R.work.nodes) = trc_keys(P) & fol_finite(R.input.sources) &
+      fol_graph(R.input.sources, trc_keys(P)) & trc_keys(R.input.sources) = trc_keys(P) &
       (for path, c being set st fol_value(P, path, c) holds
-        ex node being TrcAlgNode st fol_value(R.work.nodes, path, node) & node.command = c)) &
+        ex node being TrcAlgNode, source being TrcAlgSource st
+          fol_value(R.work.nodes, path, node) & node.command = c &
+          fol_value(R.input.sources, path, source)) &
+      (for path, other being set, source, target being TrcAlgSource st
+        fol_value(R.input.sources, path, source) & fol_value(R.input.sources, other, target) &
+        source.occurrence = target.occurrence holds path = other)) &
     (for id being set holds (id in trc_keys(R.work.vcs) iff
       id = fol_pair(fol_zero, fol_zero) or
       ex path, p, J, m, c being set, node being TrcAlgNode st

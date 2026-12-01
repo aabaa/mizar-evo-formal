@@ -165,7 +165,9 @@ definition
   let G, R, W, F be set;
   algorithm trc_closure(S, V, G, R, W, F) -> set
     ensures trc_outcome(result) &
-      (trc_left(result) = fol_two implies typ_closure(S, V, G, R, W, F, trc_right(result)))
+      (trc_left(result) = fol_two implies typ_closure(S, V, G, R, W, F, trc_right(result))) &
+      (for H being set st result = trc_error(trc_typing_error, H) holds
+        typ_fatal(S, V, G, R, W, F, H))
   do
     if not typ_database(S, V, R) or not typ_state(S, V, G, W, F) do
       return trc_error(trc_invalid, fol_zero);

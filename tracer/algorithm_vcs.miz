@@ -17,11 +17,14 @@ definition
   let W be TrcAlgWork;
   let path, rule, G, A, E, p be set;
   algorithm trc_alg_emit(I, W, path, rule, G, A, E, p) -> set
-    requires trc_alg_vcs(I.signature, W)
+    requires trc_alg_vcs(I.signature, W) & fol_finite(I.direct) &
+      fol_graph(I.direct, trc_keys(I.direct))
     ensures trc_outcome(result) & (trc_left(result) = fol_two implies
       ex Z being TrcAlgWork, row being TrcAlgVc st result = lib_ok(Z) & trc_alg_vcs(I.signature, Z) &
         Z.derivation = W.derivation & Z.nodes = W.nodes & Z.used = W.used &
+        not fol_pair(path, rule) in trc_keys(W.vcs) & fol_subset(W.vcs, Z.vcs) &
         Z.vcs = trc_put(W.vcs, fol_pair(path, rule), row) &
+        trc_alg_emission(I, fol_pair(path, rule), G, A, E, p, row) &
         row.allocation = G & row.premises = A & row.enumeration = E & row.goal = p &
         tr_sequent(I.signature, G, A, p, row.closed_formula) &
         row.direct = trc_get(I.direct, fol_pair(path, rule)) &
@@ -75,10 +78,12 @@ definition
   let W be TrcAlgWork;
   let c, path, G, n, b, d, route, loops be set;
   algorithm trc_alg_build(I, W, c, path, G, n, b, d, route, loops) -> set
-    requires trc_alg_vcs(I.signature, W)
+    requires trc_alg_vcs(I.signature, W) & fol_finite(I.direct) &
+      fol_graph(I.direct, trc_keys(I.direct)) & fol_subset(G, W.used) &
+      I.contract.result_id in W.used
     ensures trc_outcome(result) & (trc_left(result) = fol_two implies
       ex Z being TrcAlgWork, node being TrcAlgNode st result = lib_ok(Z) & trc_alg_vcs(I.signature, Z) &
-        fol_value(Z.nodes, path, node) & node.command = c & node.allocation = G &
+        trc_alg_node(I, Z, path, node) & node.command = c & node.allocation = G &
         node.normal = n & node.broken = b & node.continued = d &
         node.route = route & node.loops = loops &
         alg_vc_step(I.signature, I.contract, I.total_flag, Z.derivation,
@@ -90,7 +95,7 @@ definition
         (ex P, B being set st trc_alg_inventory_relation(c, path, P, B) &
           trc_keys(Z.nodes) = trc_union(trc_keys(W.nodes), trc_keys(P)) &
           (for q, command being set st fol_value(P, q, command) holds
-            ex child being TrcAlgNode st fol_value(Z.nodes, q, child) & child.command = command &
+            ex child being TrcAlgNode st trc_alg_node(I, Z, q, child) & child.command = command &
               fol_value(Z.derivation, child.derivation_index,
                 alg_vc_row(child.allocation, command, child.normal, child.broken,
                   child.continued, child.precondition, child.auxiliary)))))

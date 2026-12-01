@@ -163,6 +163,22 @@ definition
   end;
 end;
 
+:: Chosen-enumeration refinement of tr_sequent: the conjunction witness uses
+:: THIS E, including repeated slots. It does not choose another formula order.
+definition
+  let S be FolSignature;
+  let G, A, E, p, q be set;
+  pred TrcEnumeratedSequentDef: trc_enumerated_sequent(S, G, A, E, p, q) means
+    tr_sequent(S, G, A, p, q) & fol_finite(E) &
+    (ex n, m, H, c being set st fol_sequence(E, n) & fol_successor(n, m) &
+      fol_sequence(H, m) & fol_value(H, fol_zero, fol_not(fol_false)) & fol_value(H, n, c) &
+      (for a being set holds (a in A iff ex i being set st i in n & fol_value(E, i, a))) &
+      (for i being set st i in n holds ex j, a, b being set st
+        fol_successor(i, j) & fol_value(E, i, a) & fol_wf_formula(S, G, fol_zero, a) &
+        fol_value(H, i, b) & fol_value(H, j, fol_and(b, a))) &
+      tr_close(S, G, fol_imp(c, p), q));
+end;
+
 :: E is an explicit, exact enumeration; repeats allowed by tr_conjunction.
 :: S0 builds E in source order. Hooks must retain their independent E input.
 definition
@@ -170,7 +186,7 @@ definition
   let G, A, E, p be set;
   algorithm trc_sequent(S, G, A, E, p) -> set
     ensures trc_outcome(result) & (trc_left(result) = fol_two implies
-      tr_sequent(S, G, A, p, trc_right(result)))
+      trc_enumerated_sequent(S, G, A, E, p, trc_right(result)))
   do
     if not fol_finite(E) do return trc_error(trc_invalid, E); end;
     const n := trc_size(trc_keys(E));

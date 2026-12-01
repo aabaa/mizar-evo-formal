@@ -76,7 +76,9 @@ definition
       ex earlier_basis, basis being set st
         result = tv_result(tv_validated, expected, fol_pair(earlier_basis, basis)) &
         C.binding = expected & tv_binding(expected) &
+        C.reference.input.earlier.origins.request_identity = expected.source_request &
         trc_alg_comparison_stamp(C) in authenticated &
+        trc_alg_stamp(C.reference.input) in authenticated &
         trc_alg_basis(C, earlier_basis, basis))
   do
     const binding := C.binding;

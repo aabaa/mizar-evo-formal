@@ -1,5 +1,119 @@
 # Issue #24 self-review and audit handoff
 
+## Round 2 owner contract correction and self-review
+
+2026-12-01, branch `issue-24-tracer-verification`, starting head
+`eb2ff81fc71124788b36abf1bdc04b37cb101e63`. Read the complete
+[owner review 7295495742](https://github.com/aabaa/mizar-evo-formal/pull/55#issuecomment-7295495742),
+[Issue #24 follow-up 7295501003](https://github.com/aabaa/mizar-evo-formal/issues/24#issuecomment-7295501003)
+and [Issue #40 follow-up 7295501626](https://github.com/aabaa/mizar-evo-formal/issues/40#issuecomment-7295501626),
+Issue #24 and dependency bodies #17/#19/#22/#23, and #40. Read AGENTS.md,
+README.md, architecture, roadmap and CONTRIBUTING.md. Followed their
+independent-specification self-review protocol: this is implementer review,
+not the independent delta re-audit or an updated audit receipt. Both that
+head-bound audit and owner re-review remain pending after push.
+
+The supported fragment remains **ASSURE-02/v1, TR-03–06**: unresolved S0,
+reviewed resolved registration/definition records, initialized scalar blocks
+and the conservative exact-identity comparison profile. Specification/tool
+pin stays `22d63fd0673b9b00e589ef4c363f67ca350277ec`. Reviewed Chapter 20
+§§20.1/20.4/20.5/20.13 against the independent `algorithm_vcs.miz` calculus
+and SRC-06 conjunction/closure/support judgments. Production is not the
+semantic oracle; no independent calculus or source definition changed.
+
+| Finding | Correction and independent call-boundary review |
+| --- | --- |
+| F1 | New `trc_enumerated_sequent` retains the chosen conjunction enumeration; `trc_sequent` exports it. `trc_alg_emission` binds row data, exact direct/stage/transitive support and slot origins. `trc_alg_link` binds the actual child derivation index, row/step, allocation, continuations, route and loop stack. `trc_alg_node`/`trc_alg_loop` connect the same witnesses to compound/atomic rules and exact exit/body/Nat emissions. `trc_alg_reference` requires these relations at all nodes, a bijection onto the derivation indices, the exact last root/rule-0 row, finite exact source/direct graphs and unique source occurrences. Existing rule-ID and formula-range clauses remain separate. Build/emit success contracts carry the relations through their callers. |
+| F1 local hypotheses | Emit/build require the finite direct graph already checked at the public entry; build also requires its live allocation and result ID in the used pool. Public initialization and recursive calls preserve these inclusions; this prevents an underconstrained raw helper from selecting its result ID or live variable as fresh. Full prefix/forest/path/VC-disjointness, all reserved Pick IDs, threaded allocation history and immutable snapshot hypotheses/preservation remain open in #24, stated in the development. No recursive proof is claimed. |
+| F2 | `tv_reference_input` retains shape and the actual independent S0/resolved stamp, including actual enumerations/failed. Both `tv_reference` true and `tv_check` success expose it. Public success explicitly requires reference request_identity=expected.source_request at each ordinary/Algorithm call boundary; Algorithm success also retains its actual generation-input stamp. Full replay refinement and external whole-invocation association remain separate; the development specifies the needed exact generation derivation relation without inventing returns predicates or calling an Algorithm in a predicate. |
+| N1 | Only the ordinary `trc_closure` conflict error now implies `typ_fatal` on the exact seed/database and returned conflict state. The existing trace supplies first-reachable-conflict classification. Success soundness, relevant completeness, termination and fatal classification remain separate, reusing #40's existing targets. No claim about all typing errors or semantic invalidity from Unsupported/Blocked. |
+| N2 | Exact quantified fixture/pin retained. Current upstream reproduced separately below; no workaround syntax or repin. |
+
+[Ten small hand-reasoned controls](../tests/tracer/refinement.md) cover the
+intended two-row loop derivation, swapped distinct exit/body records with
+unchanged domain/range, wrong direct/support or occurrence association,
+equal-formula distinct branch-loop occurrences, measured-loop snapshot data,
+wrong source_request, and missing independent authentication in S0/resolved/
+Algorithm success contracts. They are unexecuted mathematical substitution
+arguments; no new semantic test passes or proved lemmas are claimed.
+
+Self-review checked every calculus branch against the same actual child
+witnesses: sequence suffix continuation, branch continuations, unmeasured
+and measured loop bodies, break/continue targets, allocation/snapshot and
+auxiliary unions. Checked chosen E including repeated root T slots, exact
+premise origins, transitive support and equal-formula occurrence preservation.
+Corrected a hand-control draft to use `alg_if(T,L,L)` so both loop exits have
+the same continuation, and added the necessary raw build pool/direct-graph preconditions
+before final checks. All 55 bodies, round-1 fixes, original open targets,
+proof bodies, fourteen previous controls and fragment boundaries are retained.
+Actual P validity and stage-local transfer remain independent premises;
+terminal validity is never pulled backward. No #25 replay dependency, new
+runtime/host/dispatch infrastructure, optimization or source syntax is added.
+
+Actual checks (temporary scripts/logs under `/tmp`, no repository test runner
+or upstream implementation added):
+
+- `python3 /tmp/issue24_checks.py`: 765 retained upstream blobs match the pin;
+  18 Mizar files pass name/direct-import/delimiter and 2,755 call-arity text
+  checks, with no missing direct imports. Refreshes verbatim authored copies
+  and separate prefix localization copies; these are not accepted sources.
+- `CARGO_TARGET_DIR=/tmp/issue-24-target cargo build --offline --locked
+  --manifest-path /tmp/issue-24-probe/Cargo.toml`: exit 0, unchanged pinned
+  syntax launcher/dependencies. `python3 /tmp/issue24_round2_run_syntax.py`:
+  authored and prefix observation commands both exit 0. All eighteen authored
+  files still reject. Changed-file diagnostics/recovered: algorithm_data
+  30/24, algorithm_validation 20/14, algorithm_vcs 12/8, algorithms 26/18,
+  fol 62/42, typing 58/36, validation 39/27. Prefix copies of these are 0/0
+  except algorithm_data 2/0 and typing 4/0. The new quantified fatal clause
+  adds another historical header-scope failure and subsequent duplicate-name
+  diagnostic in typing; it is not hidden or treated as acceptance. The same
+  five prefix files remain blocked. Logs:
+  `/tmp/issue-24-{input,prefix}-round2-syntax.log`.
+- Both pinned runs retain the valid prefix control (0/0), invalid predicate
+  call (2/2), invalid return (1/0), and quantified fixture (1/0). The latter
+  remains exactly `Lexing(ScopeSkeleton(MissingEnd))` at byte range 310..310:
+  ``missing `end` for lexical scope block``. Fixture SHA-256 remains
+  `ce6c76f059b05f7df8bc5d2dc83f1cfa52a53367b0f257e733d499fdc7909d6c`.
+- Current upstream main was read through connected GitHub at
+  `72436f8a808a9f03924b5f41506a5bba4ae4156f` (the triage-only commit).
+  Default-sandbox archive download failed to connect; scoped network access
+  downloaded `gh api repos/aabaa/mizar-evo/tarball/72436f8a808a9f03924b5f41506a5bba4ae4156f`
+  to `/tmp/issue24-round2-current-upstream.tar.gz`. Extracted a separate `/tmp`
+  copy without editing source. With the unchanged `tests/capabilities/parse.rs`
+  and three current path dependencies, built an isolated manifest using
+  `CARGO_TARGET_DIR=/tmp/issue24-round2-current-target cargo build --offline
+  --manifest-path /tmp/issue24-round2-current-probe/Cargo.toml`: exit 0.
+  Its lock was initialized from that current archive, separately from the
+  unchanged pinned manifest/lock. Running its probe on the exact four controls
+  above returned the same outcomes, including the exact quantified diagnostic
+  at 310..310. Logs `/tmp/issue24-round2-current-{build,syntax}.log`.
+  This is current syntax capability evidence, not a project repin or proof.
+- `python3 -m unittest discover -s tests/host -v`, with the existing pinned
+  HOST01_LAUNCHER and SHA-256 computed from its actual bytes, plus
+  PYTHONDONTWRITEBYTECODE=1: **25 pass, no skips**, including invalid inputs.
+  Log `/tmp/issue24-round2-host-tests.log`. Host/adapter regressions only.
+- `python3 /tmp/issue24_round2_docs_checks.py`: ten documents / 244 links,
+  pins/fences/whitespace, all retained mathematical targets/corpus/regressions,
+  55 bodies and acyclic 103-module direct import graph pass text checks.
+  `python3 /tmp/issue24_round2_delta_checks.py` additionally compares all
+  55 exact bodies, existing helper/proof/control files and fixture/pin against
+  the requested starting head; all unchanged. Ten new prose controls present.
+- `git diff --check` and `git diff --cached --check` pass. Full delta
+  self-reviewed against the independent judgments and pinned specification.
+  Default staging could not write the linked Git index outside the writable
+  worktree; scoped sandbox access staged the ten reviewed files successfully.
+
+**Drafted:** six mathematical refinement predicates and the corrected
+contracts plus proof hypotheses and ten hand controls. **Mechanically
+checked:** only text/blob/link/retention checks, probe builds and syntax
+observations. **Executed:** those commands and 25 retained host tests; no
+semantic Tracer/Checker/VC run. **Proved:** nothing. Predicate-parentheses,
+quantified headers, real dependency/library/type/proof acceptance, finite
+primitive/refinement proofs, source/input/invocation authentication,
+runtime/codec and complete actual P export remain open or blocked. Issue #24
+remains open. This handoff is commit/push only: no upstream source edit, other
+worktree edit, PR creation/comment, task update or merge.
+
 ## Round 1 correction and self-review
 
 2026-12-01, branch `issue-24-tracer-verification`, audited starting head
