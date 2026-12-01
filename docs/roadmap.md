@@ -28,7 +28,7 @@ Primary comparison route: #18 after #10 owns thin host transport, the syntax-onl
 
 #20 follows #2/#8/#10: grow parser-free reference and paired P/R fixtures first, including direction, coverage, extra-premise, guard, scope and cyclic-prerequisite negatives; activate actual source/export fixtures as #18/#19 become available. Defer #15 (source-to-AST assurance, P2) until after the AST-first route is established; its hard prerequisites remain #3/#8/#10, and it is not a prerequisite of #16/#17 or parser-free comparison designs.
 
-Algorithm semantics and assurance: #21 after #6/#14; #22 after #17/#21. These extend reference semantics/VC generation to Algorithm source later, without expanding current S0. #23 after #14/#21 owns reference obligation sufficiency and conditional composition; #24 after #17/#19/#22/#23 owns reference refinement and checker soundness, including every accepted rule, mapping, closure and coverage. Stage declarative S0 proofs before Algorithm VCs without waiving the final prerequisites.
+Algorithm semantics and assurance: #21 after #6/#14; #22 after #17/#21. These extend reference semantics/VC generation to Algorithm source later, without expanding current S0. #23 after #14/#21 owns reference obligation sufficiency and conditional composition; #56 succeeds #24 after #17/#19/#22/#23 and retains reference refinement and checker soundness, including every accepted rule, mapping, closure and coverage. #24 closed only its reviewed draft-contract milestone. Stage declarative S0 proofs before Algorithm VCs without waiving the final prerequisites.
 
 [ASSURE-01/v1](../formal/soundness.md) (#23) supplies derivation drafts,
 missing local helper statements, conditional composition bodies and a concrete
@@ -48,7 +48,7 @@ is an explicit unproved contract. The upstream language/tool pin is unchanged;
 PERF-D07 is a separately pinned owner direction. No claim of executed evidence,
 production validity or completed soundness proof follows from this delivery.
 
-#26 follows #15/#18/#19/#20/#24/#25 and composes conditional translation validation with separately established validity of actual production obligations (checked evidence or a Kernel guarantee). Report reference/input soundness, P-to-R sufficiency, and production validity separately. Conditional translation demonstrations may precede production-validity assurance and #15, with exact assumptions; validation alone implies no Kernel acceptance, source validity or original theorem proof. Strict source-level/end-to-end claims require all components and remain blocked if source fidelity or production validity is missing.
+#26 follows #15/#18/#19/#20/#25 and the substantive Tracer/Checker proof requirement transferred from #24 to #56, and composes conditional translation validation with separately established validity of actual production obligations (checked evidence or a Kernel guarantee). Report reference/input soundness, P-to-R sufficiency, and production validity separately. Conditional translation demonstrations may precede production-validity assurance and #15, with exact assumptions; validation alone implies no Kernel acceptance, source validity or original theorem proof. Strict source-level/end-to-end claims require all components and remain blocked if source fidelity or production validity is missing.
 
 Do not treat a drafted prerequisite as mechanically proved. A dependent draft can proceed only against a reviewed stable interface when its acceptance criteria do not require a missing proof or runtime. Explicitly record blocked execution or verification; never close an issue by waiving required acceptance criteria. Recheck issue state and shared-file ownership before dispatch.
 
@@ -85,3 +85,6 @@ remain separate. All contracts/proofs remain unaccepted; quantified-header
 and predicate syntax, library/proof and runtime/export blockers are recorded
 in the [self-review](../tracer/refinement-review.md). This draft handoff
 completes no proof milestone and introduces no new dispatch dependency.
+Proof work continues in #56 against that reviewed baseline. Its
+[current capability check](../tracer/proof-continuation-review.md) records
+syntax and prerequisite blockers, not a repeated draft-contract milestone.
