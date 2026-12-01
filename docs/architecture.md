@@ -132,3 +132,14 @@ remain separate. All contracts/proofs remain unaccepted; quantified-header
 and predicate syntax, library/proof and runtime/export blockers are recorded
 in the [self-review](../tracer/refinement-review.md). This draft handoff
 completes no proof milestone and introduces no new dispatch dependency.
+
+[TR-02/P0](../formal/source/parsing.md) (#15) now selects a bounded certifying
+route: an independent unresolved AST plus ordered terminal yields is checked
+against the exact original bytes and explicit reserved-only syntax profile.
+The Algorithm implementation is drafted, with separate lexical/grammar,
+intended-grouping, occurrence completeness and refinement targets. Its
+[source-to-export and export-to-AST contract](../formal/source/parsing.md#host-01-source-correspondence-b1n1)
+accounts for punctuation, omitted/duplicated children, unresolved alternatives,
+coordinates, diagnostics and legitimate bookkeeping/sharing. No proof or
+Algorithm execution is supplied; the initial external parser/export/adapter
+trust remains, and AST-first semantics gains no new dependency.

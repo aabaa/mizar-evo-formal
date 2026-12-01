@@ -28,3 +28,5 @@ remain separate. All contracts/proofs remain unaccepted; quantified-header
 and predicate syntax, library/proof and runtime/export blockers are recorded
 in the [self-review](refinement-review.md). This draft handoff
 completes no proof milestone and introduces no new dispatch dependency.
+
+[TR-02/P0](../formal/source/parsing.md) (#15) adds three draft pure [parsing certificate check routines](parsing.miz), with normal-return contracts for caller-bound original bytes, exact lexical/yield checks and local grammar/grouping rules. Runtime/bindings/refinement and source fidelity remain open; the initial parser stays trusted. This adds no dependency to AST-first semantic generation. [Fixtures](../tests/parsing/README.md) and [self-review](../formal/source/parsing-review.md) distinguish actual observations from unexecuted Algorithm tests.

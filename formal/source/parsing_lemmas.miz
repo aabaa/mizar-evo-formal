@@ -1,0 +1,29 @@
+:: TR-02/P0 OPEN mathematical targets; no proofs/checking claimed.
+import ..fol.syntax, ..foundation.data, .syntax, .parsing;
+
+:: Root inventory binds every written code-token OCCURRENCE, including colons
+:: and semicolons with no AST anchor. No source Faithful claim follows alone.
+open theorem PcInventoryUnique:
+  for I being SrcInput, U, V being set st src_input(I) & pc_inventory(I, U) &
+    pc_inventory(I, V) holds U = V;
+
+open theorem PcInventoryNoReuse:
+  for I being SrcInput, U, n, j, k, t being set st pc_inventory(I, U) &
+    fol_sequence(U, n) & j in n & k in n & fol_value(U, j, t) & fol_value(U, k, t)
+    holds j = k;
+
+open theorem PcCertificateRootCoverage:
+  for I being SrcInput, Y being set st pc_certificate(I, Y) holds
+    pc_inventory(I, pc_get(Y, pc_get_last_index(I.nodes)));
+
+open theorem PcCertificateOriginalPartition:
+  for I being SrcInput, Y being set st pc_certificate(I, Y) holds
+    ex n being set st lib_byte_sequence(I.source_bytes, n) &
+      src_tokens(I.tokens, I.source_bytes, I.source_id, n);
+
+:: Terminal yields are determined by the source/AST, rather than an arbitrary
+:: certificate choice. Missing punctuations are determined by ordered inventory
+:: plus the exact local grammar. Proof needs finite tree/sequence induction.
+open theorem PcCertificateYieldDeterminacy:
+  for I being SrcInput, Y, Z being set st pc_certificate(I, Y) & pc_certificate(I, Z)
+    holds Y = Z;

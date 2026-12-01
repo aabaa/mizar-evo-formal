@@ -1,0 +1,163 @@
+:: TR-02/P0 DRAFT pure certificate checker. NOT executed or proved.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec. See formal/source/parsing.md.
+:: All finite data/byte/structural predicates need executable LIB bindings.
+import formal.fol.syntax, formal.foundation.collections;
+import formal.source.syntax, formal.source.parsing;
+import .values;
+
+:: Checks bytes against the candidate partition; NEVER trusts the export's
+:: token class, omitted trivia, or an asserted parser token-consumption flag.
+definition
+  let I be SrcInput;
+  algorithm pc_check_lex(I) -> set
+    requires src_s0_input(I)
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      pc_inventory(I, trc_right(result)) &
+      (for t being set st t in pc_length(I.tokens) holds pc_lexical_token(I, t)))
+  do
+    var code := fol_zero;
+    var next := fol_zero;
+    var t := fol_zero;
+    while t in pc_length(I.tokens) do
+      invariant fol_natural(t) & pc_sequence(code);
+      if not pc_lexical_token(I, t) do return trc_error(trc_unsupported, t); end;
+      const token := pc_get(I.tokens, t);
+      if pc_left(pc_right(token)) = src_code do
+        code := trc_put(code, next, t);
+        next := trc_successor(next);
+      end;
+      t := trc_successor(t);
+    end;
+    return lib_ok(code);
+  end;
+end;
+
+:: Every local production checks its COMPLETE ordered terminal yield. The
+:: independently defined pc_rule is a postcondition, not a whole-rule oracle.
+definition
+  let I be SrcInput;
+  let Y, i be set;
+  algorithm pc_check_node(I, Y, i) -> set
+    requires src_s0_input(I) & i in pc_length(I.nodes) &
+      fol_graph(Y, pc_length(I.nodes)) &
+      (for j being set st j in pc_length(I.nodes) holds pc_sequence(pc_get(Y, j)))
+    ensures result in {fol_zero, fol_one} & (result = fol_one implies pc_rule(I, Y, i))
+  do
+    const z := pc_get(I.nodes, i);
+    const k := pc_tag(z);
+    const A := pc_anchors(z);
+    const C := pc_children(z);
+    const U := pc_get(Y, i);
+    if k = src_root do
+      var wanted := fol_zero;
+      var j := fol_zero;
+      while j in pc_length(C) do
+        invariant pc_sequence(wanted) & fol_natural(j);
+        wanted := pc_concat(wanted, pc_get(Y, pc_get(C, j)));
+        j := trc_successor(j);
+      end;
+      if U = wanted do return fol_one; end;
+      return fol_zero;
+    end;
+    if k = src_missing do
+      if U = fol_zero do return fol_one; end;
+      return fol_zero;
+    end;
+    if not pc_endpoints(I, pc_span(z), U) do return fol_zero; end;
+    const a := pc_get(A, fol_zero);
+    const child_left := pc_get(C, fol_zero);
+    const child_right := pc_get(C, fol_one);
+    if k = src_label_decl do
+      const B := pc_right(pc_right(pc_get(I.tokens, a)));
+      if U = A & pc_terminal(I, a, B) & pc_label(B) do return fol_one; end;
+      return fol_zero;
+    end;
+    if k = src_false do
+      if U = A & pc_terminal(I, a, pc_word_false) do return fol_one; end;
+      return fol_zero;
+    end;
+    if k = src_not do
+      if pc_terminal(I, a, pc_word_not) & U = pc_concat(A, pc_get(Y, child_left)) do
+        return fol_one;
+      end;
+      return fol_zero;
+    end;
+    if k = src_formula_paren do
+      const b := pc_get(A, fol_one);
+      if pc_terminal(I, a, pc_word_open) & pc_terminal(I, b, pc_word_close) &
+        U = pc_concat(src_seq1(a), pc_concat(pc_get(Y, child_left), src_seq1(b))) do
+        return fol_one;
+      end;
+      return fol_zero;
+    end;
+    if k in {src_and, src_or, src_imp, src_iff} do
+      var paren := fol_zero;
+      for p in pc_length(I.nodes) do
+        if src_child(I.nodes, p, i) & pc_tag(pc_get(I.nodes, p)) = src_formula_paren do
+          paren := fol_one;
+        end;
+      end;
+      if paren <> fol_one do return fol_zero; end;
+      var spelling := pc_word_and;
+      if k = src_or do spelling := pc_word_or; end;
+      if k = src_imp do spelling := pc_word_imp; end;
+      if k = src_iff do spelling := pc_word_iff; end;
+      if pc_terminal(I, a, spelling) &
+        U = pc_concat(pc_get(Y, child_left), pc_concat(A, pc_get(Y, child_right))) do
+        return fol_one;
+      end;
+      return fol_zero;
+    end;
+    if k in {src_theorem, src_lemma} do
+      if not pc_four in pc_length(U) do return fol_zero; end;
+      const colon := pc_get(U, fol_two);
+      const semi := pc_get(U, pc_get_last_index(U));
+      var spelling := pc_word_theorem;
+      if k = src_lemma do spelling := pc_word_lemma; end;
+      if not pc_terminal(I, a, spelling) or not pc_terminal(I, colon, pc_word_colon) or
+        not pc_terminal(I, semi, pc_word_semi) do return fol_zero; end;
+      const semispan := pc_left(pc_get(I.tokens, semi));
+      const offset := pc_left(pc_right(semispan));
+      const missing := pc_get(I.nodes, pc_get(C, fol_two));
+      if missing <> src_node(src_justification, src_span(I.source_id, offset, offset),
+        src_missing, fol_zero, fol_zero, fol_zero) do return fol_zero; end;
+      if U = pc_concat(A, pc_concat(pc_get(Y, child_left), pc_concat(src_seq1(colon),
+        pc_concat(pc_get(Y, child_right), src_seq1(semi))))) do return fol_one; end;
+      return fol_zero;
+    end;
+    return fol_zero;
+  end;
+end;
+
+:: Caller freezes B/id/environment independently of the untrusted certificate.
+:: Returns a bound checked-candidate packet only, never Generated/Accepted.
+:: The consumer still needs exact invocation/codec association and refinement.
+definition
+  let I be SrcInput;
+  let Y, B, id, environment be set;
+  algorithm pc_check(I, Y, B, id, environment) -> set
+    ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+      result = lib_ok(fol_pair(I, Y)) & I.source_bytes = B & I.source_id = id &
+      I.environment = environment & pc_certificate(I, Y))
+  do
+    if I.source_bytes <> B or I.source_id <> id or I.environment <> environment do
+      return trc_error(trc_blocked, fol_zero);
+    end;
+    if environment <> pc_environment do return trc_error(trc_unsupported, environment); end;
+    if not src_s0_input(I) do return trc_error(trc_invalid, fol_zero); end;
+    const count := pc_length(I.nodes);
+    if not fol_graph(Y, count) do return trc_error(trc_invalid, Y); end;
+    for j in count do
+      if not pc_sequence(pc_get(Y, j)) do return trc_error(trc_invalid, j); end;
+    end;
+    const lexed := pc_check_lex(I);
+    if trc_left(lexed) <> fol_two do return lexed; end;
+    for j in count do
+      const checked := pc_check_node(I, Y, j);
+      if checked <> fol_one do return trc_error(trc_unsupported, j); end;
+    end;
+    const root := pc_get_last_index(I.nodes);
+    if pc_get(Y, root) <> trc_right(lexed) do return trc_error(trc_invalid, root); end;
+    return lib_ok(fol_pair(I, Y));
+  end;
+end;

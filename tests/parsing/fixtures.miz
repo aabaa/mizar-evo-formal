@@ -1,0 +1,578 @@
+:: TR-02/P0 HAND tables, independent of upstream parser output.
+:: DRAFT ONLY, not accepted/executed/proved. See README.md and candidates.json.
+:: Same ordinal encoding as LIB-01; this is not a runtime wire codec.
+import formal.fol.syntax, formal.source.syntax, formal.source.parsing;
+
+definition
+  func PcCaseIdDef: pc_case_id -> set equals fol_pair(src_seq1(fol_one), fol_zero);
+end;
+
+definition
+  func PcCaseEmptyBytesDef: pc_case_empty_bytes -> set equals
+    fol_zero;
+end;
+
+definition
+  func PcCaseEmptyTokensDef: pc_case_empty_tokens -> set equals
+    fol_zero;
+end;
+
+definition
+  func PcCaseEmptyNodesDef: pc_case_empty_nodes -> set equals
+    {fol_pair(fol_zero, src_node(src_unit, src_span(pc_case_id, fol_zero, fol_zero), src_root, fol_zero, fol_zero, fol_zero))};
+end;
+
+definition
+  func PcCaseEmptyYieldsDef: pc_case_empty_yields -> set equals
+    {fol_pair(fol_zero, fol_zero)};
+end;
+
+definition
+  func PcCaseEmptyDef: pc_case_empty -> SrcInput equals
+    SrcInput(version: fol_one, source_id: pc_case_id, source_bytes: pc_case_empty_bytes,
+      environment: pc_environment, origin: fol_pair(src_hand, fol_zero),
+      tokens: pc_case_empty_tokens, nodes: pc_case_empty_nodes,
+      diagnostics: fol_zero, recovered: fol_zero);
+end;
+
+definition
+  func PcCaseMinimalBytesDef: pc_case_minimal_bytes -> set equals
+    pc_concat(pc_word_theorem, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat({fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_four)))}, pc_concat(pc_word_colon, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_false, pc_concat(pc_word_semi, fol_zero)))))));
+end;
+
+definition
+  func PcCaseMinimalTokensDef: pc_case_minimal_tokens -> set equals
+    {fol_pair(fol_zero, src_token(src_span(pc_case_id, fol_zero, pc_add(pc_four, pc_add(fol_two, fol_one))), src_code, pc_word_theorem)),
+      fol_pair(fol_one, src_token(src_span(pc_case_id, pc_add(pc_four, pc_add(fol_two, fol_one)), pc_eight), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(fol_two, src_token(src_span(pc_case_id, pc_eight, pc_add(pc_eight, fol_one)), src_code, {fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_four)))})),
+      fol_pair(fol_three, src_token(src_span(pc_case_id, pc_add(pc_eight, fol_one), pc_add(pc_eight, fol_two)), src_code, pc_word_colon)),
+      fol_pair(pc_four, src_token(src_span(pc_case_id, pc_add(pc_eight, fol_two), pc_add(pc_eight, pc_add(fol_two, fol_one))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_four, fol_one), src_token(src_span(pc_case_id, pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_sixteen, pc_eight)), src_code, pc_word_false)),
+      fol_pair(pc_add(pc_four, fol_two), src_token(src_span(pc_case_id, pc_add(pc_sixteen, pc_eight), pc_add(pc_sixteen, pc_add(pc_eight, fol_one))), src_code, pc_word_semi))};
+end;
+
+definition
+  func PcCaseMinimalNodesDef: pc_case_minimal_nodes -> set equals
+    {fol_pair(fol_zero, src_node(src_label, src_span(pc_case_id, pc_eight, pc_add(pc_eight, fol_one)), src_label_decl, {fol_pair(fol_zero, fol_two)}, fol_zero, fol_zero)),
+      fol_pair(fol_one, src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_sixteen, pc_eight)), src_false, {fol_pair(fol_zero, pc_add(pc_four, fol_one))}, fol_zero, fol_zero)),
+      fol_pair(fol_two, src_node(src_justification, src_span(pc_case_id, pc_add(pc_sixteen, pc_eight), pc_add(pc_sixteen, pc_eight)), src_missing, fol_zero, fol_zero, fol_zero)),
+      fol_pair(fol_three, src_node(src_item, src_span(pc_case_id, fol_zero, pc_add(pc_sixteen, pc_add(pc_eight, fol_one))), src_theorem, {fol_pair(fol_zero, fol_zero)}, {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_one),
+      fol_pair(fol_two, fol_two)}, fol_zero)),
+      fol_pair(pc_four, src_node(src_unit, src_span(pc_case_id, fol_zero, pc_add(pc_sixteen, pc_add(pc_eight, fol_one))), src_root, fol_zero, {fol_pair(fol_zero, fol_three)}, fol_zero))};
+end;
+
+definition
+  func PcCaseMinimalYieldsDef: pc_case_minimal_yields -> set equals
+    {fol_pair(fol_zero, {fol_pair(fol_zero, fol_two)}),
+      fol_pair(fol_one, {fol_pair(fol_zero, pc_add(pc_four, fol_one))}),
+      fol_pair(fol_two, fol_zero),
+      fol_pair(fol_three, {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_two),
+      fol_pair(fol_two, fol_three),
+      fol_pair(fol_three, pc_add(pc_four, fol_one)),
+      fol_pair(pc_four, pc_add(pc_four, fol_two))}),
+      fol_pair(pc_four, {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_two),
+      fol_pair(fol_two, fol_three),
+      fol_pair(fol_three, pc_add(pc_four, fol_one)),
+      fol_pair(pc_four, pc_add(pc_four, fol_two))})};
+end;
+
+definition
+  func PcCaseMinimalDef: pc_case_minimal -> SrcInput equals
+    SrcInput(version: fol_one, source_id: pc_case_id, source_bytes: pc_case_minimal_bytes,
+      environment: pc_environment, origin: fol_pair(src_hand, fol_zero),
+      tokens: pc_case_minimal_tokens, nodes: pc_case_minimal_nodes,
+      diagnostics: fol_zero, recovered: fol_zero);
+end;
+
+definition
+  func PcCaseGroupBytesDef: pc_case_group_bytes -> set equals
+    pc_concat(pc_word_theorem, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat({fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_four, pc_add(fol_two, fol_one))))}, pc_concat(pc_word_colon, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_open, pc_concat(pc_word_not, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_false, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_and, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_false, pc_concat(pc_word_close, pc_concat(pc_word_semi, fol_zero)))))))))))))));
+end;
+
+definition
+  func PcCaseGroupTokensDef: pc_case_group_tokens -> set equals
+    {fol_pair(fol_zero, src_token(src_span(pc_case_id, fol_zero, pc_add(pc_four, pc_add(fol_two, fol_one))), src_code, pc_word_theorem)),
+      fol_pair(fol_one, src_token(src_span(pc_case_id, pc_add(pc_four, pc_add(fol_two, fol_one)), pc_eight), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(fol_two, src_token(src_span(pc_case_id, pc_eight, pc_add(pc_eight, fol_one)), src_code, {fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_four, pc_add(fol_two, fol_one))))})),
+      fol_pair(fol_three, src_token(src_span(pc_case_id, pc_add(pc_eight, fol_one), pc_add(pc_eight, fol_two)), src_code, pc_word_colon)),
+      fol_pair(pc_four, src_token(src_span(pc_case_id, pc_add(pc_eight, fol_two), pc_add(pc_eight, pc_add(fol_two, fol_one))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_four, fol_one), src_token(src_span(pc_case_id, pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_eight, pc_four)), src_code, pc_word_open)),
+      fol_pair(pc_add(pc_four, fol_two), src_token(src_span(pc_case_id, pc_add(pc_eight, pc_four), pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one)))), src_code, pc_word_not)),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), src_token(src_span(pc_case_id, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))), pc_sixteen), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_eight, src_token(src_span(pc_case_id, pc_sixteen, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one)))), src_code, pc_word_false)),
+      fol_pair(pc_add(pc_eight, fol_one), src_token(src_span(pc_case_id, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one))), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_two)))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_eight, fol_two), src_token(src_span(pc_case_id, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_two))), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))))), src_code, pc_word_and)),
+      fol_pair(pc_add(pc_eight, pc_add(fol_two, fol_one)), src_token(src_span(pc_case_id, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one)))), pc_thirtytwo), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_eight, pc_four), src_token(src_span(pc_case_id, pc_thirtytwo, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_one)))), src_code, pc_word_false)),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_one)), src_token(src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_one))), pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_two)))), src_code, pc_word_close)),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_two)), src_token(src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_two))), pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))))), src_code, pc_word_semi))};
+end;
+
+definition
+  func PcCaseGroupNodesDef: pc_case_group_nodes -> set equals
+    {fol_pair(fol_zero, src_node(src_label, src_span(pc_case_id, pc_eight, pc_add(pc_eight, fol_one)), src_label_decl, {fol_pair(fol_zero, fol_two)}, fol_zero, fol_zero)),
+      fol_pair(fol_one, src_node(src_formula, src_span(pc_case_id, pc_sixteen, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one)))), src_false, {fol_pair(fol_zero, pc_eight)}, fol_zero, fol_zero)),
+      fol_pair(fol_two, src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, pc_four), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one)))), src_not, {fol_pair(fol_zero, pc_add(pc_four, fol_two))}, {fol_pair(fol_zero, fol_one)}, fol_zero)),
+      fol_pair(fol_three, src_node(src_formula, src_span(pc_case_id, pc_thirtytwo, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_one)))), src_false, {fol_pair(fol_zero, pc_add(pc_eight, pc_four))}, fol_zero, fol_zero)),
+      fol_pair(pc_four, src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, pc_four), pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_one)))), src_and, {fol_pair(fol_zero, pc_add(pc_eight, fol_two))}, {fol_pair(fol_zero, fol_two),
+      fol_pair(fol_one, fol_three)}, fol_zero)),
+      fol_pair(pc_add(pc_four, fol_one), src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_two)))), src_formula_paren, {fol_pair(fol_zero, pc_add(pc_four, fol_one)),
+      fol_pair(fol_one, pc_add(pc_eight, pc_add(pc_four, fol_one)))}, {fol_pair(fol_zero, pc_four)}, fol_zero)),
+      fol_pair(pc_add(pc_four, fol_two), src_node(src_justification, src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_two))), pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_two)))), src_missing, fol_zero, fol_zero, fol_zero)),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), src_node(src_item, src_span(pc_case_id, fol_zero, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))))), src_theorem, {fol_pair(fol_zero, fol_zero)}, {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, pc_add(pc_four, fol_one)),
+      fol_pair(fol_two, pc_add(pc_four, fol_two))}, fol_zero)),
+      fol_pair(pc_eight, src_node(src_unit, src_span(pc_case_id, fol_zero, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))))), src_root, fol_zero, {fol_pair(fol_zero, pc_add(pc_four, pc_add(fol_two, fol_one)))}, fol_zero))};
+end;
+
+definition
+  func PcCaseGroupYieldsDef: pc_case_group_yields -> set equals
+    {fol_pair(fol_zero, {fol_pair(fol_zero, fol_two)}),
+      fol_pair(fol_one, {fol_pair(fol_zero, pc_eight)}),
+      fol_pair(fol_two, {fol_pair(fol_zero, pc_add(pc_four, fol_two)),
+      fol_pair(fol_one, pc_eight)}),
+      fol_pair(fol_three, {fol_pair(fol_zero, pc_add(pc_eight, pc_four))}),
+      fol_pair(pc_four, {fol_pair(fol_zero, pc_add(pc_four, fol_two)),
+      fol_pair(fol_one, pc_eight),
+      fol_pair(fol_two, pc_add(pc_eight, fol_two)),
+      fol_pair(fol_three, pc_add(pc_eight, pc_four))}),
+      fol_pair(pc_add(pc_four, fol_one), {fol_pair(fol_zero, pc_add(pc_four, fol_one)),
+      fol_pair(fol_one, pc_add(pc_four, fol_two)),
+      fol_pair(fol_two, pc_eight),
+      fol_pair(fol_three, pc_add(pc_eight, fol_two)),
+      fol_pair(pc_four, pc_add(pc_eight, pc_four)),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_eight, pc_add(pc_four, fol_one)))}),
+      fol_pair(pc_add(pc_four, fol_two), fol_zero),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_two),
+      fol_pair(fol_two, fol_three),
+      fol_pair(fol_three, pc_add(pc_four, fol_one)),
+      fol_pair(pc_four, pc_add(pc_four, fol_two)),
+      fol_pair(pc_add(pc_four, fol_one), pc_eight),
+      fol_pair(pc_add(pc_four, fol_two), pc_add(pc_eight, fol_two)),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), pc_add(pc_eight, pc_four)),
+      fol_pair(pc_eight, pc_add(pc_eight, pc_add(pc_four, fol_one))),
+      fol_pair(pc_add(pc_eight, fol_one), pc_add(pc_eight, pc_add(pc_four, fol_two)))}),
+      fol_pair(pc_eight, {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_two),
+      fol_pair(fol_two, fol_three),
+      fol_pair(fol_three, pc_add(pc_four, fol_one)),
+      fol_pair(pc_four, pc_add(pc_four, fol_two)),
+      fol_pair(pc_add(pc_four, fol_one), pc_eight),
+      fol_pair(pc_add(pc_four, fol_two), pc_add(pc_eight, fol_two)),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), pc_add(pc_eight, pc_four)),
+      fol_pair(pc_eight, pc_add(pc_eight, pc_add(pc_four, fol_one))),
+      fol_pair(pc_add(pc_eight, fol_one), pc_add(pc_eight, pc_add(pc_four, fol_two)))})};
+end;
+
+definition
+  func PcCaseGroupDef: pc_case_group -> SrcInput equals
+    SrcInput(version: fol_one, source_id: pc_case_id, source_bytes: pc_case_group_bytes,
+      environment: pc_environment, origin: fol_pair(src_hand, fol_zero),
+      tokens: pc_case_group_tokens, nodes: pc_case_group_nodes,
+      diagnostics: fol_zero, recovered: fol_zero);
+end;
+
+definition
+  func PcCaseAllBytesDef: pc_case_all_bytes -> set equals
+    pc_concat(pc_word_lemma, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat({fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_add(pc_four, fol_one))))}, pc_concat(pc_word_colon, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_open, pc_concat(pc_word_open, pc_concat(pc_word_not, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_false, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_and, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_false, pc_concat(pc_word_close, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_iff, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_open, pc_concat(pc_word_false, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_imp, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_open, pc_concat(pc_word_false, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_or, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_false, pc_concat(pc_word_close, pc_concat(pc_word_close, pc_concat(pc_word_close, pc_concat(pc_word_semi, fol_zero)))))))))))))))))))))))))))))))));
+end;
+
+definition
+  func PcCaseAllTokensDef: pc_case_all_tokens -> set equals
+    {fol_pair(fol_zero, src_token(src_span(pc_case_id, fol_zero, pc_add(pc_four, fol_one)), src_code, pc_word_lemma)),
+      fol_pair(fol_one, src_token(src_span(pc_case_id, pc_add(pc_four, fol_one), pc_add(pc_four, fol_two)), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(fol_two, src_token(src_span(pc_case_id, pc_add(pc_four, fol_two), pc_add(pc_four, pc_add(fol_two, fol_one))), src_code, {fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_add(pc_four, fol_one))))})),
+      fol_pair(fol_three, src_token(src_span(pc_case_id, pc_add(pc_four, pc_add(fol_two, fol_one)), pc_eight), src_code, pc_word_colon)),
+      fol_pair(pc_four, src_token(src_span(pc_case_id, pc_eight, pc_add(pc_eight, fol_one)), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_four, fol_one), src_token(src_span(pc_case_id, pc_add(pc_eight, fol_one), pc_add(pc_eight, fol_two)), src_code, pc_word_open)),
+      fol_pair(pc_add(pc_four, fol_two), src_token(src_span(pc_case_id, pc_add(pc_eight, fol_two), pc_add(pc_eight, pc_add(fol_two, fol_one))), src_code, pc_word_open)),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), src_token(src_span(pc_case_id, pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_eight, pc_add(pc_four, fol_two))), src_code, pc_word_not)),
+      fol_pair(pc_eight, src_token(src_span(pc_case_id, pc_add(pc_eight, pc_add(pc_four, fol_two)), pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one)))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_eight, fol_one), src_token(src_span(pc_case_id, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))), pc_add(pc_sixteen, pc_add(pc_eight, pc_four))), src_code, pc_word_false)),
+      fol_pair(pc_add(pc_eight, fol_two), src_token(src_span(pc_case_id, pc_add(pc_sixteen, pc_add(pc_eight, pc_four)), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one)))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_eight, pc_add(fol_two, fol_one)), src_token(src_span(pc_case_id, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one))), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_two)))), src_code, pc_word_and)),
+      fol_pair(pc_add(pc_eight, pc_four), src_token(src_span(pc_case_id, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_two))), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_one)), src_token(src_span(pc_case_id, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one)))), pc_add(pc_thirtytwo, pc_add(pc_eight, pc_four))), src_code, pc_word_false)),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_two)), src_token(src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_four)), pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_one)))), src_code, pc_word_close)),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))), src_token(src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_one))), pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_two)))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_sixteen, src_token(src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_two))), pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_one))), src_code, pc_word_iff)),
+      fol_pair(pc_add(pc_sixteen, fol_one), src_token(src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_one)), pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_sixteen, fol_two), src_token(src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two)), pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_add(fol_two, fol_one)))), src_code, pc_word_open)),
+      fol_pair(pc_add(pc_sixteen, pc_add(fol_two, fol_one)), src_token(src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_add(fol_two, fol_one))), pc_sixtyfour), src_code, pc_word_false)),
+      fol_pair(pc_add(pc_sixteen, pc_four), src_token(src_span(pc_case_id, pc_sixtyfour, pc_add(pc_sixtyfour, fol_one)), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_sixteen, pc_add(pc_four, fol_one)), src_token(src_span(pc_case_id, pc_add(pc_sixtyfour, fol_one), pc_add(pc_sixtyfour, pc_eight)), src_code, pc_word_imp)),
+      fol_pair(pc_add(pc_sixteen, pc_add(pc_four, fol_two)), src_token(src_span(pc_case_id, pc_add(pc_sixtyfour, pc_eight), pc_add(pc_sixtyfour, pc_add(pc_eight, fol_one))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_sixteen, pc_add(pc_four, pc_add(fol_two, fol_one))), src_token(src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_eight, fol_one)), pc_add(pc_sixtyfour, pc_add(pc_eight, fol_two))), src_code, pc_word_open)),
+      fol_pair(pc_add(pc_sixteen, pc_eight), src_token(src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_eight, fol_two)), pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_add(pc_four, pc_add(fol_two, fol_one))))), src_code, pc_word_false)),
+      fol_pair(pc_add(pc_sixteen, pc_add(pc_eight, fol_one)), src_token(src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_add(pc_four, pc_add(fol_two, fol_one)))), pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_eight))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_sixteen, pc_add(pc_eight, fol_two)), src_token(src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_eight)), pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_add(pc_eight, fol_two)))), src_code, pc_word_or)),
+      fol_pair(pc_add(pc_sixteen, pc_add(pc_eight, pc_add(fol_two, fol_one))), src_token(src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_add(pc_eight, fol_two))), pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(fol_two, fol_one))))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_sixteen, pc_add(pc_eight, pc_four)), src_token(src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(fol_two, fol_one)))), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_eight))), src_code, pc_word_false)),
+      fol_pair(pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one))), src_token(src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_eight)), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_one)))), src_code, pc_word_close)),
+      fol_pair(pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_two))), src_token(src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_one))), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_two)))), src_code, pc_word_close)),
+      fol_pair(pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one)))), src_token(src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_two))), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(fol_two, fol_one))))), src_code, pc_word_close)),
+      fol_pair(pc_thirtytwo, src_token(src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(fol_two, fol_one)))), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_four)))), src_code, pc_word_semi))};
+end;
+
+definition
+  func PcCaseAllNodesDef: pc_case_all_nodes -> set equals
+    {fol_pair(fol_zero, src_node(src_label, src_span(pc_case_id, pc_add(pc_four, fol_two), pc_add(pc_four, pc_add(fol_two, fol_one))), src_label_decl, {fol_pair(fol_zero, fol_two)}, fol_zero, fol_zero)),
+      fol_pair(fol_one, src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))), pc_add(pc_sixteen, pc_add(pc_eight, pc_four))), src_false, {fol_pair(fol_zero, pc_add(pc_eight, fol_one))}, fol_zero, fol_zero)),
+      fol_pair(fol_two, src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_sixteen, pc_add(pc_eight, pc_four))), src_not, {fol_pair(fol_zero, pc_add(pc_four, pc_add(fol_two, fol_one)))}, {fol_pair(fol_zero, fol_one)}, fol_zero)),
+      fol_pair(fol_three, src_node(src_formula, src_span(pc_case_id, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one)))), pc_add(pc_thirtytwo, pc_add(pc_eight, pc_four))), src_false, {fol_pair(fol_zero, pc_add(pc_eight, pc_add(pc_four, fol_one)))}, fol_zero, fol_zero)),
+      fol_pair(pc_four, src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_thirtytwo, pc_add(pc_eight, pc_four))), src_and, {fol_pair(fol_zero, pc_add(pc_eight, pc_add(fol_two, fol_one)))}, {fol_pair(fol_zero, fol_two),
+      fol_pair(fol_one, fol_three)}, fol_zero)),
+      fol_pair(pc_add(pc_four, fol_one), src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, fol_two), pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_one)))), src_formula_paren, {fol_pair(fol_zero, pc_add(pc_four, fol_two)),
+      fol_pair(fol_one, pc_add(pc_eight, pc_add(pc_four, fol_two)))}, {fol_pair(fol_zero, pc_four)}, fol_zero)),
+      fol_pair(pc_add(pc_four, fol_two), src_node(src_formula, src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_add(fol_two, fol_one))), pc_sixtyfour), src_false, {fol_pair(fol_zero, pc_add(pc_sixteen, pc_add(fol_two, fol_one)))}, fol_zero, fol_zero)),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), src_node(src_formula, src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_eight, fol_two)), pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_add(pc_four, pc_add(fol_two, fol_one))))), src_false, {fol_pair(fol_zero, pc_add(pc_sixteen, pc_eight))}, fol_zero, fol_zero)),
+      fol_pair(pc_eight, src_node(src_formula, src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(fol_two, fol_one)))), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_eight))), src_false, {fol_pair(fol_zero, pc_add(pc_sixteen, pc_add(pc_eight, pc_four)))}, fol_zero, fol_zero)),
+      fol_pair(pc_add(pc_eight, fol_one), src_node(src_formula, src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_eight, fol_two)), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_eight))), src_or, {fol_pair(fol_zero, pc_add(pc_sixteen, pc_add(pc_eight, fol_two)))}, {fol_pair(fol_zero, pc_add(pc_four, pc_add(fol_two, fol_one))),
+      fol_pair(fol_one, pc_eight)}, fol_zero)),
+      fol_pair(pc_add(pc_eight, fol_two), src_node(src_formula, src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_eight, fol_one)), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_one)))), src_formula_paren, {fol_pair(fol_zero, pc_add(pc_sixteen, pc_add(pc_four, pc_add(fol_two, fol_one)))),
+      fol_pair(fol_one, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one))))}, {fol_pair(fol_zero, pc_add(pc_eight, fol_one))}, fol_zero)),
+      fol_pair(pc_add(pc_eight, pc_add(fol_two, fol_one)), src_node(src_formula, src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_add(fol_two, fol_one))), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_one)))), src_imp, {fol_pair(fol_zero, pc_add(pc_sixteen, pc_add(pc_four, fol_one)))}, {fol_pair(fol_zero, pc_add(pc_four, fol_two)),
+      fol_pair(fol_one, pc_add(pc_eight, fol_two))}, fol_zero)),
+      fol_pair(pc_add(pc_eight, pc_four), src_node(src_formula, src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two)), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_two)))), src_formula_paren, {fol_pair(fol_zero, pc_add(pc_sixteen, fol_two)),
+      fol_pair(fol_one, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_two))))}, {fol_pair(fol_zero, pc_add(pc_eight, pc_add(fol_two, fol_one)))}, fol_zero)),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_one)), src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, fol_two), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_two)))), src_iff, {fol_pair(fol_zero, pc_sixteen)}, {fol_pair(fol_zero, pc_add(pc_four, fol_one)),
+      fol_pair(fol_one, pc_add(pc_eight, pc_four))}, fol_zero)),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_two)), src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, fol_one), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(fol_two, fol_one))))), src_formula_paren, {fol_pair(fol_zero, pc_add(pc_four, fol_one)),
+      fol_pair(fol_one, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one)))))}, {fol_pair(fol_zero, pc_add(pc_eight, pc_add(pc_four, fol_one)))}, fol_zero)),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))), src_node(src_justification, src_span(pc_case_id, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(fol_two, fol_one)))), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(fol_two, fol_one))))), src_missing, fol_zero, fol_zero, fol_zero)),
+      fol_pair(pc_sixteen, src_node(src_item, src_span(pc_case_id, fol_zero, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_four)))), src_lemma, {fol_pair(fol_zero, fol_zero)}, {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, pc_add(pc_eight, pc_add(pc_four, fol_two))),
+      fol_pair(fol_two, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))))}, fol_zero)),
+      fol_pair(pc_add(pc_sixteen, fol_one), src_node(src_unit, src_span(pc_case_id, fol_zero, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_four)))), src_root, fol_zero, {fol_pair(fol_zero, pc_sixteen)}, fol_zero))};
+end;
+
+definition
+  func PcCaseAllYieldsDef: pc_case_all_yields -> set equals
+    {fol_pair(fol_zero, {fol_pair(fol_zero, fol_two)}),
+      fol_pair(fol_one, {fol_pair(fol_zero, pc_add(pc_eight, fol_one))}),
+      fol_pair(fol_two, {fol_pair(fol_zero, pc_add(pc_four, pc_add(fol_two, fol_one))),
+      fol_pair(fol_one, pc_add(pc_eight, fol_one))}),
+      fol_pair(fol_three, {fol_pair(fol_zero, pc_add(pc_eight, pc_add(pc_four, fol_one)))}),
+      fol_pair(pc_four, {fol_pair(fol_zero, pc_add(pc_four, pc_add(fol_two, fol_one))),
+      fol_pair(fol_one, pc_add(pc_eight, fol_one)),
+      fol_pair(fol_two, pc_add(pc_eight, pc_add(fol_two, fol_one))),
+      fol_pair(fol_three, pc_add(pc_eight, pc_add(pc_four, fol_one)))}),
+      fol_pair(pc_add(pc_four, fol_one), {fol_pair(fol_zero, pc_add(pc_four, fol_two)),
+      fol_pair(fol_one, pc_add(pc_four, pc_add(fol_two, fol_one))),
+      fol_pair(fol_two, pc_add(pc_eight, fol_one)),
+      fol_pair(fol_three, pc_add(pc_eight, pc_add(fol_two, fol_one))),
+      fol_pair(pc_four, pc_add(pc_eight, pc_add(pc_four, fol_one))),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_eight, pc_add(pc_four, fol_two)))}),
+      fol_pair(pc_add(pc_four, fol_two), {fol_pair(fol_zero, pc_add(pc_sixteen, pc_add(fol_two, fol_one)))}),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), {fol_pair(fol_zero, pc_add(pc_sixteen, pc_eight))}),
+      fol_pair(pc_eight, {fol_pair(fol_zero, pc_add(pc_sixteen, pc_add(pc_eight, pc_four)))}),
+      fol_pair(pc_add(pc_eight, fol_one), {fol_pair(fol_zero, pc_add(pc_sixteen, pc_eight)),
+      fol_pair(fol_one, pc_add(pc_sixteen, pc_add(pc_eight, fol_two))),
+      fol_pair(fol_two, pc_add(pc_sixteen, pc_add(pc_eight, pc_four)))}),
+      fol_pair(pc_add(pc_eight, fol_two), {fol_pair(fol_zero, pc_add(pc_sixteen, pc_add(pc_four, pc_add(fol_two, fol_one)))),
+      fol_pair(fol_one, pc_add(pc_sixteen, pc_eight)),
+      fol_pair(fol_two, pc_add(pc_sixteen, pc_add(pc_eight, fol_two))),
+      fol_pair(fol_three, pc_add(pc_sixteen, pc_add(pc_eight, pc_four))),
+      fol_pair(pc_four, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one))))}),
+      fol_pair(pc_add(pc_eight, pc_add(fol_two, fol_one)), {fol_pair(fol_zero, pc_add(pc_sixteen, pc_add(fol_two, fol_one))),
+      fol_pair(fol_one, pc_add(pc_sixteen, pc_add(pc_four, fol_one))),
+      fol_pair(fol_two, pc_add(pc_sixteen, pc_add(pc_four, pc_add(fol_two, fol_one)))),
+      fol_pair(fol_three, pc_add(pc_sixteen, pc_eight)),
+      fol_pair(pc_four, pc_add(pc_sixteen, pc_add(pc_eight, fol_two))),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_sixteen, pc_add(pc_eight, pc_four))),
+      fol_pair(pc_add(pc_four, fol_two), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one))))}),
+      fol_pair(pc_add(pc_eight, pc_four), {fol_pair(fol_zero, pc_add(pc_sixteen, fol_two)),
+      fol_pair(fol_one, pc_add(pc_sixteen, pc_add(fol_two, fol_one))),
+      fol_pair(fol_two, pc_add(pc_sixteen, pc_add(pc_four, fol_one))),
+      fol_pair(fol_three, pc_add(pc_sixteen, pc_add(pc_four, pc_add(fol_two, fol_one)))),
+      fol_pair(pc_four, pc_add(pc_sixteen, pc_eight)),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_sixteen, pc_add(pc_eight, fol_two))),
+      fol_pair(pc_add(pc_four, fol_two), pc_add(pc_sixteen, pc_add(pc_eight, pc_four))),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one)))),
+      fol_pair(pc_eight, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_two))))}),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_one)), {fol_pair(fol_zero, pc_add(pc_four, fol_two)),
+      fol_pair(fol_one, pc_add(pc_four, pc_add(fol_two, fol_one))),
+      fol_pair(fol_two, pc_add(pc_eight, fol_one)),
+      fol_pair(fol_three, pc_add(pc_eight, pc_add(fol_two, fol_one))),
+      fol_pair(pc_four, pc_add(pc_eight, pc_add(pc_four, fol_one))),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_eight, pc_add(pc_four, fol_two))),
+      fol_pair(pc_add(pc_four, fol_two), pc_sixteen),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), pc_add(pc_sixteen, fol_two)),
+      fol_pair(pc_eight, pc_add(pc_sixteen, pc_add(fol_two, fol_one))),
+      fol_pair(pc_add(pc_eight, fol_one), pc_add(pc_sixteen, pc_add(pc_four, fol_one))),
+      fol_pair(pc_add(pc_eight, fol_two), pc_add(pc_sixteen, pc_add(pc_four, pc_add(fol_two, fol_one)))),
+      fol_pair(pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_sixteen, pc_eight)),
+      fol_pair(pc_add(pc_eight, pc_four), pc_add(pc_sixteen, pc_add(pc_eight, fol_two))),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_one)), pc_add(pc_sixteen, pc_add(pc_eight, pc_four))),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_two)), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one)))),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_two))))}),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_two)), {fol_pair(fol_zero, pc_add(pc_four, fol_one)),
+      fol_pair(fol_one, pc_add(pc_four, fol_two)),
+      fol_pair(fol_two, pc_add(pc_four, pc_add(fol_two, fol_one))),
+      fol_pair(fol_three, pc_add(pc_eight, fol_one)),
+      fol_pair(pc_four, pc_add(pc_eight, pc_add(fol_two, fol_one))),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_eight, pc_add(pc_four, fol_one))),
+      fol_pair(pc_add(pc_four, fol_two), pc_add(pc_eight, pc_add(pc_four, fol_two))),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), pc_sixteen),
+      fol_pair(pc_eight, pc_add(pc_sixteen, fol_two)),
+      fol_pair(pc_add(pc_eight, fol_one), pc_add(pc_sixteen, pc_add(fol_two, fol_one))),
+      fol_pair(pc_add(pc_eight, fol_two), pc_add(pc_sixteen, pc_add(pc_four, fol_one))),
+      fol_pair(pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_sixteen, pc_add(pc_four, pc_add(fol_two, fol_one)))),
+      fol_pair(pc_add(pc_eight, pc_four), pc_add(pc_sixteen, pc_eight)),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_one)), pc_add(pc_sixteen, pc_add(pc_eight, fol_two))),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_two)), pc_add(pc_sixteen, pc_add(pc_eight, pc_four))),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one)))),
+      fol_pair(pc_sixteen, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_two)))),
+      fol_pair(pc_add(pc_sixteen, fol_one), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one)))))}),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))), fol_zero),
+      fol_pair(pc_sixteen, {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_two),
+      fol_pair(fol_two, fol_three),
+      fol_pair(fol_three, pc_add(pc_four, fol_one)),
+      fol_pair(pc_four, pc_add(pc_four, fol_two)),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_four, pc_add(fol_two, fol_one))),
+      fol_pair(pc_add(pc_four, fol_two), pc_add(pc_eight, fol_one)),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), pc_add(pc_eight, pc_add(fol_two, fol_one))),
+      fol_pair(pc_eight, pc_add(pc_eight, pc_add(pc_four, fol_one))),
+      fol_pair(pc_add(pc_eight, fol_one), pc_add(pc_eight, pc_add(pc_four, fol_two))),
+      fol_pair(pc_add(pc_eight, fol_two), pc_sixteen),
+      fol_pair(pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_sixteen, fol_two)),
+      fol_pair(pc_add(pc_eight, pc_four), pc_add(pc_sixteen, pc_add(fol_two, fol_one))),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_one)), pc_add(pc_sixteen, pc_add(pc_four, fol_one))),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_two)), pc_add(pc_sixteen, pc_add(pc_four, pc_add(fol_two, fol_one)))),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))), pc_add(pc_sixteen, pc_eight)),
+      fol_pair(pc_sixteen, pc_add(pc_sixteen, pc_add(pc_eight, fol_two))),
+      fol_pair(pc_add(pc_sixteen, fol_one), pc_add(pc_sixteen, pc_add(pc_eight, pc_four))),
+      fol_pair(pc_add(pc_sixteen, fol_two), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one)))),
+      fol_pair(pc_add(pc_sixteen, pc_add(fol_two, fol_one)), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_two)))),
+      fol_pair(pc_add(pc_sixteen, pc_four), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))))),
+      fol_pair(pc_add(pc_sixteen, pc_add(pc_four, fol_one)), pc_thirtytwo)}),
+      fol_pair(pc_add(pc_sixteen, fol_one), {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_two),
+      fol_pair(fol_two, fol_three),
+      fol_pair(fol_three, pc_add(pc_four, fol_one)),
+      fol_pair(pc_four, pc_add(pc_four, fol_two)),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_four, pc_add(fol_two, fol_one))),
+      fol_pair(pc_add(pc_four, fol_two), pc_add(pc_eight, fol_one)),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), pc_add(pc_eight, pc_add(fol_two, fol_one))),
+      fol_pair(pc_eight, pc_add(pc_eight, pc_add(pc_four, fol_one))),
+      fol_pair(pc_add(pc_eight, fol_one), pc_add(pc_eight, pc_add(pc_four, fol_two))),
+      fol_pair(pc_add(pc_eight, fol_two), pc_sixteen),
+      fol_pair(pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_sixteen, fol_two)),
+      fol_pair(pc_add(pc_eight, pc_four), pc_add(pc_sixteen, pc_add(fol_two, fol_one))),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_one)), pc_add(pc_sixteen, pc_add(pc_four, fol_one))),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_two)), pc_add(pc_sixteen, pc_add(pc_four, pc_add(fol_two, fol_one)))),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))), pc_add(pc_sixteen, pc_eight)),
+      fol_pair(pc_sixteen, pc_add(pc_sixteen, pc_add(pc_eight, fol_two))),
+      fol_pair(pc_add(pc_sixteen, fol_one), pc_add(pc_sixteen, pc_add(pc_eight, pc_four))),
+      fol_pair(pc_add(pc_sixteen, fol_two), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one)))),
+      fol_pair(pc_add(pc_sixteen, pc_add(fol_two, fol_one)), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_two)))),
+      fol_pair(pc_add(pc_sixteen, pc_four), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))))),
+      fol_pair(pc_add(pc_sixteen, pc_add(pc_four, fol_one)), pc_thirtytwo)})};
+end;
+
+definition
+  func PcCaseAllDef: pc_case_all -> SrcInput equals
+    SrcInput(version: fol_one, source_id: pc_case_id, source_bytes: pc_case_all_bytes,
+      environment: pc_environment, origin: fol_pair(src_hand, fol_zero),
+      tokens: pc_case_all_tokens, nodes: pc_case_all_nodes,
+      diagnostics: fol_zero, recovered: fol_zero);
+end;
+
+definition
+  func PcCaseSplitBytesDef: pc_case_split_bytes -> set equals
+    pc_concat(pc_word_theorem, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat({fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_four, pc_add(fol_two, fol_one))))}, pc_concat(pc_word_colon, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_not, pc_concat(pc_word_false, pc_concat(pc_word_semi, fol_zero))))))));
+end;
+
+definition
+  func PcCaseSplitTokensDef: pc_case_split_tokens -> set equals
+    {fol_pair(fol_zero, src_token(src_span(pc_case_id, fol_zero, pc_add(pc_four, pc_add(fol_two, fol_one))), src_code, pc_word_theorem)),
+      fol_pair(fol_one, src_token(src_span(pc_case_id, pc_add(pc_four, pc_add(fol_two, fol_one)), pc_eight), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(fol_two, src_token(src_span(pc_case_id, pc_eight, pc_add(pc_eight, fol_one)), src_code, {fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_four, pc_add(fol_two, fol_one))))})),
+      fol_pair(fol_three, src_token(src_span(pc_case_id, pc_add(pc_eight, fol_one), pc_add(pc_eight, fol_two)), src_code, pc_word_colon)),
+      fol_pair(pc_four, src_token(src_span(pc_case_id, pc_add(pc_eight, fol_two), pc_add(pc_eight, pc_add(fol_two, fol_one))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_four, fol_one), src_token(src_span(pc_case_id, pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_eight, pc_add(pc_four, fol_two))), src_code, pc_word_not)),
+      fol_pair(pc_add(pc_four, fol_two), src_token(src_span(pc_case_id, pc_add(pc_eight, pc_add(pc_four, fol_two)), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(fol_two, fol_one)))), src_code, pc_word_false)),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), src_token(src_span(pc_case_id, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(fol_two, fol_one))), pc_add(pc_sixteen, pc_add(pc_eight, pc_four))), src_code, pc_word_semi))};
+end;
+
+definition
+  func PcCaseSplitNodesDef: pc_case_split_nodes -> set equals
+    {fol_pair(fol_zero, src_node(src_label, src_span(pc_case_id, pc_eight, pc_add(pc_eight, fol_one)), src_label_decl, {fol_pair(fol_zero, fol_two)}, fol_zero, fol_zero)),
+      fol_pair(fol_one, src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, pc_add(pc_four, fol_two)), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(fol_two, fol_one)))), src_false, {fol_pair(fol_zero, pc_add(pc_four, fol_two))}, fol_zero, fol_zero)),
+      fol_pair(fol_two, src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(fol_two, fol_one)))), src_not, {fol_pair(fol_zero, pc_add(pc_four, fol_one))}, {fol_pair(fol_zero, fol_one)}, fol_zero)),
+      fol_pair(fol_three, src_node(src_justification, src_span(pc_case_id, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(fol_two, fol_one))), pc_add(pc_sixteen, pc_add(pc_eight, pc_add(fol_two, fol_one)))), src_missing, fol_zero, fol_zero, fol_zero)),
+      fol_pair(pc_four, src_node(src_item, src_span(pc_case_id, fol_zero, pc_add(pc_sixteen, pc_add(pc_eight, pc_four))), src_theorem, {fol_pair(fol_zero, fol_zero)}, {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_two),
+      fol_pair(fol_two, fol_three)}, fol_zero)),
+      fol_pair(pc_add(pc_four, fol_one), src_node(src_unit, src_span(pc_case_id, fol_zero, pc_add(pc_sixteen, pc_add(pc_eight, pc_four))), src_root, fol_zero, {fol_pair(fol_zero, pc_four)}, fol_zero))};
+end;
+
+definition
+  func PcCaseSplitYieldsDef: pc_case_split_yields -> set equals
+    {fol_pair(fol_zero, {fol_pair(fol_zero, fol_two)}),
+      fol_pair(fol_one, {fol_pair(fol_zero, pc_add(pc_four, fol_two))}),
+      fol_pair(fol_two, {fol_pair(fol_zero, pc_add(pc_four, fol_one)),
+      fol_pair(fol_one, pc_add(pc_four, fol_two))}),
+      fol_pair(fol_three, fol_zero),
+      fol_pair(pc_four, {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_two),
+      fol_pair(fol_two, fol_three),
+      fol_pair(fol_three, pc_add(pc_four, fol_one)),
+      fol_pair(pc_four, pc_add(pc_four, fol_two)),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_four, pc_add(fol_two, fol_one)))}),
+      fol_pair(pc_add(pc_four, fol_one), {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_two),
+      fol_pair(fol_two, fol_three),
+      fol_pair(fol_three, pc_add(pc_four, fol_one)),
+      fol_pair(pc_four, pc_add(pc_four, fol_two)),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_four, pc_add(fol_two, fol_one)))})};
+end;
+
+definition
+  func PcCaseSplitDef: pc_case_split -> SrcInput equals
+    SrcInput(version: fol_one, source_id: pc_case_id, source_bytes: pc_case_split_bytes,
+      environment: pc_environment, origin: fol_pair(src_hand, fol_zero),
+      tokens: pc_case_split_tokens, nodes: pc_case_split_nodes,
+      diagnostics: fol_zero, recovered: fol_zero);
+end;
+
+definition
+  func PcCaseTwoBytesDef: pc_case_two_bytes -> set equals
+    pc_concat(pc_word_theorem, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat({fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_four)))}, pc_concat(pc_word_colon, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_false, pc_concat(pc_word_semi, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_theorem, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat({fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_four)))}, pc_concat(pc_word_colon, pc_concat({fol_pair(fol_zero, pc_thirtytwo)}, pc_concat(pc_word_false, pc_concat(pc_word_semi, fol_zero)))))))))))))));
+end;
+
+definition
+  func PcCaseTwoTokensDef: pc_case_two_tokens -> set equals
+    {fol_pair(fol_zero, src_token(src_span(pc_case_id, fol_zero, pc_add(pc_four, pc_add(fol_two, fol_one))), src_code, pc_word_theorem)),
+      fol_pair(fol_one, src_token(src_span(pc_case_id, pc_add(pc_four, pc_add(fol_two, fol_one)), pc_eight), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(fol_two, src_token(src_span(pc_case_id, pc_eight, pc_add(pc_eight, fol_one)), src_code, {fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_four)))})),
+      fol_pair(fol_three, src_token(src_span(pc_case_id, pc_add(pc_eight, fol_one), pc_add(pc_eight, fol_two)), src_code, pc_word_colon)),
+      fol_pair(pc_four, src_token(src_span(pc_case_id, pc_add(pc_eight, fol_two), pc_add(pc_eight, pc_add(fol_two, fol_one))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_four, fol_one), src_token(src_span(pc_case_id, pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_sixteen, pc_eight)), src_code, pc_word_false)),
+      fol_pair(pc_add(pc_four, fol_two), src_token(src_span(pc_case_id, pc_add(pc_sixteen, pc_eight), pc_add(pc_sixteen, pc_add(pc_eight, fol_one))), src_code, pc_word_semi)),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), src_token(src_span(pc_case_id, pc_add(pc_sixteen, pc_add(pc_eight, fol_one)), pc_add(pc_sixteen, pc_add(pc_eight, fol_two))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_eight, src_token(src_span(pc_case_id, pc_add(pc_sixteen, pc_add(pc_eight, fol_two)), pc_add(pc_thirtytwo, fol_one)), src_code, pc_word_theorem)),
+      fol_pair(pc_add(pc_eight, fol_one), src_token(src_span(pc_case_id, pc_add(pc_thirtytwo, fol_one), pc_add(pc_thirtytwo, fol_two)), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_eight, fol_two), src_token(src_span(pc_case_id, pc_add(pc_thirtytwo, fol_two), pc_add(pc_thirtytwo, pc_add(fol_two, fol_one))), src_code, {fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_four)))})),
+      fol_pair(pc_add(pc_eight, pc_add(fol_two, fol_one)), src_token(src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(fol_two, fol_one)), pc_add(pc_thirtytwo, pc_four)), src_code, pc_word_colon)),
+      fol_pair(pc_add(pc_eight, pc_four), src_token(src_span(pc_case_id, pc_add(pc_thirtytwo, pc_four), pc_add(pc_thirtytwo, pc_add(pc_four, fol_one))), src_space, {fol_pair(fol_zero, pc_thirtytwo)})),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_one)), src_token(src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_four, fol_one)), pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two))), src_code, pc_word_false)),
+      fol_pair(pc_add(pc_eight, pc_add(pc_four, fol_two)), src_token(src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two)), pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_add(fol_two, fol_one)))), src_code, pc_word_semi))};
+end;
+
+definition
+  func PcCaseTwoNodesDef: pc_case_two_nodes -> set equals
+    {fol_pair(fol_zero, src_node(src_label, src_span(pc_case_id, pc_eight, pc_add(pc_eight, fol_one)), src_label_decl, {fol_pair(fol_zero, fol_two)}, fol_zero, fol_zero)),
+      fol_pair(fol_one, src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_sixteen, pc_eight)), src_false, {fol_pair(fol_zero, pc_add(pc_four, fol_one))}, fol_zero, fol_zero)),
+      fol_pair(fol_two, src_node(src_justification, src_span(pc_case_id, pc_add(pc_sixteen, pc_eight), pc_add(pc_sixteen, pc_eight)), src_missing, fol_zero, fol_zero, fol_zero)),
+      fol_pair(fol_three, src_node(src_item, src_span(pc_case_id, fol_zero, pc_add(pc_sixteen, pc_add(pc_eight, fol_one))), src_theorem, {fol_pair(fol_zero, fol_zero)}, {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_one),
+      fol_pair(fol_two, fol_two)}, fol_zero)),
+      fol_pair(pc_four, src_node(src_label, src_span(pc_case_id, pc_add(pc_thirtytwo, fol_two), pc_add(pc_thirtytwo, pc_add(fol_two, fol_one))), src_label_decl, {fol_pair(fol_zero, pc_add(pc_eight, fol_two))}, fol_zero, fol_zero)),
+      fol_pair(pc_add(pc_four, fol_one), src_node(src_formula, src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_four, fol_one)), pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two))), src_false, {fol_pair(fol_zero, pc_add(pc_eight, pc_add(pc_four, fol_one)))}, fol_zero, fol_zero)),
+      fol_pair(pc_add(pc_four, fol_two), src_node(src_justification, src_span(pc_case_id, pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two)), pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two))), src_missing, fol_zero, fol_zero, fol_zero)),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), src_node(src_item, src_span(pc_case_id, pc_add(pc_sixteen, pc_add(pc_eight, fol_two)), pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_add(fol_two, fol_one)))), src_theorem, {fol_pair(fol_zero, pc_eight)}, {fol_pair(fol_zero, pc_four),
+      fol_pair(fol_one, pc_add(pc_four, fol_one)),
+      fol_pair(fol_two, pc_add(pc_four, fol_two))}, fol_zero)),
+      fol_pair(pc_eight, src_node(src_unit, src_span(pc_case_id, fol_zero, pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_add(fol_two, fol_one)))), src_root, fol_zero, {fol_pair(fol_zero, fol_three),
+      fol_pair(fol_one, pc_add(pc_four, pc_add(fol_two, fol_one)))}, fol_zero))};
+end;
+
+definition
+  func PcCaseTwoYieldsDef: pc_case_two_yields -> set equals
+    {fol_pair(fol_zero, {fol_pair(fol_zero, fol_two)}),
+      fol_pair(fol_one, {fol_pair(fol_zero, pc_add(pc_four, fol_one))}),
+      fol_pair(fol_two, fol_zero),
+      fol_pair(fol_three, {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_two),
+      fol_pair(fol_two, fol_three),
+      fol_pair(fol_three, pc_add(pc_four, fol_one)),
+      fol_pair(pc_four, pc_add(pc_four, fol_two))}),
+      fol_pair(pc_four, {fol_pair(fol_zero, pc_add(pc_eight, fol_two))}),
+      fol_pair(pc_add(pc_four, fol_one), {fol_pair(fol_zero, pc_add(pc_eight, pc_add(pc_four, fol_one)))}),
+      fol_pair(pc_add(pc_four, fol_two), fol_zero),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), {fol_pair(fol_zero, pc_eight),
+      fol_pair(fol_one, pc_add(pc_eight, fol_two)),
+      fol_pair(fol_two, pc_add(pc_eight, pc_add(fol_two, fol_one))),
+      fol_pair(fol_three, pc_add(pc_eight, pc_add(pc_four, fol_one))),
+      fol_pair(pc_four, pc_add(pc_eight, pc_add(pc_four, fol_two)))}),
+      fol_pair(pc_eight, {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_two),
+      fol_pair(fol_two, fol_three),
+      fol_pair(fol_three, pc_add(pc_four, fol_one)),
+      fol_pair(pc_four, pc_add(pc_four, fol_two)),
+      fol_pair(pc_add(pc_four, fol_one), pc_eight),
+      fol_pair(pc_add(pc_four, fol_two), pc_add(pc_eight, fol_two)),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), pc_add(pc_eight, pc_add(fol_two, fol_one))),
+      fol_pair(pc_eight, pc_add(pc_eight, pc_add(pc_four, fol_one))),
+      fol_pair(pc_add(pc_eight, fol_one), pc_add(pc_eight, pc_add(pc_four, fol_two)))})};
+end;
+
+definition
+  func PcCaseTwoDef: pc_case_two -> SrcInput equals
+    SrcInput(version: fol_one, source_id: pc_case_id, source_bytes: pc_case_two_bytes,
+      environment: pc_environment, origin: fol_pair(src_hand, fol_zero),
+      tokens: pc_case_two_tokens, nodes: pc_case_two_nodes,
+      diagnostics: fol_zero, recovered: fol_zero);
+end;
+
+:: Wrong grouping on the exact group source. Both trees consume every code
+:: token once; the wrong binary's immediate parent is Not, not FormulaParen.
+definition
+  func PcWrongNodesDef: pc_wrong_nodes -> set equals
+    {fol_pair(fol_zero, pc_get(pc_case_group_nodes, fol_zero)),
+      fol_pair(fol_one, pc_get(pc_case_group_nodes, fol_one)),
+      fol_pair(fol_two, pc_get(pc_case_group_nodes, fol_three)),
+      fol_pair(fol_three, src_node(src_formula, src_span(pc_case_id, pc_sixteen, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_one)))), src_and, src_seq1(pc_add(pc_eight, fol_two)), src_seq2(fol_one, fol_two), fol_zero)),
+      fol_pair(pc_four, src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, pc_four), pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_one)))), src_not, src_seq1(pc_add(pc_four, fol_two)), src_seq1(fol_three), fol_zero)),
+      fol_pair(pc_add(pc_four, fol_one), src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_two)))), src_formula_paren, src_seq2(pc_add(pc_four, fol_one), pc_add(pc_eight, pc_add(pc_four, fol_one))), src_seq1(pc_four), fol_zero)),
+      fol_pair(pc_add(pc_four, fol_two), pc_get(pc_case_group_nodes, pc_add(pc_four, fol_two))),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), pc_get(pc_case_group_nodes, pc_add(pc_four, pc_add(fol_two, fol_one)))),
+      fol_pair(pc_eight, pc_get(pc_case_group_nodes, pc_eight))};
+end;
+
+definition
+  func PcWrongYieldsDef: pc_wrong_yields -> set equals
+    {fol_pair(fol_zero, {fol_pair(fol_zero, fol_two)}),
+      fol_pair(fol_one, {fol_pair(fol_zero, pc_eight)}),
+      fol_pair(fol_two, {fol_pair(fol_zero, pc_add(pc_eight, pc_four))}),
+      fol_pair(fol_three, {fol_pair(fol_zero, pc_eight),
+      fol_pair(fol_one, pc_add(pc_eight, fol_two)),
+      fol_pair(fol_two, pc_add(pc_eight, pc_four))}),
+      fol_pair(pc_four, {fol_pair(fol_zero, pc_add(pc_four, fol_two)),
+      fol_pair(fol_one, pc_eight),
+      fol_pair(fol_two, pc_add(pc_eight, fol_two)),
+      fol_pair(fol_three, pc_add(pc_eight, pc_four))}),
+      fol_pair(pc_add(pc_four, fol_one), {fol_pair(fol_zero, pc_add(pc_four, fol_one)),
+      fol_pair(fol_one, pc_add(pc_four, fol_two)),
+      fol_pair(fol_two, pc_eight),
+      fol_pair(fol_three, pc_add(pc_eight, fol_two)),
+      fol_pair(pc_four, pc_add(pc_eight, pc_four)),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_eight, pc_add(pc_four, fol_one)))}),
+      fol_pair(pc_add(pc_four, fol_two), fol_zero),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_two),
+      fol_pair(fol_two, fol_three),
+      fol_pair(fol_three, pc_add(pc_four, fol_one)),
+      fol_pair(pc_four, pc_add(pc_four, fol_two)),
+      fol_pair(pc_add(pc_four, fol_one), pc_eight),
+      fol_pair(pc_add(pc_four, fol_two), pc_add(pc_eight, fol_two)),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), pc_add(pc_eight, pc_four)),
+      fol_pair(pc_eight, pc_add(pc_eight, pc_add(pc_four, fol_one))),
+      fol_pair(pc_add(pc_eight, fol_one), pc_add(pc_eight, pc_add(pc_four, fol_two)))}),
+      fol_pair(pc_eight, {fol_pair(fol_zero, fol_zero),
+      fol_pair(fol_one, fol_two),
+      fol_pair(fol_two, fol_three),
+      fol_pair(fol_three, pc_add(pc_four, fol_one)),
+      fol_pair(pc_four, pc_add(pc_four, fol_two)),
+      fol_pair(pc_add(pc_four, fol_one), pc_eight),
+      fol_pair(pc_add(pc_four, fol_two), pc_add(pc_eight, fol_two)),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), pc_add(pc_eight, pc_four)),
+      fol_pair(pc_eight, pc_add(pc_eight, pc_add(pc_four, fol_one))),
+      fol_pair(pc_add(pc_eight, fol_one), pc_add(pc_eight, pc_add(pc_four, fol_two)))})};
+end;

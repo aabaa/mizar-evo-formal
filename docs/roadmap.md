@@ -85,3 +85,11 @@ remain separate. All contracts/proofs remain unaccepted; quantified-header
 and predicate syntax, library/proof and runtime/export blockers are recorded
 in the [self-review](../tracer/refinement-review.md). This draft handoff
 completes no proof milestone and introduces no new dispatch dependency.
+
+[TR-02/P0](../formal/source/parsing.md) (#15) adds the recorded certificate-first
+route decision, bounded Algorithm checker, positive/negative hand certificates
+and real parser/adapter observation controls. Implementation drafting does not
+complete the source-fidelity milestone: specification adequacy, checking
+refinement, soundness, certificate/producer completeness and general HOST-01
+correspondence remain open. Independent route review follows the branch push;
+no semantic implementation or runtime dependency is added.

@@ -153,3 +153,5 @@ S0 or implement source lowering. [37 hand cases](algorithm-fixtures.md),
 17 open Mizar expectations and 11 theorem targets remain unexecuted/unproved.
 See the [self-review](algorithm-review.md) for exact syntax observations and
 source/prerequisite/runtime boundaries.
+
+[TR-02/P0 parsing assurance](parsing.md) (#15) extends the research layer with exact lexical/ordered-yield/grammar/grouping certificate relations and five open auxiliary targets. It preserves SRC-01/S0 unchanged. The bounded Algorithm checker and 19 draft comparisons are unexecuted; source/export/adapter correspondence and all soundness/completeness proofs remain open. See the [route decision](../../docs/parsing-route.md) and [self-review](parsing-review.md).

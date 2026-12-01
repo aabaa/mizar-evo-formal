@@ -15,3 +15,5 @@ Version-pinned positive, negative and unsupported fixtures and independent expec
 [HOST-01 transport and syntax controls](host/test_wrapper.py) and [real parser adapter controls](host/test_syntax_adapter.py) are executable Python tests; see [host instructions](../host/README.md#tests) for the optional pinned launcher. They test byte/process/syntax boundaries only. Runtime codec, semantic Tracer/Checker execution, genuine production export and proof remain unavailable.
 
 [Independent evidence regressions](evidence/README.md) (#25) add five draft Algorithm entry points for FOL replay, exact encoding and RUP. They remain unexecuted and do not alter the frozen corpus or count as accepted evidence.
+
+[TR-02/P0 parsing fixtures](parsing/README.md) (#15) add five positive and fourteen negative draft Algorithm comparisons, six open controls, and four executable hand-table/real-parser representation tests. Token-preserving injected grouping corruption demonstrates why adaptation/consumption alone does not establish source faithfulness. No Algorithm execution or source-fidelity proof is claimed.
