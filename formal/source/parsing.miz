@@ -1,0 +1,380 @@
+:: TR-02/P0 DRAFT certificate relations; NOT accepted/executed/proved.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec. See parsing.md.
+:: Byte values are exact finite ordinals, not host strings or numeral coercions.
+import ..fol.syntax, ..foundation.integers, ..foundation.collections;
+import ..foundation.data, .syntax;
+
+definition
+  let a, b be set;
+  func PcAddDef: pc_add(a, b) -> set means
+    (fol_natural(a) & fol_natural(b) & lib_nat_add(a, b, it)) or
+    ((not fol_natural(a) or not fol_natural(b)) & it = fol_zero);
+end;
+
+definition
+  func PcFourDef: pc_four -> set equals
+    pc_add(fol_two, fol_two);
+end;
+
+definition
+  func PcEightDef: pc_eight -> set equals
+    pc_add(pc_four, pc_four);
+end;
+
+definition
+  func PcSixteenDef: pc_sixteen -> set equals
+    pc_add(pc_eight, pc_eight);
+end;
+
+definition
+  func PcThirtytwoDef: pc_thirtytwo -> set equals
+    pc_add(pc_sixteen, pc_sixteen);
+end;
+
+definition
+  func PcSixtyfourDef: pc_sixtyfour -> set equals
+    pc_add(pc_thirtytwo, pc_thirtytwo);
+end;
+
+definition
+  func PcOnehundredtwentyeightDef: pc_onehundredtwentyeight -> set equals
+    pc_add(pc_sixtyfour, pc_sixtyfour);
+end;
+
+definition
+  func PcWordTheoremDef: pc_word_theorem -> set equals
+    {fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_four)))),
+      fol_pair(fol_one, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_eight))),
+      fol_pair(fol_two, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_four, fol_one)))),
+      fol_pair(fol_three, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one)))))),
+      fol_pair(pc_four, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two)))),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_four, fol_one)))),
+      fol_pair(pc_add(pc_four, fol_two), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_one)))))};
+end;
+
+definition
+  func PcWordLemmaDef: pc_word_lemma -> set equals
+    {fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_four)))),
+      fol_pair(fol_one, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_four, fol_one)))),
+      fol_pair(fol_two, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_one))))),
+      fol_pair(fol_three, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_one))))),
+      fol_pair(pc_four, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, fol_one)))};
+end;
+
+definition
+  func PcWordFalseDef: pc_word_false -> set equals
+    {fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(fol_two, fol_one)))),
+      fol_pair(fol_one, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one)))))),
+      fol_pair(fol_two, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_two))))),
+      fol_pair(fol_three, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_four)))),
+      fol_pair(pc_four, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two)))),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, fol_one))),
+      fol_pair(pc_add(pc_four, fol_two), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_four))),
+      fol_pair(pc_add(pc_four, pc_add(fol_two, fol_one)), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_one)))),
+      fol_pair(pc_eight, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(fol_two, fol_one)))),
+      fol_pair(pc_add(pc_eight, fol_one), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_four)))),
+      fol_pair(pc_add(pc_eight, fol_two), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_one)))),
+      fol_pair(pc_add(pc_eight, pc_add(fol_two, fol_one)), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one)))))),
+      fol_pair(pc_add(pc_eight, pc_four), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_two)))))};
+end;
+
+definition
+  func PcWordNotDef: pc_word_not -> set equals
+    {fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_two))))),
+      fol_pair(fol_one, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one)))))),
+      fol_pair(fol_two, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_four))))};
+end;
+
+definition
+  func PcWordAndDef: pc_word_and -> set equals
+    {fol_pair(fol_zero, pc_add(pc_thirtytwo, pc_add(pc_four, fol_two)))};
+end;
+
+definition
+  func PcWordOrDef: pc_word_or -> set equals
+    {fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one)))))),
+      fol_pair(fol_one, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two))))};
+end;
+
+definition
+  func PcWordImpDef: pc_word_imp -> set equals
+    {fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_one)))),
+      fol_pair(fol_one, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_one))))),
+      fol_pair(fol_two, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_sixteen))),
+      fol_pair(fol_three, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_four)))),
+      fol_pair(pc_four, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_one)))),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_four, fol_one)))),
+      fol_pair(pc_add(pc_four, fol_two), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_add(fol_two, fol_one)))))};
+end;
+
+definition
+  func PcWordIffDef: pc_word_iff -> set equals
+    {fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_one)))),
+      fol_pair(fol_one, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_four, fol_two)))),
+      fol_pair(fol_two, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_four, fol_two))))};
+end;
+
+definition
+  func PcWordColonDef: pc_word_colon -> set equals
+    {fol_pair(fol_zero, pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_add(pc_eight, fol_two))))};
+end;
+
+definition
+  func PcWordSemiDef: pc_word_semi -> set equals
+    {fol_pair(fol_zero, pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(fol_two, fol_one)))))};
+end;
+
+definition
+  func PcWordOpenDef: pc_word_open -> set equals
+    {fol_pair(fol_zero, pc_add(pc_thirtytwo, pc_eight))};
+end;
+
+definition
+  func PcWordCloseDef: pc_word_close -> set equals
+    {fol_pair(fol_zero, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_one)))};
+end;
+
+definition
+  func PcEnvironmentDef: pc_environment -> set equals
+    fol_pair({fol_pair(fol_zero, pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_four))),
+      fol_pair(fol_one, pc_add(pc_sixtyfour, pc_add(pc_sixteen, fol_two))),
+      fol_pair(fol_two, pc_add(pc_thirtytwo, pc_sixteen)),
+      fol_pair(fol_three, pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two))),
+      fol_pair(pc_four, pc_add(pc_sixtyfour, pc_sixteen)),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_thirtytwo, pc_sixteen))}, {fol_pair(fol_zero, pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two))),
+      fol_pair(fol_one, pc_add(pc_thirtytwo, pc_sixteen)),
+      fol_pair(fol_two, pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two))),
+      fol_pair(fol_three, pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_add(pc_four, fol_two)))),
+      fol_pair(pc_four, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))))),
+      fol_pair(pc_add(pc_four, fol_one), pc_add(pc_sixtyfour, pc_sixteen)),
+      fol_pair(pc_add(pc_four, fol_two), pc_add(pc_thirtytwo, pc_sixteen))});
+end;
+
+:: Opaque environment code above denotes only the fixed P0 syntax profile.
+:: It is not evidence that a real source request has this environment.
+definition
+  let z be set;
+  func PcLeftDef: pc_left(z) -> set means
+    ((ex a, b being set st z = fol_pair(a, b)) &
+      ex b being set st z = fol_pair(it, b)) or
+    (not (ex a, b being set st z = fol_pair(a, b)) & it = fol_zero);
+end;
+definition
+  let z be set;
+  func PcRightDef: pc_right(z) -> set means
+    ((ex a, b being set st z = fol_pair(a, b)) &
+      ex a being set st z = fol_pair(a, it)) or
+    (not (ex a, b being set st z = fol_pair(a, b)) & it = fol_zero);
+end;
+definition
+  let R, k be set;
+  func PcGetDef: pc_get(R, k) -> set means
+    ((ex v being set st fol_value(R, k, v)) &
+      (for v being set st fol_value(R, k, v) holds v = it)) or
+    ((not (ex v being set st fol_value(R, k, v)) or
+      ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & it = fol_zero);
+end;
+definition
+  let S be set;
+  pred PcSequenceDef: pc_sequence(S) means ex n being set st fol_sequence(S, n);
+end;
+definition
+  let S be set;
+  func PcLengthDef: pc_length(S) -> set means
+    (pc_sequence(S) & fol_sequence(S, it)) or (not pc_sequence(S) & it = fol_zero);
+end;
+definition
+  let S be set;
+  func PcGetLastIndexDef: pc_get_last_index(S) -> set means
+    (pc_sequence(S) & S <> fol_zero & fol_successor(it, pc_length(S))) or
+    ((not pc_sequence(S) or S = fol_zero) & it = fol_zero);
+end;
+
+definition
+  let A, B be set;
+  func PcConcatDef: pc_concat(A, B) -> set means
+    (pc_sequence(A) & pc_sequence(B) & lib_concat(A, pc_length(A), B, pc_length(B), it)) or
+    ((not pc_sequence(A) or not pc_sequence(B)) & it = fol_zero);
+end;
+
+definition
+  let z be set;
+  func PcSortDef: pc_sort(z) -> set equals
+    pc_left(z);
+end;
+
+definition
+  let z be set;
+  func PcSpanDef: pc_span(z) -> set equals
+    pc_left(pc_right(z));
+end;
+
+definition
+  let z be set;
+  func PcTagDef: pc_tag(z) -> set equals
+    pc_left(pc_right(pc_right(z)));
+end;
+
+definition
+  let z be set;
+  func PcAnchorsDef: pc_anchors(z) -> set equals
+    pc_left(pc_right(pc_right(pc_right(z))));
+end;
+
+definition
+  let z be set;
+  func PcChildrenDef: pc_children(z) -> set equals
+    pc_left(pc_right(pc_right(pc_right(pc_right(z)))));
+end;
+
+definition
+  let b, lo, hi be set;
+  pred PcIntervalDef: pc_interval(b, lo, hi) means
+    fol_natural(b) & (lo in b or lo = b) & b in hi;
+end;
+definition
+  let b be set;
+  pred PcUpperDef: pc_upper(b) means pc_interval(b, pc_add(pc_sixtyfour, fol_one), pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(fol_two, fol_one)))));
+end;
+definition
+  let b be set;
+  pred PcContinueDef: pc_continue(b) means
+    pc_upper(b) or pc_interval(b, pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, fol_one)), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(fol_two, fol_one)))))) or
+    pc_interval(b, pc_add(pc_thirtytwo, pc_sixteen), pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_add(pc_eight, fol_two)))) or b in {pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, pc_add(fol_two, fol_one))))), pc_add(pc_thirtytwo, pc_add(pc_four, pc_add(fol_two, fol_one)))};
+end;
+definition
+  let B be set;
+  pred PcLayoutDef: pc_layout(B) means
+    ex n being set st lib_byte_sequence(B, n) & n <> fol_zero &
+      (for i, b being set st i in n & fol_value(B, i, b) holds
+        b in {pc_add(pc_eight, fol_one), pc_add(pc_eight, fol_two), pc_thirtytwo});
+end;
+definition
+  let B be set;
+  pred PcLabelDef: pc_label(B) means
+    ex n, first being set st lib_byte_sequence(B, n) & n <> fol_zero &
+      fol_value(B, fol_zero, first) & pc_upper(first) &
+      (for i, b being set st i in n & fol_value(B, i, b) holds pc_continue(b));
+end;
+definition
+  let B be set;
+  pred PcWordDef: pc_word(B) means
+    pc_label(B) or B in {pc_word_theorem, pc_word_lemma, pc_word_false,
+      pc_word_not, pc_word_and, pc_word_or, pc_word_imp, pc_word_iff,
+      pc_word_colon, pc_word_semi, pc_word_open, pc_word_close};
+end;
+
+:: This examines the ORIGINAL byte immediately following a word. A candidate
+:: partition must not split theoremT, notcontradiction, or an apostrophe tail.
+definition
+  let I be SrcInput;
+  let t be set;
+  pred PcLexicalTokenDef: pc_lexical_token(I, t) means
+    ex l, h, k, B being set st
+      src_token_at(I.tokens, t, src_span(I.source_id, l, h), k, B) &
+      ((k = src_space & pc_layout(B)) or
+       (k = src_code & pc_word(B) &
+        (B in {pc_word_colon, pc_word_semi, pc_word_open, pc_word_close, pc_word_and} or
+         not (ex b being set st fol_value(I.source_bytes, h, b) & pc_continue(b)))));
+end;
+
+definition
+  let I be SrcInput;
+  let t, B be set;
+  pred PcTerminalDef: pc_terminal(I, t, B) means
+    ex span being set st src_token_at(I.tokens, t, span, src_code, B);
+end;
+
+:: Y is a map from EVERY AST row ID to its ordered code-token ID yield.
+:: Concatenation preserves multiplicity; it is never set union/deduplication.
+definition
+  let C, Y, U be set;
+  pred PcFlattenDef: pc_flatten(C, Y, U) means
+    ex n, D, count being set st fol_sequence(C, n) & fol_successor(n, count) &
+      fol_sequence(D, count) & fol_value(D, fol_zero, fol_zero) & fol_value(D, n, U) &
+      (for j, part being set st j in count & fol_value(D, j, part) holds pc_sequence(part)) &
+      (for j, c, a, b, next being set st j in n & fol_value(C, j, c) &
+        fol_value(D, j, a) & fol_successor(j, next) & fol_value(D, next, b) holds
+          pc_sequence(pc_get(Y, c)) & b = pc_concat(a, pc_get(Y, c)));
+end;
+
+:: Ordinary nonempty nodes span exactly their first..last written terminals.
+:: Range containment alone is insufficient. Missing and Root have own rules.
+definition
+  let I be SrcInput;
+  let span, U be set;
+  pred PcEndpointsDef: pc_endpoints(I, span, U) means
+    ex n, last, a, b, l, h, x, y being set st fol_sequence(U, n) &
+      fol_successor(last, n) & fol_value(U, fol_zero, a) & fol_value(U, last, b) &
+      src_token_range(I.tokens, a, src_span(I.source_id, l, x)) &
+      src_token_range(I.tokens, b, src_span(I.source_id, y, h)) &
+      span = src_span(I.source_id, l, h);
+end;
+
+definition
+  let I be SrcInput;
+  let Y, i be set;
+  pred PcRuleDef: pc_rule(I, Y, i) means
+    ex z, q, span, k, A, C, U being set st fol_value(I.nodes, i, z) &
+      z = src_node(q, span, k, A, C, fol_zero) & fol_value(Y, i, U) & pc_sequence(U) &
+      ((q = src_unit & k = src_root & pc_flatten(C, Y, U)) or
+       (q = src_justification & k = src_missing & U = fol_zero) or
+       (pc_endpoints(I, span, U) &
+        ((q = src_label & k = src_label_decl & U = A &
+          ex B being set st pc_terminal(I, pc_get(A, fol_zero), B) & pc_label(B)) or
+         (q = src_formula & k = src_false & U = A &
+          pc_terminal(I, pc_get(A, fol_zero), pc_word_false)) or
+         (q = src_formula & k = src_not &
+          pc_terminal(I, pc_get(A, fol_zero), pc_word_not) &
+          U = pc_concat(A, pc_get(Y, pc_get(C, fol_zero)))) or
+         (q = src_formula & k = src_formula_paren &
+          pc_terminal(I, pc_get(A, fol_zero), pc_word_open) &
+          pc_terminal(I, pc_get(A, fol_one), pc_word_close) &
+          U = pc_concat(src_seq1(pc_get(A, fol_zero)),
+            pc_concat(pc_get(Y, pc_get(C, fol_zero)), src_seq1(pc_get(A, fol_one))))) or
+         (q = src_formula & k in {src_and, src_or, src_imp, src_iff} &
+          (ex p being set st src_child(I.nodes, p, i) &
+            pc_tag(pc_get(I.nodes, p)) = src_formula_paren) &
+          ((k = src_and & pc_terminal(I, pc_get(A, fol_zero), pc_word_and)) or
+           (k = src_or & pc_terminal(I, pc_get(A, fol_zero), pc_word_or)) or
+           (k = src_imp & pc_terminal(I, pc_get(A, fol_zero), pc_word_imp)) or
+           (k = src_iff & pc_terminal(I, pc_get(A, fol_zero), pc_word_iff))) &
+          U = pc_concat(pc_get(Y, pc_get(C, fol_zero)),
+            pc_concat(A, pc_get(Y, pc_get(C, fol_one))))) or
+         (q = src_item & k in {src_theorem, src_lemma} &
+          ((k = src_theorem & pc_terminal(I, pc_get(A, fol_zero), pc_word_theorem)) or
+           (k = src_lemma & pc_terminal(I, pc_get(A, fol_zero), pc_word_lemma))) &
+          ex colon, semi, l, h, j being set st
+            pc_terminal(I, colon, pc_word_colon) & pc_terminal(I, semi, pc_word_semi) &
+            src_token_range(I.tokens, semi, src_span(I.source_id, l, h)) &
+            fol_value(C, fol_two, j) &
+            fol_value(I.nodes, j, src_node(src_justification, src_span(I.source_id, l, l),
+              src_missing, fol_zero, fol_zero, fol_zero)) &
+            U = pc_concat(A, pc_concat(pc_get(Y, pc_get(C, fol_zero)),
+              pc_concat(src_seq1(colon), pc_concat(pc_get(Y, pc_get(C, fol_one)), src_seq1(semi)))))))));
+end;
+
+:: Exact ordered inventory, including punctuation with no AST anchor.
+definition
+  let I be SrcInput;
+  let U be set;
+  pred PcInventoryDef: pc_inventory(I, U) means
+    ex n being set st fol_sequence(U, n) &
+      (for j, t being set st j in n & fol_value(U, j, t) holds
+        ex span, B being set st src_token_at(I.tokens, t, span, src_code, B)) &
+      (for t, span, B being set st src_token_at(I.tokens, t, span, src_code, B) holds
+        ex j being set st j in n & fol_value(U, j, t)) &
+      (for j, k, a, b being set st j in k & k in n & fol_value(U, j, a) & fol_value(U, k, b)
+        holds a in b);
+end;
+
+definition
+  let I be SrcInput;
+  let Y be set;
+  pred PcCertificateDef: pc_certificate(I, Y) means
+    src_s0_input(I) & I.environment = pc_environment &
+    (ex count being set st fol_sequence(I.nodes, count) & fol_graph(Y, count) &
+      (for i being set st i in count holds pc_rule(I, Y, i))) &
+    (for t being set st t in pc_length(I.tokens) holds pc_lexical_token(I, t)) &
+    pc_inventory(I, pc_get(Y, pc_get_last_index(I.nodes)));
+end;

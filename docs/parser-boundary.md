@@ -81,3 +81,17 @@ Recipient: **aabaa, upstream language/processor owner**, via this local review r
 ## HOST-01 available-boundary implementation
 
 Issue #18 now builds the external launcher against the unchanged pin and tests syntax-only conversion of import-free S0, including the independent 25/136-byte tables, BOM/CRLF/Unicode-comment original maps, diagnosed/recovered/missing ASTs and unsupported surfaces. [Host documentation](../host/README.md) freezes the narrow project export/snapshot/view schema and its trust assumptions; [self-review](../host/review.md) records actual commands and runtime/production-export capability gaps. The earlier source-inspection-only statements describe the original review; they do not replace these later bounded observations. No general notation/import exporter, runtime payload codec, source fidelity proof or semantic acceptance is claimed.
+
+## TR-02 bounded assurance development
+
+Issue #15 now records a [certificate-first route decision](parsing-route.md)
+and [P0 checking implementation draft](../formal/source/parsing.md). This does
+not discharge the trusted boundary above. In particular, the
+[HOST-01 B1/N1 correspondence target](../formal/source/parsing.md#host-01-source-correspondence-b1n1)
+separates original byte partition, structural validity, complete token
+consumption, intended grammar/grouping and both source/export/AST completeness
+legs. An injected real-export control preserves bytes and consumes all tokens
+while changing unary/binary grouping; the adapter accepts that representation.
+No upstream misparse is asserted. Exact Algorithm checks and all fidelity,
+refinement and completeness proofs remain unexecuted/open; see the
+[self-review](../formal/source/parsing-review.md).

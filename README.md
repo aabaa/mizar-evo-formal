@@ -10,7 +10,7 @@ targets remain open; the fixed parser rejects the authored predicate syntax.
 No mechanically checked proof or completed soundness claim is made. See the
 [self-review and blockers](formal/soundness-review.md).
 
-The upstream language specification is the starting authority; the production Rust implementation is a comparison target, not a semantic oracle. Tracer and Checker semantic algorithms are to be written in Mizar-evo Algorithm; reference generation consumes independent unresolved ASTs. Initially, a pinned external lexer/parser and a separate syntax-only adapter supply ASTs; the Host Wrapper handles I/O, execution transport and parser invocation, never semantic analysis. Source-to-AST correctness remains a trust assumption until #15.
+The upstream language specification is the starting authority; the production Rust implementation is a comparison target, not a semantic oracle. Tracer and Checker semantic algorithms are to be written in Mizar-evo Algorithm; reference generation consumes independent unresolved ASTs. Initially, a pinned external lexer/parser and a separate syntax-only adapter supply ASTs; the Host Wrapper handles I/O, execution transport and parser invocation, never semantic analysis. Source-to-AST correctness remains a trust assumption until #15’s correspondence and refinement obligations are proved.
 
 ## Layout
 
@@ -118,3 +118,15 @@ milestone after PR #55; [Issue #56](https://github.com/aabaa/mizar-evo-formal/is
 retains all proof acceptance criteria. The [continuation check](tracer/proof-continuation-review.md)
 reproduces syntax rejection at both the pin and current upstream; no refinement
 proof has been mechanically checked.
+
+[TR-02/P0](formal/source/parsing.md) (#15) selects certificate checking over
+independent parse construction for a bounded closed-formula fragment. Three
+draft Algorithm routines check original lexical boundaries, exact ordered
+terminal yields, grammar/grouping and AST spans against caller-frozen bytes
+and identity. Nineteen draft comparisons remain unexecuted; four new real
+parser/representation tests execute, including a token-preserving wrong-grouping
+control. Five auxiliary targets and all soundness/completeness/refinement
+obligations remain open. The [HOST-01 correspondence follow-up](formal/source/parsing.md#host-01-source-correspondence-b1n1)
+retains separate parser/export/adapter/build hypotheses. The initial parser
+remains trusted; no source-fidelity proof or runtime acceptance is claimed.
+See the [self-review](formal/source/parsing-review.md).

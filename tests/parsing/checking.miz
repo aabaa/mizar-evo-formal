@@ -1,0 +1,123 @@
+:: TR-02/P0 DRAFT regression Algorithms. NOT executed; no assertions proved.
+import formal.fol.syntax, formal.foundation.collections;
+import formal.source.syntax, formal.source.parsing;
+import tracer.values, tracer.parsing;
+import .fixtures;
+
+definition
+  let I be SrcInput;
+  let N, T be set;
+  func PcMutateDef: pc_mutate(I, N, T) -> SrcInput equals
+    SrcInput(version: I.version, source_id: I.source_id, source_bytes: I.source_bytes,
+      environment: I.environment, origin: I.origin, tokens: T, nodes: N,
+      diagnostics: I.diagnostics, recovered: I.recovered);
+end;
+
+:: Five positive source/AST/yield tables. Duplicate labels in the two-item
+:: case are syntax only; this test performs no resolution or proof checking.
+definition
+  algorithm pc_test_positive() -> set
+  do
+    var failed := fol_zero;
+    const a := pc_check(pc_case_empty, pc_case_empty_yields, pc_case_empty_bytes, pc_case_id, pc_environment);
+    if a <> lib_ok(fol_pair(pc_case_empty, pc_case_empty_yields)) do failed := trc_union(failed, {fol_zero}); end;
+    const b := pc_check(pc_case_minimal, pc_case_minimal_yields, pc_case_minimal_bytes, pc_case_id, pc_environment);
+    if b <> lib_ok(fol_pair(pc_case_minimal, pc_case_minimal_yields)) do failed := trc_union(failed, {fol_one}); end;
+    const c := pc_check(pc_case_group, pc_case_group_yields, pc_case_group_bytes, pc_case_id, pc_environment);
+    if c <> lib_ok(fol_pair(pc_case_group, pc_case_group_yields)) do failed := trc_union(failed, {fol_two}); end;
+    const d := pc_check(pc_case_all, pc_case_all_yields, pc_case_all_bytes, pc_case_id, pc_environment);
+    if d <> lib_ok(fol_pair(pc_case_all, pc_case_all_yields)) do failed := trc_union(failed, {fol_three}); end;
+    const e := pc_check(pc_case_two, pc_case_two_yields, pc_case_two_bytes, pc_case_id, pc_environment);
+    if e <> lib_ok(fol_pair(pc_case_two, pc_case_two_yields)) do failed := trc_union(failed, {pc_four}); end;
+    return failed;
+  end;
+end;
+
+definition
+  algorithm pc_test_negative() -> set
+  do
+    var failed := fol_zero;
+    const I := pc_case_minimal;
+    const Y := pc_case_minimal_yields;
+    const B := I.source_bytes;
+    :: N0: syntactically plausible NOT over the binary, with exact full yield.
+    const wrong := pc_mutate(pc_case_group, pc_wrong_nodes, pc_case_group_tokens);
+    const a := pc_check(wrong, pc_wrong_yields, wrong.source_bytes, pc_case_id, pc_environment);
+    if trc_left(a) = fol_two do failed := trc_union(failed, {fol_zero}); end;
+    :: N1: word split in exact original bytes, otherwise plausible Not(False).
+    const b := pc_check(pc_case_split, pc_case_split_yields, pc_case_split_bytes, pc_case_id, pc_environment);
+    if trc_left(b) = fol_two do failed := trc_union(failed, {fol_one}); end;
+    :: N2/N3: missing or surplus certificate row; projection defaults cannot pass.
+    const missing := trc_difference(Y, {fol_pair(fol_one, src_seq1(pc_get(pc_get(Y, fol_one), fol_zero)))});
+    const c := pc_check(I, missing, B, pc_case_id, pc_environment);
+    if trc_left(c) = fol_two do failed := trc_union(failed, {fol_two}); end;
+    const surplus := trc_put(Y, pc_add(pc_four, fol_one), fol_zero);
+    const d := pc_check(I, surplus, B, pc_case_id, pc_environment);
+    if trc_left(d) = fol_two do failed := trc_union(failed, {fol_three}); end;
+    :: N4: root yield omits punctuation, while all bytes/AST rows remain.
+    const e := pc_check(I, trc_put(Y, pc_four, src_seq3(fol_zero, fol_two, pc_add(pc_four, fol_one))),
+      B, pc_case_id, pc_environment);
+    if trc_left(e) = fol_two do failed := trc_union(failed, {pc_four}); end;
+    :: N5: wrong caller-frozen original bytes; no candidate-chosen identity.
+    const f := pc_check(I, Y, fol_zero, pc_case_id, pc_environment);
+    if f <> trc_error(trc_blocked, fol_zero) do failed := trc_union(failed, {pc_add(pc_four, fol_one)}); end;
+    :: N6: wrong caller-frozen source ID.
+    const g := pc_check(I, Y, B, fol_zero, pc_environment);
+    if g <> trc_error(trc_blocked, fol_zero) do failed := trc_union(failed, {pc_add(pc_four, fol_two)}); end;
+    :: N7: exact partition forged as layout, with an empty structurally valid
+    :: AST and no code inventory. A structural gate alone permits this carrier.
+    const endpos := pc_length(B);
+    const hidden := pc_mutate(I,
+      src_seq1(src_node(src_unit, src_span(pc_case_id, fol_zero, endpos), src_root,
+        fol_zero, fol_zero, fol_zero)),
+      src_seq1(src_token(src_span(pc_case_id, fol_zero, endpos), src_space, B)));
+    const h := pc_check(hidden, src_seq1(fol_zero), B, pc_case_id, pc_environment);
+    if trc_left(h) = fol_two do failed := trc_union(failed, {pc_add(pc_four, fol_three)}); end;
+    :: N8: range containment with an inexact leaf span must fail endpoints.
+    const broad := trc_put(I.nodes, fol_one,
+      src_node(src_formula, src_span(pc_case_id, pc_add(pc_eight, fol_two),
+        pc_add(pc_sixteen, pc_eight)), src_false,
+        src_seq1(pc_add(pc_four, fol_one)), fol_zero, fol_zero));
+    const j := pc_check(pc_mutate(I, broad, I.tokens), Y, B, pc_case_id, pc_environment);
+    if trc_left(j) = fol_two do failed := trc_union(failed, {pc_eight}); end;
+    :: N9: a duplicate code occurrence cannot be hidden by set deduplication.
+    const dup := pc_concat(pc_get(Y, pc_four), src_seq1(pc_add(pc_four, fol_two)));
+    const k := pc_check(I, trc_put(Y, pc_four, dup), B, pc_case_id, pc_environment);
+    if trc_left(k) = fol_two do failed := trc_union(failed, {pc_add(pc_eight, fol_one)}); end;
+    :: N10/N11: omitted or duplicated actual written item edges.
+    const original := pc_case_two;
+    const oldroot := pc_get(original.nodes, pc_eight);
+    const oneitem := trc_put(original.nodes, pc_eight,
+      src_node(src_unit, pc_span(oldroot), src_root, fol_zero, src_seq1(fol_three), fol_zero));
+    const m := pc_check(pc_mutate(original, oneitem, original.tokens), pc_case_two_yields,
+      original.source_bytes, pc_case_id, pc_environment);
+    if trc_left(m) = fol_two do failed := trc_union(failed, {pc_add(pc_eight, fol_two)}); end;
+    const twoedges := trc_put(original.nodes, pc_eight,
+      src_node(src_unit, pc_span(oldroot), src_root, fol_zero, src_seq2(fol_three, fol_three), fol_zero));
+    const n := pc_check(pc_mutate(original, twoedges, original.tokens), pc_case_two_yields,
+      original.source_bytes, pc_case_id, pc_environment);
+    if trc_left(n) = fol_two do failed := trc_union(failed, {pc_add(pc_eight, fol_three)}); end;
+    :: N12/N13: diagnostics and recovery never carry a checked syntax result.
+    const diagnosed := SrcInput(version: I.version, source_id: I.source_id, source_bytes: B,
+      environment: I.environment, origin: I.origin, tokens: I.tokens, nodes: I.nodes,
+      diagnostics: src_seq1(fol_one), recovered: fol_zero);
+    const p := pc_check(diagnosed, Y, B, pc_case_id, pc_environment);
+    if trc_left(p) = fol_two do failed := trc_union(failed, {pc_add(pc_eight, pc_four)}); end;
+    const recovered := SrcInput(version: I.version, source_id: I.source_id, source_bytes: B,
+      environment: I.environment, origin: I.origin, tokens: I.tokens, nodes: I.nodes,
+      diagnostics: fol_zero, recovered: fol_one);
+    const q := pc_check(recovered, Y, B, pc_case_id, pc_environment);
+    if trc_left(q) = fol_two do failed := trc_union(failed, {pc_add(pc_eight, pc_add(pc_four, fol_one))}); end;
+    return failed;
+  end;
+end;
+
+:: Open structural/lexical controls, not theorem or runtime acceptance.
+open theorem PcMinimalStructuralControl: src_s0_input(pc_case_minimal);
+open theorem PcHiddenSpaceNotLayoutControl: not pc_layout(pc_case_minimal_bytes);
+open theorem PcWrongGroupingStructuralControl:
+  src_s0_input(pc_mutate(pc_case_group, pc_wrong_nodes, pc_case_group_tokens));
+open theorem PcWrongGroupingNoCertificateControl:
+  not pc_certificate(pc_mutate(pc_case_group, pc_wrong_nodes, pc_case_group_tokens), pc_wrong_yields);
+open theorem PcSplitStructuralControl: src_s0_input(pc_case_split);
+open theorem PcSplitNoCertificateControl: not pc_certificate(pc_case_split, pc_case_split_yields);
