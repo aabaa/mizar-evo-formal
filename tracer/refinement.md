@@ -1,11 +1,15 @@
 # Conditional Tracer and Translation Checker refinement
 
-**ASSURE-02/v1**, Issue [#24](https://github.com/aabaa/mizar-evo-formal/issues/24),
+**ASSURE-02/v1**, originating in Issue [#24](https://github.com/aabaa/mizar-evo-formal/issues/24),
 including [the success-payload follow-up](https://github.com/aabaa/mizar-evo-formal/issues/24#issuecomment-7283178720).
 This development adds **draft contracts, invariants, open helper statements and
 two draft mathematical derivations**. It proves no refinement theorem. The
-[review](refinement-review.md) gives actual checks and blockers; Issue #24's
-mechanical proof milestone remains open.
+[review](refinement-review.md) gives historical checks and blockers. The owner
+closed #24's draft-contract milestone after PR #55; its original proof criteria
+and all remaining obligations continue in
+[#56](https://github.com/aabaa/mizar-evo-formal/issues/56). The
+[continuation review](proof-continuation-review.md) records the actual current
+capability checks. The mechanical proof milestone remains open.
 
 The specification/tool pin remains `22d63fd0673b9b00e589ef4c363f67ca350277ec`.
 Supported inputs remain TR-03–06: unresolved S0 ASTs, the separate reviewed
@@ -123,7 +127,7 @@ graph, as already checked by the public entry, so an ambiguous raw lookup
 cannot masquerade as an empty direct requirement. Build also requires the
 live allocation and result ID in the used pool.
 
-The recursive preservation/refinement proof remains **open in #24**. Its
+The recursive preservation/refinement proof remains **open in #56**. Its
 local hypotheses must include: a valid existing derivation prefix and an
 injective old-node/index map onto that prefix; exact node/link and emitted-row
 relations on the already built forest; fresh subtree paths/VC IDs disjoint

@@ -113,7 +113,11 @@ shape deliberately separated from checked semantic wrappers. No contract or
 proof is mechanically accepted; the pinned syntax probe reproduces predicate
 parentheses and quantified-header blockers. Runtime/codec, executable bindings,
 authentication and actual production export remain separate gates. See the
-[self-review](tracer/refinement-review.md); Issue #24 remains open for proofs.
+[self-review](tracer/refinement-review.md). The owner closed #24's draft-contract
+milestone after PR #55; [Issue #56](https://github.com/aabaa/mizar-evo-formal/issues/56)
+retains all proof acceptance criteria. The [continuation check](tracer/proof-continuation-review.md)
+reproduces syntax rejection at both the pin and current upstream; no refinement
+proof has been mechanically checked.
 
 [TR-02/P0](formal/source/parsing.md) (#15) selects certificate checking over
 independent parse construction for a bounded closed-formula fragment. Three
