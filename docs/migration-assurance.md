@@ -4,8 +4,10 @@
 decision][owner] accepts the [I60 report and independent re-audit][research]
 as research. B1–B3 and N1–N4 below retain its corrections. N5–N7 specify the
 remaining design changes and future controls. The [#60 follow-up][amendment]
-applies [processor #32][correction] to this proposal. **The owner decided the
-semantics. The reviewed specification revision and Formal repin are pending.**
+applies [processor #32][correction] to this proposal. The [owner's subsequent
+instruction][compat] adds [predicate and chain compatibility](#membership-identity-and-checking-stages)
+after approval of processor #33's design. **Integration and admission remain
+pending.**
 
 **Recommendation B.** Prepare mathematics and supported proofs early.
 Run the [strict SubsetTrans pilot](#strict-subsettrans-pilot) once Formal
@@ -23,6 +25,16 @@ observation from base day 11.6 to 32.8 without changing acceptance criteria.
 | S · [frozen English specification][spec] and [approved Batch 19A decisions][decisions] | `092f6fc3c688420c1fa8e80d789cb806d91ab37f` is the comparison baseline for section numbers. Apply #32 below when planning successors |
 | D · [ready order][plan], [projected DAG][dag] and [estimates][cost] | `7f5d58ad9d4c2bd4267d9b0b5d1a9e790ea7d37f` is a reviewed planning input. Use the table's 76 rows |
 | [Base bootstrap](https://github.com/aabaa/mizar-evo-base/tree/65c5d3ee4e222708cb98bb49598f79ff61a2abf6) | `65c5d3ee4e222708cb98bb49598f79ff61a2abf6`, documentation only. [Base #1][base] withdraws the encoding in [Draft #2][base-draft] at `88822d861a07d76ce689100cb05bdb67c83c36ec`. Definitions and bindings remain unadmitted |
+| [Processor #33 design][design33] and linked English draft sections | `5e1d429ed1ef6654bcad767369b020c870c42dbe` is the approved **review input only** for this follow-up to [merged #61][merged61] at `e218408130ad12d399f98ac70485e5b982c96d7e` |
+
+The #33 references below describe proposed successor judgments. Before any
+adoption, compare the integrated text and grammar with this exact draft,
+reconcile the authenticated TG interface and compatible Base and tool pins,
+and obtain separate authority to revise O and its fragment together.
+This documentation changes no definitions, support, receipts or contracts.
+The [readiness](#readiness-and-acceptance-observations) and
+[capacity proposal](#m1c-scheduling-proposal) stand as written. Schedule
+approval remains a separate owner and Muse decision.
 
 The owner supersedes only the conflicting [Phase 3E M-04/M-05 decisions][old-tg]
 and dependent provisions. Revisit [S §3.4][sets], the use of §3.7.2 for
@@ -144,7 +156,7 @@ and M-ROOT. For admitted inputs with settled evidence, use these controls.
 
 | Change | Future observation |
 | --- | --- |
-| Extend `SpcCandidate` and `spc_catalog` to key the resolved ordinary root, full instantiated actual vector and ordered operand/parameter correspondence including synonym mapping. Preserve separate lookup provenance and declaration legality | Deduplicate an exact repeat. Keep both swapped mappings to one root and distinct instantiations. Revise [`SpcNoLostCandidate`](../formal/source/elaboration_lemmas.miz#L48-L59) to retain every viable complete identity after candidate-local deduction |
+| Extend `SpcCandidate` and `spc_catalog` to key the resolved root, full instantiated actual vector and ordered operand/parameter correspondence. For predicates include the primitive and compose alias maps and signs under [#33 §19.4][selection33]. Preserve all lookup origins and check declaration legality separately | Deduplicate an exact repeat. Keep distinct permutations, opposite signs and distinct instantiations of one root. Revise [`SpcNoLostCandidate`](../formal/source/elaboration_lemmas.miz#L48-L59) to retain every viable complete identity after candidate-local deduction |
 | Replace `spc_maxima` with the greatest set G. Each member must be at least as specific as **every** original viable candidate in V | Empty V gives no match/deduction failure. Nonempty V with empty G gives ambiguity. Test A ≥ B and B ≥ C with A ≥ C unavailable. Do not assume `SpcTransitive`. Defer decisions depending on pending evidence |
 | Compute L and N independently on all of G. L prefers current-module over imported candidates of identical signature. N prefers non-Templates over Templates of equally specific concrete signature. Revise `spc_ambiguous` and `SpcFiniteOutcome` accordingly | Test empty and non-singleton L ∩ N as ambiguous, a singleton as selected and a strictly more specific Template as eligible. A failed selected obligation fails admission without retry |
 
@@ -180,10 +192,13 @@ targets without changing the historical statements.
 
 **Bounds and equality.** Universal sethood gives no universal set. For each
 generator prove containment in an actual set, and for an exact carrier
-prove both directions using μ. A filter `x in A` can use the §13.4.2
-membership bound only with the primitive identity and an independent outer
-set A. An overload needs its own derivation. With the admitted Element law
-and bounds, `{ x where x is Element of S }` at `S = {}` gives `{{}}`.
+prove both directions using μ. To use the [#33 §13.4.2][bound33] direct
+membership bound, require a positive filter mapping to μ(x,A) with the
+generator x first and an independently admitted static set A free of x.
+Retain the guard and filter. A mapped `A contains x` can qualify.
+`A exclude x`, an ordinary root or a chain merely containing the atom
+needs independent bound evidence. With the admitted Element law and bounds,
+`{ x where x is Element of S }` at `S = {}` gives `{{}}`.
 Adding the primitive filter `x in S` gives `{}`. Reject unconditional
 membership or automatic Binder certification. Equality remains logical
 identity. Prove aggregate extensionality on the exact constructor image.
@@ -192,16 +207,67 @@ or paths give no inequality or disjointness.
 
 ### Membership identity and checking stages
 
-For #15 retain the original bytes, token spans, unresolved alternatives and
-lexical environment. Distinguish reserved `in` in a predicate head or use
-from binder and iteration syntax. Reconcile §§2, 9, 11–12, 14 and Appendices
-A/B with #32 before changing the certificate profile. Keep `=` and `<>`
-primitive and unavailable as definition heads. Preserve reservation and
-precedence. Refer any proposed chain or qualification syntax extension
-to the owner. Resolve after syntax checking by role, qualification,
-lexical visibility and the full N5 procedure. The spelling `in` admits
-ordinary predicate overloads. The primitive has no ranking privilege. Apply
-TG membership rules only to μ, whose static operands are `object × set`.
+**Source grouping (#15).** Extend the [two correspondence steps][source15]
+from exact bytes and the position-specific syntax environment through the
+syntax-only export to an independent unresolved AST. Check ordered token
+yields, spans, roles, alternatives and grouping before resolution. Under
+[#33 Appendix A.9][grammar33], reserved `in` can introduce ordinary predicate
+notation. Keep it out of the user-symbol dictionary and functor heads.
+Keep `=` and `<>` primitive-only and unavailable as definition heads.
+Preserve collection delimiters, Binder syntax, longest match and [dot
+roles][dots33] (`M.in` versus `R.carrier`). New heads and alias left sides
+are unqualified. References, including alias targets and redefinitions,
+can be qualified. Preserve complete term, functor and formula readings
+ahead of predicate-list parentheses. With an active Template-capable head,
+prefer a complete suffix in `x P[a,b]`. Writing `x P ([a,b])` forces the term.
+Reject residual ambiguity without arity, type or proof feedback
+([§14.2.1][chains33]).
+
+**Prelude and scope.** Authenticate the [implicit virtual module][prelude33]
+`miz_core` by [language edition, TG interface digest and module name][identity33]
+before imports, even in Foundation. Check its trusted basis and sole `in`
+export μ, a non-Template `object × set` predicate. This semantic dependency
+creates no Cargo package, file or lock entry. Reject stale authority and
+namespace collisions. `x miz_core.in S` restricts lookup to μ. A variable
+named `miz_core` shadows the qualifier. A fresh prelude alias from
+`import miz_core as C;` permits `x C.in S` without adding a competitor.
+Refuse hidden or unresolved paths without retrying unqualified lookup.
+
+**Independent selection (SRC-02/05, TR-03).** At every ordinary predicate
+segment reconstruct all active candidates visible for that role and path.
+Where eligible, μ competes as an imported root without priority. Separate
+the notation owner and its import paths from the authenticated root.
+Recover each candidate's complete type, value and declaration actuals,
+including hidden dependencies. Preserve Template definition-time bindings
+under capture-safe substitution. Check [explicit logical actuals][actuals33] such as
+`Schema[miz_core.in]` for unique identity, map, sign and full domain.
+An explicit Template suffix cannot instantiate μ.
+
+Compose [synonym and antonym][aliases33] permutations and signs through to
+the root. Compare instantiated signatures in **written** operand order
+using N5, with L determined by the notation's declaring module. Keep local
+status if any identical origin is local. A local object × set antonym of μ
+spelled `in` can win the identical-signature tie against the positive
+import. Qualification through `miz_core` still selects the positive root.
+Map operands into **formal** order and combine the alias sign with segment
+negation. The antonym `A exclude x` of `A contains x` denotes ¬μ(x,A).
+Thus `A does not exclude x` has positive sign. Preserve both negations
+and all guards.
+Only μ licenses TG membership laws. An ordinary root needs its own
+[admitted guarded definition][definitions33].
+
+**Coherence (SRC-04/06).** A [refinement][refine33] adds no competitor.
+Restrict targets by the written reference and alias path. A `coherence with`
+label must select a unique complete earlier target there. `TGMembership`
+identifies μ only for this purpose and supplies no theorem. Without a label
+require unique strict sharpening at the same role and arity. Reject residual
+sign or map ambiguity even for one named root. In the old signature prove
+the restricted domain suffices and the description is equivalent to the
+mapped, signed old atom, including all case and overlap checks. Exclude the
+pending label, equivalence and properties. μ has no synthetic body. After
+root selection align applicable refinements by order and polarity under
+their exact guards. Keep activation, original signed coherence proofs and
+separate property dependencies. A missing required proof blocks use.
 
 These are **unexecuted target controls**. Take `x` of type `object`, `X`
 of type `set`, and `R` of schematic type `OneSorted` with a set field
@@ -217,15 +283,81 @@ formula leaves its truth to proof.
 | Distinct `object` and `set` parameter overloads | Retain both declarations. With otherwise equal parameters, a statically set operand favors the set signature. An object-only operand with a logical sethood fact still selects the object signature |
 | `x in D` where D has a descendant type and κ requires an ancestor view | Accept implicit use only on a unique proved same-value path with full target guards. Refuse an ambiguous path or implicit changing view |
 | Both μ and κ independently viable with incomparable right parameters | Refuse as ambiguous without a unique winner. A failed selected application obligation never triggers fallback |
-| Reflect the two heads | Raw construction requires a unique resolved head and preserves instance and operand order. Reject unresolved heads and distinguish different root codes. Check semantic T, I, G, captures and Eval coverage separately. Refuse an incompatible I or G even for equal raw data. Never evaluate `val` to select a head |
+| [OnSets][definitions33] refining μ on set × set | Even repeating the original atom needs coherence. Replacing it with equality fails at two empty sets. Refuse circular support from the new description |
 
-Track lookup provenance separately from the resolved root, complete actuals
-and operand mapping through independent meaning, Core, VC, ATP, Reflection
-and stored artifacts. Prove the guarded expansion of κ from its admitted
-definition. Bind affected proof and cache entries to the reviewed
-semantics, source and import closure, occurrence, static derivation, view,
-interpretation and definition dependencies. Refuse stale associations on
-drift, regenerate affected rows and revalidate their evidence.
+### Ordered predicate chains
+
+Under [#33 §14.2.1][chains33] a chain occupies one atomic position. Expand
+it in source order into a left-associated conjunction. Start each continuation
+with the previous segment's **last written ordinary term**, before permutation,
+then append all its written arguments. Require that boundary and a nonempty
+continuation list. Template actuals never supply the boundary. Check each
+link independently, without regrouping, transitivity or static facts from
+its predecessor's truth. Fixed binary `=` and `<>` may start or continue
+a chain without qualification, suffix, list or segment marker. Keep `.=`
+as a proof step. `does not` and `do not` affect one ordinary application.
+Outer `not` scopes over the entire chain.
+
+For [each written occurrence][report33] keep one source identity and yield.
+For every boundary derive **two uses** linked to it. Record the expression,
+segment, written operand position, mapped formal slot, binder identity, view
+and guard derivation for each use. The following controls are unexecuted.
+
+| Draft case | Independent reconstruction or refusal |
+| --- | --- |
+| `A contains x in B` with the §11.1.1 synonym and only μ for the second head | The first map reads positions (2,1) to form μ(x,A). The last written term x starts the next link, whose map (1,2) gives μ(x,B). Both signs are positive and neither instance takes Template actuals. Keep both uses of x even though both map to slot 1 |
+| [`x in S in R`][occurrences33] with S a set and CarrierIn visible | Require μ(x,S) and κ(S,R). Check S as the primitive's set argument and independently as κ's object argument. Retain κ's selector and definition dependencies. With only μ and no set typing for R the second link fails statically |
+| `(a,b) P (c,d) do not Q (e,f) = g` | With direct heads and identity maps the boundaries d and f give (P(a,b,c,d) ∧ ¬Q(d,e,f)) ∧ (f = g) in logical notation. Reject `a = b =` during parsing for its missing operand |
+| `not a = b = c` | Require ¬((a = b) ∧ (b = c)). Reject dropping a link or moving negation to just the first equality |
+
+In an [executable context][execution33] statically check every segment.
+Where admitted, short-circuit `&` in order and preserve operand order,
+transfers, actual results and reached-call evidence. For `a = F() = c`
+refuse execution unless existing rules account for the occurrence and
+both uses of its result. Logical expansion licenses neither replay of a
+relational call nor a new sharing rule.
+
+### Reflection and obligation coverage
+
+**Raw Reflection.** Construct and match the [ordered expansion][raw33]
+with uniquely resolved heads, complete instances, formal child order,
+refinement data and the actual negation structure, even for two cancelling
+signs. Preserve quantified groups, scope and binding UIDs. In
+[`case p miz_core.in q = r do ... end;`][pattern33] match μ(p,q) and
+equality(q,r) under the conjunction. Count q twice in `expr_size` even with
+shared storage. A changed second UID fails the repeated capture. Only a
+fixed-head test may ignore a same-root refinement. A fixed κ pattern fails
+to match μ with identical children. Reject an ambiguous head before matching.
+
+**Semantic Reflection.** Structural equality supplies no meaning. Establish
+[`Typed[I,T,G]`][semantic33] for semantic use with the Boolean result guard,
+fixed captures, nonempty compatible environments, shared valuation per
+group and functional Eval coverage of the expansion and both boundary
+roles. Refuse incompatible I or G even for identical code. Keep `val`
+proof-only and out of head selection. Raw traversal needs no such admission.
+
+**Independent R and comparison (#17, #19, #23, #56).** Regenerate the
+expansion and obligations from the checked unresolved input and pinned
+dependencies. Treat production resolution and export as untrusted. Trace
+each signed instance and both boundary uses through substitutions, premises,
+goals, guard and coherence prerequisites to their staged row IDs. The
+separate Translation Checker must account for every actual P row and
+[cover every required R ID][basis] in checking **Bᵢ ⊨ All(Pᵢ) ⇒ All(Rᵢ)**
+with both ledgers, justified signature and context at each stage. Link
+count does not determine row count. Require checked group implication for
+any split or merge beyond TR-05/v1. Equal formulas cannot excuse a lost
+use or a missing prerequisite.
+
+**Evidence and reuse (#25, #26).** Separately bind actual P validity to
+the [same origins through Core, VC, ATP and Kernel][evidence33]. Where SAT
+applies, independently reconstruct the atom map and canonical CNF or check
+their derivation, then check the witness for that exact problem. Mutate
+one link, boundary origin, root, actual, map, sign, guard, context or
+coherence dependency at a time. Reject mismatched evidence even with
+byte-identical clauses. [Invalidate affected consumers][reuse33] on drift
+in grammar, notation, imports, static derivations, interpretation, policy
+or evidence. Regenerate and recheck before reuse. These are prospective
+controls with no execution or proof credit.
 
 ### Algorithms and evidence
 
@@ -344,8 +476,26 @@ and [TR-04](../tracer/reference-translation.md). Import-free S0 and the
 separate unary definition hook cannot express this path. The production
 processor supplies comparison inputs and never serves as a semantic oracle.
 Confirm D's importing `SubsetTrans` **by `SubsetDef`** with Base and VC.
-The [Base draft's additional three-link citation][base-client] exercises a
-different import. Keep it separate from this acceptance case.
+The [additional three-link citation][base-client] in the Base draft
+[also appears in its revision][base-client33] and exercises a different
+import. Keep it separate from this acceptance case.
+
+**Pilot boundary under #33.** For D's example reconstruct two positive
+μ applications in the definition environment, on (x,X) in the restriction
+and (x,Y) in the body. Each has the identity operand map and no Template
+actuals. Caller imports cannot rebind either. Independently resolve the
+three ordinary `c=` applications to Base's one subset root and the citation
+to its defining label. The two Y operands in `X c= Y & Y c= Z` are separate
+written occurrences of one binding. No chain expansion is involved.
+
+Confirm these expectations against the actual pinned pair and full prelude
+after M-EXPORT. If μ is the sole membership candidate and the closure uses
+no chains, demonstrate complete lookup, typing and signed correspondence
+for those sources without requiring general overload or chain support.
+Require any additional features the real closure uses. Missing independent
+checks, finite operations, executable runner or lossless codec block the run.
+The full [chain](#ordered-predicate-chains) and [Reflection controls](#reflection-and-obligation-coverage)
+remain in [X-FORMAL and G3](#continuation-and-release).
 
 1. Pin source and dependency bytes, syntax environment, Base declarations,
    specification, parser/adapter, processor/exporter and Formal revisions,
@@ -378,10 +528,10 @@ different import. Keep it separate from this acceptance case.
    context and background Bᵢ. Start with B₀ closed and well formed at the
    initial signature, adding only licensed earlier extensions. Check μ and
    its operand correspondence across signatures. With source text fixed,
-   reject an otherwise well-formed export with a substituted root or
-   permuted operand map at alignment. A later definition cannot justify its
-   own introduction. Terminal validity alone lacks the required model/reduct
-   coverage for earlier stages.
+   reject an otherwise well-formed export with a substituted root, reversed
+   sign, swapped occurrence or permuted operand map at alignment. A later
+   definition cannot justify its own introduction. Terminal validity alone
+   lacks the required model/reduct coverage for earlier stages.
 5. Close each **whole** premise-to-goal implication under one shared
    assignment. Check **Bᵢ ⊨ All(Pᵢ) ⇒ All(Rᵢ)**, where All conjoins the
    closed sequents. Retain [TR-05](../tracer/validation.md) local rules
@@ -620,6 +770,29 @@ and residual trusted computing base separately. All three gates remain required.
 [research]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7648740507
 [owner]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7648891359
 [amendment]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7649612913
+[compat]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7651586042
+[merged61]: https://github.com/aabaa/mizar-evo-formal/blob/e218408130ad12d399f98ac70485e5b982c96d7e/docs/migration-assurance.md
+[design33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/design/spec_32_tg_membership.md
+[source15]: ../formal/source/parsing.md#host-01-source-correspondence-b1n1
+[grammar33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/appendix_a.grammar_summary.md#L319-L351
+[dots33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/02.lexical_structure.md#L276-L289
+[prelude33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/12.modules_and_namespaces.md#L70-L72
+[identity33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/23.package_management_and_build_system.md#L506
+[actuals33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/18.templates.md#L154-L160
+[aliases33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/11.symbol_management.md#L15-L35
+[selection33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/19.overload_resolution.md#L94-L136
+[definitions33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/09.predicates.md#L101-L192
+[refine33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/19.overload_resolution.md#L138-L150
+[bound33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/13.term_expression.md#L126-L132
+[chains33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/14.formulas.md#L53-L71
+[report33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/21.source_code_annotation_and_atp.md#L244-L248
+[occurrences33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/23.package_management_and_build_system.md#L668-L670
+[execution33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/20.algorithm_and_verification.md#L371-L373
+[raw33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/13.term_expression.md#L402-L414
+[pattern33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/20.algorithm_and_verification.md#L619-L633
+[semantic33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/13.term_expression.md#L360-L384
+[evidence33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/21.source_code_annotation_and_atp.md#L423-L431
+[reuse33]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/23.package_management_and_build_system.md#L588-L590
 [draft]: https://github.com/aabaa/mizar-evo-formal/pull/61
 [correction]: https://github.com/aabaa/mizar-evo/issues/32
 [old-tg]: https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/design/spec_phase3e_review_resolution.md#L46-L50
@@ -629,6 +802,7 @@ and residual trusted computing base separately. All three gates remain required.
 [base]: https://github.com/aabaa/mizar-evo-base/issues/1#issuecomment-7649612108
 [base-draft]: https://github.com/aabaa/mizar-evo-base/blob/88822d861a07d76ce689100cb05bdb67c83c36ec/foundation/design.md
 [base-client]: https://github.com/aabaa/mizar-evo-base/blob/88822d861a07d76ce689100cb05bdb67c83c36ec/foundation/design.md#L213-L254
+[base-client33]: https://github.com/aabaa/mizar-evo-base/blob/beb8443269d604e570cb80045496716fe4cd0298/foundation/design.md#L253-L294
 [base-cost]: https://github.com/aabaa/mizar-evo-base/blob/88822d861a07d76ce689100cb05bdb67c83c36ec/foundation/design.md#L387-L407
 [mml]: https://github.com/aabaa/mizar-evo-mml/issues/3#issuecomment-7649612512
 [hidden]: https://mizar.uwb.edu.pl/version/8.1.15_5.94.1493/html/hidden.html

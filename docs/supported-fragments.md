@@ -4,7 +4,9 @@ Specification and parser inspection revision: [`22d63fd0673b9b00e589ef4c363f67ca
 
 The [Issue #60 migration design](migration-assurance.md) describes proposed
 [TG and typing judgments](migration-assurance.md#tg-sethood-and-static-typing),
-[membership controls](migration-assurance.md#membership-identity-and-checking-stages)
+[membership controls](migration-assurance.md#membership-identity-and-checking-stages),
+[#33 chain expansion](migration-assurance.md#ordered-predicate-chains),
+[Reflection and coverage](migration-assurance.md#reflection-and-obligation-coverage)
 and the [strict SubsetTrans pilot](migration-assurance.md#strict-subsettrans-pilot).
 INIT-02/v1 and its support status remain unchanged.
 
