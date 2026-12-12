@@ -12,6 +12,10 @@ No mechanically checked proof or completed soundness claim is made. See the
 
 The upstream language specification is the starting authority; the production Rust implementation is a comparison target, not a semantic oracle. Tracer and Checker semantic algorithms are to be written in Mizar-evo Algorithm; reference generation consumes independent unresolved ASTs. Initially, a pinned external lexer/parser and a separate syntax-only adapter supply ASTs; the Host Wrapper handles I/O, execution transport and parser invocation, never semantic analysis. Source-to-AST correctness remains a trust assumption until #15’s correspondence and refinement obligations are proved.
 
+## Shared library boundary
+
+The approved [Phase 4 Batch 19A design](https://github.com/aabaa/mizar-evo/blob/34ce7334ca03d3fa4f9d90aced431e5952d76b77/doc/design/spec_phase4_19a_decisions.md#q6--delivery-and-quality) places the shared mathematical Foundation and executable Stdlib in [mizar-evo-base](https://github.com/aabaa/mizar-evo-base), independently obtainable from the large MML repository. Formal may consume the necessary Base packages at reviewed compatible revision pins. Base must not depend on Formal or MML. Existing LIB-01 drafts, conditional obligations, foundation-model and representation correspondence, and independent source/AST/FOL/evidence assurance remain explicit. Reconcile shared mathematical definition ownership against Base before changing imports; independent reference semantics must not use the production implementation as an oracle. Base currently contains bootstrap documentation only, so no dependency or proof status changes here. G3 continues to cover the applicable imported prerequisites and entire G2 release corpus; no new release gate is introduced.
+
 ## Layout
 
 - [formal/](formal/README.md): mathematical definitions and proofs
