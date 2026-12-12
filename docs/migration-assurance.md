@@ -78,7 +78,10 @@ Historical receipts, distribution contents and tool runs remain unverified.
 3. **Establish correspondence.** Start with Base identities, pair/graph laws
    and one typed record/result boundary. Check small proofs on stable interfaces
    wherever supported, independently of runtime availability.
-4. **Execute the pilot** with all positive and refusal observations below.
+4. **Execute the pilot** with the pilot-specific positive and refusal
+   observations in [Strict SubsetTrans pilot](#strict-subsettrans-pilot),
+   including the actual imported prerequisites. Retain the broader membership
+   controls for X-FORMAL; they are not blanket prerequisites of M1c.
 5. **Extend to release scope** through the [proof and corpus work](#continuation-and-release).
 
 ### Source and judgment changes
@@ -112,8 +115,16 @@ no implicit hole.
 | [SRC-03/04](../formal/source/definitions.md) · §§3.3–7, 7–10, 17 | Separate formation, static evidence, full actual guard, inhabitation, set bound (containment), exact carrier (equivalence) and executable test. Preserve old-signature admission before fresh symbols. Add dependent actuals, residual coverage and overlap agreement |
 | [Clusters](../formal/source/registrations.miz) · §17.7, M-REG | Retain finite monotone growth, activation order and alternative supports. Saturate admitted occurrence/subject/view keys. Replace fatal local conflict and blanket rejection of opposed conclusions. Preserve baseline and both signs without explosion, fresh witnesses or reverse flow. Distinguish authenticated global inconsistency. Revisit `TypClosureTerminatesOrConflicts` and `TypSuccessFatalDisjoint` |
 | Structures and Properties · §§5, 7.8, 8, 13.6, 19.2, M-VIEW/PROP/TREE | Implicit ancestor use needs a unique resolved path, proved identity and full guards. Select diamond routes and changing views explicitly. Keep outer forgetting, recursively normalized dependent storage and justified finite well-founded trees. Retire `extends set`. Key a Property by target owner, declaring Property and complete actuals. Reject same-identity conflicts while allowing independent siblings. Require completion and result guards |
-| [SRC-05](../formal/source/elaboration.md) · §§11.1.6, 17.6.4, 18–19 | Reconstruct ordered Template dependencies per candidate with explicit logical/Algorithm actuals and definition-time scope. Keep guarded decreasing reductions, replace printed-name ties with canonical package/version/source, module and declaration keys. Separate aliases, synonyms, refinements and `impl` |
+| [SRC-05](../formal/source/elaboration.md) · §§11.1.6, 17.6.4, 18–19 | Reconstruct ordered Template dependencies per candidate with explicit logical/Algorithm actuals and definition-time scope. Keep guarded decreasing reductions. Under §17.6.4, use strict LHS pattern subsumption first, then position-wise admitted guard comparison where it gives a unique winner. For remaining equivalent or incomparable matches choose the lexicographically smallest canonical rule key: resolved package source identity, package name, canonical version, module identity, stable rule declaration ID, in that order, comparing canonical UTF-8 encodings componentwise. Reject collisions between distinct resolved identities; display FQNs, aliases and import order do not decide ties. Separate aliases, synonyms, refinements and `impl` |
 | Reflection · §§13.10–11, 14.4, 20.5.3, M-RAW/MEAN, A-RAW | Add raw quantified construction/matching with ordered groups, dependent annotations, restriction/body scope, UID correspondence, capture avoidance and structural equality. Separately require `Typed[I,T,G]`, nonempty compatible environments, Eval coverage/functionality, fixed captures, shared valuations, proof-only `val`, Boolean meaning and Binder exact-carrier correspondence |
+
+**N8–N9 · Retained dispositions.** The #32 correction does not change
+representation precedence or inheritance/view admission. Honor explicit and
+standard mappings first; automatic representation is only for eligible otherwise
+unmapped Structures. Implicit ancestor use still needs a unique resolved path,
+proved same-value correspondence and full target guards; explicitly selected
+diamond chains check each step. Mathematical sethood supplies neither a
+representation nor a static widening or path-selection rule.
 
 **B3 · Inhabitation.** Under [§3.7.3][guards], mere formation of a
 quantifier, type assertion or reservation needs no independent witness.
