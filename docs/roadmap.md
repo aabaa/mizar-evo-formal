@@ -2,10 +2,13 @@
 
 GitHub Issues are authoritative for dependencies and completion. This is an execution guide, not another task queue.
 
-Issue #60's [migration and assurance design](migration-assurance.md) maps the
-existing proof work to the frozen baseline and processor #32's pending
-specification revision. Its [M1c scheduling proposal](migration-assurance.md#m1c-scheduling-proposal)
-awaits owner and Muse review. The existing dependencies and release gates stand.
+Issue #60's [migration and assurance design](migration-assurance.md) covers
+the frozen baseline, processor #32 and the approved #33 design pending
+integration and admission. The [chain and predicate work](migration-assurance.md#ordered-predicate-chains)
+remains in X-FORMAL. The [strict importing pilot](migration-assurance.md#strict-subsettrans-pilot)
+needs only the features its actual sources and prerequisites use. The
+[M1c scheduling proposal](migration-assurance.md#m1c-scheduling-proposal)
+awaits separate owner and Muse review. Existing dependencies and release gates stand.
 
 After #1, perform #2 first: pin the upstream specification and inventory supported fragments. Its [reviewed pin](upstream-spec.md), [INIT-02/v1 matrix](supported-fragments.md) and [owner findings](parser-boundary.md) record the scope and limitations; GitHub issue state remains authoritative for completion.
 
