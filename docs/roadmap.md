@@ -2,6 +2,10 @@
 
 GitHub Issues are authoritative for dependencies and completion. This is an execution guide, not another task queue.
 
+Issue #60's [migration and assurance design](migration-assurance.md) maps the
+existing proof work to the frozen target. Its [M1c scheduling proposal](migration-assurance.md#m1c-scheduling-proposal)
+awaits owner and Muse review. The existing dependencies and release gates stand.
+
 After #1, perform #2 first: pin the upstream specification and inventory supported fragments. Its [reviewed pin](upstream-spec.md), [INIT-02/v1 matrix](supported-fragments.md) and [owner findings](parser-boundary.md) record the scope and limitations; GitHub issue state remains authoritative for completion.
 
 After #2, #3 (library/capability probes) and #4 (FOL syntax) can proceed independently. For one spare local slot, prefer #4 then #5 and #6 while the upstream runtime is unavailable; #3 can still draft definitions and probe available routes. #8 can start after #4, alongside #5. #9 follows #8; #10 waits for #2/#3/#4/#8. #7 follows #5/#6. These are opportunities, not instructions to run multiple agents on the same slot. The revised #3 interface received owner review and was merged in PR #30 (`d5e9407`), satisfying the earlier #5 hold; [FOL-02/v1](../formal/fol/binding.md) drafts against that interface, with mechanical acceptance and proofs still separate.

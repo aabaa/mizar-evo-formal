@@ -35,6 +35,10 @@ Expected commit and specification tree are in the table above. No upstream build
 
 ## Versioning and change discipline
 
+The [Issue #60 migration design](migration-assurance.md) distinguishes this
+pin from the frozen target and the reviewed delivery plan. Adoption still
+requires a separately authorized specification and fragment revision.
+
 A specification update changes this pin and the matrix revision together. Review changed grammar, semantic rules, exclusions and owner findings against the previous specification; identify which independent definitions and theorem obligations would change. Do not infer a language change from new production behavior.
 
 A parser, adapter, checker or runtime update records its own commit/version and checks, even if the specification pin stays fixed. Future runs must identify exact source bytes, syntax-environment inputs, parser/adapter revisions and the independent implementation revision. The current parser candidate does not imply installation, adoption of its internal schema, or coverage of the whole language. Future changes follow the owning GitHub issues, not a second task queue in these documents.

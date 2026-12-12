@@ -2,6 +2,10 @@
 
 Specification and parser inspection revision: [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](upstream-spec.md). This is a versioned **scope selection**, not implemented support. Current independent executable support is empty. Every row is drafted; none has a mechanically checked Mizar-evo artifact, executed reference translation, or proved correspondence theorem.
 
+The [Issue #60 migration design](migration-assurance.md) describes proposed
+successors and the [strict SubsetTrans pilot](migration-assurance.md#strict-subsettrans-pilot).
+INIT-02/v1 and its support status remain unchanged.
+
 ## Prioritized minimal fragment
 
 1. **F0 — mathematical foundation first (#4–#7).** Independent finite FOL signatures, variables, finite-arity function/predicate applications, equality, falsum, connectives and quantifiers; binding, capture-avoiding substitution, interpretation and consequence. These are mathematical objects to define in Mizar-evo, not invented source-language syntax. [FOL-01/v1](../formal/fol/README.md) (#4) drafts locally nameless binding, finite signatures and scoped syntax; its files have not been mechanically accepted. [FOL-02/v1](../formal/fol/binding.md) (#5) drafts FV/freshness, canonical binding identity, renaming, lifting and simultaneous capture-avoiding substitution; its examples and lemmas are open and the authored files are syntax-blocked at the unchanged pin. [FOL-03/v1](../formal/fol/semantics.md) (#6) drafts nonempty interpretations, evaluation/satisfaction, identity equality and consequence with open substitution targets; authored-source acceptance and proofs remain blocked/deferred. Equality evidence and foundation assumptions must be explicit.
