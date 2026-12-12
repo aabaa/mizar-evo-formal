@@ -3,8 +3,9 @@
 **Issue [#60][issue] · 2026-12-12 · preparation only.** The [owner's Q1–Q3
 decision][owner] accepts the [I60 report and independent re-audit][research]
 as research. B1–B3 and N1–N4 below retain its corrections. N5–N7 specify the
-remaining design changes and future controls. All proposed migrations,
-observations and schedule changes await review and evidence.
+remaining design changes and future controls. The [#60 follow-up][amendment]
+applies [processor #32][correction] to this proposal. **The owner decided the
+semantics. The reviewed specification revision and Formal repin are pending.**
 
 **Recommendation B.** Prepare mathematics and supported proofs early.
 Run the [strict SubsetTrans pilot](#strict-subsettrans-pilot) once Formal
@@ -19,20 +20,37 @@ observation from base day 11.6 to 32.8 without changing acceptance criteria.
 | --- | --- |
 | [Formal baseline](https://github.com/aabaa/mizar-evo-formal/tree/17616255f9ab56e7e230ecc6f3c26bc1ef07a215) | `17616255f9ab56e7e230ecc6f3c26bc1ef07a215` throughout the inventory |
 | O · [current pin](upstream-spec.md) | `22d63fd0673b9b00e589ef4c363f67ca350277ec` and [INIT-02/v1](supported-fragments.md) remain in force |
-| S · [frozen English specification][spec] and [approved Batch 19A decisions][decisions] | `092f6fc3c688420c1fa8e80d789cb806d91ab37f` is the migration target only. Section numbers below refer to S |
+| S · [frozen English specification][spec] and [approved Batch 19A decisions][decisions] | `092f6fc3c688420c1fa8e80d789cb806d91ab37f` is the comparison baseline for section numbers. Apply #32 below when planning successors |
 | D · [ready order][plan], [projected DAG][dag] and [estimates][cost] | `7f5d58ad9d4c2bd4267d9b0b5d1a9e790ea7d37f` is a reviewed planning input. Use the table's 76 rows |
-| [Base bootstrap](https://github.com/aabaa/mizar-evo-base/tree/65c5d3ee4e222708cb98bb49598f79ff61a2abf6) | `65c5d3ee4e222708cb98bb49598f79ff61a2abf6`, documentation only. [Base #1 direction][base] leaves definitions and bindings unadmitted |
+| [Base bootstrap](https://github.com/aabaa/mizar-evo-base/tree/65c5d3ee4e222708cb98bb49598f79ff61a2abf6) | `65c5d3ee4e222708cb98bb49598f79ff61a2abf6`, documentation only. [Base #1][base] withdraws the encoding in [Draft #2][base-draft] at `88822d861a07d76ce689100cb05bdb67c83c36ec`. Definitions and bindings remain unadmitted |
+
+The owner supersedes only the conflicting [Phase 3E M-04/M-05 decisions][old-tg]
+and dependent provisions. Revisit [S §3.4][sets], the use of §3.7.2 for
+static comparison, the [§9.7 ban on defining `in`][heads], §§9.9, 9.10,
+14.2, 14.5.3 and their grammar. Preserve the research findings. The
+[Draft #61][draft] review and receipt apply to
+`0b822043cd886472532b5900ce12b9208ddf0c00` only. Review this delta afresh.
+Reconcile the revised English text, Japanese companion, grammar and Base
+identities with the #32 owner before adoption.
 
 On 2026-12-12 GitHub showed [processor PR #28][pr] open, draft and unmerged
 (base S, head D). Processor and Base main matched S and the bootstrap above.
 I60 records unchanged specification blobs from S to D and identical 19A
 decision text at the README reference. Recompare before adoption.
 
-Keep #60 open through review. No repin, freeze, dispatch, policy, custody or
-assurance change follows here. R0 requires reviewed failure accounting, real
-solver runs, unfiltered full success, fresh signed evidence and [prior-main
-admission][custody] of the exact combined planning and repair tree. Separate
-explicit Phase 5b authorization remains mandatory.
+Keep #60 open. Under [#30][recovery], disjoint Phase 5a repairs continue.
+Preserve R-ENV failures, frozen contracts, test intent, custody inputs and
+receipts. Check contextual grammar against R-WORD and source-derived tests,
+diagnostic expectations against R-DIAG and changed claim identities against
+R-TRUST. R-ATP reliability and [#29's SAT direction][sat] stay separate.
+This proposal changes no contracts, tests, policy, dispatch or assurance
+status. Before R0, Muse must reconcile the exact combined documentation
+and repair changes and the publication route. Any change
+of scope, base or custody transition stays blocked for separate review and
+owner approval. Require independent review, approved renewal, full unfiltered
+success with real solvers and fresh signed [prior-main admission][custody]
+for the exact combined commit and tree. No direct merge or ordinary work.
+R0 and separate explicit Phase 5b permission remain necessary.
 
 The following is I60's baseline evidence, carried forward without rerunning
 the probes. Use the [architecture status vocabulary](architecture.md#status-vocabulary).
@@ -51,13 +69,14 @@ Historical receipts, distribution contents and tool runs remain unverified.
 ## Staged migration
 
 1. **Version pin and fragment together.** Trace overlays, sources, fixtures
-   and targets from O to S and D's [successors][routes]. Version affected
-   contracts. Preserve old bytes, failures, assumptions and unsupported cases.
+   and targets from O through S to a reviewed #32 revision and D's
+   [successors][routes]. Propose version changes for affected contracts.
+   Preserve old bytes, failures, assumptions and unsupported cases.
 2. **Check authoring support.** Pin parser, adapter, checker and library
    separately. Record syntax, import, type and proof outcomes on actual files,
    malformed controls and a small imported theorem.
 3. **Establish correspondence.** Start with Base identities, pair/graph laws
-   and one record/result conversion. Check small proofs on stable interfaces
+   and one typed record/result boundary. Check small proofs on stable interfaces
    wherever supported, independently of runtime availability.
 4. **Execute the pilot** with all positive and refusal observations below.
 5. **Extend to release scope** through the [proof and corpus work](#continuation-and-release).
@@ -92,7 +111,7 @@ no implicit hole.
 | [FOL-01–03](../formal/fol/README.md), SRC-01/02/06, TR-03/04 · §§2, 4, 11–16, 21, 23 | Retain finite signatures, locally nameless binding, capture-safe substitution, shared assignments, independent meaning and staged origins. Extend unresolved syntax, position-dependent notation, import identities, binder groups, proof skeletons and all implicit supports. Prove substitution, embedding and model extension |
 | [SRC-03/04](../formal/source/definitions.md) · §§3.3–7, 7–10, 17 | Separate formation, static evidence, full actual guard, inhabitation, set bound (containment), exact carrier (equivalence) and executable test. Preserve old-signature admission before fresh symbols. Add dependent actuals, residual coverage and overlap agreement |
 | [Clusters](../formal/source/registrations.miz) · §17.7, M-REG | Retain finite monotone growth, activation order and alternative supports. Saturate admitted occurrence/subject/view keys. Replace fatal local conflict and blanket rejection of opposed conclusions. Preserve baseline and both signs without explosion, fresh witnesses or reverse flow. Distinguish authenticated global inconsistency. Revisit `TypClosureTerminatesOrConflicts` and `TypSuccessFatalDisjoint` |
-| Structures and Properties · §§5, 7.8, 8, 13.6, 19.2, M-VIEW/PROP/TREE | Add unique paths for fixed same-value or changing views, explicit outer forgetting, recursively normalized dependent storage and justified finite well-founded trees. Retire `extends set`. Key a Property by target owner, declaring Property and complete actuals. Reject same-identity conflicts while allowing independent siblings. Require completion and result guards |
+| Structures and Properties · §§5, 7.8, 8, 13.6, 19.2, M-VIEW/PROP/TREE | Implicit ancestor use needs a unique resolved path, proved identity and full guards. Select diamond routes and changing views explicitly. Keep outer forgetting, recursively normalized dependent storage and justified finite well-founded trees. Retire `extends set`. Key a Property by target owner, declaring Property and complete actuals. Reject same-identity conflicts while allowing independent siblings. Require completion and result guards |
 | [SRC-05](../formal/source/elaboration.md) · §§11.1.6, 17.6.4, 18–19 | Reconstruct ordered Template dependencies per candidate with explicit logical/Algorithm actuals and definition-time scope. Keep guarded decreasing reductions, replace printed-name ties with canonical package/version/source, module and declaration keys. Separate aliases, synonyms, refinements and `impl` |
 | Reflection · §§13.10–11, 14.4, 20.5.3, M-RAW/MEAN, A-RAW | Add raw quantified construction/matching with ordered groups, dependent annotations, restriction/body scope, UID correspondence, capture avoidance and structural equality. Separately require `Typed[I,T,G]`, nonempty compatible environments, Eval coverage/functionality, fixed captures, shared valuations, proof-only `val`, Boolean meaning and Binder exact-carrier correspondence |
 
@@ -100,7 +119,7 @@ no implicit hole.
 quantifier, type assertion or reservation needs no independent witness.
 Ordinary proof/definition `let`, choice, Mode RHS, functor result and Template
 type actual require full-type inhabitation. Initialized bindings and
-`reconsider` need the actual guard and applicable storage checks.
+`reconsider` need the actual guard. Storage checks apply at storage boundaries.
 [§7.8.2][property] treats **only the Property implementation subject in its
 own correctness obligations** as guarded universal even for a pending,
 uninstantiable target. Require no separate inhabitant there. Other prefix
@@ -117,6 +136,85 @@ and M-ROOT. For admitted inputs with settled evidence, use these controls.
 | Extend `SpcCandidate` and `spc_catalog` to key the resolved ordinary root, full instantiated actual vector and ordered operand/parameter correspondence including synonym mapping. Preserve separate lookup provenance and declaration legality | Deduplicate an exact repeat. Keep both swapped mappings to one root and distinct instantiations. Revise [`SpcNoLostCandidate`](../formal/source/elaboration_lemmas.miz#L48-L59) to retain every viable complete identity after candidate-local deduction |
 | Replace `spc_maxima` with the greatest set G. Each member must be at least as specific as **every** original viable candidate in V | Empty V gives no match/deduction failure. Nonempty V with empty G gives ambiguity. Test A ≥ B and B ≥ C with A ≥ C unavailable. Do not assume `SpcTransitive`. Defer decisions depending on pending evidence |
 | Compute L and N independently on all of G. L prefers current-module over imported candidates of identical signature. N prefers non-Templates over Templates of equally specific concrete signature. Revise `spc_ambiguous` and `SpcFiniteOutcome` accordingly | Test empty and non-singleton L ∩ N as ambiguous, a singleton as selected and a strictly more specific Template as eligible. A failed selected obligation fails admission without retry |
+
+### TG sethood and static typing
+
+**Mathematical interpretation (#23, #39).** In the target TG domain every
+object, including every Structure value, is a set. Both bare guards hold
+throughout that domain. Keep [distinct vocabulary identities][vocabulary].
+The historical [`typ_core_theory`][core] requires universal objecthood,
+set-to-object implication and a set witness. Its target successor must also
+justify `∀x (G_object(x) ⇒ G_set(x))` under the identified TG authority.
+Extend the signature correspondence beyond the unary vocabulary to one
+designated binary predicate μ interpreted by ordinary TG membership.
+Carry that correspondence through [staged model extensions][stages].
+Keep generic FOL interpretations and the [two-element fixture][fixture]
+(only one element satisfies its set predicate) for their original purposes.
+Neither supplies a TG model or a new axiom.
+
+**Static derivation (#40, #56).** Prove soundness from admitted typing to
+the complete semantic guard, with its dependencies, under the justified
+model and context. The converse fails as a typing rule. Preserve the
+`set` → `object` direction in [`typ_step`][step], [support propagation][support],
+[`trc_step`][trc] and [`spc_le`][specificity]. No automatic `object`,
+Structure or numeral → `set` follows. For [§17.7.1][closure] fix admitted
+occurrences and views, actuals and dependency spines, parameters, numeral
+prefixes and active attribute instances. Bind loci only from matched sources.
+Keep earlier inputs read-only. Prove finite growth, leastness and supported
+steps on those keys. A sethood theorem or hypothesis alone adds no seed.
+For [`SpcGuardSound`][guard-sound] justify each directed comparison of
+declared signatures. Coextension supplies neither aliases nor mutual
+specificity. Recheck these premises in the #23 sufficiency and #56 refinement
+targets without changing the historical statements.
+
+**Bounds and equality.** Universal sethood gives no universal set. For each
+generator prove containment in an actual set, and for an exact carrier
+prove both directions using μ. A filter `x in A` can use the §13.4.2
+membership bound only with the primitive identity and an independent outer
+set A. An overload needs its own derivation. With the admitted Element law
+and bounds, `{ x where x is Element of S }` at `S = {}` gives `{{}}`.
+Adding the primitive filter `x in S` gives `{}`. Reject unconditional
+membership or automatic Binder certification. Equality remains logical
+identity. Prove aggregate extensionality on the exact constructor image.
+Equal inherited fields alone need not identify descendants. Distinct types
+or paths give no inequality or disjointness.
+
+### Membership identity and checking stages
+
+For #15 retain the original bytes, token spans, unresolved alternatives and
+lexical environment. Distinguish reserved `in` in a predicate head or use
+from binder and iteration syntax. Reconcile §§2, 9, 11–12, 14 and Appendices
+A/B with #32 before changing the certificate profile. Keep `=` and `<>`
+primitive and unavailable as definition heads. Preserve reservation and
+precedence. Refer any proposed chain or qualification syntax extension
+to the owner. Resolve after syntax checking by role, qualification,
+lexical visibility and the full N5 procedure. The spelling `in` admits
+ordinary predicate overloads. The primitive has no ranking privilege. Apply
+TG membership rules only to μ, whose static operands are `object × set`.
+
+These are **unexecuted target controls**. Take `x` of type `object`, `X`
+of type `set`, and `R` of schematic type `OneSorted` with a set field
+`carrier`. Unless varied below only μ is visible for `in`. Admission of a
+formula leaves its truth to proof.
+
+| Source or variation | Required stage and observation |
+| --- | --- |
+| `x in X`, `R in {R}`, `x in R.carrier` | Resolve μ with admitted operand and construction or selector guards. The singleton law proves the second formula. No set typing of R is needed on the left |
+| `x in R`, even after `assume H: R is set;` | Syntax forms. Static viability fails without admitted set typing. This yields no mathematical non-sethood claim. No automatic projection |
+| `reconsider Y = R as set by H;` then `x in Y` | Under §§4.4.2, 15.5.1 check H as in-scope evidence for the full guard, e.g. an admitted instance of universal sethood. Bind Y = R and select μ on that value. Neither a reduct nor the carrier is substituted. Refuse omitted justification absent static evidence. Earlier occurrences stay fixed |
+| Schematic `pred CarrierIn: x in R means x in R.carrier;` | Allow the ordinary head. Check parameters, inhabitation, selector and body against earlier declarations. After admission a visible applicable root κ gives κ(x,R) ↔ μ(x,R.carrier) under its guards. Import or permitted qualification must resolve the intended identity. Hiding the overload restores the primitive-only refusal |
+| Distinct `object` and `set` parameter overloads | Retain both declarations. With otherwise equal parameters, a statically set operand favors the set signature. An object-only operand with a logical sethood fact still selects the object signature |
+| `x in D` where D has a descendant type and κ requires an ancestor view | Accept implicit use only on a unique proved same-value path with full target guards. Refuse an ambiguous path or implicit changing view |
+| Both μ and κ independently viable with incomparable right parameters | Refuse as ambiguous without a unique winner. A failed selected application obligation never triggers fallback |
+| Reflect the two heads | Raw construction requires a unique resolved head and preserves instance and operand order. Reject unresolved heads and distinguish different root codes. Check semantic T, I, G, captures and Eval coverage separately. Refuse an incompatible I or G even for equal raw data. Never evaluate `val` to select a head |
+
+Track lookup provenance separately from the resolved root, complete actuals
+and operand mapping through independent meaning, Core, VC, ATP, Reflection
+and stored artifacts. Prove the guarded expansion of κ from its admitted
+definition. Bind affected proof and cache entries to the reviewed
+semantics, source and import closure, occurrence, static derivation, view,
+interpretation and definition dependencies. Refuse stale associations on
+drift, regenerate affected rows and revalidate their evidence.
 
 ### Algorithms and evidence
 
@@ -161,16 +259,24 @@ the independent interpretations and correspondence proofs. For every
 digest, declaration identities, assumptions and dependencies. Compare inherited
 definitions across pins and rerun affected consumers on drift.
 
-* **X-BASE → M-SEQ and A-BOOL.** Require ordinary justified definitions of
-  the designated set guard and membership on object × set, the single subset
-  definition and noncircular Boolean identities. `object` covers the TG
-  domain. A Structure may be a member. Its TG representation supplies no
-  source `set` coercion ([§3.4][sets]). Establish applicable construction,
-  extensionality and closure laws.
+In the §20.5.3 edition, [HIDDEN][hidden] declares the primitive operands,
+[TARSKI:1][tarski] cites TARSKI_0:1 for sethood and [STRUCT_0:def 5][struct]
+defines another predicate via the carrier. These motivate the distinction.
+They confer no compiler or cross-edition proof credit. Coordinate the
+correspondence with [MML #3][mml] while preserving its source lock and order.
+
+* **X-BASE → M-SEQ and A-BOOL.** Identify the trusted TG basis, both static
+  types, μ, the one subset definition and noncircular admission of Boolean,
+  false = 0 = ∅ and true = 1 = {∅}. Justify distinctness, ordinary finite
+  enumeration, extensionality, separation, replacement and the constructor
+  laws actually used. Compare [`FolSubsetDef`][subset] against Base under
+  the same guarded binders and μ. No duplicate shared declaration.
 * **X-REL → M-DEF and X-NUM → A-NUM.** Prepare independently, sharing one
   pair definition. Relate exact-domain graphs, projections and lookup,
-  ordinal naturals, integer signs, conversions, floor division and zero-divisor
-  behavior.
+  [ordinary finite ordinals and pairs][ordinals], integer signs, literal
+  and native representations, conversions, floor division and zero-divisor
+  behavior. The withdrawn singleton-image guard, pack/unpack, recursive J
+  embedding and special numeral bootstrap have no target role.
 * **X-DATA → A-DATA** reconciles both on one lock for zero-origin
   sequences, finite sets/maps, tuples, arrays, tags, Option/Result and bytes.
   **X-STD** verifies downstream bindings, lemmas, operations and real runs.
@@ -197,10 +303,13 @@ and a claimed byte length of two. Check the empty string at offset zero.
 
 1. [`trc_s0_stamp`](../tracer/translation.miz#L253-L260),
    [`tv_request_stamp` and `tv_association_stamp`](../formal/validation.miz#L65-L86)
-   place records inside set-only `fol_pair`. [`lib_ok(TrcReference(...))`](../tracer/translation.miz#L456-L458)
-   similarly needs a set payload. These are source gaps, without a fresh
-   compiler diagnosis. Prefer supported typed Structures, tuples and
-   Option/Result. At [finite code boundaries](../formal/proof-plan-representations.md)
+   place records inside set-only [`fol_pair`][ordinals]. [`lib_ok(TrcReference(...))`](../tracer/translation.miz#L456-L458)
+   likewise requires [a payload typed as `set`][ok]. These are static
+   review sites, pending compiler checks. In proofs, justified same-value
+   retyping may suffice.
+   Prefer supported typed Structures, tuples and Option/Result. No encoding
+   is needed solely to establish mathematical sethood. Where an actual
+   [finite code boundary](../formal/proof-plan-representations.md) remains,
    require both round trips on formed values and canonical codes, fieldwise
    equality, disjoint tags, payload recovery and malformed refusal.
 2. For [native mappings][native] require valid representations V within R
@@ -208,7 +317,8 @@ and a claimed byte length of two. Check the empty string at offset zero.
    value and partial representability. Prove operation correspondence and
    storage conversion `α_T(c(r)) = S_T(α_src(r))`. Preserve immutable old
    observations, ownership, lifetimes, Eq/Hash/Ord/Clone, effects and safety
-   with separate evidence per guarantee.
+   with separate evidence per guarantee. Neither TG sethood nor mathematical
+   retyping makes a Structure a Rust collection or supplies a conversion.
 3. Replace MVM-first assumptions with S's Rust/Cargo path. Require
    [lossless typed transport](../host/boundary.md), versioned schemas and
    exact invocation association. Identify decoder trust or verification.
@@ -222,6 +332,9 @@ strict **importing** M1b client. This extends both the [P0 certificate](../trace
 and [TR-04](../tracer/reference-translation.md). Import-free S0 and the
 separate unary definition hook cannot express this path. The production
 processor supplies comparison inputs and never serves as a semantic oracle.
+Confirm D's importing `SubsetTrans` **by `SubsetDef`** with Base and VC.
+The [Base draft's additional three-link citation][base-client] exercises a
+different import. Keep it separate from this acceptance case.
 
 1. Pin source and dependency bytes, syntax environment, Base declarations,
    specification, parser/adapter, processor/exporter and Formal revisions,
@@ -235,27 +348,35 @@ processor supplies comparison inputs and never serves as a semantic oracle.
    notation, the definition and label, binary `c=`, `in`, grouped set
    binders, restricted universal, conjunction and `by SubsetDef`. Check
    lexical boundaries, ordered yields, punctuation, grouping, spans, all
-   child occurrences and alternatives. Refuse recovery or elaborated inputs.
+   child occurrences and alternatives. Preserve both predicate uses of
+   `in` without preselecting μ. Refuse recovery or elaborated inputs.
 3. Independently resolve, type and generate R for both units including
    guard, definition and introduction prerequisites. Under §§9.9 and 14.7.5,
-   for guarded sets X,Y the definition equates Sub(X,Y) with
-   ∀x ((Obj(x) ∧ Mem(x,X)) ⇒ Mem(x,Y)). Establish parameter inhabitation
-   and admission before citation. For guarded sets X,Y,Z the claim needs
-   Sub(X,Y) ∧ Sub(Y,Z) ⇒ Sub(X,Z). These meanings predict no row partition.
+   require static set bindings for X,Y and independently establish that
+   both occurrences select the pinned μ. For guarded X,Y the definition
+   equates Sub(X,Y) with ∀x ((G_object(x) ∧ μ(x,X)) ⇒ μ(x,Y)).
+   Distinguish the predicate root from the definition label. Establish
+   parameter inhabitation and admission before citation. For guarded sets
+   X,Y,Z the claim needs Sub(X,Y) ∧ Sub(Y,Z) ⇒ Sub(X,Z). Retain guard
+   origins even when their semantic truth is universal. Justify any
+   simplification. These meanings predict no row partition.
 4. Acquire untrusted complete verification-boundary P, including seeds,
    discharged and side rows, transformations, actual checked sequents,
    guards, contexts and prerequisite origins. For each stage i justify a
    common signature, declaration and free/bound variable maps, lexical
-   context and background Bᵢ. Start with B closed and well formed at the
-   initial signature, adding only
-   licensed earlier extensions. A later definition cannot justify its own
-   introduction. Terminal validity alone lacks the required model/reduct
+   context and background Bᵢ. Start with B₀ closed and well formed at the
+   initial signature, adding only licensed earlier extensions. Check μ and
+   its operand correspondence across signatures. With source text fixed,
+   reject an otherwise well-formed export with a substituted root or
+   permuted operand map at alignment. A later definition cannot justify its
+   own introduction. Terminal validity alone lacks the required model/reduct
    coverage for earlier stages.
 5. Close each **whole** premise-to-goal implication under one shared
    assignment. Check **Bᵢ ⊨ All(Pᵢ) ⇒ All(Rᵢ)**, where All conjoins the
    closed sequents. Retain [TR-05](../tracer/validation.md) local rules
-   (identity/alpha, premise weakening with Aₚ ⊆ Aᵣ ∪ B, immediate
-   conjunction projection), independent admission of each bundle
+   (identity/alpha, premise weakening with Aₚ ⊆ Aᵣ ∪ B₀ using only the
+   [initial background][basis], immediate conjunction projection),
+   independent admission of each bundle
    and the integrated basis covering every reference ID with exact row pairs.
    Account for every P row and all transitive supports. Refuse split/merge,
    auxiliary symbols or different contexts absent a reviewed mapping and
@@ -265,7 +386,8 @@ processor supplies comparison inputs and never serves as a semantic oracle.
    correspondence. Ordinary translation validation requires neither production
    certificate replay nor a second proof of R. Under [§23.0][policy], OR
    applicable evidence minima over the relied-on closure, reject unfinished
-   dependencies and preserve exact approved assumptions. BatSat re-search
+   dependencies and preserve exact approved assumptions. Change only the
+   dependency identity and reject reuse of the old receipt. BatSat re-search
    stays solver-trusted development evidence. Optional checks remain separate.
 
 ### Readiness and acceptance observations
@@ -294,7 +416,15 @@ Foundation pin at F and implement with matching bytes at I. A dash adds nothing.
 VC should review the `FOL-OBLIGATION-EXPORT` and `FORMAL-QUANTIFIED-CONTRACT-SCOPE`
 [redirects][redirects] together. Agree the exact prelude and typed subset
 with [Base #1][base], and the smallest validated runner and codec with
-A-PACK's driver owner.
+A-PACK's driver owner. Reconcile the reviewed #32 and X-BASE pins first.
+For a prelude with only μ applicable, show complete visible lookup and
+static resolution for the actual pair. No carrier overload, general
+Reflection engine or whole M-ROOT milestone is intrinsically required.
+If the real dependency closure uses additional roots, views or registrations,
+require their exact resolution and support. Review M-DEF, M-REG, M-VIEW and
+M-ROOT inputs then. Block unsupported cases without trimming the prelude.
+Full [membership controls](#membership-identity-and-checking-stages) remain
+in X-FORMAL even where the pilot uses only μ.
 
 **Smallest proposed implementation.** Use typed records over flat, finite
 node and row tables, explicit occurrence IDs, zero-origin sequences and
@@ -309,7 +439,7 @@ their inputs below imply no new edges. All observations remain unverified.
 | --- | --- | --- |
 | Real imports, syntax-only export and source certificate (#15, #18) | Use S-PKG, S-LOCAL and S-IMPORT outputs with M-EXPORT. Check S-FRONT (I R0) if lexical/wire support is missing | Accept the exact pair and check a valid alpha rename separately. Reject stale dependency or lexical environment, token-preserving regrouping, lost edge or foreign binding |
 | Foundation and independent binary definition, R and P (#23, #38, #39, #56) | X-BASE F/I for M-SEQ. Check prelude admissions with Base. M-DEF needs X-REL at F and M-ACT, M1a, X-REL at I if broader definitions are used | Regenerate R without P. Check staged supports against complete export. Deleting `& Y c= Z` with binders and citation unchanged must reach a well-formed unproved obligation |
-| Source, signature, environment, ledger, request, reference, row and result records (#38, #56) | M-ACT (I S-LOCAL), M-VIEW (I M-ACT), A-MAP (I A1a, M-ACT). Try automatic representation first. Mapped Structure operations may require A-VIEW (I M-PROP, A-MAP, A-STATE, V M-TREE) | Construct, read, encode and recover a nested request and Ok/Err without field or identity loss. Reject corrupt tags, malformed fields and failed normalized guards |
+| Source, signature, environment, ledger, request, reference, row and result records (#38, #56) | M-ACT (I S-LOCAL), M-VIEW (I M-ACT), A-MAP (I A1a, M-ACT). Honor explicit or standard mappings first. Use automatic representation only for eligible unmapped Structures. Mapped operations may require A-VIEW (I M-PROP, A-MAP, A-STATE, V M-TREE) | Construct, read, encode and recover a nested request and Ok/Err without field or identity loss. Reject corrupt tags, malformed fields and failed normalized guards |
 | [Finite operations](../tracer/values.miz) (#38, #39, #56) | X-REL and X-NUM (I X-BASE), A-NUM (F X-NUM, I A-MAP, X-NUM), X-DATA (I X-REL, X-NUM), A-DATA (F X-DATA, I A-NUM, A-STATE, X-DATA) | Run exact successor, size, ordered sequence, membership, equality, key enumeration, lookup and update against graph laws. Distinguish absent key from zero. Reject duplicate/conflicting map entries and lossy ordinals |
 | State, calls and iteration in successors to `pc_check`, `trc_translate_s0` and `tv_check` (#15, #56) | A1a (I A-BOOL, S-PKG, S-POL) only starts Boolean execution. A-STATE (I A1a, S-FRONT), A-CALL (I A-STATE, S-IMPORT), A-LOOP (I A-STATE, A-NUM, V A-DATA for collection traversal) | Run nested helpers once per call with frozen guards, old values and bounded loops over real nodes and rows. Check invariant, decrease, coverage and failure paths. Reject lost writes or premature exit |
 | **B2** · [`tv_reference`, `tv_rule`, `tv_check`](../tracer/validation.miz#L85-L225) (#23, #56) | Formal must supply admitted Boolean decisions over the preceding I capabilities. No processor row makes [`tv_bundle`, `tv_alignment`, `tv_basis`](../formal/validation.miz#L126-L186) executable | Check regenerated association, FOL formation, both ledgers, exact order, alignment, local rules and final basis. Refuse dropped, duplicate or silently merged rows, missing prerequisites/guards, unauthorized premises and future background |
@@ -317,6 +447,8 @@ their inputs below imply no new edges. All observations remain unverified.
 | Same-case strict evidence (#25, #26) | M-EXPORT V M1b with inherited checks including SAT-CHECK. S-POL and S-CLAIM bind closure. M1a dev evidence alone is insufficient | Verify exact relied-on claims. Reject changed context, substitution, policy, polarity and applicable CNF/witness mutations at the intended layer |
 
 For B2 bound traversal by actual finite domains or check explicit witnesses.
+An executable lookup in a finite table must implement its declared relation.
+Ordinary TG membership supplies no general decision procedure or traversal.
 Prove sound success, completeness on supported inputs, termination and error
 behavior against independent judgments. Neither predicate `impl` nor direct
 native predicate binding supplies a decision (§§11.1.6, 20.2.1, 23.0).
@@ -332,7 +464,9 @@ no completion credit. General refinement and language proofs remain open.
 
 ## M1c scheduling proposal
 
-**For owner and Muse review only.** D's [two-lane allocation][windows]
+**For owner and Muse review only.** This compares scenarios at D. It
+excludes later R-ATP work and any #32 integration or renewal delay.
+D's [two-lane allocation][windows]
 finishes M1b and M-EXPORT in window 10 (base day 8.4) and places all of
 M1c in window 12 (11.6). Potential providers arrive later, including
 X-DATA/A-STATE/A-CALL in 13 (15.5), M-VIEW/A-MAP/A-NUM in 14 (18.7),
@@ -413,13 +547,24 @@ Before G3, D prices 188 targets × 1/3/7, 70 Algorithms × 2/4/8 and
 102/116/264 additional equivalents, counting M1c once. The base proxy of
 3,766 seconds per large unit uses historical implementation, review and
 repair data with only five large fixes. The allowance may underprice
-authoring changes, record conversion and finite decisions.
+authoring changes, required representations and finite decisions.
 
-Measure an accepted imported theorem and foundation proof, one record/result
-conversion and finite decision with malformed controls, then the actual pair
-and a proved Tracer/Checker path. Separate source checks, generation, replay,
-admission, alignment, basis, evidence and transport. Sample articles across
-feature and closure sizes. Record rows, formula sizes, failures, proof attempts,
+**#32 delta.** Budget zero work for the withdrawn encoding and for
+conversions motivated solely by supposed mathematical non-sethood.
+[D's scale proxy][cost] has no separable charge for them. Neither a savings
+estimate nor [Draft #2's mixed allowances][base-cost] carries over.
+Within the existing M1c allowance recheck static operand evidence, root
+alignment and stale-proof controls. Price broader overload, Reflection and
+cache coverage in X-FORMAL after measuring the affected slices. Retain
+the provisional hours, windows and F/I/V edges pending those observations.
+Additional Base proof work and waits for reviewed inputs remain unknown.
+
+Measure an accepted imported theorem and foundation proof, one typed
+record/result round trip and finite decision with malformed controls, then
+the actual pair and a proved Tracer/Checker path. Separate source checks,
+generation, replay, admission, alignment, basis, evidence and transport.
+Sample articles across feature and closure sizes. Record rows, formula
+sizes, failures, proof attempts,
 repair, cold/warm/edit times, tokens where available, peak memory and evidence
 bytes. Recalculate effort and critical path by observed family, leaving
 unsampled proof rates unknown.
@@ -463,7 +608,35 @@ and residual trusted computing base separately. All three gates remain required.
 [issue]: https://github.com/aabaa/mizar-evo-formal/issues/60
 [research]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7648740507
 [owner]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7648891359
-[base]: https://github.com/aabaa/mizar-evo-base/issues/1#issuecomment-7648567665
+[amendment]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7649612913
+[draft]: https://github.com/aabaa/mizar-evo-formal/pull/61
+[correction]: https://github.com/aabaa/mizar-evo/issues/32
+[old-tg]: https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/design/spec_phase3e_review_resolution.md#L46-L50
+[heads]: https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/spec/en/09.predicates.md#L121-L134
+[recovery]: https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7649613722
+[sat]: https://github.com/aabaa/mizar-evo/issues/29#issuecomment-7649613322
+[base]: https://github.com/aabaa/mizar-evo-base/issues/1#issuecomment-7649612108
+[base-draft]: https://github.com/aabaa/mizar-evo-base/blob/88822d861a07d76ce689100cb05bdb67c83c36ec/foundation/design.md
+[base-client]: https://github.com/aabaa/mizar-evo-base/blob/88822d861a07d76ce689100cb05bdb67c83c36ec/foundation/design.md#L213-L254
+[base-cost]: https://github.com/aabaa/mizar-evo-base/blob/88822d861a07d76ce689100cb05bdb67c83c36ec/foundation/design.md#L387-L407
+[mml]: https://github.com/aabaa/mizar-evo-mml/issues/3#issuecomment-7649612512
+[hidden]: https://mizar.uwb.edu.pl/version/8.1.15_5.94.1493/html/hidden.html
+[tarski]: https://mizar.uwb.edu.pl/version/8.1.15_5.94.1493/html/tarski.html
+[struct]: https://mizar.uwb.edu.pl/version/8.1.15_5.94.1493/html/struct_0.html
+[vocabulary]: ../formal/source/types.miz#L36-L69
+[core]: ../formal/source/types.miz#L198-L213
+[stages]: ../formal/soundness_lemmas.miz#L57-L72
+[fixture]: ../formal/source/type_registration_examples.miz#L108-L119
+[step]: ../formal/source/registrations.miz#L203-L215
+[support]: ../formal/source/conditional_obligations.miz#L32-L48
+[trc]: ../tracer/typing.miz#L119-L138
+[specificity]: ../formal/source/specificity.miz#L30-L41
+[closure]: https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/spec/en/17.clusters_and_registrations.md#L239-L263
+[guard-sound]: ../formal/source/elaboration_lemmas.miz#L22-L27
+[subset]: ../formal/fol/syntax.miz#L179-L183
+[ordinals]: ../formal/fol/syntax.miz#L8-L27
+[ok]: ../formal/foundation/collections.miz#L15-L18
+[basis]: ../formal/validation.miz#L172-L186
 [pr]: https://github.com/aabaa/mizar-evo/pull/28
 [spec]: https://github.com/aabaa/mizar-evo/tree/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/spec/en
 [decisions]: https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/design/spec_phase4_19a_decisions.md

@@ -3,7 +3,9 @@
 Specification and parser inspection revision: [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](upstream-spec.md). This is a versioned **scope selection**, not implemented support. Current independent executable support is empty. Every row is drafted; none has a mechanically checked Mizar-evo artifact, executed reference translation, or proved correspondence theorem.
 
 The [Issue #60 migration design](migration-assurance.md) describes proposed
-successors and the [strict SubsetTrans pilot](migration-assurance.md#strict-subsettrans-pilot).
+[TG and typing judgments](migration-assurance.md#tg-sethood-and-static-typing),
+[membership controls](migration-assurance.md#membership-identity-and-checking-stages)
+and the [strict SubsetTrans pilot](migration-assurance.md#strict-subsettrans-pilot).
 INIT-02/v1 and its support status remain unchanged.
 
 ## Prioritized minimal fragment
