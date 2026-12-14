@@ -154,8 +154,10 @@ the external immutable association hypothesis in the [consumer contract](../../t
 
 The consumer must also independently establish faithful exact request/result
 encoding/decoding, actual invocation/normal return and the expected tool
-identities. A mathematical stamp/content ID is not authentication; there is no
-receipt producer, runtime or cache. These premises remain explicit in #56/#26.
+identities. These premises remain explicit in #56/#26. Neither a mathematical
+stamp nor a content ID authenticates the association. The synthetic fixture
+produces no authenticated receipt and cannot justify cache reuse.
+See the README for [runtime and codec availability](../../README.md#transport-parsing-and-tests).
 
 Inventory: L=12, A=11, integrated S0=12, resolved association/stage controls=10,
 weaker-premise=5, external association identity=4: **54**. Setup failure guards

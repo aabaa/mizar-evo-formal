@@ -80,14 +80,17 @@ inputs, and recursive encoding has a limited shape/leaf-frame contract.
 Exact subtree/state extension requires a separate refinement argument
 under the hypotheses recorded for #25. Tag/projection and record/set representation obligations,
 all eight routines' call-site assumptions and hand-reasoned controls are
-explicit there. See [execution and proof status](../README.md#proofs-and-evidence).
+explicit there.
 
 The consumer must additionally associate the entire immutable request and
 payload with the **actual returned bytes**, invocation, checker revision,
 producer/parser/dependency revisions where relevant, runtime and codec.
-An echoed request, hash, witness or a prior result is insufficient. No producer,
-receipt, byte decoder or #18 codec exists here; no code pretends to authenticate
-these associations. At activation, a lossless decoder must reject duplicate
+An echoed request, hash, witness or prior result is insufficient. The consumer
+must independently authenticate the association. See the README for
+[invocation authentication, execution and proof status](../README.md#proofs-and-evidence)
+and [#18 runtime and codec availability](../README.md#transport-parsing-and-tests).
+
+At activation, a lossless decoder must reject duplicate
 serialized keys/literals, malformed/truncated records, unknown fields,
 noncanonical/overflowing IDs and all suffixes before a value can be consumed.
 Set graphs alone cannot detect duplicate serialized entries. The FOL-04

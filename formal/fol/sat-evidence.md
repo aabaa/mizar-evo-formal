@@ -5,9 +5,10 @@ This is the SAT refutation part of [FOL-04](evidence.md). It follows the owner's
 `22d63fd0673b9b00e589ef4c363f67ca350277ec`. The LRAT reference is Cruz-Filipe
 et al., [*Efficient Certified RAT Verification*, §§2–4][lrat]. This profile
 selects a deliberately strict **RUP-only subset**, not full LRAT compatibility.
-The rules below are original mathematical definitions in [rup.miz](rup.miz);
-the byte profile and FOL-to-CNF composition are specifications only. No parser,
-encoder, solver, converter or reference checker is implemented here.
+Issue #7 introduced the original mathematical definitions in [rup.miz](rup.miz)
+and specified the byte profile and FOL-to-CNF composition. It did not implement
+a parser, encoder, solver, converter or reference checker. See the README for
+[FOL-04 and ASSURE-03 implementation and execution status](../../README.md#proofs-and-evidence).
 
 ## Exact initial problem and carriers
 
@@ -240,8 +241,11 @@ for the status of the mathematical and implementation targets.
   to the exact initial problem even after deletions. No general SAT result.
 - `EvidenceReplaySound`, `EvidenceRefutationSound`, equality replacement
   and eigenvariable/substitution lemmas: [Mizar targets](evidence_lemmas.miz).
-- **FOL instance/encoding/composition target (prose only):** under all six
-  gates, checked UNSAT of C0 implies `fol_consequence(S,G,A,p)`. A proof must
+- **FOL instance/encoding/composition target.** Under all six gates, checked
+  UNSAT of C0 implies `fol_consequence(S,G,A,p)`. Issue #7 stated this target
+  only in prose. Issue #25 added the [`sat_evidence` definition](encoding.miz#L254-L258)
+  and the [`SatEvidenceSound` statement](sat_evidence_lemmas.miz#L37-L40).
+  Stating the theorem does not establish proof acceptance. A proof must
   construct the Boolean valuation from each hypothetical countermodel,
   discharge equality and the truth-table encoding, then apply RUP soundness.
   No encoder/bridge receipt predicate is defined as an assumed truth flag.

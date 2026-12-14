@@ -44,7 +44,7 @@ The set substrate is [FOL-01](../fol/README.md): `fol_pair` is the Kuratowski pa
 | `diagnostics` | Exact diagnostic transcript bytes, empty if none; this is not an upstream diagnostic-code vocabulary. |
 | `recovered` | Ordinal 0 or 1. A missing AST cannot construct an input. Any recovery/error syntax must be reported, never cleared to obtain a candidate. |
 
-Identity immutability, truthful external revision metadata and environment fidelity are producer obligations, not consequences of nonempty byte strings. A wire decoder also needs unambiguous decoding, duplicate/extra-field rejection and resource limits; none is implemented here. There is no accepted/proved status field.
+Identity immutability, truthful external revision metadata and environment fidelity are producer obligations, not consequences of nonempty byte strings. A wire decoder must decode unambiguously, reject duplicate or extra fields and enforce resource limits. These checks fall outside the structural predicates. There is no accepted/proved status field. See [runtime and codec availability](../../README.md#transport-parsing-and-tests).
 
 ### Raw tokens and original byte spans
 
