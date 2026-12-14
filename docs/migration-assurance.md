@@ -78,6 +78,11 @@ the probes. Use the [architecture status vocabulary](architecture.md#status-voca
 and previous unit checks under `~/orchestration/mizar-formal/` absent here.
 Historical receipts, distribution contents and tool runs remain unverified.
 
+The [2026-12-14 authoring check](semantic-checking.md) follows one unchanged
+FOL-01 file through S's frontend and declaration collection. The type
+runner stops while extracting checker input. The note includes the minimal
+case and the independent reproduction handoff to #63.
+
 ## Staged migration
 
 1. **Version pin and fragment together.** Trace overlays, sources, fixtures
