@@ -162,8 +162,8 @@ no completed checked success, not a refutation of identity or an instruction
 to disable the fast path. A completed checker using it can take a instead.
 No bridge failure overrides an independently successful sound route. Optional
 ATP has no success credit without independently checked evidence or a proved
-checker rule, and cannot bypass A or complete coverage. No search engine,
-scheduler, mandatory bridge call or current semantic execution is added.
+checker rule, and cannot bypass A or complete coverage. The design adds no search engine,
+scheduler or mandatory bridge call. See [execution status](../../README.md#transport-parsing-and-tests).
 
 V28 instead records process-level failure/no complete semantic payload.
 A malformed or blocked request fails admission before any route can validate

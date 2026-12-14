@@ -22,8 +22,8 @@ Prefer the pinned genuine MML candidates already cited by LIB-01:
 TARSKI/XBOOLE_0 for extensional sets; FUNCT_1 for function graphs;
 AFINSQ_1 for zero-based sequences; ORDINAL1 for naturals/induction;
 NUMBERS/INT_1 for integer inclusion and division. The cited revision remains
-`047822c4d814630b28eec8ca6b455e9eb912d5ff`. These are reuse candidates,
-not demonstrated Mizar-evo imports or mechanically proved correspondences.
+`047822c4d814630b28eec8ca6b455e9eb912d5ff`. These are reuse candidates.
+See [foundation status](../README.md#foundations-and-logic) for Mizar-evo imports and correspondence proofs.
 For any selected slice, first establish bidirectional representation,
 well-formedness, constructor/projection and operation refinement; then migrate
 affected targets/examples coherently and recheck exact external contracts.

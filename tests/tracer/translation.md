@@ -24,11 +24,11 @@ vocabulary. No parser or elaborator produced them.
 | `trc_test_type_snapshot` | Prepare one lexical-object seed and empty checked table; reuse one completion for existing-term/introduction queries. Reject changed assignment identity even when both snapshots are assumed authenticated, extra fixed-point facts without derivation from the seed, and missing authentication. |
 | `trc_test_staged_introduction` | Registration 0 supports declaration 1, own typed existence/uniqueness at 1/2 and extension 3. Goals/axiom are independently constructed. Missing uniqueness ID or exact static stamp blocks. All rows/edge supports stay pending. |
 
-Authentication sets are **synthetic external hypotheses**, not evidence receipts or an authenticator. The staged fixture's attributed result is not proved correct. The false claim's successful generation is intentional; it is never a theorem acceptance.
+Authentication sets are **synthetic external hypotheses**, not evidence receipts or an authenticator. The staged fixture requires independent justification of its attributed result. The false claim's successful generation is intentional; it is never a theorem acceptance.
 
 The byte strings are exactly 25/136 ASCII bytes without newlines, partitioned into 7/84 tokens with 5/38 nodes. Mathematical ordinal abbreviations require [LIB-01 addition](../../README.md#foundations-and-logic). Temporary Python text tooling expanded the already authored tables into literal expressions; it did not parse source, resolve references, translate, validate AST semantics or execute tests. Any future external-parser demonstration must identify its parser/adapter trust assumption separately.
 
-The following inherited [SRC-06](../../formal/source/translation-fixtures.md) / [TR-03](README.md) mutations remain hand-reviewed expectations, not additional executed cases:
+The following inherited [SRC-06](../../formal/source/translation-fixtures.md) / [TR-03](README.md) mutations are hand-reviewed expectations. See [TR-04 progress](../../README.md#reference-generation-and-comparison) for execution counts.
 
 | Mutation | Required result |
 | --- | --- |

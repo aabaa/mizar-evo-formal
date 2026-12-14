@@ -4,7 +4,7 @@ Issue [#7](https://github.com/aabaa/mizar-evo-formal/issues/7) specifies a small
 independent evidence calculus for INIT-02/v1 F0. It does not implement a checker.
 [evidence.miz](evidence.miz) drafts finite FOL replay judgments;
 [rup.miz](rup.miz) drafts the ordered-hint RUP relation;
-[evidence_lemmas.miz](evidence_lemmas.miz) states open soundness targets.
+[evidence_lemmas.miz](evidence_lemmas.miz) states soundness targets.
 [SAT composition](sat-evidence.md), [hand examples](evidence-examples.md) and
 the [#7 review](evidence-review.md) complete the contract. See the
 [FOL-04 progress record](../../README.md#proofs-and-evidence) for checks,
@@ -28,7 +28,7 @@ The authoring forms are the existing nonrecursive set-coded definitions and
 [FOL-03](semantics.md), under pinned [A.9–A.14][grammar]. Ordinary parenthesized
 predicate calls retain the owner-approved
 [PRED-ARG-PARENS][parens] exception; it remains absent from the tool pin.
-Core/library binding and the open coding, FV, substitution and semantic lemmas
+Core/library binding and the [coding, FV, substitution and semantic lemmas](../../README.md#foundations-and-logic)
 are explicit dependencies. No syntax acceptance, foundation consistency,
 completeness, production implementation verification or source proof follows.
 
@@ -130,17 +130,17 @@ single-ID substitution uses FOL-02; inserted terms are not traversed again.
 Equality is FOL-03 carrier identity, not AST equality, a predicate supplied by
 the ATP, unique names or a rewrite oracle. Refl plus replacement gives symmetry,
 transitivity and function/predicate congruence as derived goals; their general
-soundness depends on the open semantic substitution/congruence lemmas.
+soundness depends on the semantic substitution/congruence lemmas.
 
 ## Reference interface and consumption
 
-The future checker takes frozen Q and candidate evidence, with no search.
+The checker contract takes frozen Q and candidate evidence, with no search.
 Normal mathematical outcomes are `Checked(Q,route,basis)`, `Rejected(reason)`
 or `Unsupported(feature)`. Runtime/transport observations such as missing
 dependencies/runtime, timeout, unknown, cancellation, resource exhaustion and
 malformed/truncated output are distinct **non-successes**. `Rejected` is not a
 semantic countermodel; Unsupported or a failed search is not unprovability.
-No current code returns any of these outcomes. SAT-only success is scoped to
+See [Checker implementation and execution](../../README.md#proofs-and-evidence). SAT-only success is scoped to
 its exact CNF and cannot be relabeled Checked(Q) before every composition gate.
 
 Before consumption require independently justified immutable association of
@@ -162,7 +162,7 @@ Keep the [Issue #20 layers](../../tests/corpus/layers.md) separate:
    after A and all #19 gates. Bridge rejection/unknown/unsupported/timeout
    gives **no bridge credit**; a separate supported structural rule may still
    validate the whole comparison. A bridge success also cannot repair A or
-   missing coverage. The current TR-05/v1 checker has no new evidence route.
+   missing coverage. TR-05/v1 excludes evidence replay from its structural rules.
 
 This assurance track does not become a dependency of structural #19. Proof
 search, ATP reconstruction, premise selection, SAT solving and DRAT/FRAT/LRAT

@@ -30,8 +30,8 @@ then hint 1 conflicts. Delete 2; adding empty uses hint 4 to unit `b` and
 hint 3 to conflict. This is eligible because `ec_rup` reconstructs U/Z for
 the supplied C0. For `C0=[{a,b},{-b},{-a}]`, the first hint 2 is already
 satisfied under `-b`, so the strict ordered-hint profile refuses. These are
-hand calculations against [the independent rules](../../formal/fol/sat-evidence.md#ordered-propagation),
-not observed evidence execution. R17's immutable association requirement is
+hand calculations against [the independent rules](../../formal/fol/sat-evidence.md#ordered-propagation).
+See [evidence execution status](../../README.md#proofs-and-evidence). R17's immutable association requirement is
 separate: a locally valid refutation cannot supply credit for a different
 frozen problem. Existing C07/C11 composition controls exercise exact CNF and
 request binding. External invocation and authentication require separate checks.
@@ -42,9 +42,9 @@ a lossless decoder and runtime. Removing a decoded sequence key and
 omitting a final record test mathematical incompleteness only; they are not
 claimed byte-truncation tests. C08–C10 and the actual-return/invocation portion
 of C11 require independent admission, complete coverage and authentic producer/
-codec/runtime association. No A/I receipt, #19 integration or end-to-end check
-is supplied. Changing a whole expected request is a pure binding test, not an
-execution of those external gates.
+codec/runtime association. Changing a whole expected request tests binding alone.
+It supplies no A/I receipt and cannot exercise #19 integration or the
+end-to-end gates.
 
 To activate, bind the documented foundation/formation/substitution operations
 to reviewed executable library artifacts and select the #18 lossless runtime/

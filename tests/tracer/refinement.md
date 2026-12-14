@@ -92,7 +92,7 @@ exactly `(C,{J,p,free(z)=t},[J,p,free(z)=t],body.precondition)`; rule 1 uses
 G and n. Substituting a different snapshot in only the body, preservation
 premises or stack fails the shared witnesses. Omitting rule 3 fails the ID
 domain even if its formula equals another row's formula. Freshness against
-the entire threaded allocation history is an additional open build invariant,
+the entire threaded allocation history is an additional required build invariant,
 as described in [the refinement development](../../tracer/refinement.md).
 
 ## F2: necessary success conditions at call boundaries

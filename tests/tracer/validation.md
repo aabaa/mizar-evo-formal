@@ -105,8 +105,8 @@ at event 3, retaining its frozen declaration/static stamp and exact edge
 support. Maps come from the retained vocabulary/declarations and cover the entire final signature including the new function; its fresh declaration ID is disjoint from core IDs.
 The two input mutations block even if displayed formulas agree; no identity
 is backfilled from P. The four-tuple-only negative above independently covers
-missing vocabulary/input retention. TEST-01 ASSOC1/ASSOC2 and STG1/STG2 remain
-additional deferred mathematical records, not newly executed cases.
+missing vocabulary/input retention. TEST-01 ASSOC1/ASSOC2 and STG1/STG2 are separate
+mathematical records. See [TEST-01 execution status](../../README.md#transport-parsing-and-tests).
 
 ## Stage-local transfer expectations
 
@@ -122,15 +122,15 @@ The two new comparisons run only for this mixed frame:
 | 9 | Add the defining sentence to original B. It is closed/well formed in N, but mentions the fresh function absent from S_0; `tv_bundle` refuses at A. This exercises the initial-theory requirement with a well-formed terminal sentence; it does not claim the old integrated checker admitted it (independent generation already checks S_0). |
 | 10 | At introduction row 1, cite extension event 3's exact axiom/support as a tag-3 origin. `tr_premise_origin` refuses: 3 is not earlier than 1 and the fresh-symbol sentence is unavailable in S_1. A future axiom cannot prove its own introduction. |
 
-Additional **mathematical regression expectations**, not extra Algorithm
-comparisons or newly proved theorems, exercise the exact open
-`TvBasisStageValidityTransfer` contract:
+The following **mathematical regression expectations** exercise the exact
+`TvBasisStageValidityTransfer` contract. Count them separately from Algorithm
+comparisons. See [stage-transfer proof status](../../README.md#proofs-and-evidence).
 
 | Hypotheses / control | Expected reasoning |
 | --- | --- |
 | Well-formed exact aligned basis and separately stipulated P validity at each S_i under B_i | Derive R validity at those same S_i/B_i by the stage-local rule; shared G/C/assignment and whole-sequent closure are retained. No terminal-to-old inference. |
 | Old-stage row with P selecting fewer justified premises than R | From A_P subset A_R union B subset A_R union B_i, any B_i model satisfying A_R satisfies A_P. P stage validity supplies its goal and the supported goal rule supplies R's. |
-| Replace P stage validity by terminal `tr_valid_bundle` only | No staged conclusion from this contract; the old conditional terminal result remains available. No model coverage/expansion proof has been supplied. |
+| Replace P stage validity by terminal `tr_valid_bundle` only | No staged conclusion from this contract; the old conditional terminal result remains available. This control supplies no model coverage or expansion premise. |
 | Add an own/future defining axiom to the introduction row's B_i | Violates the exact stage background/origin hypotheses; no transfer credit. A pending edge is not an unconditional assumption. |
 
 Closure, embedding, background and local rules each require supporting
@@ -181,9 +181,9 @@ Draft calls do not count as corpus passes.
 | V32/V33 | Exact retained resolved input/output and full contexts/assignment gates; no four-tuple-only or placeholder-context success. |
 
 The [corpus results](../../README.md#transport-parsing-and-tests) distinguish
-source, syntax and transport checks from the semantic groups. They supply
-no actual P/R comparison costs, serializer or ATP tests, or Checker proofs.
+source, syntax and transport checks from the semantic groups. Those checks cannot establish
+actual P/R comparison costs, serializer or ATP coverage, or Checker proofs.
 H1/H2 and authentic input/core/static/export correspondence remain explicit
 requirements. The [proof and evidence tracks](../../README.md#proofs-and-evidence)
-keep #23/#56/#37 separate from #7/#25. No end-to-end or source theorem
-verification is claimed.
+separate #23/#56 and the [#37 plan](../../formal/proof-plan.md) from #7/#25.
+These controls cannot establish end-to-end or source theorem verification.

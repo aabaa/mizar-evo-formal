@@ -1,6 +1,6 @@
 # Mizar Evolution Formal
 
-An independent formal specification and reference translation of Mizar-evo, written in Mizar-evo itself. The primary route is translation validation: the independent Tracer constructs reference FOL obligations, and a separate Translation Checker checks that actual production obligations suffice for them under a justified common background/signature/context alignment. Source-to-FOL correspondence, verification-condition soundness and Tracer/Checker refinement remain research proof goals.
+An independent formal specification and reference translation of Mizar-evo, written in Mizar-evo itself. The primary route is translation validation: the independent Tracer constructs reference FOL obligations, and a separate Translation Checker checks that actual production obligations suffice for them under a justified common background/signature/context alignment. See [proofs and evidence](#proofs-and-evidence) for source-to-FOL correspondence, verification-condition soundness and Tracer/Checker refinement.
 
 The upstream language specification is the starting authority; the production Rust implementation is a comparison target, not a semantic oracle. Tracer and Checker semantic algorithms are to be written in Mizar-evo Algorithm; reference generation consumes independent unresolved ASTs. Initially, a pinned external lexer/parser and a separate syntax-only adapter supply ASTs; the Host Wrapper handles I/O, execution transport and parser invocation, never semantic analysis. Source-to-AST correctness remains a trust assumption until #15’s correspondence and refinement obligations are proved.
 
@@ -31,7 +31,9 @@ are independent. Each observation below applies to the revision in its
 linked report. The reports establish no semantic Tracer or Checker execution,
 mechanically checked soundness proof or language verification. Counts in
 fixture maps and baseline inventories apply to the listed inputs. Use the entries
-below for outstanding work and subsequent checks.
+below for outstanding work and subsequent checks. Status comments in the
+[frozen TEST-01 fixtures](tests/corpus/manifest.json) refer to the versions
+recorded in the manifest. Use this section for their current status.
 
 [Foundations](#foundations-and-logic) · [Source](#source-judgments) ·
 [Tracer and Checker](#reference-generation-and-comparison) ·
@@ -41,7 +43,8 @@ below for outstanding work and subsequent checks.
 ### Foundations and logic
 
 [INIT-02/v1](docs/supported-fragments.md) (#2) selects the initial scope.
-No row has demonstrated independent executable semantic support.
+No row has demonstrated independent executable semantic support. The
+spec-derived check designs carry no recorded parser or checker verdict in #2.
 The [specification and parser source](docs/upstream-spec.md) share revision
 `22d63fd0673b9b00e589ef4c363f67ca350277ec`. Owner directions below leave
 that pin unchanged. The [capability probes](tests/capabilities/README.md)
@@ -55,7 +58,8 @@ predicate parentheses in principle. Grammar and compatibility review remain
 pending. The [pinned parser rejected four revised files](formal/foundation/review.md).
 The constructor file passed syntax only, with unchecked imports. Core and
 library bindings, dependency and type checking, executable refinements,
-execution and proofs remain open, including all 52 expectations.
+execution and proofs remain open, including MML correspondence and all
+52 expectations.
 
 The FOL drafts below have no recorded semantic evaluation or proof.
 
@@ -97,9 +101,11 @@ E1 overlay (PR #34, `f3cf0b613403c4643128dae491b25c4313d18b40`).
 In [#16 round 1](tracer/resolution-typing-review.md) the pinned parser rejected
 the five implementation files and the regression file. The [five test
 Algorithms and 31 comparisons](tests/tracer/README.md) remain unexecuted.
-The E1 and prerequisite traces specify expected outcomes by hand.
+The E1 and prerequisite traces specify expected outcomes by hand. No independent
+resolver run is recorded for the [SRC-02 source designs](tests/source/resolution.miz).
 Executable predicate/library bindings, authentication, runtime and proofs
-remain open. No accepted environment or upstream acceptance is claimed.
+remain open, including order independence and conflict-complete conditional
+typing. No accepted environment or upstream acceptance is claimed.
 
 [TR-04/v1](tracer/reference-translation.md) (#17) drafts S0 FOL generation,
 staged registration/definition goals and exact-input typing snapshots.
@@ -164,7 +170,8 @@ transitions, reference VCs and prerequisite packages. [37 hand case groups](form
 assumptions. The [parser rejected all six files](formal/source/algorithm-review.md)
 at the predicate-parentheses boundary. Temporary prefix copies pass syntax
 with unchecked imports. Source-to-block authentication, prerequisite
-composition, execution and proofs remain open.
+composition, execution and proofs remain open, including partial and total
+soundness and checkpoint erasure.
 
 [TR-06/v1](tracer/algorithm-obligations.md) (#22) drafts VC generation and
 conservative comparison via #19. [Five test Algorithms and 34 groups](tests/tracer/algorithm-obligations.md)
@@ -219,8 +226,8 @@ The [parser rejected seven implementation/specification files](checker/review.md
 The five fixture/test files pass syntax with unchecked imports. Six additional
 targets and the FOL-04 targets remain open. No soundness or refinement
 target is proved. Runtime/codec, executable bindings, invocation
-authentication, normal-return refinement and production
-correspondence remain blocked or open. No evidence acceptance or production
+authentication, normal-return refinement (including [recursive encoding](checker/contracts.md))
+and production correspondence remain blocked or open. No evidence acceptance or production
 Kernel verification is claimed. Structural #19 validation has no evidence
 replay dependency or integrated ATP bridge.
 
@@ -229,13 +236,20 @@ targets and 542 open examples](formal/proof-plan-inventory.md) at its
 baseline, with sketches and 28 open helpers. The [plan review](formal/proof-plan-review.md)
 records the stronger old-formula preservation target with new-signature
 formation and the staged, Algorithm and evidence follow-ups. The plan
-supplies no proof bodies.
+supplies no proof bodies. The [owner closed #37](https://github.com/aabaa/mizar-evo-formal/issues/37#issuecomment-7285376672)
+for planning and statements only. The first proof slice uses #39 foundation
+lemmas for #40 registration closure. See the [roadmap](docs/roadmap.md#assurance-and-composition)
+for the soundness, refinement and evidence work.
 
 ### Migration
 
 The [#60 design](docs/migration-assurance.md) records the frozen baseline,
 processor #32 correction and approved processor #33 design. Integration and
-admission remain pending. The [recorded Base revision](docs/migration-assurance.md#authority-and-evidence)
+admission remain pending. The proposed [membership](docs/migration-assurance.md#membership-identity-and-checking-stages)
+and [chain](docs/migration-assurance.md#ordered-predicate-chains) controls have no recorded execution.
+Cross-edition equivalence and the [pilot observations](docs/migration-assurance.md#readiness-and-acceptance-observations)
+are unverified. Compiler checks of the record-to-set uses are pending.
+The [recorded Base revision](docs/migration-assurance.md#authority-and-evidence)
 contains bootstrap documentation only. No dependency, proof status or release
 gate changes follow. The [M1c scheduling proposal](docs/migration-assurance.md#m1c-scheduling-proposal)
 awaits separate owner and Muse review.

@@ -62,8 +62,9 @@ initializers. Mathematical drafts do not require an available runtime.
 [algorithms.miz](algorithms.miz) defines tagged set codes and finite formation
 witnesses. These codes describe mathematics and introduce no language syntax.
 `alg_union`/`alg_difference` are ordinary set functors with explicit membership
-contracts, following pinned [§13.1.2][s13]; existence/uniqueness remains a
-foundation obligation. A store g is an exact G-to-M.domain assignment. Updating
+contracts, following pinned [§13.1.2][s13]. Existence and uniqueness require
+[foundation set formation](../../README.md#foundations-and-logic).
+A store g is an exact G-to-M.domain assignment. Updating
 x changes precisely that identity, preserving all others; reading x in the RHS
 uses g before the update. Copying a value does not alias its storage.
 
@@ -86,7 +87,7 @@ judgments define these transitions:
 AssertError is a **reference safety observation** at the §20.4.2 proof
 checkpoint, not a claim that the MVM executes assertions as runtime tests.
 Erasing discharged checkpoints to skip must preserve ordinary executions;
-that projection/simulation is an additional open proof obligation. This
+that projection requires a separate simulation proof. This
 instrumentation exposes a false assertion instead of hiding it in a
 return-only contract. It specifies the reference safety judgment without
 inventing a source runtime failure rule.
@@ -202,12 +203,12 @@ embedded in preconditions, under their actual branch/sequence conditions;
 loops additionally contribute separate universally closed side goals. There
 is no promise of one exported VC per statement or of production's partition.
 Sets may coalesce equal formulas; source occurrence/provenance multiplicity
-must still be preserved in #22's future export. Generation creates pending
+must still be preserved in #22's export contract. Generation creates pending
 formulas, never evidence or an accepted environment.
 
 ## Completeness, sufficiency and prerequisites
 
-There are two **open completeness targets**, neither a complete decision
+The two **completeness targets** imply neither a complete decision
 procedure for semantic correctness nor completeness of FOL proof search:
 
 - **Generation/coverage:** `AlgGenerationExists` states existence of a finite
@@ -255,7 +256,7 @@ Failed, missing, self/future or circular support fails the ledger/support
 gates. Metadata is not evidence; generation neither discharges these rows
 nor adds their pending claims to B.
 
-**Source-level sufficiency (AS, open composition target for #23):** fix exact
+**Source-level sufficiency (AS, [composition target for #23](../../README.md#proofs-and-evidence)):** fix exact
 source bytes/unresolved AST, independently resolved typed block c, H, request,
 source event/signature, environment and complete static/direct-prerequisite
 records. Require independent authentication of their correspondence, guards,
@@ -280,7 +281,7 @@ valid but have no admissible origin; it supplies no source sufficiency. This
 retains #14's B1 boundary. Pending local definitions/claims never become
 unconditional B, and a later declaration cannot repair an earlier missing
 type/definedness/inhabitation prerequisite. Source-to-block and source-text
-fidelity proofs remain separate work (#22/#56 and #15).
+fidelity require separate proofs (#22/#56 and #15).
 
 For #19/#22, compare correctly closed complete sets under independently
 justified signature/background/context alignment in the existing direction

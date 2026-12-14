@@ -1,7 +1,7 @@
 # TR-02/P0 fixtures and execution status
 
 See the [route decision](../../docs/parsing-route.md),
-[independent relation and open obligations](../../formal/source/parsing.md),
+[independent relation and proof obligations](../../formal/source/parsing.md),
 [Algorithm checker](../../tracer/parsing.miz), and
 [self-review](../../formal/source/parsing-review.md).
 Specification/tool pin: `22d63fd0673b9b00e589ef4c363f67ca350277ec`.
@@ -55,10 +55,12 @@ reproducer for the assurance gap, **not a claim that the real parser emitted
 that grouping**, and not a Python implementation of P0 certificate checking.
 
 Wider sources (comments, BOM/CRLF, lowercase labels, unparenthesized binary
-formulas) can be adapted by HOST-01 and still be outside P0. Missing semicolons,
-missing operands/closers, repeated `iff`, and the forged-word source are
-observed to refuse. A test's process success reflects its declared expectation;
-it is not syntax acceptance of every input, a proof or an executed Algorithm.
+formulas) can be adapted by HOST-01 and still be outside P0. In the
+[#15 review](../../formal/source/parsing-review.md), HOST-01 refused inputs
+with missing semicolons, operands or closing delimiters, repeated `iff` and
+the forged-word source. Passing a test means that its declared expectation
+was met. It implies neither syntax acceptance of every input nor a proof
+or an Algorithm execution.
 
 End-to-end use needs source-to-P0 certificate export, profile authentication
 and conversion, a lossless set-value codec and an Algorithm runtime. The

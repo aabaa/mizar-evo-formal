@@ -1,4 +1,4 @@
-:: TR-04/v1 DRAFT Algorithm bodies. No execution, acceptance or proof.
+:: TR-04/v1 Algorithm bodies. See ../README.md#reference-generation-and-comparison for status.
 :: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 20.8.
 :: Recursive Algorithms remain partial; no terminating promotion is asserted.
 import formal.fol.syntax, formal.fol.binding;
@@ -8,7 +8,7 @@ import .values, .resolution;
 
 :: Internal tree traversal. Callers validate finite FOL syntax first.
 :: Shape-only contract: wrappers MUST check fol_close/open/subst, independently
-:: of this traversal. Strong traversal refinement/termination remains open.
+:: of this traversal. For general refinement and termination see ../README.md#proofs-and-evidence.
 :: operation 0 closes free a; 1 opens index 0 with Free(a); 2 substitutes free a
 :: by r; 3 shifts external indices by a. c is the LOCAL binder depth.
 :: Substitution shifts the entire replacement, never captures its variables.

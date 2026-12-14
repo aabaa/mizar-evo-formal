@@ -34,7 +34,7 @@ Canonical binding identity (`fol_alpha`) is **literal AST equality on well-forme
 | `Eq(t,u)` and each binary connective | union of the two children’s FV |
 | `Not(p)`, `All(p)`, `Ex(p)` | FV of the child |
 
-`fol_fresh` requires `W`, a natural ID and absence from FV. A natural ID matching a bound index can be fresh. Freshness outside a finite set of IDs and a finite AST exists in the intended infinite natural supply; the theorem is open. FV existence, uniqueness and containment in `G` also remain open. The finite context guard does not prove existence.
+`fol_fresh` requires `W`, a natural ID and absence from FV. A natural ID matching a bound index can be fresh. Freshness outside a finite set of IDs and a finite AST exists in the intended infinite natural supply. The proof targets cover freshness, FV existence and uniqueness, and containment in `G`. The finite context guard does not prove existence.
 
 ## Structural reconstruction and lifting
 
@@ -42,7 +42,7 @@ Canonical binding identity (`fol_alpha`) is **literal AST equality on well-forme
 
 A witness row is `(sort,(local_depth,(input,output)))`. Its child rows must occur strictly earlier at the required sort and depth. The last row is the requested transformation. No self-supporting row, missing argument, wrong sort or changed connective tag can justify a result. The generic relation alone permits arbitrary leaf outputs: each public operation constrains **every** entry of its leaf graph and checks source/target well-formedness. No public operation exports the unconstrained relation as a substitution. Unused graph entries and unused valid witness rows are harmless; there must still be a finite witness for the requested result.
 
-Informal finite-witness justification: induction on row number yields the structural rules; conversely concatenate/reindex premise witnesses and append the conclusion. Finite unions of compatible leaf graphs suffice because an input leaf at one local depth has the same prescribed image. This relies on pair/tag injectivity, constructor separation, finite-sequence/graph operations, ordinal arithmetic and existence/uniqueness of each leaf operation. These are proof obligations, not checked induction or termination proofs.
+Informal finite-witness justification: induction on row number yields the structural rules; conversely concatenate/reindex premise witnesses and append the conclusion. Finite unions of compatible leaf graphs suffice because an input leaf at one local depth has the same prescribed image. This relies on pair/tag injectivity, constructor separation, finite-sequence/graph operations, ordinal arithmetic and existence/uniqueness of each leaf operation. Induction and termination require separate proofs.
 
 `fol_shift(S,G,d,n,s,t,u)` shifts all ambient references by natural `n`, with target depth `d+n`. At a leaf under local depth `c`:
 
@@ -50,7 +50,7 @@ Informal finite-witness justification: induction on row number yields the struct
 - `Bound(k)` stays unchanged when `k<c`.
 - Otherwise it becomes `Bound(k+n)` using #3's `lib_nat_add`.
 
-The traversal starts at cutoff zero; quantifiers increase the cutoff. Hence shifting an entire closed formula preserves its own local indices. Shifting a replacement **term** at root cutoff zero raises all of that term’s ambient references. Source/target guards specify valid results; `BindingShiftExistsUnique` is the still-open substantive existence/uniqueness obligation.
+The traversal starts at cutoff zero; quantifiers increase the cutoff. Hence shifting an entire closed formula preserves its own local indices. Shifting a replacement **term** at root cutoff zero raises all of that term’s ambient references. Source/target guards specify valid results; `BindingShiftExistsUnique` states the substantive existence and uniqueness requirement.
 
 ## Simultaneous capture-avoiding substitution
 
@@ -72,7 +72,7 @@ Both input/output guards are part of the contract. They do not establish that a 
 
 `fol_rename` specializes substitution to images `Free(b)` and requires the identity-extended ID map to be injective on **G**, including untouched IDs. Thus replacing `0` by already surviving `1` is not a renaming, though it is a valid general substitution. A swap is allowed simultaneously. This concerns free IDs only and is separate from alpha identity. A sufficient single-ID freshness condition for `a↦b` is `b∉G\{a}`; no name collision with bound indices exists.
 
-`fol_subst_compose` defines `Q after R` on exact domain `A∪B`: transform every image of `R` by `Q`, retaining `Q(a)` for `a∈B\A`. Overlap is resolved by the first clause, without a disjointness assumption. Its existence and the equation relating two sequential substitutions to one composed substitution are open statements. The composition law requires the lifting/substitution commutation argument for ambient references, in addition to finite graph reasoning.
+`fol_subst_compose` defines `Q after R` on exact domain `A∪B`: transform every image of `R` by `Q`, retaining `Q(a)` for `a∈B\A`. Overlap is resolved by the first clause, without a disjointness assumption. Its existence and the equation relating two sequential substitutions to one composed substitution are separate theorem targets. The composition law requires the lifting/substitution commutation argument for ambient references, in addition to finite graph reasoning.
 
 ## Opening and closing a binder
 
@@ -82,7 +82,7 @@ These operations apply to terms or formula **bodies**. They do not remove or ins
 
 `fol_close(S,G,d,a,s,t,u)` inserts one ambient binder for a natural free ID `a`: source depth `d`, output depth `d+1`. At local depth `c`, `Free(a)` becomes `Bound(c)`, other free leaves stay unchanged, indices below `c` stay local, and indices at or above `c` increase by one. Retaining `G` permits an unused free ID; exact FV of the result omits `a`. Closing is a deliberate binding operation, distinct from free substitution.
 
-Opening a just-closed node with `Free(a)` recovers the node when `a∈G`. Closing after opening recovers the original body only if `a` was fresh in that body. Without freshness, closing would also bind its pre-existing free occurrences. Both inverse laws and existence/uniqueness are open.
+Opening a just-closed node with `Free(a)` recovers the node when `a∈G`. Closing after opening recovers the original body only if `a` was fresh in that body. Without freshness, closing would also bind its pre-existing free occurrences. See [FOL-02 proof status](../../README.md#foundations-and-logic) for both inverse laws and the existence and uniqueness targets.
 
 ## Representative readings and failures
 
@@ -102,7 +102,7 @@ The examples also cover FV through functions/atoms, vacuity, all connectives, fr
 
 ## Proof status and boundaries
 
-The lemmas state canonical-identity laws, FV existence/uniqueness/containment, fresh supply, shift existence/uniqueness/zero/FV preservation, substitution existence/uniqueness/guarded well-formedness/empty/irrelevance/exact FV, renaming FV, composition existence/law, opening/closing existence/uniqueness and their inverse laws. Even simple projections require proof. Open items are isolated from the definition module; they are never imported as proved facts or used to force an accepted status.
+The lemmas state canonical-identity laws, FV existence/uniqueness/containment, fresh supply, shift existence/uniqueness/zero/FV preservation, substitution existence/uniqueness/guarded well-formedness/empty/irrelevance/exact FV, renaming FV, composition existence/law, opening/closing existence/uniqueness and their inverse laws. Even simple projections require proof. The definition module isolates these targets and never imports them as proved facts or uses them to force an accepted status.
 
 Needed background includes #4's constructor and finite-derivation facts and #3's natural-addition properties. Named-source alpha conversion, source shadowing rules, semantic substitution/assignment lemmas (#6), evidence calculus (#7), executable Algorithm refinements, parser fidelity and Tracer correctness are outside this issue. Mechanical acceptance requires resolving the L2 predicate syntax and O2/L3/L4 core, library and checker findings. No new upstream semantic defect is asserted. Runtime unavailability does not block these mathematical drafts; it also does not justify an execution or proof claim.
 

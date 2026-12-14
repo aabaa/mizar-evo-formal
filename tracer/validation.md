@@ -210,8 +210,8 @@ closed axiom in S_(e+1), it gives `TvStageBackgroundWellFormed`: B_i is a closed
 theory in S_i, comprising B plus **only e < i** extension axioms, and B subset
 B_i. Licensing here checks introduction/static/support contracts, not truth of
 pending introduction goals or an unconditional definition release. Semantic
-reduct preservation remains the separately open `DefOldFormulaPreserved`;
-no old-stage validity follows from terminal validity without a proved coverage/
+reduct preservation requires [`DefOldFormulaPreserved`](../README.md#source-judgments).
+No old-stage validity follows from terminal validity without a proved coverage/
 model-expansion argument, which this argument does not use.
 
 Recover the same local rule directly in S_i under B_i
@@ -269,7 +269,7 @@ this round.
 
 | Outcome | Meaning in v1 |
 | --- | --- |
-| `Validated` (`0`) | All gates completed, with exact complete row-pair basis. Sufficiency is conditional on open soundness/refinement and input/authentication assumptions. |
+| `Validated` (`0`) | All gates completed, with exact complete row-pair basis. Sufficiency is conditional on [soundness and refinement](../README.md#proofs-and-evidence) and input/authentication assumptions. |
 | `NotValidated` (`1`) | Bundle/coverage/alignment or supported rule check refused. It is not a logical counterexample; no exhaustive entailment search is claimed. |
 | `Unsupported` (`2`) | Unknown profile or nonidentity signature/symbol/free-ID alignment. No model correspondence is guessed. |
 | `Blocked` (`3`) | Missing/mismatched binding/authentication or independent reference-input/output association. |

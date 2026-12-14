@@ -48,8 +48,7 @@ bytes/independent unresolved AST-to-block correspondence, initialization and
 contract visibility, every expression's pure total mathematical meaning,
 static/typing/inhabitation obligations, selected guard meanings, and exact
 row-wise direct requirements. A caller cannot justify an arbitrary smaller
-requirement table by declaring its stamp authenticated. No authentic producer
-exists here. Synthetic tests explicitly stipulate this premise at their layer.
+requirement table by declaring its stamp authenticated. See [producer availability](../README.md#algorithm-obligations). Synthetic tests explicitly stipulate this premise at their layer.
 
 S0 and the syntax-only adapter gain no Algorithm nodes. Source declarations,
 uninitialized/dependent state, fields/aliases, calls (including promoted
@@ -185,7 +184,9 @@ transport yields no normal successful semantic result. No ATP route is added.
 reference sufficiency, source fidelity, Kernel acceptance and original theorem
 proof remain separate.
 
-## Open refinement and assurance obligations
+<a name="open-refinement-and-assurance-obligations"></a>
+
+## Refinement and assurance obligations
 
 The [roadmap](../docs/roadmap.md#assurance-and-composition) assigns the
 refinement and Checker proofs to #56. They depend on #21/#23 and the
@@ -207,8 +208,8 @@ existing FOL and foundation bindings.
    request and successful basis, under the justified common B/interpretation,
    `B |= All(P) -> All(R)` at the Algorithm stage and the earlier rows' own
    stages. Stage-local validity transfer cannot be replaced by validity only
-   under a later enlarged background; retain #19's open staged embedding and
-   validity-transfer targets.
+   under a later enlarged background; retain #19's staged embedding and
+   validity-transfer targets. See [proof status](../README.md#proofs-and-evidence).
 5. **Conditional composition:** independent validity of all actual P at their
    proper stages, checked comparison soundness, #21/#23 source/reference
    sufficiency (including `fol_interpretation` and intended well-founded Nat),

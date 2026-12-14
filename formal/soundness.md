@@ -26,7 +26,7 @@ this pin; no syntax change or repin bypasses that blocker.
 
 | Hypothesis | Meaning and limit |
 | --- | --- |
-| Foundation | Set formation/extensionality, pair injectivity, finite ordinals/graphs, semantic-table existence and induction with identified core/library bindings. These are unresolved mathematical requirements, not new assumed theorem items. |
+| Foundation | Set formation/extensionality, pair injectivity, finite ordinals/graphs, semantic-table existence and induction with identified core/library bindings. These mathematical requirements introduce no assumed theorem items. |
 | Core/import | Independently justified `typ_core_theory` and exact authenticated import meanings; B is closed in S_0. No consistency or real-foundation model-existence theorem is concluded. |
 | Initial model | A particular `fol_models(S_0,M_0,B)` is supplied. Consequence statements can otherwise be vacuous. |
 | Request authentication | Exact (F,U,O) corresponds to independently supported records, full contexts, declaration snapshots, events/identities, complete coverage and direct prerequisites. Membership in a caller-supplied set is insufficient evidence. |
@@ -35,11 +35,11 @@ this pin; no syntax change or repin bypasses that blocker.
 | P/validation | Actual complete P has stage-local validity and the complete aligned P-to-R basis is sound. [#56 owns transfer and refinement](../docs/roadmap.md#assurance-and-composition). Production Kernel and evidence validity belongs to #7/#25/#26. |
 | Source correspondence | Independent AST meaning; text additionally requires faithful source-to-AST. Algorithm claims also require faithful source-to-block/store/initializer correspondence. Structural validation discharges none of these. |
 
-All imported open results below remain obligations, never clean facts.
-This map reuses #14/#21/#19 and supplies helper interfaces for #37;
-it creates no task queue or dispatch gate.
+Importing a theorem target does not license its use as a proved fact.
+This map reuses #14/#21/#19. The [#37 plan](proof-plan.md) records
+the helper interfaces without adding a task queue or dispatch gate.
 
-| Existing targets | Derivation / unresolved dependencies |
+| Existing targets | Derivation / dependencies |
 | --- | --- |
 | `TrTranslationExists/Unique`, `TrSourceMeaningExists`, `TrTermMeaningPreserved`, `TrFormulaMeaningPreserved` | Source-occurrence induction, FOL table totality, binding/closing and independent resolution/guard correspondence. |
 | `TrSequentClosureCorrect`, `TrTheoremObligationsSuffice`, `TrSourceTheoremSufficiency` | Whole-sequent closure, shared assignment, skeleton and earlier-citation induction. |
@@ -108,9 +108,9 @@ in [syntax.miz](fol/syntax.miz), `fol_value(path,i,H)` puts the pair (i,H)
 in path. The no-junk clause of `FolGraphDef` and injectivity of the existing
 set-coded `FolPairDef` give i∈d. `FolSuccessorDef` identifies d with n∪{n}.
 Thus neither `AssurePathBackground` nor `AssureAlgorithmOnPath` needs a
-duplicate ordinal-membership premise. This is a definitional mathematical
-argument using the still-open foundation pair facts, not a checked proof;
-no additional helper target or index representation is introduced.
+duplicate ordinal-membership premise. This informal argument from definitions
+requires the [foundation pair facts](../README.md#foundations-and-logic).
+It introduces no additional helper target or index representation.
 Both targets retain staged-reference, stage-signature, actual path/model
 and background premises, and Algorithm composition retains complete VC
 validity. Event/declaration/extension/obligation bounds are unchanged.
@@ -150,9 +150,9 @@ At row i=n, fix g satisfying C_i and analyze every premise witness:
 
 `AssureContextRestriction` is necessary: existing
 `ModelFreeVariableAgreement` compares assignments within one G.
-Its proof restricts semantic tables along the same assignment restriction,
+The proposed proof restricts semantic tables along the same assignment restriction,
 inducts on syntax, and pairs identical pushed values under quantifiers.
-This remains open. The four origin cases derive `AssurePremisesAtEvent`;
+The four origin cases derive `AssurePremisesAtEvent`;
 they do not assume its conclusion. Exact witness projection gives all A_i
 true. Stage-validity, M_i models B_i and whole-sequent closure give p_i.
 Every row is covered, including unused ones.
@@ -195,8 +195,8 @@ guarded values do not need an arbitrary family of choices.
 Prove reduct preservation by induction on old syntax: variable/stack reads
 are unchanged, old function/predicate tables agree, equality/Booleans follow
 induction, and quantifiers have identical domains and pushes. These are the
-open `TrConditionalDefinitionExpansion` and `DefOldFormulaPreserved`
-dependencies. They establish B_(e+1) in the next model and finish the prefix
+`TrConditionalDefinitionExpansion` and `DefOldFormulaPreserved`
+[dependencies](../README.md#source-judgments). They establish B_(e+1) in the next model and finish the prefix
 step. Finite iteration yields a model path. Repeating row induction on
 **any** such path gives `tr_path_claims`; the path already requires actual
 introduction truth. An empty-context final row gives its goal, and
@@ -205,7 +205,7 @@ independent meaning preservation gives the AST guarantee at its actual S_i.
 
 ## Algorithm VC sufficiency
 
-Reuse all eleven existing targets as open obligations.
+Reuse all eleven [SRC-07 targets](../README.md#algorithm-obligations).
 `AlgUpdateExists` constructs h by replacing exactly g's x-entry; exact
 domain/single-valuedness and v∈domain establish a valid assignment.
 For uniqueness, every key equals x or differs from it, so both graphs have
@@ -253,7 +253,7 @@ facts absent from J do not persist. Nested loops use child derivations in
 extended immutable-snapshot contexts; every child side goal stays global.
 This yields `AlgReferencePartialSound`, including assertion safety on every
 finite prefix. `AlgNormalReturnContract` unfolds `alg_partial`; its
-draft proof body explicitly depends on the still-open partial theorem.
+derivation depends explicitly on that partial soundness theorem.
 
 In total mode snapshot z holds the old head t. Nat VC plus `alg_nat_model`
 identify its value with a unique **actual natural ordinal**. Every normal,
@@ -288,13 +288,15 @@ Plan the four conjuncts of the existing `AlgTotalDef` directly:
    stuck evaluation using the total-mode syntax, VCs and valid-store/model
    hypotheses, rather than merely recognizing a terminal tag.
 
-These are proof plans, not completed inductions or a demonstration that
-choice has been eliminated. A general maximal-path existence/decomposition
-theorem or Dependent Choice is not a required premise of this plan; add a
-foundation principle only if a concrete remaining proof step demonstrably
-needs it. Missing intermediate statements belong to #37; representation
-abstraction review belongs to #38. Genuine Nat interpretation, immutable
-snapshots, every-choice progress and assertion safety remain obligations.
+This induction plan alone cannot establish elimination of choice. It
+requires neither a general maximal-path existence/decomposition theorem
+nor Dependent Choice as a premise. Add a foundation principle only if a
+concrete proof step demonstrably needs it. See [proofs and evidence](../README.md#proofs-and-evidence)
+for proof status and the scope of the completed #37 planning milestone.
+Use the [inventory](proof-plan-inventory.md) for the #23 VC
+soundness proof and #39 for reusable foundation lemmas. Representation
+abstraction review belongs to #38. The proof requires genuine Nat
+interpretation, immutable snapshots, every-choice progress and assertion safety.
 Bounded runs supply none of these universal results. Primitive/Pick
 computability and resource-bounded runtime completion remain separate.
 
@@ -341,7 +343,7 @@ immutable IDs, types/definedness/direct support and source transition/contract
 correspondence. Transfer safety/return through that correspondence.
 Assertion erasure projects safe annotated traces with assertion checks as
 stuttering steps; universal safety/totality also need runtime traces lifted
-back. This two-way simulation remains open. Text assurance additionally
+back. See [proof status](../README.md#proofs-and-evidence) for this two-way simulation. Text assurance additionally
 retains faithful source-to-AST. These are separate hypotheses/blockers,
 never production-acceptance axioms.
 

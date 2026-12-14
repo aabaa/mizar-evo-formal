@@ -61,8 +61,8 @@ These display the generated formulas after harmless conjunction simplification
 and result substitution, retaining universal successor/head variables. No
 entry equality x=2 is used at the loop cutpoint. Each arbitrary positive Nat
 has a Nat predecessor smaller than its old value; the normal exit has x=0.
-A finite trace from x=2 visits 2,1,0 and returns 0. The proof that every admitted
-trace returns still needs well-founded Nat and the open simulation theorem.
+A finite trace from x=2 visits 2,1,0 and returns 0. To prove that every admitted
+trace returns, use well-founded Nat and the simulation theorem. See [proof status](../../README.md#algorithm-obligations).
 
 | ID | Input / mutation | Independent expectation and reason |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ be evaluated in M. These conclusions follow the independent
 [assignment-precondition definition](algorithm_vcs.miz); they are a manual
 counterexample to the old open theorem, not a VC-generator unsoundness result.
 `AlgExampleMalformedAssignmentModel` retains the concrete record fields,
-syntactic premises and both sides as an open formal expectation.
+syntactic premises and both sides as a formal expectation.
 
 The Mizar examples address A01, A04–A08, A11, A13–A14, A19,
 A21, A17, A29 and A37 plus identity and freshness gates. Keep hand groups

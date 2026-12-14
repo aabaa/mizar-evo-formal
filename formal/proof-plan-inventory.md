@@ -5,7 +5,7 @@ name below refers to its existing statement, not a replacement proposition.
 Of the 146 correctness targets open at that baseline, four had authored
 draft bodies. These were `TrDefinitionTypeSupportBeforeDeclaration`,
 `AssureStageComposition`, `AssureAlgorithmOnPath`, `AlgNormalReturnContract`.
-The four STG1 targets are statements only. Every row gives direct mathematical
+The four STG1 targets had statements only. See [proof status](../README.md#proofs-and-evidence) for subsequent work. Every row gives direct mathematical
 prerequisites and an informal argument; none records a mechanically checked proof.
 Rows sharing an argument group targets without merging their obligations.
 See [the plan](proof-plan.md) for scope/hypothesis audit and blocked interfaces;
@@ -60,15 +60,15 @@ See [the plan](proof-plan.md) for scope/hypothesis audit and blocked interfaces;
 | `TrRegistrationConditionalSound` ([source](source/translation_lemmas.miz)) | TypObligationCorrespondence; exact registration-use and premise truth | Use actual true old premises plus closed sequent truth; generated implication alone is insufficient. |
 | `TrDefinitionRowsSuffice`, `TrConditionalDefinitionExpansion` ([source](source/translation_lemmas.miz)) | DefIntroductionCorrespondence; separate equals result goal; DefModelExpansion construction | All exact old introduction goals true before fresh extension; conditional here means pending use of UNCONDITIONAL definitions. |
 | `TrComparisonSufficiency` ([source](source/translation_lemmas.miz)) | FOL consequence composition; tr_sufficient; independently valid P | Apply P⇒R at the justified common background; validation alone does not provide P validity. |
-| `TrDefinitionDeclarationBoundary`, `TrDefinitionTypeSupportBeforeDeclaration` ([source](source/translation_lemmas.miz)) | Exact natural ledger/support; TrDefinitionTypesDef; TrTypeUseDef; TrRegistrationUseDef | Full type/static support precedes frozen declaration; own introduction-goal support precedes extension. Existing draft body stays open. |
+| `TrDefinitionDeclarationBoundary`, `TrDefinitionTypeSupportBeforeDeclaration` ([source](source/translation_lemmas.miz)) | Exact natural ledger/support; TrDefinitionTypesDef; TrTypeUseDef; TrRegistrationUseDef | Full type/static support precedes frozen declaration; own introduction-goal support precedes extension. The baseline included a draft body. |
 | `TrStagedObligationsSuffice` ([source](source/translation_lemmas.miz)) | AssurePremisesAtEvent; old-goal truth; expansion/reduct; finite path-prefix construction | Simultaneous prefix/model/earlier-claim induction with authentic requests/static stamps, initial model and exact stage validity. |
 | `TrStagedClosedClaimSuffices`, `TrStagedSourceClaimSuffices` ([source](source/translation_lemmas.miz)) | tr_path_claims; exact empty lexical context; TrFormulaMeaningPreserved | Instantiate path truth at actual claim signature and common assignment; source correspondence stays separate. |
 | `AssureContextRestriction` ([source](soundness_lemmas.miz)) | Exact assignment restriction; semantic induction at changed context | Restrict allocation and agree on actual old free values; same-context FV agreement alone is insufficient. |
 | `AssurePathBackground` ([source](soundness_lemmas.miz)) | Finite model-path induction; DefOldFormulaPreserved; PlanBoundaryDomain | Initial B plus only licensed e<i extension axioms stay true, including terminal boundary. |
 | `AssurePremisesAtEvent` ([source](soundness_lemmas.miz)) | AssurePathBackground; context restriction/lifting; reduct preservation; earlier-claim induction | Derive background/lexical/earlier-claim/definition-origin truth at one consumer assignment; no current-goal induction premise. |
-| `AssureStageComposition` ([source](soundness_lemmas.miz)) | TvBasisStageValidityTransfer; TrStagedObligationsSuffice | Existing draft body composes two OPEN targets with actual P stage validity and external authentication; no discharge. |
-| `AssureAlgorithmOnPath` ([source](soundness_lemmas.miz)) | AssurePathBackground; AlgReferencePartialSound/TotalSound | Existing draft body applies resolved VC soundness at actual boundary S_i,B_i, including empty earlier ledger; no body acceptance. |
-| `AssureStg1FirstExtension`, `AssureStg1SecondOldGoals`, `AssureStg1SecondExtension`, `AssureStg1TerminalClaim` ([source](soundness_stg1.miz)) | DefExampleOldModel; old-goal/guard semantics; expansion/reduct and identity equality | Use exact {0,1} model and f(x)=x, then g(x)=f(x); retain U={0,1,3,5}, old result goal 3 and all transitive support. Concrete open witnesses, not proofs by table. |
+| `AssureStageComposition` ([source](soundness_lemmas.miz)) | TvBasisStageValidityTransfer; TrStagedObligationsSuffice | The baseline draft combined two theorem targets with actual P stage validity and external authentication without discharging them. |
+| `AssureAlgorithmOnPath` ([source](soundness_lemmas.miz)) | AssurePathBackground; AlgReferencePartialSound/TotalSound | The baseline draft applied resolved VC soundness at actual boundary S_i,B_i, including the empty earlier ledger. The baseline recorded no body acceptance. |
+| `AssureStg1FirstExtension`, `AssureStg1SecondOldGoals`, `AssureStg1SecondExtension`, `AssureStg1TerminalClaim` ([source](soundness_stg1.miz)) | DefExampleOldModel; old-goal/guard semantics; expansion/reduct and identity equality | Use exact {0,1} model and f(x)=x, then g(x)=f(x); retain U={0,1,3,5}, old result goal 3 and all transitive support. Concrete witnesses require proof beyond the table. |
 | `AlgUpdateUnique`, `AlgUpdateExists` ([source](source/algorithm_lemmas.miz)) | PlanGraphExtensional; exact finite store graph update | Overwrite one in-domain variable, preserve all other entries and valid domain values. |
 | `AlgAssignmentPreCorrect`, `AlgPickPreCorrect` ([source](source/algorithm_lemmas.miz)) | ModelOpening; semantic substitution; fresh IDs; store updates; model validity where required | Relate old-store RHS/candidates to successor stores; retain A37 validity guard and Pick nonempty/every-choice clauses. |
 | `AlgImmutableFrame`, `AlgScopedExit` ([source](source/algorithm_lemmas.miz)) | Finite step/control-stack induction; exact writable set/body shape | Unwritten variables retain values; innermost loops consume break/continue; well-formed body cannot terminate with unresolved exits. |
@@ -89,9 +89,11 @@ See [the plan](proof-plan.md) for scope/hypothesis audit and blocked interfaces;
 | `SatCountermodelToCnf`, `SatEvidenceSound` ([source](fol/sat_evidence_lemmas.miz)) | SatInstancesPreserveTruth; SatEncodingModelExtension; RupRefutationSound | A,p countermodel satisfies Delta and hence exact C0; RUP refutation contradicts it. No converse or production encoding equivalence. |
 | `EcLogicalSound` ([source](../checker/lemmas.miz)) | EvidenceReplaySound; EvidenceRefutationSound; SatEvidenceSound | Split exact ec_logical route; Algorithm/result-shape and external admission/authentication are separate. |
 
-## Added open helpers
+<a name="added-open-helpers"></a>
 
-All 28 new statements have no proof bodies and import definitions only.
+## Helpers added by #37
+
+#37 added 28 statements without proof bodies, importing definitions only.
 They supply missing construction/local facts, never axioms for semantic gates.
 
 | File / exact targets | Prerequisite and argument |
@@ -138,12 +140,12 @@ extensional successful results, not arbitrary diagnostic selection.
 
 ## Existing examples and prose obligations
 
-These 542 open theorem items are case expectations, including malformed/invalid
+The 542 baseline `open theorem` items are case expectations, including malformed/invalid
 cases. Their full names and propositions remain in the linked files; the first
 and last names identify each complete source-order range. No example is executed
 or proved by this inventory. Example counts are not counts of general lemmas.
 
-| Complete example file | Open items | Source-order endpoints | Proof-plan use |
+| Complete example file | Baseline items | Source-order endpoints | Proof-plan use |
 | --- | --- | --- |
 | [fol/examples.miz](fol/examples.miz) | 57 | `SignatureValid` through `VariableHeadInvalid` | FOL formation, malformed tags/arity/scope and constructor distinctions |
 | [fol/binding_examples.miz](fol/binding_examples.miz) | 47 | `BindingNestedScope` through `BindingCloseOpenWithoutFreshInvalid` | Nested binders, capture, simultaneous substitution and freshness |

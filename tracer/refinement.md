@@ -61,8 +61,9 @@ Two deliberately limited interfaces remain explicit. `trc_rewrite` is an
 internal raw traversal with a **shape-only** contract; its clients MUST use
 the independently checked close/open/substitution wrappers before inferring
 any semantic relation. A malformed raw success cannot pass those relation
-gates. Strong general traversal refinement/termination remains open and is
-not an assumption of callers' semantic postconditions. `tv_reference` promises a Boolean and, on true, `tv_reference_input`: necessary
+gates. Callers' semantic postconditions assume neither strong general traversal
+refinement nor termination. See [proof status](../README.md#proofs-and-evidence).
+`tv_reference` promises a Boolean and, on true, `tv_reference_input`: necessary
 reference shape plus the actual independent S0 or resolved input stamp in
 authenticated. The resolved stamp retains the actual enumerations and failed
 set used by the body. Whole independent input/output generation replay and
@@ -85,14 +86,13 @@ exposes `trc_resolved_rows` on success. The resolved branch of
 `tv_check` carry both registration-goal correspondence and exact row-domain
 coverage to their callers. `tr_staged_reference` remains independent staged
 admission and definition introduction; it does not determine an otherwise
-unused registration's goal. Proving preservation through the finite goal and
-row construction remains an open refinement obligation. The positive,
-wrong-goal, missing-row and surplus-row controls specify mathematical
+unused registration's goal. Refinement must preserve this correspondence
+through finite goal and row construction. The positive, wrong-goal, missing-row and surplus-row controls specify mathematical
 expectations for that argument.
 
 These are normal-return obligations under the stated helper preconditions
-and actual executable-library refinement, **not verified contracts or runtime
-guarantees**. Strengthened finite preconditions apply to raw helpers:
+and actual executable-library refinement. They give no runtime guarantees.
+See [contract and proof status](../README.md#proofs-and-evidence). Strengthened finite preconditions apply to raw helpers:
 reachability takes a well-formed finite edge relation; ancestry takes a
 structural S0 tree; scope construction takes its exact ancestry; requirements
 and instances take formed finite type/database data. Definition-domain and
@@ -125,8 +125,9 @@ graph, as already checked by the public entry, so an ambiguous raw lookup
 cannot masquerade as an empty direct requirement. Build also requires the
 live allocation and result ID in the used pool.
 
-The recursive preservation/refinement proof remains **open in #56**. Its
-local hypotheses must include: a valid existing derivation prefix and an
+The [#56 proof obligations](../README.md#proofs-and-evidence) include
+recursive preservation and refinement. The local hypotheses require
+a valid existing derivation prefix and an
 injective old-node/index map onto that prefix; exact node/link and emitted-row
 relations on the already built forest; fresh subtree paths/VC IDs disjoint
 from old work; well-formed actual command/continuations; and a used-ID pool
@@ -140,7 +141,7 @@ all old rows and these prefix/allocation invariants, then prove root emission
 and final inventory compose to `trc_alg_reference`. The public and subtree
 contracts state necessary output relations; they do not discharge these
 hypotheses or their preservation. Global freshness/history and the actual
-primitive bindings still need their own proofs.
+primitive bindings require separate proofs.
 
 `tv_reference_input` deliberately states necessary input admission, rather
 than pretending to characterize generation execution. Full refinement must
@@ -149,8 +150,8 @@ translation and row-building derivation for the supplied inputs, or the
 resolved finite goal/owner/row construction using the actual enumerations
 and failed set, with the returned output exactly the compared output. Such
 a relation must preserve all intermediate independent judgments and selected
-enumerations, not assert an opaque success bit. Relating those derivations
-to the existing replay calls remains open; no Algorithm is called from a
+enumerations, not assert an opaque success bit. Refinement must relate those derivations
+to the existing replay calls. No Algorithm is called from a
 mathematical predicate and no invented returns predicate is used. Successful
 ordinary and Algorithm comparisons now expose source_request equality and
 both enclosing and actual generation input stamps. External immutable whole
@@ -179,9 +180,9 @@ The [Checker targets](../formal/validation_lemmas.miz)
 include helpers for consequence modus ponens and closed rows. The
 stage-transfer derivations retain the source, VC and soundness hypotheses.
 
-| Slice | Inductive invariant / argument | Dependencies still open |
+| Slice | Inductive invariant / argument | [Proof dependencies](../README.md#proofs-and-evidence) |
 | --- | --- | --- |
-| AST bytes/tree | Slice prefix: `i=l+j`, compared offsets for every k<j, ordinal bounds. Row validation plus earlier child indices/one parent gives the unique rooted tree. Diagnostics/recovery never disappear. | Finite byte/sequence cardinality, addition, tags/pairs; src_s0 gate decidability/refinement. No lexer/parser proof. |
+| AST bytes/tree | Slice prefix: `i=l+j`, compared offsets for every k<j, ordinal bounds. Row validation plus earlier child indices/one parent gives the unique rooted tree. Diagnostics/recovery never disappear. | Finite byte/sequence cardinality, addition, tags/pairs; src_s0 gate decidability/refinement. Lexer/parser proof is separate. |
 | Reachability/scope/resolution | Seen is reachable and contains roots; every strict round adds an element of finite M. Induct on unique child paths and ordered statement prefixes. D stores exactly declarations and visible regions; candidate scan is role-directed, excludes strictly inner scopes and counts distinct identities. R covers exactly processed references, each uniquely selected. | #39 finite graphs/path induction and existing SRC-02 determinacy/visibility expectations; finite carrier/library bindings. Same-role conflicts and unsupported nonlocal citations stay separate. |
 | Ordinary Cluster | Trace invariant from original F to current H, inflationarity and exact round equivalence via instances/requirements. At fixed point obtain `typ_closure`; at conflict obtain the existing fatal relation. Strict growth consumes a new element of `typ_universe`. | #40 TypInstanceSound/TypStepSound/UniverseExists/StrictGrowthBound/ClosureTerminatesOrConflicts/Least/Unique/Sound. Semantic soundness needs a common interpretation/assignment, justified initial facts and active registrations. |
 | Annotated Cluster | Exact-round prefix from initial; previous rounds are clear and strict. `trc_choices` invariant covers precisely one support for each processed antecedent; union preserves all alternatives. At fixed point append the final clear check. Serialize each round's new facts to a finite propagation derivation, and induct on any such derivation for relevant completeness. | `RefineEmptyChoice`, `RefineCompletedFacts`, `RefineSupportBound`; finite products/powersets and #39/#40. J is the union of finite seed and E supports, so the universe is plain facts × powerset(J); strict rounds are bounded there. Common-model truth is separate from metadata support. |
@@ -254,7 +255,8 @@ modus ponens to actual old-stage sequents. The drafted
 `TvBasisStageValidityTransfer` body selects the same-ID production row,
 transfers exact schedule/background data, obtains reference closure in S_i,
 and applies the helper. It never pulls terminal validity backward.
-`TvStageEmbedding`, background/closure/rule lemmas remain unproved dependencies.
+This requires `TvStageEmbedding` and the background, closure and rule lemmas.
+See [stage-transfer proof status](../README.md#proofs-and-evidence).
 #23's `AssureStageComposition` then retains its independent core/static/model
 and source-meaning assumptions.
 
@@ -280,7 +282,7 @@ execution supplies no semantic outcome.
 Assume a faithful supported input AST or independently justified resolved
 block, exact input transport, authentic source/static/core/context and export
 bindings, and implementations of primitives/gates refining their mathematical
-relations. A **future checked normal-return refinement proof** would transfer
+relations. A **checked normal-return refinement proof** would transfer
 these contracts to the actual algorithms. Exact immutable association must
 bind the entire C, both P/R, independent input/output, B, identity/context/
 assignment maps, expected binding, tool revisions, invoking runtime/codec and
@@ -303,8 +305,8 @@ no MVM but do require grammar, library and proof dependencies. Retain
 [T01–T34](../tests/tracer/algorithm-obligations.md) and
 [A01–A37](../formal/source/algorithm-fixtures.md) with their expectations
 and SRC-07 targets, including A37's interpretation hypothesis. Existing S0,
-closure, ASSOC/STG1 and [Checker comparisons](../tests/tracer/validation.md) remain the regression controls;
-none is promoted to an executed pass here. New representation controls are
+closure, ASSOC/STG1 and [Checker comparisons](../tests/tracer/validation.md) serve as regression controls.
+See [execution status](../README.md#reference-generation-and-comparison). New representation controls are
 proof counterexamples, not a testing quota.
 
 Once activated, use the existing corpus to measure generation, final gates,

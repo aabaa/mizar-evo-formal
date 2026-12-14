@@ -1,4 +1,4 @@
-:: SRC-06/v1 -- OPEN TARGETS ONLY; none proved or used as evidence.
+:: SRC-06/v1 targets, never evidence. See ../../README.md#source-judgments for status.
 import ..fol.syntax, ..fol.binding, ..fol.semantics;
 import .syntax, .environments, .types, .registrations, .definitions;
 import .translation, .meaning, .proof_obligations, .staged_origins, .conditional_obligations;
@@ -144,10 +144,10 @@ open theorem TrDefinitionDeclarationBoundary:
       (for k being set st k in static_keys holds k in L.declaration_event) &
       (for k being set st k in K holds k in L.extension_event);
 
-:: #37's missing type-support helper: full support, including transitive
+:: Type-support helper from #23, inventoried in #37. Full support, including transitive
 :: registration dependencies, precedes the FROZEN declaration. This does not
 :: require the declaration's own introduction goals to precede declaration.
-:: Draft derivation only; no mechanical proof acceptance (see ../soundness.md).
+:: See ../soundness.md for the derivation and ../../README.md#proofs-and-evidence for status.
 open theorem TrDefinitionTypeSupportBeforeDeclaration:
   for S being FolSignature, V being TypVocabulary, D being DefDeclaration,
       F being TrOriginData, L being TrDeclarationSite,
@@ -168,7 +168,7 @@ end;
 
 :: Source-level composition at the ACTUAL signature of the closed claim.
 :: The staged theorem supplies path/claims under its external hypotheses;
-:: independent meaning preservation is still an open proof obligation.
+:: composition also requires independent meaning preservation.
 open theorem TrStagedSourceClaimSuffices:
   for F being TrOriginData, I being SrcInput, E being SrcEnvironment,
       S being FolSignature, M being FolInterpretation, V being TypVocabulary,

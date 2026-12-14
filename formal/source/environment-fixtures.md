@@ -4,7 +4,7 @@ These are **hand-authored SRC-02/v2 mathematical expectations**. `Pair`, sequenc
 
 ## Complete SRC-01 proof trace
 
-Let `E_core` have `syntax_environment = I_id.environment`, explicitly supplied frozen core module `C`, namespace map `C -> canonical_core_path`, roots `{C}`, order `[C]`, no dependency/re-export edges, symbols `{O,Q}`, owners `O -> C, Q -> C`, public symbols `{O,Q}`, and roles `O -> Object, Q -> Eq`. Require `O = External(C,0)` and `Q = External(C,1)`. These are **parameters**, not assertions that a real canonical core has been selected or authenticated. O2 blocks that instantiation; no meaning of `object` or equality is established here.
+Let `E_core` have `syntax_environment = I_id.environment`, explicitly supplied frozen core module `C`, namespace map `C -> canonical_core_path`, roots `{C}`, order `[C]`, no dependency/re-export edges, symbols `{O,Q}`, owners `O -> C, Q -> C`, public symbols `{O,Q}`, and roles `O -> Object, Q -> Eq`. Require `O = External(C,0)` and `Q = External(C,1)`. These are **parameters**, not assertions that a real canonical core has been selected or authenticated. That instantiation requires [O2 inputs](../../docs/parser-boundary.md#owner-handoff). See [binding status](../../README.md#foundations-and-logic). No meaning of `object` or equality is established here.
 
 The independent declaration trace is:
 
@@ -72,7 +72,7 @@ With proof binder `d` and assertion quantifier binder `e`, the quantifier scope 
 
 ## Dependency closure, public visibility and ambiguity
 
-The concrete environment constructors and open expectations are in [environment_examples.miz](environment_examples.miz). Their byte-coded namespaces are **synthetic carrier values**, not purported valid source module paths or real artifacts. They require no parser or runtime.
+The concrete environment constructors and resolution expectations are in [environment_examples.miz](environment_examples.miz). Their byte-coded namespaces are **synthetic carrier values**, not purported valid source module paths or real artifacts. They require no parser or runtime.
 
 | Setup / mutation | Required judgment |
 | --- | --- |

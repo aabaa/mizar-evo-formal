@@ -1,6 +1,6 @@
 # SRC-06/v1 parser-free reference traces
 
-These hand traces specify expected results. See [SRC-06 progress](../../README.md#source-judgments) for evaluation and proof status. They use the exact hand-authored SRC-01 [complete fixture tables](fixtures.md), the [translation contract](translation.md) and pin `22d63fd0673b9b00e589ef4c363f67ca350277ec`. No source text was parsed to obtain these traces. The fixture byte/AST correspondence is manually specified; its general faithful-source theorem is not established. Mathematical expectation statements are in [translation_examples.miz](translation_examples.miz).
+These hand traces specify expected results. See [SRC-06 progress](../../README.md#source-judgments) for evaluation and proof status. They use the exact hand-authored SRC-01 [complete fixture tables](fixtures.md), the [translation contract](translation.md) and pin `22d63fd0673b9b00e589ef4c363f67ca350277ec`. No source text was parsed to obtain these traces. The fixture byte/AST correspondence is manually specified. See [source-to-AST assurance](../../README.md#transport-parsing-and-tests) for the general faithful-source theorem. Mathematical expectation statements are in [translation_examples.miz](translation_examples.miz).
 
 ## Complete S0 proof trace
 

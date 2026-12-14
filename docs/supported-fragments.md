@@ -33,9 +33,9 @@ Even S0 needs explicit core identity/type/equality assumptions and proof-context
 
 ## Chapter and grammar correspondence
 
-Grammar references below are sections of [Appendix A][aa]; Chapters 8 and 19 reuse other grammar as A.22 explains. “P” means the pinned upstream [parser audit][parser-audit] reports syntax surfaces in this family; source APIs were inspected, but no parser tests or executions were reproduced here. P does not establish complete grammar coverage, semantic implementation, or proof availability. “N” means no separate parser surface is being claimed. Downstream semantic coverage for each family remains unassessed unless qualified below.
+Grammar references below are sections of [Appendix A][aa]; Chapters 8 and 19 reuse other grammar as A.22 explains. “P” means the pinned upstream [parser audit][parser-audit] reports syntax surfaces in this family; source APIs were inspected, but no parser tests or executions were reproduced here. P does not establish complete grammar coverage, semantic implementation, or proof availability. “N” means no separate parser surface is being claimed. Unless qualified below, the #2 inspection did not assess downstream semantic coverage. See [project progress](../README.md#current-status) for subsequent checks.
 
-| Chapter | Grammar / semantics to inventory | S0 disposition | Upstream availability evidence |
+| Chapter | Grammar / semantics to inventory | S0 disposition | Upstream availability evidence at the #2 inspection |
 | --- | --- | --- | --- |
 | [1 Introduction][s01] | Language goals, foundation and design boundary; no new production | Context only | N; prose |
 | [2 Lexical structure][s02] | A.2; encoding, reserved tokens, active lexicon, longest match, comments and dot/string contexts (§§2.3, 2.5, 2.7, 2.10) | Fixed core environment, identifiers and comments only | Lexer APIs inspected; environment-sensitive cases deferred |
@@ -71,9 +71,11 @@ Grammar references below are sections of [Appendix A][aa]; Chapters 8 and 19 reu
 | [E Annotation reference][ae] | Cross-check Chapter 21; deferred with annotations |
 | [Sample code][samples] | Illustrative examples only; no conformance or verification evidence inferred |
 
-## Spec-derived check designs (not executed fixtures)
+<a name="spec-derived-check-designs-not-executed-fixtures"></a>
 
-These are small inputs for later #20 tests, derived from the cited grammar and semantic rules. They are documentation examples only, with no observed parser/checker verdict. Invalid and unsupported must remain distinct.
+## Spec-derived check designs
+
+These documentation examples derive from the cited grammar and semantic rules for use in #20. See [#2 observations](../README.md#foundations-and-logic) and [#20 results](../README.md#transport-parsing-and-tests). Invalid and unsupported must remain distinct.
 
 | Input / setup | Expected independent outcome and authority |
 | --- | --- |

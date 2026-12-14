@@ -1,4 +1,4 @@
-:: SRC-04/v1 -- OPEN TARGETS ONLY. No theorem imported as accepted evidence.
+:: SRC-04/v1 targets, never imported as evidence. See ../../README.md#source-judgments for status.
 import ..fol.syntax;
 import ..fol.binding;
 import ..fol.semantics;
@@ -49,7 +49,7 @@ open theorem DefAxiomExists:
     def_declaration(S, V, D) & def_signature(S, D, N) holds
       ex a being set st def_axiom(S, V, D, N, a);
 
-:: #37: def_reduct preserves tables, not signature arities. Formation in N
+:: The #37 correction distinguishes table preservation by def_reduct from signature arities. Formation in N
 :: must be established (e.g. by the existing stage-embedding target).
 open theorem DefOldFormulaPreserved:
   for S, N being FolSignature, M, H being FolInterpretation,

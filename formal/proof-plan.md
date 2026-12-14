@@ -84,7 +84,7 @@ Use natural and structural induction from an explicitly selected library
 profile. Needed structural induction is on earlier rows of finite FOL/AST
 derivations, with witness independence: equal syntax can have repeated or
 unused witness rows. No novel induction scheme syntax is authored here.
-A reusable predicate-parameter induction theorem awaits checked bindings for
+A reusable predicate-parameter induction theorem requires checked bindings for
 the selected library/scheme interface ([Chapter 18 §§18.8–9][templates]);
 local finite inductions may proceed once that profile is available. Finite
 power-set formation is additionally needed for annotated support saturation.
@@ -161,8 +161,8 @@ the mathematical closure. The [TR-03 contract](../tracer/resolution-typing.md) r
 pair/map projection and update, exact enumeration/cardinality, set equality,
 ordinal successor, finite reachability and decidable carrier/scope/typing/origin
 tests. Direct imports and actual executable bindings must be checked before
-claiming these predicates are callable decisions. No runtime or executable
-binding is supplied here.
+claiming these predicates are callable decisions. See [TR-03 progress](../README.md#reference-generation-and-comparison)
+for runtime and binding status.
 
 Annotated closure has universe U × P(K), with K the finite, exact earlier
 support-ID universe. Every antecedent support combination must be retained;
@@ -243,8 +243,8 @@ path to prove its existence, or restrict F without retaining frozen declaration
 snapshots, support and extensions. Planned local conclusion: a valid prefix
 through i extends through i+1 by equality at a nonextension event or a genuine
 old-model expansion at edge i. All earlier truth is preserved by reducts and
-context lifting. This prefix relation is not yet defined; record it as a #23
-statement blocker rather than invent an unconstrained invariant here.
+context lifting. The #37 plan identified the missing prefix relation as a #23
+statement blocker. An unconstrained invariant would not suffice.
 
 Introduction goals must be true in the old signature **before** expansion.
 `AssurePremisesAtEvent` consumes only earlier claims, not its current goal.
@@ -333,8 +333,8 @@ type and proof checking), executable finite decisions and the runtime, codec,
 export and authentication requirements for execution and composition. See the
 [capability matrix](../tests/capabilities/README.md),
 [representation handoff](proof-plan-representations.md) and
-[self-review](proof-plan-review.md). Open helpers import definitions only;
-they are never evidence for a semantic gate. Future proofs must select an
+[self-review](proof-plan-review.md). The helper statements import definitions only and
+are never evidence for a semantic gate. Future proofs must select an
 actual checked tool/library profile before treating any statement as proved.
 These blockers do not postpone completion of the available mathematical plan
 or block unaffected refinement work under #56.

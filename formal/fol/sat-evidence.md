@@ -222,7 +222,9 @@ request even though the mathematical theory Delta is a set. All fields must
 be retained in any later replay artifact or regenerated and checked under a
 fresh exact association. The record itself does not authenticate them.
 
-## Open theorems
+<a name="open-theorems"></a>
+
+## Theorem targets
 
 The arguments below are informal. See [FOL-04 and ASSURE-03 progress](../../README.md#proofs-and-evidence)
 for the status of the mathematical and implementation targets.

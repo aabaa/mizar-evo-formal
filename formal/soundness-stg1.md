@@ -2,10 +2,10 @@
 
 This instantiates the corrected [TEST-01 STG1](../tests/corpus/resolved.md#stages)
 and the [staged induction](soundness.md#staged-origin-and-model-extension-induction).
-All reasoning below is an **informal conditional derivation**. It is neither
-a machine-checked proof nor an executed semantic regression. The explicit
+All reasoning below is an **informal conditional derivation**. See [ASSURE-01 progress](../README.md#proofs-and-evidence)
+and [corpus runs](../README.md#transport-parsing-and-tests) for checks and execution. The explicit
 model constructions are witnesses to inspect, not proof credit from a table.
-[soundness_stg1.miz](soundness_stg1.miz) records concrete open semantic targets;
+[soundness_stg1.miz](soundness_stg1.miz) records concrete semantic targets;
 existing `DefExampleOldModel` is reused for the initial-model obligation.
 
 ## Exact request and coverage
@@ -117,7 +117,7 @@ and equality keep their truth; Boolean connectives preserve the equivalence.
 Quantifiers range over the same {0,1} and push identical values, so their
 induction hypotheses hold at every pushed stack. This establishes the
 informal all-assignment argument, beyond enumerating selected closed facts.
-Its formal dependency `DefOldFormulaPreserved` remains open.
+It requires [`DefOldFormulaPreserved`](../README.md#source-judgments).
 
 ## Terminal claim and stage validity
 
@@ -170,8 +170,8 @@ E_f/U_f and Xf, with no g declaration or later rows:
 | path | Exactly {0→M0,1→M0,2→M0,3→M1}. |
 
 Here M1 is the genuine first-definition model constructed above; its reduct,
-introduction truth and af satisfaction remain conditional/open, rather than
-being inferred from this graph's shape. Removing later events changes none
+introduction truth and af satisfaction depend on the same hypotheses.
+Graph shape alone establishes none of them. Removing later events changes none
 of Xf's prerequisites, declaration order or strict introduction-before-edge
 requirements. This is a mathematical prefix, not a claim that a current
 resolved-record generator emitted a terminal row.
@@ -197,7 +197,7 @@ closed VC is invalid in the displayed B_3-model. Conversely, terminal
 TR-06 placement does not conflict with the retained path/background
 premises; they supply S1,M1,B_3 while complete Q validity, genuine Nat
 interpretation for totality and all source/static/production assumptions
-remain to be justified. No accepted release receipt or completed soundness
+require independent justification. No accepted release receipt or completed soundness
 proof follows from any of these controls.
 
 ## Negative controls and unresolved checks

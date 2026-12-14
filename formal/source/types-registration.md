@@ -46,7 +46,7 @@ The following are set encodings, not Mizar-evo source syntax:
 | `typ_known_type(S,V,G,W,F,t,T)` | Conflict-free factual classification: every full type requirement is known about that subject. Separate from the inhabitation gate at value-introducing sites. |
 | `typ_guard(S,V,G,d,T,t,c)` | FOL conjunction of the complete type guard. Unary applications use `typ_atom(p,t)`; negative attributes use `fol_not`. |
 
-`typ_conjunction` uses a finite enumeration/construction witness starting with truth (`not falsum`). Repeated entries or different enumeration orders may produce different syntax but identical truth conditions. Witness independence is an open target, not syntactic canonicalization or an executable fold.
+`typ_conjunction` uses a finite enumeration/construction witness starting with truth (`not falsum`). Repeated entries or different enumeration orders may produce different syntax but identical truth conditions. The witness-independence target concerns semantics. It requires neither syntactic canonicalization nor an executable fold.
 
 `typ_universal` constructs `forall (Guard(T,bound(0)) -> body)`; `typ_existential` constructs `exists (Guard(T,bound(0)) and body)`. The body is already scoped at depth one with index zero denoting the subject. No substitution beneath pre-existing binders is hidden. General dependent/multiple binder elaboration remains #14. In particular the existential guard is a conjunction: an implication would admit an unrelated-domain witness.
 
@@ -101,7 +101,7 @@ This is conditional on the existing FOL syntax, finite-set and model-theory lemm
 
 ## Representative cases and owner routing
 
-The [examples](type_registration_examples.miz) use synthetic identities/signatures, hand-authored facts and a two-element interpretation. They are not executed tests or source parsing claims.
+The [examples](type_registration_examples.miz) use synthetic identities/signatures, hand-authored facts and a two-element interpretation. They specify expected judgments without assuming source parsing. See [SRC-03 evaluation and proof status](../../README.md#source-judgments).
 
 | Coverage | Positive / negative expectation |
 | --- | --- |

@@ -19,7 +19,7 @@ Do not treat a drafted prerequisite as mechanically proved. A dependent draft ca
 
 After #1, perform #2 first: pin the upstream specification and inventory supported fragments. Its [reviewed pin](upstream-spec.md), [INIT-02/v1 matrix](supported-fragments.md) and [owner findings](parser-boundary.md) record the scope and limitations; GitHub issue state remains authoritative for completion.
 
-After #2, #3 (library/capability probes) and #4 (FOL syntax) can proceed independently. For one spare local slot, prefer #4 then #5 and #6 while the upstream runtime is unavailable; #3 can still draft definitions and probe available routes. #8 can start after #4, alongside #5. #9 follows #8; #10 waits for #2/#3/#4/#8. #7 follows #5/#6. These are opportunities, not instructions to run multiple agents on the same slot. Owner review and merge of the revised #3 interface in PR #30 (`d5e9407`) satisfied the earlier #5 hold. [FOL-02/v1](../formal/fol/binding.md) depends on that reviewed interface. See [foundations and logic](../README.md#foundations-and-logic) for mechanical and proof status.
+After #2, #3 (library/capability probes) and #4 (FOL syntax) can proceed independently. For one spare local slot, prefer #4 then #5 and #6 if the upstream runtime is unavailable. #3 can still draft definitions and probe available routes. #8 can start after #4, alongside #5. #9 follows #8; #10 waits for #2/#3/#4/#8. #7 follows #5/#6. These are opportunities, not instructions to run multiple agents on the same slot. Owner review and merge of the revised #3 interface in PR #30 (`d5e9407`) satisfied the earlier #5 hold. [FOL-02/v1](../formal/fol/binding.md) depends on that reviewed interface. See [foundations and logic](../README.md#foundations-and-logic) for mechanical and proof status.
 
 Next, #11 follows #6/#9, #12 follows #6/#9/#11, and #14 follows #5/#6/#8/#9/#11/#12. #13 extends the formal fragment after #11/#12 and is not a prerequisite for the initial #14 fragment.
 
@@ -48,8 +48,8 @@ contracts. See [Algorithm obligations](../README.md#algorithm-obligations).
 composition. #56 succeeds #24 after #17/#19/#22/#23 and retains Tracer
 refinement and Checker soundness, including every accepted rule, mapping,
 closure and coverage. Stage declarative S0 proofs before Algorithm VCs
-without waiving the final prerequisites. #24 and #37 reuse #23's targets
-and unresolved obligations. The [#37 proof plan](../formal/proof-plan.md)
+without waiving the final prerequisites. The #24 contracts and #37 plan
+reuse #23's targets and obligations. The [#37 proof plan](../formal/proof-plan.md)
 starts with finite-data lemmas (#39) for registration closure (#40).
 Mathematical proof dependencies add no dispatch gates.
 

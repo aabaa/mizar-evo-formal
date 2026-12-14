@@ -69,9 +69,9 @@ The [#21 fixtures](../../formal/source/algorithm-fixtures.md),
 [lemmas](../../formal/source/algorithm_lemmas.miz) define the A01–A37
 requirements. Keep them separate from executed test counts.
 
-| Retained cases | TR-06 correspondence / deferred check |
+| Retained cases | TR-06 correspondence and check requirements |
 | --- | --- |
-| A01–A08 | Return/result, old-state assignment, value-copy frame, immutable/out-of-scope IDs and assertions: T01–T14 plus the retained open semantic examples. Integer 5/6 claims remain conditional on the intended mathematical model. |
+| A01–A08 | Return/result, old-state assignment, value-copy frame, immutable/out-of-scope IDs and assertions: T01–T14 plus the retained semantic examples. Integer 5/6 claims remain conditional on the intended mathematical model. |
 | A09–A14 | Both branch implications, partial failure, total dead fail, dead syntax and body/jump gates: T03/T07/T20/T30/T32 and unchanged flow judgments. |
 | A15–A26 | Establishment/root, head-Nat, body decrease/restoration, exit, break/continue and nested fresh heads: T15–T20/T28–T32. Countdown/stuttering/divergence and malformed Nat-model claims remain the original manual expectations, not new runtime observations. |
 | A27–A30 | Nonempty and every-choice old-state Pick: T11–T13. Exact {0,1} and empty-choice semantic claims remain the original independent cases. |

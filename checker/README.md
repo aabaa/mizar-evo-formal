@@ -33,7 +33,7 @@ Shared [tracer/values.miz](../tracer/values.miz) supplies only independent
 set/graph projections, union, difference, size and successor. No #19 checker,
 production Kernel, host semantics, parser, ATP or SAT solver is imported.
 Foundation/executable bindings for those helpers and the formation/FV/open/
-substitution predicates remain L4 obligations. They are mathematical
+substitution predicates are L4 requirements. They are mathematical
 specifications, not certified native decision primitives. Their finite
 computations and resource costs must be implemented/refined before execution.
 
@@ -67,8 +67,8 @@ profile. Deletions use `rup_delete(D)`. `ec_rup` by itself establishes only a
 candidate RUP witness for its exact CNF, without FOL or origin credit.
 
 On normal logical success `ec_check` returns
-`lib_ok((Q,(entire_payload,witness)))`. The `ensures` clauses are **unproved
-normal-return refinement targets**, not assumed truth flags or promoted
+`lib_ok((Q,(entire_payload,witness)))`. The `ensures` clauses specify
+**normal-return refinement targets**, not assumed truth flags or promoted
 mathematical functions. `ec_logical` defines the separate mathematical result
 relation. Error is `lib_err((kind,detail))`: kinds 0 incorrect/malformed,
 1 unsupported, 2 structural resource bound, 3 wrong expected request. No error
@@ -77,10 +77,10 @@ is a countermodel, a proof, or a source/bundle acceptance result.
 The [success-contract review](contracts.md) records the owner F1/F2 corrections:
 every Ok witness is covered, encoding work fields are bound to the checked
 inputs, and recursive encoding has a limited shape/leaf-frame contract.
-Its exact subtree/state extension refinement remains missing, with hypotheses
-recorded for #25. Tag/projection and record/set representation obligations,
+Exact subtree/state extension requires a separate refinement argument
+under the hypotheses recorded for #25. Tag/projection and record/set representation obligations,
 all eight routines' call-site assumptions and hand-reasoned controls are
-explicit there. These draft contracts establish no execution or proof.
+explicit there. See [execution and proof status](../README.md#proofs-and-evidence).
 
 The consumer must additionally associate the entire immutable request and
 payload with the **actual returned bytes**, invocation, checker revision,
@@ -138,7 +138,9 @@ arithmetic, allocation, timeouts, stack/gas and lossless transport remain runtim
 codec obligations: failure, overflow, truncation, exception or incomplete normal
 return must never be consumed as logical success. Retention is separate.
 
-## Mathematical composition and remaining proofs
+<a name="mathematical-composition-and-remaining-proofs"></a>
+
+## Mathematical composition and proof dependencies
 
 `sat_evidence` requires exact A/G/p formation, Delta=A+Not(p), replay for every
 F member, exact encoding and `rup_refutes`. The additional targets are
@@ -166,7 +168,7 @@ The intended proof, **an informal argument only**, is:
    contradicting its falsity. This is RupRefutationSound's exact-C0 route.
 4. A countermodel of A |= p satisfies Delta by classical Not semantics.
    Steps 1–2 extend it to C0; step 3 excludes it. This establishes the intended
-   consequence argument, conditional on the still-open foundational/FOL and
+   consequence argument, conditional on the [foundational/FOL](../README.md#foundations-and-logic) and
    encoding lemmas. The Algorithms separately need normal-return refinement
    into these relations; contracts are not proofs of their own bodies.
 
@@ -181,9 +183,9 @@ correspondence, or a separate Kernel soundness result, are still required.
 
 The [#25 review](review.md#actual-commands-and-results) found no suitable
 proof-producing SAT solver or converter on its PATH
-(`cadical`, `varisat`, `drat-trim`, `lrat-check` absent). No genuine workload,
+(`cadical`, `varisat`, `drat-trim`, `lrat-check` absent). That review reported no genuine workload,
 solver proof, generation/conversion/check/replay timing, coverage, allocations
-or peak-memory measurement is claimed. Those measurements await executable
+or peak-memory measurement. Those measurements require executable
 bindings/runtime/codec and genuine supported evidence. Synthetic fixture size
 is not workload performance, and no performance threshold is introduced.
 

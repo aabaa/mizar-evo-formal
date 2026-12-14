@@ -126,8 +126,8 @@ outputs. Every old predicate/equality tuple is identical; there are no old
 function tables to alter. In particular Set(0), not Set(1), A(0), not A(1),
 O(0), O(1), 0=0, 1=1 and not(0=1) retain truth. An informal induction on old
 formulas gives preservation for **every** assignment and old formula, since
-the domain, tables and quantifier ranges are identical. This is not a checked
-proof of that induction or a consistency claim for a real foundation model.
+the domain, tables and quantifier ranges are identical. This argument asserts no consistency result
+for a real foundation model. See [proof status](../../README.md#proofs-and-evidence).
 
 REL2 keeps other inputs exact and applies each mutation separately:
 
@@ -298,9 +298,9 @@ type checking remain separately required, never inferred from known names.
 
 SUP1 supplies rows L0={}, L1={0}, L2={1} with direct={0,2}. Aggregate
 {0,1,2} masks row 2's missing transitive 0; **row-wise** support must reject.
-Positive L2={0,1} gives the full support {0,1,2}. The retained valid
-alternative-support cases and missing/failed/current/future/cyclic controls
-remain open, with no fabricated proof receipt for this bookkeeping exercise.
+Positive L2={0,1} gives the full support {0,1,2}. Retain valid
+alternative-support cases and missing/failed/current/future/cyclic controls.
+Bookkeeping supplies no proof receipt. See [TEST-01 progress](../../README.md#transport-parsing-and-tests).
 
 ## Association
 

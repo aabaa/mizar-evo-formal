@@ -4,7 +4,7 @@ This is the ASSURE-05/v1 response to
 [comment 7283179783](https://github.com/aabaa/mizar-evo-formal/issues/37#issuecomment-7283179783),
 against the corrected ASSURE-03 interfaces in baseline
 `3acc2c5348dce47afe742d61682dc1a2a3c82fbb`. All reasoning is an **informal
-sketch**; every named target is open. The [single target inventory](proof-plan-inventory.md)
+sketch**. See [proof and execution status](../README.md#proofs-and-evidence). The [single target inventory](proof-plan-inventory.md)
 includes all nine FOL-04 and six ASSURE-03 targets without copying their
 statements. The [main plan](proof-plan.md) retains registration closure as
 the first proof slice and existing dispatch dependencies.
@@ -30,7 +30,7 @@ is reusable for bounded monotone scans; it does not directly prove termination
 of RUP replay with deletions, whose measure is the remaining finite step/hint
 sequence.
 
-Five [new local open targets](fol/encoding_lemmas.miz) fill concrete gaps:
+Five [local theorem targets](fol/encoding_lemmas.miz) fill concrete gaps:
 `PlanSatAdditionCorrespondence` and `PlanSatAppendCorrespondence` identify
 existing witness relations with LIB-01; `PlanSatChildBeforeParent` supplies
 the child/postorder edge; `PlanSatExclusionTruth` characterizes emitted clause
@@ -142,7 +142,7 @@ the local PR #53 correction. The eight contracts concern normal successful
 return. They establish neither termination nor authenticated runtime behavior.
 See [ASSURE-03 progress](../README.md#proofs-and-evidence) for proof status.
 
-| Routine / existing result predicate | Refinement invariant and caller facts still to prove |
+| Routine / existing result predicate | Required refinement invariant and caller facts |
 | --- | --- |
 | `ec_ordered` / `ec_ordered_result` | Every Ok(U) supplies exact `rup_ordered`, including complete U. Hint-prefix trail invariant above; remaining-hints termination measure. |
 | `ec_rup` / `ec_rup_result` | Every Ok(w) existentially decomposes as (E,(Z,k)) with `rup_refutes` for the actual C0; active-map/high-water and complete-prefix reconstruction above. |
@@ -153,7 +153,7 @@ See [ASSURE-03 progress](../README.md#proofs-and-evidence) for proof status.
 | `ec_sat` / `ec_sat_result` | Every Ok(witness) gives `ec_logical(Q,payload,witness)`; replay every D entry, exact baseline reconstruction and entire supplied E/Z/k comparison. |
 | `ec_check` / `ec_check_result` | Every Ok(value) is (Q,(payload,witness)), Q=expected and logical witness. Expected must be independently frozen; invocation/bytes authentication remains external. |
 
-The missing recursive contract for `ec_encode_node` is local: given formed
+The recursive contract required for `ec_encode_node` is local. Given formed
 finite p, a natural F index and path, a functional covering atom map with
 distinct reserved positive IDs, and a valid work prefix with natural high,
 exact finite seen/auxiliary/clause fields and no allocated occurrence in this
@@ -167,7 +167,7 @@ F-prefix loop adds it once and connects the work to `sat_encoding`.
 
 A standalone formal statement needs a defined subtree/work-prefix relation
 and a faithful record-to-set construction/recovery interface for
-`EcEncodingWork`; these are absent. Preserve this precise blocker instead of
+`EcEncodingWork`. The #37 plan identified both gaps. Preserve this blocker instead of
 inventing a returns primitive, coercion, generic work-state axiom or global
 encoding contract on arbitrary recursive input. Pair projection/result-tag
 proofs also need executable refinement: nonpairs default to zero; two implies
@@ -183,7 +183,7 @@ invocation association. Limits on selected structures are not gas or memory
 theorems. Keep [R17 contract controls](../checker/contracts.md) and the
 [existing evidence regressions](../tests/evidence/README.md) for wrong tuples,
 non-work witnesses, stale requests, root polarity, deleted/reused hints and
-unchecked equality instances. No regression execution or proof is claimed.
+unchecked equality instances. See [evidence regression and proof status](../README.md#proofs-and-evidence).
 
 [proofs]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/16.theorems_and_proofs.md
 [algorithms]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md

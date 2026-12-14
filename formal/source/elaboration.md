@@ -61,7 +61,7 @@ negative facts remain unknown. A contradictory closure does not succeed.
 **T's closure**. It compares both closures, not the raw written attribute
 counts. Strictness is one-way `le` without the converse. Reflexivity is
 conditional on a successful closure; transitivity and semantic guard
-preservation remain open targets. Distinct types can be equivalent; there is
+preservation require separate proofs. Distinct types can be equivalent; there is
 no raw-expression antisymmetry claim. Object/set guard meanings depend on
 the SRC-03 core theory and justified registrations, not a host oracle.
 
@@ -112,8 +112,8 @@ determine identical E,M. This is uniqueness of result sets, including empty
 no-match and multi-root ambiguous results, not a promise of a unique root.
 `SpcFiniteOutcome`, `SpcUniqueSelection` and `SpcNoLostCandidate` retain their
 separate outcome, singleton-selection and exact-candidate coverage targets.
-All remain open, including inherited closure/preorder facts needed for the
-outcome argument; no mechanical existence or uniqueness proof is claimed.
+The outcome argument requires the inherited closure and preorder facts.
+See [SRC-03 and SRC-05 proof status](../../README.md#source-judgments) for these dependencies and the existence and uniqueness targets.
 
 ## Coercions retain the term and change dispatch
 
@@ -130,7 +130,7 @@ After `qua U`, subsequent dispatch starts from U, with its own closure.
 It must not reuse T's stronger closure as the selected type. The original
 proof-context facts about t are not erased, but they do not change the explicit
 dispatch view back to T. Coercion adds no axiom and proves no validity goal.
-The open `SpcGuardSound` target justifies the supported widening under actual
+The `SpcGuardSound` target would justify the supported widening under actual
 models of the core/registration background. A future generator must retain
 the static validity obligation and all supporting prerequisites.
 
@@ -184,7 +184,7 @@ RHS variables stay in that context. There is at most one occurrence of the
 variable in either chain, so no duplication can hide inside a smaller RHS.
 RHS must be **strictly smaller** before substitution. Same-size structural
 sorting never justifies registration, and direct/inverse cycles cannot both
-be registered. Rank preservation under substitution is an open proof goal.
+be registered. Rank preservation under substitution requires proof.
 
 `red_goal` generates the closed guarded equality
 `forall params. (type_guard & such) -> LHS=RHS` in the old signature. Its
@@ -251,7 +251,7 @@ data structure, canonicalizer, ATP equivalence search or proved acceptance
 rule. Until independently discharged, the present exact-AST membership results
 say only what the given E/O express. T11/R15 distinguish order permutations
 and representation mismatches; T12/R16 genuinely omit +A with no independent
-derivation. All are mathematical fixtures/open expectations, not executions.
+derivation. See [SRC-05 progress](../../README.md#source-judgments) for evaluation of these mathematical expectations.
 
 ### Fixed reduction strategy
 
@@ -282,7 +282,7 @@ strictness is the one-position restriction of §19.2.3, not a total ordering.
 ending only when **every** occurrence has no applicable rule. There is no fuel
 success, import-order priority, arbitrary ATP orientation or reverse rewrite.
 Termination, deterministic step/normal-form uniqueness and denotation
-preservation are **open** targets. `RedStepSound` explicitly assumes a valid
+preservation are proof targets. `RedStepSound` explicitly assumes a valid
 interpretation/assignment, truth of every discharged site fact and universal
 validity of every active rule's guarded equality. Neither ATP success nor
 receipt shape establishes these hypotheses. This is strategy normality,
@@ -298,8 +298,8 @@ alternatives, parameter/binder identity, typed/static/declaration validity,
 strict site order, exact prerequisite closure and authenticated origins.
 Full family extensions above are unsupported, not silently sent to production.
 
-This revision adds no execution route to #16/#17/#19/#22. A future consumer
-must version the supported resolved interface and preserve complete pending
+See [SRC-05 implementation status](../../README.md#source-judgments). Any consumer
+in #16/#17/#19/#22 must version the supported resolved interface and preserve complete pending
 reference obligations; S0 continues to refuse these source constructs.
 Follow-ups to #23/#56 are conditional on later SRC-05 support and add no S0
 gate or dispatch dependency. Any production comparison must use the justified
