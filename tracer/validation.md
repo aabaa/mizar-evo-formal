@@ -1,19 +1,20 @@
 # Translation validation: TR-05/v1
 
-Issue [#19](https://github.com/aabaa/mizar-evo-formal/issues/19) adds a
-**draft pure Mizar-evo Algorithm Checker**, with independent mathematical
-judgments and three-layer parser-free tests. No Checker invocation, genuine
-production comparison or proof has executed. [Self-review](validation-review.md)
-records the exact checks and blockers. Implementation delivery and mechanical
-verification remain separate milestones.
+Issue [#19](https://github.com/aabaa/mizar-evo-formal/issues/19) specifies a
+pure Mizar-evo Algorithm Checker with independent mathematical judgments and
+three-layer parser-free tests. See the [README progress record](../README.md#reference-generation-and-comparison)
+for implementation and execution status and the [self-review](validation-review.md)
+for the checks and blockers recorded for #19. Implementation delivery and
+mechanical verification are separate milestones.
 
 The target remains **`B |= All(P) -> All(R)`**, using correctly closed complete
 sequents. A `Validated` result is conditional translation sufficiency, not
 validity of P/R, production Kernel acceptance, source validity or a proof of
 the original theorem. Differential agreement and ATP UNSAT establish none of
-these claims. Reference sufficiency is #23; Checker soundness/refinement is
-#24 relative to #6/#23; production validity is the separate #7/#25 track,
-composed in #26. Faithful source parsing additionally requires #15.
+these claims. #23 owns reference sufficiency. [#56 carries forward the proof
+criteria from #24](../README.md#proofs-and-evidence) for Checker soundness
+and refinement relative to #6/#23. Production validity belongs to the separate
+#7/#25 track, composed in #26. Faithful source parsing additionally requires #15.
 
 ## Authority and supported profile
 
@@ -44,8 +45,8 @@ differ; full lexical contexts cannot. Every introduction/prerequisite row is
 retained. Identical staged extensions are checked by SRC-06, including old
 introduction goals, frozen declaration snapshots/static gates and edge support.
 No defining axiom or pending goal is added to unconditional B. Closed older
-rows embed into the common terminal signature without changing their meaning;
-the explicit embedding/closure targets below remain open #24 obligations. The
+rows must embed into the common terminal signature without changing their
+meaning. #56 owns the embedding and closure proofs below. The
 terminal statements alone do not supply SRC-06 stage-local validity.
 
 Nonidentity signature/free-ID maps, auxiliary/Skolem symbols, different
@@ -134,7 +135,7 @@ input, and separately change returned bytes and invoking identity.
 
 This specializes [TR-01's exact transport binding](../host/boundary.md#small-wire-envelope).
 No hash, ABI, serialization, receipt producer, runtime or persistent cache is
-selected. #24/#26 must retain this association, faithful encoding/decoding and
+selected. #56/#26 must retain this association, faithful encoding/decoding and
 normal-return correspondence as explicit premises until checked.
 
 A concrete export adapter must preserve every constructor (including binder
@@ -182,7 +183,7 @@ identical. The [V07/V15 counterparts](../tests/corpus/layers.md#bounded-admissib
 explain the distinct origin and free-ID hypotheses. No truth/proof of an
 individual pending obligation is needed to check this relation.
 
-Nine [open theorem targets](../formal/validation_lemmas.miz) retain the four
+The [nine original #19 targets](../formal/validation_lemmas.miz) retain the four
 terminal/goal/local results and add four stage-support targets plus
 `TvBasisStageValidityTransfer`:
 
@@ -232,14 +233,16 @@ later fresh-symbol sentence to initial B refuses, as does citing that future
 axiom at an introduction event. [Stage regression expectations](../tests/tracer/validation.md#stage-local-transfer-expectations)
 also distinguish stage-local transfer from an unsupported terminal-to-old
 inference. No generator terminal-claim expansion or theorem prover is added.
-#23/#24/#26 own proofs and composition with authenticated static/core inputs,
-separate production stage validity and the licensed SRC-06 model path.
+The [#23/#56/#26 proof and composition requirements](../docs/roadmap.md#assurance-and-composition)
+retain authenticated static/core inputs, separate production stage validity
+and the licensed SRC-06 model path.
 
-Algorithm refinement, termination/determinism (including set iteration), normal-return/basis
-correspondence, reference-generation association, authentication/identity
-transport, exact external request/result association and signature embedding
-remain #24 obligations. Mathematical predicates and `means` functions still need executable library bindings; an
-`ensures` clause and syntax check prove none of these targets.
+#56 covers Algorithm refinement, termination and determinism (including set
+iteration), normal-return/basis correspondence, reference-generation association,
+authentication/identity transport, exact external request/result association
+and signature embedding. Mathematical predicates and `means` functions need
+executable library bindings. An `ensures` clause and syntax check prove none
+of these targets.
 
 ## Repeated-check measurement follow-up (owner N1)
 
@@ -252,7 +255,7 @@ structural formula equality. Record wall time, allocations and memory as row,
 formula and dependency counts increase, for cold/warm and incremental cases.
 There is no performance target or benchmark claim now.
 
-Under the existing #24 refinement/follow-up contract, later candidates include
+Under the [refinement contract drafted in #24](refinement.md), later candidates include
 reusable checked immutable reference/bundle/basis data, indexing, formula
 sharing/interning and dependency-scoped incremental validation. Before removing
 any check, prove reuse/refinement and exact identity/invalidation across all
@@ -285,9 +288,9 @@ returned Checker refusal or successful validation. No scheduler/search engine
 or new process infrastructure is introduced.
 
 [Tests and corpus mapping](../tests/tracer/validation.md) keep L/A/I expectations
-explicit and leave all semantic execution deferred. H1 (runtime/library
-bindings/lossless codec), H2 (genuine complete export), authentication and
-proof blockers remain those already reported by #17/#18/#20. No upstream
+explicit. #17/#18/#20 distinguish H1 (runtime/library bindings/lossless
+codec) from H2 (genuine complete export). Actual production comparison
+requires both, along with authentication. Proof obligations remain separate. No upstream
 Mizar-evo change, runtime substitute or silent pin update is made.
 
 [formulas]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/14.formulas.md

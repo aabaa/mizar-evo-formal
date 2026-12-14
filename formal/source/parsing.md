@@ -4,9 +4,9 @@ Issue [#15](https://github.com/aabaa/mizar-evo-formal/issues/15), specification
 and parser source `22d63fd0673b9b00e589ef4c363f67ca350277ec`.
 The [route decision](../../docs/parsing-route.md) precedes implementation and
 cites the normative lexical, formula, item and compilation-unit rules.
-This is a bounded certificate-checking implementation draft, with open
-correctness targets. It does not discharge the existing external-parser trust
-boundary. Independent audit/route review is pending.
+The bounded certificate contract alone cannot discharge the external-parser
+trust assumptions. See the [TR-02/P0 progress record](../../README.md#transport-parsing-and-tests)
+for implementation, review, execution and proof status.
 
 [parsing.miz](parsing.miz) defines exact ordinal-valued spelling bytes, the P0
 syntax-profile code, lexical/terminal judgments, ordered yield concatenation,
@@ -14,8 +14,8 @@ exact endpoints, grammar rules and the complete certificate relation.
 [The pure Algorithm implementation](../../tracer/parsing.miz) checks the
 candidate against independently frozen original bytes, source ID and syntax
 environment. It performs no I/O, resolution, type checking or proof acceptance.
-[Concrete fixtures and status](../../tests/parsing/README.md) include invalid
-and unsupported inputs; [the review](parsing-review.md) records actual checks.
+[Concrete fixtures](../../tests/parsing/README.md) include invalid and
+unsupported inputs. [The review](parsing-review.md) records actual checks.
 SRC-01, S0, the host codec registry and semantic Tracer contracts are unchanged.
 
 ## Independent relation and implementation

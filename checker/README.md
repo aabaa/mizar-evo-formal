@@ -1,11 +1,11 @@
 # Independent evidence checker: ASSURE-03/v1
 
-Issue [#25](https://github.com/aabaa/mizar-evo-formal/issues/25) adds **draft
-pure Mizar-evo Algorithms** against the reviewed [FOL-04/v1](../formal/fol/evidence.md)
-relations. This is the independent evidence track. Seven authored specification/
-implementation files remain syntax-blocked; five fixture/test files are
-syntax-clean with unchecked imports. No evidence Algorithm has executed and
-no soundness or refinement target is proved. See the [self-review](review.md).
+Issue [#25](https://github.com/aabaa/mizar-evo-formal/issues/25) specifies
+independent evidence checking in pure Mizar-evo Algorithms against the
+reviewed [FOL-04/v1](../formal/fol/evidence.md) relations. See the
+[README progress record](../README.md#proofs-and-evidence) for implementation,
+syntax checks, execution and proof status. The [self-review](review.md)
+records the commands, observations and contract corrections for #25.
 
 ## Authority and entry points
 
@@ -26,8 +26,8 @@ implementation claim.
 | [replay.miz](replay.miz), `ec_rule`, `ec_replay` | Explicit dispatch for all 24 FOL-04 rules, all-row formation, exact contexts/earlier indices/final sequent. |
 | [encoding.miz](encoding.miz), `ec_encoding` | Independently reconstruct the sole FullTruthTableTseitin/v1 profile and compare exact atom/occurrence auxiliary maps, V and ordered C0. |
 | [check.miz](check.miz), `ec_sat`, `ec_check` | Replay every F member from exact Delta, check encoding and RUP, compare all supplied baseline witnesses; bind full expected request and return full payload/witness. |
-| [formal encoding](../formal/fol/encoding.miz), [composition targets](../formal/fol/sat_evidence_lemmas.miz), [logical result target](lemmas.miz) | Nonrecursive mathematical six-gate definitions and six additional open targets, separate from Algorithm normal-return refinement. |
-| [regressions](../tests/evidence/README.md) | Five unexecuted test entry Algorithms with valid, incorrect, malformed, wrong-context and resource-bound examples. |
+| [formal encoding](../formal/fol/encoding.miz), [composition targets](../formal/fol/sat_evidence_lemmas.miz), [logical result target](lemmas.miz) | Nonrecursive mathematical six-gate definitions and their proof obligations, separate from Algorithm normal-return refinement. |
+| [regressions](../tests/evidence/README.md) | Test entry Algorithms covering valid, incorrect, malformed, wrong-context and resource-bound examples. |
 
 Shared [tracer/values.miz](../tracer/values.miz) supplies only independent
 set/graph projections, union, difference, size and successor. No #19 checker,
@@ -79,7 +79,7 @@ every Ok witness is covered, encoding work fields are bound to the checked
 inputs, and recursive encoding has a limited shape/leaf-frame contract.
 Its exact subtree/state extension refinement remains missing, with hypotheses
 recorded for #25. Tag/projection and record/set representation obligations,
-all eight routines' call-site assumptions and unexecuted hand controls are
+all eight routines' call-site assumptions and hand-reasoned controls are
 explicit there. These draft contracts establish no execution or proof.
 
 The consumer must additionally associate the entire immutable request and
@@ -92,8 +92,8 @@ serialized keys/literals, malformed/truncated records, unknown fields,
 noncanonical/overflowing IDs and all suffixes before a value can be consumed.
 Set graphs alone cannot detect duplicate serialized entries. The FOL-04
 [bounded byte profile](../formal/fol/sat-evidence.md#bounded-byte-profile-for-future-integration)
-remains a contract, not an implemented decoder or selected codec. Missing
-runtime/decoder/authentication means **no usable evidence result** today.
+specifies requirements for a future decoder and codec. Without runtime,
+decoding and authentication, **no evidence result can be used**.
 
 ## Exact encoding and RUP refinement
 
@@ -141,11 +141,11 @@ return must never be consumed as logical success. Retention is separate.
 ## Mathematical composition and remaining proofs
 
 `sat_evidence` requires exact A/G/p formation, Delta=A+Not(p), replay for every
-F member, exact encoding and `rup_refutes`. The six new open targets are
+F member, exact encoding and `rup_refutes`. The additional targets are
 SatEncodingDeterministic, SatInstancesPreserveTruth, SatEncodingModelExtension,
 SatCountermodelToCnf, SatEvidenceSound and EcLogicalSound. All original nine
 [FOL-04 targets](../formal/fol/evidence_lemmas.miz) and all 52 original
-[case groups](../formal/fol/evidence-examples.md) remain unchanged and open.
+[case groups](../formal/fol/evidence-examples.md) retain their original scope.
 
 The intended proof, **an informal argument only**, is:
 
@@ -171,14 +171,16 @@ The intended proof, **an informal argument only**, is:
    into these relations; contracts are not proofs of their own bodies.
 
 External premise/guard/stage admissibility and complete bundle coverage remain
-separate A/I gates. #23 reference sufficiency, #24 refinement/translation
-checker soundness and #26 conditional composition retain all their existing
-assumptions. #19 gains no bridge replay dependency or new rule. Independent
+separate A/I gates. #23 reference sufficiency, [#56 refinement and Translation
+Checker soundness](../docs/roadmap.md#assurance-and-composition) and #26
+conditional composition retain all their existing assumptions. #19 gains
+no bridge replay dependency or new rule. Independent
 checker existence, ATP success or differential agreement proves no production
 Rust Kernel property; actual evidence replay and its exact production
 correspondence, or a separate Kernel soundness result, are still required.
 
-No suitable proof-producing SAT solver/converter was found on the current PATH
+The [#25 review](review.md#actual-commands-and-results) found no suitable
+proof-producing SAT solver or converter on its PATH
 (`cadical`, `varisat`, `drat-trim`, `lrat-check` absent). No genuine workload,
 solver proof, generation/conversion/check/replay timing, coverage, allocations
 or peak-memory measurement is claimed. Those measurements await executable

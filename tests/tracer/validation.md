@@ -2,11 +2,11 @@
 
 [Issue #19](https://github.com/aabaa/mizar-evo-formal/issues/19) adds
 [validation_fixtures.miz](validation_fixtures.miz) and
-[validation.miz](validation.miz): **six draft test Algorithms, 54 conditional
-comparisons**, excluding setup/generation failure guards. All are **unexecuted
-and unproved**. They require the missing Algorithm runtime/library bindings and
-codec; a returned empty failure set has not been observed. Syntax/text checks
-are recorded in the [self-review](../../tracer/validation-review.md).
+[validation.miz](validation.miz). The comparison inventory excludes setup
+and generation failure guards. An empty failure set is the expected normal
+return. See the [README progress record](../../README.md#reference-generation-and-comparison)
+for execution and proof status and the [#19 self-review](../../tracer/validation-review.md)
+for syntax and text checks.
 
 The [Checker contract](../../tracer/validation.md) states the exact fragment,
 pinned authorities, input assumptions and refusal meanings. Tests import #17's
@@ -133,9 +133,10 @@ comparisons or newly proved theorems, exercise the exact open
 | Replace P stage validity by terminal `tr_valid_bundle` only | No staged conclusion from this contract; the old conditional terminal result remains available. No model coverage/expansion proof has been supplied. |
 | Add an own/future defining axiom to the introduction row's B_i | Violates the exact stage background/origin hypotheses; no transfer credit. A pending edge is not an unconditional assumption. |
 
-The closure/embedding/background/local-rule supporting targets remain open.
-The generator still returns complete pending rows, without a terminal-claim
-extension or proof search. #23/#24/#26 own stage-validity proof/composition.
+Closure, embedding, background and local rules each require supporting
+proofs. The generator returns complete pending rows, without a terminal-claim
+extension or proof search. See the [#23/#56/#26 division of proof and
+composition work](../../docs/roadmap.md#assurance-and-composition).
 
 ## Whole-request result association expectations
 
@@ -154,7 +155,7 @@ the external immutable association hypothesis in the [consumer contract](../../t
 The consumer must also independently establish faithful exact request/result
 encoding/decoding, actual invocation/normal return and the expected tool
 identities. A mathematical stamp/content ID is not authentication; there is no
-receipt producer, runtime or cache. These premises remain explicit in #24/#26.
+receipt producer, runtime or cache. These premises remain explicit in #56/#26.
 
 Inventory: L=12, A=11, integrated S0=12, resolved association/stage controls=10,
 weaker-premise=5, external association identity=4: **54**. Setup failure guards
@@ -166,8 +167,7 @@ and the four mathematical expectation rows above are excluded from that count.
 and hand arguments. Their JSON is **design data, not this runtime schema**.
 This issue does not parse that notation in Python, change expectations to
 production verdicts, alter frozen fixture hashes or promote deferred groups.
-The existing runner still reports every semantic group deferred; new draft
-calls are not counted as corpus passes.
+Draft calls do not count as corpus passes.
 
 | Corpus cases | v1 coverage / explicit limit |
 | --- | --- |
@@ -180,9 +180,10 @@ calls are not counted as corpus passes.
 | V28 | Retained host failure/resource/protocol controls supply no semantic result. Global incomplete attempts remain distinct from optional bridge-local timeouts. |
 | V32/V33 | Exact retained resolved input/output and full contexts/assignment gates; no four-tuple-only or placeholder-context success. |
 
-The 37 existing available source/syntax/transport checks can execute; these
-54 draft comparisons, all 66 corpus semantic groups, actual P/R comparison cost,
-serializer/ATP tests (route not implemented) and all nine soundness/embedding/closure targets
-have no semantic execution/proof result. H1/H2 and authentic input/core/static/
-export correspondence remain explicit blockers, with #23/#24/#37 and #7/#25
-assurance work separate. No end-to-end or source theorem verification is claimed.
+The [corpus results](../../README.md#transport-parsing-and-tests) distinguish
+source, syntax and transport checks from the semantic groups. They supply
+no actual P/R comparison costs, serializer or ATP tests, or Checker proofs.
+H1/H2 and authentic input/core/static/export correspondence remain explicit
+requirements. The [proof and evidence tracks](../../README.md#proofs-and-evidence)
+keep #23/#56/#37 separate from #7/#25. No end-to-end or source theorem
+verification is claimed.

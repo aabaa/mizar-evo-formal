@@ -1,19 +1,19 @@
 # Independent evidence regression drafts
 
-ASSURE-03/v1 adds five **unexecuted** test entry Algorithms for the
-[independent checker](../../checker/README.md). They return an empty failure
-set on the intended normal path. No runtime/codec is selected, so these are
-neither recorded accepted/rejected evidence nor mechanically checked proofs.
-Five authored fixture/test files are syntax-clean with unchecked imports;
-that observation does not execute imported Algorithms or validate their logic.
+The ASSURE-03/v1 test entry Algorithms for the
+[independent checker](../../checker/README.md) expect an empty failure set on
+the intended normal path. See the [README progress record](../../README.md#proofs-and-evidence)
+for syntax observations, runtime and codec availability, execution and proof
+status. Syntax checks alone neither execute imported Algorithms nor validate
+their logic.
 
 The independent expected outcomes come from the unchanged
 [FOL-04 examples](../../formal/fol/evidence-examples.md), rule table and
 [six-gate SAT contract](../../formal/fol/sat-evidence.md), not production
-behavior or a solver verdict. The original **52 hand-reasoned groups and nine
-open targets remain byte-identical**. These draft regressions expand particular
-members of those groups; they do not count as execution or complete wire/A/I
-coverage of all 52 groups.
+behavior or a solver verdict. The [#25 review](../../checker/review.md)
+records that #25 preserved the original 52 hand-reasoned groups and nine
+targets byte for byte. These draft regressions expand selected cases.
+They establish neither execution nor complete wire/A/I coverage of all 52 groups.
 
 | Entry / files | Independent expectations exercised |
 | --- | --- |

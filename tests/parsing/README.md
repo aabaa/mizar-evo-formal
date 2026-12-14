@@ -29,11 +29,12 @@ arithmetic and sequence constructors, with LIB-01 bindings still open.
 | N10–11 | Missing or duplicated written item edge with full token/node storage retained. |
 | N12–13 | Diagnostics or recovery retained in an otherwise valid-looking candidate. |
 
-These calls are **drafted and unexecuted**, with no observed return or proved
-assertion. Six open lexical/structural controls in that file and five open
-auxiliary targets in `parsing_lemmas.miz` are also unproved. P1–P9 in the
-mathematical development retain the larger adequacy, soundness, completeness,
-normal-return and general source-correspondence obligations.
+See the [TR-02/P0 progress record](../../README.md#transport-parsing-and-tests)
+for execution and proof status. The lexical and structural controls in
+`checking.miz` and the auxiliary targets in [parsing_lemmas.miz](../../formal/source/parsing_lemmas.miz)
+support the broader [P1–P9 obligations](../../formal/source/parsing.md#soundness-and-completeness-targets)
+for adequacy, soundness, completeness, normal return and general source
+correspondence.
 
 ## Executable observation tests
 

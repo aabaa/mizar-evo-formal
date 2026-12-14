@@ -73,7 +73,7 @@ prefix copies with unchecked imports.
 | [SRC-03/v1](formal/source/types-registration.md) (#11) | Object/set guards, signed unary attributes and finite registration closure | [Four files, 55 examples and 19 targets](formal/source/type-registration-review.md). Correctness, termination and core/evidence integration remain open. |
 | [SRC-04/v1](formal/source/definitions.md) (#12) | Fresh unary predicates and functors and unparameterized modes | [Three files, 49 examples and 15 targets](formal/source/definition-review.md). Declaration integration, static typing, definedness and receipt authentication remain open. |
 | [SRC-05/v1](formal/source/elaboration.md) (#13) | Four resolved families outside S0. [45 hand cases](formal/source/elaboration-fixtures.md) include equivalent-root ambiguity and capture controls. | [Six files, 44 expectations and 18 targets](formal/source/elaboration-review.md). Source and receipt authentication remain separate. No Tracer or Checker support was added. |
-| [SRC-06/v1](formal/source/translation.md) (#14) | S0 translation, independent meaning, proof skeletons and complete conditional bundles. See the [parser-free traces](formal/source/translation-fixtures.md). | [Seven files, 47 examples and 18 targets](formal/source/translation-review.md), including staged-origin sufficiency and declaration/introduction/use ordering. [Owner decision D2](formal/source/translation.md#owner-findings-and-extension-handoff) requires explicit fallback. Conditional definitions remain unsupported. |
+| [SRC-06/v1](formal/source/translation.md) (#14) | S0 translation, independent meaning, proof skeletons and complete conditional bundles. See the [parser-free traces](formal/source/translation-fixtures.md). | The [original #14 review](formal/source/translation-review.md) recorded seven files, 47 examples and 18 targets, including staged-origin sufficiency and declaration/introduction/use ordering. The [19 open targets](formal/source/translation_lemmas.miz) include the additional helper `TrDefinitionTypeSupportBeforeDeclaration` from [#23](formal/soundness.md). [Owner decision D2](formal/source/translation.md#owner-findings-and-extension-handoff) requires explicit fallback. Conditional definitions remain unsupported. |
 
 ### Reference generation and comparison
 
@@ -106,13 +106,17 @@ across three layers remain unexecuted. The [nine original soundness, embedding
 and closure targets](formal/validation_lemmas.miz) remain open alongside two
 helpers added by #24. [The review](tracer/validation-review.md)
 records missing runtime, library, codec, authentication and genuine complete
-production export. No comparison result or production validity is established.
+production export. It reports no Checker invocation or comparison result.
+Production validity remains a separate obligation.
 
 ### Transport, parsing and tests
 
-[HOST-01/v1](host/README.md) (#18) implements byte/process transport and a
-separate syntax-only adapter for the pinned external parser. The
-[25 recorded tests](host/review.md) include invalid inputs, complete code-token
+[HOST-01/v1](host/README.md) (#18) implements byte I/O, bounded process
+transport, failure observations and a separate syntax-only adapter for
+import-free S0 using the pinned external parser. Broader environment-sensitive
+export remains deferred. Seven of the [25 recorded tests](host/review.md)
+cover byte/process transport. The other 18 require the launcher.
+Cases include invalid inputs, complete code-token
 consumption and independent SRC-01 tables. Runtime/codec and actual complete
 production export remain unavailable. Syntax observations confer no acceptance.
 
@@ -131,8 +135,8 @@ The initial parser, export, adapter and build remain trust assumptions.
 version-bound source and hand ASTs, 35 paired-bundle designs and resolved
 release/model-expansion regressions. Of 103 cases, [recorded runs](tests/corpus/review.md)
 passed 37 with the parser and seven without it. The remaining cases were
-deferred. Semantic comparisons and actual production export remain blocked
-or deferred. Agreement supplies no proof.
+deferred, including all 66 semantic groups. Semantic comparisons and actual
+production export remain blocked or deferred. Agreement supplies no proof.
 
 ### Algorithm obligations
 
@@ -180,11 +184,13 @@ is a separately pinned owner direction.
 
 [ASSURE-03/v1](checker/README.md) (#25) drafts independent RUP/FOL replay,
 exact FullTruthTableTseitin/v1 reconstruction and FOL-to-SAT composition.
-[Five regression entry Algorithms](tests/evidence/README.md) remain unexecuted.
+All evidence Algorithms, including the [five regression entries](tests/evidence/README.md),
+remain unexecuted.
 The [parser rejected seven implementation/specification files](checker/review.md).
 The five fixture/test files pass syntax with unchecked imports. Six additional
-targets and the FOL-04 targets remain open. Runtime/codec, executable
-bindings, invocation authentication, normal-return refinement and production
+targets and the FOL-04 targets remain open. No soundness or refinement
+target is proved. Runtime/codec, executable bindings, invocation
+authentication, normal-return refinement and production
 correspondence remain blocked or open. No evidence acceptance or production
 Kernel verification is claimed. Structural #19 validation has no evidence
 replay dependency or integrated ATP bridge.

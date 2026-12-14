@@ -2,7 +2,11 @@
 
 Issue [#14](https://github.com/aabaa/mizar-evo-formal/issues/14), on the reviewed draft interfaces of #5/#6/#8/#9/#11/#12. Specification and syntax tool remain pinned to [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](../../docs/upstream-spec.md). This is the independent reference semantics **R**. Production output is a separate, untrusted comparison input **P**.
 
-**Drafted only.** The seven authored `.miz` files reject at the unchanged syntax pin. Temporary prefix localization copies are syntax-clean with unchecked imports. No source typing, translation execution, accepted proof receipt or theorem proof is claimed. There are **47 open expectations** and **18 open theorem targets**, including the full staged sufficiency target. See the [self-review](translation-review.md) for actual commands and limits.
+See the [README progress record](../../README.md#source-judgments) for the
+original #14 inventory, the additional #23 helper and the status of checks
+and proof targets, including staged sufficiency. The [#14 self-review](translation-review.md)
+records the commands and syntax observations. These observations establish
+no source typing, translation execution, accepted proof receipt or theorem proof.
 
 ## Authority and fragment
 
@@ -130,7 +134,13 @@ For comparison, transport every reference row, signature stage, exact premises/g
 B |= All(P) -> All(R)
 ```
 
-`tr_all` takes the whole closed graph range; split/merged obligations require checked group implication and complete coverage. The converse is insufficient. A production-only axiom, extra premise, missing guard, symbol identification, Skolemization or definition extension needs its own sound alignment/extension argument. It is not admissible because production uses it. Pending facts and axioms remain outside unconditional `B`; staged edges must be composed by the checked correspondence rather than smuggled into `B`. `TrComparisonSufficiency` assumes actual validity of P separately. #19 supplies the checker, #23/#24 the sufficiency/refinement proofs and #7/#25 evidence assurance. No second proof search of R or production-certificate replay is prescribed for ordinary translation validation; a timeout/unknown result validates nothing.
+`tr_all` takes the whole closed graph range; split/merged obligations require checked group implication and complete coverage. The converse is insufficient. A production-only axiom, extra premise, missing guard, symbol identification, Skolemization or definition extension needs its own sound alignment/extension argument. It is not admissible because production uses it. Pending facts and axioms remain outside unconditional `B`; staged edges must be composed by the checked correspondence rather than smuggled into `B`. `TrComparisonSufficiency` assumes actual validity of P separately.
+
+#19 supplies the checker. The [roadmap](../../docs/roadmap.md#assurance-and-composition)
+assigns sufficiency to #23, refinement and Checker soundness to #56 and
+evidence assurance to #7/#25. Ordinary translation validation requires
+neither a second proof search of R nor production-certificate replay.
+A timeout or unknown result validates nothing.
 
 ## Owner findings and extension handoff
 

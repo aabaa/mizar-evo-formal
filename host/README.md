@@ -2,7 +2,11 @@
 
 Issue [#18](https://github.com/aabaa/mizar-evo-formal/issues/18), based on merged #17 at `49531b61f375012857aa080e0d337b9be4da9e03`. Python 3.12 standard library handles exact byte I/O and bounded POSIX process transport; a small external Rust launcher invokes the upstream frontend/parser. [syntax_adapter.py](syntax_adapter.py) is a separately identified syntax-only conversion to an inspectable SRC-01 field view. Specification **and parser source pin** remain [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](../docs/upstream-spec.md). See the [self-review and owner capability findings](review.md).
 
-**Implemented and tested:** byte acquisition/publication, failure observations and import-free S0 syntax conversion. **Unavailable:** Algorithm runtime, lossless set-value payload codec, runnable Tracer/Checker and suitable actual production FOL export. No `Generated`, `Validated`, accepted theorem, Algorithm normal return or proof is produced. Building/executing the parser is separate from checking the mathematical drafts and source correspondence.
+See the [README progress record](../README.md#transport-parsing-and-tests)
+for #18 capabilities, test results and runtime, codec and export blockers.
+Building and running the parser is separate from checking mathematical
+drafts and source correspondence. Host observations confer no `Generated`
+or `Validated` result, theorem acceptance, Algorithm normal return or proof.
 
 ## Use from the repository root
 
@@ -102,6 +106,13 @@ HOST01_LAUNCHER_SHA256=EXACT_BINARY_SHA256 PYTHONDONTWRITEBYTECODE=1 \
   python3 -m unittest discover -s tests/host -v
 ```
 
-Without a launcher, seven byte/process tests execute and eighteen real parser tests are explicitly skipped. With the actual pinned launcher, all 25 tests execute. They include the independent SRC-01 fixture tables, all selected constructor families, byte partition/original maps, all three comment classes, root item/empty-unit restrictions, nested step proof exclusions, CLI success/refusal exit codes, unknown export revisions/fields/bindings, invalid/diagnosed/recovered/missing trees and unsupported syntax. Real two-item exports check exact order and original spans; mutations remove an item edge with full inventory retained, omit/duplicate selected child edges (including punctuation), and corrupt inventory/leaf/unknown shapes. Fault injection checks raw corrupted-export retention. A separate control varies only the observed local source-file read while executing the same real parser binary; both observation and snapshot retain the distinct identities. OS subprocess fixtures test transport only; they never stand in for an Algorithm runtime. The source-unavailable and paired-fixture paths remain useful independently of the parser. Runtime codec/refinement, semantic Tracer/Checker execution, production export completeness and all mathematical proofs remain deferred.
+Without a launcher, the byte/process tests run and the parser tests explicitly skip. The pinned launcher enables the full suite. Tests cover the independent SRC-01 fixture tables, all selected constructor families, byte partition/original maps, all three comment classes, root item/empty-unit restrictions, nested step proof exclusions, CLI success/refusal exit codes, unknown export revisions/fields/bindings, invalid/diagnosed/recovered/missing trees and unsupported syntax. Real two-item exports check exact order and original spans; mutations remove an item edge with full inventory retained, omit/duplicate selected child edges (including punctuation), and corrupt inventory/leaf/unknown shapes. Fault injection checks raw corrupted-export retention. A separate control varies only the observed local source-file read while executing the same real parser binary; both observation and snapshot retain the distinct identities. OS subprocess fixtures test transport only; they never stand in for an Algorithm runtime. The source-unavailable and paired-fixture paths remain useful independently of the parser.
 
-Issue #15's [HOST-01 source correspondence development](../formal/source/parsing.md#host-01-source-correspondence-b1n1) now states both source-to-export and export-to-independent-AST completeness, including occurrence paths, all written children/alternatives, punctuation and justified bookkeeping/sharing. Its bounded P0 Algorithm checker is drafted and unexecuted. The existing consumption gate, snapshots and binary/local-source identities retain exactly their limited observation meaning; no parser trust hypothesis is discharged.
+Issue #15's [HOST-01 correspondence target](../formal/source/parsing.md#host-01-source-correspondence-b1n1)
+requires completeness from source to export and from export to independent
+AST. Both legs must account for occurrence paths, all written children and
+alternatives, punctuation and justified bookkeeping or sharing. Token
+consumption, snapshots and the separate binary and local-source identities
+alone discharge no parser trust hypothesis. See the [TR-02/P0 progress
+record](../README.md#transport-parsing-and-tests) for checker implementation,
+execution and proof status.
