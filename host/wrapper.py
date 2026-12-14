@@ -79,7 +79,10 @@ def capture(paths: list[Path], limit: int = LIMIT) -> dict:
 
 
 def inspect_wire(data: bytes, kind: str):
-    """Check framing, then refuse: no runtime/codec has passed TR-01's gate."""
+    """Check framing and refuse payloads without a reviewed TR-01 codec.
+
+    See ../README.md#transport-parsing-and-tests for runtime and codec status.
+    """
     value = strict_json(data)
     if not isinstance(value, dict) or set(value) != {"wire", "kind", "codec", "payload_hex"}:
         raise BoundaryError("wire requires exactly four fields")

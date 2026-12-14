@@ -1,8 +1,10 @@
 # Source syntax: SRC-01/v1.1
 
-Issue [#8](https://github.com/aabaa/mizar-evo-formal/issues/8), fragment [INIT-02/v1 S0](../../docs/supported-fragments.md). Language and syntax-probe tool pin: [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](../../docs/upstream-spec.md). The independent mathematical definitions are in [syntax.miz](syntax.miz); [examples.miz](examples.miz) contains open expectations. [Fixtures](fixtures.md) are hand-authored, independent of any parser. [Self-review](review.md) records actual checks and blockers.
+Issue [#8](https://github.com/aabaa/mizar-evo-formal/issues/8), fragment [INIT-02/v1 S0](../../docs/supported-fragments.md). Language and syntax-probe tool pin: [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](../../docs/upstream-spec.md). The independent mathematical definitions are in [syntax.miz](syntax.miz); [examples.miz](examples.miz) contains structural expectations. [Fixtures](fixtures.md) are hand-authored, independent of any parser. [Self-review](review.md) records actual checks and blockers.
 
-**Drafted only.** Authored Mizar-evo syntax acceptance is blocked at the unchanged pin by the previously reported parenthesized-predicate issue L2. No definition or example has been type checked, evaluated by Tracer, or proved. Temporary syntax-localization copies, if reported in the review, do not change this status.
+See the [SRC-01 progress record](../../README.md#source-judgments) for
+authored-source checks, evaluation and proofs. Temporary changes to localize
+the L2 predicate-parentheses problem cannot establish acceptance.
 
 ## Authority and three syntax layers
 
@@ -28,7 +30,7 @@ The raw chunk classes and set encodings below are **our representation**, not ne
 
 SRC-01/v1.1 is a mathematical contract over finite sets, not a JSON format, parser export schema or execution API. #10/#18 may choose a wire encoding only if it preserves these fields and distinctions. No upstream type, reflected `expr`, TypedAst, elaborated ID or compiler dependency is used. Unknown versions, unknown kinds, missing fields and malformed sequences fail closed. A feature code in a known `Unsupported` node is distinct from an unknown constructor tag.
 
-The set substrate is [FOL-01](../fol/README.md): `fol_pair` is the Kuratowski pair, natural numbers are finite ordinals, and a finite sequence of length `n` is an exact single-valued graph with domain `n`. Bytes and addition reuse the reviewed **draft** [LIB-01](../foundation/README.md) interface; this indirect #3 dependency introduces no executable library assumption. All finite-ordinal, pair/tag, graph and arithmetic facts remain conditional on those drafts. No unbounded recursive definition is used. Sort and constructor tags are the distinct singleton-chain constants in source definition order, starting above `fol_tag_predicate_symbol`; disjointness and injectivity still need proof. Names in the tables abbreviate `src_` constants, with `TermParen` = `src_term_paren`, etc.
+The set substrate is [FOL-01](../fol/README.md): `fol_pair` is the Kuratowski pair, natural numbers are finite ordinals, and a finite sequence of length `n` is an exact single-valued graph with domain `n`. Bytes and addition reuse the reviewed **draft** [LIB-01](../foundation/README.md) interface; this indirect #3 dependency introduces no executable library assumption. Finite-ordinal, pair/tag, graph and arithmetic facts depend on these interfaces. See [foundation and FOL proof status](../../README.md#foundations-and-logic). No unbounded recursive definition is used. Sort and constructor tags are the distinct singleton-chain constants in source definition order, starting above `fol_tag_predicate_symbol`; disjointness and injectivity require proof. Names in the tables abbreviate `src_` constants, with `TermParen` = `src_term_paren`, etc.
 
 | `SrcInput` field | Contract |
 | --- | --- |
@@ -42,7 +44,7 @@ The set substrate is [FOL-01](../fol/README.md): `fol_pair` is the Kuratowski pa
 | `diagnostics` | Exact diagnostic transcript bytes, empty if none; this is not an upstream diagnostic-code vocabulary. |
 | `recovered` | Ordinal 0 or 1. A missing AST cannot construct an input. Any recovery/error syntax must be reported, never cleared to obtain a candidate. |
 
-Identity immutability, truthful external revision metadata and environment fidelity are producer obligations, not consequences of nonempty byte strings. A wire decoder also needs unambiguous decoding, duplicate/extra-field rejection and resource limits; none is implemented here. There is no accepted/proved status field.
+Identity immutability, truthful external revision metadata and environment fidelity are producer obligations, not consequences of nonempty byte strings. A wire decoder must decode unambiguously, reject duplicate or extra fields and enforce resource limits. These checks fall outside the structural predicates. There is no accepted/proved status field. See [runtime and codec availability](../../README.md#transport-parsing-and-tests).
 
 ### Raw tokens and original byte spans
 
@@ -104,13 +106,13 @@ Features outside S0 follow the inventory: `reserve`/implicit typing, multi-varia
 
 ## Structural validation and source correspondence
 
-`src_input` describes a well-formed **carrier**, including inspectable unsupported/recovered candidates. `src_s0_input` adds core rows only, parenthesized `iff`, no opaque tokens, no diagnostics and no recovery. It is a **structural subset predicate**, never “parsed”, “accepted”, “well scoped”, “true” or “proved”. Both are declarative drafts; no structural validation Algorithm runs yet.
+`src_input` describes a well-formed **carrier**, including inspectable unsupported/recovered candidates. `src_s0_input` adds core rows only, parenthesized `iff`, no opaque tokens, no diagnostics and no recovery. It is a **structural subset predicate**, never “parsed”, “accepted”, “well scoped”, “true” or “proved”. Both predicates are declarative. See [TR-03](../../README.md#reference-generation-and-comparison) for structural validation.
 
 A translation entry point in #16 must reject malformed carriers, and then refuse unsupported, ambiguous, opaque, recovered or diagnosed candidates before semantic work. An adapter with no AST fails rather than manufacturing a root. Independently supplied ASTs may be used as mathematical inputs without asserting any source-text guarantee. In either route, unresolved leaves still require resolution and obligations.
 
-The separate, **unproved and not implemented**, relation `Faithful(bytes, syntax_environment, tokens, ast)` would require lexical correctness (including Unicode/comments, context and longest match), exact original-coordinate mapping, grammar derivation/grouping, all written/omitted forms, and preservation of unresolved syntax/required alternatives. This relation is a named research target, **not an assumed Mizar-evo predicate definition or an axiom**. #15 owns discharge; #18's initial external route trusts it explicitly. Original-byte slice equality, successful parsing, AST structure, snapshots, ATP results and differential agreement individually prove none of it. The deliberately unrelated NUL-byte/empty-tree example demonstrates the structural boundary without pretending to parse NUL.
+The separate [source correspondence target](../../README.md#transport-parsing-and-tests) `Faithful(bytes, syntax_environment, tokens, ast)` would require lexical correctness (including Unicode/comments, context and longest match), exact original-coordinate mapping, grammar derivation/grouping, all written/omitted forms, and preservation of unresolved syntax/required alternatives. This relation is a named research target, **not an assumed Mizar-evo predicate definition or an axiom**. #15 owns discharge; #18's initial external route trusts it explicitly. Original-byte slice equality, successful parsing, AST structure, snapshots, ATP results and differential agreement individually prove none of it. The deliberately unrelated NUL-byte/empty-tree example demonstrates the structural boundary without pretending to parse NUL.
 
-Remaining formal obligations include tag/constructor disjointness and injectivity; finite-tree reachability/unique ownership; span/token identity properties; refinement of future validators to these predicates; and all open examples. Resolution, type/core interpretation, FOL correspondence, context/VC generation, evidence checking, and runtime execution are outside SRC-01. Existing [O2/core and O3/export findings](../../docs/parser-boundary.md#owner-handoff) remain owner inputs, not reasons to invent semantics or require a runtime to finish a mathematical draft.
+Formal obligations include tag/constructor disjointness and injectivity; finite-tree reachability/unique ownership; span/token identity properties; refinement of validators to these predicates, and proof of each example judgment. Resolution, type/core interpretation, FOL correspondence, context/VC generation, evidence checking, and runtime execution are outside SRC-01. Existing [O2/core and O3/export findings](../../docs/parser-boundary.md#owner-handoff) remain owner inputs, not reasons to invent semantics or require a runtime to finish a mathematical draft.
 
 [lexical]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/02.lexical_structure.md
 [types]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/03.type_system.md
@@ -124,34 +126,37 @@ Remaining formal obligations include tag/constructor disjointness and injectivit
 
 ## Environment and resolution dependency
 
-[SRC-02/v2](environments.md) (#9) consumes this unchanged unresolved interface. It drafts explicit environment/dependency inputs, declaration identities, lexical scope and name resolution with missing/ambiguous-reference rejection. [Concrete traces](environment-fixtures.md) consume the hand-authored fixtures without a parser. Its [50 open expectations](environment_examples.miz) are unevaluated; authored sources reject at the unchanged syntax pin. Binding resolution is separate from structural validity, faithful parsing, typing and proof acceptance. See the [environment self-review](environment-review.md).
+[SRC-02](environments.md) consumes the unchanged unresolved interface.
+[Concrete traces](environment-fixtures.md) and [resolution expectations](environment_examples.miz)
+distinguish missing and ambiguous references from structural errors, typing
+and proof acceptance. See [source judgments](../../README.md#source-judgments)
+for the current revisions, counts, checks and reviews of these layers.
 
-[SRC-03/v1](types-registration.md) (#11) adds a separate resolved mathematical interface for object/set guards, unary attributes, registration obligations and closure. It links S0's existing object-role identities without extending this AST or SRC-02 roles. Attributed/set source syntax and registration parsing/resolution remain unsupported by S0. The [55 open examples](type_registration_examples.miz) and [19 open correctness targets](type_registration_lemmas.miz) have no evaluation/proof credit; see the [self-review](type-registration-review.md).
-
-[SRC-04/v1](definitions.md) (#12) adds a separate resolved mathematical contract for fresh unary predicate/functor definitions and unparameterized modes over SRC-03 types. It separates old-signature existence/uniqueness/coherence goals, candidate defining formulas and externally authenticated release/availability. The source AST and resolver remain unchanged. Its [49 expectations](definition_examples.miz) and [15 open targets](definition_lemmas.miz) are unevaluated/unproved; see the [self-review](definition-review.md).
+[SRC-03](types-registration.md) uses S0 object-role identities without
+extending this AST or SRC-02 roles. Attributed/set source syntax and
+registration parsing/resolution remain unsupported by S0. See the
+[examples](type_registration_examples.miz) and [targets](type_registration_lemmas.miz).
+[SRC-04](definitions.md) separates old-signature admissibility goals,
+candidate formulas and authenticated release. Its [examples](definition_examples.miz)
+and [targets](definition_lemmas.miz) concern resolved declarations.
 
 ## Source translation layer
 
-[SRC-05/v1](elaboration.md) (#13) supplies a separate resolved extension draft:
-ordinary-root overload specificity/ambiguity over SRC-03 closure, implicit and
-same-radix `qua` widening, explicit value-template instances, and guarded
-unary-chain reductions with pattern/guard/FQN priorities and innermost traces.
-Its [45 hand cases](elaboration-fixtures.md), 44 expectations and 18 theorem
-targets are unexecuted/unproved. Every authored file is syntax-blocked;
-temporary prefix copies are syntax-clean with unchecked imports. Scope and
-status are separate per family. This adds no S0 source support or Tracer
-routine; see the [self-review](elaboration-review.md).
-
-[SRC-06/v1](translation.md) (#14) consumes this unchanged S0 occurrence contract through SRC-02 resolution. It drafts guarded FOL translation, an independent source interpretation, declarative proof skeletons and complete pending obligations with exact provenance and prerequisite IDs. Resolved conditional registration/definition interfaces do not extend this syntax. Its [parser-free traces](translation-fixtures.md), 47 open examples and 18 open Mizar-evo targets, including staged sufficiency and declaration-stage availability claim no source acceptance, execution or proof. See the [self-review](translation-review.md) for syntax observations and blockers.
+[SRC-05](elaboration.md) and its [hand cases](elaboration-fixtures.md)
+treat each resolved family separately. [SRC-06](translation.md) consumes
+the S0 occurrence contract through SRC-02 resolution. Its [parser-free
+traces](translation-fixtures.md) retain exact provenance and prerequisite
+IDs. Neither resolved extension enlarges the source syntax.
 
 ## Bounded Algorithm semantics
 
-[SRC-07/v1](algorithms.md) (#21) independently drafts initialized scalar state,
-control exits, partial/safety and total normal-return judgments, and complete
-reference VC schemas. This resolved mathematical block fragment does not extend
-S0 or implement source lowering. [37 hand cases](algorithm-fixtures.md),
-17 open Mizar expectations and 11 theorem targets remain unexecuted/unproved.
-See the [self-review](algorithm-review.md) for exact syntax observations and
-source/prerequisite/runtime boundaries.
+[SRC-07](algorithms.md) and its [hand cases](algorithm-fixtures.md)
+distinguish partial correctness and safety from total normal return for
+resolved blocks. Source lowering is outside this fragment.
+See [Algorithm obligations](../../README.md#algorithm-obligations).
 
-[TR-02/P0 parsing assurance](parsing.md) (#15) extends the research layer with exact lexical/ordered-yield/grammar/grouping certificate relations and five open auxiliary targets. It preserves SRC-01/S0 unchanged. The bounded Algorithm checker and 19 draft comparisons are unexecuted; source/export/adapter correspondence and all soundness/completeness proofs remain open. See the [route decision](../../docs/parsing-route.md) and [self-review](parsing-review.md).
+## Parsing assurance
+
+[TR-02/P0](parsing.md) specifies certificate checks over a bounded subset, leaving
+SRC-01 and S0 unchanged. See the [route decision](../../docs/parsing-route.md)
+and [parsing results and open obligations](../../README.md#transport-parsing-and-tests).

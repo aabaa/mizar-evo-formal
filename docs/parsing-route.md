@@ -4,16 +4,17 @@ Issue [#15](https://github.com/aabaa/mizar-evo-formal/issues/15), based on
 `f1d311b03fbdb05f5bc97fa0d4a67ea8f6d4b7e9`. Specification and external parser
 source remain `22d63fd0673b9b00e589ef4c363f67ca350277ec`. Read the complete
 issue and its empty comment thread, closed prerequisite contracts #3/#8/#10,
-and the HOST-01 B1/N1 follow-up before selecting this route. This is the
-implementer's decision and self-review record; independent route review is
-pending the audit after push.
+and the HOST-01 B1/N1 follow-up before selecting this route. The implementer's
+pre-implementation self-review recorded independent review as pending
+the audit after push. See [TR-02/P0 progress](../README.md#transport-parsing-and-tests)
+for the review record, runtime and proof status.
 
 ## Comparison and selection
 
 | Route | Guarantee needed | Cost / available interface |
 | --- | --- | --- |
 | Certifying parser + pure Algorithm checker | Independently check lexical slices, complete ordered terminal yields, grammar rules, intended grouping and exact AST occurrence association against the original bytes and explicit syntax profile | HOST-01 already supplies independent unresolved AST fields and original token spans. These can serve as a candidate certificate, with a finite terminal-yield map. No upstream certificate producer or change to the production parser is needed for this bounded experiment. |
-| Independent lexer/parser in Algorithm | Same lexical and grouping guarantees, plus independent parse construction/search and its completeness/refinement | Requires byte scanning, syntax construction, error handling and eventually position-dependent lexical environments and precedence. Foundation executable bindings and runtime are unavailable. No evidence that duplicating this search is cheaper for the chosen fragment. |
+| Independent lexer/parser in Algorithm | Same lexical and grouping guarantees, plus independent parse construction/search and its completeness/refinement | Requires byte scanning, syntax construction, error handling and eventually position-dependent lexical environments and precedence. This route requires [executable foundation bindings](../README.md#foundations-and-logic) and a [runtime](../README.md#transport-parsing-and-tests), both unavailable at route selection. No evidence that duplicating this search is cheaper for the chosen fragment. |
 
 **Select certificate checking first.** Implement a checker over original bytes,
 SRC-01 AST and a candidate ordered terminal-yield map. The map is untrusted;

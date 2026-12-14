@@ -1,8 +1,11 @@
 # Types, attributes and registration closure: SRC-03/v1
 
-Issue [#11](https://github.com/aabaa/mizar-evo-formal/issues/11), against reviewed [FOL-03/v1](../fol/semantics.md) (#6) and [SRC-02/v1](environments.md) (#9). Specification and syntax tool remain pinned to [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](../../docs/upstream-spec.md). Definitions: [types.miz](types.miz), [registrations.miz](registrations.miz). [Examples](type_registration_examples.miz) and [correctness targets](type_registration_lemmas.miz) are explicitly **open**. [Self-review](type-registration-review.md) records checks and owner findings.
+Issue [#11](https://github.com/aabaa/mizar-evo-formal/issues/11), against reviewed [FOL-03/v1](../fol/semantics.md) (#6) and [SRC-02/v1](environments.md) (#9). Specification and syntax tool remain pinned to [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](../../docs/upstream-spec.md). Definitions: [types.miz](types.miz), [registrations.miz](registrations.miz). [Examples](type_registration_examples.miz) illustrate the [correctness targets](type_registration_lemmas.miz). [Self-review](type-registration-review.md) records checks and owner findings.
 
-**Drafted only.** These are mathematical judgments in Mizar-evo, with no host semantic implementation, executable Tracer, type-checking result or proof. The pending predicate-parentheses direction L2 remains explicit; syntax-localization copies do not accept the authored sources. No registration or generated obligation receives an accepted status.
+These mathematical judgments belong in Mizar-evo. They grant no registration
+or generated obligation an accepted status. See the [SRC-03 progress
+record](../../README.md#source-judgments) for syntax, type checking, execution
+and proofs. Prefix copies only localize the L2 notation issue.
 
 ## Authority and selected fragment
 
@@ -43,7 +46,7 @@ The following are set encodings, not Mizar-evo source syntax:
 | `typ_known_type(S,V,G,W,F,t,T)` | Conflict-free factual classification: every full type requirement is known about that subject. Separate from the inhabitation gate at value-introducing sites. |
 | `typ_guard(S,V,G,d,T,t,c)` | FOL conjunction of the complete type guard. Unary applications use `typ_atom(p,t)`; negative attributes use `fol_not`. |
 
-`typ_conjunction` uses a finite enumeration/construction witness starting with truth (`not falsum`). Repeated entries or different enumeration orders may produce different syntax but identical truth conditions. Witness independence is an open target, not syntactic canonicalization or an executable fold.
+`typ_conjunction` uses a finite enumeration/construction witness starting with truth (`not falsum`). Repeated entries or different enumeration orders may produce different syntax but identical truth conditions. The witness-independence target concerns semantics. It requires neither syntactic canonicalization nor an executable fold.
 
 `typ_universal` constructs `forall (Guard(T,bound(0)) -> body)`; `typ_existential` constructs `exists (Guard(T,bound(0)) and body)`. The body is already scoped at depth one with index zero denoting the subject. No substitution beneath pre-existing binders is hidden. General dependent/multiple binder elaboration remains #14. In particular the existential guard is a conjunction: an implication would admit an unrelated-domain witness.
 
@@ -88,9 +91,9 @@ The plus signs denote set union in this explanatory equation, not new language n
 
 Every possible fact lies in the finite universe
 `U = W × {positive object, positive set, both signs of each attribute}`.
-Thus `|U| = |W| * (2 + 2 * |attributes|)`. Every strict round adds at least one previously absent fact; a choice of fresh facts injects strict rounds into `U \ F0`. Cyclic implications therefore terminate too. No generated term, arbitrary attribute argument or existential witness can enlarge `U`. This is the semantic termination argument; a defensive timeout/resource limit must report incomplete/blocked, never closure success. The relation is the exact fixed point, independent of scheduling of fair single-rule additions; an executable scheduling/refinement proof is deferred to #16/#24.
+Thus `|U| = |W| * (2 + 2 * |attributes|)`. Every strict round adds at least one previously absent fact; a choice of fresh facts injects strict rounds into `U \ F0`. Cyclic implications therefore terminate too. No generated term, arbitrary attribute argument or existential witness can enlarge `U`. This is the semantic termination argument; a defensive timeout/resource limit must report incomplete/blocked, never closure success. The relation is the exact fixed point, independent of scheduling of fair single-rule additions; [#56](../../docs/roadmap.md#assurance-and-composition) must justify the executable scheduling and refinement of #16's Algorithms.
 
-The [19 open targets](type_registration_lemmas.miz) state guard/conjunction/obligation correspondence, obligation existence and witness independence, conditional inhabitation and instance soundness, inflationary monotone steps, finite universe/growth and termination, least/unique closure, conditional closure soundness, common-model exclusion of conflicts, disjoint success/fatal and nonretroactive activation. In particular:
+The [targets](type_registration_lemmas.miz) state guard/conjunction/obligation correspondence, obligation existence and witness independence, conditional inhabitation and instance soundness, inflationary monotone steps, finite universe/growth and termination, least/unique closure, conditional closure soundness, common-model exclusion of conflicts, disjoint success/fatal and nonretroactive activation. In particular:
 
 > If an actual interpretation models the explicit background, all active registrations are semantically justified, and the exact seed facts hold under one assignment, every successful closure fact holds under that **same** assignment.
 
@@ -98,7 +101,7 @@ This is conditional on the existing FOL syntax, finite-set and model-theory lemm
 
 ## Representative cases and owner routing
 
-The [55 open examples](type_registration_examples.miz) use synthetic identities/signatures, hand-authored facts and a two-element interpretation. They are not executed tests or source parsing claims.
+The [examples](type_registration_examples.miz) use synthetic identities/signatures, hand-authored facts and a two-element interpretation. They specify expected judgments without assuming source parsing. See [SRC-03 evaluation and proof status](../../README.md#source-judgments).
 
 | Coverage | Positive / negative expectation |
 | --- | --- |
@@ -116,7 +119,7 @@ Recipient of these findings: **aabaa, upstream language/processor owner**, throu
 | **T2 — restricted adjective boundary** | §3.3 admits general use-site attribute arguments, while §17.10 forbids argument-list adjectives in registrations. A cluster using the attribute argument-list surface is outside the pinned cluster grammar, even if the corresponding type assertion is legal. Arbitrary-argument saturation has no rule here. Preserve the original excluded input for diagnosis; any future upstream extension needs a new termination argument (§17.7.1). |
 | **T3 — presentation differences, no invented grammar** | §17.2's abbreviated block grammar omits parameter declarations while §17.10 includes them; introductory/Chapter 6 examples sometimes omit required labels or conditional `for`. Reproducer: compare the §6.8.4 schematic conditional with §17.10/A.17. Use canonical A.17/§17.10 for syntax and the main chapters for semantics; abbreviated examples grant no alternative grammar. Owner may clarify those examples. No source parser verdict is inferred. |
 | **T4 — full source/definition integration unavailable** | `set`, attributed source binders, cluster items, declaration domains and imported registration identities are not represented/resolved by SRC-01/SRC-02 S0. The mathematical vocabulary and activation inputs cannot attest an actual provider or source normalization. #12/#14/#16 must supply that independent connection; #18 must export syntax before elaboration. Modes, structures, reductions and parameterized instances remain unsupported, not approximated by unary keys. |
-| **O2/L2/L3/L4, unchanged** | Authentic object/set/attribute definitions, source core/dependency artifacts, pending predicate-parentheses tool selection, type/proof checking and runnable runtime are still unavailable for this draft. See [prior owner handoff](environment-review.md#owner-handoff-and-obligations) and the [new check record](type-registration-review.md). No silent repin, foundation model, host inference or upstream patch is supplied. |
+| **O2/L2/L3/L4** | Require authentic object/set/attribute definitions, source core/dependency artifacts, predicate-parentheses support, type/proof checking and a runtime for execution. See the [prior owner handoff](environment-review.md#owner-handoff-and-obligations) and [#11 check record](type-registration-review.md). No silent repin, foundation model, host inference or upstream patch is supplied. |
 
 [types]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/03.type_system.md
 [attributes]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/06.attributes.md

@@ -2,11 +2,11 @@
 
 [Issue #19](https://github.com/aabaa/mizar-evo-formal/issues/19) adds
 [validation_fixtures.miz](validation_fixtures.miz) and
-[validation.miz](validation.miz): **six draft test Algorithms, 54 conditional
-comparisons**, excluding setup/generation failure guards. All are **unexecuted
-and unproved**. They require the missing Algorithm runtime/library bindings and
-codec; a returned empty failure set has not been observed. Syntax/text checks
-are recorded in the [self-review](../../tracer/validation-review.md).
+[validation.miz](validation.miz). The comparison inventory excludes setup
+and generation failure guards. An empty failure set is the expected normal
+return. See the [README progress record](../../README.md#reference-generation-and-comparison)
+for execution and proof status and the [#19 self-review](../../tracer/validation-review.md)
+for syntax and text checks.
 
 The [Checker contract](../../tracer/validation.md) states the exact fragment,
 pinned authorities, input assumptions and refusal meanings. Tests import #17's
@@ -105,8 +105,8 @@ at event 3, retaining its frozen declaration/static stamp and exact edge
 support. Maps come from the retained vocabulary/declarations and cover the entire final signature including the new function; its fresh declaration ID is disjoint from core IDs.
 The two input mutations block even if displayed formulas agree; no identity
 is backfilled from P. The four-tuple-only negative above independently covers
-missing vocabulary/input retention. TEST-01 ASSOC1/ASSOC2 and STG1/STG2 remain
-additional deferred mathematical records, not newly executed cases.
+missing vocabulary/input retention. TEST-01 ASSOC1/ASSOC2 and STG1/STG2 are separate
+mathematical records. See [TEST-01 execution status](../../README.md#transport-parsing-and-tests).
 
 ## Stage-local transfer expectations
 
@@ -122,20 +122,21 @@ The two new comparisons run only for this mixed frame:
 | 9 | Add the defining sentence to original B. It is closed/well formed in N, but mentions the fresh function absent from S_0; `tv_bundle` refuses at A. This exercises the initial-theory requirement with a well-formed terminal sentence; it does not claim the old integrated checker admitted it (independent generation already checks S_0). |
 | 10 | At introduction row 1, cite extension event 3's exact axiom/support as a tag-3 origin. `tr_premise_origin` refuses: 3 is not earlier than 1 and the fresh-symbol sentence is unavailable in S_1. A future axiom cannot prove its own introduction. |
 
-Additional **mathematical regression expectations**, not extra Algorithm
-comparisons or newly proved theorems, exercise the exact open
-`TvBasisStageValidityTransfer` contract:
+The following **mathematical regression expectations** exercise the exact
+`TvBasisStageValidityTransfer` contract. Count them separately from Algorithm
+comparisons. See [stage-transfer proof status](../../README.md#proofs-and-evidence).
 
 | Hypotheses / control | Expected reasoning |
 | --- | --- |
 | Well-formed exact aligned basis and separately stipulated P validity at each S_i under B_i | Derive R validity at those same S_i/B_i by the stage-local rule; shared G/C/assignment and whole-sequent closure are retained. No terminal-to-old inference. |
 | Old-stage row with P selecting fewer justified premises than R | From A_P subset A_R union B subset A_R union B_i, any B_i model satisfying A_R satisfies A_P. P stage validity supplies its goal and the supported goal rule supplies R's. |
-| Replace P stage validity by terminal `tr_valid_bundle` only | No staged conclusion from this contract; the old conditional terminal result remains available. No model coverage/expansion proof has been supplied. |
+| Replace P stage validity by terminal `tr_valid_bundle` only | No staged conclusion from this contract; the old conditional terminal result remains available. This control supplies no model coverage or expansion premise. |
 | Add an own/future defining axiom to the introduction row's B_i | Violates the exact stage background/origin hypotheses; no transfer credit. A pending edge is not an unconditional assumption. |
 
-The closure/embedding/background/local-rule supporting targets remain open.
-The generator still returns complete pending rows, without a terminal-claim
-extension or proof search. #23/#24/#26 own stage-validity proof/composition.
+Closure, embedding, background and local rules each require supporting
+proofs. The generator returns complete pending rows, without a terminal-claim
+extension or proof search. See the [#23/#56/#26 division of proof and
+composition work](../../docs/roadmap.md#assurance-and-composition).
 
 ## Whole-request result association expectations
 
@@ -153,8 +154,10 @@ the external immutable association hypothesis in the [consumer contract](../../t
 
 The consumer must also independently establish faithful exact request/result
 encoding/decoding, actual invocation/normal return and the expected tool
-identities. A mathematical stamp/content ID is not authentication; there is no
-receipt producer, runtime or cache. These premises remain explicit in #24/#26.
+identities. These premises remain explicit in #56/#26. Neither a mathematical
+stamp nor a content ID authenticates the association. The synthetic fixture
+produces no authenticated receipt and cannot justify cache reuse.
+See the README for [runtime and codec availability](../../README.md#transport-parsing-and-tests).
 
 Inventory: L=12, A=11, integrated S0=12, resolved association/stage controls=10,
 weaker-premise=5, external association identity=4: **54**. Setup failure guards
@@ -166,8 +169,7 @@ and the four mathematical expectation rows above are excluded from that count.
 and hand arguments. Their JSON is **design data, not this runtime schema**.
 This issue does not parse that notation in Python, change expectations to
 production verdicts, alter frozen fixture hashes or promote deferred groups.
-The existing runner still reports every semantic group deferred; new draft
-calls are not counted as corpus passes.
+Draft calls do not count as corpus passes.
 
 | Corpus cases | v1 coverage / explicit limit |
 | --- | --- |
@@ -180,9 +182,10 @@ calls are not counted as corpus passes.
 | V28 | Retained host failure/resource/protocol controls supply no semantic result. Global incomplete attempts remain distinct from optional bridge-local timeouts. |
 | V32/V33 | Exact retained resolved input/output and full contexts/assignment gates; no four-tuple-only or placeholder-context success. |
 
-The 37 existing available source/syntax/transport checks can execute; these
-54 draft comparisons, all 66 corpus semantic groups, actual P/R comparison cost,
-serializer/ATP tests (route not implemented) and all nine soundness/embedding/closure targets
-have no semantic execution/proof result. H1/H2 and authentic input/core/static/
-export correspondence remain explicit blockers, with #23/#24/#37 and #7/#25
-assurance work separate. No end-to-end or source theorem verification is claimed.
+The [corpus results](../../README.md#transport-parsing-and-tests) distinguish
+source, syntax and transport checks from the semantic groups. Those checks cannot establish
+actual P/R comparison costs, serializer or ATP coverage, or Checker proofs.
+H1/H2 and authentic input/core/static/export correspondence remain explicit
+requirements. The [proof and evidence tracks](../../README.md#proofs-and-evidence)
+separate #23/#56 and the [#37 plan](../../formal/proof-plan.md) from #7/#25.
+These controls cannot establish end-to-end or source theorem verification.

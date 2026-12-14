@@ -1,19 +1,20 @@
 # Translation validation: TR-05/v1
 
-Issue [#19](https://github.com/aabaa/mizar-evo-formal/issues/19) adds a
-**draft pure Mizar-evo Algorithm Checker**, with independent mathematical
-judgments and three-layer parser-free tests. No Checker invocation, genuine
-production comparison or proof has executed. [Self-review](validation-review.md)
-records the exact checks and blockers. Implementation delivery and mechanical
-verification remain separate milestones.
+Issue [#19](https://github.com/aabaa/mizar-evo-formal/issues/19) specifies a
+pure Mizar-evo Algorithm Checker with independent mathematical judgments and
+three-layer parser-free tests. See the [README progress record](../README.md#reference-generation-and-comparison)
+for implementation and execution status and the [self-review](validation-review.md)
+for the checks and blockers recorded for #19. Implementation delivery and
+mechanical verification are separate milestones.
 
 The target remains **`B |= All(P) -> All(R)`**, using correctly closed complete
 sequents. A `Validated` result is conditional translation sufficiency, not
 validity of P/R, production Kernel acceptance, source validity or a proof of
 the original theorem. Differential agreement and ATP UNSAT establish none of
-these claims. Reference sufficiency is #23; Checker soundness/refinement is
-#24 relative to #6/#23; production validity is the separate #7/#25 track,
-composed in #26. Faithful source parsing additionally requires #15.
+these claims. #23 owns reference sufficiency. [#56 carries forward the proof
+criteria from #24](../README.md#proofs-and-evidence) for Checker soundness
+and refinement relative to #6/#23. Production validity belongs to the separate
+#7/#25 track, composed in #26. Faithful source parsing additionally requires #15.
 
 ## Authority and supported profile
 
@@ -44,8 +45,8 @@ differ; full lexical contexts cannot. Every introduction/prerequisite row is
 retained. Identical staged extensions are checked by SRC-06, including old
 introduction goals, frozen declaration snapshots/static gates and edge support.
 No defining axiom or pending goal is added to unconditional B. Closed older
-rows embed into the common terminal signature without changing their meaning;
-the explicit embedding/closure targets below remain open #24 obligations. The
+rows must embed into the common terminal signature without changing their
+meaning. #56 owns the embedding and closure proofs below. The
 terminal statements alone do not supply SRC-06 stage-local validity.
 
 Nonidentity signature/free-ID maps, auxiliary/Skolem symbols, different
@@ -60,10 +61,9 @@ undecidable and no speedup is promised.
 [formal/validation.miz](../formal/validation.miz) defines finite input records;
 [validation.miz](validation.miz) implements the Checker. The existing
 [host envelope](../host/boundary.md) transports opaque payload bytes unchanged.
-No host semantics, actual exporter, runtime/codec or new endpoint is supplied.
-A suitable actual export is still unavailable (H2). These are the semantic
-requirements for a future lossless adapter **inside Mizar-evo**, not a claim
-that the production processor already emits this schema.
+Actual production comparison requires a [genuine complete export and runtime codec](../README.md#transport-parsing-and-tests).
+The requirements below govern lossless semantic adaptation **inside Mizar-evo**.
+They do not assume that production already emits this schema.
 
 | Record | Exact retained data |
 | --- | --- |
@@ -99,9 +99,9 @@ independent source/core/import/guard origins and interpretations, complete
 actual verification-boundary export, lossless representation adaptation and
 identity/assignment/context correspondence. It does **not** assert any pending
 sequent's truth. Neither production, an ATP, the host nor a caller-supplied
-boolean can create it. There is no authenticated producer/consumer or decoder
-at this pin; actual invocations are blocked. Fixture sets merely stipulate
-these hypotheses and never manufacture receipts. Future integration must
+boolean can create it. Actual invocation requires an authenticated producer,
+consumer and decoder. Fixture sets merely stipulate these hypotheses and
+never manufacture receipts. Future integration must
 validate this premise rather than trust a serialized `authenticated` array.
 
 ### Exact consumer association (owner N2)
@@ -134,7 +134,7 @@ input, and separately change returned bytes and invoking identity.
 
 This specializes [TR-01's exact transport binding](../host/boundary.md#small-wire-envelope).
 No hash, ABI, serialization, receipt producer, runtime or persistent cache is
-selected. #24/#26 must retain this association, faithful encoding/decoding and
+selected. #56/#26 must retain this association, faithful encoding/decoding and
 normal-return correspondence as explicit premises until checked.
 
 A concrete export adapter must preserve every constructor (including binder
@@ -143,9 +143,9 @@ full context, raw source/event/stage provenance and complete prerequisite
 inventory. Any unknown/lost field, transformation, alias, or partial export
 must refuse. Reuse of the independent FOL carrier is representation conversion,
 not endorsement of production interpretation. An exporter acceptance/status
-bit is not part of any semantic gate. Until a suitable export exists, raw
-production-to-carrier conversion and fidelity checks remain explicitly blocked;
-no fabricated P or compiler-to-reference translation is supplied.
+bit is not part of any semantic gate. Without a suitable export, block raw
+production-to-carrier conversion and fidelity checks. Never fabricate P or
+supply a compiler-to-reference translation.
 
 ## Three gates and checked rules
 
@@ -182,7 +182,7 @@ identical. The [V07/V15 counterparts](../tests/corpus/layers.md#bounded-admissib
 explain the distinct origin and free-ID hypotheses. No truth/proof of an
 individual pending obligation is needed to check this relation.
 
-Nine [open theorem targets](../formal/validation_lemmas.miz) retain the four
+The [nine original #19 targets](../formal/validation_lemmas.miz) retain the four
 terminal/goal/local results and add four stage-support targets plus
 `TvBasisStageValidityTransfer`:
 
@@ -210,8 +210,8 @@ closed axiom in S_(e+1), it gives `TvStageBackgroundWellFormed`: B_i is a closed
 theory in S_i, comprising B plus **only e < i** extension axioms, and B subset
 B_i. Licensing here checks introduction/static/support contracts, not truth of
 pending introduction goals or an unconditional definition release. Semantic
-reduct preservation remains the separately open `DefOldFormulaPreserved`;
-no old-stage validity follows from terminal validity without a proved coverage/
+reduct preservation requires [`DefOldFormulaPreserved`](../README.md#source-judgments).
+No old-stage validity follows from terminal validity without a proved coverage/
 model-expansion argument, which this argument does not use.
 
 Recover the same local rule directly in S_i under B_i
@@ -232,27 +232,33 @@ later fresh-symbol sentence to initial B refuses, as does citing that future
 axiom at an introduction event. [Stage regression expectations](../tests/tracer/validation.md#stage-local-transfer-expectations)
 also distinguish stage-local transfer from an unsupported terminal-to-old
 inference. No generator terminal-claim expansion or theorem prover is added.
-#23/#24/#26 own proofs and composition with authenticated static/core inputs,
-separate production stage validity and the licensed SRC-06 model path.
+The [#23/#56/#26 proof and composition requirements](../docs/roadmap.md#assurance-and-composition)
+retain authenticated static/core inputs, separate production stage validity
+and the licensed SRC-06 model path.
 
-Algorithm refinement, termination/determinism (including set iteration), normal-return/basis
-correspondence, reference-generation association, authentication/identity
-transport, exact external request/result association and signature embedding
-remain #24 obligations. Mathematical predicates and `means` functions still need executable library bindings; an
-`ensures` clause and syntax check prove none of these targets.
+#56 covers Algorithm refinement, termination and determinism (including set
+iteration), normal-return/basis correspondence, reference-generation association,
+authentication/identity transport, exact external request/result association
+and signature embedding. Mathematical predicates and `means` functions need
+executable library bindings. An `ensures` clause and syntax check prove none
+of these targets.
 
 ## Repeated-check measurement follow-up (owner N1)
 
-Keep the current conservative baseline: replay reference generation, check
-both admissions/alignment and every local row, then recheck the mathematical
-predicates at the final basis gate. Cost is unmeasured. Once genuine runtime/
-export exists, measure reference generation/replay, admission/coverage, local
-comparisons and final basis separately, including graph/set/map lookup and
-structural formula equality. Record wall time, allocations and memory as row,
-formula and dependency counts increase, for cold/warm and incremental cases.
-There is no performance target or benchmark claim now.
+Keep the conservative baseline. Replay reference generation, check admission
+on both sides, verify alignment and check every local row. Then recheck the
+mathematical predicates at the final basis gate.
 
-Under the existing #24 refinement/follow-up contract, later candidates include
+With a genuine runtime and complete production export, measure reference
+generation/replay, admission/coverage, local comparisons and the final basis
+separately. Include graph/set/map lookup and structural formula equality.
+For cold, warm and incremental runs, record wall time, allocations and memory
+as row, formula and dependency counts increase. This protocol sets no
+performance target and makes no benchmark claim.
+See the [TR-05 progress record](../README.md#reference-generation-and-comparison)
+for current measurement status.
+
+Under the [refinement contract drafted in #24](refinement.md), later candidates include
 reusable checked immutable reference/bundle/basis data, indexing, formula
 sharing/interning and dependency-scoped incremental validation. Before removing
 any check, prove reuse/refinement and exact identity/invalidation across all
@@ -267,7 +273,7 @@ this round.
 
 | Outcome | Meaning in v1 |
 | --- | --- |
-| `Validated` (`0`) | All gates completed, with exact complete row-pair basis. Sufficiency is conditional on open soundness/refinement and input/authentication assumptions. |
+| `Validated` (`0`) | All gates completed, with exact complete row-pair basis. Sufficiency is conditional on [soundness and refinement](../README.md#proofs-and-evidence) and input/authentication assumptions. |
 | `NotValidated` (`1`) | Bundle/coverage/alignment or supported rule check refused. It is not a logical counterexample; no exhaustive entailment search is claimed. |
 | `Unsupported` (`2`) | Unknown profile or nonidentity signature/symbol/free-ID alignment. No model correspondence is guessed. |
 | `Blocked` (`3`) | Missing/mismatched binding/authentication or independent reference-input/output association. |
@@ -285,9 +291,9 @@ returned Checker refusal or successful validation. No scheduler/search engine
 or new process infrastructure is introduced.
 
 [Tests and corpus mapping](../tests/tracer/validation.md) keep L/A/I expectations
-explicit and leave all semantic execution deferred. H1 (runtime/library
-bindings/lossless codec), H2 (genuine complete export), authentication and
-proof blockers remain those already reported by #17/#18/#20. No upstream
+explicit. #17/#18/#20 distinguish H1 (runtime/library bindings/lossless
+codec) from H2 (genuine complete export). Actual production comparison
+requires both, along with authentication. Proof obligations remain separate. No upstream
 Mizar-evo change, runtime substitute or silent pin update is made.
 
 [formulas]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/14.formulas.md

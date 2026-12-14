@@ -6,8 +6,8 @@ as research. B1–B3 and N1–N4 below retain its corrections. N5–N7 specify t
 remaining design changes and future controls. The [#60 follow-up][amendment]
 applies [processor #32][correction] to this proposal. The [owner's subsequent
 instruction][compat] adds [predicate and chain compatibility](#membership-identity-and-checking-stages)
-after approval of processor #33's design. **Integration and admission remain
-pending.**
+after approval of processor #33's design. See the [migration progress
+record](../README.md#migration) for integration, admission and schedule review.
 
 **Recommendation B.** Prepare mathematics and supported proofs early.
 Run the [strict SubsetTrans pilot](#strict-subsettrans-pilot) once Formal
@@ -274,7 +274,7 @@ root selection align applicable refinements by order and polarity under
 their exact guards. Keep activation, original signed coherence proofs and
 separate property dependencies. A missing required proof blocks use.
 
-These are **unexecuted target controls**. Take `x` of type `object`, `X`
+See [migration progress](../README.md#migration) for execution of these target controls. Take `x` of type `object`, `X`
 of type `set`, and `R` of schematic type `OneSorted` with a set field
 `carrier`. Unless varied below only μ is visible for `in`. Admission of a
 formula leaves its truth to proof.
@@ -306,7 +306,7 @@ Outer `not` scopes over the entire chain.
 For [each written occurrence][report33] keep one source identity and yield.
 For every boundary derive **two uses** linked to it. Record the expression,
 segment, written operand position, mapped formal slot, binder identity, view
-and guard derivation for each use. The following controls are unexecuted.
+and guard derivation for each use. See [chain control status](../README.md#migration).
 
 | Draft case | Independent reconstruction or refusal |
 | --- | --- |
@@ -368,7 +368,8 @@ controls with no execution or proof credit.
 
 **N6.** Reuse the existing scalar semantics, proof sketches and conditional
 derivation drafts. [`AlgNormalReturnContract`](../formal/source/algorithm_lemmas.miz#L55-L96)
-depends on open `AlgReferencePartialSound`. Total soundness also remains open.
+depends on `AlgReferencePartialSound`. See [Algorithm proof status](../README.md#algorithm-obligations)
+for partial and total soundness.
 Preserve SRC-07/TR-06 old-state updates, occurrence and exit coverage, loop
 cutpoints and historical `AlgPickPreCorrect`. Under §§20.1–8, 20.13 add
 short circuit, calls, MayWrite, traversal, descent, erasure and mandatory
@@ -437,7 +438,7 @@ function domains/ranges including empty codomains, Binder pair/product
 packing and decomposition, Boolean exhaustiveness and distinct false = 0,
 true = 1. Prove the FINSEQ_1 shift i ↔ i+1 preserving order, length,
 duplicates and emptiness. Missing certification blocks the affected lowering.
-[G2][release] uses 8.1.15 / 5.106.1517. Cross-edition equivalence is unverified.
+[G2][release] uses 8.1.15 / 5.106.1517. Do not assume cross-edition equivalence. See [migration status](../README.md#migration).
 
 **N7 · String observations.** Keep [`lib_string(S,n)`](../formal/foundation/data.miz#L43-L48)
 as a sequence of n Unicode scalars. For X-DATA/A-DATA prove UTF-8 round trip,
@@ -453,7 +454,7 @@ and a claimed byte length of two. Check the empty string at offset zero.
    [`tv_request_stamp` and `tv_association_stamp`](../formal/validation.miz#L65-L86)
    place records inside set-only [`fol_pair`][ordinals]. [`lib_ok(TrcReference(...))`](../tracer/translation.miz#L456-L458)
    likewise requires [a payload typed as `set`][ok]. These are static
-   review sites, pending compiler checks. In proofs, justified same-value
+   review sites requiring compiler checks. See [migration status](../README.md#migration). In proofs, justified same-value
    retyping may suffice.
    Prefer supported typed Structures, tuples and Option/Result. No encoding
    is needed solely to establish mathematical sethood. Where an actual
@@ -599,7 +600,7 @@ check the final domain against the entire inventory. This can avoid recursive
 values, inherited field updates and general recursive calls if the reviewed
 interfaces support it. Keep the original mathematical graphs as specifications.
 Only the operations used need to work for M1c. D's candidate providers and
-their inputs below imply no new edges. All observations remain unverified.
+their inputs below imply no new edges. See [migration status](../README.md#migration) for these proposed observations.
 
 | Required capability and Formal work | D stage or gap | Minimum future observation |
 | --- | --- | --- |
@@ -626,7 +627,7 @@ them. The declarative client itself requests no computation.
 M1c closes only with actual bound independent runs, the complete checked
 relation, matching separate validity and recorded controls and assumptions.
 Export, transport, wrong-phase refusals and conditional demonstrations give
-no completion credit. General refinement and language proofs remain open.
+no completion credit. General refinement and language proofs require separate evidence.
 
 ## M1c scheduling proposal
 

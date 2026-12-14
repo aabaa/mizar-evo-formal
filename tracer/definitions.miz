@@ -39,7 +39,7 @@ definition
     :: declaration-time parameter/return/mode inhabitation, side-direct support,
     :: empty closed static contexts, and extension stage are checked TOGETHER.
     :: These are finite mathematical witness validators; their executable
-    :: bindings/refinement remain explicit blockers (see resolution-typing.md).
+    :: bindings and refinement are separate requirements (see resolution-typing.md and ../README.md#reference-generation-and-comparison).
     if not tr_definition_introduction(S, V, D, N, F, L, U, O, failed,
       M, ids, J, static_keys, K, a) do return trc_error(trc_blocked, D.identity); end;
     return lib_ok(fol_pair(a, K));

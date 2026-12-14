@@ -1,6 +1,16 @@
 # Initial parser boundary and owner findings
 
-Applies to fragment INIT-02/v1 and upstream [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](upstream-spec.md). This records the original inspected candidate boundary for #10/#18. [HOST-01/v1](../host/README.md) now demonstrates an external pinned launcher and separate import-free S0 syntax adapter; its field view is not a runtime codec. The broader environment-sensitive export proposal below remains deferred. Independent semantic definitions must consume [SRC-01/v1’s unresolved AST contract](../formal/source/README.md) (#8), with [hand-authored AST fixtures](../formal/source/fixtures.md) available first. This is a drafted mathematical contract, not an installed exporter/adapter or a mechanically accepted definition. They must not depend on compiler-private types, IDs or algorithms.
+Applies to fragment INIT-02/v1 and upstream [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](upstream-spec.md).
+The #2 inspection covers the candidate parser boundary for #10/#18.
+The HOST-01 and TR-02 sections record later tests. See the
+[README progress record](../README.md#transport-parsing-and-tests) for #18 and #15.
+
+Independent semantic definitions must consume
+[SRC-01/v1’s unresolved AST contract](../formal/source/README.md) (#8)
+and must not depend on compiler-private types, IDs or algorithms.
+[Hand-authored AST fixtures](../formal/source/fixtures.md) let work proceed
+without a parser. The mathematical contract alone establishes neither
+the availability of an exporter or adapter nor mechanical acceptance.
 
 ## Available pre-elaboration surfaces
 
@@ -39,6 +49,8 @@ Reject missing ASTs, recovered/error syntax, unknown versions, malformed structu
 This proposal introduces no build dependency or implementation. #8 owns the independent AST; #10/#18 must select/version the actual launcher and transport, test syntax sufficiency with positive/invalid/unsupported sources, and establish exact range/environment preservation. Source-to-AST correspondence remains trusted until #15; AST validation or differential agreement alone does not discharge it.
 
 ## Implementation and verification availability
+
+This table records the original #2 source inspection, before the HOST-01 tests.
 
 | Layer | What this review establishes | Remaining gate |
 | --- | --- | --- |
@@ -80,18 +92,28 @@ Recipient: **aabaa, upstream language/processor owner**, via this local review r
 
 ## HOST-01 available-boundary implementation
 
-Issue #18 now builds the external launcher against the unchanged pin and tests syntax-only conversion of import-free S0, including the independent 25/136-byte tables, BOM/CRLF/Unicode-comment original maps, diagnosed/recovered/missing ASTs and unsupported surfaces. [Host documentation](../host/README.md) freezes the narrow project export/snapshot/view schema and its trust assumptions; [self-review](../host/review.md) records actual commands and runtime/production-export capability gaps. The earlier source-inspection-only statements describe the original review; they do not replace these later bounded observations. No general notation/import exporter, runtime payload codec, source fidelity proof or semantic acceptance is claimed.
+The [#18 review](../host/review.md) records the external launcher build
+at the same pin, the commands and the runtime and production-export gaps.
+The import-free S0 syntax adapter tests covered the independent 25/136-byte
+tables, original maps for BOM/CRLF/Unicode comments, diagnosed, recovered
+or missing ASTs and unsupported surfaces. [HOST-01/v1](../host/README.md)
+specifies the narrow export, snapshot and field view and their trust
+assumptions. These observations establish no general notation or import
+exporter, runtime payload codec, source fidelity proof or semantic acceptance.
 
 ## TR-02 bounded assurance development
 
-Issue #15 now records a [certificate-first route decision](parsing-route.md)
-and [P0 checking implementation draft](../formal/source/parsing.md). This does
-not discharge the trusted boundary above. In particular, the
-[HOST-01 B1/N1 correspondence target](../formal/source/parsing.md#host-01-source-correspondence-b1n1)
+The [#15 route decision](parsing-route.md) explains why the
+[P0 contract](../formal/source/parsing.md) requires checking certificates
+against the original bytes. The [HOST-01 B1/N1 correspondence target](../formal/source/parsing.md#host-01-source-correspondence-b1n1)
 separates original byte partition, structural validity, complete token
-consumption, intended grammar/grouping and both source/export/AST completeness
-legs. An injected real-export control preserves bytes and consumes all tokens
-while changing unary/binary grouping; the adapter accepts that representation.
-No upstream misparse is asserted. Exact Algorithm checks and all fidelity,
-refinement and completeness proofs remain unexecuted/open; see the
-[self-review](../formal/source/parsing-review.md).
+consumption, intended grammar and grouping, source-to-export completeness
+and export-to-AST completeness.
+
+In the [#15 review](../formal/source/parsing-review.md), a test changed
+unary/binary grouping in a real export. The adapter accepted the altered
+representation with identical bytes and complete token consumption. This
+injected change illustrates why those checks alone cannot establish source
+fidelity. It gives no evidence of an upstream misparse. See the
+[TR-02/P0 progress record](../README.md#transport-parsing-and-tests) for
+implementation, execution and proof obligations.

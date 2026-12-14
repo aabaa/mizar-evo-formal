@@ -1,10 +1,11 @@
 # Independent evidence examples: FOL-04/v1
 
-These are **hand-reasoned specification expectations**, all drafted,
-unexecuted and unproved. No production verdict, ATP or differential run was
-used to choose an outcome. No future checker is implemented in this issue.
+These are **hand-reasoned specification expectations**. No production
+verdict, ATP or differential run supplied an outcome. See the
+[FOL-04 and Checker progress record](../../README.md#proofs-and-evidence)
+for implementation, execution and proof status.
 `eligible` below means satisfying the stated mathematical contract, conditional
-on its open lemmas and explicit hypotheses; it is not a recorded acceptance.
+on its required lemmas and explicit hypotheses; it is not a recorded acceptance.
 L/A/I are the [three separate layers](../../tests/corpus/layers.md).
 All notation is mathematical, not new Mizar-evo source or a wire codec.
 
@@ -99,8 +100,7 @@ would represent this trace as the following exact LF-terminated records:
 ```
 
 The initial problem is unsatisfiable: its two negative units force both
-variables false, contradicting clause 1. This is a manual reason, not a SAT
-observation or executed RUP check. The example's FOL interpretation/origin is
+variables false, contradicting clause 1. This is a manual argument. See [SAT and RUP execution status](../../README.md#proofs-and-evidence). The example's FOL interpretation/origin is
 not supplied, so it gives no FOL result.
 
 ## RUP negatives and strict-profile boundaries (L only)
@@ -131,8 +131,8 @@ Delta includes Not(P(c)); AllE derives P(c), Hyp derives Not(P(c)). Choose
 F=[P(c),Not(P(c))], atom map P(c)↦1, Not occurrence↦auxiliary 2. The specified
 encoding emits root {1}, Not clauses {1,2} and {-1,-2} in lexicographic truth-row
 order, then root {2}. IDs 1..4 are exact. Add(5,{},[1,4,3]) conflicts:
-T={}, {1}, {1,2}, {1,2}. This illustrates every logical stage without claiming
-an authenticated input, implemented encoder or executed check. Removing the
+T={}, {1}, {1,2}, {1,2}. This illustrates every logical stage with a synthetic
+input. See [encoder and checker progress](../../README.md#proofs-and-evidence). Removing the
 universal premise, its origin or the negated-goal polarity invalidates the route.
 
 | ID / layer | Candidate | Independent expected boundary |
@@ -149,8 +149,8 @@ universal premise, its origin or the negated-goal polarity invalidates the route
 | C11 / A,I | Same echoed binding/basis but changed full evidence, request input, return bytes, checker/runtime/codec or invocation | Refuse reuse without the exact immutable full association required by #19 and FOL-04. |
 | C12 / L,A,I | ATP says UNSAT, two implementations agree, or solver exits 0 without checked evidence | No evidence success; agreement/search/exit status alone proves no rule or original theorem. |
 
-These cases do not alter the frozen Issue #20 corpus or count as executed
-semantic tests. #25 can turn the L fixtures into checker tests, preserving
+These cases leave the frozen Issue #20 corpus and its
+[execution counts](../../README.md#transport-parsing-and-tests) unchanged. [Checker tests](../../tests/evidence/README.md) based on L fixtures must preserve
 invalid cases and independently reasoned outcomes. A/I require their own
 authentic producers, complete metadata, checked bridge route and coverage;
 they cannot be inferred from these small logical witnesses.

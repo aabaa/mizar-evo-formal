@@ -2,10 +2,10 @@
 
 This instantiates the corrected [TEST-01 STG1](../tests/corpus/resolved.md#stages)
 and the [staged induction](soundness.md#staged-origin-and-model-extension-induction).
-All reasoning below is an **informal conditional derivation**. It is neither
-a machine-checked proof nor an executed semantic regression. The explicit
+All reasoning below is an **informal conditional derivation**. See [ASSURE-01 progress](../README.md#proofs-and-evidence)
+and [corpus runs](../README.md#transport-parsing-and-tests) for checks and execution. The explicit
 model constructions are witnesses to inspect, not proof credit from a table.
-[soundness_stg1.miz](soundness_stg1.miz) records concrete open semantic targets;
+[soundness_stg1.miz](soundness_stg1.miz) records concrete semantic targets;
 existing `DefExampleOldModel` is reused for the initial-model obligation.
 
 ## Exact request and coverage
@@ -117,7 +117,7 @@ and equality keep their truth; Boolean connectives preserve the equivalence.
 Quantifiers range over the same {0,1} and push identical values, so their
 induction hypotheses hold at every pushed stack. This establishes the
 informal all-assignment argument, beyond enumerating selected closed facts.
-Its formal dependency `DefOldFormulaPreserved` remains open.
+It requires [`DefOldFormulaPreserved`](../README.md#source-judgments).
 
 ## Terminal claim and stage validity
 
@@ -134,7 +134,7 @@ No ordinary accepted-release J is supplied on this pending staged track.
 
 For a conditional P/R comparison, retain identical schedules/edges, full U,
 contexts, origins, supports and the corrected identity basis. Supply actual
-P stage-validity independently. The open #24 transfer target then yields
+P stage-validity independently. The [#56 transfer target](../docs/roadmap.md#assurance-and-composition) would then yield
 these R stage validities; the staged reference target yields the path and
 claim. No validity is obtained merely by equal P/R bytes.
 
@@ -170,8 +170,8 @@ E_f/U_f and Xf, with no g declaration or later rows:
 | path | Exactly {0→M0,1→M0,2→M0,3→M1}. |
 
 Here M1 is the genuine first-definition model constructed above; its reduct,
-introduction truth and af satisfaction remain conditional/open, rather than
-being inferred from this graph's shape. Removing later events changes none
+introduction truth and af satisfaction depend on the same hypotheses.
+Graph shape alone establishes none of them. Removing later events changes none
 of Xf's prerequisites, declaration order or strict introduction-before-edge
 requirements. This is a mathematical prefix, not a claim that a current
 resolved-record generator emitted a terminal row.
@@ -197,7 +197,7 @@ closed VC is invalid in the displayed B_3-model. Conversely, terminal
 TR-06 placement does not conflict with the retained path/background
 premises; they supply S1,M1,B_3 while complete Q validity, genuine Nat
 interpretation for totality and all source/static/production assumptions
-remain to be justified. No accepted release receipt or completed soundness
+require independent justification. No accepted release receipt or completed soundness
 proof follows from any of these controls.
 
 ## Negative controls and unresolved checks
@@ -221,5 +221,5 @@ registration declaration/goal events 0/1 (only 1 is a row), shifted f/g
 rows 2/3/5 and a separate terminal claim 7, with U={1,2,3,5,7}. Association checks bind exact input/output/owner maps and coverage;
 they prove no introduction goal or H. The mathematical STG1 terminal claim
 is not a requirement that the current resolved-record Algorithm generate it.
-All targets above remain open until mechanically proved; a corpus runner
-reporting deferred cases or an integrity script accepting domains proves none.
+See [ASSURE-01 progress](../README.md#proofs-and-evidence) for proof status.
+Neither deferred corpus cases nor a check of the domains proves these targets.

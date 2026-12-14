@@ -1,10 +1,12 @@
 # Paired-design layers and independent hypotheses
 
 This is the layer contract for all 35 designs in [pairs.json](pairs.json).
-Everything here is **drafted, unexecuted and unproved**. These are mathematical
-input hypotheses and expected outcomes, not a #19 runtime schema or evidence
-manufactured by production output. The runner reports one deferred group per
-V-ID, including any documented subcases/counterparts; it executes none of them.
+These are mathematical input hypotheses and expected outcomes. Production
+output supplies no evidence for them. They specify no #19 runtime schema.
+Report one group per V-ID, including its subcases and counterparts. See
+[TEST-01 progress](../../README.md#transport-parsing-and-tests) for execution
+and deferrals, and [proofs and evidence](../../README.md#proofs-and-evidence)
+for soundness.
 
 ## Three layers
 
@@ -21,7 +23,7 @@ V-ID, including any documented subcases/counterparts; it executes none of them.
 - **I — integrated translation validation:** A, complete coverage, and an
   independently checked sound L rule or checked implication evidence must all
   succeed. Mathematical eligibility is conditional on that rule being
-  implemented and justified in #19/#24. An identity-only implementation may
+  implemented in #19 and justified under #56. An identity-only implementation may
   report Unsupported for other sound rules. No case claims source theorem
   validity, production Kernel assurance, or unconditional reference validity.
 
@@ -160,8 +162,8 @@ no completed checked success, not a refutation of identity or an instruction
 to disable the fast path. A completed checker using it can take a instead.
 No bridge failure overrides an independently successful sound route. Optional
 ATP has no success credit without independently checked evidence or a proved
-checker rule, and cannot bypass A or complete coverage. No search engine,
-scheduler, mandatory bridge call or current semantic execution is added.
+checker rule, and cannot bypass A or complete coverage. The design adds no search engine,
+scheduler or mandatory bridge call. See [execution status](../../README.md#transport-parsing-and-tests).
 
 V28 instead records process-level failure/no complete semantic payload.
 A malformed or blocked request fails admission before any route can validate
@@ -169,5 +171,5 @@ A malformed or blocked request fails admission before any route can validate
 result is an incomplete whole-checker attempt, possibly transported as no
 semantic result; it is not the optional bridge's local timeout in a/c.
 None of these unsuccessful attempts proves the reference or a counterexample.
-These layer distinctions remain requirements for #19 and its #24 soundness
+These layer distinctions remain requirements for #19 and the #56 soundness
 work, without changing either issue's dependencies or implementation scope.

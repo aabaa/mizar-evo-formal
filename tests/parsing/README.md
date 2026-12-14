@@ -1,7 +1,7 @@
 # TR-02/P0 fixtures and execution status
 
 See the [route decision](../../docs/parsing-route.md),
-[independent relation and open obligations](../../formal/source/parsing.md),
+[independent relation and proof obligations](../../formal/source/parsing.md),
 [Algorithm checker](../../tracer/parsing.miz), and
 [self-review](../../formal/source/parsing-review.md).
 Specification/tool pin: `22d63fd0673b9b00e589ef4c363f67ca350277ec`.
@@ -11,7 +11,7 @@ hand-authored source/token/AST/yield tables, independent of parser output.
 The JSON is an inspectable fixture format, **not an Algorithm runtime codec**.
 Exact original ranges, separate repeated spelling occurrences and punctuation
 IDs are retained. Mizar byte values/offsets use explicit finite ordinal
-arithmetic and sequence constructors, with LIB-01 bindings still open.
+arithmetic and sequence constructors, requiring [LIB-01 bindings](../../README.md#foundations-and-logic).
 
 [checking.miz](checking.miz) drafts two test Algorithms with **19 comparisons**:
 
@@ -29,11 +29,12 @@ arithmetic and sequence constructors, with LIB-01 bindings still open.
 | N10–11 | Missing or duplicated written item edge with full token/node storage retained. |
 | N12–13 | Diagnostics or recovery retained in an otherwise valid-looking candidate. |
 
-These calls are **drafted and unexecuted**, with no observed return or proved
-assertion. Six open lexical/structural controls in that file and five open
-auxiliary targets in `parsing_lemmas.miz` are also unproved. P1–P9 in the
-mathematical development retain the larger adequacy, soundness, completeness,
-normal-return and general source-correspondence obligations.
+See the [TR-02/P0 progress record](../../README.md#transport-parsing-and-tests)
+for execution and proof status. The lexical and structural controls in
+`checking.miz` and the auxiliary targets in [parsing_lemmas.miz](../../formal/source/parsing_lemmas.miz)
+support the broader [P1–P9 obligations](../../formal/source/parsing.md#soundness-and-completeness-targets)
+for adequacy, soundness, completeness, normal return and general source
+correspondence.
 
 ## Executable observation tests
 
@@ -54,11 +55,13 @@ reproducer for the assurance gap, **not a claim that the real parser emitted
 that grouping**, and not a Python implementation of P0 certificate checking.
 
 Wider sources (comments, BOM/CRLF, lowercase labels, unparenthesized binary
-formulas) can be adapted by HOST-01 and still be outside P0. Missing semicolons,
-missing operands/closers, repeated `iff`, and the forged-word source are
-observed to refuse. A test's process success reflects its declared expectation;
-it is not syntax acceptance of every input, a proof or an executed Algorithm.
+formulas) can be adapted by HOST-01 and still be outside P0. In the
+[#15 review](../../formal/source/parsing-review.md), HOST-01 refused inputs
+with missing semicolons, operands or closing delimiters, repeated `iff` and
+the forged-word source. Passing a test means that its declared expectation
+was met. It implies neither syntax acceptance of every input nor a proof
+or an Algorithm execution.
 
-No source-to-P0 certificate exporter, profile authentication/conversion,
-lossless set-value runtime codec, Algorithm runtime or semantic fallback is
-installed. Production-independent fixtures remain available without a parser.
+End-to-end use needs source-to-P0 certificate export, profile authentication
+and conversion, a lossless set-value codec and an Algorithm runtime. The
+host supplies no semantic fallback. Independent fixtures need no parser.

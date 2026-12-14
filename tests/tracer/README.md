@@ -1,12 +1,18 @@
 # TR-03 parser-free regression expectations
 
-Issue #16 supplies [draft Algorithm calls](algorithms.miz) against the [independent formal judgments](../../tracer/resolution-typing.md), plus the complete mutation traces below. These are **drafted, unexecuted and unproved**. A syntax-clean importing file does not check its dependencies or run its Algorithm calls. #20 owns later corpus execution; #17 owns complete generation. No host implementation of these semantic tests is supplied.
+Issue #16 pairs [Algorithm calls](algorithms.miz) with the
+[independent formal judgments](../../tracer/resolution-typing.md) and the
+mutation traces below. See [TR-03 progress](../../README.md#reference-generation-and-comparison)
+for the comparison count, checks, execution and proof status. A syntax check
+of the importing file neither checks dependencies nor runs the calls. #20
+owns corpus execution and #17 owns complete generation. The host supplies
+no semantic implementation.
 
-The five test Algorithms currently contain 31 comparisons, each returning its failing case IDs. An empty return would mean those comparisons passed on a demonstrated runtime, not a proof, an accepted environment or complete source verification. No such return was observed. `lib_ok` is a subroutine result, never a TR-01 `Generated` result. The synthetic core/vocabulary examples from #9/#11 remain parameters without authenticated library meanings. The tests now import the owning modules directly under pinned Chapter 12; global name availability or dependency reachability supplies no module visibility or type acceptance.
+Each test Algorithm returns its failing case IDs. An empty return would mean those comparisons passed on a demonstrated runtime, not a proof, an accepted environment or complete source verification. `lib_ok` is a subroutine result, never a TR-01 `Generated` result. The synthetic core/vocabulary examples from #9/#11 remain parameters without authenticated library meanings. The tests now import the owning modules directly under pinned Chapter 12; global name availability or dependency reachability supplies no module visibility or type acceptance.
 
 | Suite / case IDs | Expected comparison and independent judgment |
 | --- | --- |
-| Slices 0–7 | Empty at EOF (including empty source) and ordinary in-range slices succeed; empty past EOF, reversed endpoints, changed bytes, nonempty past-EOF slices and nonnatural endpoints reject. `src_slice` itself has bounds, independent of `src_range`. Four new open formal slice expectations also include nonnatural offsets. |
+| Slices 0–7 | Empty at EOF (including empty source) and ordinary in-range slices succeed; empty past EOF, reversed endpoints, changed bytes, nonempty past-EOF slices and nonnatural endpoints reject. `src_slice` itself has bounds, independent of `src_range`. Four [formal slice expectations](../../README.md#source-judgments) also include nonnatural offsets. |
 | Environments 0–3 | Empty hand fixture resolves to empty graph; dependency-only B stays private to compilation; explicit re-export exposes its public identity; reversed dependency order fails. Compare SRC-02 environment examples. |
 | Closure 0–3 | Chain plus set-to-object widening equals `typ_demo_closed(t)`; a functor registration without its full result guard does not fire; an existential produces no arbitrary subject fact; an opposed seed fails. Compare `typ_closure/fatal`. |
 | Support 0–5 | Exact two-row transitive support; missing, failed and current/future IDs block. Rows `L_0={}`, `L_1={0}`, `L_2={1}` with direct `{0,2}` must block on row 2 despite aggregate `{0,1,2}`; supplying the full `L_2={0,1}` succeeds. Fabricated rows test bookkeeping only, never premise authenticity or whole-ledger admissibility. |
@@ -14,9 +20,9 @@ The five test Algorithms currently contain 31 comparisons, each returning its fa
 | Conditional 4–6 | Reuse one conflict-free completion for attributed existing-term classification and bare-set classification. Full guard choices retain `{0,2}`, `{1,2}` **and** the mixed `{0,1,2}`; base support is `{}`. The same fixed-point facts with a changed seed lacking the empty fact are ineligible: `trc_completed` must fail. |
 | Conditional 7–8 (owner B1) | Unsaturated `set(t):{}, empty(t):{0}` with supported `set & empty -> not empty` (support `{2}`) is ineligible, so no type query is called. Saturation must return `Blocked` with the retained seed, `object(t):{}` and `not empty(t):{0,2}`. The intended premature query is existing-term `empty set`, `introducing=0`. |
 
-Additional invalid/unsupported traces below are hand-reviewed expectations, not runtime results. Existing #11/#14 examples retain the wider multi-antecedent, static conflict, cycle, false-premise, full-type, definition and declaration-order coverage. The test Algorithms are intentionally ordinary unpromoted Algorithms: no unproved `terminating`, assumed postcondition proof or fabricated `by computation` is used.
+Additional invalid/unsupported traces below are hand-reviewed expectations. See [TR-03 execution status](../../README.md#reference-generation-and-comparison). Existing #11/#14 examples retain the wider multi-antecedent, static conflict, cycle, false-premise, full-type, definition and declaration-order coverage. The test Algorithms are intentionally ordinary unpromoted Algorithms: no unproved `terminating`, assumed postcondition proof or fabricated `by computation` is used.
 
-The completed-closure predicate comparisons are mathematical draft gates, with no executable decision binding supplied. Successful closure's new postcondition and its query precondition remain unproved; the calls do not establish them mechanically. Site/seed/table authentication is external even for these synthetic examples. An ineligible query is tested through its precondition, not by making an out-of-contract call and asserting an unspecified result.
+The completed-closure predicate comparisons require executable decision bindings. Prove the successful closure postcondition and query precondition separately from the calls. Site/seed/table authentication is external even for these synthetic examples. An ineligible query is tested through its precondition, not by making an out-of-contract call and asserting an unspecified result.
 
 ## Complete E1 trace
 
@@ -67,7 +73,7 @@ Expected annotations: `object(t):{}`, `finite(t):{0,1}`, `countable(t):{0,1,2}`.
 
 For B1, use A=`empty` and exact query type `typ_type(typ_demo_set,{typ_positive(typ_demo_empty)})`, with `introducing=0`. Its guards are already present in the unsaturated seed above; that alone does not make a query eligible. The negative literal is generated on the first exact round and conflicts with the seed on the next conflict check. There is no conflict-free `trc_completed` witness. This is the reviewed subroutine-contract counterexample, not evidence of an accepted-environment bypass.
 
-The [site-indexed Eligible relation](../../tracer/resolution-typing.md#completed-closure-input-contract-b1-option-b) supplies the further hand-reviewed mismatch controls for #17: retain the same successful closed facts but change C by adding/removing a lexical assumption, change shared assignment identity α, change G, or move the checked table to another site/request. In each case `Ξq ≠ Ξ`, so Eligible fails and the caller must Block without a query. Equal ground fact bytes do not authorize reuse under a new context. Similarly, retaining facts while deleting their actual seed origin or changing the rule/support table is ineligible. These are mathematical call-site expectations, not an implemented authentication checker. No runtime or proof is required to draft them; all remain unexecuted/unproved.
+The [site-indexed Eligible relation](../../tracer/resolution-typing.md#completed-closure-input-contract-b1-option-b) supplies the further hand-reviewed mismatch controls for #17: retain the same successful closed facts but change C by adding/removing a lexical assumption, change shared assignment identity α, change G, or move the checked table to another site/request. In each case `Ξq ≠ Ξ`, so Eligible fails and the caller must Block without a query. Equal ground fact bytes do not authorize reuse under a new context. Similarly, retaining facts while deleting their actual seed origin or changing the rule/support table is ineligible. These are mathematical call-site expectations, not an implemented authentication checker. Drafting them requires no runtime or proof.
 
 ## Declaration-site trace and negative gates
 
@@ -77,19 +83,19 @@ For each supported declaration kind, mutate one condition while keeping all othe
 
 A conditional definition, with or without `otherwise`, remains unsupported. A future D2 extension must separately reject missing explicit fallback, recovery or malformed source before semantic publication; no successful unconditional record may be fabricated from it.
 
-Issue #19 adds [TR-05 three-layer validation tests](validation.md): five draft Algorithms / 48 conditional comparisons against independent rules, bundle admission and complete reference association. They remain unexecuted/unproved and preserve all original TEST-01 layer hypotheses and deferred groups.
+[TR-05 validation tests](validation.md) distinguish independent rules,
+bundle admission and complete reference association. Preserve the original
+TEST-01 layer hypotheses and deferred groups. See [comparison status](../../README.md#reference-generation-and-comparison)
+for the current test inventory and execution limits.
 
-Issue #22 adds [TR-06 Algorithm obligation tests](algorithm-obligations.md):
-five draft Algorithms / 34 case groups for exact scalar WP, nested loops and
-fresh heads, every-choice Pick, partial/total gates, missing/equal-formula
-occurrence controls and conservative #19 comparison. All are unexecuted and
-unproved. The complete 37 #21 case groups and 17 open expectations remain
-unchanged; none is counted as an executed corpus pass.
+[TR-06 Algorithm obligation tests](algorithm-obligations.md) cover exact
+scalar WP, nested loops and fresh heads, every-choice Pick, partial/total
+gates, missing and equal-formula occurrences and conservative #19 comparison.
+Keep the #21 cases and expectations separate from executed corpus passes.
+See [Algorithm status](../../README.md#algorithm-obligations).
 
-[ASSURE-02 representation controls](refinement.miz) add eight open mathematical
-success/error-shape, wrong-binding and support-choice expectations. Round 1
-adds six open controls for finite node ancestry, off-node reflexivity, correct
-and wrong registration goals, missing registration rows and surplus rows. They
-are unexecuted and prove no refinement; all existing semantic regressions remain
-unchanged. See the [contract/proof development](../../tracer/refinement.md)
-and [actual checks](../../tracer/refinement-review.md).
+[ASSURE-02 representation controls](refinement.miz) cover success and error
+shapes, wrong bindings and support choices. Round 1 added finite node ancestry,
+off-node reflexivity, correct and wrong registration goals, missing registration
+rows and surplus rows. See the [contract development](../../tracer/refinement.md),
+[historical checks](../../tracer/refinement-review.md) and [proof status](../../README.md#proofs-and-evidence).

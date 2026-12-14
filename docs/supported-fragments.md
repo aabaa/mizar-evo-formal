@@ -1,6 +1,10 @@
 # Supported-fragment inventory: INIT-02/v1
 
-Specification and parser inspection revision: [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](upstream-spec.md). This is a versioned **scope selection**, not implemented support. Current independent executable support is empty. Every row is drafted; none has a mechanically checked Mizar-evo artifact, executed reference translation, or proved correspondence theorem.
+Specification and parser inspection revision:
+[`22d63fd0673b9b00e589ef4c363f67ca350277ec`](upstream-spec.md).
+This inventory selects scope. It grants no implementation, execution or
+proof credit. The [README progress record](../README.md#current-status)
+tracks those dimensions separately for each unit.
 
 The [Issue #60 migration design](migration-assurance.md) describes proposed
 [TG and typing judgments](migration-assurance.md#tg-sethood-and-static-typing),
@@ -8,30 +12,30 @@ The [Issue #60 migration design](migration-assurance.md) describes proposed
 [#33 chain expansion](migration-assurance.md#ordered-predicate-chains),
 [Reflection and coverage](migration-assurance.md#reflection-and-obligation-coverage)
 and the [strict SubsetTrans pilot](migration-assurance.md#strict-subsettrans-pilot).
-INIT-02/v1 and its support status remain unchanged.
+These proposals do not extend INIT-02/v1.
 
 ## Prioritized minimal fragment
 
-1. **F0 — mathematical foundation first (#4–#7).** Independent finite FOL signatures, variables, finite-arity function/predicate applications, equality, falsum, connectives and quantifiers; binding, capture-avoiding substitution, interpretation and consequence. These are mathematical objects to define in Mizar-evo, not invented source-language syntax. [FOL-01/v1](../formal/fol/README.md) (#4) drafts locally nameless binding, finite signatures and scoped syntax; its files have not been mechanically accepted. [FOL-02/v1](../formal/fol/binding.md) (#5) drafts FV/freshness, canonical binding identity, renaming, lifting and simultaneous capture-avoiding substitution; its examples and lemmas are open and the authored files are syntax-blocked at the unchanged pin. [FOL-03/v1](../formal/fol/semantics.md) (#6) drafts nonempty interpretations, evaluation/satisfaction, identity equality and consequence with open substitution targets; authored-source acceptance and proofs remain blocked/deferred. Equality evidence and foundation assumptions must be explicit.
-2. **S0 — first source correspondence target (#8–#14, #16–#20).** [SRC-01/v1](../formal/source/README.md) (#8) drafts its independent source syntax/input contract, with structural examples and parser-free fixtures; this does not establish executable support or source-to-AST fidelity. One source unit with an explicit fixed core syntax environment; ordinary identifiers, whitespace/comments, variable terms and parentheses; explicitly typed `object` binders (one variable per binder segment); `=`, `<>`, `contradiction`, `not`, `&`, `or`, `implies`, parenthesized `iff`, `for ... holds` and `ex ... st`. Include unmodified named `theorem`/`lemma` items with omitted justification or explicit `proof ... end`, and proof steps limited to explicitly typed `let`, single labeled `assume`, labeled formula assertions and `thus` with an explicit formula. Explicit `by` lists cite earlier in-scope local proposition labels only. Unjustified leaves become obligations, never accepted facts.
+1. **F0 — mathematical foundation first (#4–#7).** Define mathematical objects in Mizar-evo without adding source-language syntax. [FOL-01/v1](../formal/fol/README.md) (#4) specifies finite signatures, locally nameless variables, finite-arity function and predicate applications, equality, falsum, connectives, quantifiers and scoped formation. [FOL-02/v1](../formal/fol/binding.md) (#5) covers free variables, freshness, canonical binding identity, renaming, lifting and simultaneous capture-avoiding substitution. [FOL-03/v1](../formal/fol/semantics.md) (#6) specifies nonempty interpretations, evaluation, satisfaction, identity equality, consequence and substitution targets. Make equality evidence and foundation assumptions explicit. See [foundations and logic](../README.md#foundations-and-logic) and [evidence](../README.md#proofs-and-evidence) for checks and open work.
+2. **S0 — first source correspondence target (#8–#14, #16–#20).** [SRC-01](../formal/source/README.md) (#8) specifies the independent source syntax and input contract. Structural examples and parser-free fixtures cannot establish source-to-AST fidelity. One source unit with an explicit fixed core syntax environment; ordinary identifiers, whitespace/comments, variable terms and parentheses; explicitly typed `object` binders (one variable per binder segment); `=`, `<>`, `contradiction`, `not`, `&`, `or`, `implies`, parenthesized `iff`, `for ... holds` and `ex ... st`. Include unmodified named `theorem`/`lemma` items with omitted justification or explicit `proof ... end`, and proof steps limited to explicitly typed `let`, single labeled `assume`, labeled formula assertions and `thus` with an explicit formula. Explicit `by` lists cite earlier in-scope local proposition labels only. Unjustified leaves become obligations, never accepted facts.
 3. **Later extensions.** Set typing/membership, general signatures at source level, definitions, modes, attributes and registrations follow their existing issues after the S0 interface is stable. Algorithm semantics (#21 onward) and the Mizar-evo language features needed to implement Tracer (#3/#10/#16) are separate capability questions. Selecting S0 does not restrict the mathematical authoring language or require a runnable upstream runtime before drafting.
 
 S0 has no explicit imports, exports, user notation, overloaded names, numeric literals, type inference from `reserve`, multi-variable segments, restricted `for ... st`, elided nested `holds`, formula repetitions, type/attribute `is` assertions, `thesis`, `then`/`hence`, `take`/`consider`, cases, diffuse proofs, computation, annotations, alternate theorem statuses or external citations. Other constructs in the matrix are unsupported by S0. Valid upstream constructs outside S0 must produce an explicit unsupported outcome; malformed inputs must be diagnosed. No silent approximation or forwarding to production semantics.
 
-[SRC-05/v1](../formal/source/elaboration.md) (#13) adds separate resolved
-mathematical drafts for ordinary-root overload over SRC-03 types,
-non-structure widening, explicit value-template instances and guarded
-unary-chain reductions. These do not change this S0 inventory or parser
-coverage. Each family's unsupported cases and draft/check/execution/proof
-status are explicit; all 44 new expectations and 18 targets remain open.
+[SRC-05/v1](../formal/source/elaboration.md) (#13) specifies separate resolved
+rules for ordinary-root overload over SRC-03 types, non-structure widening,
+explicit value-template instances and guarded unary-chain reductions. Each
+family has explicit exclusions. These rules do not change S0 or parser
+coverage. See [source judgments](../README.md#source-judgments) for the
+S0 and resolved families' examples, checks and proof obligations.
 
 Even S0 needs explicit core identity/type/equality assumptions and proof-context rules. [Owner finding O2](parser-boundary.md#owner-handoff) records the core-input question. The guarded quantifier encodings of [§14.7.5][s14] and typing rules of [§3.7][s03] remain obligations for #9/#14; this selection does not erase guards by fiat or select a set-theoretic foundation.
 
 ## Chapter and grammar correspondence
 
-Grammar references below are sections of [Appendix A][aa]; Chapters 8 and 19 reuse other grammar as A.22 explains. “P” means the pinned upstream [parser audit][parser-audit] reports syntax surfaces in this family; source APIs were inspected, but no parser tests or executions were reproduced here. P does not establish complete grammar coverage, semantic implementation, or proof availability. “N” means no separate parser surface is being claimed. Downstream semantic coverage for each family remains unassessed unless qualified below.
+Grammar references below are sections of [Appendix A][aa]; Chapters 8 and 19 reuse other grammar as A.22 explains. “P” means the pinned upstream [parser audit][parser-audit] reports syntax surfaces in this family; source APIs were inspected, but no parser tests or executions were reproduced here. P does not establish complete grammar coverage, semantic implementation, or proof availability. “N” means no separate parser surface is being claimed. Unless qualified below, the #2 inspection did not assess downstream semantic coverage. See [project progress](../README.md#current-status) for subsequent checks.
 
-| Chapter | Grammar / semantics to inventory | S0 disposition | Upstream availability evidence |
+| Chapter | Grammar / semantics to inventory | S0 disposition | Upstream availability evidence at the #2 inspection |
 | --- | --- | --- | --- |
 | [1 Introduction][s01] | Language goals, foundation and design boundary; no new production | Context only | N; prose |
 | [2 Lexical structure][s02] | A.2; encoding, reserved tokens, active lexicon, longest match, comments and dot/string contexts (§§2.3, 2.5, 2.7, 2.10) | Fixed core environment, identifiers and comments only | Lexer APIs inspected; environment-sensitive cases deferred |
@@ -67,9 +71,11 @@ Grammar references below are sections of [Appendix A][aa]; Chapters 8 and 19 reu
 | [E Annotation reference][ae] | Cross-check Chapter 21; deferred with annotations |
 | [Sample code][samples] | Illustrative examples only; no conformance or verification evidence inferred |
 
-## Spec-derived check designs (not executed fixtures)
+<a name="spec-derived-check-designs-not-executed-fixtures"></a>
 
-These are small inputs for later #20 tests, derived from the cited grammar and semantic rules. They are documentation examples only, with no observed parser/checker verdict. Invalid and unsupported must remain distinct.
+## Spec-derived check designs
+
+These documentation examples derive from the cited grammar and semantic rules for use in #20. See [#2 observations](../README.md#foundations-and-logic) and [#20 results](../README.md#transport-parsing-and-tests). Invalid and unsupported must remain distinct.
 
 | Input / setup | Expected independent outcome and authority |
 | --- | --- |

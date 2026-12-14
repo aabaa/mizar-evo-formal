@@ -1,4 +1,4 @@
-:: ASSURE-01/v1 -- OPEN targets and DRAFT derivations, never proof receipts.
+:: ASSURE-01/v1 targets and derivations, never proof receipts. See ../README.md#proofs-and-evidence for status.
 :: Pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec. See soundness.md.
 :: Existing SRC-06/SRC-07 targets are reused, not assumed clean or cloned.
 import .fol.syntax, .fol.semantics;
@@ -51,8 +51,8 @@ open theorem AssurePremisesAtEvent:
           fol_satisfies(T, V, J, fol_zero, h, fol_zero, a)) holds
       fol_satisfies_theory(N, H, G, g, A);
 
-:: Semantic composition uses the #24-owned stage-transfer TARGET explicitly.
-:: Its proof is still open; this derivation discharges no checker/refinement,
+:: Semantic composition explicitly uses the #24 stage-transfer target (continued in #56).
+:: This derivation discharges no checker/refinement,
 :: authentication, core, source-meaning or production/kernel-validity premise.
 open theorem AssureStageComposition:
   for T, S being FolSignature, P, R being TvBundle, V being TypVocabulary,
