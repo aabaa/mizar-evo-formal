@@ -169,8 +169,13 @@ references. These substitution arguments supply no proof of refinement.
 representation, support and Algorithm-composition interfaces. Resolution
 uniqueness reuses `EnvResolutionDeterministic`; ordinary closure reuses the
 19 [SRC-03 targets](../formal/source/type_registration_lemmas.miz), owned by
-#40. #37 inventories and #39 foundational/FOL proofs remain open prerequisites,
-not extra axioms or completed dependencies. The [Checker targets](../formal/validation_lemmas.miz)
+#40. [#37](../README.md#proofs-and-evidence) closed as a
+[draft milestone](../docs/migration-assurance.md#continuation-and-release)
+after delivering the [target inventory](../formal/proof-plan-inventory.md).
+The inventory adds no axioms and discharges no proof obligations. Refinement
+requires the [foundational and FOL proofs](../README.md#foundations-and-logic)
+assigned to #39.
+The [Checker targets](../formal/validation_lemmas.miz)
 include helpers for consequence modus ponens and closed rows. The
 stage-transfer derivations retain the source, VC and soundness hypotheses.
 

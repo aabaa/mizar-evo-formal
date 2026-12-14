@@ -68,8 +68,9 @@ Resolved mathematical cases use pinned
 and [Chapter 17 §§17.3.4, 17.7](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/17.clusters_and_registrations.md),
 through the independent [SRC-03](../../formal/source/types-registration.md),
 [SRC-04](../../formal/source/definitions.md) and
-[SRC-06](../../formal/source/translation.md) contracts. These contracts remain
-drafts with open proofs. The E1 owner overlay remains
+[SRC-06](../../formal/source/translation.md) contracts. See
+[source judgments](../../README.md#source-judgments) for their draft and
+proof status. The E1 owner overlay remains
 `f3cf0b613403c4643128dae491b25c4313d18b40`; the D2 decision at
 `589d2b234e858744c419ffa152bf45c3a57c0aa9` is not a normative repin or implemented
 conditional-definition extension.

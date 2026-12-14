@@ -11,8 +11,10 @@ checks. The [hand fixtures](algorithm-fixtures.md) specify expected outcomes.
 Language and parser pin remain **22d63fd0673b9b00e589ef4c363f67ca350277ec**.
 All language claims below refer to pinned [Chapter 20][s20]. The mathematical
 encoding uses existing [FOL-01](../fol/README.md), [FOL-02](../fol/binding.md),
-[FOL-03](../fol/semantics.md) and [SRC-06](translation.md), whose proofs remain
-open. No production AST, VCs, verdict or ATP output supplies a definition or
+[FOL-03](../fol/semantics.md) and [SRC-06](translation.md). See
+[foundations and logic](../../README.md#foundations-and-logic) and
+[source judgments](../../README.md#source-judgments) for prerequisite proof status.
+No production AST, VCs, verdict or ATP output supplies a definition or
 expected result. This work adds no source AST nodes to S0 and no parser,
 host semantics, Tracer implementation, acceptance flag or function-promotion
 axiom.

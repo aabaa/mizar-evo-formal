@@ -1,7 +1,9 @@
 """Real HOST-01 observations against independent hand tables; no P0 checker.
 
-Algorithm calls live in checking.miz and remain unexecuted. Mutations below
-are injected exports, never assertions that upstream emitted a wrong parse.
+The P0 Algorithm calls are in checking.miz. See
+../../README.md#transport-parsing-and-tests for execution status.
+Mutations below are injected exports, never assertions that upstream
+emitted a wrong parse.
 """
 import copy
 import json
@@ -65,8 +67,8 @@ class PinnedCandidates(unittest.TestCase):
                 result = self.observe(source)
                 self.assertIn(result['syntax']['disposition'], ('syntax-error', 'unsupported'))
                 self.assertNotIn('input', result['syntax'])
-        # These are valid-looking wider syntax. HOST-01 may adapt them; P0
-        # explicitly excludes them, and its Algorithm refusal is unexecuted.
+        # HOST-01 adapted these wider forms in the #15 review. P0 explicitly
+        # excludes them. See the README link above for P0 execution status.
         for source in (b':: comment\ntheorem T: contradiction;',
                        b'\xef\xbb\xbftheorem T: contradiction;\r\n',
                        b'theorem T: contradiction & contradiction;',

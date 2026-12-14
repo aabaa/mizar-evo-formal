@@ -124,7 +124,13 @@ The defining formula `a` is licensed by an edge `(S,M) -> (N,H)` only after intr
 
 The external authentication sets in that target denote independently established facts; their membership is an explicit hypothesis, never an authentication algorithm. Request authentication covers exact source/record correspondence, order, contexts, complete coverage and side-condition selection. Static authentication is bound to the exact old signature, declaration snapshot and prerequisite IDs. Neither hypothesis asserts validity of the pending correctness goals. `tr_stage_validity` supplies that **separate semantic hypothesis**; the reference generator need not prove it or perform another proof-search pass.
 
-`tr_stage_background` includes only the justified old background and earlier licensed defining formulas. `tr_model_path` states exact reduct preservation and the actual truth of introduction conditions at each edge. `tr_path_claims` states same-assignment truth under the full lexical contexts. `TrStagedClosedClaimSuffices` gives the closed-claim consequence, and `TrStagedSourceClaimSuffices` composes it with the independent translation/source interpretation at the actual claim signature; `TrDefinitionDeclarationBoundary` records the static/introduction ordering split. The existing S0 skeleton and source-meaning targets compose with these results at an applicable signature. They remain open, as do FOL binding/model theory, SRC-03/SRC-04 introduction/model expansion and source/static authentication.
+`tr_stage_background` includes only the justified old background and earlier licensed defining formulas. `tr_model_path` states exact reduct preservation and the actual truth of introduction conditions at each edge. `tr_path_claims` states same-assignment truth under the full lexical contexts. `TrStagedClosedClaimSuffices` gives the closed-claim consequence, and `TrStagedSourceClaimSuffices` composes it with the independent translation/source interpretation at the actual claim signature; `TrDefinitionDeclarationBoundary` records the static/introduction ordering split.
+
+The existing S0 skeleton and source-meaning targets compose with these staged
+targets at an applicable signature. The argument requires FOL binding and
+model theory, SRC-03/SRC-04 introduction and model expansion, and source/static
+authentication. See [foundations and logic](../../README.md#foundations-and-logic)
+and [source judgments](../../README.md#source-judgments) for proof status.
 
 Proof plan (not proof): induction on natural event order and finite premise derivations; shared-assignment sequent closure; context restriction without dropping assumptions/guards; exact support propagation; old-goal introduction soundness and model expansion **before** fresh-symbol use; reduct preservation; S0 skeleton and independent source-meaning preservation. #16/#17 own implementation. #23 owns the sufficiency proof.
 
