@@ -245,14 +245,18 @@ of these targets.
 
 ## Repeated-check measurement follow-up (owner N1)
 
-Keep the current conservative baseline: replay reference generation, check
-both admissions/alignment and every local row, then recheck the mathematical
-predicates at the final basis gate. Cost is unmeasured. Once genuine runtime/
-export exists, measure reference generation/replay, admission/coverage, local
-comparisons and final basis separately, including graph/set/map lookup and
-structural formula equality. Record wall time, allocations and memory as row,
-formula and dependency counts increase, for cold/warm and incremental cases.
-There is no performance target or benchmark claim now.
+Keep the conservative baseline. Replay reference generation, check admission
+on both sides, verify alignment and check every local row. Then recheck the
+mathematical predicates at the final basis gate.
+
+With a genuine runtime and complete production export, measure reference
+generation/replay, admission/coverage, local comparisons and the final basis
+separately. Include graph/set/map lookup and structural formula equality.
+For cold, warm and incremental runs, record wall time, allocations and memory
+as row, formula and dependency counts increase. This protocol sets no
+performance target and makes no benchmark claim.
+See the [TR-05 progress record](../README.md#reference-generation-and-comparison)
+for current measurement status.
 
 Under the [refinement contract drafted in #24](refinement.md), later candidates include
 reusable checked immutable reference/bundle/basis data, indexing, formula

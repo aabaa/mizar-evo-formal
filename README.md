@@ -124,7 +124,8 @@ and closure targets](formal/validation_lemmas.miz) remain open alongside two
 helpers added by #24. [The #19 review](tracer/validation-review.md)
 records rejection of five authored files and missing runtime, library,
 codec, authentication and genuine complete production export. It reports no
-Checker invocation or comparison result. Production validity remains separate.
+Checker invocation or comparison result. No measurements of semantic
+comparison cost are recorded. Production validity remains separate.
 
 ### Transport, parsing and tests
 
