@@ -12,11 +12,11 @@ mathematical expectations. Report unavailable semantic cases as deferred.
 [LIB-01 probes](capabilities/README.md) (#3) separately cover syntax and
 bounded upstream checker/VC observations.
 
-[SRC-01 source controls](source/README.md) (#8) cover S0 syntax, invalid formulas and valid upstream syntax excluded by S0, using the pinned syntax launcher only. [Hand-authored independent AST fixtures](../formal/source/fixtures.md) bypass parsing; their structural expectations remain drafted, not evaluated by an independent validator.
+[SRC-01 source controls](source/README.md) (#8) cover S0 syntax, invalid formulas and valid upstream syntax excluded by S0, using the pinned syntax launcher only. [Hand-authored independent AST fixtures](../formal/source/fixtures.md) bypass parsing. See [source judgments](../README.md#source-judgments) for the status of their structural expectations.
 
 ## TR-01 architecture cases
 
-[Tracer boundary examples](tracer-boundary.md) (#10) specify parser-free requests, invalid/unsupported/error cases, paired production-to-reference direction/coverage controls, process failures and future codec/adapter/export activation gates. #20 owns the corpus; #19 owns semantic checking and #18 byte transport. They are hand-reviewed design expectations, not executed Tracer/Checker tests or checked proofs.
+[Tracer boundary examples](tracer-boundary.md) (#10) specify parser-free requests, invalid/unsupported/error cases, paired production-to-reference direction/coverage controls, process failures and future codec/adapter/export activation gates. #20 owns the corpus; #19 owns semantic checking and #18 byte transport. See [Tracer and Checker progress](../README.md#reference-generation-and-comparison) for the status of these design expectations.
 
 - [TR-03 regression calls and traces](tracer/README.md) (#16) specify expected lookup under E1 and refusal of incomplete prerequisites.
 - [TR-04 hand-authored ASTs and translation calls](tracer/translation.md) (#17) cover pending false claims, complete proof rows, missing obligations, malformed/unsupported ASTs, unjustified premises, staged goals and closure reuse/mismatch. No parser, production FOL or ATP supplies their expectations.

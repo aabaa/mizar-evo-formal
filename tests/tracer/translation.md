@@ -1,8 +1,18 @@
 # TR-04 parser-free regression calls
 
-[translation.miz](translation.miz) contains seven **draft, unexecuted Algorithm tests**: 39 accumulated failure comparisons and four early setup-result gates (43 checks). They have no computation receipt, termination promotion, accepted status or proof. [translation_fixtures.miz](translation_fixtures.miz) supplies concrete unresolved records from the [SRC-01 hand tables](../../formal/source/fixtures.md), with distinct source identities and an explicit synthetic environment/vocabulary. No parser or elaborator produced them.
+The [translation tests](translation.miz) combine 39 accumulated failure
+comparisons with four early setup-result gates. See the [TR-04 progress
+record](../../README.md#reference-generation-and-comparison) for syntax,
+execution and proof status at the [parser pin](../../docs/upstream-spec.md)
+`22d63fd0673b9b00e589ef4c363f67ca350277ec`.
+The [#17 review](../../tracer/reference-translation-review.md) gives the
+original commands and counts. A syntax observation supplies neither a
+computation receipt nor a termination proof.
 
-All seven new authored implementation/test files reject at the unchanged `22d63fd0673b9b00e589ef4c363f67ca350277ec` parser pin. Temporary old-prefix variants are syntax-clean with unchecked imports. The [review](../../tracer/reference-translation-review.md) records commands/counts; syntax observations are separate from these open semantic expectations.
+[translation_fixtures.miz](translation_fixtures.miz) supplies concrete
+unresolved records from the [SRC-01 hand tables](../../formal/source/fixtures.md),
+with distinct source identities and an explicit synthetic environment and
+vocabulary. No parser or elaborator produced them.
 
 | Algorithm | Required comparisons |
 | --- | --- |
@@ -16,7 +26,7 @@ All seven new authored implementation/test files reject at the unchanged `22d63f
 
 Authentication sets are **synthetic external hypotheses**, not evidence receipts or an authenticator. The staged fixture's attributed result is not proved correct. The false claim's successful generation is intentional; it is never a theorem acceptance.
 
-The byte strings are exactly 25/136 ASCII bytes without newlines, partitioned into 7/84 tokens with 5/38 nodes. Mathematical ordinal abbreviations use LIB-01 addition, whose executable realization remains blocked. Temporary Python text tooling expanded the already authored tables into literal expressions; it did not parse source, resolve references, translate, validate AST semantics or execute tests. Any future external-parser demonstration must identify its parser/adapter trust assumption separately.
+The byte strings are exactly 25/136 ASCII bytes without newlines, partitioned into 7/84 tokens with 5/38 nodes. Mathematical ordinal abbreviations require [LIB-01 addition](../../README.md#foundations-and-logic). Temporary Python text tooling expanded the already authored tables into literal expressions; it did not parse source, resolve references, translate, validate AST semantics or execute tests. Any future external-parser demonstration must identify its parser/adapter trust assumption separately.
 
 The following inherited [SRC-06](../../formal/source/translation-fixtures.md) / [TR-03](README.md) mutations remain hand-reviewed expectations, not additional executed cases:
 
@@ -37,4 +47,7 @@ The following inherited [SRC-06](../../formal/source/translation-fixtures.md) / 
 | Only a stronger/different attributed existence key | Exact full-type introduction blocks; no arbitrary-subject existential fact |
 | Conditional definition, Algorithm source, nonlocal citation or source application | Explicit unsupported path; no approximation or synthesized fallback |
 
-#20 owns corpus activation, #19 comparison, #18 runtime/codec, and #23/#24 sufficiency/refinement proofs. No ATP or production differential result supplied an expectation.
+#20 owns corpus activation, #19 comparison and #18 runtime and codec.
+The [roadmap](../../docs/roadmap.md#assurance-and-composition) assigns
+sufficiency to #23 and refinement to #56. No ATP or production differential
+result supplied an expectation.

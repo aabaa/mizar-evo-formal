@@ -1,6 +1,6 @@
 # Hand-authored unresolved fixtures
 
-These are mathematical SRC-01/v1 records, **not a selected wire encoding**. Expand each bracketed list to the exact zero-based sequence graph using `fol_pair`; decimal numbers abbreviate finite ordinals and quoted byte strings abbreviate their exact UTF-8 byte sequences. `Node`/`Span`/`Token` expand as in [the contract](README.md). No parser, elaborated output or inferred binding link is needed. Outcomes below are draft expectations, not observed independent validation or proofs. The pinned grammar references are in the contract's correspondence table.
+These are mathematical SRC-01/v1 records, **not a selected wire encoding**. Expand each bracketed list to the exact zero-based sequence graph using `fol_pair`; decimal numbers abbreviate finite ordinals and quoted byte strings abbreviate their exact UTF-8 byte sequences. `Node`/`Span`/`Token` expand as in [the contract](README.md). No parser, elaborated output or inferred binding link is needed. Outcomes below are mathematical expectations. See [SRC-01 progress](../../README.md#source-judgments) for evaluation and proof status. The pinned grammar references are in the contract's correspondence table.
 
 For both complete fixtures: `version=1`, `source_id=Pair("src01-hand-fixtures-v1", 0)` for the first and unit ordinal 1 for the second, `origin=Pair(Hand,0)`, `diagnostics=[]`, `recovered=0`. Environment is `Pair("src01-s0-review-v1", snapshot)`, with snapshot the exact UTF-8 bytes of:
 
@@ -147,7 +147,7 @@ Expected: structurally S0. Binder row 2 (the theorem formula's `x`) and binder r
 
 ## Positive, invalid and unsupported designs
 
-These expected outcomes are derived from the independent contract and pinned specification, not copied from an upstream AST. The `.miz` carrier expectations are open; the source controls' actual syntax observations are reported separately in [review.md](review.md).
+These expected outcomes are derived from the independent contract and pinned specification, not copied from an upstream AST. The source controls' syntax observations are separate from the `.miz` carrier expectations. See [review.md](review.md).
 
 | Change / source | Required disposition |
 | --- | --- |

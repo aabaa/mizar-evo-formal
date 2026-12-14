@@ -6,7 +6,13 @@ and [composition targets](sat_evidence_lemmas.miz) connect the two layers.
 See [proofs and evidence](../../README.md#proofs-and-evidence) for checks,
 reviews and open obligations.
 
-[Issue #4](https://github.com/aabaa/mizar-evo-formal/issues/4) implements the syntax portion of F0 in [INIT-02/v1](../../docs/supported-fragments.md). The independent definitions are in [syntax.miz](syntax.miz); [examples.miz](examples.miz) contains 57 **draft expectations**, including malformed mathematical ASTs. Both files are **drafted only**. No Mizar-evo parser/checker has accepted either file, no reference algorithm has run, and no theorem has been proved. Mechanical acceptance is a separate milestone; see the [review record](review.md).
+[Issue #4](https://github.com/aabaa/mizar-evo-formal/issues/4) specifies
+F0 syntax in [INIT-02/v1](../../docs/supported-fragments.md).
+[syntax.miz](syntax.miz) defines the independent syntax and
+[examples.miz](examples.miz) includes malformed mathematical ASTs.
+See the [FOL-01 progress record](../../README.md#foundations-and-logic)
+for checks, execution and proof status and the [#4 review](review.md)
+for the original evidence.
 
 ## Authority and authoring language
 
@@ -67,7 +73,7 @@ This is a locally nameless representation: free variables have stable natural ID
 
 At depth zero a bound index is invalid. Under `All(Ex(Eq(Bound(1),Bound(0))))`, index one refers to the universal binder and zero to the existential binder. A `Free(0)` remains free under either binder; it is unrelated to `Bound(0)`. Vacuous binders are permitted. A judgement at positive ambient depth describes a fragment with that many external binders; a top-level sentence always uses depth zero and an empty free context.
 
-Named source binders and alpha-renaming do not enter this interface. Consistent renaming of bound source names should eventually yield the same index tree, but that correspondence is not proved here. The [FOL-02/v1 extension](binding.md) (#5) drafts free-variable sets, canonical binding identity, lifting, renaming, opening/closing and simultaneous capture-avoiding substitution on this unchanged interface. [FOL-03/v1](semantics.md) (#6) drafts model semantics and consequence on that interface, with open substitution targets and an explicit conditional account of source guards. Substitution must preserve these indices and distinguish free IDs from bound indices; no naive textual substitution is supplied.
+Named source binders and alpha-renaming do not enter this interface. Consistent renaming of bound source names should eventually yield the same index tree, but that correspondence is not proved here. The [FOL-02/v1 extension](binding.md) (#5) drafts free-variable sets, canonical binding identity, lifting, renaming, opening/closing and simultaneous capture-avoiding substitution on this unchanged interface. [FOL-03/v1](semantics.md) (#6) drafts model semantics and consequence on that interface, with substitution targets and an explicit conditional account of source guards. Substitution must preserve these indices and distinguish free IDs from bound indices; no naive textual substitution is supplied.
 
 ## Finite-witness definition
 
@@ -81,7 +87,7 @@ Informal justification: induction over the finite row indices shows that every r
 
 ## Examples and scope limits
 
-The example file defines a finite signature with serials zero, one and two of each kind, with corresponding arities. Its 57 open assertions cover valid/empty signatures, distinct kinds, finite ordinals, constants, nested applications, nullary predicates, equality, falsum, all connectives, both quantifiers, nesting, vacuity and free variables. Negative assertions cover unknown/wrong-kind symbols, wrong arities, malformed argument graphs, sort errors, dangling/off-by-one/non-natural indices, invalid free contexts/depths, open formulas used as sentences, unknown tags/payloads, invalid arity tables and forged witnesses. Each has a local comment explaining the expected result. They test mathematical candidates, not malformed authoring-language source.
+The example file defines a finite signature with serials zero, one and two of each kind, with corresponding arities. Its assertions cover valid/empty signatures, distinct kinds, finite ordinals, constants, nested applications, nullary predicates, equality, falsum, all connectives, both quantifiers, nesting, vacuity and free variables. Negative assertions cover unknown/wrong-kind symbols, wrong arities, malformed argument graphs, sort errors, dangling/off-by-one/non-natural indices, invalid free contexts/depths, open formulas used as sentences, unknown tags/payloads, invalid arity tables and forged witnesses. Each has a local comment explaining the expected result. They test mathematical candidates, not malformed authoring-language source.
 
 [§9.9][predicates], [§10.12][functors] and [§14.7][formulas] motivate this FOL vocabulary. This issue does not translate source expressions or prove correspondence. In particular, the typed quantifiers in §14.7.5 require guards; our untyped `All`/`Ex` do not erase them by assumption. Membership could later be an explicitly selected predicate identity; no set-theory predicate, axiom, core guard, partial-functor encoding, type system or overload resolution is silently installed. Higher-order terms, lambda binders, reflected syntax, source notations, parsing, semantics, substitution, proof evidence and Tracer execution are outside FOL-01/v1.
 

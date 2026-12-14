@@ -134,7 +134,7 @@ No ordinary accepted-release J is supplied on this pending staged track.
 
 For a conditional P/R comparison, retain identical schedules/edges, full U,
 contexts, origins, supports and the corrected identity basis. Supply actual
-P stage-validity independently. The open #24 transfer target then yields
+P stage-validity independently. The [#56 transfer target](../docs/roadmap.md#assurance-and-composition) would then yield
 these R stage validities; the staged reference target yields the path and
 claim. No validity is obtained merely by equal P/R bytes.
 
@@ -221,5 +221,5 @@ registration declaration/goal events 0/1 (only 1 is a row), shifted f/g
 rows 2/3/5 and a separate terminal claim 7, with U={1,2,3,5,7}. Association checks bind exact input/output/owner maps and coverage;
 they prove no introduction goal or H. The mathematical STG1 terminal claim
 is not a requirement that the current resolved-record Algorithm generate it.
-All targets above remain open until mechanically proved; a corpus runner
-reporting deferred cases or an integrity script accepting domains proves none.
+See [ASSURE-01 progress](../README.md#proofs-and-evidence) for proof status.
+Neither deferred corpus cases nor a check of the domains proves these targets.

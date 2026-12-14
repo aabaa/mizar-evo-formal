@@ -1,8 +1,8 @@
 # SRC-05/v1 hand-reasoned cases
 
-These **45 mathematical cases / 44 open Mizar expectations** are not parser
-fixtures, observed production verdicts or executed semantic tests. Their
-independent authority is the pinned chapter correspondence in
+The [SRC-05 progress record](../../README.md#source-judgments) distinguishes
+hand cases from formal expectations and tracks execution and proof status.
+The independent authority for these cases is the pinned chapter correspondence in
 [elaboration.md](elaboration.md#authority-and-exclusions). Concrete terms,
 graphs, declarations and expectations are in
 [elaboration_examples.miz](elaboration_examples.miz). No source parsing,

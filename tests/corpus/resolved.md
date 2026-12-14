@@ -1,8 +1,9 @@
 # Resolved mathematical corpus
 
-**All cases in this document are drafted, unexecuted and unproved.** Arguments
-and truth tables are manually reasoned expectations. The runner reports these
-as deferred, not successful tests. Notation expands to the existing independent
+The arguments and truth tables give manually reasoned expectations.
+See [TEST-01 progress](../../README.md#transport-parsing-and-tests) for
+execution and deferrals and [proofs and evidence](../../README.md#proofs-and-evidence)
+for assurance. Notation expands to the existing independent
 records under [the pinned authorities](README.md#authority); it is not source
 syntax, an executable host semantics, or an authentication mechanism. All
 external hypotheses below are explicitly stipulated for synthetic inputs.

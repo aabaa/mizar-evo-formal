@@ -2,12 +2,11 @@
 
 Issue [#23](https://github.com/aabaa/mizar-evo-formal/issues/23), unchanged
 specification/tool pin **22d63fd0673b9b00e589ef4c363f67ca350277ec**.
-This is a mathematical derivation draft with explicit open dependencies,
-not a completed soundness proof. **No theorem here is mechanically proved.**
-Four authored proof bodies remain `open`: the type-support helper,
-finite-return corollary, stage composition and Algorithm-on-path composition.
-Main sufficiency targets retain their existing open statements.
-[Self-review](soundness-review.md) records actual syntax/integrity checks.
+The derivation covers the type-support helper, finite-return corollary,
+stage composition and Algorithm-on-path composition. Treat each as a draft
+argument. See the [ASSURE-01 progress record](../README.md#proofs-and-evidence)
+for the status of the derivations, main targets and dependencies. The
+[#23 review](soundness-review.md) records the syntax and integrity checks.
 
 The fragment is exactly SRC-06 S0, its resolved SRC-03/04 staged declarations,
 SRC-07 initialized scalar blocks and TR-05's identity profile. No source
@@ -33,7 +32,7 @@ this pin; no syntax change or repin bypasses that blocker.
 | Request authentication | Exact (F,U,O) corresponds to independently supported records, full contexts, declaration snapshots, events/identities, complete coverage and direct prerequisites. Membership in a caller-supplied set is insufficient evidence. |
 | Static authentication | Independently justified typing/definedness under the exact frozen declaration stamp and prerequisite keys. It asserts no pending introduction-goal truth. |
 | R validity | Every complete reference row is valid in its actual S_i under B_i, separately from generation/origin admission. |
-| P/validation | Actual complete P has stage-local validity and the complete aligned P-to-R basis is sound. #24's transfer/refinement remains open; production Kernel/evidence validity belongs to #7/#25/#26. |
+| P/validation | Actual complete P has stage-local validity and the complete aligned P-to-R basis is sound. [#56 owns transfer and refinement](../docs/roadmap.md#assurance-and-composition). Production Kernel and evidence validity belongs to #7/#25/#26. |
 | Source correspondence | Independent AST meaning; text additionally requires faithful source-to-AST. Algorithm claims also require faithful source-to-block/store/initializer correspondence. Structural validation discharges none of these. |
 
 All imported open results below remain obligations, never clean facts.
@@ -47,7 +46,7 @@ it creates no task queue or dispatch gate.
 | `TrLedgerNoSelfDependency`, `TrSupportTransitive`, `TrDefinitionDeclarationBoundary` | Ordinal order, exact support and every-row ledger. Ordering alone gives no truth. |
 | `TrRegistrationConditionalSound`, `TrDefinitionRowsSuffice`, `TrConditionalDefinitionExpansion` | SRC-03 guard/registration soundness; SRC-04 closure/introduction, expansion and old-formula preservation. |
 | `TrStagedObligationsSuffice`, `TrStagedClosedClaimSuffices`, `TrStagedSourceClaimSuffices` in [translation_lemmas.miz](source/translation_lemmas.miz) | Simultaneous prefix/model/claim induction below. New type-support, context-restriction and path/premise helpers expose missing steps. |
-| `TrComparisonSufficiency`, `TvBasisStageValidityTransfer` | Semantic implication, rule/closure soundness and complete coverage. #24 owns basis/refinement; `AssureStageComposition` records conditional application. |
+| `TrComparisonSufficiency`, `TvBasisStageValidityTransfer` | Semantic implication, rule/closure soundness and complete coverage. #56 owns the basis and refinement proofs. `AssureStageComposition` records conditional application. |
 | All eleven targets in [algorithm_lemmas.miz](source/algorithm_lemmas.miz) | Store, exit/stack simulation, safety, progress, rank induction and complete VC/package coverage below. |
 | AC and AS in [SRC-07](source/algorithms.md#completeness-sufficiency-and-prerequisites) | Relative annotation calculus and authenticated source composition; `AssureAlgorithmOnPath` supplies only resolved semantic composition. |
 
@@ -316,8 +315,8 @@ then gives R stage-validity by semantic modus ponens. In weakening,
 A_P⊆A_R∪B⊆A_R∪B_i, so the **same** g in a B_i-model satisfies A_P;
 identity/alpha or immediate conjunction projection supplies the R goal.
 No production-only axiom is admitted. This is the argument for
-`TvBasisStageValidityTransfer`, still #24's open rule/basis/refinement
-obligation. `AssureStageComposition` records its application to
+`TvBasisStageValidityTransfer`, a rule, basis and refinement obligation
+for #56. `AssureStageComposition` records its application to
 `TrStagedObligationsSuffice` with all independent hypotheses retained.
 
 Terminal `tr_valid_bundle` cannot replace P stage-validity. Pullback needs

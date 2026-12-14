@@ -2,18 +2,19 @@
 
 Issue [#22](https://github.com/aabaa/mizar-evo-formal/issues/22) implements the
 reviewed [SRC-07/v1 calculus](../formal/source/algorithms.md) as draft pure
-Mizar-evo Algorithms. **Drafted only:** no semantic Algorithm execution,
-mechanical acceptance of the implementation, verification or proof is claimed.
-The [self-review](algorithm-obligations-review.md) records actual observations;
-[regressions](../tests/tracer/algorithm-obligations.md) remain unexecuted.
+Mizar-evo Algorithms. See the [TR-06 progress record](../README.md#algorithm-obligations)
+for implementation, syntax, execution and proof status. The
+[#22 review](algorithm-obligations-review.md) records the original checks.
+The [regressions](../tests/tracer/algorithm-obligations.md) specify the
+expected results.
 
 The language/parser pin is **22d63fd0673b9b00e589ef4c363f67ca350277ec**.
 Pinned [Chapter 20][s20] §§20.1.2–4, 20.2.1–2/6, 20.3–5, 20.7.2 and
 20.13.1–3 govern state, exits, contracts and termination. The implementation
 refines the independent schemas, not production VCs or verdicts. Its own
 Algorithm authoring uses §20.2.1's single-end `else if` grammar. Predicate-call
-parentheses retain the owner-approved pending authoring direction; no grammar
-or tool pin changes here.
+parentheses follow the owner-approved proposal. The grammar and tool pin
+stay unchanged.
 
 ## Input and trust boundary
 
@@ -129,9 +130,9 @@ contexts remain in the node graph.
 
 Every node passes `alg_vc_step` with actual earlier child witnesses, and the
 completed derivation/formula set passes `alg_reference_vcs`. Required direct
-and source domains must match exactly. These are mathematical gate calls whose
-executable predicate/library bindings remain unavailable; their presence in
-an Algorithm is not an observed check or a proved refinement.
+and source domains must match exactly. These mathematical gates require
+executable predicate and library bindings. Writing the calls establishes
+neither execution nor refinement.
 
 `TrcAlgReference` retains the entire input, derivation, node/VC graphs, fresh
 pool, mathematical Q, **original earlier closed-row graph**, and exact union
@@ -186,8 +187,9 @@ proof remain separate.
 
 ## Open refinement and assurance obligations
 
-These targets remain **open, not proved or mechanically checked** for #24,
-relative to #21/#23 and the existing FOL/foundation bindings:
+The [roadmap](../docs/roadmap.md#assurance-and-composition) assigns the
+refinement and Checker proofs to #56. They depend on #21/#23 and the
+existing FOL and foundation bindings.
 
 1. **Generation refinement/coverage:** every normal successful return refines
    `alg_reference_vcs` and the authenticated occurrence-indexed source bridge;
@@ -213,20 +215,20 @@ relative to #21/#23 and the existing FOL/foundation bindings:
    authentic direct/static/source inputs and #15 source fidelity when claiming
    source text assurance are necessary. No result here discharges them.
 
-All 37 [A01–A37](../formal/source/algorithm-fixtures.md) groups, 17 open
-expectations and 11 #21 theorem targets are retained unchanged, including
-A37's malformed-model assignment counterexample. Syntactic generation is
-model independent; semantic assignment theorems require a **valid**
+Preserve the [#21 case groups A01–A37](../formal/source/algorithm-fixtures.md),
+expectations and theorem targets, including A37's malformed-model assignment
+counterexample. Syntactic generation is model independent.
+Semantic assignment theorems require a **valid**
 interpretation. Neither apparent VC truth in a malformed model nor execution
 or an ATP verdict gives correctness credit.
 
-The conservative unfolded calculus is the baseline. Semantic cost is
-**unmeasured**: no Algorithm runtime exists. Future real cold/warm/edit runs
-should measure unfolded/unique formula nodes, branch depth, substitution work,
+The conservative unfolded calculus is the baseline. Measuring semantic cost
+requires a real Algorithm runtime. Cold, warm and edit runs should measure
+unfolded/unique formula nodes, branch depth, substitution work,
 lookup, dependency fan-out, affected rows, wall time, allocations and memory.
 Shared immutable continuations, FOL DAGs/interning, context-sensitive caching
 and dependency-scoped updates require exact refinement, provenance preservation
-and invalidation first (#24/upstream EXEC/VC contracts). No optimization,
+and invalidation first (#56 and upstream EXEC/VC contracts). No optimization,
 arbitrary simplification, polynomial bound or new dispatch dependency is added.
 
 [s20]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md

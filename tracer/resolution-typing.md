@@ -1,10 +1,16 @@
 # Reference resolution and typing: TR-03/v1
 
-Issue [#16](https://github.com/aabaa/mizar-evo-formal/issues/16), based on merged #14 (`44e44836d982c21025acc755185f39754d1a663e`). The five `.miz` files are **draft Algorithm implementations**, not executable or mechanically accepted Tracer artifacts. [Regression calls and parser-free traces](../tests/tracer/README.md) are not executed. [Self-review](resolution-typing-review.md) reports actual checks, open refinement obligations and owner findings. No host semantic code, production-output input, upstream edit, PR or merge is included.
+Issue [#16](https://github.com/aabaa/mizar-evo-formal/issues/16) builds on
+merged #14 (`44e44836d982c21025acc755185f39754d1a663e`). See the
+[TR-03 progress record](../README.md#reference-generation-and-comparison)
+for the status of checks, execution and proofs. The [tests](../tests/tracer/README.md)
+specify regression calls and parser-free traces. The [#16 review](resolution-typing-review.md) records
+the original findings. The judgments are independent of host processing
+and production output.
 
 ## Authority and revisions
 
-The language/tool pin remains [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](../docs/upstream-spec.md). Scope, guards and definitions follow the independent [SRC-02](../formal/source/environments.md), [SRC-03](../formal/source/types-registration.md), [SRC-04](../formal/source/definitions.md) and reviewed [SRC-06](../formal/source/translation.md) contracts. Their theorem and example obligations remain open. In particular:
+The language/tool pin remains [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](../docs/upstream-spec.md). Scope, guards and definitions follow the independent [SRC-02](../formal/source/environments.md), [SRC-03](../formal/source/types-registration.md), [SRC-04](../formal/source/definitions.md) and reviewed [SRC-06](../formal/source/translation.md) contracts. See [source judgments](../README.md#source-judgments) for their theorem and example obligations. In particular:
 
 | Algorithm decision | Independent authority |
 | --- | --- |
@@ -35,7 +41,7 @@ Environment construction derives explicit accessible identities and source scope
 
 The small subroutines return `lib_ok(payload)` or `lib_err(Pair(stage-tag,detail))`; Boolean subroutines use ordinals 0/1. `lib_ok` means only completion of the stated subtask. It is **not** `Generated`, an authenticated receipt, an accepted environment or an accepted theorem. Error payloads are internal witnesses, not the complete ordered TR-01 diagnostic protocol. Unordered scans can report different failing witnesses when several errors coexist; #17 must collect/order complete request diagnostics before exporting them. Successful binding graphs, fact sets and sets of alternative supports are extensional, with order-independence proofs still open. No `translate` entry point or successful whole-unit bundle is fabricated.
 
-Preflight checks finite carrier/sequence shape, token partition and each token's independent bounded slice, row contracts, root and unique parents. Recovery and diagnostics reject before subset/resolution. `src_row`, `src_tokens`, S0 membership, environment-record validation, vocabulary/registration/state well-formedness and staged origin/introduction checks are used as **mathematical predicate gates**. They are not production calls or theorem-prover calls. Their finite-witness decision refinements and executable library bindings are **not supplied or verified** by this milestone. Consequently these bodies must not be described as runnable, fully executable deciders. Authored predicate notation is also blocked at the current parser. This is a concrete implementation draft against reviewed predicates, with these operational dependencies exposed.
+Preflight checks finite carrier/sequence shape, token partition and each token's independent bounded slice, row contracts, root and unique parents. Recovery and diagnostics reject before subset/resolution. `src_row`, `src_tokens`, S0 membership, environment-record validation, vocabulary/registration/state well-formedness and staged origin/introduction checks are used as **mathematical predicate gates**. They are not production calls or theorem-prover calls. Treating them as executable deciders requires finite-witness decision refinements and verified library bindings.
 
 ## Accepted versus conditional state
 
@@ -73,7 +79,16 @@ Conditional definientia remain explicitly unsupported; source carriers cannot by
 
 Informal arguments only: reachability strictly grows inside a finite module/node set; ordinary closure grows inside `W × signed-literals`; provisional closure grows inside that fact universe times the power set of the finite support-ID universe. All antecedent combinations are finite, although potentially exponential. No new term, variable matching or arbitrary FOL entailment is used. Resource exhaustion is incomplete runtime work, never fixed-point success. No `terminating` promotion or `by computation` proof is claimed.
 
-Open work includes existence/uniqueness and executable realization of helper functors (pair projections, maps, finite size/set union); computable refinement of predicate gates; well-formed finite-set iteration typing; scope/resolution, closure/activation, support preservation and definition-checker refinement/termination proofs; source/core/import/static authentication; full #17 FOL goal construction and request diagnostics; #18 runtime/codec; #20 execution of the regression calls; and #23/#24 assurance. None blocks mathematical/Algorithm drafting, and none is waived by the syntax observations. Unsupported overloads, templates, parameterized registrations, general matching, reductions, structures and enriched source definitions remain excluded.
+Refinement requires existence, uniqueness and executable realizations of
+helper functors (pair projections, maps, finite size and set union), computable
+predicate gates and well-typed finite-set iteration. Prove scope and resolution,
+closure and activation, support preservation, definition checking and termination.
+Keep source, core, import and static authentication separate. #17 owns FOL
+goal construction and request diagnostics, #18 runtime and codec, and #20
+regression execution. See the [#23 and #56 proof responsibilities](../docs/roadmap.md#assurance-and-composition).
+Drafting can proceed without these capabilities. Syntax checks waive no
+requirements. Overloads, templates, parameterized registrations, general
+matching, reductions, structures and enriched source definitions stay excluded.
 
 [algorithm]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md
 [modules]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/12.modules_and_namespaces.md

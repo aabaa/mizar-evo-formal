@@ -29,7 +29,9 @@ the linked reviews at their recorded revisions. GitHub Issues and PRs govern
 completion. [Drafting, mechanical checking, execution and proof](docs/architecture.md#status-vocabulary)
 are independent. Each observation below applies to the revision in its
 linked report. The reports establish no semantic Tracer or Checker execution,
-mechanically checked soundness proof or language verification.
+mechanically checked soundness proof or language verification. Counts in
+fixture maps and baseline inventories apply to the listed inputs. Use the entries
+below for outstanding work and subsequent checks.
 
 [Foundations](#foundations-and-logic) · [Source](#source-judgments) ·
 [Tracer and Checker](#reference-generation-and-comparison) ·
@@ -39,6 +41,7 @@ mechanically checked soundness proof or language verification.
 ### Foundations and logic
 
 [INIT-02/v1](docs/supported-fragments.md) (#2) selects the initial scope.
+No row has demonstrated independent executable semantic support.
 The [specification and parser source](docs/upstream-spec.md) share revision
 `22d63fd0673b9b00e589ef4c363f67ca350277ec`. Owner directions below leave
 that pin unchanged. The [capability probes](tests/capabilities/README.md)
@@ -50,8 +53,11 @@ operations and four pure Algorithm constructors. PR #30 round 1 aligns
 integer values and division with pinned MML sources. The owner approved
 predicate parentheses in principle. Grammar and compatibility review remain
 pending. The [pinned parser rejected four revised files](formal/foundation/review.md).
-The constructor wrapper passes syntax only, with unchecked imports.
-Dependency checking, executable refinements, execution and proofs remain open.
+The constructor file passed syntax only, with unchecked imports. Core and
+library bindings, dependency and type checking, executable refinements,
+execution and proofs remain open, including all 52 expectations.
+
+The FOL drafts below have no recorded semantic evaluation or proof.
 
 | Draft | Scope | Open work and recorded checks |
 | --- | --- | --- |
@@ -64,7 +70,8 @@ Dependency checking, executable refinements, execution and proofs remain open.
 These mathematical drafts confer no source acceptance, authenticated
 declaration, typing result or proof. For SRC-01 through SRC-06 the reviews
 record rejection of the authored files at the pin and syntax-clean temporary
-prefix copies with unchecked imports.
+prefix copies with unchecked imports. The examples and targets below remain
+open. No semantic evaluation of the judgments is recorded.
 
 | Draft | Scope and limits | Open work and review records |
 | --- | --- | --- |
@@ -73,7 +80,7 @@ prefix copies with unchecked imports.
 | [SRC-03/v1](formal/source/types-registration.md) (#11) | Object/set guards, signed unary attributes and finite registration closure | [Four files, 55 examples and 19 targets](formal/source/type-registration-review.md). Correctness, termination and core/evidence integration remain open. |
 | [SRC-04/v1](formal/source/definitions.md) (#12) | Fresh unary predicates and functors and unparameterized modes | [Three files, 49 examples and 15 targets](formal/source/definition-review.md). Declaration integration, static typing, definedness and receipt authentication remain open. |
 | [SRC-05/v1](formal/source/elaboration.md) (#13) | Four resolved families outside S0. [45 hand cases](formal/source/elaboration-fixtures.md) include equivalent-root ambiguity and capture controls. | [Six files, 44 expectations and 18 targets](formal/source/elaboration-review.md). Source and receipt authentication remain separate. No Tracer or Checker support was added. |
-| [SRC-06/v1](formal/source/translation.md) (#14) | S0 translation, independent meaning, proof skeletons and complete conditional bundles. See the [parser-free traces](formal/source/translation-fixtures.md). | The [original #14 review](formal/source/translation-review.md) recorded seven files, 47 examples and 18 targets, including staged-origin sufficiency and declaration/introduction/use ordering. The [19 open targets](formal/source/translation_lemmas.miz) include the additional helper `TrDefinitionTypeSupportBeforeDeclaration` from [#23](formal/soundness.md). [Owner decision D2](formal/source/translation.md#owner-findings-and-extension-handoff) requires explicit fallback. Conditional definitions remain unsupported. |
+| [SRC-06/v1](formal/source/translation.md) (#14) | S0 translation, independent meaning, proof skeletons and complete conditional bundles. See the [parser-free traces](formal/source/translation-fixtures.md). | The [original #14 review](formal/source/translation-review.md) recorded seven files, 47 examples and 18 targets, including staged-origin sufficiency and declaration/introduction/use ordering. The [19 open targets](formal/source/translation_lemmas.miz) include the additional helper `TrDefinitionTypeSupportBeforeDeclaration` from [#23](formal/soundness.md). [Owner decision D2](formal/source/translation.md#owner-findings-and-extension-handoff) requires explicit fallback. The #14 handoff at `44e4483` recorded upstream implementation as pending. Conditional definitions remain unsupported. |
 
 ### Reference generation and comparison
 
@@ -87,16 +94,20 @@ separates transport from semantic work.
 resolution, finite type/attribute closure, conditional support and frozen
 declaration checks. It fixes empty-slice bounds and applies the owner’s
 E1 overlay (PR #34, `f3cf0b613403c4643128dae491b25c4313d18b40`).
-The [pinned parser rejected the routines](tracer/resolution-typing-review.md). The
-[E1 and prerequisite regressions](tests/tracer/README.md) remain unexecuted.
+In [#16 round 1](tracer/resolution-typing-review.md) the pinned parser rejected
+the five implementation files and the regression file. The [five test
+Algorithms and 31 comparisons](tests/tracer/README.md) remain unexecuted.
+The E1 and prerequisite traces specify expected outcomes by hand.
 Executable predicate/library bindings, authentication, runtime and proofs
 remain open. No accepted environment or upstream acceptance is claimed.
 
 [TR-04/v1](tracer/reference-translation.md) (#17) drafts S0 FOL generation,
 staged registration/definition goals and exact-input typing snapshots.
-The [pinned parser rejected all seven authored files](tracer/reference-translation-review.md).
-Temporary prefix copies pass syntax with unchecked imports. The
-[hand-authored ASTs and 43 checks](tests/tracer/translation.md) remain
+The [#17 review](tracer/reference-translation-review.md) recorded rejection
+of all seven authored files. Their temporary prefix copies passed syntax
+with unchecked imports at that revision. [Later checks in #24](#proofs-and-evidence)
+found failures on revised prefix copies. The [seven test Algorithms with
+43 checks](tests/tracer/translation.md) use hand-authored ASTs and remain
 unexecuted. Public request and diagnostic integration, authentication,
 executable bindings, runtime/codec and sufficiency/refinement proofs remain open.
 
@@ -104,10 +115,10 @@ executable bindings, runtime/codec and sufficiency/refinement proofs remain open
 Checker. [Six test Algorithms and 54 comparisons](tests/tracer/validation.md)
 across three layers remain unexecuted. The [nine original soundness, embedding
 and closure targets](formal/validation_lemmas.miz) remain open alongside two
-helpers added by #24. [The review](tracer/validation-review.md)
-records missing runtime, library, codec, authentication and genuine complete
-production export. It reports no Checker invocation or comparison result.
-Production validity remains a separate obligation.
+helpers added by #24. [The #19 review](tracer/validation-review.md)
+records rejection of five authored files and missing runtime, library,
+codec, authentication and genuine complete production export. It reports no
+Checker invocation or comparison result. Production validity remains separate.
 
 ### Transport, parsing and tests
 
@@ -118,25 +129,32 @@ export remains deferred. Seven of the [25 recorded tests](host/review.md)
 cover byte/process transport. The other 18 require the launcher.
 Cases include invalid inputs, complete code-token
 consumption and independent SRC-01 tables. Runtime/codec and actual complete
-production export remain unavailable. Syntax observations confer no acceptance.
+production export remain unavailable (H1 and H2 respectively). Syntax
+observations confer no acceptance.
 
 [TR-02/P0](formal/source/parsing.md) (#15) selects [certificate checking](docs/parsing-route.md)
 for bounded closed formulas. Three draft checking Algorithms and
 [19 comparisons](tests/parsing/README.md) (five positive, fourteen negative)
 remain unexecuted. The [review](formal/source/parsing-review.md) records four
 parser/representation tests including token-preserving wrong grouping.
-Six lexical/structural controls, five auxiliary targets, specification
-adequacy, refinement, soundness,
-certificate and producer completeness and [HOST-01 correspondence](formal/source/parsing.md#host-01-source-correspondence-b1n1)
-remain open. The route decision records independent review as pending.
+Four authored Mizar files failed syntax. The fixture passed with unchecked
+imports. The checker prefix copy still failed at quantified headers.
+Six lexical/structural controls, five auxiliary targets and the P1–P9
+obligations remain open, including specification adequacy, refinement,
+soundness, certificate and producer completeness and
+[HOST-01 correspondence](formal/source/parsing.md#host-01-source-correspondence-b1n1).
+The #15 draft at `91e046a` reported no installed certificate exporter
+or automatic P0 profile conversion. The route decision records independent
+review as pending.
 The initial parser, export, adapter and build remain trust assumptions.
 
 [TEST-01/v1](tests/corpus/README.md) (#20) provides a corpus runner,
 version-bound source and hand ASTs, 35 paired-bundle designs and resolved
 release/model-expansion regressions. Of 103 cases, [recorded runs](tests/corpus/review.md)
 passed 37 with the parser and seven without it. The remaining cases were
-deferred, including all 66 semantic groups. Semantic comparisons and actual
-production export remain blocked or deferred. Agreement supplies no proof.
+deferred, including all 66 semantic groups. In the parser run all twelve
+source dispositions matched expectations. Semantic comparisons and actual production export
+remain blocked or deferred. Agreement supplies no proof.
 
 ### Algorithm obligations
 
@@ -151,10 +169,10 @@ composition, execution and proofs remain open.
 [TR-06/v1](tracer/algorithm-obligations.md) (#22) drafts VC generation and
 conservative comparison via #19. [Five test Algorithms and 34 groups](tests/tracer/algorithm-obligations.md)
 remain unexecuted and preserve #21's fixtures and expectations.
-The [parser rejected five files](tracer/algorithm-obligations-review.md).
-The fixture passes syntax with unchecked imports and all six temporary
-prefix copies pass syntax. Source/static/direct bindings, executable library,
-runtime/codec, complete export, refinement and sufficiency remain open.
+At [#22](tracer/algorithm-obligations-review.md) the parser rejected five
+files. The fixture passed syntax with unchecked imports and all six temporary
+prefix copies passed at that revision. Source/static/direct bindings, executable
+library, runtime/codec, complete export, refinement and sufficiency remain open.
 
 ### Proofs and evidence
 
@@ -167,19 +185,30 @@ authentication and transfer/refinement.
 
 [ASSURE-02/v1](tracer/refinement.md) (#24) drafts normal-return contracts
 for all 55 TR-03–06 Algorithms, closure and coverage invariants, helpers and
-two stage-transfer derivations. [The review](tracer/refinement-review.md)
-records predicate-parentheses and quantified-header blockers. The owner
-closed the draft milestone after PR #55. [Issue #56](https://github.com/aabaa/mizar-evo-formal/issues/56)
-retains all proof criteria. Its [continuation check](tracer/proof-continuation-review.md)
+two stage-transfer derivations. [The #24 review](tracer/refinement-review.md)
+records predicate-parentheses and quantified-header blockers. All 18 authored
+files in that check failed syntax. Five temporary prefix copies also failed,
+including `conditional_types.miz` from TR-04 and `algorithm_data.miz` from
+TR-06. [Round 2](tracer/refinement-review.md#round-2-owner-contract-correction-and-self-review)
+reports the same five prefix failures. The [14 representation controls](tests/tracer/README.md)
+and [ten round 2 cases](tests/tracer/refinement.md) remain unexecuted.
+
+The owner closed the #24 draft milestone after PR #55. [Issue #56](https://github.com/aabaa/mizar-evo-formal/issues/56)
+retains all proof criteria, including Tracer refinement, Checker soundness
+and stage transfer. This includes obligations labeled #24 in prior reviews
+and the [validation](formal/validation_lemmas.miz) and [composition](formal/soundness_lemmas.miz)
+source comments.
+Its [continuation check](tracer/proof-continuation-review.md)
 records rejection at the pin and at upstream `72436f8a808a9f03924b5f41506a5bba4ae4156f`.
-No contract or proof has mechanical acceptance. Library and proof dependencies
+No ASSURE-02 contract or proof has mechanical acceptance. Library and proof dependencies
 remain open independently of runtime, codec, authentication and export.
 
 [FOL-04/v1](formal/fol/evidence.md) (#7) drafts FOL replay and ordered-hint
 RUP with [explicit SAT composition](formal/fol/sat-evidence.md).
 [52 hand groups](formal/fol/evidence-examples.md), including malformed
 and wrong-context inputs, and [nine soundness targets](formal/fol/evidence-review.md)
-remain open. [PERF-D07](formal/fol/evidence.md#authority-and-limits)
+remain open. The #7 review recorded rejection of all three authored files
+and syntax-clean prefix copies with unchecked imports. [PERF-D07](formal/fol/evidence.md#authority-and-limits)
 is a separately pinned owner direction.
 
 [ASSURE-03/v1](checker/README.md) (#25) drafts independent RUP/FOL replay,

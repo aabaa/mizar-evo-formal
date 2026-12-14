@@ -1,6 +1,12 @@
 # Reference FOL generation: TR-04/v1
 
-Issue [#17](https://github.com/aabaa/mizar-evo-formal/issues/17), based on merged #14/#16 at `e31991f38a98da0ab4ef59a9f0673e46d97db7fd`. These are **draft Mizar-evo Algorithm implementations**. All seven authored implementation/test files reject at the unchanged syntax pin; temporary old-prefix copies are syntax-clean with unchecked imports. No Algorithm execution, accepted environment, theorem acceptance or proof is claimed. [Self-review](reference-translation-review.md) records actual checks and remaining obligations.
+Issue [#17](https://github.com/aabaa/mizar-evo-formal/issues/17) builds on
+merged #14/#16 at `e31991f38a98da0ab4ef59a9f0673e46d97db7fd`. See the
+[TR-04 progress record](../README.md#reference-generation-and-comparison)
+for implementation, syntax, execution and proof status, including the
+[later contract checks](../README.md#proofs-and-evidence). The
+[#17 review](reference-translation-review.md) records the original commands
+and observations.
 
 ## Authority and scope
 
@@ -58,9 +64,9 @@ S0 needs only bare-object guards, so it does not run conditional registration cl
 
 ## Comparison handoff and remaining limits
 
-#19 receives the complete O/Q and their exact domains/order, I/E/R/T/V, F's stage signatures/full contexts/provenance/witnesses/direct supports/extensions, and the common assignment identity. Resolved results retain F plus O/Q/order, including every goal and edge prerequisite. This supplies the correspondence for correctly closed complete sequents and conditional model extensions. The required comparison direction remains `B |= All(P) -> All(R)` with independently justified signature/assignment/background alignment; this code performs no P/R comparison. #20 receives the [regression calls and traces](../tests/tracer/translation.md); #23/#24 retain all source-meaning, staged sufficiency, termination and refinement proof targets.
+#19 receives the complete O/Q and their exact domains/order, I/E/R/T/V, F's stage signatures/full contexts/provenance/witnesses/direct supports/extensions, and the common assignment identity. Resolved results retain F plus O/Q/order, including every goal and edge prerequisite. This supplies the correspondence for correctly closed complete sequents and conditional model extensions. The required comparison direction remains `B |= All(P) -> All(R)` with independently justified signature/assignment/background alignment; this code performs no P/R comparison. #20 receives the [regression calls and traces](../tests/tracer/translation.md); the [roadmap](../docs/roadmap.md#assurance-and-composition) assigns source meaning and staged sufficiency to #23 and termination and refinement proofs to #56.
 
-TR-01 request decoding, profile/artifact authentication and complete ordered diagnostics are still **blocked/deferred**, not implemented by these internal return tags. #16 can return one of several unordered failure witnesses; no full public diagnostic sequence is fabricated from that one witness. A wire-facing caller cannot advertise a conforming `Generated` result until these gates and #18's runtime/lossless codec are supplied. Host code, an ATP or production agreement cannot fill these semantic gaps. Source-to-AST fidelity remains a trust assumption for any future external-parser demonstration; the supplied fixtures are hand-authored and bypass parsing entirely.
+Internal return tags cannot substitute for TR-01 request decoding, profile/artifact authentication or complete ordered diagnostics. #16 can return one of several unordered failure witnesses; no full public diagnostic sequence is fabricated from that one witness. A wire-facing caller cannot advertise a conforming `Generated` result until these gates and #18's runtime/lossless codec are supplied. Host code, an ATP or production agreement cannot fill these semantic gaps. Source-to-AST fidelity remains a trust assumption for any future external-parser demonstration; the supplied fixtures are hand-authored and bypass parsing entirely.
 
 [formulas]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/14.formulas.md
 [proofs]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/16.theorems_and_proofs.md

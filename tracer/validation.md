@@ -61,10 +61,9 @@ undecidable and no speedup is promised.
 [formal/validation.miz](../formal/validation.miz) defines finite input records;
 [validation.miz](validation.miz) implements the Checker. The existing
 [host envelope](../host/boundary.md) transports opaque payload bytes unchanged.
-No host semantics, actual exporter, runtime/codec or new endpoint is supplied.
-A suitable actual export is still unavailable (H2). These are the semantic
-requirements for a future lossless adapter **inside Mizar-evo**, not a claim
-that the production processor already emits this schema.
+Actual production comparison requires a [genuine complete export and runtime codec](../README.md#transport-parsing-and-tests).
+The requirements below govern lossless semantic adaptation **inside Mizar-evo**.
+They do not assume that production already emits this schema.
 
 | Record | Exact retained data |
 | --- | --- |
@@ -100,9 +99,9 @@ independent source/core/import/guard origins and interpretations, complete
 actual verification-boundary export, lossless representation adaptation and
 identity/assignment/context correspondence. It does **not** assert any pending
 sequent's truth. Neither production, an ATP, the host nor a caller-supplied
-boolean can create it. There is no authenticated producer/consumer or decoder
-at this pin; actual invocations are blocked. Fixture sets merely stipulate
-these hypotheses and never manufacture receipts. Future integration must
+boolean can create it. Actual invocation requires an authenticated producer,
+consumer and decoder. Fixture sets merely stipulate these hypotheses and
+never manufacture receipts. Future integration must
 validate this premise rather than trust a serialized `authenticated` array.
 
 ### Exact consumer association (owner N2)
@@ -144,9 +143,9 @@ full context, raw source/event/stage provenance and complete prerequisite
 inventory. Any unknown/lost field, transformation, alias, or partial export
 must refuse. Reuse of the independent FOL carrier is representation conversion,
 not endorsement of production interpretation. An exporter acceptance/status
-bit is not part of any semantic gate. Until a suitable export exists, raw
-production-to-carrier conversion and fidelity checks remain explicitly blocked;
-no fabricated P or compiler-to-reference translation is supplied.
+bit is not part of any semantic gate. Without a suitable export, block raw
+production-to-carrier conversion and fidelity checks. Never fabricate P or
+supply a compiler-to-reference translation.
 
 ## Three gates and checked rules
 

@@ -1,8 +1,9 @@
 # Independent evidence examples: FOL-04/v1
 
-These are **hand-reasoned specification expectations**, all drafted,
-unexecuted and unproved. No production verdict, ATP or differential run was
-used to choose an outcome. No future checker is implemented in this issue.
+These are **hand-reasoned specification expectations**. No production
+verdict, ATP or differential run supplied an outcome. See the
+[FOL-04 and Checker progress record](../../README.md#proofs-and-evidence)
+for implementation, execution and proof status.
 `eligible` below means satisfying the stated mathematical contract, conditional
 on its open lemmas and explicit hypotheses; it is not a recorded acceptance.
 L/A/I are the [three separate layers](../../tests/corpus/layers.md).
@@ -150,7 +151,7 @@ universal premise, its origin or the negated-goal polarity invalidates the route
 | C12 / L,A,I | ATP says UNSAT, two implementations agree, or solver exits 0 without checked evidence | No evidence success; agreement/search/exit status alone proves no rule or original theorem. |
 
 These cases do not alter the frozen Issue #20 corpus or count as executed
-semantic tests. #25 can turn the L fixtures into checker tests, preserving
+semantic tests. [Checker tests](../../tests/evidence/README.md) based on L fixtures must preserve
 invalid cases and independently reasoned outcomes. A/I require their own
 authentic producers, complete metadata, checked bridge route and coverage;
 they cannot be inferred from these small logical witnesses.

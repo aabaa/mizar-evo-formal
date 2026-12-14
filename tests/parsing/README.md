@@ -11,7 +11,7 @@ hand-authored source/token/AST/yield tables, independent of parser output.
 The JSON is an inspectable fixture format, **not an Algorithm runtime codec**.
 Exact original ranges, separate repeated spelling occurrences and punctuation
 IDs are retained. Mizar byte values/offsets use explicit finite ordinal
-arithmetic and sequence constructors, with LIB-01 bindings still open.
+arithmetic and sequence constructors, requiring [LIB-01 bindings](../../README.md#foundations-and-logic).
 
 [checking.miz](checking.miz) drafts two test Algorithms with **19 comparisons**:
 
@@ -60,6 +60,6 @@ missing operands/closers, repeated `iff`, and the forged-word source are
 observed to refuse. A test's process success reflects its declared expectation;
 it is not syntax acceptance of every input, a proof or an executed Algorithm.
 
-No source-to-P0 certificate exporter, profile authentication/conversion,
-lossless set-value runtime codec, Algorithm runtime or semantic fallback is
-installed. Production-independent fixtures remain available without a parser.
+End-to-end use needs source-to-P0 certificate export, profile authentication
+and conversion, a lossless set-value codec and an Algorithm runtime. The
+host supplies no semantic fallback. Independent fixtures need no parser.

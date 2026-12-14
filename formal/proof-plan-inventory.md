@@ -2,8 +2,8 @@
 
 ASSURE-05/v1 at baseline `3acc2c5348dce47afe742d61682dc1a2a3c82fbb`. Each
 name below refers to its existing statement, not a replacement proposition.
-All 146 existing correctness targets remain open; exactly four have authored
-draft bodies: `TrDefinitionTypeSupportBeforeDeclaration`,
+Of the 146 correctness targets open at that baseline, four had authored
+draft bodies. These were `TrDefinitionTypeSupportBeforeDeclaration`,
 `AssureStageComposition`, `AssureAlgorithmOnPath`, `AlgNormalReturnContract`.
 The four STG1 targets are statements only. Every row gives direct mathematical
 prerequisites and an informal argument; none records a mechanically checked proof.
@@ -111,11 +111,12 @@ They supply missing construction/local facts, never axioms for semantic gates.
 
 ## TR-03 Algorithm contract inventory
 
-These are all 25 Algorithm bodies in the five corrected #16 modules.
+The #37 baseline covers 25 Algorithm bodies in the five corrected #16 modules.
 Where an explicit ensures is absent, the table gives a **planned** local
 refinement conclusion, not an existing contract or established fact. All
 require callable finite library/predicate bindings, actual direct-import/type
-acceptance and normal-return refinement; none is proved or executed.
+acceptance and normal-return refinement. See [TR-03 progress](../README.md#reference-generation-and-comparison)
+for execution and the [later contracts](../README.md#proofs-and-evidence) for proof status.
 
 | Owning module / routines | Actual contract boundary and planned proof |
 | --- | --- |
@@ -165,7 +166,8 @@ TR-03 support/closure negatives and STG1 prefix/terminal controls.
 
 AC and AS in [SRC-07](source/algorithms.md), finite model-prefix construction,
 conditional-definition guards/unfolding and recursive encoding subtree refinement
-remain prose targets with precise missing relations in the plan. The current
-TR-03/TR-04/TR-05/TR-06 Algorithm `requires`/`ensures` are refinement targets,
-not extra proved facts. Their ownership remains #24; evidence Algorithm ownership
-remains #25. No unsupported operational returns relation is fabricated.
+remain prose targets with precise missing relations in the plan. TR-03–06
+Algorithm `requires`/`ensures` clauses specify refinement targets. The
+[proof handoff](../README.md#proofs-and-evidence) assigns the proofs from
+#24 to #56. Evidence Algorithms stay with #25. No operational returns
+relation or extra proved facts are assumed.

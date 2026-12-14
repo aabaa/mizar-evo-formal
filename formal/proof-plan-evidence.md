@@ -138,8 +138,9 @@ No converse, assumed solver trust or production encoding equivalence is used.
 ## Actual corrected Algorithm contracts
 
 The authoritative [success-contract review](../checker/contracts.md) records
-the local PR #53 correction. All eight contracts remain unproved; they concern
-normal successful return, not termination or authenticated runtime behavior.
+the local PR #53 correction. The eight contracts concern normal successful
+return. They establish neither termination nor authenticated runtime behavior.
+See [ASSURE-03 progress](../README.md#proofs-and-evidence) for proof status.
 
 | Routine / existing result predicate | Refinement invariant and caller facts still to prove |
 | --- | --- |

@@ -13,7 +13,7 @@ Language/tool pin is unchanged:
 [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](../docs/upstream-spec.md).
 Authoring uses pinned [Chapter 20][alg], especially collection loops,
 partial recursion, contracts and resource failures, and [Appendix A][grammar].
-Ordinary predicate parentheses retain the existing owner-approved, pending
+Ordinary predicate parentheses retain the owner-approved
 [PRED-ARG-PARENS exception][parens]. No new grammar or computation primitive
 is introduced. [§21.7.1/21.7.5][atp] supplies the explicit FOL evidence,
 instantiation, equality and polarity boundary; the independent SAT direction

@@ -6,8 +6,8 @@ as research. B1–B3 and N1–N4 below retain its corrections. N5–N7 specify t
 remaining design changes and future controls. The [#60 follow-up][amendment]
 applies [processor #32][correction] to this proposal. The [owner's subsequent
 instruction][compat] adds [predicate and chain compatibility](#membership-identity-and-checking-stages)
-after approval of processor #33's design. **Integration and admission remain
-pending.**
+after approval of processor #33's design. See the [migration progress
+record](../README.md#migration) for integration, admission and schedule review.
 
 **Recommendation B.** Prepare mathematics and supported proofs early.
 Run the [strict SubsetTrans pilot](#strict-subsettrans-pilot) once Formal
@@ -621,7 +621,7 @@ them. The declarative client itself requests no computation.
 M1c closes only with actual bound independent runs, the complete checked
 relation, matching separate validity and recorded controls and assumptions.
 Export, transport, wrong-phase refusals and conditional demonstrations give
-no completion credit. General refinement and language proofs remain open.
+no completion credit. General refinement and language proofs require separate evidence.
 
 ## M1c scheduling proposal
 

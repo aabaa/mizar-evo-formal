@@ -1,10 +1,12 @@
-# Round-2 contract controls (hand-reasoned, unexecuted)
+<a name="round-2-contract-controls-hand-reasoned-unexecuted"></a>
+
+# Round-2 contract controls (hand-reasoned)
 
 These controls target PR #55 owner review F1/F2 at the unchanged specification
 and tool pin `22d63fd0673b9b00e589ef4c363f67ca350277ec`, Chapter 20.1/20.4/20.5.
-They are mathematical substitution arguments, not Algorithm executions,
-mechanically checked expectations or proofs. The fourteen prior open controls
-in [refinement.miz](refinement.miz) remain unchanged.
+They are mathematical substitution arguments. See [ASSURE-02 progress](../../README.md#proofs-and-evidence)
+for checks and proof status. The fourteen prior controls are in
+[refinement.miz](refinement.miz).
 
 Use `F=fol_false`, `T=fol_not(F)`, `Pair=fol_pair`, and `[a,b]=src_seq2(a,b)`
 (and the existing analogous one/three-slot constructors). These are local

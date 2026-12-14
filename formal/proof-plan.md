@@ -4,18 +4,18 @@ Issue [#37](https://github.com/aabaa/mizar-evo-formal/issues/37), including both
 [ASSURE-01](https://github.com/aabaa/mizar-evo-formal/issues/37#issuecomment-7280176131)
 and [ASSURE-03](https://github.com/aabaa/mizar-evo-formal/issues/37#issuecomment-7283179783)
 follow-ups. Baseline: `3acc2c5348dce47afe742d61682dc1a2a3c82fbb`.
-This is a mathematical statement and informal proof-plan milestone. The
-[target inventory](proof-plan-inventory.md) references all 146 existing
-correctness targets and 542 open example statements; 28 missing helper
-statements are added, with no proof bodies. The four existing authored
-derivations remain open. No theorem is mechanically proved here.
+This plan pairs mathematical statements with informal proof sketches.
+The [target inventory](proof-plan-inventory.md) distinguishes the original
+targets, examples and derivation bodies from the helpers added by #37.
+See [proofs and evidence](../README.md#proofs-and-evidence) for the counts,
+mechanical status and subsequent proof handoffs.
 
 The unchanged specification/tool pin is
 [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](../docs/upstream-spec.md).
 The scope is the reviewed LIB-01, FOL-01–04, SRC-01/v1.1, SRC-02/v2,
 SRC-03–07, TR-03–06 and ASSURE-01/03 v1 interfaces, each with its existing
 exclusions. S0 source support, resolved declaration support and resolved
-Algorithm blocks remain distinct. E1, D2 and pending predicate-parentheses
+Algorithm blocks remain distinct. E1, D2 and the proposed predicate-parentheses
 authoring directions retain their separately recorded revisions; none repins
 the normative language. [Chapter 16 §16.2][proofs] permits open statements;
 it supplies no acceptance of these sources or of dependencies on open facts.
@@ -156,8 +156,8 @@ exclusion is conditional on those hypotheses and proves no consistency claim.
 Local activation is strictly before the use site; imported visibility and
 authenticated correctness receipts are separate inputs.
 
-For #16/#24 reuse this mathematics, then prove the actual finite Algorithms
-refine it. The [TR-03 contract](../tracer/resolution-typing.md) requires finite
+Use this argument in #56 to prove that #16's finite Algorithms refine
+the mathematical closure. The [TR-03 contract](../tracer/resolution-typing.md) requires finite
 pair/map projection and update, exact enumeration/cardinality, set equality,
 ordinal successor, finite reachability and decidable carrier/scope/typing/origin
 tests. Direct imports and actual executable bindings must be checked before
@@ -175,8 +175,8 @@ saturation. Reuse requires equality of the entire immutable Eligible tuple,
 including seed, site, context and assignment identity. Row-wise transitivity
 must check each L_k⊆L_d, not just aggregate containment in K. Full guard and
 exact inhabitation support feed type queries; `complete=1` is no proof of
-completeness. These are local refinement obligations for #24, not new global
-gates or a representation redesign.
+completeness. These local refinement obligations belong to #56. They introduce no global
+gates or representation redesign.
 
 ## Definitions and staged sufficiency
 
@@ -289,10 +289,10 @@ relations, stage-local prerequisites and assertion-erasure simulations in both
 directions. Resolved VC soundness does not supply those missing interfaces.
 Semantic all-path totality, computability and runtime completion are distinct.
 
-For #19/#24 prove three layers: each exact local rule implies P⇒R; independently
-establish complete bundle/origin/background/signature/context/coverage admission;
-then derive public validation and normal-return refinement. All nine existing
-Tv targets remain open. Stage-local transfer uses actual S_i,B_i and old-row
+For #19, #56 must prove three layers. Show each exact local rule implies
+P⇒R. Independently establish complete bundle, origin, background, signature,
+context and coverage admission. Then derive public validation and normal-return
+refinement. Stage-local transfer uses actual S_i,B_i and old-row
 formation, never terminal validity pulled backward. Bound alpha equivalence
 does not rename free IDs without a justified assignment map. Exact full request,
 reference input/output, tool/revision/codec/runtime and returned basis/bytes
@@ -327,17 +327,17 @@ The successful release/model-expansion and STG1 cases are already present;
 reuse their actual exact domains rather than adding competing fixture copies.
 No tests were promoted to mathematical results.
 
-Current blockers are L2 (authored predicate parentheses rejected by the fixed
-parser), O2/L3/L4 (core/set foundation, library and record/set bindings,
-dependency/type/proof checking), executable finite decisions and runtime/codec/
-export/authentication where execution/composition needs them. See the
+The plan distinguishes L2 (predicate parentheses at the pinned parser),
+O2/L3/L4 (core/set foundation, library and record/set bindings, dependency,
+type and proof checking), executable finite decisions and the runtime, codec,
+export and authentication requirements for execution and composition. See the
 [capability matrix](../tests/capabilities/README.md),
 [representation handoff](proof-plan-representations.md) and
 [self-review](proof-plan-review.md). Open helpers import definitions only;
 they are never evidence for a semantic gate. Future proofs must select an
 actual checked tool/library profile before treating any statement as proved.
 These blockers do not postpone completion of the available mathematical plan
-or block unaffected #24 work.
+or block unaffected refinement work under #56.
 
 [proofs]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/16.theorems_and_proofs.md
 [templates]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/18.templates.md

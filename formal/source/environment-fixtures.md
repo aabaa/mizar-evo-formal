@@ -1,6 +1,6 @@
 # Resolution examples and negative controls
 
-These are **hand-authored SRC-02/v2 mathematical expectations**, not executed resolver tests or accepted proofs. `Pair`, sequence lists, natural numbers and quoted UTF-8 byte strings abbreviate the set codes in [SRC-01](README.md). Expand the existing complete [binding/proof fixture](fixtures.md#complete-bindingproof-fixture) to obtain `I_id`; retain its 136 source bytes, 84 tokens, 38 nodes, identity and snapshot exactly. No production AST or elaborated identity supplies these traces. For every mutation allocate a new bundle/unit identity and update spans consistently; no mutable fixture is falsely given an old identity.
+These are **hand-authored SRC-02/v2 mathematical expectations**. `Pair`, sequence lists, natural numbers and quoted UTF-8 byte strings abbreviate the set codes in [SRC-01](README.md). Expand the existing complete [binding/proof fixture](fixtures.md#complete-bindingproof-fixture) to obtain `I_id`; retain its 136 source bytes, 84 tokens, 38 nodes, identity and snapshot exactly. No production AST or elaborated identity supplies these traces. For every mutation allocate a new bundle/unit identity and update spans consistently; no mutable fixture is falsely given an old identity.
 
 ## Complete SRC-01 proof trace
 
@@ -89,4 +89,6 @@ The concrete environment constructors and open expectations are in [environment_
 | Give one identity both Object and Eq roles or assign an unknown role | Invalid core-interface input. Distinct identities may share a role and then produce ambiguity. |
 | Change supplied core axioms/acceptance receipts without changing the binding graph fields | Outside this judgment. Authentication, core semantics and evidence admission remain independent obligations. |
 
-The 50 formal expectations and these traces remain open. Text consistency, external syntax diagnostics or agreement with an upstream resolver would not evaluate/prove them.
+See [SRC-02 progress](../../README.md#source-judgments) for evaluation and
+proof status. Text consistency, external syntax diagnostics and agreement
+with an upstream resolver cannot establish these expectations.

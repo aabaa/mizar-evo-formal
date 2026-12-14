@@ -6,8 +6,9 @@ independent evidence calculus for INIT-02/v1 F0. It does not implement a checker
 [rup.miz](rup.miz) drafts the ordered-hint RUP relation;
 [evidence_lemmas.miz](evidence_lemmas.miz) states open soundness targets.
 [SAT composition](sat-evidence.md), [hand examples](evidence-examples.md) and
-the [self-review](evidence-review.md) complete the contract. All mathematical
-definitions, examples and targets are **drafted, unexecuted and unproved**.
+the [#7 review](evidence-review.md) complete the contract. See the
+[FOL-04 progress record](../../README.md#proofs-and-evidence) for checks,
+execution and proof status.
 
 ## Authority and limits
 
@@ -25,7 +26,7 @@ mathematical candidate, not the production kernel format or new source syntax.
 The authoring forms are the existing nonrecursive set-coded definitions and
 `open theorem` forms of [FOL-01](README.md), [FOL-02](binding.md) and
 [FOL-03](semantics.md), under pinned [A.9–A.14][grammar]. Ordinary parenthesized
-predicate calls retain the already owner-approved, pending
+predicate calls retain the owner-approved
 [PRED-ARG-PARENS][parens] exception; it remains absent from the tool pin.
 Core/library binding and the open coding, FV, substitution and semantic lemmas
 are explicit dependencies. No syntax acceptance, foundation consistency,
@@ -198,7 +199,7 @@ extension/restriction and opening lemmas are needed; guards are not proofs.
 
 `EvidenceRefutationSound` specializes replay to `A+Not(p) |- False` and concludes
 `A |= p` using classical semantics. Ordered RUP and its FOL composition have
-separate targets in [sat-evidence.md](sat-evidence.md). All remain open.
+separate targets in [sat-evidence.md](sat-evidence.md).
 Checker refinement, termination, decoder correctness, input authentication,
 source-to-FOL correspondence and production-kernel assurance remain #25/#26
 and the existing owning issues. No ATP/differential result proves these targets.

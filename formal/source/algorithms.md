@@ -1,11 +1,10 @@
 # Algorithm semantics and independent reference VCs — SRC-07/v1
 
 Issue [#21](https://github.com/aabaa/mizar-evo-formal/issues/21), based on merged
-#6/#14 and the chain through #7/#19/#20. **Drafted only:** the six Mizar-evo
-files are mathematical definitions, 11 open theorem targets and 17 open
-expectations. No Algorithm, semantic example or VC generator was executed;
-no proof or authored-source acceptance is claimed. See the
-[self-review](algorithm-review.md) and [hand fixtures](algorithm-fixtures.md).
+#6/#14 and the chain through #7/#19/#20. The [SRC-07 progress
+record](../../README.md#algorithm-obligations) tracks syntax, execution
+and proof status. The [#21 review](algorithm-review.md) records the
+checks. The [hand fixtures](algorithm-fixtures.md) specify expected outcomes.
 
 ## Authority and bounded fragment
 
@@ -227,7 +226,7 @@ procedure for semantic correctness nor completeness of FOL proof search:
   An arbitrary correct program need not have valid VCs for its chosen I/rank.
   Unreachable nested-loop checks can still demand global annotation validity.
 
-[algorithm_lemmas.miz](algorithm_lemmas.miz) states 11 open targets for updates,
+[algorithm_lemmas.miz](algorithm_lemmas.miz) states targets for updates,
 assignment/Pick preconditions, immutable framing, scoped exits, partial/safety
 soundness, total normal-return soundness, finite-return contracts, complete
 prerequisite coverage and generation. Partial sufficiency explicitly assumes
@@ -279,7 +278,7 @@ valid but have no admissible origin; it supplies no source sufficiency. This
 retains #14's B1 boundary. Pending local definitions/claims never become
 unconditional B, and a later declaration cannot repair an earlier missing
 type/definedness/inhabitation prerequisite. Source-to-block and source-text
-fidelity proofs remain separate work (#22/#24 and #15).
+fidelity proofs remain separate work (#22/#56 and #15).
 
 For #19/#22, compare correctly closed complete sets under independently
 justified signature/background/context alignment in the existing direction
@@ -312,8 +311,8 @@ E2 is partial-contract assurance, E4 normal-return assurance and E5 one exact
 finite evaluation. Neither failure nor exhaustion supplies E5 or nonreturn.
 
 Known **O1** message-fail lexical conflict remains unchanged; this fragment
-uses bare fail only. Known **L2** parenthesized-predicate syntax remains an
-owner-approved pending extension, not a pin update. No new upstream defect is
+uses bare fail only. The owner-approved **L2** predicate-parentheses
+extension leaves the pin unchanged. No new upstream defect is
 claimed from authoring/probe mistakes. No upstream file was modified. See the
 [self-review](algorithm-review.md) for actual checks, blockers and audit handoff.
 

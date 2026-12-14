@@ -1,6 +1,6 @@
 # SRC-06/v1 parser-free reference traces
 
-These are **draft expectations**, not observed Tracer output or proofs. They use the exact hand-authored SRC-01 [complete fixture tables](fixtures.md), the [translation contract](translation.md) and pin `22d63fd0673b9b00e589ef4c363f67ca350277ec`. No source text was parsed to obtain these traces. The fixture byte/AST correspondence is manually specified; its general faithful-source theorem is not established. Mathematical expectation statements are in [translation_examples.miz](translation_examples.miz).
+These hand traces specify expected results. See [SRC-06 progress](../../README.md#source-judgments) for evaluation and proof status. They use the exact hand-authored SRC-01 [complete fixture tables](fixtures.md), the [translation contract](translation.md) and pin `22d63fd0673b9b00e589ef4c363f67ca350277ec`. No source text was parsed to obtain these traces. The fixture byte/AST correspondence is manually specified; its general faithful-source theorem is not established. Mathematical expectation statements are in [translation_examples.miz](translation_examples.miz).
 
 ## Complete S0 proof trace
 
@@ -68,7 +68,7 @@ Use events 0–4, an event count at least 5, and retain each event's original so
 
 This describes exact `TrOriginData`, `TrDeclarationSite` and `TrExtension` inputs to the mathematical judgment. Source/record/order/static authentication is an external assumption; these are resolved records, not new source syntax. `tr_staged_reference` checks every row origin and the extension gate. `tr_stage_validity` is a **separate** hypothesis, never a reference-generation task: if goals 0–2 are valid, each old model can be expanded at 3 before row 4 is interpreted. If any is false, generation can remain pending but the sufficiency hypothesis fails. Ordinary `typ_activation` and `def_release` still receive no accepted evidence.
 
-The fully instantiated, single-signature positive expectation `TrPositiveStagedDependency` uses rows 0 and 1 with true goals: row 0 has no premises/support, row 1 selects that exact earlier row with support `{0}`. It supplies complete premise/context/provenance/signature/side maps and an empty extension graph. Both the staged derivation and its validity are open expectations. The table above adds the selected definition-extension trace, also unexecuted and unproved.
+The fully instantiated, single-signature positive expectation `TrPositiveStagedDependency` uses rows 0 and 1 with true goals: row 0 has no premises/support, row 1 selects that exact earlier row with support `{0}`. It supplies complete premise/context/provenance/signature/side maps and an empty extension graph. The staged derivation and its validity are separate expectations. The table above adds the selected definition-extension trace.
 
 ### B1: unjustified falsum and contextual laundering
 
@@ -107,4 +107,4 @@ For the positive mutation put that same registration and goal at **0**, visible 
 | Conditional definition with no explicit fallback, even under a tautological case guard | Owner-decided D2 requires refusal; conditional definitions are unsupported here regardless |
 | Case guards overlap and return unequal values | No first-match rescue; preserve pairwise consistency requirements in the future extension |
 
-Invalid carrier examples and unsupported syntax remain in SRC-01/SRC-02; this table adds semantic/coverage expectations without claiming any was executed.
+Invalid carrier examples and unsupported syntax remain in SRC-01/SRC-02; this table adds semantic/coverage expectations for the same hand inputs.

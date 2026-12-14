@@ -8,18 +8,18 @@ resolved mathematical rule families written in Mizar-evo. They add no source
 syntax, S0 node, host semantics, Tracer routine or Checker rule. The carrier
 names below are our mathematical encodings, not proposed language constructs.
 
-| Family / authored definitions | Selected scope | Drafted | Mechanically checked | Semantically executed | Proved |
-| --- | --- | --- | --- | --- | --- |
-| [Specificity and overload](specificity.miz) | SRC-03 object/set radixes, signed unary attributes, conditional-cluster closure; finite-arity ordinary roots in one current-module semantic scope | Yes | Authored syntax rejected; separate prefix copies syntax-clean with unchecked imports | No | No |
-| [Coercions](coercions.miz) | Implicit object/set/attribute widening; explicit same-radix attribute `qua`, identity term encoding | Yes | Same syntax boundary | No | No |
-| [Template instances](template_instances.miz) | Explicit value parameters of fixed SRC-03 types, arbitrary FOL formula bodies, simultaneous substitution and use guards | Yes | Same syntax boundary | No | No |
-| [Reductions](reductions.miz) | Binder-free unary chains ending in a variable or nullary symbol; zero/one pattern variable; guarded, activated, size-decreasing rules | Yes | Same syntax boundary | No | No |
+| Family / authored definitions | Selected scope |
+| --- | --- |
+| [Specificity and overload](specificity.miz) | SRC-03 object/set radixes, signed unary attributes, conditional-cluster closure; finite-arity ordinary roots in one current-module semantic scope |
+| [Coercions](coercions.miz) | Implicit object/set/attribute widening; explicit same-radix attribute `qua`, identity term encoding |
+| [Template instances](template_instances.miz) | Explicit value parameters of fixed SRC-03 types, arbitrary FOL formula bodies, simultaneous substitution and use guards |
+| [Reductions](reductions.miz) | Binder-free unary chains ending in a variable or nullary symbol; zero/one pattern variable; guarded, activated, size-decreasing rules |
 
-[44 open expectations](elaboration_examples.miz),
-[18 open theorem targets](elaboration_lemmas.miz) and
-[hand-reasoned fixtures](elaboration-fixtures.md) accompany the families.
-Actual commands, counts, limitations and implementer self-review are in
-[elaboration-review.md](elaboration-review.md). A syntax-clean transformed
+[Expectations](elaboration_examples.miz), [theorem targets](elaboration_lemmas.miz)
+and [hand-reasoned fixtures](elaboration-fixtures.md) accompany the families.
+See the [SRC-05 progress record](../../README.md#source-judgments) for scope
+counts, checks, execution and proof status across all four families. The
+[#13 review](elaboration-review.md) records commands and limitations. A syntax-clean transformed
 copy neither accepts its authored original nor checks imported mathematics.
 
 ## Authority and exclusions
@@ -290,9 +290,9 @@ not confluence or canonical equality across rule/evidence changes.
 
 ## Obligations and integration
 
-All 18 theorem targets remain open. Foundation finite-graph/tag facts,
+Foundation finite-graph/tag facts,
 FOL substitution and model lemmas, SRC-03 closure correctness and SRC-04
-declaration gates are also drafts, not accepted premises. In addition to the
+declaration gates require independent justification. In addition to the
 named targets, source integration must establish complete lookup/negative
 alternatives, parameter/binder identity, typed/static/declaration validity,
 strict site order, exact prerequisite closure and authenticated origins.
@@ -301,7 +301,7 @@ Full family extensions above are unsupported, not silently sent to production.
 This revision adds no execution route to #16/#17/#19/#22. A future consumer
 must version the supported resolved interface and preserve complete pending
 reference obligations; S0 continues to refuse these source constructs.
-Follow-ups to #23/#24 are conditional on later SRC-05 support and add no S0
+Follow-ups to #23/#56 are conditional on later SRC-05 support and add no S0
 gate or dispatch dependency. Any production comparison must use the justified
 complete `B |= All(P) -> All(R)`
 direction. Agreement, timeout, unknown, unsupported, ATP output and syntax

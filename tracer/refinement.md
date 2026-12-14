@@ -2,14 +2,12 @@
 
 **ASSURE-02/v1**, originating in Issue [#24](https://github.com/aabaa/mizar-evo-formal/issues/24),
 including [the success-payload follow-up](https://github.com/aabaa/mizar-evo-formal/issues/24#issuecomment-7283178720).
-This development adds **draft contracts, invariants, open helper statements and
-two draft mathematical derivations**. It proves no refinement theorem. The
-[review](refinement-review.md) gives historical checks and blockers. The owner
-closed #24's draft-contract milestone after PR #55; its original proof criteria
-and all remaining obligations continue in
-[#56](https://github.com/aabaa/mizar-evo-formal/issues/56). The
-[continuation review](proof-continuation-review.md) records the actual current
-capability checks. The mechanical proof milestone remains open.
+The contracts, invariants, helper statements and stage-transfer derivations
+specify what [#56](https://github.com/aabaa/mizar-evo-formal/issues/56)
+must prove. The [ASSURE-02 progress record](../README.md#proofs-and-evidence)
+tracks the handoff, checks and proof status. See the [original review](refinement-review.md)
+and [continuation review](proof-continuation-review.md) for observations
+at their respective revisions.
 
 The specification/tool pin remains `22d63fd0673b9b00e589ef4c363f67ca350277ec`.
 Supported inputs remain TR-03–06: unresolved S0 ASTs, the separate reviewed
@@ -43,7 +41,7 @@ require the full constructor, exact expected binding, authenticated complete
 request stamp and the sound-basis target. No process failure is a semantic
 TV outcome. The [representation controls](../tests/tracer/refinement.miz)
 include malformed success, unknown error, extra/missing payload and wrong
-binding, plus missing-fact and empty-requirement cases; all are open.
+binding, plus missing-fact and empty-requirement cases.
 
 | Caller / callee boundary | Required normal-success information |
 | --- | --- |
@@ -88,9 +86,9 @@ exposes `trc_resolved_rows` on success. The resolved branch of
 coverage to their callers. `tr_staged_reference` remains independent staged
 admission and definition introduction; it does not determine an otherwise
 unused registration's goal. Proving preservation through the finite goal and
-row construction remains an open refinement obligation. The new positive,
-wrong-goal, missing-row and surplus-row controls are open mathematical
-statements, with no executable or proved outcomes.
+row construction remains an open refinement obligation. The positive,
+wrong-goal, missing-row and surplus-row controls specify mathematical
+expectations for that argument.
 
 These are normal-return obligations under the stated helper preconditions
 and actual executable-library refinement, **not verified contracts or runtime
@@ -163,7 +161,7 @@ correctness or actual P validity.
 loop mapping, same-domain/range swap, wrong direct/support/occurrence,
 equal-formula distinct occurrences, measured snapshot and source-request/
 missing-independent-authentication cases. They include otherwise well-shaped
-references and are neither executed tests nor mechanically checked proofs.
+references. These substitution arguments supply no proof of refinement.
 
 ## Proof slices and dependencies
 
@@ -172,9 +170,9 @@ representation, support and Algorithm-composition interfaces. Resolution
 uniqueness reuses `EnvResolutionDeterministic`; ordinary closure reuses the
 19 [SRC-03 targets](../formal/source/type_registration_lemmas.miz), owned by
 #40. #37 inventories and #39 foundational/FOL proofs remain open prerequisites,
-not extra axioms or completed dependencies. Existing [nine Checker targets](../formal/validation_lemmas.miz)
-retain their statements; a consequence modus-ponens helper, a closed-row helper and two derivation bodies are
-added. Existing source/VC/soundness statements and fixtures are retained.
+not extra axioms or completed dependencies. The [Checker targets](../formal/validation_lemmas.miz)
+include helpers for consequence modus ponens and closed rows. The
+stage-transfer derivations retain the source, VC and soundness hypotheses.
 
 | Slice | Inductive invariant / argument | Dependencies still open |
 | --- | --- | --- |
@@ -296,10 +294,11 @@ source-text, whole-system or original-theorem soundness is claimed here.
 Activation requires authored grammar, actual imports/core/library/type/proof
 checking and executable finite decisions, followed by H1 runtime/codec and
 H2 genuine complete export for paired execution. Mathematical proofs need
-no MVM; their current blockers are grammar/library/proof dependencies. Retain
-all 34 T01–T34 groups, all 37 A01–A37 groups, 17 expectations and eleven
-SRC-07 targets, including A37's interpretation hypothesis. Existing S0,
-closure, ASSOC/STG1 and 54 Checker comparisons remain the regression controls;
+no MVM but do require grammar, library and proof dependencies. Retain
+[T01–T34](../tests/tracer/algorithm-obligations.md) and
+[A01–A37](../formal/source/algorithm-fixtures.md) with their expectations
+and SRC-07 targets, including A37's interpretation hypothesis. Existing S0,
+closure, ASSOC/STG1 and [Checker comparisons](../tests/tracer/validation.md) remain the regression controls;
 none is promoted to an executed pass here. New representation controls are
 proof counterexamples, not a testing quota.
 

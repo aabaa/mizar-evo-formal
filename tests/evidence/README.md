@@ -34,11 +34,11 @@ hand calculations against [the independent rules](../../formal/fol/sat-evidence.
 not observed evidence execution. R17's immutable association requirement is
 separate: a locally valid refutation cannot supply credit for a different
 frozen problem. Existing C07/C11 composition controls exercise exact CNF and
-request binding; their external invocation/authentication gates remain blocked.
+request binding. External invocation and authentication require separate checks.
 
 Wire-only parts of F06/F13/R11/R13/R14/R15 (duplicate serialized entries,
-negative RAT groups, token/overflow/truncation/newline/suffix checks) remain
-blocked on the lossless decoder/runtime. Removing a decoded sequence key and
+negative RAT groups, token/overflow/truncation/newline/suffix checks) require
+a lossless decoder and runtime. Removing a decoded sequence key and
 omitting a final record test mathematical incompleteness only; they are not
 claimed byte-truncation tests. C08–C10 and the actual-return/invocation portion
 of C11 require independent admission, complete coverage and authentic producer/

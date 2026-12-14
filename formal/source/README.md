@@ -2,7 +2,9 @@
 
 Issue [#8](https://github.com/aabaa/mizar-evo-formal/issues/8), fragment [INIT-02/v1 S0](../../docs/supported-fragments.md). Language and syntax-probe tool pin: [`22d63fd0673b9b00e589ef4c363f67ca350277ec`](../../docs/upstream-spec.md). The independent mathematical definitions are in [syntax.miz](syntax.miz); [examples.miz](examples.miz) contains open expectations. [Fixtures](fixtures.md) are hand-authored, independent of any parser. [Self-review](review.md) records actual checks and blockers.
 
-**Drafted only.** Authored Mizar-evo syntax acceptance is blocked at the unchanged pin by the previously reported parenthesized-predicate issue L2. No definition or example has been type checked, evaluated by Tracer, or proved. Temporary syntax-localization copies, if reported in the review, do not change this status.
+See the [SRC-01 progress record](../../README.md#source-judgments) for
+authored-source checks, evaluation and proofs. Temporary changes to localize
+the L2 predicate-parentheses problem cannot establish acceptance.
 
 ## Authority and three syntax layers
 
@@ -104,11 +106,11 @@ Features outside S0 follow the inventory: `reserve`/implicit typing, multi-varia
 
 ## Structural validation and source correspondence
 
-`src_input` describes a well-formed **carrier**, including inspectable unsupported/recovered candidates. `src_s0_input` adds core rows only, parenthesized `iff`, no opaque tokens, no diagnostics and no recovery. It is a **structural subset predicate**, never “parsed”, “accepted”, “well scoped”, “true” or “proved”. Both are declarative drafts; no structural validation Algorithm runs yet.
+`src_input` describes a well-formed **carrier**, including inspectable unsupported/recovered candidates. `src_s0_input` adds core rows only, parenthesized `iff`, no opaque tokens, no diagnostics and no recovery. It is a **structural subset predicate**, never “parsed”, “accepted”, “well scoped”, “true” or “proved”. Both predicates are declarative. See [TR-03](../../README.md#reference-generation-and-comparison) for structural validation.
 
 A translation entry point in #16 must reject malformed carriers, and then refuse unsupported, ambiguous, opaque, recovered or diagnosed candidates before semantic work. An adapter with no AST fails rather than manufacturing a root. Independently supplied ASTs may be used as mathematical inputs without asserting any source-text guarantee. In either route, unresolved leaves still require resolution and obligations.
 
-The separate, **unproved and not implemented**, relation `Faithful(bytes, syntax_environment, tokens, ast)` would require lexical correctness (including Unicode/comments, context and longest match), exact original-coordinate mapping, grammar derivation/grouping, all written/omitted forms, and preservation of unresolved syntax/required alternatives. This relation is a named research target, **not an assumed Mizar-evo predicate definition or an axiom**. #15 owns discharge; #18's initial external route trusts it explicitly. Original-byte slice equality, successful parsing, AST structure, snapshots, ATP results and differential agreement individually prove none of it. The deliberately unrelated NUL-byte/empty-tree example demonstrates the structural boundary without pretending to parse NUL.
+The separate [source correspondence target](../../README.md#transport-parsing-and-tests) `Faithful(bytes, syntax_environment, tokens, ast)` would require lexical correctness (including Unicode/comments, context and longest match), exact original-coordinate mapping, grammar derivation/grouping, all written/omitted forms, and preservation of unresolved syntax/required alternatives. This relation is a named research target, **not an assumed Mizar-evo predicate definition or an axiom**. #15 owns discharge; #18's initial external route trusts it explicitly. Original-byte slice equality, successful parsing, AST structure, snapshots, ATP results and differential agreement individually prove none of it. The deliberately unrelated NUL-byte/empty-tree example demonstrates the structural boundary without pretending to parse NUL.
 
 Remaining formal obligations include tag/constructor disjointness and injectivity; finite-tree reachability/unique ownership; span/token identity properties; refinement of future validators to these predicates; and all open examples. Resolution, type/core interpretation, FOL correspondence, context/VC generation, evidence checking, and runtime execution are outside SRC-01. Existing [O2/core and O3/export findings](../../docs/parser-boundary.md#owner-handoff) remain owner inputs, not reasons to invent semantics or require a runtime to finish a mathematical draft.
 

@@ -224,7 +224,8 @@ fresh exact association. The record itself does not authenticate them.
 
 ## Open theorems
 
-All targets are open; informal arguments are not mechanically checked proofs.
+The arguments below are informal. See [FOL-04 and ASSURE-03 progress](../../README.md#proofs-and-evidence)
+for the status of the mathematical and implementation targets.
 
 - `RupOrderedSound`: ordered propagation under negated C proves current M
   entails C. Induct on unit hints; the last residual-empty clause conflicts
@@ -242,7 +243,7 @@ All targets are open; informal arguments are not mechanically checked proofs.
   construct the Boolean valuation from each hypothetical countermodel,
   discharge equality and the truth-table encoding, then apply RUP soundness.
   No encoder/bridge receipt predicate is defined as an assumed truth flag.
-- **Implementation target (deferred to #25):** any normally returned Checked
+- **Implementation target (#25):** any normally returned Checked
   result refines these mathematical relations under exact input/output and
   runtime/codec association. Resource limits preserve non-success; decoding,
   checked arithmetic, complete consumption, state updates and memory safety

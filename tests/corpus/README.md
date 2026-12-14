@@ -3,9 +3,9 @@
 Issue [#20](https://github.com/aabaa/mizar-evo-formal/issues/20), based on
 `3413c66f61fbee5e78f3950a65a262668824f615` (merged #18). This corpus contains
 independent hand inputs and reasoned expectations, plus executable syntax and
-transport controls. **Agreement is not correctness.** No semantic Tracer,
-Translation Checker, authenticated receipt producer or proof is executed.
-See [the self-review](review.md) for actual commands, observations and blockers.
+transport controls. **Agreement is not correctness.** See [TEST-01 progress](../../README.md#transport-parsing-and-tests)
+for recorded results, deferrals and blockers. The [#20 review](review.md)
+preserves commands and observations for that revision.
 
 ## Reproduce
 
@@ -39,9 +39,9 @@ literal syntax-table correspondence only. It does not interpret the FOL
 notation, evaluate `src_slice`, resolve an AST or decide semantic sufficiency.
 All mathematical cases get separate deferred entries; none is counted as an
 executed semantic success. The report records current manifest, pairs, runner,
-resolved-fixture and [layer-contract](layers.md) digests. There are still 35
-paired V-ID groups; V07/V15's documented counterparts and V27's three route
-subcases are expectations within those groups, not extra executed tests.
+resolved-fixture and [layer-contract](layers.md) digests. V07/V15's
+documented counterparts and V27's three route subcases belong to their
+respective V-ID groups. Do not count them as additional executions.
 The unchanged #18 suite is included once, retaining
 its real-export omission/duplication/unused-delimiter mutations, three comment
 classes, BOM/CRLF/Unicode, repeated citations, empty/trivia units, nested-proof
@@ -85,7 +85,7 @@ the last node. This is an inspectable mathematical hand record, **not a runtime
 codec**. It has `Hand,0`, the fixture snapshot, no diagnostics/recovery, and no
 parser prerequisite. S01 compares only exact bytes/tokens/nodes with the actual
 external view: source/environment/origin identities intentionally differ.
-The direct structural-validity expectation A01 stays unexecuted. Syntax-table
+A01 asks separately for direct structural validity. Syntax-table
 agreement does not establish general source-to-AST fidelity (#15).
 
 The complete 136-byte proof AST and binding expectations remain in
@@ -164,16 +164,16 @@ the check, retaining raw bytes. Review it against the cited pinned grammar and
 contract; classify it as a production discrepancy, adapter discrepancy,
 unsupported profile, specification ambiguity, or fixture error, with the
 minimal bytes and exact identities. Fixing a fixture error requires its
-independent argument, not a changed production verdict. The executed sources
-currently exhibit no unexpected difference; invalid and supported-exclusion
-cases are intentional controls. This is finite observed agreement only.
+independent argument. A changed production verdict alone cannot justify a
+fixture change. Invalid and supported-exclusion cases are intentional controls. See the [recorded run](review.md) for finite agreement and differences.
 
-H1 blocks Algorithm/codec execution; H2 blocks genuine complete P. The
-[resolved expectations](resolved.md) and every paired case stay deferred until
-the actual #18/#19 producers are demonstrated. Then encode these mathematical
+Activation of the [resolved expectations](resolved.md) and paired cases
+requires actual #18/#19 producers for H1 (Algorithm execution and codec) and
+H2 (genuine complete P). Then encode these mathematical
 records under the reviewed interface, bind complete independent inputs to the
 output, and run against real P. Record matched/required obligation groups and
 unsupported rules, input/row/formula sizes, limits and elapsed comparison cost
 when measurable. No cheaper-than-production claim follows. These are activation
-conditions of Issue #20, not a second task queue. Proofs remain #23/#24/#37 and
-Kernel/evidence assurance #7/#25; full source assurance additionally needs #15.
+conditions of Issue #20. The [roadmap](../../docs/roadmap.md#assurance-and-composition)
+separates #23/#56 and the #37 proof plan from Kernel and evidence assurance
+under #7/#25. Full source assurance additionally needs #15.

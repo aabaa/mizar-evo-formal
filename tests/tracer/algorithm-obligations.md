@@ -1,9 +1,10 @@
 # TR-06 parser-free Algorithm regressions
 
-[Five draft test Algorithms](algorithm_obligations.miz) use explicit
-[hand fixtures](algorithm_fixtures.miz) for **34 case groups** below. All calls
-remain **unexecuted and unproved**; syntax observations are not semantic test
-passes. Inputs are resolved mathematical blocks, not parsed source. Stamps,
+The [test Algorithms](algorithm_obligations.miz) use explicit
+[hand fixtures](algorithm_fixtures.miz) for T01–T34. See the [TR-06 progress
+record](../../README.md#algorithm-obligations) for syntax checks, execution
+and proof status. A syntax check cannot establish a semantic test pass.
+The inputs are resolved mathematical blocks. Stamps,
 spans and identity/export bindings are deliberately synthetic external
 premises, never authentic receipts or genuine production exports.
 
@@ -63,11 +64,10 @@ these tests is an actual source/export receipt.
 
 ## Earlier ledger, source and specification coverage
 
-The original **37 A01–A37 groups, 17 open expectations and 11 open theorem
-targets** are retained byte-for-byte in [#21 fixtures](../../formal/source/algorithm-fixtures.md),
+The [#21 fixtures](../../formal/source/algorithm-fixtures.md),
 [examples](../../formal/source/algorithm_examples.miz) and
-[lemmas](../../formal/source/algorithm_lemmas.miz). They are not added to any
-executed test count. In particular:
+[lemmas](../../formal/source/algorithm_lemmas.miz) define the A01–A37
+requirements. Keep them separate from executed test counts.
 
 | Retained cases | TR-06 correspondence / deferred check |
 | --- | --- |
@@ -76,18 +76,18 @@ executed test count. In particular:
 | A15–A26 | Establishment/root, head-Nat, body decrease/restoration, exit, break/continue and nested fresh heads: T15–T20/T28–T32. Countdown/stuttering/divergence and malformed Nat-model claims remain the original manual expectations, not new runtime observations. |
 | A27–A30 | Nonempty and every-choice old-state Pick: T11–T13. Exact {0,1} and empty-choice semantic claims remain the original independent cases. |
 | A31 | Missing root, inner measure, equal-formula side occurrence, child/source metadata: T04–T05/T17–T18/T23/T28–T34. |
-| A32–A33 | Existing #17 [support/staged-origin regressions](translation.md) and [#16 support negatives](README.md), plus T06; complete earlier ledger is admitted via `tv_bundle` and retained unchanged. Missing/failed/self/future/cyclic and wrong transitive/direct support cannot be repaired by a later introduction or false premise. Authentic source/direct attribution remains an external, unavailable producer. |
+| A32–A33 | Existing #17 [support/staged-origin regressions](translation.md) and [#16 support negatives](README.md), plus T06; complete earlier ledger is admitted via `tv_bundle` and retained unchanged. Missing/failed/self/future/cyclic and wrong transitive/direct support cannot be repaired by a later introduction or false premise. Source and direct attribution require an authentic external producer. |
 | A34 | T21–T27 retain the distinction between rule soundness, bundle admission and integrated comparison. No route credits unvalidated extra premises, unchecked UNSAT or unknown/timeout. Transport failure produces no normal semantic result. |
 | A35–A36 | Explicit unsupported source/typing/ghost/reflection/call boundaries remain unchanged. S0 and its syntax adapter cannot supply these Algorithm source inputs. |
 | A37 | Exact earlier malformed empty-signature model regression and its valid-interpretation hypothesis remain unchanged. T08 is an additional malformed-table gate, not a replacement or proof of A37. |
 
-Further genuine production pairs require the unavailable complete export and
+Further genuine production pairs require complete export and
 lossless semantic adapter. Identity-matched synthetic pairs establish only
 what is specified at their test layer. Actual partition mismatches must retain
 their concrete missing/extra inventories as Unsupported/Blocked; no grouping
-or forced production WP layout may be manufactured. Real export activation,
-semantic execution, source/static authentication and refinement/termination/
-sufficiency proofs remain deferred or blocked as recorded in the
-[self-review](../../tracer/algorithm-obligations-review.md).
+or forced production WP layout may be manufactured. The
+[#22 review](../../tracer/algorithm-obligations-review.md) records the
+original limits on export, execution, source/static authentication and
+refinement, termination and sufficiency proofs.
 
 [s20]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md

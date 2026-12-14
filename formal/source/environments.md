@@ -1,8 +1,13 @@
 # Environments and resolution: SRC-02/v2
 
-Issue [#9](https://github.com/aabaa/mizar-evo-formal/issues/9), against the merged [SRC-01/v1 unresolved AST](README.md) (#8). [environments.miz](environments.miz) drafts independent nonrecursive judgments; [environment_examples.miz](environment_examples.miz) contains open expectations; [environment-fixtures.md](environment-fixtures.md) gives concrete occurrence traces and negative designs. [environment-review.md](environment-review.md) records checks and owner findings. [TR-03](../../tracer/resolution-typing.md) supplies draft Algorithm refinements; no executable resolver, host semantics, new parser, upstream change or proof acceptance is supplied.
+Issue [#9](https://github.com/aabaa/mizar-evo-formal/issues/9), against the merged [SRC-01/v1 unresolved AST](README.md) (#8). [environments.miz](environments.miz) drafts independent nonrecursive judgments; [environment_examples.miz](environment_examples.miz) contains open expectations; [environment-fixtures.md](environment-fixtures.md) gives concrete occurrence traces and negative designs. [environment-review.md](environment-review.md) records checks and owner findings. [TR-03](../../tracer/resolution-typing.md) specifies Algorithm refinements. Neither parser nor host supplies resolution semantics.
 
-The specification and syntax tool remain **`22d63fd0673b9b00e589ef4c363f67ca350277ec`**, under [INIT-02/v1 S0](../../docs/supported-fragments.md). Ordinary predicate calls retain the owner-approved, pending parentheses direction described in [SRC-01's review](review.md); it is not implemented at this pin. Both authored files reject there; temporary prefix variants are syntax-clean with unchecked imports. **All definitions/examples are drafted, none type checked, executed as mathematical judgments, or proved.**
+The specification and syntax tool use **`22d63fd0673b9b00e589ef4c363f67ca350277ec`**
+under [INIT-02/v1 S0](../../docs/supported-fragments.md). Ordinary predicate
+calls use the owner-approved parentheses described in [SRC-01's review](review.md).
+The pinned grammar excludes this notation. See the [SRC-02 progress
+record](../../README.md#source-judgments) for syntax and type checking,
+execution and proofs, including the E1 revision.
 
 ## Authority and supported constructs
 

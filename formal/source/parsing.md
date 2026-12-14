@@ -76,31 +76,34 @@ that the source is invalid: out-of-profile syntax, a bad witness or binding
 mismatch may explain it. No timeout/transport failure becomes a normal result.
 The external consumer still needs the exact request/result/codec/invocation
 association and proved implementation refinement before using even a
-conditional syntax assurance claim. There is no executable codec or runtime
-binding for these set values at the pin.
+conditional syntax assurance claim. This includes a lossless runtime
+binding for the set values.
 
 ## Soundness and completeness targets
 
-These are separate open obligations, not assumed lemmas or runtime primitives.
+The [TR-02/P0 progress record](../../README.md#transport-parsing-and-tests)
+tracks P1–P9 and their blockers. Each row is a proof obligation. No row
+supplies an assumed lemma or runtime primitive.
 
-| Target | Required proof / status |
+| Target | Required proof |
 | --- | --- |
-| P1 finite data | Existence, uniqueness and executable refinements of ordinal arithmetic, pair projections, finite graph lookup, sequence length/last index and ordered concatenation. Reuse LIB-01; no host implementations. **Open / bindings unavailable.** |
-| P2 lexical soundness | Original partition plus selected byte classes/boundaries yields the pinned lexical stream under the authentic reserved-only P0 environment. Show no longer reserved token, comment opener or contextual notation can occur in a successful grammar yield. Identity coordinate map; no normalization. **Open.** |
-| P3 grammar soundness and intended grouping | Finite occurrence-tree induction on `pc_rule`, joined terminal yields and exact endpoints derives the selected Unit/Item/A grammar and the matching pinned grammar derivation. Prove uniqueness of grouping in this subset, including unary scope and parenthesized binary operands. This must connect the independent relation to the specification, not only to the implementation. **Open.** |
-| P4 occurrence completeness | Root inventory, unique ordered AST parents and exact rule yields give every written item/child/punctuation occurrence exactly once, with exact unresolved AST constructor/anchor/order/span association. Layout partitions and independent row allocation are immaterial. **Open**; five auxiliary targets in `parsing_lemmas.miz` are also open. |
-| P5 Algorithm refinement | Lexical loop checks exactly the tokens and constructs the inventory; local success implies `pc_rule`; every normal public success implies `pc_certificate` and exact caller binding. Preserve finite sequences, bounds, ordered prefixes, graph domains and immutable candidate data through loops. **Open; contracts are drafted, not proved.** |
-| P6 certificate completeness | For every original source in the selected Unit/Item/A grammar and authentic P0 syntax profile, construct its independent AST and a Y certificate. Layout chunks may be split. Relate ASTs up to an occurrence-tree isomorphism preserving all fields; do not require an arbitrary global row allocation to match byte-for-byte. **Open.** |
-| P7 checking completeness / termination | Every well-formed certificate from P6 returns the exact success packet under correct bindings and exact finite primitive implementations. Establish finite loop variants (token count, node/child count, parent scan), bounded decision procedures and normal termination. No total-return annotation or computation receipt is asserted. **Open / runtime unavailable.** |
-| P8 actual external producer | Whether the pinned parser/exporter/adapter produces a P0 candidate for every valid P0 source is a separate completeness/conformance target. Five agreeing fixture tables do not prove it. No certificate exporter or automatic P0 profile conversion is installed. **Open.** |
-| P9 general source correspondence | The HOST-01 composition below, beyond P0 and including notation/alternatives, maps and genuine export completeness. **Open / initially trusted.** |
+| P1 finite data | Existence, uniqueness and executable refinements of ordinal arithmetic, pair projections, finite graph lookup, sequence length/last index and ordered concatenation. Reuse LIB-01; no host implementations. |
+| P2 lexical soundness | Original partition plus selected byte classes/boundaries yields the pinned lexical stream under the authentic reserved-only P0 environment. Show no longer reserved token, comment opener or contextual notation can occur in a successful grammar yield. Identity coordinate map; no normalization. |
+| P3 grammar soundness and intended grouping | Finite occurrence-tree induction on `pc_rule`, joined terminal yields and exact endpoints derives the selected Unit/Item/A grammar and the matching pinned grammar derivation. Prove uniqueness of grouping in this subset, including unary scope and parenthesized binary operands. This must connect the independent relation to the specification, not only to the implementation. |
+| P4 occurrence completeness | Root inventory, unique ordered AST parents and exact rule yields give every written item/child/punctuation occurrence exactly once, with exact unresolved AST constructor/anchor/order/span association. Layout partitions and independent row allocation are immaterial. See the [auxiliary targets](parsing_lemmas.miz). |
+| P5 Algorithm refinement | Lexical loop checks exactly the tokens and constructs the inventory; local success implies `pc_rule`; every normal public success implies `pc_certificate` and exact caller binding. Preserve finite sequences, bounds, ordered prefixes, graph domains and immutable candidate data through loops. Prove the Algorithm contracts. |
+| P6 certificate completeness | For every original source in the selected Unit/Item/A grammar and authentic P0 syntax profile, construct its independent AST and a Y certificate. Layout chunks may be split. Relate ASTs up to an occurrence-tree isomorphism preserving all fields; do not require an arbitrary global row allocation to match byte-for-byte. |
+| P7 checking completeness / termination | Every well-formed certificate from P6 returns the exact success packet under correct bindings and exact finite primitive implementations. Establish finite loop variants (token count, node/child count, parent scan), bounded decision procedures and normal termination. No total-return annotation or computation receipt is asserted. |
+| P8 actual external producer | Whether the pinned parser/exporter/adapter produces a P0 candidate for every valid P0 source is a separate completeness/conformance target. Five agreeing fixture tables do not prove it. Account for certificate export and P0 profile conversion. |
+| P9 general source correspondence | The HOST-01 composition below, beyond P0 and including notation/alternatives, maps and genuine export completeness. The initial route trusts this correspondence. |
 
 P2–P5 would give a conditional source-to-independent-AST soundness guarantee
 for P0 directly from the original bytes, without trusting the candidate
 parser's grouping. P6–P8 are not consequences of that soundness. No theorem
 here makes the general parser complete, admits unsupported syntax, or
-establishes source validity or semantic Tracer/Checker soundness. The drafted
-#23/#24 results still require their own assumptions and proofs.
+establishes source validity or semantic Tracer/Checker soundness. The
+[#23 and #56 proofs](../../docs/roadmap.md#assurance-and-composition)
+require their own assumptions.
 
 ## HOST-01 source correspondence (B1/N1)
 
@@ -141,7 +144,8 @@ Do not forbid every repeated ID, mark all tokens inside a range consumed, or
 ignore extra accessor children as presumed bookkeeping. SRC-01's independent
 output remains an occurrence tree. Unused internal storage/cache rows may
 remain in X only if classified and proved irrelevant to syntax, diagnostics,
-alternatives and source correspondence. HOST-01 does not yet prove this.
+alternatives and source correspondence. HOST-01 observations alone cannot
+prove this.
 
 Until these legs are proved, state **separate trusted hypotheses**:
 
@@ -172,8 +176,7 @@ comments/BOM/CRLF even though HOST-01 supports observations of those forms.
 The Chapter 2/20 message-string conflict remains unresolved. No language syntax,
 semantics, core artifact or specification revision is invented here.
 
-The checker source still uses the existing pending predicate-parentheses
-notation. Syntax checking, executable finite-byte/collection bindings,
-dependency/core/type acceptance, runtime/codec, refinement and all mathematical
-proofs remain separate blockers. Mathematical drafting does not require these
-runtime features. No upstream file, task, issue state or owner comment is changed.
+The checker source uses the separately proposed predicate parentheses.
+Distinguish syntax checking, executable finite-byte and collection bindings,
+dependency/core/type acceptance, runtime and codec, refinement and mathematical
+proofs. Drafting the mathematics requires no runtime.
