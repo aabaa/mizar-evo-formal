@@ -124,34 +124,37 @@ Remaining formal obligations include tag/constructor disjointness and injectivit
 
 ## Environment and resolution dependency
 
-[SRC-02/v2](environments.md) (#9) consumes this unchanged unresolved interface. It drafts explicit environment/dependency inputs, declaration identities, lexical scope and name resolution with missing/ambiguous-reference rejection. [Concrete traces](environment-fixtures.md) consume the hand-authored fixtures without a parser. Its [50 open expectations](environment_examples.miz) are unevaluated; authored sources reject at the unchanged syntax pin. Binding resolution is separate from structural validity, faithful parsing, typing and proof acceptance. See the [environment self-review](environment-review.md).
+[SRC-02](environments.md) consumes the unchanged unresolved interface.
+[Concrete traces](environment-fixtures.md) and [resolution expectations](environment_examples.miz)
+distinguish missing and ambiguous references from structural errors, typing
+and proof acceptance. See [source judgments](../../README.md#source-judgments)
+for the current revisions, counts, checks and reviews of these layers.
 
-[SRC-03/v1](types-registration.md) (#11) adds a separate resolved mathematical interface for object/set guards, unary attributes, registration obligations and closure. It links S0's existing object-role identities without extending this AST or SRC-02 roles. Attributed/set source syntax and registration parsing/resolution remain unsupported by S0. The [55 open examples](type_registration_examples.miz) and [19 open correctness targets](type_registration_lemmas.miz) have no evaluation/proof credit; see the [self-review](type-registration-review.md).
-
-[SRC-04/v1](definitions.md) (#12) adds a separate resolved mathematical contract for fresh unary predicate/functor definitions and unparameterized modes over SRC-03 types. It separates old-signature existence/uniqueness/coherence goals, candidate defining formulas and externally authenticated release/availability. The source AST and resolver remain unchanged. Its [49 expectations](definition_examples.miz) and [15 open targets](definition_lemmas.miz) are unevaluated/unproved; see the [self-review](definition-review.md).
+[SRC-03](types-registration.md) uses S0 object-role identities without
+extending this AST or SRC-02 roles. Attributed/set source syntax and
+registration parsing/resolution remain unsupported by S0. See the
+[examples](type_registration_examples.miz) and [targets](type_registration_lemmas.miz).
+[SRC-04](definitions.md) separates old-signature admissibility goals,
+candidate formulas and authenticated release. Its [examples](definition_examples.miz)
+and [targets](definition_lemmas.miz) concern resolved declarations.
 
 ## Source translation layer
 
-[SRC-05/v1](elaboration.md) (#13) supplies a separate resolved extension draft:
-ordinary-root overload specificity/ambiguity over SRC-03 closure, implicit and
-same-radix `qua` widening, explicit value-template instances, and guarded
-unary-chain reductions with pattern/guard/FQN priorities and innermost traces.
-Its [45 hand cases](elaboration-fixtures.md), 44 expectations and 18 theorem
-targets are unexecuted/unproved. Every authored file is syntax-blocked;
-temporary prefix copies are syntax-clean with unchecked imports. Scope and
-status are separate per family. This adds no S0 source support or Tracer
-routine; see the [self-review](elaboration-review.md).
-
-[SRC-06/v1](translation.md) (#14) consumes this unchanged S0 occurrence contract through SRC-02 resolution. It drafts guarded FOL translation, an independent source interpretation, declarative proof skeletons and complete pending obligations with exact provenance and prerequisite IDs. Resolved conditional registration/definition interfaces do not extend this syntax. Its [parser-free traces](translation-fixtures.md), 47 open examples and 18 open Mizar-evo targets, including staged sufficiency and declaration-stage availability claim no source acceptance, execution or proof. See the [self-review](translation-review.md) for syntax observations and blockers.
+[SRC-05](elaboration.md) and its [hand cases](elaboration-fixtures.md)
+treat each resolved family separately. [SRC-06](translation.md) consumes
+the S0 occurrence contract through SRC-02 resolution. Its [parser-free
+traces](translation-fixtures.md) retain exact provenance and prerequisite
+IDs. Neither resolved extension enlarges the source syntax.
 
 ## Bounded Algorithm semantics
 
-[SRC-07/v1](algorithms.md) (#21) independently drafts initialized scalar state,
-control exits, partial/safety and total normal-return judgments, and complete
-reference VC schemas. This resolved mathematical block fragment does not extend
-S0 or implement source lowering. [37 hand cases](algorithm-fixtures.md),
-17 open Mizar expectations and 11 theorem targets remain unexecuted/unproved.
-See the [self-review](algorithm-review.md) for exact syntax observations and
-source/prerequisite/runtime boundaries.
+[SRC-07](algorithms.md) and its [hand cases](algorithm-fixtures.md)
+distinguish partial correctness and safety from total normal return for
+resolved blocks. Source lowering is outside this fragment.
+See [Algorithm obligations](../../README.md#algorithm-obligations).
 
-[TR-02/P0 parsing assurance](parsing.md) (#15) extends the research layer with exact lexical/ordered-yield/grammar/grouping certificate relations and five open auxiliary targets. It preserves SRC-01/S0 unchanged. The bounded Algorithm checker and 19 draft comparisons are unexecuted; source/export/adapter correspondence and all soundness/completeness proofs remain open. See the [route decision](../../docs/parsing-route.md) and [self-review](parsing-review.md).
+## Parsing assurance
+
+[TR-02/P0](parsing.md) specifies certificate checks over a bounded subset, leaving
+SRC-01 and S0 unchanged. See the [route decision](../../docs/parsing-route.md)
+and [parsing results and open obligations](../../README.md#transport-parsing-and-tests).
