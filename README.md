@@ -255,6 +255,13 @@ contains bootstrap documentation only. No dependency, proof status or release
 gate changes follow. The [M1c scheduling proposal](docs/migration-assurance.md#m1c-scheduling-proposal)
 awaits separate owner and Muse review.
 
+At migration target S, the [FOL-01 syntax draft tested in #65](docs/semantic-checking.md)
+(`formal/fol/syntax.miz`) passed parsing and declaration collection.
+The type runner stopped at input extraction.
+[Independent reproduction in #66](docs/semantic-checking-reproduction.md)
+confirmed these observations and the rejection of a duplicate declaration.
+Type correctness and cycle detection remain unverified.
+
 ## License
 
 [MIT](LICENSE) for original project material; third-party material retains its own license and attribution.
