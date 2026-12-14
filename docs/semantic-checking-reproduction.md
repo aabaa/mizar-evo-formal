@@ -218,9 +218,9 @@ The locked repeat reused only this run's build products. The host was
 (`5f94df478`).
 
 ```bash
+set -euo pipefail
 D=$(mktemp -d /tmp/i63.XXXXXXXX)
 
-set -euo pipefail
 M=eed24176f7a8509e8a330ac77f1d7dd8d44e67a5
 F=cfb23d04134d42af10eafdcb9be5d31a91477a16
 S=092f6fc3c688420c1fa8e80d789cb806d91ab37f
