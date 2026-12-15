@@ -1,0 +1,103 @@
+:: #60. Remaining literal bytes of the strict pair, edition 2026 at
+:: 9a1ca42bbf29c1658fd166f067527a658d2b3b9e. No numeral/string coercions.
+:: Authoring pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+import formal.fol.syntax, formal.source.syntax, formal.source.parsing;
+import .head, .group;
+
+definition
+  func PilotSpaceDef: pilot_space -> set equals src_seq1(pc_thirtytwo);
+end;
+definition
+  func PilotLfDef: pilot_lf -> set equals src_seq1(pc_add(pc_eight, fol_two));
+end;
+definition
+  func PilotIndentDef: pilot_indent -> set equals src_seq3(pc_add(pc_eight, fol_two), pc_thirtytwo, pc_thirtytwo);
+end;
+definition
+  func PilotDotDef: pilot_dot -> set equals src_seq1(pc_add(pc_get(pilot_comma, fol_zero), fol_two));
+end;
+
+:: Reuse bytes from "implies", "theorem", "let", "for", "in", "be" and "set".
+:: d = 100, u = 117, y = 121. Upper-case D, S and T are 68, 83 and 84.
+definition
+  func PilotDDef: pilot_d -> set equals pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_four));
+end;
+definition
+  func PilotUDef: pilot_u -> set equals pc_add(pc_get(pilot_set, fol_two), fol_one);
+end;
+definition
+  func PilotEndDef: pilot_end -> set equals
+    src_seq3(pc_get(pilot_be, fol_one), pc_get(pilot_in, fol_one), pilot_d);
+end;
+definition
+  func PilotDefinitionDef: pilot_definition -> set equals
+    pc_concat(src_seq3(pilot_d, pc_get(pilot_be, fol_one), pc_get(pilot_for, fol_zero)),
+      pc_concat(pilot_in, pc_concat(src_seq3(pc_get(pilot_in, fol_zero), pc_get(pilot_set, fol_two),
+        pc_get(pilot_in, fol_zero)), src_seq2(pc_get(pilot_for, fol_one), pc_get(pilot_in, fol_one)))));
+end;
+definition
+  func PilotPredDef: pilot_pred -> set equals
+    pc_concat(src_seq2(pc_get(pc_word_imp, fol_two), pc_get(pilot_for, fol_two)),
+              src_seq2(pc_get(pilot_be, fol_one), pilot_d));
+end;
+definition
+  func PilotMeansDef: pilot_means -> set equals
+    pc_concat(src_seq3(pc_get(pc_word_imp, fol_one), pc_get(pilot_be, fol_one), pc_get(pc_word_lemma, pc_four)),
+              src_seq2(pc_get(pilot_in, fol_one), pc_get(pilot_set, fol_zero)));
+end;
+definition
+  func PilotStDef: pilot_st -> set equals src_seq2(pc_get(pilot_set, fol_zero), pc_get(pilot_set, fol_two));
+end;
+definition
+  func PilotHoldsDef: pilot_holds -> set equals
+    pc_concat(src_seq3(pc_get(pc_word_theorem, fol_one), pc_get(pilot_for, fol_one), pc_get(pilot_let, fol_zero)),
+              src_seq2(pilot_d, pc_get(pilot_set, fol_zero)));
+end;
+definition
+  func PilotImportDef: pilot_import -> set equals
+    pc_concat(src_seq3(pc_get(pilot_in, fol_zero), pc_get(pc_word_imp, fol_one), pc_get(pc_word_imp, fol_two)),
+              src_seq3(pc_get(pilot_for, fol_one), pc_get(pilot_for, fol_two), pc_get(pilot_set, fol_two)));
+end;
+definition
+  func PilotOldDef: pilot_old -> set equals src_seq3(pc_get(pilot_for, fol_one), pc_get(pilot_let, fol_zero), pilot_d);
+end;
+definition
+  func PilotModuleDef: pilot_module -> set equals
+    pc_concat(src_seq3(pc_get(pilot_set, fol_zero), pilot_u, pc_get(pilot_be, fol_zero)), pilot_set);
+end;
+definition
+  func PilotStemDef: pilot_stem -> set equals
+    pc_concat(src_seq3(pc_add(pc_sixtyfour, pc_add(pc_sixteen, fol_three)), pilot_u, pc_get(pilot_be, fol_zero)),
+              pilot_set);
+end;
+definition
+  func PilotDefLabelDef: pilot_def_label -> set equals
+    pc_concat(pilot_stem, src_seq3(pc_add(pc_sixtyfour, pc_four), pc_get(pilot_be, fol_one), pc_get(pilot_for, fol_zero)));
+end;
+definition
+  func PilotClaimLabelDef: pilot_claim_label -> set equals
+    pc_concat(pilot_stem, pc_concat(src_seq3(pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_four)),
+      pc_get(pilot_for, fol_two), pc_get(pc_word_lemma, pc_four)),
+      src_seq2(pc_get(pilot_in, fol_one), pc_get(pilot_set, fol_zero))));
+end;
+definition
+  func PilotByDef: pilot_by -> set equals
+    src_seq2(pc_get(pilot_be, fol_zero), pc_add(pilot_x, pc_add(pc_thirtytwo, fol_one)));
+end;
+
+:: Single-letter operands, case sensitive.
+definition
+  func PilotFirstDef: pilot_first -> set equals src_seq1(pilot_x);
+end;
+definition
+  func PilotSecondDef: pilot_second -> set equals src_seq1(pc_add(pilot_x, fol_one));
+end;
+definition
+  func PilotThirdDef: pilot_third -> set equals src_seq1(pc_add(pilot_x, fol_two));
+end;
+definition
+  func PilotLowerDef: pilot_lower -> set equals src_seq1(pc_add(pilot_x, pc_thirtytwo));
+end;
+definition
+  func PilotDeepDef: pilot_deep -> set equals pc_concat(pilot_indent, src_seq2(pc_thirtytwo, pc_thirtytwo));
+end;

@@ -262,18 +262,18 @@ The type runner stopped at input extraction.
 confirmed these observations and the rejection of a duplicate declaration.
 Type correctness and cycle detection remain unverified.
 
-For [#60's strict importing SubsetTrans pair](tests/parsing/subsettrans/README.md),
-12 fixture tests passed using [#71's captured export and receipt](https://github.com/aabaa/mizar-evo-formal/pull/71).
-Both syntax views matched the hand trees. The tests rejected substituted
-and swapped binder kinds before projection. The local `pilot_head` and
-[`pilot_group`](tests/parsing/subsettrans/README.md#binder-groups) cursor
-drafts passed individual syntax probes at the Formal pin and at processor
-#88 (`9a1ca42b`). Six Formal dependencies passed those probes only at #88.
-The nine strict import tests reported in #71 include a separate production
-receipt check. Neither Algorithm has a type, execution or proof result.
-Full traversal, environment authentication and source correspondence,
-the checked-tree handoff to resolution, independent R and complete P ⇒ R
-coverage remain open. No repin or M1c/G3 credit follows.
+For [#60's strict importing SubsetTrans pair](tests/parsing/subsettrans/README.md#whole-pair),
+16 fixture tests passed using [#71's captures](https://github.com/aabaa/mizar-evo-formal/pull/71).
+The hand coordinates matched both syntax views. Direct child checks rejected
+misplaced wrappers and a citation moved inside the formula.
+The six local drafts including [`pilot_pair`](tests/parsing/subsettrans/whole.miz)
+passed individual syntax probes at the Formal pin and processor #88
+(`9a1ca42b`). Six Formal dependencies passed those probes only at #88.
+The nine strict import tests in #71 include a separate production receipt
+check. The whole traversal is drafted. Linking, typing, Algorithm execution,
+refinement and proof remain open, as do environment authentication, source
+correspondence, independent resolution and R from the same checked trees,
+and complete P ⇒ R coverage. No repin or M1c/G3 credit follows.
 
 ## License
 

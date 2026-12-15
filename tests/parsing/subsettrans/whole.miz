@@ -1,0 +1,217 @@
+:: #60. Two closed productions, E A.9, A.12, A.14, A.16 at
+:: 9a1ca42bbf29c1658fd166f067527a658d2b3b9e. O 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+import formal.fol.syntax, formal.foundation.collections;
+import formal.source.syntax, formal.source.parsing;
+import .head, .group, .words, .cursor, .restricted;
+
+:: Shared root condition. The provider's one trailing LF is outside its
+:: Definition row. No suffix is permitted after the client's semicolon.
+definition
+  let I be SrcInput;
+  let C, root, arity, q, tail be set;
+  pred PilotFinishDef: pilot_finish(I, C, root, arity, q, tail) means
+    (pilot_gap I, q, tail) & pilot_start(q, tail) = pc_length(I.source_bytes) & pc_right(q) = pc_length(C) &
+    root = pc_get_last_index(I.nodes) &
+    (pilot_row I, root, fol_pair(fol_zero, fol_zero), fol_zero, fol_pair(pc_length(I.source_bytes), pc_length(C)),
+      src_unit, src_root, fol_zero, fol_zero, arity);
+end;
+
+:: Declaration pattern, with the middle token introducing the symbol.
+:: This occurrence is never an application of the new spelling.
+definition
+  let I be SrcInput;
+  let C, n, p, m, q be set;
+  pred PilotPatternDef: pilot_pattern(I, C, n, p, m, q) means
+    ex x, h, y being set st
+      x = pilot_take(I, C, p, fol_zero, pc_word_colon) &
+      h = pilot_take(I, C, x, pilot_space, pilot_first) &
+      y = pilot_take(I, C, h, pilot_space, pilot_subset) &
+      m = pilot_take(I, C, y, pilot_space, pilot_second) &
+      (pilot_row I, n, x, pilot_space, m, src_item, src_notation, pilot_subset,
+        src_seq3(pilot_at(C, x), pilot_at(C, h), pilot_at(C, y)), fol_zero) &
+      q = pilot_take(I, C, m, pilot_space, pilot_means) & q <> fol_zero;
+end;
+
+definition
+  let I be SrcInput;
+  let C be set;
+  pred PilotProviderMatchDef: pilot_provider_match(I, C) means
+    ex root, block, params, decl, p, d, g, t, a, b, m, r, f, e, u, q being set st
+      root = pc_get_last_index(I.nodes) & block = pilot_child(I, root, fol_zero) &
+      params = pilot_child(I, block, fol_zero) & decl = pilot_child(I, block, fol_one) &
+      p = fol_pair(fol_zero, fol_zero) & d = pilot_take(I, C, p, fol_zero, pilot_definition) &
+      (pilot_prefix_match I, C, params, d, pilot_indent, fol_zero, g) &
+      t = pilot_take(I, C, g, fol_zero, pc_word_semi) &
+      (pilot_row I, params, d, pilot_indent, t, src_item, src_notation, pilot_let,
+        src_seq2(pilot_at(C, d), pilot_at(C, g)), fol_one) &
+      a = pilot_take(I, C, t, pilot_indent, pilot_pred) &
+      b = pilot_take(I, C, a, pilot_space, pilot_def_label) &
+      (pilot_single I, C, pilot_child(I, decl, fol_zero), a, b, src_label, src_label_decl) &
+      (pilot_pattern I, C, pilot_child(I, decl, fol_one), b, m, r) &
+      (pilot_restricted_match I, C, pilot_child(I, decl, fol_two), r, fol_one, f) &
+      e = pilot_take(I, C, f, fol_zero, pc_word_semi) &
+      (pilot_row I, decl, t, pilot_indent, e, src_item, src_notation, pilot_pred,
+        pc_concat(src_seq2(pilot_at(C, t), pilot_at(C, b)), src_seq2(pilot_at(C, m), pilot_at(C, f))), fol_three) &
+      u = pilot_take(I, C, e, pilot_lf, pilot_end) & q = pilot_take(I, C, u, fol_zero, pc_word_semi) &
+      (pilot_row I, block, p, fol_zero, q, src_item, src_notation, pilot_definition,
+        src_seq3(pilot_at(C, p), pilot_at(C, e), pilot_at(C, u)), fol_two) &
+      (pilot_finish I, C, root, fol_one, q, pilot_lf);
+end;
+
+definition
+  let I be SrcInput;
+  let C be set;
+  algorithm pilot_provider(I, C) -> set
+    requires (src_input I) & (pc_inventory I, C) & I.diagnostics = fol_zero & I.recovered = fol_zero
+    ensures result in {fol_zero, fol_one} & (result = fol_one iff (pilot_provider_match I, C))
+  do
+    const root := pc_get_last_index(I.nodes);
+    const block := pilot_child(I, root, fol_zero);
+    if pc_length(pc_children(pc_get(I.nodes, root))) <> fol_one or
+       pc_length(pc_children(pc_get(I.nodes, block))) <> fol_two do return fol_zero; end;
+    const p := fol_pair(fol_zero, fol_zero);
+    const d := pilot_take(I, C, p, fol_zero, pilot_definition);
+    const params := pilot_child(I, block, fol_zero);
+    const g := pilot_prefix(I, C, params, d, pilot_indent, fol_zero);
+    const t := pilot_take(I, C, g, fol_zero, pc_word_semi);
+    if not (pilot_row I, params, d, pilot_indent, t, src_item, src_notation, pilot_let,
+      src_seq2(pilot_at(C, d), pilot_at(C, g)), fol_one) do return fol_zero; end;
+
+    const decl := pilot_child(I, block, fol_one);
+    if pc_length(pc_children(pc_get(I.nodes, decl))) <> fol_three do return fol_zero; end;
+    const a := pilot_take(I, C, t, pilot_indent, pilot_pred);
+    const b := pilot_take(I, C, a, pilot_space, pilot_def_label);
+    if not (pilot_single I, C, pilot_child(I, decl, fol_zero), a, b, src_label, src_label_decl)
+      do return fol_zero; end;
+    const x := pilot_take(I, C, b, fol_zero, pc_word_colon);
+    const h := pilot_take(I, C, x, pilot_space, pilot_first);
+    const y := pilot_take(I, C, h, pilot_space, pilot_subset);
+    const m := pilot_take(I, C, y, pilot_space, pilot_second);
+    if not (pilot_row I, pilot_child(I, decl, fol_one), x, pilot_space, m, src_item, src_notation, pilot_subset,
+      src_seq3(pilot_at(C, x), pilot_at(C, h), pilot_at(C, y)), fol_zero) do return fol_zero; end;
+    const r := pilot_take(I, C, m, pilot_space, pilot_means);
+    const f := pilot_restricted(I, C, pilot_child(I, decl, fol_two), r, fol_one);
+    const e := pilot_take(I, C, f, fol_zero, pc_word_semi);
+    const A := pc_concat(src_seq2(pilot_at(C, t), pilot_at(C, b)), src_seq2(pilot_at(C, m), pilot_at(C, f)));
+    if not (pilot_row I, decl, t, pilot_indent, e, src_item, src_notation, pilot_pred, A, fol_three)
+      do return fol_zero; end;
+
+    :: The declaration is complete only here, after its own semicolon.
+    const u := pilot_take(I, C, e, pilot_lf, pilot_end);
+    const q := pilot_take(I, C, u, fol_zero, pc_word_semi);
+    if not (pilot_row I, block, p, fol_zero, q, src_item, src_notation, pilot_definition,
+      src_seq3(pilot_at(C, p), pilot_at(C, e), pilot_at(C, u)), fol_two) do return fol_zero; end;
+    if not (pilot_finish I, C, root, fol_one, q, pilot_lf) do return fol_zero; end;
+    return fol_one;
+  end;
+end;
+
+:: The client imports one unaliased path. By is a separate notation row,
+:: never an extra formula child or a proof-step justification.
+definition
+  let I be SrcInput;
+  let C be set;
+  pred PilotClientMatchDef: pilot_client_match(I, C) means
+    ex root, prelude, item, cite, p, a, b, c, d, t, l, k, r, f, v, e, q being set st
+      root = pc_get_last_index(I.nodes) & prelude = pilot_child(I, root, fol_zero) &
+      item = pilot_child(I, root, fol_one) & cite = pilot_child(I, item, fol_two) &
+      p = fol_pair(fol_zero, fol_zero) & a = pilot_take(I, C, p, fol_zero, pilot_import) &
+      b = pilot_take(I, C, a, pilot_space, pilot_old) & c = pilot_take(I, C, b, fol_zero, pilot_dot) &
+      d = pilot_take(I, C, c, fol_zero, pilot_module) &
+      (pilot_row I, pilot_child(I, prelude, fol_zero), a, pilot_space, d, src_item, src_notation, pilot_dot,
+        src_seq3(pilot_at(C, a), pilot_at(C, b), pilot_at(C, c)), fol_zero) &
+      t = pilot_take(I, C, d, fol_zero, pc_word_semi) &
+      (pilot_row I, prelude, p, fol_zero, t, src_item, src_notation, pilot_import,
+        src_seq2(pilot_at(C, p), pilot_at(C, d)), fol_one) &
+      l = pilot_take(I, C, t, pilot_lf, pc_word_theorem) &
+      k = pilot_take(I, C, l, pilot_space, pilot_claim_label) & r = pilot_take(I, C, k, fol_zero, pc_word_colon) &
+      (pilot_single I, C, pilot_child(I, item, fol_zero), l, k, src_label, src_label_decl) &
+      (pilot_restricted_match I, C, pilot_child(I, item, fol_one), r, fol_two, f) &
+      v = pilot_take(I, C, f, pilot_space, pilot_by) &
+      e = pilot_take(I, C, v, pilot_space, pilot_def_label) &
+      (pilot_single I, C, pilot_child(I, cite, fol_zero), v, e, src_reference, src_label_ref) &
+      (pilot_row I, cite, f, pilot_space, e, src_justification, src_notation, pilot_by,
+        src_seq1(pilot_at(C, f)), fol_one) &
+      q = pilot_take(I, C, e, fol_zero, pc_word_semi) &
+      (pilot_row I, item, t, pilot_lf, q, src_item, src_theorem, fol_zero, src_seq1(pilot_at(C, t)), fol_three) &
+      (pilot_finish I, C, root, fol_two, q, fol_zero);
+end;
+
+definition
+  let I be SrcInput;
+  let C be set;
+  algorithm pilot_client(I, C) -> set
+    requires (src_input I) & (pc_inventory I, C) & I.diagnostics = fol_zero & I.recovered = fol_zero
+    ensures result in {fol_zero, fol_one} & (result = fol_one iff (pilot_client_match I, C))
+  do
+    const root := pc_get_last_index(I.nodes);
+    if pc_length(pc_children(pc_get(I.nodes, root))) <> fol_two do return fol_zero; end;
+    const prelude := pilot_child(I, root, fol_zero);
+    if pc_length(pc_children(pc_get(I.nodes, prelude))) <> fol_one do return fol_zero; end;
+    const p := fol_pair(fol_zero, fol_zero);
+    const a := pilot_take(I, C, p, fol_zero, pilot_import);
+    const b := pilot_take(I, C, a, pilot_space, pilot_old);
+    const c := pilot_take(I, C, b, fol_zero, pilot_dot);
+    const d := pilot_take(I, C, c, fol_zero, pilot_module);
+    if not (pilot_row I, pilot_child(I, prelude, fol_zero), a, pilot_space, d, src_item, src_notation, pilot_dot,
+      src_seq3(pilot_at(C, a), pilot_at(C, b), pilot_at(C, c)), fol_zero) do return fol_zero; end;
+    const t := pilot_take(I, C, d, fol_zero, pc_word_semi);
+    if not (pilot_row I, prelude, p, fol_zero, t, src_item, src_notation, pilot_import,
+      src_seq2(pilot_at(C, p), pilot_at(C, d)), fol_one) do return fol_zero; end;
+
+    :: Only the body following this import uses the provider's public spelling.
+    const item := pilot_child(I, root, fol_one);
+    if pc_length(pc_children(pc_get(I.nodes, item))) <> fol_three do return fol_zero; end;
+    const l := pilot_take(I, C, t, pilot_lf, pc_word_theorem);
+    const k := pilot_take(I, C, l, pilot_space, pilot_claim_label);
+    if not (pilot_single I, C, pilot_child(I, item, fol_zero), l, k, src_label, src_label_decl)
+      do return fol_zero; end;
+    const r := pilot_take(I, C, k, fol_zero, pc_word_colon);
+    const f := pilot_restricted(I, C, pilot_child(I, item, fol_one), r, fol_two);
+
+    const cite := pilot_child(I, item, fol_two);
+    if pc_length(pc_children(pc_get(I.nodes, cite))) <> fol_one do return fol_zero; end;
+    const v := pilot_take(I, C, f, pilot_space, pilot_by);
+    const e := pilot_take(I, C, v, pilot_space, pilot_def_label);
+    if not (pilot_single I, C, pilot_child(I, cite, fol_zero), v, e, src_reference, src_label_ref)
+      do return fol_zero; end;
+    if not (pilot_row I, cite, f, pilot_space, e, src_justification, src_notation, pilot_by,
+      src_seq1(pilot_at(C, f)), fol_one) do return fol_zero; end;
+    const q := pilot_take(I, C, e, fol_zero, pc_word_semi);
+    if not (pilot_row I, item, t, pilot_lf, q, src_item, src_theorem, fol_zero, src_seq1(pilot_at(C, t)), fol_three)
+      do return fol_zero; end;
+    if not (pilot_finish I, C, root, fol_two, q, fol_zero) do return fol_zero; end;
+    return fol_one;
+  end;
+end;
+
+:: The caller freezes both complete bindings and the source ID for old.subset.
+:: Equality checks do not authenticate the snapshots, lock or actual export.
+definition
+  let I be SrcInput;
+  let C, expected be set;
+  pred PilotBoundDef: pilot_bound(I, C, expected) means
+    (src_input I) & (pc_inventory I, C) & I.diagnostics = fol_zero & I.recovered = fol_zero &
+    expected = src_seq3(I.source_id, I.source_bytes, fol_pair(I.environment, I.origin));
+end;
+
+definition
+  let D, T be SrcInput;
+  let CD, CT, provider, client be set;
+  algorithm pilot_pair(D, T, CD, CT, provider, client) -> set
+    ensures result in {lib_err(fol_zero), lib_ok(fol_pair(D, T))} &
+      (result = lib_ok(fol_pair(D, T)) iff
+        (pilot_bound D, CD, provider) & (pilot_bound T, CT, pc_left(client)) &
+        client = fol_pair(pc_left(client), D.source_id) & D.source_id <> T.source_id &
+        (pilot_provider_match D, CD) & (pilot_client_match T, CT))
+  do
+    const bad := lib_err(fol_zero);
+    if not (pilot_bound D, CD, provider) or not (pilot_bound T, CT, pc_left(client)) do return bad; end;
+    if client <> fol_pair(pc_left(client), D.source_id) or D.source_id = T.source_id do return bad; end;
+    const exported := pilot_provider(D, CD);
+    if exported <> fol_one do return bad; end;
+    const imported := pilot_client(T, CT);
+    if imported <> fol_one do return bad; end;
+    return lib_ok(fol_pair(D, T));
+  end;
+end;

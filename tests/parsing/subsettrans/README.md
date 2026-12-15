@@ -1,4 +1,4 @@
-# Strict SubsetTrans · predicate heads and binder groups
+# Strict SubsetTrans syntax matching
 
 [Issue #60][handoff] applies the [TR-02 decision][decision] to the
 [importing pilot](../../../docs/migration-assurance.md#strict-subsettrans-pilot).
@@ -47,6 +47,113 @@ Controls change the original map, regroup the same 31 terminals, split
 drop the defining restriction, inject recovery, change the import, provider
 or lexical key, or append input. Each mutation must fail its own comparison
 without relying on a changed file digest.
+
+## Whole pair
+
+The [#72 handover][whole] selects these two complete sources. The
+[TR-02 cursor plan](../../../formal/source/parsing.md#cursor-checking-for-the-strict-subsettrans-pilot)
+uses each unresolved occurrence as a candidate grammar production.
+The [hand tables](test_observation.py) fix an ordered yield for every row.
+Expand a tuple by replacing its child tuples in place with their yields.
+The result at each root must be all significant ordinals in order, with
+punctuation. The coordinate test also gives one postorder allocation of
+the 17 provider rows and 20 client rows. These IDs are local to each tree.
+
+### Inputs and result
+
+For [`pilot_pair`](whole.miz) freeze the following independently of the
+candidate, including edition, grammar revision, original coordinate map,
+prelude and lexical contributions in each environment snapshot.
+
+- `provider` is the sequence `[source_id, original_bytes, Pair(environment, origin)]`
+  for the defining unit D.
+- `client` is a pair of the corresponding sequence for T and the expected
+  source ID of the provider of `old.subset`. That ID must match D and differ
+  from T's ID. The caller must establish the import mapping from the lock.
+- D and T are [SRC-01](../../../formal/source/README.md#stable-independent-input-contract)
+  candidates. CD and CT are their proposed code-token ID sequences.
+  Check both complete bindings, `src_input`, `pc_inventory`, empty diagnostics
+  and no recovery before traversing either root. Only proceed to the client
+  after the provider matches.
+
+On [normal return][contracts] require exactly `lib_ok(fol_pair(D,T))` iff
+both bindings and both ordered matches hold. Every other normal result
+must be `lib_err(fol_zero)`. Keep those exact input trees, including all
+occurrence IDs, for independent resolution, typing and R generation.
+No reconstructed tree or separate lookup by digest can replace them.
+Snapshot equality assumes authentic caller inputs. The capture checks
+below do not establish a complete snapshot, runtime binding or codec.
+
+### Occurrences and transitions
+
+[Local spellings](words.miz) and [cursor steps](cursor.miz) fix every
+word and gap for these bytes. Under `src_input` a token already equals
+the original slice at its exact span. Starting at `(0,0)`, `pilot_take`
+requires the specified gap (empty or one exact Space row) and the next
+Code row in C at that byte, including its full spelling and end.
+Its result is the next pair of byte and significant offsets. The empty
+set propagates refusal and differs from the initial pair. Splitting a word,
+merging a separator, hiding layout as Opaque or leaving a suffix breaks
+a transition or the root check. These fixed boundaries assume the
+[active lexicon][tokens] of this pair. The rule does not decide longest
+match for other environments or generalize [layout][layout].
+
+Each parent reads its own ordered child IDs, chooses the production and
+resumes at its child's exit. `pilot_row` checks the occurrence's sort, tag,
+detail, complete anchor list, number of children and exact span, excluding
+the leading gap. The root spans the whole original. The table below expands
+the hand names into SRC-01 `Notation` rows. Detail is the indicated ASCII
+spelling. Direct terminals are anchors in order. Group and type details
+follow [Binder groups](#binder-groups).
+
+| Hand name | Sort and detail | Children in order |
+| --- | --- | --- |
+| Definition | item, `definition` | Parameters, Pred |
+| Parameters | item, `let` | ParameterGroup |
+| Pred | item, `pred` | LabelDecl, Pattern, Restricted |
+| Pattern | item, `c=` | none |
+| Import | item, `import` | Path |
+| Path | item, `.` | none |
+| Restricted | formula, `for` | QuantifierGroup, condition, body |
+| Apply | formula, `in` or `c=` | left Var, right Var |
+| By | justification, `by` | LabelRef |
+
+Root, Theorem, LabelDecl, LabelRef, And and Var use their SRC-01 core
+shapes. Theorem anchors only `theorem`. Its colon and semicolon still
+consume terminals. The [theorem justification][theorem] uses notation
+because SRC-01 reserves core By for steps. These shapes stay outside S0.
+
+- [A.9][application] separates the provider's declaration pattern from
+  applications. Site 0 starts after `definition` and LF plus two spaces.
+  The [restricted rule](restricted.miz) takes site 1 after `means` and
+  LF plus four spaces. Only `in` occurs in the two applications. The
+  `pred` semicolon takes the cursor to (107,28), the earliest local
+  [activation boundary][lex]. The block exits at (112,30), the unit at
+  (113,30) after one LF.
+- [A.12][module] puts the import first. After (18,5) the body uses
+  imported `c=`. Site 2 follows the theorem colon and a space. Under
+  [§14.8][grammar] the restriction consumes both applications and `&`
+  through (80,24). The conclusion ends at (93,28). The separate
+  justification exits at (106,30) and the whole client at (107,31).
+
+For example, in the client hand allocation, Restricted row 15 must take
+children 4, 11 and 14. Row 11 takes 7 and 10. The two Y leaves have
+anchors 32 and 36. Using 32 for the second Y cannot satisfy the next
+occurrence check. Changing only the import target ID must fail the binding
+even with identical source bytes. These are contract expectations.
+The Python tests inspect the capture and hand coordinates only.
+
+### Checks before projection
+
+The fixture checks each direct slot in E's storage before removing wrappers.
+For example, the client's head needs PredicateHead → QualifiedSymbol →
+PathSegment, while its module path has two PathSegments separated by a
+direct dot. Moving a wrapper to punctuation can preserve the projected
+tree. Six controls do so at the path, operand, head, formula, citation and
+definiens. Each must fail at the parent slot. Moving the citation inside
+the universal also preserves terminal order and must fail. Conversely,
+exchanging the storage positions of two operand subtrees and retargeting
+their parent edges to preserve written order must still match.
 
 ## Binder groups
 
@@ -169,6 +276,10 @@ the input root's src/. Run the following with the resulting executable.
 ```sh
 lib01-syntax-probe "$INPUT" clean tests/parsing/subsettrans/head.miz \
   clean tests/parsing/subsettrans/group.miz \
+  clean tests/parsing/subsettrans/words.miz \
+  clean tests/parsing/subsettrans/cursor.miz \
+  clean tests/parsing/subsettrans/restricted.miz \
+  clean tests/parsing/subsettrans/whole.miz \
   reject tests/capabilities/invalid_return.miz
 lib01-syntax-probe "$INPUT" observe formal/fol/syntax.miz \
   observe formal/foundation/integers.miz observe formal/foundation/collections.miz \
@@ -180,6 +291,12 @@ without linking or type checking imports. The fixture sources and captures
 retain the [Base][base-license] and [processor][processor-license] MIT terms,
 copyright 2026 Kazuhisa Nakasho and 2023–2026 Mizar Evolution contributors.
 
+[whole]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7742066605
+[layout]: https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/doc/spec/en/02.lexical_structure.md#L29-L32
+[tokens]: https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/doc/spec/en/02.lexical_structure.md#L49-L64
+[application]: https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/doc/spec/en/appendix_a.grammar_summary.md#L321-L347
+[module]: https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/doc/spec/en/appendix_a.grammar_summary.md#L418-L449
+[theorem]: https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/doc/spec/en/appendix_a.grammar_summary.md#L678-L698
 [handoff]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7738205880
 [binders]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7741299569
 [contracts]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md#L615-L618
