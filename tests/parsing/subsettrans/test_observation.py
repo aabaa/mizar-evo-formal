@@ -100,11 +100,14 @@ class SubsetTrans(unittest.TestCase):
         imports = [] if role == "definition" else [
             [["old.subset", None, ["old", "subset"], [[7, 17]], [7, 17]], None, [7, 17]]]
         extent = [0, len(source)]
-        self.assertEqual(strict_json(bytes(unit["preprocessing"])),
-                         ["mizar-frontend/preprocessed-source/v1", source.decode(), [], [], imports,
-                          [["original", extent, extent]], []], "preprocessing")
+        # Compare these arrays as JSON values with distinct number and
+        # boolean spellings. Python list equality equates False, 0 and 0.0.
+        preprocessing = ["mizar-frontend/preprocessed-source/v1", source.decode(), [], [], imports,
+                         [["original", extent, extent]], []]
+        self.assertEqual(json_bytes(strict_json(bytes(unit["preprocessing"]))),
+                         json_bytes(preprocessing), "preprocessing")
         tokens = inventory(source, starts)
-        self.assertEqual(unit["tokens"], tokens, "lexical occurrences")
+        self.assertEqual(json_bytes(unit["tokens"]), json_bytes(tokens), "lexical occurrences")
         schema, nodes, root, *rest = strict_json(bytes(unit["ast"]))
         self.assertEqual(schema, "mizar-syntax/surface-ast/v2")
         self.assertEqual(rest, [None, [], [], [], []])  # No expression root, trivia or skipped tokens.
@@ -259,6 +262,28 @@ class SubsetTrans(unittest.TestCase):
         nodes[36:38] = [["PathSegment", 45, 46, [10], False], nodes[36]]
         nodes[38][3][1] = 36
         self.refuses(ast, "direct binder tokens")
+
+    def test_noninteger_coordinates(self):
+        original = self.syntax["theorem"]
+        for zero in (False, 0.0):
+            for stage in ("preprocessing", "lexical occurrences", "integer endpoints", "integer IDs"):
+                with self.subTest(zero=zero, stage=stage):
+                    unit = self.syntax["theorem"] = copy.deepcopy(original)
+                    if stage == "preprocessing":
+                        pre = strict_json(bytes(unit["preprocessing"]))
+                        pre[5][0][1][0] = zero
+                        unit["preprocessing"] = list(json_bytes(pre))
+                    elif stage == "lexical occurrences":
+                        unit["tokens"][0][2][0] = zero
+                    else:
+                        ast = strict_json(bytes(unit["ast"]))
+                        if stage == "integer endpoints":
+                            ast[1][0][1] = zero
+                        else:
+                            ast[1][35][3][0] = zero
+                        unit["ast"] = list(json_bytes(ast))
+                    with self.assertRaisesRegex(AssertionError, stage):
+                        self.check_unit("theorem", THEOREM, T_STARTS, T_TREE)
 
     def test_operand_ids_follow_parent_slots(self):
         # Exchange the two operand subtrees in storage only. Retarget both

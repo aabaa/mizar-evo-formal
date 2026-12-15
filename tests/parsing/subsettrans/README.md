@@ -145,7 +145,10 @@ The Python tests inspect the capture and hand coordinates only.
 
 ### Checks before projection
 
-The fixture checks each direct slot in E's storage before removing wrappers.
+The fixture requires integer offsets and child IDs. Substituting JSON
+`false` or `0.0` for zero in the original map, lexical list, AST span or
+import edge must fail even though Python compares the values as equal.
+It checks each direct slot in E's storage before removing wrappers.
 For example, the client's head needs PredicateHead → QualifiedSymbol →
 PathSegment, while its module path has two PathSegments separated by a
 direct dot. Moving a wrapper to punctuation can preserve the projected

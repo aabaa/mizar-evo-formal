@@ -263,7 +263,7 @@ confirmed these observations and the rejection of a duplicate declaration.
 Type correctness and cycle detection remain unverified.
 
 For [#60's strict importing SubsetTrans pair](tests/parsing/subsettrans/README.md#whole-pair),
-16 fixture tests passed using [#71's captures](https://github.com/aabaa/mizar-evo-formal/pull/71).
+17 fixture tests passed using [#71's captures](https://github.com/aabaa/mizar-evo-formal/pull/71).
 The hand coordinates matched both syntax views. Direct child checks rejected
 misplaced wrappers and a citation moved inside the formula.
 The six local drafts including [`pilot_pair`](tests/parsing/subsettrans/whole.miz)
