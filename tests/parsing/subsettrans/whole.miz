@@ -1,6 +1,6 @@
 :: #60. Two closed productions, E A.9, A.12, A.14, A.16 at
 :: 9a1ca42bbf29c1658fd166f067527a658d2b3b9e. O 22d63fd0673b9b00e589ef4c363f67ca350277ec.
-import formal.fol.syntax;
+import formal.fol.syntax as FolSyntax;
 import formal.source.syntax, formal.source.parsing;
 import .head, .group, .words, .cursor, .restricted;
 
@@ -62,13 +62,13 @@ definition
   let I be SrcInput;
   let C be set;
   algorithm pilot_provider(I, C) -> set
-    requires (src_input I) & (pc_inventory I, C) & I.diagnostics = fol_zero & I.recovered = fol_zero
+    requires (pilot_ready I, C)
     ensures result in {fol_zero, fol_one} & (result = fol_one iff (pilot_provider_match I, C))
   do
     const root := pc_get_last_index(I.nodes);
     const block := pilot_child(I, root, fol_zero);
-    if pc_length(pc_children(pc_get(I.nodes, root))) <> fol_one or
-       pc_length(pc_children(pc_get(I.nodes, block))) <> fol_two do return fol_zero; end;
+    if pc_length(pilot_children(I, root)) <> fol_one or
+       pc_length(pilot_children(I, block)) <> fol_two do return fol_zero; end;
     const p := fol_pair(fol_zero, fol_zero);
     const d := pilot_take(I, C, p, fol_zero, pilot_definition);
     const params := pilot_child(I, block, fol_zero);
@@ -78,7 +78,7 @@ definition
       src_seq2(pilot_at(C, d), pilot_at(C, g)), fol_one) do return fol_zero; end;
 
     const decl := pilot_child(I, block, fol_one);
-    if pc_length(pc_children(pc_get(I.nodes, decl))) <> fol_three do return fol_zero; end;
+    if pc_length(pilot_children(I, decl)) <> fol_three do return fol_zero; end;
     const a := pilot_take(I, C, t, pilot_indent, pilot_pred);
     const b := pilot_take(I, C, a, pilot_space, pilot_def_label);
     if not (pilot_single I, C, pilot_child(I, decl, fol_zero), a, b, src_label, src_label_decl)
@@ -141,13 +141,13 @@ definition
   let I be SrcInput;
   let C be set;
   algorithm pilot_client(I, C) -> set
-    requires (src_input I) & (pc_inventory I, C) & I.diagnostics = fol_zero & I.recovered = fol_zero
+    requires (pilot_ready I, C)
     ensures result in {fol_zero, fol_one} & (result = fol_one iff (pilot_client_match I, C))
   do
     const root := pc_get_last_index(I.nodes);
-    if pc_length(pc_children(pc_get(I.nodes, root))) <> fol_two do return fol_zero; end;
+    if pc_length(pilot_children(I, root)) <> fol_two do return fol_zero; end;
     const prelude := pilot_child(I, root, fol_zero);
-    if pc_length(pc_children(pc_get(I.nodes, prelude))) <> fol_one do return fol_zero; end;
+    if pc_length(pilot_children(I, prelude)) <> fol_one do return fol_zero; end;
     const p := fol_pair(fol_zero, fol_zero);
     const a := pilot_take(I, C, p, fol_zero, pilot_import);
     const b := pilot_take(I, C, a, pilot_space, pilot_old);
@@ -161,7 +161,7 @@ definition
 
     :: Only the body following this import uses the provider's public spelling.
     const item := pilot_child(I, root, fol_one);
-    if pc_length(pc_children(pc_get(I.nodes, item))) <> fol_three do return fol_zero; end;
+    if pc_length(pilot_children(I, item)) <> fol_three do return fol_zero; end;
     const l := pilot_take(I, C, t, pilot_lf, pc_word_theorem);
     const k := pilot_take(I, C, l, pilot_space, pilot_claim_label);
     if not (pilot_single I, C, pilot_child(I, item, fol_zero), l, k, src_label, src_label_decl)
@@ -170,7 +170,7 @@ definition
     const f := pilot_restricted(I, C, pilot_child(I, item, fol_one), r, fol_two);
 
     const cite := pilot_child(I, item, fol_two);
-    if pc_length(pc_children(pc_get(I.nodes, cite))) <> fol_one do return fol_zero; end;
+    if pc_length(pilot_children(I, cite)) <> fol_one do return fol_zero; end;
     const v := pilot_take(I, C, f, pilot_space, pilot_by);
     const e := pilot_take(I, C, v, pilot_space, pilot_def_label);
     if not (pilot_single I, C, pilot_child(I, cite, fol_zero), v, e, src_reference, src_label_ref)
@@ -191,7 +191,7 @@ definition
   let I be SrcInput;
   let C, expected be set;
   pred PilotBoundDef: pilot_bound(I, C, expected) means
-    (src_input I) & (pc_inventory I, C) & I.diagnostics = fol_zero & I.recovered = fol_zero &
+    (pilot_ready I, C) &
     expected = src_seq3(I.source_id, I.source_bytes, fol_pair(I.environment, I.origin));
 end;
 
@@ -208,13 +208,19 @@ end;
 definition
   let D, T be SrcInput;
   let CD, CT, provider, client be set;
+  pred PilotPairMatchDef: pilot_pair_match(D, T, CD, CT, provider, client) means
+    (pilot_bound D, CD, provider) & (pilot_bound T, CT, pc_left(client)) &
+    client = fol_pair(pc_left(client), D.source_id) & D.source_id <> T.source_id &
+    (pilot_provider_match D, CD) & (pilot_client_match T, CT);
+end;
+
+definition
+  let D, T be SrcInput;
+  let CD, CT, provider, client be set;
   algorithm pilot_pair(D, T, CD, CT, provider, client) -> PilotPairResult
     ensures result.provider_input = D & result.client_input = T &
       result.matched in {fol_zero, fol_one} &
-      (result.matched = fol_one iff
-        (pilot_bound D, CD, provider) & (pilot_bound T, CT, pc_left(client)) &
-        client = fol_pair(pc_left(client), D.source_id) & D.source_id <> T.source_id &
-        (pilot_provider_match D, CD) & (pilot_client_match T, CT))
+      (result.matched = fol_one iff (pilot_pair_match D, T, CD, CT, provider, client))
   do
     const bad := PilotPairResult(matched: fol_zero, provider_input: D, client_input: T);
     if not (pilot_bound D, CD, provider) or not (pilot_bound T, CT, pc_left(client)) do return bad; end;

@@ -4,9 +4,10 @@
 [importing pilot](../../../docs/migration-assurance.md#strict-subsettrans-pilot).
 This experiment uses the [#88 pair][pair] at processor revision
 `9a1ca42bbf29c1658fd166f067527a658d2b3b9e` (E) as a comparison input.
-[P0](../../../formal/source/parsing.md) and the Formal pin
+The [P0 rules](../../../formal/source/parsing.md) and the Formal pin
 `22d63fd0673b9b00e589ef4c363f67ca350277ec` (O) stay unchanged.
-See [Migration](../../../README.md#migration) in the root README for
+See [Algorithm checks and blockers](algorithm-checks.md) for the import and
+type probes and [Migration](../../../README.md#migration) in the root README for
 current progress and outstanding obligations.
 
 ## Independent expectations
@@ -245,6 +246,67 @@ the preconditions. For this transition the fixture tests check only the
 call coordinates. Resolution and independent R generation require the
 same fully checked tree.
 
+## From matched inputs to reference terms
+
+[The owner handoff][next] requires a single path through the two returned
+inputs. [`pilot_reference_terms`](terms.miz) calls `pilot_pair` itself.
+On refusal it retains the pair and exposes neither term table. On a match
+it passes each returned `SrcInput` to the same private Algorithm. Only a
+match **and two nonempty tables** allow further use. Keep both
+source identities in the pair and retain the caller's guard serials
+alongside the tables. No external match bit, reparse or production
+symbol is an input.
+
+This is a narrow extension of the [SRC-02 scope discipline][scope] and
+[TR-04 expression step][expressions] outside S0. Every Var in these two
+matched trees is in the condition or body of one restricted universal
+([E §14.4.4][variables]). Follow the root and child slots to its group.
+The provider also has the enclosing [§9.1][pred] parameter group. The
+pattern operands are declaration anchors, outside the scope of the inner
+quantifier. Neither pattern nor citation is a Var. No matched scopes
+shadow a name, so require a unique byte match among the visible names.
+Extending this to shadowing would need nearest-scope lookup.
+
+The name anchors occupy even slots of the group. For a use at node u,
+store `[[g,a,t], Free(a), Guard(Free(a))]` at index u, with the group g,
+binding token a and type node t. All other slots are empty. The table
+position and the unchanged input retain the use token and span. Free
+IDs are local to one unit. As in [TR-04][expressions], these are open
+terms **before** binder closure. The caller supplies distinct natural
+serials for unary object and set guards under a common interpretation.
+The [FOL-01 constructors][fol] form the term and unary atom. Only the
+matched set leaf can use type notation here. Retain both guards even
+under [E §3.4][tg]. The signature, actual guard identities, static
+applicability and inhabitation still require independent checks.
+
+### Hand expectations for the coordinate fixture
+
+These rows use the [fixture allocation](test_observation.py). The drafts
+read edges and token bytes. They do not assume these row numbers.
+
+| Unit | Use nodes (partition anchors) | [g,a,t] | Term and guard |
+| --- | --- | --- | --- |
+| Provider | 7 (37), 10 (45) | [6,29,5] | Free(29), object |
+| Provider | 8 (41) | [1,4,0] | Free(4), set |
+| Provider | 11 (49) | [1,7,0] | Free(7), set |
+| Client | 5 (28), 12 (44) | [4,14,3] | Free(14), set |
+| Client | 6 (32), 8 (36) | [4,17,3] | Free(17), set |
+| Client | 9 (40), 13 (48) | [4,20,3] | Free(20), set |
+
+A 17-slot provider table and 20-slot client table must cover exactly these
+four and six Var uses. Deleting the second Y slot, using its use token
+36 as the binding, changing the inner x to the outer X binding, or putting
+a term at client citation row 16 must fail `pilot_term_table`. Retargeting
+the import to T's own ID must suppress **both** tables. Equal guard serials
+violate the caller's precondition. These are unexecuted expectations.
+
+The [remaining translation][remaining] must resolve both membership heads
+and all three subset heads with full operand and type checks, distinguish
+the exported root from the label, authenticate the import and establish
+definition prerequisites before citation. Close the guards and formulas
+under the correct binders and preserve every staged origin and support.
+The tables alone supply no sequent, complete R, or admission.
+
 ## Replay
 
 From the Formal root, run the observation tests with Python 3.12.
@@ -286,6 +348,7 @@ lib01-syntax-probe "$INPUT" clean tests/parsing/subsettrans/head.miz \
   clean tests/parsing/subsettrans/cursor.miz \
   clean tests/parsing/subsettrans/restricted.miz \
   clean tests/parsing/subsettrans/whole.miz \
+  clean tests/parsing/subsettrans/terms.miz \
   reject tests/capabilities/invalid_return.miz
 lib01-syntax-probe "$INPUT" observe formal/fol/syntax.miz \
   observe formal/foundation/integers.miz observe formal/foundation/collections.miz \
@@ -297,6 +360,12 @@ without linking or type checking imports. The fixture sources and captures
 retain the [Base][base-license] and [processor][processor-license] MIT terms,
 copyright 2026 Kazuhisa Nakasho and 2023–2026 Mizar Evolution contributors.
 
+[next]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7751771449
+[scope]: ../../../formal/source/environments.md#scope-judgments-over-the-unresolved-tree
+[expressions]: ../../../tracer/reference-translation.md#implemented-draft-bodies
+[fol]: ../../../formal/fol/syntax.miz#L96-L119
+[tg]: https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/doc/spec/en/03.type_system.md#L202-L215
+[remaining]: ../../../docs/migration-assurance.md#strict-subsettrans-pilot
 [structure]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/03.type_system.md#L130-L151
 [constructor]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/05.structures.md#L257-L279
 [whole]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7742066605

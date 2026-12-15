@@ -1,0 +1,148 @@
+:: #60. First TR-03/04 step for matched trees. O 22d63fd0673b9b00e589ef4c363f67ca350277ec
+:: 4.6, 20.1-4. E 9a1ca42bbf29c1658fd166f067527a658d2b3b9e 9.1, 14.4.4, 14.7.5.
+import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.source.parsing;
+import .cursor, .whole;
+
+:: In each matched tree every Var lies under one Restricted. Only the
+:: provider also has enclosing definition parameters. No shadowing here.
+definition
+  let I be SrcInput;
+  func PilotProviderGroupsDef: pilot_provider_groups(I) -> set means
+    ex block, params, decl, body being set st
+      block = pilot_child(I, pc_get_last_index(I.nodes), fol_zero) &
+      params = pilot_child(I, block, fol_zero) & decl = pilot_child(I, block, fol_one) &
+      body = pilot_child(I, decl, fol_two) &
+      it = src_seq2(pilot_child(I, params, fol_zero), pilot_child(I, body, fol_zero));
+end;
+definition
+  let I be SrcInput;
+  func PilotClientGroupsDef: pilot_client_groups(I) -> set means
+    ex item, claim_body being set st
+      item = pilot_child(I, pc_get_last_index(I.nodes), fol_one) &
+      claim_body = pilot_child(I, item, fol_one) & it = src_seq1(pilot_child(I, claim_body, fol_zero));
+end;
+
+:: A name is at anchor 2j. The odd positions are commas and the qualifier.
+:: Compare original token bytes, keeping the binding token distinct from u.
+definition
+  let I be SrcInput;
+  let u, g, a be set;
+  pred PilotCandidateDef: pilot_candidate(I, u, g, a) means
+    ex j, b, v, w, B being set st (fol_natural j) &
+      (fol_value pc_anchors(pc_get(I.nodes, g)), pc_add(j, j), a) &
+      (fol_value pc_anchors(pc_get(I.nodes, u)), fol_zero, b) &
+      (src_token_at I.tokens, a, v, src_code, B) & (src_token_at I.tokens, b, w, src_code, B);
+end;
+
+:: One table slot per original node. o and s are distinct caller-supplied
+:: predicate serials for the bare object and set guards. All matching
+:: candidates must give the same binder identity. Non-Var slots stay empty.
+definition
+  let I be SrcInput;
+  let L, o, s, R be set;
+  pred PilotTermTableDef: pilot_term_table(I, L, o, s, R) means
+    (fol_sequence R, pc_length(I.nodes)) &
+    (for u, r being set st (fol_value R, u, r) holds
+      (pc_tag(pc_get(I.nodes, u)) <> src_var & r = fol_zero) or
+      (pc_tag(pc_get(I.nodes, u)) = src_var &
+        (ex i, g, a being set st (fol_value L, i, g) & (pilot_candidate I, u, g, a)) &
+        (for i, g, a being set st (fol_value L, i, g) & (pilot_candidate I, u, g, a) holds
+          ex t, p being set st t = pilot_child(I, g, fol_zero) &
+            ((pc_tag(pc_get(I.nodes, t)) = src_object & p = o) or
+             (pc_tag(pc_get(I.nodes, t)) = src_notation & p = s)) &
+            r = src_seq3(src_seq3(g, a, t), fol_free(a),
+              fol_atom(fol_predicate_symbol(p), src_seq1(fol_free(a)))))));
+end;
+
+:: Internal to pilot_reference_terms. The matched groups have distinct IDs
+:: and the only type notation is the checked set leaf.
+definition
+  let I be SrcInput;
+  let C, L, o, s be set;
+  private algorithm pilot_terms(I, C, L, o, s) -> set
+    requires (pilot_ready I, C) & (fol_natural o) & (fol_natural s) & o <> s &
+      (((pilot_provider_match I, C) & L = pilot_provider_groups(I)) or
+       ((pilot_client_match I, C) & L = pilot_client_groups(I)))
+    ensures (pilot_term_table I, L, o, s, result) or
+      (result = fol_zero & not (ex R being set st (pilot_term_table I, L, o, s, R)))
+  do
+    var R := fol_zero;
+    var u := fol_zero;
+    while u in pc_length(I.nodes) do
+      invariant (fol_sequence R, u);
+      var row := fol_zero;
+      const z := pc_get(I.nodes, u);
+      if pc_tag(z) = src_var do
+        const b := pc_get(pc_anchors(z), fol_zero);
+        const name := pc_right(pc_right(pc_get(I.tokens, b)));
+        var i := fol_zero;
+        while i in pc_length(L) do
+          invariant (fol_natural i);
+          const g := pc_get(L, i);
+          const A := pc_anchors(pc_get(I.nodes, g));
+          var j := fol_zero;
+          while j in pc_length(A) do
+            invariant (fol_natural j);
+            const a := pc_get(A, j);
+            if pc_right(pc_right(pc_get(I.tokens, a))) = name do
+              if row <> fol_zero do return fol_zero; end;
+              const t := pilot_child(I, g, fol_zero);
+              var p := s;
+              if pc_tag(pc_get(I.nodes, t)) = src_object do p := o; end;
+              const term := fol_free(a);
+              row := src_seq3(src_seq3(g, a, t), term, fol_atom(fol_predicate_symbol(p), src_seq1(term)));
+            end;
+            j := pc_add(j, fol_two);
+          end;
+          i := pc_add(i, fol_one);
+        end;
+        if row = fol_zero do return fol_zero; end;
+      end;
+      R := pc_concat(R, src_seq1(row));
+      u := pc_add(u, fol_one);
+    end;
+    return R;
+  end;
+end;
+
+definition
+  struct PilotTermResult where
+    field syntax_pair -> PilotPairResult;
+    field guard_serials -> set;
+    field provider_terms -> set;
+    field client_terms -> set;
+  end;
+end;
+
+:: No externally supplied match flag or substituted AST. Either both
+:: occurrence tables travel with the original pair or neither is exposed.
+definition
+  let D, T be SrcInput;
+  let CD, CT, provider, client, o, s be set;
+  algorithm pilot_reference_terms(D, T, CD, CT, provider, client, o, s) -> PilotTermResult
+    requires (fol_natural o) & (fol_natural s) & o <> s
+    ensures result.syntax_pair.provider_input = D & result.syntax_pair.client_input = T &
+      result.guard_serials = src_seq2(o, s) & result.syntax_pair.matched in {fol_zero, fol_one} &
+      (result.syntax_pair.matched = fol_one iff (pilot_pair_match D, T, CD, CT, provider, client)) &
+      ((result.syntax_pair.matched = fol_one &
+        (pilot_term_table D, pilot_provider_groups(D), o, s, result.provider_terms) &
+        (pilot_term_table T, pilot_client_groups(T), o, s, result.client_terms)) or
+       (result.provider_terms = fol_zero & result.client_terms = fol_zero &
+        (result.syntax_pair.matched = fol_zero or
+         not (ex A, B being set st (pilot_term_table D, pilot_provider_groups(D), o, s, A) &
+           (pilot_term_table T, pilot_client_groups(T), o, s, B)))))
+  do
+    const pair := pilot_pair(D, T, CD, CT, provider, client);
+    const bad := PilotTermResult(syntax_pair: pair, guard_serials: src_seq2(o, s),
+      provider_terms: fol_zero, client_terms: fol_zero);
+    if pair.matched <> fol_one do return bad; end;
+    const P := pair.provider_input;
+    const Q := pair.client_input;
+    const A := pilot_terms(P, CD, pilot_provider_groups(P), o, s);
+    if A = fol_zero do return bad; end;
+    const B := pilot_terms(Q, CT, pilot_client_groups(Q), o, s);
+    if B = fol_zero do return bad; end;
+    return PilotTermResult(syntax_pair: pair, guard_serials: src_seq2(o, s),
+      provider_terms: A, client_terms: B);
+  end;
+end;

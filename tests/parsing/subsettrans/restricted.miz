@@ -1,6 +1,6 @@
 :: #60. Restricted universals of the strict pair only. E A.9, A.14:
 :: 9a1ca42bbf29c1658fd166f067527a658d2b3b9e. O 22d63fd0673b9b00e589ef4c363f67ca350277ec.
-import formal.fol.syntax, formal.source.syntax, formal.source.parsing;
+import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.source.parsing;
 import .head, .group, .words, .cursor;
 
 :: Ordered yields. Site 1 has one condition, site 2 has a binary conjunction.
@@ -41,11 +41,11 @@ definition
   let I be SrcInput;
   let C, n, p, site be set;
   algorithm pilot_restricted(I, C, n, p, site) -> set
-    requires (src_input I) & (pc_inventory I, C) & I.diagnostics = fol_zero & I.recovered = fol_zero
+    requires (pilot_ready I, C)
     ensures (pilot_restricted_match I, C, n, p, site, result) or
       (result = fol_zero & not (ex q being set st (pilot_restricted_match I, C, n, p, site, q)))
   do
-    if not site in {fol_one, fol_two} or pc_length(pc_children(pc_get(I.nodes, n))) <> fol_three
+    if not site in {fol_one, fol_two} or pc_length(pilot_children(I, n)) <> fol_three
       do return fol_zero; end;
     const g := pilot_prefix(I, C, n, p, pilot_lead(site), site);
     const s := pilot_take(I, C, g, pilot_space, pilot_st);
@@ -55,7 +55,7 @@ definition
     if site = fol_one do
       c := pilot_apply(I, C, condition, s, pilot_lower, pilot_in, pilot_first);
     else
-      const conjuncts := pc_children(pc_get(I.nodes, condition));
+      const conjuncts := pilot_children(I, condition);
       if pc_length(conjuncts) <> fol_two do return fol_zero; end;
       const l := pilot_apply(I, C, pc_get(conjuncts, fol_zero), s, pilot_first, pilot_subset, pilot_second);
       const r := pilot_take(I, C, l, pilot_space, pc_word_and);

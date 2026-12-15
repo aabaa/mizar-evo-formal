@@ -1,8 +1,16 @@
 :: #60. Local transitions for the strict pair. See README.md for the two yields.
 :: O 22d63fd0673b9b00e589ef4c363f67ca350277ec, E 9a1ca42bbf29c1658fd166f067527a658d2b3b9e.
-import formal.fol.syntax;
+import formal.fol.syntax as FolSyntax;
 import formal.source.syntax, formal.source.parsing;
 import .head, .group, .words;
+
+:: Both complete traversals require clean input before reading any rows.
+definition
+  let I be SrcInput;
+  let C be set;
+  pred PilotReadyDef: pilot_ready(I, C) means
+    (src_input I) & (pc_inventory I, C) & I.diagnostics = fol_zero & I.recovered = fol_zero;
+end;
 
 :: A successful cursor is Pair(next original byte, next index in C).
 :: The empty set propagates refusal. Under src_input every token is bound to
@@ -53,8 +61,13 @@ definition
 end;
 definition
   let I be SrcInput;
+  let n be set;
+  func PilotChildrenDef: pilot_children(I, n) -> set equals pc_children(pc_get(I.nodes, n));
+end;
+definition
+  let I be SrcInput;
   let n, j be set;
-  func PilotChildDef: pilot_child(I, n, j) -> set equals pc_get(pc_children(pc_get(I.nodes, n)), j);
+  func PilotChildDef: pilot_child(I, n, j) -> set equals pc_get(pilot_children(I, n), j);
 end;
 
 :: Every Var, LabelDecl and LabelRef in the two sources follows one space.
@@ -82,7 +95,7 @@ definition
   let I be SrcInput;
   let C, n, p, L, H, R be set;
   algorithm pilot_apply(I, C, n, p, L, H, R) -> set
-    requires (src_input I) & (pc_inventory I, C) & I.diagnostics = fol_zero & I.recovered = fol_zero
+    requires (pilot_ready I, C)
     ensures (pilot_apply_match I, C, n, p, L, H, R, result) or
       (result = fol_zero & not (ex q being set st (pilot_apply_match I, C, n, p, L, H, R, q)))
   do
@@ -113,7 +126,7 @@ definition
   pred PilotPrefixMatchDef: pilot_prefix_match(I, C, n, p, G, site, q) means
     (pilot_gap I, p, G) & site in fol_three &
     (fol_value pc_anchors(pc_get(I.nodes, n)), fol_zero, pilot_at(C, p)) &
-    (fol_value pc_children(pc_get(I.nodes, n)), fol_zero, pilot_child(I, n, fol_zero)) &
+    (fol_value pilot_children(I, n), fol_zero, pilot_child(I, n, fol_zero)) &
     (ex h being set st h = pc_add(pilot_start(p, G), pilot_group_width(site)) &
       (pilot_group_match I, I.source_bytes, C, pilot_start(p, G), pc_right(p),
         pilot_at(C, p), pilot_child(I, n, fol_zero), site, h) &

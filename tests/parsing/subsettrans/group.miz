@@ -1,6 +1,6 @@
 :: #60 local TR-02 experiment. Authoring pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
 :: Strict pair 9a1ca42bbf29c1658fd166f067527a658d2b3b9e, EN A.12, 14.4.4, 14.8.
-import formal.fol.syntax, formal.foundation.collections;
+import formal.fol.syntax as FolSyntax, formal.foundation.collections;
 import formal.source.syntax, formal.source.parsing;
 import .head;
 
@@ -44,18 +44,31 @@ definition
              pc_get(pilot_object, fol_zero), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two))));
 end;
 
+:: Shared binder and operand spellings, case sensitive.
+definition
+  func PilotFirstDef: pilot_first -> set equals src_seq1(pilot_x);
+end;
+definition
+  func PilotSecondDef: pilot_second -> set equals src_seq1(pc_add(pilot_x, fol_one));
+end;
+definition
+  func PilotThirdDef: pilot_third -> set equals src_seq1(pc_add(pilot_x, fol_two));
+end;
+definition
+  func PilotLowerDef: pilot_lower -> set equals src_seq1(pc_add(pilot_x, pc_thirtytwo));
+end;
+
 :: The parent selects site 0 (definition parameter), 1 (definition universal)
 :: or 2 (client universal) independently of the candidate. Commas count.
 definition
   let site be set;
   func PilotGroupWordsDef: pilot_group_words(site) -> set means
-    (site = fol_zero & it = pc_concat(src_seq3(pilot_let, src_seq1(pilot_x), pilot_comma),
-      src_seq3(src_seq1(pc_add(pilot_x, fol_one)), pilot_be, pilot_set))) or
-    (site = fol_one & it = pc_concat(src_seq2(pilot_for, src_seq1(pc_add(pilot_x, pc_thirtytwo))),
+    (site = fol_zero & it = pc_concat(src_seq3(pilot_let, pilot_first, pilot_comma),
+      src_seq3(pilot_second, pilot_be, pilot_set))) or
+    (site = fol_one & it = pc_concat(src_seq2(pilot_for, pilot_lower),
       src_seq2(pilot_being, pilot_object))) or
-    (site = fol_two & it = pc_concat(src_seq3(pilot_for, src_seq1(pilot_x), pilot_comma),
-      pc_concat(src_seq3(src_seq1(pc_add(pilot_x, fol_one)), pilot_comma,
-        src_seq1(pc_add(pilot_x, fol_two))), src_seq2(pilot_being, pilot_set)))) or
+    (site = fol_two & it = pc_concat(src_seq3(pilot_for, pilot_first, pilot_comma),
+      pc_concat(src_seq3(pilot_second, pilot_comma, pilot_third), src_seq2(pilot_being, pilot_set)))) or
     (not site in fol_three & it = fol_zero);
 end;
 
