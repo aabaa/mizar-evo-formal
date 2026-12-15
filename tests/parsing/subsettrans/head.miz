@@ -1,0 +1,48 @@
+:: #60 local TR-02 experiment. Authoring pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: Strict pair at 9a1ca42bbf29c1658fd166f067527a658d2b3b9e, EN 2.3-5, 9.1, 14.2.
+:: The calling production supplies the permitted spelling H and its AST anchor a.
+:: This transition neither selects a declaration nor accepts a whole input.
+import formal.fol.syntax, formal.foundation.collections;
+import formal.source.syntax, formal.source.parsing;
+
+:: ASCII "in" = (105,110), "c=" = (99,61).
+definition
+  func PilotInDef: pilot_in -> set equals
+    src_seq2(pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_one))),
+             pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_two)))));
+end;
+definition
+  func PilotSubsetDef: pilot_subset -> set equals
+    src_seq2(pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, fol_three)),
+             pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_add(pc_eight, pc_add(pc_four, fol_one)))));
+end;
+
+:: C contains token IDs, k indexes C, b is immediately after the left term.
+:: Consume one space and the head. Leave the lookahead space for the right term.
+definition
+  let I be SrcInput;
+  let B, C, b, k, H, a be set;
+  algorithm pilot_head(I, B, C, b, k, H, a) -> set
+    requires (src_input I) & (pc_inventory I, C) & (fol_natural b) & (fol_natural k)
+    ensures result in {lib_err(k), lib_ok(fol_pair(pc_add(b, fol_three), pc_add(k, fol_one)))} &
+      (result = lib_ok(fol_pair(pc_add(b, fol_three), pc_add(k, fol_one))) iff
+        I.source_bytes = B & I.diagnostics = fol_zero & I.recovered = fol_zero &
+        H in {pilot_in, pilot_subset} & (fol_value C, k, a) &
+        (src_token_at I.tokens, a, src_span(I.source_id, pc_add(b, fol_one), pc_add(b, fol_three)), src_code, H) &
+        (src_slice B, pc_length(B), b, pc_add(b, pc_four),
+          pc_concat(src_seq1(pc_thirtytwo), pc_concat(H, src_seq1(pc_thirtytwo)))))
+  do
+    const bad := lib_err(k);
+    if I.source_bytes <> B or I.diagnostics <> fol_zero or I.recovered <> fol_zero do return bad; end;
+    if not H in {pilot_in, pilot_subset} or not k in pc_length(C) do return bad; end;
+    if pc_get(C, k) <> a do return bad; end;
+    const stop := pc_add(b, fol_three);
+    const span := src_span(I.source_id, pc_add(b, fol_one), stop);
+    if pc_get(I.tokens, a) <> src_token(span, src_code, H) do return bad; end;
+    if not stop in pc_length(B) do return bad; end;
+    if pc_get(B, b) <> pc_thirtytwo or pc_get(B, stop) <> pc_thirtytwo do return bad; end;
+    if pc_get(B, pc_add(b, fol_one)) <> pc_get(H, fol_zero) or
+       pc_get(B, pc_add(b, fol_two)) <> pc_get(H, fol_one) do return bad; end;
+    return lib_ok(fol_pair(stop, pc_add(k, fol_one)));
+  end;
+end;
