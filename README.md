@@ -273,8 +273,12 @@ check.
 the seven local files individually at the pin and processor #88. At the pin
 six dependencies fail syntax and local collection misidentifies the two
 `SrcInput` selectors. At #88 all 13 pass local declaration collection.
-Explicit aliases remove the import collision. Loading now stops at the
-public functor interface. Neither processor type-checks the pilot.
+Explicit aliases remove the import collision. Loading at #88 stops at the
+public functor interface. At [processor #113](tests/parsing/subsettrans/finite-data.md#processor-comparison-and-handoff)
+the zero functor module loads, but a public Structure blocks loading.
+None of these checks reaches linked pilot typing.
+The [finite-data proposal](tests/parsing/subsettrans/finite-data.md)
+maps the required operations to Base source and remaining Stdlib work.
 The [first variable lookup and FOL term step](tests/parsing/subsettrans/README.md#from-matched-inputs-to-reference-terms)
 is drafted for the very same matched inputs. Linking, executable bindings,
 Algorithm execution, refinement, proof, source and environment authentication,
