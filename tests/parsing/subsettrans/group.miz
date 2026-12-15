@@ -1,0 +1,164 @@
+:: #60 local TR-02 experiment. Authoring pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: Strict pair 9a1ca42bbf29c1658fd166f067527a658d2b3b9e, EN A.12, 14.4.4, 14.8.
+import formal.fol.syntax, formal.foundation.collections;
+import formal.source.syntax, formal.source.parsing;
+import .head;
+
+:: ASCII spellings in the three written prefixes. X = 88, comma = 44.
+definition
+  func PilotXDef: pilot_x -> set equals pc_add(pc_sixtyfour, pc_add(pc_sixteen, pc_eight));
+end;
+definition
+  func PilotCommaDef: pilot_comma -> set equals src_seq1(pc_add(pc_thirtytwo, pc_add(pc_eight, pc_four)));
+end;
+definition
+  func PilotBeDef: pilot_be -> set equals
+    src_seq2(pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, fol_two)),
+             pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_four, fol_one))));
+end;
+definition
+  func PilotBeingDef: pilot_being -> set equals
+    pc_concat(pilot_be, pc_concat(pilot_in,
+      src_seq1(pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_four, fol_three))))));
+end;
+definition
+  func PilotSetDef: pilot_set -> set equals
+    src_seq3(pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_three))),
+             pc_get(pilot_be, fol_one),
+             pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_sixteen, pc_four))));
+end;
+definition
+  func PilotObjectDef: pilot_object -> set equals
+    pc_concat(src_seq3(pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_add(pc_four, fol_three)))),
+                       pc_get(pilot_be, fol_zero), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, fol_two)))),
+              src_seq3(pc_get(pilot_be, fol_one), pc_get(pilot_subset, fol_zero), pc_get(pilot_set, fol_two)));
+end;
+definition
+  func PilotLetDef: pilot_let -> set equals
+    src_seq3(pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_eight, pc_four))),
+             pc_get(pilot_be, fol_one), pc_get(pilot_set, fol_two));
+end;
+definition
+  func PilotForDef: pilot_for -> set equals
+    src_seq3(pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_four, fol_two))),
+             pc_get(pilot_object, fol_zero), pc_add(pc_sixtyfour, pc_add(pc_thirtytwo, pc_add(pc_sixteen, fol_two))));
+end;
+
+:: The parent selects site 0 (definition parameter), 1 (definition universal)
+:: or 2 (client universal) independently of the candidate. Commas count.
+definition
+  let site be set;
+  func PilotGroupWordsDef: pilot_group_words(site) -> set means
+    (site = fol_zero & it = pc_concat(src_seq3(pilot_let, src_seq1(pilot_x), pilot_comma),
+      src_seq3(src_seq1(pc_add(pilot_x, fol_one)), pilot_be, pilot_set))) or
+    (site = fol_one & it = pc_concat(src_seq2(pilot_for, src_seq1(pc_add(pilot_x, pc_thirtytwo))),
+      src_seq2(pilot_being, pilot_object))) or
+    (site = fol_two & it = pc_concat(src_seq3(pilot_for, src_seq1(pilot_x), pilot_comma),
+      pc_concat(src_seq3(src_seq1(pc_add(pilot_x, fol_one)), pilot_comma,
+        src_seq1(pc_add(pilot_x, fol_two))), src_seq2(pilot_being, pilot_set)))) or
+    (not site in fol_three & it = fol_zero);
+end;
+
+:: Lengths of the three complete prefixes in original bytes: 15, 18, 21.
+definition
+  let site be set;
+  func PilotGroupWidthDef: pilot_group_width(site) -> set means
+    (site = fol_zero & it = pc_add(pc_eight, pc_add(pc_four, fol_three))) or
+    (site = fol_one & it = pc_add(pc_sixteen, fol_two)) or
+    (site = fol_two & it = pc_add(pc_sixteen, pc_add(pc_four, fol_one))) or
+    (not site in fol_three & it = fol_zero);
+end;
+
+:: Ordered yield U includes the parent keyword, the group's direct anchors
+:: and the sole type child's anchor. Each intervening gap is one Space row
+:: containing ASCII 32, except immediately before a comma.
+definition
+  let I be SrcInput;
+  let B, C, b, k, a, g, site, h be set;
+  pred PilotGroupMatchDef: pilot_group_match(I, B, C, b, k, a, g, site, h) means
+    I.source_bytes = B & I.diagnostics = fol_zero & I.recovered = fol_zero &
+    site in fol_three &
+    (ex W, A, t, s, v, U being set st W = pilot_group_words(site) &
+      (fol_value I.nodes, g, src_node(src_bindings, src_span(I.source_id, pc_add(b, pc_four), h),
+        src_notation, A, src_seq1(t), pc_get(W, fol_zero))) &
+      (src_token_range I.tokens, v, s) &
+      ((site = fol_one & (fol_value I.nodes, t, src_node(src_type, s, src_object, src_seq1(v), fol_zero, fol_zero))) or
+       (site <> fol_one & (fol_value I.nodes, t, src_node(src_type, s, src_notation, src_seq1(v), fol_zero, pilot_set)))) &
+      U = pc_concat(src_seq1(a), pc_concat(A, src_seq1(v))) &
+      (fol_sequence U, pc_length(W)) & (pc_endpoints I, src_span(I.source_id, b, h), U) &
+      (for j being set st j in pc_length(W) holds
+        (fol_value C, pc_add(k, j), pc_get(U, j)) & (pc_terminal I, pc_get(U, j), pc_get(W, j))) &
+      (for i, j being set st j in pc_length(W) & (fol_successor i, j) holds
+        (pc_get(W, j) = pilot_comma & pc_get(U, j) = pc_add(pc_get(U, i), fol_one)) or
+        (pc_get(W, j) <> pilot_comma & pc_get(U, j) = pc_add(pc_get(U, i), fol_two) &
+         pc_right(pc_get(I.tokens, pc_add(pc_get(U, i), fol_one))) = fol_pair(src_space, src_seq1(pc_thirtytwo))))) &
+    ((site = fol_zero & (fol_value B, h, pc_get(pc_word_semi, fol_zero))) or
+     (site <> fol_zero & (fol_value B, h, pc_thirtytwo)));
+end;
+
+:: b,k start at the keyword with anchor a. g is the next child ID from
+:: the parent frame. The parent retains the following delimiter.
+definition
+  let I be SrcInput;
+  let B, C, b, k, a, g, site be set;
+  algorithm pilot_group(I, B, C, b, k, a, g, site) -> set
+    requires (src_input I) & (pc_inventory I, C) & (fol_natural b) & (fol_natural k)
+    ensures result in {lib_err(k),
+      lib_ok(fol_pair(pc_add(b, pilot_group_width(site)), pc_add(k, pc_length(pilot_group_words(site)))))} &
+      (result <> lib_err(k) iff
+        (pilot_group_match I, B, C, b, k, a, g, site, pc_add(b, pilot_group_width(site))))
+  do
+    const bad := lib_err(k);
+    if I.source_bytes <> B or I.diagnostics <> fol_zero or I.recovered <> fol_zero do return bad; end;
+    if not site in fol_three or not g in pc_length(I.nodes) or not a in pc_length(I.tokens) do return bad; end;
+    const W := pilot_group_words(site);
+    const z := pc_get(I.nodes, g);
+    const t := pc_get(pc_children(z), fol_zero);
+    if pc_children(z) <> src_seq1(t) do return bad; end;
+    const leaf := pc_get(I.nodes, t);
+    const U := pc_concat(src_seq1(a), pc_concat(pc_anchors(z), pc_anchors(leaf)));
+    if pc_length(U) <> pc_length(W) do return bad; end;
+    var j := fol_zero;
+    var pos := b;
+    var token := a;
+    while j in pc_length(W) do
+      invariant (fol_natural j) & (fol_natural pos) & (fol_natural token);
+      const word := pc_get(W, j);
+      if j <> fol_zero & word <> pilot_comma do
+        const next := pc_add(pos, fol_one);
+        if pc_get(B, pos) <> pc_thirtytwo do return bad; end;
+        if pc_get(I.tokens, token) <> src_token(src_span(I.source_id, pos, next), src_space, src_seq1(pc_thirtytwo))
+          do return bad; end;
+        pos := next;
+        token := pc_add(token, fol_one);
+      end;
+      const index := pc_add(k, j);
+      if not index in pc_length(C) or pc_get(C, index) <> token or pc_get(U, j) <> token do return bad; end;
+      const stop := pc_add(pos, pc_length(word));
+      const span := src_span(I.source_id, pos, stop);
+      if pc_get(I.tokens, token) <> src_token(span, src_code, word) do return bad; end;
+      if not stop in pc_length(B) do return bad; end;
+      var offset := fol_zero;
+      while offset in pc_length(word) do
+        invariant (fol_natural offset);
+        if pc_get(B, pc_add(pos, offset)) <> pc_get(word, offset) do return bad; end;
+        offset := pc_add(offset, fol_one);
+      end;
+      if j = pc_get_last_index(W) do
+        if site = fol_one & leaf <> src_node(src_type, span, src_object, src_seq1(token), fol_zero, fol_zero)
+          do return bad; end;
+        if site <> fol_one & leaf <> src_node(src_type, span, src_notation, src_seq1(token), fol_zero, pilot_set)
+          do return bad; end;
+      end;
+      token := pc_add(token, fol_one);
+      pos := stop;
+      j := pc_add(j, fol_one);
+    end;
+    if z <> src_node(src_bindings, src_span(I.source_id, pc_add(b, pc_four), pos),
+      src_notation, pc_anchors(z), src_seq1(t), pc_get(W, fol_zero)) do return bad; end;
+    if pos <> pc_add(b, pilot_group_width(site)) do return bad; end;
+    if site = fol_zero & pc_get(B, pos) <> pc_get(pc_word_semi, fol_zero) do return bad; end;
+    if site <> fol_zero & pc_get(B, pos) <> pc_thirtytwo do return bad; end;
+    return lib_ok(fol_pair(pos, pc_add(k, j)));
+  end;
+end;
