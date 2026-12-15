@@ -1,0 +1,139 @@
+:: #60. Local transitions for the strict pair. See README.md for the two yields.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec, E 9a1ca42bbf29c1658fd166f067527a658d2b3b9e.
+import formal.fol.syntax;
+import formal.source.syntax, formal.source.parsing;
+import .head, .group, .words;
+
+:: A successful cursor is Pair(next original byte, next index in C).
+:: The empty set propagates refusal. Under src_input every token is bound to
+:: its exact original slice. A nonempty gap must be one complete Space row.
+definition
+  let I be SrcInput;
+  let p, G be set;
+  pred PilotGapDef: pilot_gap(I, p, G) means
+    p = fol_pair(pc_left(p), pc_right(p)) & (fol_natural pc_left(p)) & (fol_natural pc_right(p)) &
+    (G = fol_zero or (ex t being set st t in pc_length(I.tokens) &
+      (src_token_at I.tokens, t, src_span(I.source_id, pc_left(p), pc_add(pc_left(p), pc_length(G))), src_space, G)));
+end;
+definition
+  let p, G be set;
+  func PilotStartDef: pilot_start(p, G) -> set equals pc_add(pc_left(p), pc_length(G));
+end;
+definition
+  let C, p be set;
+  func PilotAtDef: pilot_at(C, p) -> set equals pc_get(C, pc_right(p));
+end;
+definition
+  let I be SrcInput;
+  let C, p, G, W be set;
+  pred PilotTokenDef: pilot_token(I, C, p, G, W) means
+    (pilot_gap I, p, G) & pc_right(p) in pc_length(C) &
+    (src_token_at I.tokens, pilot_at(C, p),
+      src_span(I.source_id, pilot_start(p, G), pc_add(pilot_start(p, G), pc_length(W))), src_code, W);
+end;
+definition
+  let I be SrcInput;
+  let C, p, G, W be set;
+  func PilotTakeDef: pilot_take(I, C, p, G, W) -> set means
+    ((pilot_token I, C, p, G, W) &
+      it = fol_pair(pc_add(pilot_start(p, G), pc_length(W)), pc_add(pc_right(p), fol_one))) or
+    (not (pilot_token I, C, p, G, W) & it = fol_zero);
+end;
+
+:: The parent chooses n by slot, without assuming a particular row allocation.
+:: G precedes the first terminal and is outside this occurrence's span.
+definition
+  let I be SrcInput;
+  let n, p, G, q, sort, tag, detail, A, arity be set;
+  pred PilotRowDef: pilot_row(I, n, p, G, q, sort, tag, detail, A, arity) means
+    p <> fol_zero & q <> fol_zero &
+    (ex children being set st (fol_sequence children, arity) &
+      (fol_value I.nodes, n, src_node(sort, src_span(I.source_id, pilot_start(p, G), pc_left(q)),
+        tag, A, children, detail)));
+end;
+definition
+  let I be SrcInput;
+  let n, j be set;
+  func PilotChildDef: pilot_child(I, n, j) -> set equals pc_get(pc_children(pc_get(I.nodes, n)), j);
+end;
+
+:: Every Var, LabelDecl and LabelRef in the two sources follows one space.
+definition
+  let I be SrcInput;
+  let C, n, p, q, sort, tag be set;
+  pred PilotSingleDef: pilot_single(I, C, n, p, q, sort, tag) means
+    (pilot_row I, n, p, pilot_space, q, sort, tag, fol_zero, src_seq1(pilot_at(C, p)), fol_zero);
+end;
+
+:: Independent three-terminal yield for the five applications. Check the head
+:: here by its terminal relation, separately from the pilot_head Algorithm.
+definition
+  let I be SrcInput;
+  let C, n, p, L, H, R, q be set;
+  pred PilotApplyMatchDef: pilot_apply_match(I, C, n, p, L, H, R, q) means
+    H in {pilot_in, pilot_subset} &
+    (ex l, h being set st l = pilot_take(I, C, p, pilot_space, L) &
+      h = pilot_take(I, C, l, pilot_space, H) & q = pilot_take(I, C, h, pilot_space, R) &
+      (pilot_row I, n, p, pilot_space, q, src_formula, src_notation, H, src_seq1(pilot_at(C, l)), fol_two) &
+      (pilot_single I, C, pilot_child(I, n, fol_zero), p, l, src_term, src_var) &
+      (pilot_single I, C, pilot_child(I, n, fol_one), h, q, src_term, src_var));
+end;
+definition
+  let I be SrcInput;
+  let C, n, p, L, H, R be set;
+  algorithm pilot_apply(I, C, n, p, L, H, R) -> set
+    requires (src_input I) & (pc_inventory I, C) & I.diagnostics = fol_zero & I.recovered = fol_zero
+    ensures (pilot_apply_match I, C, n, p, L, H, R, result) or
+      (result = fol_zero & not (ex q being set st (pilot_apply_match I, C, n, p, L, H, R, q)))
+  do
+    const z := pc_get(I.nodes, n);
+    if pc_length(pc_children(z)) <> fol_two or pc_length(pc_anchors(z)) <> fol_one do return fol_zero; end;
+    const left_id := pilot_child(I, n, fol_zero);
+    const l := pilot_take(I, C, p, pilot_space, L);
+    if not (pilot_single I, C, left_id, p, l, src_term, src_var) do return fol_zero; end;
+    if not (pilot_gap I, l, pilot_space) do return fol_zero; end;
+    const a := pc_get(pc_anchors(z), fol_zero);
+    const head := pilot_head(I, I.source_bytes, C, pc_left(l), pc_right(l), H, a);
+    if pc_left(head) <> fol_two do return fol_zero; end;
+    const h := pc_right(head);
+    const right_id := pilot_child(I, n, fol_one);
+    const q := pilot_take(I, C, h, pilot_space, R);
+    if not (pilot_single I, C, right_id, h, q, src_term, src_var) do return fol_zero; end;
+    if not (pilot_row I, n, p, pilot_space, q, src_formula, src_notation, H, src_seq1(a), fol_two)
+      do return fol_zero; end;
+    return q;
+  end;
+end;
+
+:: In Parameters and both Restricted rows, the keyword is anchor 0 and
+:: the group is child 0. Only the parent rule chooses the site and layout.
+definition
+  let I be SrcInput;
+  let C, n, p, G, site, q be set;
+  pred PilotPrefixMatchDef: pilot_prefix_match(I, C, n, p, G, site, q) means
+    (pilot_gap I, p, G) & site in fol_three &
+    (fol_value pc_anchors(pc_get(I.nodes, n)), fol_zero, pilot_at(C, p)) &
+    (fol_value pc_children(pc_get(I.nodes, n)), fol_zero, pilot_child(I, n, fol_zero)) &
+    (ex h being set st h = pc_add(pilot_start(p, G), pilot_group_width(site)) &
+      (pilot_group_match I, I.source_bytes, C, pilot_start(p, G), pc_right(p),
+        pilot_at(C, p), pilot_child(I, n, fol_zero), site, h) &
+      q = fol_pair(h, pc_add(pc_right(p), pc_length(pilot_group_words(site)))));
+end;
+definition
+  let I be SrcInput;
+  let C, n, p, G, site be set;
+  algorithm pilot_prefix(I, C, n, p, G, site) -> set
+    requires (src_input I) & (pc_inventory I, C)
+    ensures (pilot_prefix_match I, C, n, p, G, site, result) or
+      (result = fol_zero & not (ex q being set st (pilot_prefix_match I, C, n, p, G, site, q)))
+  do
+    const z := pc_get(I.nodes, n);
+    if pc_anchors(z) = fol_zero or pc_children(z) = fol_zero do return fol_zero; end;
+    if not (pilot_gap I, p, G) or not pc_right(p) in pc_length(C) do return fol_zero; end;
+    const a := pc_get(pc_anchors(z), fol_zero);
+    const g := pilot_child(I, n, fol_zero);
+    const prefix := pilot_group(I, I.source_bytes, C, pilot_start(p, G), pc_right(p), a, g, site);
+    if pc_left(prefix) <> fol_two do return fol_zero; end;
+    return pc_right(prefix);
+  end;
+end;

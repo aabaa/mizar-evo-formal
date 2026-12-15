@@ -1,0 +1,81 @@
+:: #60. Restricted universals of the strict pair only. E A.9, A.14:
+:: 9a1ca42bbf29c1658fd166f067527a658d2b3b9e. O 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+import formal.fol.syntax, formal.source.syntax, formal.source.parsing;
+import .head, .group, .words, .cursor;
+
+:: Ordered yields. Site 1 has one condition, site 2 has a binary conjunction.
+definition
+  let I be SrcInput;
+  let C, n, p, site, q be set;
+  pred PilotConditionDef: pilot_condition(I, C, n, p, site, q) means
+    (site = fol_one & (pilot_apply_match I, C, n, p, pilot_lower, pilot_in, pilot_first, q)) or
+    (site = fol_two & (ex l, r being set st
+      (pilot_apply_match I, C, pilot_child(I, n, fol_zero), p, pilot_first, pilot_subset, pilot_second, l) &
+      r = pilot_take(I, C, l, pilot_space, pc_word_and) &
+      (pilot_apply_match I, C, pilot_child(I, n, fol_one), r, pilot_second, pilot_subset, pilot_third, q) &
+      (pilot_row I, n, p, pilot_space, q, src_formula, src_and, fol_zero, src_seq1(pilot_at(C, l)), fol_two)));
+end;
+definition
+  let site be set;
+  func PilotLeadDef: pilot_lead(site) -> set means
+    (site = fol_one & it = pilot_deep) or (site <> fol_one & it = pilot_space);
+end;
+definition
+  let I be SrcInput;
+  let C, n, p, site, q be set;
+  pred PilotRestrictedMatchDef: pilot_restricted_match(I, C, n, p, site, q) means
+    (ex g, s, c, h, body being set st
+      (pilot_prefix_match I, C, n, p, pilot_lead(site), site, g) &
+      s = pilot_take(I, C, g, pilot_space, pilot_st) &
+      (pilot_condition I, C, pilot_child(I, n, fol_one), s, site, c) &
+      h = pilot_take(I, C, c, pilot_space, pilot_holds) & body = pilot_child(I, n, fol_two) &
+      ((site = fol_one & (pilot_apply_match I, C, body, h, pilot_lower, pilot_in, pilot_second, q)) or
+       (site = fol_two & (pilot_apply_match I, C, body, h, pilot_first, pilot_subset, pilot_third, q))) &
+      (pilot_row I, n, p, pilot_lead(site), q, src_formula, src_notation, pilot_for,
+        src_seq3(pilot_at(C, p), pilot_at(C, g), pilot_at(C, c)), fol_three));
+end;
+
+:: "holds" follows the entire condition. Neither the final semicolon nor
+:: the client's "by" belongs to this occurrence.
+definition
+  let I be SrcInput;
+  let C, n, p, site be set;
+  algorithm pilot_restricted(I, C, n, p, site) -> set
+    requires (src_input I) & (pc_inventory I, C) & I.diagnostics = fol_zero & I.recovered = fol_zero
+    ensures (pilot_restricted_match I, C, n, p, site, result) or
+      (result = fol_zero & not (ex q being set st (pilot_restricted_match I, C, n, p, site, q)))
+  do
+    if not site in {fol_one, fol_two} or pc_length(pc_children(pc_get(I.nodes, n))) <> fol_three
+      do return fol_zero; end;
+    const g := pilot_prefix(I, C, n, p, pilot_lead(site), site);
+    const s := pilot_take(I, C, g, pilot_space, pilot_st);
+    if s = fol_zero do return fol_zero; end;
+    const condition := pilot_child(I, n, fol_one);
+    var c := fol_zero;
+    if site = fol_one do
+      c := pilot_apply(I, C, condition, s, pilot_lower, pilot_in, pilot_first);
+    else
+      const conjuncts := pc_children(pc_get(I.nodes, condition));
+      if pc_length(conjuncts) <> fol_two do return fol_zero; end;
+      const l := pilot_apply(I, C, pc_get(conjuncts, fol_zero), s, pilot_first, pilot_subset, pilot_second);
+      const r := pilot_take(I, C, l, pilot_space, pc_word_and);
+      if r = fol_zero do return fol_zero; end;
+      c := pilot_apply(I, C, pc_get(conjuncts, fol_one), r, pilot_second, pilot_subset, pilot_third);
+      if not (pilot_row I, condition, s, pilot_space, c, src_formula, src_and, fol_zero,
+        src_seq1(pilot_at(C, l)), fol_two) do return fol_zero; end;
+    end;
+    const h := pilot_take(I, C, c, pilot_space, pilot_holds);
+    if h = fol_zero do return fol_zero; end;
+    const body := pilot_child(I, n, fol_two);
+    var q := fol_zero;
+    if site = fol_one do
+      q := pilot_apply(I, C, body, h, pilot_lower, pilot_in, pilot_second);
+    else
+      q := pilot_apply(I, C, body, h, pilot_first, pilot_subset, pilot_third);
+    end;
+    const A := src_seq3(pilot_at(C, p), pilot_at(C, g), pilot_at(C, c));
+    if not (pilot_row I, n, p, pilot_lead(site), q, src_formula, src_notation, pilot_for, A, fol_three)
+      do return fol_zero; end;
+    return q;
+  end;
+end;
