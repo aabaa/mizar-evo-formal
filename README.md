@@ -262,6 +262,16 @@ The type runner stopped at input extraction.
 confirmed these observations and the rejection of a duplicate declaration.
 Type correctness and cycle detection remain unverified.
 
+For [#60's strict importing SubsetTrans pair](tests/parsing/subsettrans/README.md),
+eight fixture tests matched the two captured syntax views to hand tables
+and detected injected faults. At processor #88 (`9a1ca42b`), nine strict
+import tests passed, including the separate production receipt check.
+The local `pilot_head` cursor draft passed syntax at the Formal pin and
+at #88. Six dependency files passed individual syntax probes only at #88.
+The Algorithm has no type, execution or proof result. Full environment and
+source correspondence, the checked-tree handoff to resolution, independent
+R and complete P ⇒ R coverage remain open. No repin or M1c credit follows.
+
 ## License
 
 [MIT](LICENSE) for original project material; third-party material retains its own license and attribution.
