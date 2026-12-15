@@ -6,7 +6,8 @@ This experiment uses the [#88 pair][pair] at processor revision
 `9a1ca42bbf29c1658fd166f067527a658d2b3b9e` (E) as a comparison input.
 [P0](../../../formal/source/parsing.md) and the Formal pin
 `22d63fd0673b9b00e589ef4c363f67ca350277ec` (O) stay unchanged.
-See [migration status](../../../README.md#migration) for progress.
+See [Migration](../../../README.md#migration) in the root README for
+current progress and outstanding obligations.
 
 ## Independent expectations
 
@@ -27,9 +28,10 @@ The [test workspace][workspace] uses **different identities**. It binds
 `old` to base 1.0.0 in v1 and `modern` to base 2.0.0 in v2 with identical
 source. The capture fixes the exact path-dependent disk IDs, edition 2026,
 identity maps, import stub, cache keys and public lexical contribution.
-A cache key cannot authenticate the complete active environment. Its
-contents, the implicit prelude and the actual lock still need independent
-binding. No historical pin or package identity is replaced.
+A cache key alone cannot authenticate the complete active environment.
+Authentication requires independent binding of the environment contents,
+the implicit prelude and the actual lock. No historical pin or package
+identity is replaced.
 
 The test projects only [syntax fields][export] into the trees. A separate
 comparison inspects the public lexical summary. It excludes production bindings, terms,
@@ -37,8 +39,8 @@ formulas and evidence from the trees. The test projection checks backward
 edges and single ownership for **this** storage shape, excluding Root's
 repeated inventory. Equal-span wrappers collapse at their child slots.
 Even the parser's `BuiltinPredicateApplication` projects to raw `Apply`.
-The [existing HOST-01 adapter](../../../host/README.md) still refuses imports
-and user notation. No elaborated or resolved input substitutes for that gap.
+Imports and user notation fall outside the [HOST-01 adapter's S0 profile](../../../host/README.md).
+The experiment uses no elaborated or resolved input as a substitute.
 
 Controls change the original map, regroup the same 31 terminals, split
 `in` or `c=`, lose or duplicate a comma or operand, swap equal Y occurrences,
@@ -70,9 +72,9 @@ checks the byte binding, exact token and original slice, consuming the
 leading space and two head bytes. The right space is lookahead. The
 postcondition requires success in both directions. A wrong anchor, changed
 word boundary, foreign B or exhausted C must return `lib_err(k)` under
-the preconditions. The fixture tests check call coordinates only. The caller, full
-traversal, refinement against Y, termination and intended-parse proofs
-remain open. Only the same fully checked tree could feed resolution and R.
+the preconditions. For this transition the fixture tests check only the
+call coordinates. Resolution and independent R generation require the
+same fully checked tree.
 
 ## Replay
 
