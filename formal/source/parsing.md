@@ -79,6 +79,57 @@ association and proved implementation refinement before using even a
 conditional syntax assurance claim. This includes a lossless runtime
 binding for the set values.
 
+## Cursor checking for the strict SubsetTrans pilot
+
+[TR-02 decision](https://github.com/aabaa/mizar-evo-formal/issues/15#issuecomment-7738178277).
+This is a proposed refinement of P0 and an extension for the
+[M1c pilot](../../docs/migration-assurance.md#strict-subsettrans-pilot).
+It changes no P0 input, checker, pin or proof status.
+
+**Inputs.** Freeze each unit's original bytes, identity, edition and authorized
+syntax environment independently of the candidate. Check the syntax export
+against the source and its adapter projection against the unresolved occurrence
+tree. Account separately for shared parser storage and actual written children.
+Reject malformed topology, recovery, unexplained omissions and unsupported
+syntax. The Tracer must consume the very tree that passed these checks.
+
+**Traversal.** Write the pilot rules directly in Mizar-evo Algorithm. Each
+production has finite control and calls child productions on a stack. For each
+frame retain the occurrence, rule state, next child and entry cursors. The
+global cursors count original bytes and significant token occurrences.
+At every transition, the consumed prefix must be exactly the yield of the
+completed rule prefix, including its checked layout in the byte projection.
+
+| Transition | Required check |
+| --- | --- |
+| Terminal | Independently validate intervening layout, byte maps, lexical class, maximal boundary, spelling and occurrence position. Consume punctuation even without an AST anchor. |
+| Child | Require the next child in the right role. Push its rule and resume at its returned endpoints. |
+| Choice or omission | Validate the selected branch against the grammar, grouping and current environment. Preserve required unresolved alternatives. An empty step must advance control without an empty cycle. |
+| Return | Require an accepting state, exact span and no unused children. At the root consume permitted trailing layout and require both inventories exhausted. |
+
+For the pilot, check the imported notation and grouped binders. In the
+restricted universal, consume the condition after `st` through its conjunction,
+then `holds` and the conclusion. Check the separate `by SubsetDef` citation.
+Validate declaration activation at the specified boundary. Leave the identities
+of both `in` occurrences to independent resolution. Follow the pilot's pinned
+grammar for this extension, including any layout and map rules beyond P0.
+
+**Proof obligations.** For a fixed structurally valid P0 input I, show that
+cursor success is equivalent to existence of Y satisfying `pc_certificate(I,Y)`.
+Recover each Y entry as the significant token interval between frame entry
+and return. Conversely, induct on a valid derivation to show that the cursor
+consumes those intervals in order. If a caller supplies Y under the original
+API, compare every supplied entry and preserve the original result binding.
+Existence of a different valid Y cannot validate a malformed supplied map.
+
+Use finite child descent and bounded progress within rules to prove termination.
+For the extended fragment prove lexical soundness, occurrence coverage and
+intended grouping under the active environment against the specification.
+Mutate grouping while preserving bytes, split a word, swap equal-spelling
+occurrences, omit or duplicate an edge, change an import or leave a suffix.
+Check each refusal at the responsible stage. Keep parser completeness, actual
+execution, semantic correspondence and proof validity as separate obligations.
+
 ## Soundness and completeness targets
 
 The [TR-02/P0 progress record](../../README.md#transport-parsing-and-tests)
