@@ -1,6 +1,6 @@
 :: #60. Two closed productions, E A.9, A.12, A.14, A.16 at
 :: 9a1ca42bbf29c1658fd166f067527a658d2b3b9e. O 22d63fd0673b9b00e589ef4c363f67ca350277ec.
-import formal.fol.syntax, formal.foundation.collections;
+import formal.fol.syntax;
 import formal.source.syntax, formal.source.parsing;
 import .head, .group, .words, .cursor, .restricted;
 
@@ -195,23 +195,34 @@ definition
     expected = src_seq3(I.source_id, I.source_bytes, fol_pair(I.environment, I.origin));
 end;
 
+:: O 3.4, 5.5.1. Both inputs are Structures. Preserve them as typed
+:: fields even on refusal. Only matched = fol_one permits a syntax handoff.
+definition
+  struct PilotPairResult where
+    field matched -> set;
+    field provider_input -> SrcInput;
+    field client_input -> SrcInput;
+  end;
+end;
+
 definition
   let D, T be SrcInput;
   let CD, CT, provider, client be set;
-  algorithm pilot_pair(D, T, CD, CT, provider, client) -> set
-    ensures result in {lib_err(fol_zero), lib_ok(fol_pair(D, T))} &
-      (result = lib_ok(fol_pair(D, T)) iff
+  algorithm pilot_pair(D, T, CD, CT, provider, client) -> PilotPairResult
+    ensures result.provider_input = D & result.client_input = T &
+      result.matched in {fol_zero, fol_one} &
+      (result.matched = fol_one iff
         (pilot_bound D, CD, provider) & (pilot_bound T, CT, pc_left(client)) &
         client = fol_pair(pc_left(client), D.source_id) & D.source_id <> T.source_id &
         (pilot_provider_match D, CD) & (pilot_client_match T, CT))
   do
-    const bad := lib_err(fol_zero);
+    const bad := PilotPairResult(matched: fol_zero, provider_input: D, client_input: T);
     if not (pilot_bound D, CD, provider) or not (pilot_bound T, CT, pc_left(client)) do return bad; end;
     if client <> fol_pair(pc_left(client), D.source_id) or D.source_id = T.source_id do return bad; end;
     const exported := pilot_provider(D, CD);
     if exported <> fol_one do return bad; end;
     const imported := pilot_client(T, CT);
     if imported <> fol_one do return bad; end;
-    return lib_ok(fol_pair(D, T));
+    return PilotPairResult(matched: fol_one, provider_input: D, client_input: T);
   end;
 end;

@@ -76,10 +76,13 @@ prelude and lexical contributions in each environment snapshot.
   and no recovery before traversing either root. Only proceed to the client
   after the provider matches.
 
-On [normal return][contracts] require exactly `lib_ok(fol_pair(D,T))` iff
-both bindings and both ordered matches hold. Every other normal result
-must be `lib_err(fol_zero)`. Keep those exact input trees, including all
-occurrence IDs, for independent resolution, typing and R generation.
+On [normal return][contracts] require a [typed result][constructor] carrying
+D and T in `provider_input` and `client_input`. Both have type `SrcInput`.
+[O §3.4][structure] gives no implicit conversion of a Structure to a set.
+The `matched` field must be one iff both bindings and both ordered matches
+hold, and zero on refusal. Only `matched = fol_one` permits the handoff. Keep those
+exact input trees, including all occurrence IDs, for independent resolution,
+typing and R generation.
 No reconstructed tree or separate lookup by digest can replace them.
 Snapshot equality assumes authentic caller inputs. The capture checks
 below do not establish a complete snapshot, runtime binding or codec.
@@ -294,6 +297,8 @@ without linking or type checking imports. The fixture sources and captures
 retain the [Base][base-license] and [processor][processor-license] MIT terms,
 copyright 2026 Kazuhisa Nakasho and 2023–2026 Mizar Evolution contributors.
 
+[structure]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/03.type_system.md#L130-L151
+[constructor]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/05.structures.md#L257-L279
 [whole]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7742066605
 [layout]: https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/doc/spec/en/02.lexical_structure.md#L29-L32
 [tokens]: https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/doc/spec/en/02.lexical_structure.md#L49-L64
