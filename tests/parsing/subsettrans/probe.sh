@@ -105,7 +105,11 @@ for v in O E; do
    args=()
    for f in "${A[@]}" identity.miz setid.miz unbound.miz fields.miz same.miz; do args+=(clean "$f"); done
    for f in "${F[@]}"; do args+=(observe "$f"); done
-   run_case "$v-syntax" 0 missing_semicolon "$B/lib01-syntax-probe" "$PWD" "${args[@]}" reject invalid_return.miz
+   invalid='invalid_return.miz: ast=true diagnostics=1 recovered=0 syntax=rejected'
+   run_case "$v-syntax" 0 "$invalid" "$B/lib01-syntax-probe" "$PWD" "${args[@]}" reject invalid_return.miz
+   # Several O dependencies also report missing_semicolon. Check only this file.
+   grep -Fx -A1 "$invalid" "$W/$v-syntax.out" |
+     grep -Eq '^  Syntax\("missing_semicolon"\) .*start: 180, end: 183 '
    for f in "${A[@]}" "${F[@]}" identity.miz setid.miz unbound.miz fields.miz same.miz invalid_return.miz; do
      status=1
      reason=algorithms.unsupported_source_types
