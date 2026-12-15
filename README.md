@@ -263,14 +263,17 @@ confirmed these observations and the rejection of a duplicate declaration.
 Type correctness and cycle detection remain unverified.
 
 For [#60's strict importing SubsetTrans pair](tests/parsing/subsettrans/README.md),
-eight fixture tests matched the two captured syntax views to hand tables
-and detected injected faults. At processor #88 (`9a1ca42b`), nine strict
-import tests passed, including the separate production receipt check.
-The local `pilot_head` cursor draft passed syntax at the Formal pin and
-at #88. Six dependency files passed individual syntax probes only at #88.
-The Algorithm has no type, execution or proof result. Full environment and
-source correspondence, the checked-tree handoff to resolution, independent
-R and complete P ⇒ R coverage remain open. No repin or M1c credit follows.
+12 fixture tests passed using [#71's captured export and receipt](https://github.com/aabaa/mizar-evo-formal/pull/71).
+Both syntax views matched the hand trees. The tests rejected substituted
+and swapped binder kinds before projection. The local `pilot_head` and
+[`pilot_group`](tests/parsing/subsettrans/README.md#binder-groups) cursor
+drafts passed individual syntax probes at the Formal pin and at processor
+#88 (`9a1ca42b`). Six Formal dependencies passed those probes only at #88.
+The nine strict import tests reported in #71 include a separate production
+receipt check. Neither Algorithm has a type, execution or proof result.
+Full traversal, environment authentication and source correspondence,
+the checked-tree handoff to resolution, independent R and complete P ⇒ R
+coverage remain open. No repin or M1c/G3 credit follows.
 
 ## License
 

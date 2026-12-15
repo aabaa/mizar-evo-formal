@@ -1,4 +1,4 @@
-# Strict SubsetTrans · one cursor transition
+# Strict SubsetTrans · predicate heads and binder groups
 
 [Issue #60][handoff] applies the [TR-02 decision][decision] to the
 [importing pilot](../../../docs/migration-assurance.md#strict-subsettrans-pilot).
@@ -48,7 +48,63 @@ drop the defining restriction, inject recovery, change the import, provider
 or lexical key, or append input. Each mutation must fail its own comparison
 without relying on a changed file digest.
 
-## Local Mizar-evo step
+## Binder groups
+
+The [binder handover][binders] concerns two distinct parent slots.
+[A.12][parameters] gives a definition parameter after `let`.
+[§14.4.4][variables] and [§14.8][grammar] give an explicit quantified
+segment after `for`. Both allow `be` and `being`, so the qualifier alone
+cannot identify the role. The test checks the direct child at zero-based
+slot 1 before projection and keeps the distinction in the hand trees.
+
+| Parent in E | Required child in E | Independent group |
+| --- | --- | --- |
+| `DefinitionParameter` | [`QualifiedVariableSegment`][qualified] | `ParameterGroup` |
+| Universal `QuantifiedFormula` | [`QuantifierVariableSegment`][quantified] | `QuantifierGroup` |
+
+The storage names describe E's export. In both groups the names, commas
+and qualifier are direct terminals followed by one `TypeExpression`.
+The tests substitute the client's kind, swap both provider kinds and
+change each provider kind alone. Only the kind fields change. A separate
+case moves the type wrapper onto a comma as a `PathSegment`. All preserve
+the original bytes and terminals and must fail before wrapper removal.
+
+### Local Mizar-evo rule
+
+[group.miz](group.miz) covers exactly these prefixes. The parent supplies
+the site, the original bytes B, the entry cursors (b, k) at a keyword
+boundary, the keyword anchor a and its next group child ID g. It must
+establish source and environment identity, the preceding layout and the
+parent edge. The input must satisfy `src_input` and `pc_inventory` with
+natural cursors. C lists the significant token IDs, counting one Space
+row per nonempty gap in the underlying partition.
+
+| Site | Prefix | (b, k) | Keyword, group and type token IDs | Next (byte, significant) |
+| --- | --- | --- | --- | --- |
+| 0 | `let X, Y be set` | (13, 1) | 2 · 4, 5, 7, 9 · 11 | (28, 7) |
+| 1 | `for x being object` | (65, 15) | 27 · 29, 31 · 33 | (83, 19) |
+| 2 | `for X, Y, Z being set` | (40, 8) | 12 · 14, 15, 17, 18, 20, 22 · 24 | (61, 16) |
+
+Use the [SRC-01 carrier](../../../formal/source/README.md#occurrence-rows-and-formation-table).
+The group is one `bindings` notation row spanning the first name through
+the type. Its detail is the role in bytes (`let` or `for`). Its anchors
+are the IDs between the dots, including commas. Its
+single child is a type leaf with one anchor and the exact token span.
+Use `Object` for `object` and type notation with detail `set` for `set`.
+This local encoding keeps each name occurrence and the single written
+type together. No variable or type is resolved.
+
+`pilot_group_match` specifies the ordered yield and endpoints.
+`pilot_group` walks the words and bytes, comparing the original bytes,
+partition and anchors with each occurrence in C. Inside these prefixes
+only commas have no preceding space. The final semicolon or space is
+lookahead. On [normal return][contracts] the result must be `lib_ok`
+of the exact next cursor pair iff the relation holds. Otherwise require `lib_err(k)`,
+including for a wrong role, lost comma, displaced type or exhausted C.
+The coordinate test reads the compared trees and captured tokens. It
+does not evaluate this contract or encode a complete `SrcInput`.
+
+## Predicate heads
 
 [head.miz](head.miz) reuses SRC-01, LIB-01 and the ordered P0 inventory.
 For the five written applications only, the calling rule must establish
@@ -78,7 +134,7 @@ same fully checked tree.
 
 ## Replay
 
-From the Formal root, run the eight observation tests with Python 3.12.
+From the Formal root, run the observation tests with Python 3.12.
 
 ```sh
 python3 -m unittest discover -s tests/parsing/subsettrans -v
@@ -112,6 +168,7 @@ the input root's src/. Run the following with the resulting executable.
 
 ```sh
 lib01-syntax-probe "$INPUT" clean tests/parsing/subsettrans/head.miz \
+  clean tests/parsing/subsettrans/group.miz \
   reject tests/capabilities/invalid_return.miz
 lib01-syntax-probe "$INPUT" observe formal/fol/syntax.miz \
   observe formal/foundation/integers.miz observe formal/foundation/collections.miz \
@@ -124,6 +181,12 @@ retain the [Base][base-license] and [processor][processor-license] MIT terms,
 copyright 2026 Kazuhisa Nakasho and 2023–2026 Mizar Evolution contributors.
 
 [handoff]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7738205880
+[binders]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7741299569
+[contracts]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md#L615-L618
+[parameters]: https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/doc/spec/en/appendix_a.grammar_summary.md#L449-L469
+[variables]: https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/doc/spec/en/14.formulas.md#L154-L161
+[qualified]: https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/crates/mizar-parser/src/module.rs#L2224-L2265
+[quantified]: https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/crates/mizar-parser/src/module.rs#L10219-L10260
 [decision]: https://github.com/aabaa/mizar-evo-formal/issues/15#issuecomment-7738178277
 [pair]: https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/crates/mizar-test/tests/module_imports.rs#L805-L938
 [pred]: https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/doc/spec/en/09.predicates.md#L21-L33

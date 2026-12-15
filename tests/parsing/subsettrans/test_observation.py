@@ -1,7 +1,7 @@
 """#60. Compare one strict import observation to hand tables, as in test_candidates.
 
 The expected trees are independent of the parser. Capture hashes, package paths
-and cache keys identify this observation only. No evaluation of the Algorithm.
+and cache keys identify this observation only. No evaluation of the Algorithms.
 """
 import copy
 import gzip
@@ -25,14 +25,14 @@ THEOREM = (b"import old.subset;\n"
 # Significant occurrence numbers, including all separators. Unresolved notation
 # "Apply" carries the written head between its two operand occurrences.
 D_TREE = ("Root",
-          ("Definition", 0, ("Parameters", 1, ("Group", 2, 3, 4, 5, ("Type", 6)), 7),
+          ("Definition", 0, ("Parameters", 1, ("ParameterGroup", 2, 3, 4, 5, ("Type", 6)), 7),
            ("Pred", 8, ("LabelDecl", 9), 10, ("Pattern", 11, 12, 13), 14,
-            ("Restricted", 15, ("Group", 16, 17, ("Type", 18)), 19,
+            ("Restricted", 15, ("QuantifierGroup", 16, 17, ("Type", 18)), 19,
              ("Apply", ("Var", 20), 21, ("Var", 22)), 23,
              ("Apply", ("Var", 24), 25, ("Var", 26))), 27), 28, 29))
 T_TREE = ("Root", ("Import", 0, ("Path", 1, 2, 3), 4),
           ("Theorem", 5, ("LabelDecl", 6), 7,
-           ("Restricted", 8, ("Group", 9, 10, 11, 12, 13, 14, ("Type", 15)), 16,
+           ("Restricted", 8, ("QuantifierGroup", 9, 10, 11, 12, 13, 14, ("Type", 15)), 16,
             ("And", ("Apply", ("Var", 17), 18, ("Var", 19)), 20,
              ("Apply", ("Var", 21), 22, ("Var", 23))), 24,
             ("Apply", ("Var", 25), 26, ("Var", 27))),
@@ -63,6 +63,18 @@ def inventory(source, starts):
 
 def stored(name):
     return gzip.decompress((HERE / (name + ".json.gz")).read_bytes())
+
+
+def partition(code):
+    """Preserve each code occurrence and reserve one row per intervening gap."""
+    chunks = []
+    end = 0
+    for token in code:
+        if end < token[2][0]:
+            chunks.append(None)
+        chunks.append(token)
+        end = token[2][1]
+    return chunks
 
 
 class SubsetTrans(unittest.TestCase):
@@ -108,10 +120,27 @@ class SubsetTrans(unittest.TestCase):
             self.assertTrue(children and all(type(c) is int and 0 <= c < i for c in children), "topology")
             edges.extend(children)
         self.assertEqual(sorted(edges), list(range(root - 1)), "occurrence ownership")
-        for _, lo, hi, children, _ in nodes[count:root]:
+        for kind, lo, hi, children, _ in nodes[count:root]:
             self.assertEqual([lo, hi], [nodes[children[0]][1], nodes[children[-1]][2]], "endpoints")
             self.assertTrue(all(nodes[l][2] <= nodes[r][1] for l, r in zip(children, children[1:])), "order")
-        self.assertEqual(self.project(nodes, count, root, role), tree, "unresolved tree")
+            # Check the direct edge before collapsing any equal-span wrappers.
+            if kind == "DefinitionParameter":
+                self.assertEqual(len(children), 3, "let group ;")
+                self.assertLess(children[0], count, "let token")
+                self.assertEqual(nodes[children[1]][0], "QualifiedVariableSegment", "parameter binder kind")
+            elif kind == {"QuantifiedFormula": "Universal"}:
+                self.assertEqual(len(children), 6, "for group st condition holds body")
+                self.assertLess(children[0], count, "for token")
+                self.assertEqual(nodes[children[1]][0], "QuantifierVariableSegment", "quantifier binder kind")
+            elif kind in ("QualifiedVariableSegment", "QuantifierVariableSegment"):
+                self.assertTrue(all(c < count for c in children[:-1]), "direct binder tokens")
+                self.assertEqual(nodes[children[-1]][0], "TypeExpression", "binder type")
+            elif kind == "TypeHead":
+                self.assertEqual(len(children), 1, "simple type")
+                self.assertLess(children[0], count, "type token")
+        projected = self.project(nodes, count, root, role)
+        self.assertEqual(projected, tree, "unresolved tree")
+        return projected
 
     def project(self, nodes, count, root, role):
         """Test-only syntax projection of the two observed storage shapes."""
@@ -124,7 +153,7 @@ class SubsetTrans(unittest.TestCase):
         }
         names = {
             "ItemList": "Root", "DefinitionBlockItem": "Definition", "DefinitionParameter": "Parameters",
-            "QualifiedVariableSegment": "Group", "QuantifierVariableSegment": "Group",
+            "QualifiedVariableSegment": "ParameterGroup", "QuantifierVariableSegment": "QuantifierGroup",
             "TypeHead": "Type", "PredicatePattern": "Pattern", "PredicateDefinition": "Pred",
             "TermReference": "Var",
             "ImportItem": "Import", "ModulePath": "Path", "TheoremItem": "Theorem",
@@ -161,6 +190,62 @@ class SubsetTrans(unittest.TestCase):
         self.check_unit("definition", DEFINITION, D_STARTS, D_TREE)
         self.check_unit("theorem", THEOREM, T_STARTS, T_TREE)
 
+    def test_theorem_substituted_binder_kind(self):
+        ast = strict_json(bytes(self.syntax["theorem"]["ast"]))
+        self.assertEqual(ast[1][38][0], "QuantifierVariableSegment")
+        ast[1][38][0] = "QualifiedVariableSegment"
+        self.refuses(ast, "quantifier binder kind")
+
+    def test_definition_swapped_binder_kinds(self):
+        unit = self.syntax["definition"]
+        original = strict_json(bytes(unit["ast"]))
+        parameter, quantifier = original[1][32][0], original[1][37][0]
+        self.assertEqual((parameter, quantifier), ("QualifiedVariableSegment", "QuantifierVariableSegment"))
+        # Also change each kind in isolation so neither check can mask the other.
+        for changes, stage in (({32: quantifier, 37: parameter}, "parameter binder kind"),
+                               ({32: quantifier}, "parameter binder kind"),
+                               ({37: parameter}, "quantifier binder kind")):
+            with self.subTest(changes=changes):
+                ast = copy.deepcopy(original)
+                for row, kind in changes.items():
+                    ast[1][row][0] = kind
+                unit["ast"] = list(json_bytes(ast))
+                with self.assertRaisesRegex(AssertionError, stage):
+                    self.check_unit("definition", DEFINITION, D_STARTS, D_TREE)
+
+    def test_binder_wrapped_comma(self):
+        # Move the type wrapper to the first comma as a PathSegment. Both
+        # wrappers would disappear in projection, preserving the whole yield.
+        ast = strict_json(bytes(self.syntax["theorem"]["ast"]))
+        nodes = ast[1]
+        nodes[36:38] = [["PathSegment", 45, 46, [10], False], nodes[36]]
+        nodes[38][3][1] = 36
+        self.refuses(ast, "direct binder tokens")
+
+    def test_group_fixture_coordinates(self):
+        # Read back the three parent slots from the very trees compared above.
+        definition = self.check_unit("definition", DEFINITION, D_STARTS, D_TREE)[1]
+        theorem = self.check_unit("theorem", THEOREM, T_STARTS, T_TREE)[2]
+        for role, parent, start, stop, anchors, prefix, delimiter in (
+            ("definition", definition[2], (13, 1), (28, 7), [2, 4, 5, 7, 9, 11], b"let X, Y be set", b";"),
+            ("definition", definition[3][6], (65, 15), (83, 19), [27, 29, 31, 33], b"for x being object", b" "),
+            ("theorem", theorem[4], (40, 8), (61, 16), [12, 14, 15, 17, 18, 20, 22, 24],
+             b"for X, Y, Z being set", b" "),
+        ):
+            with self.subTest(prefix=prefix):
+                b, k = start
+                h, end = stop
+                unit = self.syntax[role]
+                code = unit["tokens"]
+                chunks = partition(code)
+                keyword, group = parent[1:3]
+                occurrences = [keyword, *group[1:-1], group[-1][1]]
+                self.assertEqual(occurrences, list(range(k, end)))
+                self.assertEqual((code[k][2][0], code[end - 1][2][1]), (b, h))
+                self.assertEqual(bytes(unit["original"][b:h + 1]), prefix + delimiter)
+                for anchor, occurrence in zip(anchors, occurrences, strict=True):
+                    self.assertIs(chunks[anchor], code[occurrence])
+
     def test_head_fixture_coordinates(self):
         # One Space row per nonempty gap. Check the hand call sites against
         # both ledgers, without evaluating the Algorithm or its postcondition.
@@ -169,13 +254,7 @@ class SubsetTrans(unittest.TestCase):
             ("theorem", [(66, 18, 30, "c="), (75, 22, 38, "c="), (88, 26, 46, "c=")]),
         ):
             code = self.syntax[role]["tokens"]
-            chunks = []
-            end = 0
-            for token in code:
-                if end < token[2][0]:
-                    chunks.append(None)
-                chunks.append(token)
-                end = token[2][1]
+            chunks = partition(code)
             for b, k, anchor, spelling in sites:
                 self.assertIs(chunks[anchor], code[k])
                 self.assertEqual(code[k - 1][2][1], b)
