@@ -487,12 +487,26 @@ class SubsetTrans(unittest.TestCase):
         self.assertEqual(schema, "mizar-lexer/exported-symbol/v1")
         self.assertEqual(strict_json(shape.pop("source_module").encode()), provider)
         self.assertEqual(strict_json(shape.pop("symbol_id").encode()), [provider, entry["key"]])
+        self.assertIs(type(shape["export_rank"]), int, "export rank")
+        for bound in ("minimum", "maximum"):
+            self.assertIs(type(shape["arity"][bound]), int, "predicate arity")
         self.assertEqual(shape, {"spelling": "c=", "kind": "Predicate", "operator": None,
                                  "arity": {"minimum": 2, "maximum": 2}, "export_rank": 0})
 
     def test_import_environment(self):
         contract = strict_json(bytes(self.export["production"]["definition"]["contract"]))
         self.check_environment(contract["summary"])
+        for field, value, stage in (("export_rank", False, "export rank"),
+                                    ("arity", {"minimum": 2.0, "maximum": 2}, "predicate arity"),
+                                    ("arity", {"minimum": 2, "maximum": 2.0}, "predicate arity")):
+            with self.subTest(field=field, value=value):
+                changed = copy.deepcopy(contract["summary"])
+                entry = changed["lexical_summary"]["contributions"][0]
+                payload = strict_json(entry["payload"].encode())
+                payload[1][field] = value
+                entry["payload"] = json_bytes(payload).decode()
+                with self.assertRaisesRegex(AssertionError, stage):
+                    self.check_environment(changed)
         changed = copy.deepcopy(contract["summary"])
         changed["module"]["package_id"] = changed["module"]["package_id"].replace(
             "/v1#base@1.0.0", "/v2#base@2.0.0")
