@@ -266,14 +266,20 @@ For [#60's strict importing SubsetTrans pair](tests/parsing/subsettrans/README.m
 17 fixture tests passed using [#71's captures](https://github.com/aabaa/mizar-evo-formal/pull/71).
 The hand coordinates matched both syntax views. Direct child checks rejected
 misplaced wrappers and a citation moved inside the formula.
-The six local drafts including [`pilot_pair`](tests/parsing/subsettrans/whole.miz)
-passed individual syntax probes at the Formal pin and processor #88
-(`9a1ca42b`). Six Formal dependencies passed those probes only at #88.
 The nine strict import tests in #71 include a separate production receipt
-check. The whole traversal is drafted. Linking, typing, Algorithm execution,
-refinement and proof remain open, as do environment authentication, source
-correspondence, independent resolution and R from the same checked trees,
-and complete P ⇒ R coverage. No repin or M1c/G3 credit follows.
+check.
+
+[Algorithm probes](tests/parsing/subsettrans/algorithm-checks.md) parse
+the seven local files individually at the pin and processor #88. At the pin
+six dependencies fail syntax and local collection misidentifies the two
+`SrcInput` selectors. At #88 all 13 pass local declaration collection.
+Explicit aliases remove the import collision. Loading now stops at the
+public functor interface. Neither processor type-checks the pilot.
+The [first variable lookup and FOL term step](tests/parsing/subsettrans/README.md#from-matched-inputs-to-reference-terms)
+is drafted for the very same matched inputs. Linking, executable bindings,
+Algorithm execution, refinement, proof, source and environment authentication,
+predicate and citation resolution, full typing, R and complete P ⇒ R coverage
+remain open. No repin or M1c/G3 credit follows.
 
 ## License
 

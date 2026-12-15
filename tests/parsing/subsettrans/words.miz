@@ -1,7 +1,7 @@
 :: #60. Remaining literal bytes of the strict pair, edition 2026 at
 :: 9a1ca42bbf29c1658fd166f067527a658d2b3b9e. No numeral/string coercions.
 :: Authoring pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
-import formal.fol.syntax, formal.source.syntax, formal.source.parsing;
+import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.source.parsing;
 import .head, .group;
 
 definition
@@ -85,19 +85,6 @@ definition
     src_seq2(pc_get(pilot_be, fol_zero), pc_add(pilot_x, pc_add(pc_thirtytwo, fol_one)));
 end;
 
-:: Single-letter operands, case sensitive.
-definition
-  func PilotFirstDef: pilot_first -> set equals src_seq1(pilot_x);
-end;
-definition
-  func PilotSecondDef: pilot_second -> set equals src_seq1(pc_add(pilot_x, fol_one));
-end;
-definition
-  func PilotThirdDef: pilot_third -> set equals src_seq1(pc_add(pilot_x, fol_two));
-end;
-definition
-  func PilotLowerDef: pilot_lower -> set equals src_seq1(pc_add(pilot_x, pc_thirtytwo));
-end;
 definition
   func PilotDeepDef: pilot_deep -> set equals pc_concat(pilot_indent, src_seq2(pc_thirtytwo, pc_thirtytwo));
 end;
