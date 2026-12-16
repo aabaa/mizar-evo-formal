@@ -1,0 +1,15 @@
+:: #60. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§20.1, 20.4.1.
+:: Boolean comparison only. false selects slot 0 and true selects slot 1.
+:: Observe the presence bit returned by the imported body.
+import base.boolean;
+import .singleton;
+
+definition
+  let i be Boolean;
+  terminating algorithm read_present(i) -> Boolean
+    ensures not result = i
+  do
+    const present := read_after_append(i);
+    return present;
+  end;
+end;

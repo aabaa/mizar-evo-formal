@@ -306,7 +306,7 @@ violate the caller's precondition. These are unexecuted expectations.
 ### Normal return across the two calls
 
 Under [O §20.4.1][contracts] both Algorithms require the same
-[`pilot_term_result`](terms.miz#L114-L134) on their actual return.
+[`pilot_term_result`](terms.miz#L152-L170) on their actual return.
 [The reference](reference.miz) fixes o = 0 and s = 1. Preserve both
 inputs and the guard serials even on refusal. The match bit is one
 iff the original pair matches. Both returned tables must pass their
@@ -330,16 +330,63 @@ row violates the refusal guard. Changing only V can suppress the row
 without changing either table. No claim here requires a normal return
 on every input.
 
-**Why table identity is expected.** Fix the input, groups and serials.
-Two valid sequences have the same domain. At a non-Var both rows are
-zero. At a Var take one candidate from the first table. Candidacy and
-the type child are independent of either table, and both universal
-clauses apply to that same candidate. [PilotBindingUnique](rows.miz)
-then identifies the two rows assuming distinct object and notation
-tags. Totality and graph extensionality would identify the tables.
-This argument does not require picking the first of several candidates.
-[PlanGraphExtensional](../../../formal/foundation/collection_lemmas.miz)
-and lifting the argument through the quantifiers are still open.
+### From a scan to a table
+
+The following is a conditional argument for the [three loop
+invariants](terms.miz#L102-L118) and the two normal returns. It assumes the
+FOL graph, pair, ordinal and arithmetic laws, correct token and child
+projections, distinct tags and the stated match and append contracts.
+The [five source lemmas](tables.miz) isolate individual steps.
+
+**Uniqueness.** Fix I, L, o and s. For each key in the common domain
+`PilotSlotTotal` gives a row in each proposed table. Non-Var rows are
+zero. At a Var, take any candidate from the first table. Neither membership
+in L nor [candidacy](terms.miz#L25-L42) depends on the proposed table.
+Instantiate both universal clauses with that same candidate. The type child
+is fixed, so [PilotBindingUnique](rows.miz) identifies the rows. For an
+arbitrary member of either graph, graph shape supplies a key and value.
+The row at that key in the other graph has that same value, hence contains
+the original pair. Extensionality finishes both inclusions. This reasoning
+does not assume a unique candidate.
+
+**Existence and the actual scan.** The stronger fact needed for execution
+is a single successful scan position per Var. In the strict patterns
+[the groups](group.miz#L91-L113) have 4, 2 and 6 direct anchors.
+Their even positions spell respectively X and Y, lowercase x, and X, Y
+and Z. [Condition and body](restricted.miz#L7-L35) require x,X and x,Y
+in the provider and X,Y then Y,Z then X,Z in the client. Under exact
+coverage and byte correspondence these lists supply each Var with a
+single binding position and a recognized type leaf. The upper bound on
+j uses even group lengths. It need not hold for arbitrary anchor lists.
+
+At (i,j) the scan covers every earlier group and just the even positions
+below j in group i. At (0,0) no candidate has been seen. Each step adds
+at most the current position. On the matching step the earlier row must
+be zero. `PilotBindingExists` supplies a row, `PilotSelectedRow` identifies
+the constructed row for the actual serial branch and
+`PilotOpenRowNonzero` excludes the zero sentinel. The other steps keep
+the row. At the end of the group the covered positions coincide with
+those at (i+1,0). A second successful position, even for an identical
+row, would cause early refusal. Row uniqueness alone cannot exclude it.
+
+Start the outer loop with the empty graph. Append the selected row or
+the non-Var zero, preserving all earlier rows. This constructs the prefix
+of length u+1. At exit the prefix predicate at the node count is exactly
+the table predicate. These induction steps still require proofs, including
+coverage of all nodes, token comparisons and the arithmetic and graph laws.
+
+**Transfer to the caller.** Fix any valid pair. Apply `PilotRealized` first
+to the provider and then to the client. Here u is a valid table, a the
+actual normal return and A records validity at these two arguments only.
+A node index exists by the root requirement. The failure disjunct of
+`pilot_terms` would exclude u. Uniqueness identifies a with u and the
+nonempty domain excludes zero, so neither early table refusal can fire.
+If a nonzero table returns it must be valid. Hence if either side lacks
+a table the only possible normal return exposes neither. A failed pair
+match skips both calls. This uses `pilot_pair` to supply the original
+inputs, the match equivalence and both private preconditions. The
+[quantified result](terms.miz#L159-L170) still requires the full lift,
+including [graph extensionality](../../../formal/foundation/collection_lemmas.miz).
 
 The [row laws](rows.miz) use pointwise truth sets for fixed inputs.
 Read x as a set index for a request, M as match truth, A and B as
@@ -432,6 +479,22 @@ bash -O nocasematch tests/parsing/subsettrans/proof-checks.sh --pilot-142
 bash -O nocasematch tests/parsing/subsettrans/proof-checks.sh --pilot-148
 bash tests/parsing/subsettrans/comparison/receipt.sh
 ```
+
+See [comparison commands](finite-data.md#replaying-the-two-processor-changes)
+for the [public Boolean caller and its controls](finite-data.md#public-boolean-caller)
+and `--tables-149`. The public probe also exercises the set-valued
+caller with the whole producer and the same 23-line entry as above.
+The Boolean observer reads the two generated exports. It cannot check
+all option payloads or generate the independent translation.
+
+For the [table lemmas](tables.miz) remove the index guard on an empty
+sequence, allow an unrelated type tag, swap distinct group and anchor
+IDs or select the object serial for a notation with distinct serials.
+Replacing the index in the triple witness breaks its proof. For
+`PilotRealized`, an empty valid sequence could itself be zero in the
+absence of a key. Without uniqueness use two different admissible
+sequences. Without the refusal guard return zero despite the valid
+nonempty sequence. The linked tests change one condition at a time.
 
 The pilot suites separate CLI and resolver outcomes from Kernel checks.
 For the negative proofs take S empty and R = [0], read inside that R,
