@@ -68,9 +68,11 @@ definition
       pilot_sample_root(fol_two), fol_zero);
     const exact := pilot_provider_stage(gap, src_seq1(fol_one));
     const trivia := pilot_provider_stage(gap, src_seq1(fol_zero));
+    const trivia_and_code := pilot_provider_stage(gap, src_seq2(fol_zero, fol_one));
     const omitted := pilot_provider_stage(gap, fol_zero);
     const repeated := pilot_provider_stage(gap, src_seq2(fol_one, fol_one));
-    if exact <> fol_three or trivia <> fol_one or omitted <> fol_one or repeated <> fol_one
+    if exact <> fol_three or trivia <> fol_one or trivia_and_code <> fol_one
+      or omitted <> fol_one or repeated <> fol_one
       do return fol_zero; end;
     return fol_one;
   end;
@@ -91,6 +93,7 @@ end;
 open lemma PilotSpaceCodes:
   for I being SrcInput st I.tokens = pilot_sample_tokens & src_space <> src_code holds
     (pc_inventory I, src_seq1(fol_one)) & not (pc_inventory I, src_seq1(fol_zero)) &
+    not (pc_inventory I, src_seq2(fol_zero, fol_one)) &
     not (pc_inventory I, fol_zero) & not (pc_inventory I, src_seq2(fol_one, fol_one))
 proof
   let I be SrcInput;
@@ -106,7 +109,11 @@ proof
   A4: not (pc_inventory I, src_seq2(fol_one, fol_one))
     by PcInventoryDef, SrcSeq2Def, FolValueDef, FolSequenceDef, PlanGraphLookup,
        FolZeroDef, FolOneDef;
-  thus thesis by A2, A3, A4, PcInventoryDef, SrcSeq1Def, FolValueDef,
+  :: Entry 0 names Space even though entry 1 supplies the only Code ID.
+  A5: not (pc_inventory I, src_seq2(fol_zero, fol_one))
+    by A2, PcInventoryDef, SrcSeq2Def, FolValueDef, FolSequenceDef, PlanGraphLookup,
+       FolZeroDef, FolOneDef;
+  thus thesis by A2, A3, A4, A5, PcInventoryDef, SrcSeq1Def, FolValueDef,
     PlanPairInjective, PlanGraphLookup, FolSequenceDef, FolZeroDef, FolOneDef;
 end;
 

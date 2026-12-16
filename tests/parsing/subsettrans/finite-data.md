@@ -261,17 +261,18 @@ One test passed. It exercised distinct stages under development policy.
   goal exercises import only. No [E5][computation] or refinement proof.
 
 The [Formal draft](singleton.miz) uses the actual `pilot_terms` update.
-Its open derivations invert the singleton graph, relate concat to append,
-then identify the unique `lib_at` result from the tag and raw lookup.
-They depend on [open foundation lemmas](../../../formal/foundation/collection_lemmas.miz).
+The proof plan uses [foundation lemmas](../../../formal/foundation/collection_lemmas.miz)
+to invert the singleton graph, relate concat to append, then identify
+the unique `lib_at` result from the tag and raw lookup.
 Repeat the same two reads with shared bindings under A-MAP, A-NUM,
 A-DATA and X-STD. Prove representation and body correspondence separately.
 
 ### First provider refusals
 
-The [eight cases](gates.miz) below are **unexecuted**. The two Root
-fixtures span the whole input, have no children and impose no anchor
-coverage. The [inventory][code] accounts for every Code row separately.
+The recorded #116 Boolean comparison did not execute the [provider cases](gates.miz).
+The two Root fixtures span the whole input, have no children and impose no
+anchor coverage. The [inventory][code] must list every Code row exactly
+once in order and exclude all other rows.
 
 | Input and supplied inventory | Expected first refusal |
 | --- | --- |
@@ -280,8 +281,13 @@ coverage. The [inventory][code] accounts for every Code row separately.
 | Clean empty input, [0] | 1 · No Code token exists |
 | Recovery 1 only, [] | 2 · Structure and inventory hold, readiness requires zero recovery |
 | Space then X, [1] | 3 · Exact inventory, still no block |
-| Space then X, [0], [] or [1,1] | 1 · Trivia, omitted Code or repeated ID respectively |
+| Space then X, [0] | 1 · Space replaces the only Code token |
+| Space then X, [0,1] | 1 · Extra Space token despite complete, ordered Code coverage |
+| Space then X, [] | 1 · Missing Code token |
+| Space then X, [1,1] | 1 · Repeated Code ID |
 
+The file checks in this paragraph used the eight-case version of
+`gates.miz` at Formal `8a26729f`.
 At O both new Formal files parse separately, but all seven files under `formal/`
 fail syntax, starting with FOL syntax. O also rejects the comparison's
 four [2026 failure statements][fail]. At #116 all 16 Formal and pilot
@@ -297,7 +303,7 @@ The local Boolean run supplies no linked typing or proof of the set drafts.
 The [#60 proof drafts](../../../formal/proof-plan.md#foundation-and-fol)
 use the existing set codes. [O §§16.1–5][open] allow a proof on an
 `open` item and leave its status open. [O §13.4.1][enum] specifies
-set enumeration. The drafts still require membership laws for enumerated
+set enumeration. The drafts require membership laws for enumerated
 sets and set extensionality in the linked foundation.
 
 Run `UPSTREAM="$HOME/mizar-evo" bash tests/parsing/subsettrans/proof-checks.sh`
@@ -331,8 +337,8 @@ with `{a,b}` and `{a}` and justify reversing the outer enumeration.
 The [kernel rule][ordered] recognizes a
 specific ordered-pair construction. The checked comparison supplies no
 proof of Formal's injectivity statement. None of the failures establishes
-a counterexample. All five foundation targets, seven example judgments
-and the [singleton derivations](singleton.miz) remain open.
+a counterexample. These isolated checks do not prove the five foundation
+targets, the seven example judgments or the [singleton derivations](singleton.miz).
 
 [open]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/16.theorems_and_proofs.md#161-theorem-roles-and-status
 [enum]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/13.term_expression.md#1341-set-enumeration
