@@ -9,6 +9,7 @@ V=63555d9fd9a39f7dda52fc7112894867665a5e64
 if (( $# )); then
   [[ $# = 1 ]] || exit 2
   case "$1" in
+    --local-135) V=7ab6fa40d09472b44a0d5cef45a61da711a5683a ;;
     --imports) V=4d4e483c3df3d13a1830545103b4cd5686995f00 ;;
     --imports-131) V=61f80a30e885199a9f50d280357ab89986067b95 ;;
     *) exit 2 ;;
@@ -202,20 +203,21 @@ sed 's/cartesian_product(m, unordered_pair(x, y))/cartesian_product(m, graph_ran
   "$W/base-FirstOfTwo" > "$W/projected"
 sed 's/i in m \& x in V \& p =/i in m \& x in m \& p =/' "$W/base-PrefixShape" > "$W/valueaskey"
 
-# Keep the entire authored judgment. Change status only in scratch, then
-# vary just the length and its citation for the Base comparison.
+# Preserve the authored replacement theorem verbatim. Reconstruct its
+# former open status separately and keep the Base length control distinct.
 {
   sed -n '1,367p' "$F"
   sed '/^import /d' formal/foundation/{integers,collections,data}.miz
   sed '/^import /d; /^open theorem /,$d' formal/foundation/examples.miz
 } > "$W/replaceops"
-sed -n '/^open theorem ReplaceOutOfRangeInvalid:/,/;$/p' formal/foundation/examples.miz > "$W/invalid"
-cat "$W/replaceops" "$W/invalid" > "$W/openreplace"
-sed 's/^open //' "$W/openreplace" > "$W/replace"
+sed -n '/^theorem ReplaceOutOfRangeInvalid:/,/;$/p' formal/foundation/examples.miz > "$W/invalid"
+cat "$W/replaceops" "$W/invalid" > "$W/replace"
+(cd "$W" && echo '5e3194a6d566662afc604f89f3e9ac1ff91ef1b982f69240064d2acdfd54c997  replace' | sha256sum -c -)
+sed 's/^theorem ReplaceOutOfRangeInvalid:/open &/' "$W/replace" > "$W/openreplace"
 {
   cat "$W/replaceops"
   sed -n '10,13p' "$W/relations"
-  sed 's/^open //;s/lib_replace(fol_zero, fol_zero,/lib_replace(fol_zero, empty_set,/;s/FolZeroDef/EmptySetValueDef/' "$W/invalid"
+  sed 's/lib_replace(fol_zero, fol_zero,/lib_replace(fol_zero, empty_set,/;s/FolZeroDef/EmptySetValueDef/' "$W/invalid"
 } > "$W/emptylength"
 sed 's/^  not (lib_replace/  (lib_replace/' "$W/emptylength" > "$W/allow"
 {
@@ -359,7 +361,7 @@ sed '/^theorem SrcNonnaturalEmptySliceInvalid:/,$s/st not /st /' "$W/slices" > "
 sed '/^theorem SrcNonnaturalEmptySliceInvalid:/,$s/ by SrcSliceDef;/;/' "$W/slices" > "$W/nocite"
 sed 's/^theorem SrcNonnaturalEmptySliceInvalid:/open &/' "$W/slices" > "$W/openslice"
 
-if (( $# )); then
+if [[ ${1-} = --imports* ]]; then
   bash "$P/comparison/imports.sh" "$W" "$1"
   exit
 fi
@@ -384,6 +386,71 @@ for claim in "${guards[@]}"; do
   } > "$W/$claim"
   grep -Fxq "theorem $claim:" "$W/$claim"
 done
+
+# The first three encoding goals need only five SAT definitions beyond ops.
+# Keep each isolated. Do not admit an open item or assume PlanGraphLookup.
+E=formal/fol/encoding.miz
+G=formal/fol/encoding_lemmas.miz
+{ cat "$W/ops"; sed -n '28,50p;84,100p' "$E"; } > "$W/satops"
+{
+  cat "$W/satops"
+  sed -n '/^open theorem PlanSatAdditionCorrespondence:/,/;$/ { s/^open //; p; }' "$G"
+} > "$W/satadd"
+for name in PlanSatAppendCorrespondence PlanSatChildBeforeParent; do
+  {
+    cat "$W/satops"
+    sed -n "/^open theorem $name:/,/^end;/ { s/^open //; p; }" "$G"
+  } > "$W/$name"
+  sed '/^proof$/,$d' "$W/$name" > "$W/try-$name"
+done
+echo '  by SatAppendDef, LibAppendDef, FolSequenceDef, FolGraphDef, FolSuccessorDef;' >> "$W/try-PlanSatAppendCorrespondence"
+echo '  by SatAppendDef, SatPathDef, SatBeforeDef, SatPathBeforeDef, FolSuccessorDef, FolZeroDef, FolNaturalDef;' >> "$W/try-PlanSatChildBeforeParent"
+
+# Compare the trace constraints for arbitrary fixed witnesses. Split off
+# the step so the endpoint check still applies when there are no steps.
+I=formal/foundation/integers.miz
+{
+  cat "$W/satops"
+  echo 'theorem Endpoints: for a, b, c, D, n being set holds ('
+  sed -n '31,33 { s/ex T, n being set st //; s/\bT\b/D/g; 33s/ &$//; p; }' "$E"
+  echo '  iff'
+  sed -n '9,11 { s/(ex D, n being set st //; 11s/ &$/);/; p; }' "$I"
+  echo 'theorem Step: for D, b, i, j, x, y being set st i in b holds ('
+  sed -n '35 { s/\bT\b/D/g; s/);$//; p; }' "$E"
+  echo '  iff'
+  sed -n '13,14 { 14s/));$/);/; p; }' "$I"
+  echo 'theorem CopyBack: for path, i, x, y being set st fol_value(path, i, y) & x = y holds fol_value(path, i, x);'
+  echo 'theorem Last: for path, n, side, child being set st lib_append(path, n, side, child) holds fol_value(child, n, side) by LibAppendDef;'
+  echo 'theorem NewBit: for path, side, child, x being set st sat_append(path, side, child) & x = side holds x in fol_two by SatAppendDef;'
+} > "$W/satsteps"
+sed '/^theorem Endpoints:/,/;$/s/(fol_value(D, b, c))/(fol_value(D, b, a))/' "$W/satsteps" > "$W/wrongend"
+sed '/^theorem Step:/,/;$/s/(fol_value(D, j, y))/(fol_value(D, i, y))/' "$W/satsteps" > "$W/wrongstep"
+sed '/^theorem CopyBack:/s/ & x = y//' "$W/satsteps" > "$W/anycopy"
+sed '/^theorem Last:/s/holds fol_value(child/holds fol_value(path/' "$W/satsteps" > "$W/oldlast"
+sed '/^theorem NewBit:/s/ & x = side//' "$W/satsteps" > "$W/anybit"
+
+# Two independent existential binders, even with identical spellings.
+cat > "$W/binders" <<'MIZ'
+definition
+  let A be set;
+  pred HitDef: hit(A) means ex x being set st x in A;
+end;
+definition
+  let A be set;
+  pred HasDef: has(A) means ex y being set st y in A;
+end;
+theorem Same: for A being set holds (hit(A) iff has(A)) by HitDef, HasDef;
+MIZ
+sed 's/ex y being set st y in A/ex x being set st x in A/' "$W/binders" > "$W/spelling"
+sed 's/ex y being set st y in A/hit(A)/' "$W/binders" > "$W/shared"
+sed 's/means hit(A)/means not hit(A)/' "$W/shared" > "$W/complement"
+(cd "$W" && sha256sum -c - <<'HASHES'
+2aa935d656e04a56509a206a2a6ec4e544b428d6fe09071ad50942afa3fce65a  satsteps
+bf9c0257cd68f90f8f6a3c57c0fe4223f23a8246e3d1893cdb01a3fb4374ce05  satadd
+705f33ad4c4e56c482a1766e9fe55a264a40eda702cd032e40baea594594d4a1  PlanSatAppendCorrespondence
+0d69a6ac640908b10ecbe326730607733146e42351dde93e5b562123c502c4d0  PlanSatChildBeforeParent
+HASHES
+)
 
 cd "$W/unit"
 # Pin the ordered prefix of item IDs, including the three FOL theorems
@@ -410,16 +477,20 @@ matches_result() (
     sets)        digest=a3e1a0e9267bb82c0d0f6fb26127f5898fcb8b83688c0152a8f3b256faeb2782; block=4 ;;
     sets-ops)    digest=b3b3a6d02a239d38f8e2e9240c67a94e030747c95b06c79b56034a4a2dad5c06; block=28 ;;
     fol)         digest=0e7054d4a5783fd5d9da5c26b859e396ac66798b2200a398a78fae08f4dbc962 ;;
+    literal)     digest=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ;;
+    fromrow)     digest=0decd953360151aba2fbc4a50f528b882d5295a2481381415a635d296002c02d ;;
     replaceops)  digest=f334a72651392be0826fb75b02696a1d8ba73d7db877ca45226a0f2bd72821a6 ;;
     emptylength) digest=6d227a88fe19c29141febe181a364e8c1d8823d80b865e7b759d7a62659a117f ;;
     relations)   digest=5a922acb847b79550933cf1d177466f471ab808d809bc586577ea921bac88ac1; block=17 ;;
     pairs)       digest=b0f11128d7a41717f1cc4ce2cb0c14cfc7c8ed016538f7e64a05a11e0a9e5db1; block=20 ;;
     base-ops)    digest=34a3e15524a40427ca81c14332a7239aea8ca509878775e350a5fe830032e6e5; block=41 ;;
+    satops)      digest=f2ff2393479de98d943fb3ede8976dd69705ff575a8f8416c81f08b456c413e0 ;;
+    shared)      digest=fb40e052bebfbf274952ca8f173000b8818276083bd0a366469748f4075b461e ;;
     reads)       digest=b717a0ebf4a7171bfb515db3d1d389902dbbe4fb123109cc38cd97a19b342877 ;;
     slices)      digest=4142e3628d1e1f29449fa98a55984c84b4401cc3c9e50c00bcb0932f43b9f57c ;;
     *) return 1 ;;
   esac
-  actual=$(sed -n "3,$((n+2))p" "$file" | sha256sum) || return 1
+  actual=$(head -n "$((n+2))" "$file" | tail -n +3 | sha256sum) || return 1
   [[ $actual = "$digest  -" ]] || return 1
   for theorem in "$@"; do
     expected="contribution=0:namespace=sample:owner=theorem#$block:shell=theorem:kind=theorem:name=$theorem"
@@ -466,6 +537,27 @@ check_case() {
     [[ $rc = 1 ]]
   fi
 }
+
+# Only the new kernel comparison. Leave the #121 outcomes below intact.
+if [[ ${1-} = --local-135 ]]; then
+  runner=direct
+  sed 's/^  not (lib_replace/  (lib_replace/' "$W/replace" > "$W/positive"
+  sed 's/LibReplaceDef, FolZeroDef/LibReplaceDef/' "$W/replace" > "$W/nozero"
+  sed 's/LibReplaceDef, FolZeroDef/FolZeroDef/' "$W/replace" > "$W/noreplace"
+  check_case replace 106 '' replaceops ReplaceOutOfRangeInvalid
+  for c in positive nozero noreplace; do check_case "$c" 106 kernel.theorem.unproved; done
+  check_case openreplace 0 subset.source.unsupported_or_inconsistent
+  check_case emptyliteral 1 '' literal NoMember
+  check_case fromrow 4 '' fromrow FromRow
+  check_case keyasvalue 4 kernel.theorem.unproved
+  check_case covered 24 '' relations RangeCut
+  check_case cross 24 kernel.theorem.unproved
+  check_case try-PlanSequencePrefix 61 kernel.theorem.unproved
+  check_case satadd 30 kernel.theorem.unproved
+  check_case SrcReversedSliceInvalid 191 kernel.theorem.unproved
+  check_case SrcEmptySlicePastEofInvalid 191 kernel.theorem.unproved
+  exit 0
+fi
 
 check_case ops 24 '' ops
 check_case slot 25 '' ops Row
@@ -609,3 +701,13 @@ check_case openslice 0 subset.source.unsupported_or_inconsistent
 for claim in SrcEmptySliceAtEof SrcEmptySlicePastEofInvalid SrcReversedSliceInvalid "${guards[@]}"; do
   check_case "$claim" 191 kernel.theorem.unproved
 done
+
+check_case satadd 30 kernel.theorem.unproved
+for name in PlanSatAppendCorrespondence PlanSatChildBeforeParent; do
+  check_case "$name" 0 subset.source.unsupported_or_inconsistent
+  check_case "try-$name" 30 kernel.theorem.unproved
+done
+check_case satsteps 34 '' satops Endpoints Step CopyBack Last NewBit
+for c in wrongend wrongstep anycopy oldlast anybit; do check_case "$c" 34 kernel.theorem.unproved; done
+check_case shared 3 '' shared Same
+for c in binders spelling complement; do check_case "$c" 3 kernel.theorem.unproved; done

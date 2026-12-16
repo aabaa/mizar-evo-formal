@@ -58,8 +58,8 @@ predicate parentheses in principle. Grammar and compatibility review remain
 pending. The [pinned parser rejected four revised files](formal/foundation/review.md).
 The constructor file passed syntax only, with unchecked imports. Core and
 library bindings, dependency and type checking, executable refinements,
-execution and proofs remain open, including MML correspondence and all
-52 expectations.
+execution and MML correspondence remain open. Of 52 expectations, one
+has a [local proof](#migration), none has a linked proof and 51 remain open.
 
 The FOL examples below have no recorded semantic evaluation or proof.
 
@@ -308,7 +308,7 @@ at the pin and pass local declaration collection at #121. Linked loading
 at #121 stops at `declaration.unsupported-interface`.
 
 The [#121 proof probes](tests/parsing/subsettrans/finite-data.md#sequence-proofs-and-base-correspondence)
-record 36 successful modules and 91 expected refusals. With local copies of
+record 38 successful modules and 104 expected refusals. With local copies of
 the required definitions, the checker accepted the absent lookup witness
 and uniqueness, the pair equations, and Base's empty graph, restriction
 and read laws. In `PlanLookupExistsUnique`, the case `k in A` remains open.
@@ -375,17 +375,43 @@ beside `fol_zero` blocks collection of a client proving x = x at
 `subset.source.unsupported_or_inconsistent`. The original slice theorem
 still needs a linked check under its own identity.
 
-**The original 68 foundation and six pilot declarations remain open.** In a
-[separate search](tests/parsing/subsettrans/finite-data.md#direct-attempts-on-the-foundation-statements)
-each foundation statement reached `kernel.theorem.unproved` with definition
-citations alone. At #130 the retries included three collection
-theorem labels and at #131 all six. All 68 gave the same diagnostic,
-including for the out-of-range replacement with `fol_zero`. Actual reuse
-of the cited theorems remains unestablished. PairAgreement and Restrict
-also remain open in the comparison.
-Enumeration membership, equality transfer, range introduction and linked
+**The original 68 foundation declarations have one local proof and zero
+linked proofs.** [ReplaceOutOfRangeInvalid](formal/foundation/examples.miz#L115-L117)
+checks locally on [processor #135](https://github.com/aabaa/mizar-evo/commit/7ab6fa40d09472b44a0d5cef45a61da711a5683a).
+Replacing at key 0 in a sequence of length 0 would require 0 ∈ ∅.
+Only `open` changed. The [release probe](tests/parsing/subsettrans/finite-data.md#replacement-at-length-zero)
+returns the exact theorem after 105 local definitions. Reversing the claim
+or omitting either citation reaches `kernel.theorem.unproved`.
+The other 67 foundation and all six pilot declarations remain open.
+
+In a [separate search](tests/parsing/subsettrans/finite-data.md#direct-attempts-on-the-foundation-statements)
+all 68 foundation statements reached `kernel.theorem.unproved` at #121
+with definition citations alone, at #130 with three collection theorem
+labels and at #131 with all six. At #135 the definition-only search
+accepts just the replacement theorem. The same processor now checks
+the Base range projection from a row and the stronger RangeCut without
+an explicit range condition. PlanSequencePrefix remains unproved.
+PairAgreement and Restrict remain open in the comparison.
+Enumeration membership beyond the empty set, equality transfer and linked
 reuse remain [proof obligations](formal/proof-plan.md#foundation-and-fol).
 General addition, concatenation and global admission of `pc_concat` remain open.
+
+**The three existing encoding targets gained zero local and zero linked proofs.**
+The [addition, append and child order drafts](formal/fol/encoding_lemmas.miz#L7-L91)
+keep their original statements and remain open. On #121 and #131,
+[local checks](tests/parsing/subsettrans/finite-data.md#addition-and-append-in-the-sat-encoding)
+accept both addition clauses at fixed witnesses and three individual
+steps for copying a row back, locating the appended value and checking
+the final bit. All five mutations reach `kernel.theorem.unproved`.
+The full addition equivalence reaches that same diagnostic, as does
+equivalence of two separately quantified nonemptiness predicates,
+even with identical binder spelling. A direct alias passes.
+The append and child proof blocks stop at
+`subset.source.unsupported_or_inconsistent` and the direct citation
+attempts reach `kernel.theorem.unproved`. They still need exact graph
+lookup and the transfer of quantified facts. The file passes syntax
+and local declaration collection on both comparisons. The pin rejects
+its syntax. No SAT encoding or evidence soundness result follows.
 
 The [first variable lookup and FOL term step](tests/parsing/subsettrans/README.md#from-matched-inputs-to-reference-terms)
 is drafted for the very same matched inputs. Linking, executable bindings,

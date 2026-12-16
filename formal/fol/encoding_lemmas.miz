@@ -1,19 +1,94 @@
-:: ASSURE-05/v1 mathematical helpers for #25, distinct from Algorithm contracts. See ../../README.md#proofs-and-evidence for status.
+:: ASSURE-05/v1 mathematical helpers for #25, distinct from Algorithm contracts.
+:: See ../../README.md#migration for comparison checks.
 :: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec; see ../proof-plan-evidence.md.
 import .syntax, .semantics, .rup, .encoding;
-import ..foundation.integers, ..foundation.collections;
+import ..foundation.integers, ..foundation.collections, ..foundation.collection_lemmas;
 
-:: Reuse one library addition/append proof, with explicit correspondence.
+:: Both definitions use the very same trace, including for b = 0.
+:: Renaming T to D changes neither endpoint nor any successor step.
 open theorem PlanSatAdditionCorrespondence:
-  for a, b, c being set holds (sat_plus(a, b, c) iff lib_nat_add(a, b, c));
+  for a, b, c being set holds (sat_plus(a, b, c) iff lib_nat_add(a, b, c))
+  by SatPlusDef, LibNatAddDef;
 
 open theorem PlanSatAppendCorrespondence:
   for path, side, child, n being set st fol_sequence(path, n) & side in fol_two holds
-    (sat_append(path, side, child) iff lib_append(path, n, side, child));
+    (sat_append(path, side, child) iff lib_append(path, n, side, child))
+proof
+  let path, side, child, n be set;
+  assume Input: fol_sequence(path, n) & side in fol_two;
+  thus sat_append(path, side, child) implies lib_append(path, n, side, child)
+  proof
+    assume Edge: sat_append(path, side, child);
+    consider k, m being set such that
+      Rows: fol_sequence(path, k) & fol_successor(k, m) & fol_sequence(child, m) &
+      fol_value(child, k, side) &
+      (for i, x being set st i in k & fol_value(path, i, x) holds fol_value(child, i, x))
+      by Edge, SatAppendDef;
+    :: The domain of the old graph fixes the hidden append index.
+    Domain: (for a, i being set st fol_sequence(path, a) holds
+      (i in a iff ex x being set st fol_value(path, i, x)))
+      by FolSequenceDef, FolGraphDef, PlanGraphLookup;
+    Length: k = n by Input, Rows, Domain, FolSequenceDomain, FolSetMembersDef;
+    :: Forward preservation suffices because the child is single-valued.
+    Back: (for i, x being set st i in k & fol_value(child, i, x) holds fol_value(path, i, x))
+    proof
+      let i, x be set;
+      assume Row: i in k & fol_value(child, i, x);
+      consider y being set such that Old: fol_value(path, i, y)
+        by Rows, Row, FolSequenceDef, FolGraphDef;
+      Copied: fol_value(child, i, y) by Row, Old, Rows;
+      Equal: x = y by Rows, Row, Copied, FolSequenceDef, PlanGraphLookup;
+      thus thesis by Old, Equal;
+    end;
+    thus thesis by Rows, Length, Back, LibAppendDef;
+  end;
+  thus lib_append(path, n, side, child) implies sat_append(path, side, child)
+  proof
+    assume Write: lib_append(path, n, side, child);
+    consider m being set such that Next: fol_successor(n, m) & fol_sequence(child, m)
+      by Write, LibAppendDef;
+    :: Use n and m as witnesses. Only this direction needs the side guard.
+    thus thesis by Input, Next, Write, LibAppendDef, SatAppendDef;
+  end;
+end;
 
 open theorem PlanSatChildBeforeParent:
   for path, side, child being set st sat_path(path) & sat_append(path, side, child) holds
-    sat_before(fol_pair(fol_zero, child), fol_pair(fol_zero, path));
+    sat_before(fol_pair(fol_zero, child), fol_pair(fol_zero, path))
+proof
+  let path, side, child be set;
+  assume Edge: sat_path(path) & sat_append(path, side, child);
+  consider n being set such that Parent: fol_sequence(path, n) by Edge, SatPathDef;
+  Write: lib_append(path, n, side, child)
+    by Edge, Parent, SatAppendDef, PlanSatAppendCorrespondence;
+  consider m being set such that Next: fol_successor(n, m) & fol_sequence(child, m)
+    by Write, LibAppendDef;
+  Last: fol_value(child, n, side) by Write, LibAppendDef;
+  Bits: (for i, x being set st fol_value(child, i, x) holds x in fol_two)
+  proof
+    let i, x be set;
+    assume Row: fol_value(child, i, x);
+    Graph: fol_graph(child, m) by Next, FolSequenceDef;
+    Key: i in m by Row, Graph, PlanGraphLookup;
+    per cases by Key, Next, FolSuccessorDef;
+    case Old: i in n;
+      Previous: fol_value(path, i, x) by Old, Row, Write, LibAppendDef;
+      thus thesis by Edge, Previous, SatPathDef;
+    end;
+    case New: i = n;
+      Equal: x = side by New, Row, Last, Graph, PlanGraphLookup;
+      thus thesis by Edge, Equal, SatAppendDef;
+    end;
+  end;
+  ChildPath: sat_path(child) by Next, Bits, SatPathDef;
+  :: Proper extension puts the child first, even for the empty parent.
+  Longer: n in m by Next, FolSuccessorDef;
+  Earlier: sat_path_before(child, path) by Edge, ChildPath, Parent, Next, Longer,
+    Write, LibAppendDef, SatPathBeforeDef;
+  Zero: fol_natural(fol_zero) by FolZeroDef, FolNaturalDef, FolTransitiveDef,
+    FolSetMembersDef, FolSubsetDef;
+  thus thesis by Earlier, Zero, SatBeforeDef;
+end;
 
 :: Excluding a Boolean row is satisfied exactly when some coordinate differs.
 :: Repeated coordinates/literals are allowed here; tautology omission is separate.
