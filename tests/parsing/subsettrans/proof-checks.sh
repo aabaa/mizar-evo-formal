@@ -156,7 +156,8 @@ cp "$W/processor/tests/fixtures/x-data/foundation/src/relations.miz" "$W/relatio
 (cd "$W" && echo '47d905a18d4155400a09653c787bba32207177d047c429adcfafce085cf507cf  relations' | sha256sum -c -)
 sed 's/fol_graph(R, n)/fol_graph(R, missing)/' "$F" > "$W/unbound"
 sed 's/fol_zero -> set equals {}/fol_zero -> set equals fol_zero/' "$F" > "$W/circular"
-for law in Adjoin Intersect RangeCut RangeWitness; do
+relations_laws=(Adjoin Intersect RangeCut RangeWitness SingleRowRange RangeAtKey FirstOfTwo PrefixShape)
+for law in "${relations_laws[@]}"; do
   { cat "$W/relations"; sed -n "/^theorem $law:/,/;$/p" "$P/comparison/witnesses.miz"; } > "$W/base-$law"
 done
 sed 's/p in A or p = t/p = t/' "$W/base-Adjoin" > "$W/dropold"
@@ -168,8 +169,30 @@ sed 's/ \& x in graph_range(R)//;s/by SetIntersectionDef,/by GraphRangeDef, SetI
   "$W/base-RangeCut" > "$W/covered"
 {
   cat "$W/base-RangeWitness"
-  sed -n '/^  Covered:/,/;$/p' "$P/comparison/witnesses.miz" | sed 's/^  Covered:/theorem Covered: for R being set holds/'
+  sed -n 's/^  Covered:/theorem Covered: for R being set holds/p' "$P/comparison/witnesses.miz"
+  echo '  by RangeWitness, GraphRangeDef;'
 } > "$W/usewitness"
+
+# Separate the original range from that of one row or one key. Keep
+# the direct introduction attempt independent of all earlier theorems.
+{
+  cat "$W/base"
+  sed -n '68,69p;73,76p' "$W/relations"
+  echo 'theorem FromRow: for R,i,x being set st ordered_pair(i,x) in R holds x in graph_range(R) by GraphRangeDef;'
+} > "$W/fromrow"
+{
+  sed '/^theorem FromRow:/d' "$W/fromrow"
+  sed -n '/^  Covered:/,/^  end;/ { s/^  Covered:/theorem Covered: for R being set holds/; p; }' \
+    "$P/comparison/witnesses.miz" | sed '/^  proof$/a\    let R be set;'
+} > "$W/blockrange"
+sed 's/holds x in graph_range/holds i in graph_range/' "$W/fromrow" > "$W/keyasvalue"
+sed 's/graph_range(S) =/graph_range(R) =/' "$W/base-SingleRowRange" > "$W/onlyvalue"
+sed 's/ in R \& x in V)/ in R)/' "$W/base-RangeAtKey" > "$W/unbounded"
+sed 's/(y in graph_range(P) iff y = x)/not y in graph_range(P)/' "$W/base-FirstOfTwo" > "$W/lostrepeat"
+sed 's/not ordered_pair(m, y) in P/ordered_pair(m, y) in P/' "$W/base-FirstOfTwo" > "$W/kepttail"
+sed 's/cartesian_product(m, unordered_pair(x, y))/cartesian_product(m, graph_range(R))/' \
+  "$W/base-FirstOfTwo" > "$W/projected"
+sed 's/i in m \& x in V \& p =/i in m \& x in m \& p =/' "$W/base-PrefixShape" > "$W/valueaskey"
 
 # Keep the entire authored judgment. Change status only in scratch, then
 # vary just the length and its citation for the Base comparison.
@@ -202,10 +225,10 @@ echo 'theorem NoMember: for x being object holds not x in {};' > "$W/emptylitera
 sed 's/^theorem/open theorem/' "$W/form" > "$W/openform"
 sed 's/ by FolPairDef;/ proof let x, y be set; thus thesis by FolPairDef; end;/' "$W/form" > "$W/blockform"
 
-# Check the new lemmas in the unmodified FOL module, then change only
-# the domain projection or the equality needed to reuse the old graph.
+# Change one projection, length or retained-key guard in the FOL module.
 sed '/^theorem FolSequenceDomain:/,$s/fol_graph(R, n)/fol_graph(R, R)/' "$F" > "$W/wrongdomain"
 sed '/^theorem FolPrefixAtLength:/,$s/ \& m = n holds/ holds/' "$F" > "$W/anylength"
+sed '/^theorem FolPrefixRow:/,$s/st i in m \& fol_value/st fol_value/' "$F" > "$W/anyrow"
 
 # Isolate the entire absent branch, retaining the explicit witness and
 # uniqueness. Quantify the local map premise instead of assuming a lemma.
@@ -239,9 +262,17 @@ sed '/^theorem PairForms:/,$s/numeric_pair(i, x) = {{i, x}, {i}}/numeric_pair(i,
 echo 'theorem Hit: for x being set holds x in {x};' > "$W/singletonmember"
 
 cat "$W/relations" "$W/ops" > "$W/base-ops"
-for law in EmptyGraphAgreement EmptyCut EmptyReads; do
+comparison_laws=(EmptyGraphAgreement EmptyCut EmptyReads PrefixRow)
+for law in "${comparison_laws[@]}"; do
   { cat "$W/base-ops"; sed -n "/^theorem $law:/,/;$/p" "$P/comparison/witnesses.miz"; } > "$W/$law"
 done
+sed 's/iff i in m \& (fol_value R/iff (fol_value R/' "$W/PrefixRow" > "$W/allkeys"
+# Valid strengthening. Supply only the pair test and try range introduction.
+sed '/^theorem PrefixRow:/,$ {
+  /ordered_pair(i, x) in cartesian_product/s/ \&$/ holds/
+  /((fol_value R, i, x) implies/d
+  s/by FolValueDef,/by GraphRangeDef, FolValueDef,/
+}' "$W/PrefixRow" > "$W/nocover"
 sed 's/graph_domain(empty_set) = empty_set/graph_domain(empty_set) = unordered_pair(empty_set, empty_set)/' "$W/EmptyGraphAgreement" > "$W/extrakey"
 sed 's/P = empty_set/P = R/' "$W/EmptyCut" > "$W/uncropped"
 sed 's/ \& (fol_natural i)//' "$W/EmptyReads" > "$W/anyobject"
@@ -260,6 +291,25 @@ sed 's/ \& (fol_natural i)//' "$W/EmptyReads" > "$W/anyobject"
 } > "$W/emptyfinite"
 
 { cat "$W/base-ops" "$W/numeric"; sed '/^import /d' "$P/comparison/witnesses.miz"; } > "$W/witnesses"
+
+# Try the original goals with direct citations in scratch. No open
+# declaration or draft proof is supplied as a premise.
+for law in PairAgreement Restrict PlanSequencePrefix; do
+  source_file="$P/comparison/witnesses.miz"
+  prelude=base-ops
+  cites="FolGraphDef, FolPairDef, SetIntersectionDef, CartesianProductDef, GraphRangeDef, OrderedPairDef, UnorderedPairDef"
+  if [[ $law = PlanSequencePrefix ]]; then
+    source_file="$L"
+    prelude=fol
+    cites="FolSequenceDomain, FolPrefixAtLength, FolPrefixRow, FolSequenceDef, FolGraphDef, FolNaturalDef, FolTransitiveDef, FolSubsetDef, FolValueDef"
+  fi
+  {
+    cat "$W/$prelude"
+    sed -n "/^open theorem $law:/,/^proof$/{ /^proof$/d; s/^open //; p; }" "$source_file"
+    echo "  by $cites;"
+  } > "$W/try-$law"
+  grep -Fxq "theorem $law:" "$W/try-$law"
+done
 
 cd "$W/unit"
 # Pin the complete ordered definition/registration prefix for each source
@@ -383,13 +433,14 @@ runner=direct
 check_case form 2 '' pair Form
 check_case openform 0 subset.source.unsupported_or_inconsistent
 check_case blockform 0 subset.source.unsupported_or_inconsistent
-check_case fol 59 '' fol FolSequenceDomain FolPrefixAtLength
-if matches_result "$W/fol.out" 59 fol FolPrefixAtLength FolSequenceDomain; then
+check_case fol 60 '' fol FolSequenceDomain FolPrefixAtLength FolPrefixRow
+if matches_result "$W/fol.out" 60 fol FolPrefixAtLength FolSequenceDomain FolPrefixRow; then
   echo 'accepted reversed theorem names' >&2
   exit 1
 fi
-check_case wrongdomain 59 kernel.theorem.unproved
-check_case anylength 59 kernel.theorem.unproved
+check_case wrongdomain 60 kernel.theorem.unproved
+check_case anylength 60 kernel.theorem.unproved
+check_case anyrow 60 kernel.theorem.unproved
 check_case unbound 0 checker.definition.unknown
 check_case circular 0 checker.definition.circular
 check_case replaceops 105 '' replaceops
@@ -401,11 +452,17 @@ check_case emptylength 107 '' emptylength ReplaceOutOfRangeInvalid
 check_case allow 107 kernel.theorem.unproved
 check_case emptyliteral 1 kernel.theorem.unproved
 check_case relations 23 '' relations
-for law in Adjoin Intersect RangeCut RangeWitness; do
+for law in "${relations_laws[@]}"; do
   check_case "base-$law" 24 '' relations "$law"
 done
 for c in dropold keeptop cross wrongkey covered; do check_case "$c" 24 kernel.theorem.unproved; done
 check_case usewitness 25 kernel.theorem.unproved
+check_case fromrow 4 kernel.theorem.unproved
+check_case blockrange 0 subset.source.unsupported_or_inconsistent
+check_case keyasvalue 4 kernel.theorem.unproved
+for c in onlyvalue unbounded lostrepeat kepttail projected valueaskey; do
+  check_case "$c" 24 kernel.theorem.unproved
+done
 check_case witnesses 0 subset.source.unsupported_or_inconsistent
 check_case forms 27 '' pairs PairForms
 check_case swapkey 27 kernel.theorem.unproved
@@ -413,9 +470,12 @@ check_case samecode 3 kernel.theorem.unproved
 check_case correspond 5 kernel.theorem.unproved
 check_case singletonmember 1 kernel.theorem.unproved
 check_case zeroagreement 3 kernel.theorem.unproved
-for law in EmptyGraphAgreement EmptyCut EmptyReads; do
+for law in "${comparison_laws[@]}"; do
   check_case "$law" 48 '' base-ops "$law"
 done
-for c in extrakey uncropped anyobject emptynatural emptyfinite; do
+for c in extrakey uncropped anyobject emptynatural emptyfinite allkeys nocover; do
   check_case "$c" 48 kernel.theorem.unproved
 done
+check_case try-PairAgreement 48 kernel.theorem.unproved
+check_case try-Restrict 48 kernel.theorem.unproved
+check_case try-PlanSequencePrefix 61 kernel.theorem.unproved
