@@ -379,6 +379,7 @@ if [[ $2 = --pilot-* ]]; then
     cp -r "$root"/{formal,tests} "$W/single/src/"
     cd "$W/single"
     cp "$W/prefix" "src/$P/prefix.miz"
+    # Keep the exact SymbolId order emitted by types.rs (#148 env.rs:663).
     while read -r name algorithms; do
       probe "type-$name" types "$P/$name.miz" 'types: algorithms.unsupported_source_types' \
         "collected Algorithms: $algorithms"
@@ -387,7 +388,7 @@ singleton ["pilot_read_after_append"]
 prefix ["pilot_read_after_append"]
 calls ["pilot_read_cases"]
 whole ["pilot_provider", "pilot_client", "pilot_pair"]
-terms ["pilot_terms", "pilot_reference_terms"]
+terms ["pilot_reference_terms", "pilot_terms"]
 reference ["pilot_reference"]
 check ["pilot_check"]
 CASES
