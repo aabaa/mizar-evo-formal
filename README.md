@@ -351,7 +351,7 @@ theorem artifacts.
 | SRC-01 (70) | 4 | 4 | 66 |
 | Pilot (6) | 0 | 0 | 6 |
 | SAT encoding helpers (5) | 0 | 0 | 5 |
-| Comparison targets left open in #85 (2) | 1 | 0 | 1 |
+| Comparison targets left open in #85 (2) | 2 | 1 | 0 |
 
 [SrcReversedSliceInvalid and SrcExtraDetailInvalid](formal/source/examples.miz#L33-L79)
 each use the singleton {0} to distinguish 1 from 0. The first projects the
@@ -444,13 +444,19 @@ At #140 [PairAgreement and BaseRestrict](tests/parsing/subsettrans/finite-data.m
 check locally. Only PairAgreement closes an existing comparison target.
 The new Base law restricts arbitrary R to keys in m with object coordinates.
 Replacing the Base pair in the membership test by the equal Formal pair
-still reaches `kernel.theorem.unproved`. Restrict and PlanSequencePrefix
-remain open. The new [LibPrefixAtZero](formal/foundation/collection_lemmas.miz#L61-L72)
+reaches `kernel.theorem.unproved` there. After [processor #146](https://github.com/aabaa/mizar-evo/pull/146),
+the same witness proves [Restrict](tests/parsing/subsettrans/comparison/witnesses.miz#L147-L158)
+locally at #148, including in the combined 65-item comparison.
+The one linked comparison result in the table uses a scratch 2026
+manifest for the unchanged X-DATA sources. Restrict alone and the
+retained-row equivalence each pass with 84 items through public imports.
+The original 2025 dependency fails to load. Even with the 2026 manifest,
+the complete witness file stops at intake. No proof artifact is reused.
+PlanSequencePrefix remains open with the same cut. The new [LibPrefixAtZero](formal/foundation/collection_lemmas.miz#L61-L72)
 checks locally and through public imports. It uses the original
 naturalness guard and handles the empty prefix even when R is nonempty.
-The strict nonempty case still needs the Formal cut and the resulting
-graph proof. General addition, concatenation and admission of `pc_concat`
-remain open.
+The strict nonempty case still needs a linked construction and graph proof.
+General addition, concatenation and admission of `pc_concat` remain open.
 
 The [instance and countermodel drafts](formal/fol/sat_evidence_lemmas.miz#L12-L62)
 keep one model and assignment across every row of F. They depend on
@@ -506,6 +512,22 @@ loading. Its Algorithm prefix retains all imports and the contract, but
 the reference probe cannot resolve `src_seq1`. For the whole pair and terms
 it stops at `pilot_start` and `pilot_child` respectively. No linked
 Algorithm typing, Core lowering, executable, run or contract verification.
+
+At [processor #148](https://github.com/aabaa/mizar-evo/commit/940592fbecdf64e32d0da1e902ffbf3db85f0ddf)
+the singleton Algorithm prefix and caller pass public reference checks
+(20 and 33 references). The [upstream cases](https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7787433638)
+separate the full file's lemma loading failure, the CLI source limit,
+local set identity typing and Structure argument signatures.
+
+For [#88 N2](tests/parsing/subsettrans/README.md#normal-return-across-the-two-calls),
+the two postconditions now share match equivalence and equality to
+every valid pair of tables on a match. Six new [row laws](tests/parsing/subsettrans/rows.miz)
+pass local and complete linked source checks at #148 (198 items).
+They cover conditional binding uniqueness, three pointwise implications
+or equivalences, the nonempty singleton and a stored row. The actual
+Algorithms pass individual syntax at O and #148. Table existence,
+tag separation, full uniqueness, linked Algorithm typing, contract
+verification and executable refinement remain open.
 
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)

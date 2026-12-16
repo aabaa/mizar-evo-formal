@@ -1,0 +1,114 @@
+:: #60. TR-03/04 for the strict pair. O 22d63fd0673b9b00e589ef4c363f67ca350277ec
+:: §§13.8.6, 14.4, 16.2–5, 20.4.1. No execution or table-existence premise.
+import formal.fol.syntax as FolSyntax, formal.source.syntax;
+
+:: The binding token a, not the use token, supplies the free variable.
+definition
+  let g, a, t, p be set;
+  func PilotOpenRowDef: pilot_open_row(g, a, t, p) -> set equals
+    src_seq3(src_seq3(g, a, t), fol_free(a),
+      fol_atom(fol_predicate_symbol(p), src_seq1(fol_free(a))));
+end;
+
+definition
+  let g, a, t, k, o, s, r be set;
+  pred PilotBindingDef: pilot_binding(g, a, t, k, o, s, r) means
+    (k = src_object & r = pilot_open_row(g, a, t, o)) or
+    (k = src_notation & r = pilot_open_row(g, a, t, s));
+end;
+
+:: Two rows checked against the same candidate and type leaf coincide.
+:: Distinct type tags are a premise. No candidate lookup is proved here.
+theorem PilotBindingUnique:
+  for g, a, t, k, o, s, r, u being set st src_object <> src_notation &
+    (pilot_binding g, a, t, k, o, s, r) & (pilot_binding g, a, t, k, o, s, u)
+    holds ex w being set st (pilot_binding g, a, t, k, o, s, w) & w = r & w = u
+proof
+  let g, a, t, k, o, s, r, u be set;
+  assume Rows: src_object <> src_notation &
+    (pilot_binding g, a, t, k, o, s, r) & (pilot_binding g, a, t, k, o, s, u);
+  Left: (pilot_binding g, a, t, k, o, s, r)
+  proof
+    thus thesis by Rows;
+  end;
+  Tags: (k = src_object or k = src_notation)
+  proof
+    thus thesis by Left, PilotBindingDef;
+  end;
+  Bare: (k = src_object implies r = u)
+  proof
+    assume ObjectTag: k = src_object;
+    Pair: (r = pilot_open_row(g, a, t, o) & u = pilot_open_row(g, a, t, o))
+    proof
+      thus thesis by Rows, ObjectTag, PilotBindingDef;
+    end;
+    thus thesis by Pair;
+  end;
+  Named: (k = src_notation implies r = u)
+  proof
+    assume SetTag: k = src_notation;
+    Pair: (r = pilot_open_row(g, a, t, s) & u = pilot_open_row(g, a, t, s))
+    proof
+      thus thesis by Rows, SetTag, PilotBindingDef;
+    end;
+    thus thesis by Pair;
+  end;
+  take r;
+  thus thesis by Left, Tags, Bare, Named;
+end;
+
+:: Pointwise instances of the two normal-return conditions. M records
+:: matching requests. A and B range over sets of candidate tables.
+:: Instantiate the universal clause of PilotTermResultDef at a,b first.
+theorem PilotTableCoverage:
+  for x, M, A, B, m, p, q, a, b being set st (m = fol_one iff x in M) holds
+    ((m = fol_one & a in A & b in B implies p = a & q = b) iff
+     (x in M & a in A & b in B implies m = fol_one & p = a & q = b));
+
+:: For the refusal alternative test the returned tables themselves.
+theorem PilotNoPartialTables:
+  for x, M, A, B, m, p, q being set st (m = fol_one iff x in M) &
+    ((m = fol_one & p in A & q in B) or (p = fol_zero & q = fol_zero)) holds
+    (not x in M or not p in A or not q in B implies p = fol_zero & q = fol_zero);
+
+:: V records typing at the returned tables. row is the complete singleton
+:: sequence, including the origins, premise list and goal.
+theorem PilotPending:
+  for x, M, V, m, rows, row being set st (m = fol_one iff x in M) &
+    ((rows = row & m = fol_one & x in V) or
+     (rows = fol_zero & (m <> fol_one or not x in V))) & row <> fol_zero holds
+    (rows = row iff x in M & x in V) & (rows = fol_zero iff not (x in M & x in V));
+
+theorem PilotPendingNonempty:
+  for r being set holds src_seq1(r) <> fol_zero
+proof
+  let r be set;
+  Row: (ex s being set st s = src_seq1(r) & fol_pair(fol_zero, r) in s)
+  proof
+    take {fol_pair(fol_zero, r)};
+    thus thesis by SrcSeq1Def;
+  end;
+  Empty: (src_seq1(r) = fol_zero implies
+    ex s being set st s = fol_zero & fol_pair(fol_zero, r) in s)
+  proof
+    assume Same: src_seq1(r) = fol_zero;
+    take src_seq1(r);
+    thus thesis by Same, Row;
+  end;
+  thus thesis by Empty, FolZeroDef;
+end;
+
+:: One occupied slot rules out the empty-table sentinel, even for v = 0.
+theorem PilotStored:
+  for R, i, v being set st (fol_value R, i, v) holds R <> fol_zero
+proof
+  let R, i, v be set;
+  assume Stored: (fol_value R, i, v);
+  Empty: (R = fol_zero implies ex S being set st S = fol_zero & fol_pair(i, v) in S)
+  proof
+    assume Missing: R = fol_zero;
+    take R;
+    thus thesis by Missing, Stored, FolValueDef;
+  end;
+  thus thesis by Empty, FolZeroDef;
+end;

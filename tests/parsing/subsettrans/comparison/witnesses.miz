@@ -143,49 +143,16 @@ proof
     OrderedPairDef, UnorderedPairDef;
 end;
 
-:: To transfer BaseRestrict, recover set coordinates from Graph in
-:: the forward direction and use PairAgreement under membership.
-:: The expanded argument below separates the range and row steps.
-open theorem Restrict:
+:: Recover set coordinates from the original graph. The product and
+:: range use Base pairs, while membership here uses the Formal code.
+theorem Restrict:
   for R, n, m being set st (fol_graph R, n) holds
     ex P being set st for p being object holds (p in P iff p in R &
       (ex i, x being set st i in m & p = fol_pair(i, x)))
 proof
   let R, n, m be set;
   assume Graph: (fol_graph R, n);
-  consider P being set such that
-    Cut: P = set_intersection(R, cartesian_product(m, graph_range(R))) &
-      (for p being object st p in P holds p in R) by RangeCut;
-  Covered: (for i, x being set st ordered_pair(i, x) in R holds x in graph_range(R))
-  proof
-    let i, x be set;
-    assume Old: ordered_pair(i, x) in R;
-    Key: (ex a being object st ordered_pair(a, x) in R)
-    proof
-      take i;
-      thus thesis by Old;
-    end;
-    thus thesis by Key, GraphRangeDef;
-  end;
-  Keep: (for i, x being set holds (fol_pair(i, x) in P iff fol_pair(i, x) in R & i in m))
-  proof
-    let i, x be set;
-    Product: (fol_pair(i, x) in cartesian_product(m, graph_range(R)) iff
-      ordered_pair(i, x) in cartesian_product(m, graph_range(R))) by PairAgreement;
-    Range: (fol_value R, i, x) implies x in graph_range(R)
-      by FolValueDef, PairAgreement, Covered;
-    thus thesis by Cut, Product, Range, PrefixRow, FolValueDef;
-  end;
-  take P;
-  let p be object;
-  :: Recover set-valued coordinates from the original graph, never
-  :: by narrowing the object binders of CartesianProductDef.
-  Forward: p in P implies p in R & (ex i, x being set st i in m & p = fol_pair(i, x))
-  proof
-    assume Entry: p in P;
-    Shape: (p in R implies ex i, x being set st p = ordered_pair(i, x))
-      by Graph, FolGraphDef, PairAgreement;
-    thus thesis by Entry, Cut, Shape, PrefixShape, PairAgreement;
-  end;
-  thus thesis by Forward, Keep;
+  take set_intersection(R, cartesian_product(m, graph_range(R)));
+  thus thesis by Graph, FolGraphDef, FolPairDef, SetIntersectionDef, CartesianProductDef,
+    GraphRangeDef, OrderedPairDef, UnorderedPairDef;
 end;

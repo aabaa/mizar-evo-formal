@@ -51,7 +51,7 @@ EOF
 done
 unset CARGO_TARGET_DIR
 F=(formal/fol/syntax.miz formal/foundation/{integers,collections,data}.miz formal/source/{syntax,parsing}.miz)
-A=("$P"/{head,group,words,cursor,restricted,whole,terms}.miz)
+A=("$P"/{head,group,words,cursor,restricted,whole,rows,terms}.miz)
 mkdir -p "$W"/{input,pkg}/src
 cp --parents "${A[@]}" "${F[@]}" "$W/input/src/"
 cp --parents "${A[@]}" "$W/pkg/src/"
@@ -118,7 +118,7 @@ for v in O E; do
        O-*/whole.miz) reason='DuplicateDeclaration SrcInput' ;;
        O-fields.miz|O-same.miz) reason='DuplicateDeclaration Leaf' ;;
        E-same.miz) reason='DuplicateDeclaration first_input' ;;
-       E-formal/*|E-fields.miz|*-*/words.miz) status=0; reason='collected Algorithms: []' ;;
+       E-formal/*|E-fields.miz|*-*/rows.miz|*-*/words.miz) status=0; reason='collected Algorithms: []' ;;
        *-identity.miz) status=0; reason='core diagnostics=0 seeds=0' ;;
      esac
      run_case "$v-${f//\//-}" "$status" "$reason" "$B/pilot-types" "$f"
