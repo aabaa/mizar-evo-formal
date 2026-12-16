@@ -264,12 +264,14 @@ That run gave no verdict on type correctness or cycle detection.
 
 At processor #121 the [direct local check](tests/parsing/subsettrans/finite-data.md#sequence-proofs-and-base-correspondence)
 under release policy accepts the complete [FOL-01 source](formal/fol/syntax.miz).
-After 57 definitions, two new theorems are proved locally against those
+After 57 definitions, three theorems are proved locally against those
 definitions and the processor's built-in TG basis. `FolSequenceDomain`
 recovers the natural length, graph and set members of the domain.
 `FolPrefixAtLength` supplies the original graph as the prefix when lengths
-agree. The check rejects the graph as its own domain and an arbitrary
-replacement length. The pin still rejects the file's syntax. At #121 the
+agree. For any retained key and old value, `FolPrefixRow` supplies the
+pair and its set coordinates. The check rejects the graph as its own
+domain, an arbitrary length and a row without the retained-key guard.
+The pin still rejects the file's syntax. At #121 the
 public interface loader stops at `declaration.unsupported-interface`.
 
 For [#60's strict importing SubsetTrans pair](tests/parsing/subsettrans/README.md#whole-pair),
@@ -306,14 +308,30 @@ at the pin and pass local declaration collection at #121. Linked loading
 at #121 stops at `declaration.unsupported-interface`.
 
 The [#121 proof probes](tests/parsing/subsettrans/finite-data.md#sequence-proofs-and-base-correspondence)
-record 29 successful modules and 52 expected refusals. With local copies of
+record 34 successful modules and 67 expected refusals. With local copies of
 the required definitions, the checker accepted the absent lookup witness
 and uniqueness, the pair equations, and Base's empty graph, restriction
 and read laws. In `PlanLookupExistsUnique`, the case `k in A` remains open.
 The [comparison file](tests/parsing/subsettrans/comparison/witnesses.miz)
-parses at the pin and #121. The Base relations interface still stops at
-`declaration.unsupported-notation`. The [#79 results](https://github.com/aabaa/mizar-evo-formal/pull/79)
+parses at the pin and #121. Importing [Base's edition 2025 package](tests/parsing/subsettrans/finite-data.md#base-package-control)
+at #121 stops at `incompatible source edition`. Loading the same relations
+source as a local 2026 module stops at `declaration.unsupported-notation`.
+The [#79 results](https://github.com/aabaa/mizar-evo-formal/pull/79)
 record the earlier development-policy checks.
+
+For [strict nonempty prefixes](tests/parsing/subsettrans/finite-data.md#strict-nonempty-prefixes),
+processor #121 checked five additional comparison laws in separate local modules.
+`SingleRowRange` gives the range of a singleton subgraph. `RangeAtKey`
+characterizes the range after cutting to one key and a carrier V.
+`FirstOfTwo` proves the exact singleton result and its range with both
+old values supplied explicitly, including when they coincide.
+`PrefixShape` recovers set witnesses given the old row shape.
+`PrefixRow` proves retention assuming agreement of the pair codes on
+product membership and coverage of the old value. For arbitrary R,
+direct introduction into range(R) reached `kernel.theorem.unproved`.
+The explicit `take i` block parsed but stopped before the kernel at
+`subset.source.unsupported_or_inconsistent`. The direct retry of
+`PlanSequencePrefix` with all three local FOL lemmas was unproved.
 
 **All 68 foundation and six pilot declarations remain open.** In a
 [separate search](tests/parsing/subsettrans/finite-data.md#direct-attempts-on-the-foundation-statements)

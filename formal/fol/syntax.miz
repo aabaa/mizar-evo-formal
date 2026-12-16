@@ -377,3 +377,11 @@ theorem FolPrefixAtLength:
   for R, n, m being set st fol_sequence(R, n) & m = n holds
     ex P being set st P = R & fol_sequence(P, m) &
       (for i, x being set st i in m holds (fol_value(P, i, x) iff fol_value(R, i, x)));
+
+:: A retained key and its old value witness the row condition in
+:: PlanSequencePrefix. Neither uniqueness nor pair injectivity is needed.
+theorem FolPrefixRow:
+  for R, m, i, x being set st i in m & fol_value(R, i, x) holds
+    ex p being set st p = fol_pair(i, x) & p in R &
+      (ex a, b being set st a = i & b = x & a in m & p = fol_pair(a, b))
+  by FolValueDef;

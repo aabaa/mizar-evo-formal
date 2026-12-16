@@ -384,7 +384,8 @@ checker. It skips public interface construction. Compare `loadfol` with
 The Base input is the complete [X-DATA relations file][relations],
 including properties and registrations, in the scratch 2026 module.
 The script checks its source digest and the returned identities of all
-23 items (lines 3–25 of `relations.out`) in every successful Base client.
+23 items (lines 3–25 of `relations.out`) in each successful client that
+uses the complete relations module.
 The 2025 package remains unlinked. See [Migration](../../../README.md#migration)
 for the results.
 
@@ -397,8 +398,9 @@ for the results.
 | [RangeCut and RangeWitness](comparison/witnesses.miz#L19-L31) | For R = [0,1] and m = 1, the product alone contains (0,1), absent from R (`cross`). For R = [1] the row (0,1) has key 0, and key 1 cannot witness that value (`wrongkey`). |
 
 Two **valid** steps test the limits of the checker. `usewitness` appends
-the [Covered claim](comparison/witnesses.miz#L98-L99) after RangeWitness.
-It universally quantifies the local R and cites RangeWitness and [GraphRangeDef](https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/relations.miz#L68-L76).
+the [Covered claim](comparison/witnesses.miz#L149-L159) after RangeWitness.
+It universally quantifies the local R and replaces the proof block with
+a citation of RangeWitness and [GraphRangeDef](https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/relations.miz#L68-L76).
 `covered` removes the redundant range condition from RangeCut and adds
 the range citation. Every old pair supplies its own key. In `witnesses`
 the full draft follows the Base relations, ops and pair comparison definitions with imports removed.
@@ -407,19 +409,19 @@ to recover set-valued coordinates. A refusal supplies no counterexample.
 
 ### Sequence proofs and Base correspondence
 
-The [two new theorems](../../../formal/fol/syntax.miz#L369-L379) use the
+The [three sequence theorems](../../../formal/fol/syntax.miz#L369-L387) use the
 original [graph and sequence laws][graph]. The direct check takes the
 **entire source file** as `sample`, without removing imports or appending
-premises. Both proofs are local to #121's built-in TG basis. See
+premises. The comparison uses #121's built-in TG basis. See
 [Migration](../../../README.md#migration) for results. The
-[case split](../../../formal/foundation/collection_lemmas.miz#L89-L119)
+[case split](../../../formal/foundation/collection_lemmas.miz#L88-L144)
 uses [O §15.6.2](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/15.statements.md#1562-case-analysis-case).
 The importer must still resolve those citations.
 
 | Check | Mathematical reason and control |
 | --- | --- |
 | `fol`, `wrongdomain`, `anylength` | Sequence gives a natural length and graph. The graph requires each domain member to be a set. At the same length choose P = R. For [1] the domain is {0}, different from the graph containing the pair (0,1). The same graph also fails at length zero. |
-| `absentresult`, `presentnone` | In [the absent branch](../../../formal/foundation/collection_lemmas.miz#L236-L245), quantify the map premise and cite [LibLookupDef](../../../formal/foundation/collections.miz#L94-L99). Witness None and characterize every candidate by equality with it. `presentnone` replaces `not k in A` with `k in A` and keeps the conclusion. At key 0 in [0], Some(0) refutes the claim that None is the unique result. See [Migration](../../../README.md#migration) for proof status. |
+| `absentresult`, `presentnone` | In [the absent branch](../../../formal/foundation/collection_lemmas.miz#L259-L268), quantify the map premise and cite [LibLookupDef](../../../formal/foundation/collections.miz#L94-L99). Witness None and characterize every candidate by equality with it. `presentnone` replaces `not k in A` with `k in A` and keeps the conclusion. At key 0 in [0], Some(0) refutes the claim that None is the unique result. See [Migration](../../../README.md#migration) for proof status. |
 | `forms`, `swapkey` | [PairForms](comparison/witnesses.miz#L35-L40) compares both enumeration equations in the same order and gives the X-REL equation. Base's [X-NUM constructor][numeric] and [X-DATA predicate][finite] are extracted unchanged. For i = 0, x = 1, replacing {i} by {x} reverses the code. |
 | `EmptyGraphAgreement`, `extrakey` | Empty satisfies both graph descriptions. No pair can witness a key or a value, so the domain and range are empty. A singleton domain is impossible. |
 | `EmptyCut`, `uncropped` | The product has no left coordinate. Even a junk object in R is excluded. Keeping R would retain that object. At the empty length the sequence condition reduces to naturalness. |
@@ -461,8 +463,84 @@ definition and registration IDs, then each full theorem ID. To inspect
 a digest, compare the identifiers to source order and run
 `sed -n '3,26p' slot.out | sha256sum` for the 24-item example. Check
 block positions separately from item counts. Swapping two definitions,
-changing `fol_zero` to `Fol_zero` or reversing the two FOL theorem names
+changing `fol_zero` to `Fol_zero` or swapping the first two FOL theorem names
 must fail without changing counts. These digests bind identifiers only.
+
+### Strict nonempty prefixes
+
+For [PlanSequencePrefix](../../../formal/foundation/collection_lemmas.miz#L88-L144)
+take m ∈ n and any i ∈ m. Transitivity of n gives i ∈ n. Totality
+of the old graph gives a value x there. [FolPrefixRow](../../../formal/fol/syntax.miz#L381-L387)
+supplies the object p and both coordinates for the restriction formula.
+This step needs only the row and retained key. Conversely every member of
+P comes from R, so the old uniqueness clause applies. For m empty there is
+no i to choose. Equal lengths use the original graph.
+
+The [Base comparison](comparison/witnesses.miz#L86-L181) constructs
+P = R ∩ (m × range(R)). The range here belongs to **R**. Before forming
+P, use i as the witness for x in [GraphRangeDef](https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/relations.miz#L73-L75)
+under [O §14.4.3](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/14.formulas.md#1443-existential-quantification-ex)
+and [§15.4.4](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/15.statements.md#1544-witness-introduction-take).
+This does not require x to have a unique preimage. See
+[Migration](../../../README.md#migration) for proof status.
+
+| Inputs | Reason and counterexample |
+| --- | --- |
+| `SingleRowRange`, `onlyvalue` | The singleton S containing the old row is a subset of R and has range {x}. R = [0,1] has another value. Extending the conclusion to x ∈ range(R) needs a witness or range monotonicity. |
+| `RangeAtKey`, `unbounded` | After intersecting R with {i} × V, a range witness must equal i. With R = [1], i = 0 and V empty the row is lost. |
+| `FirstOfTwo`, `kepttail`, `lostrepeat` | With m = {i} and i ≠ m, choose n = {i,m}. At i = ∅ this is the cut from length 2 to 1. The carrier {x,y} includes both payloads. The result is exactly {(i,x)}. The second key disappears even when y = x, in which case y remains in the range. |
+| `PrefixRow`, `allkeys`, `anyrow` | Assume the two pair codes give the same product membership and each old row under consideration supplies its range fact. The intersection is fixed independently of i,x. In [0,1] at m = 1, key 1 fails both the cut and the Formal row witness. |
+| `PrefixShape`, `valueaskey` | Obtain set coordinates from the old row, then use Base pair injectivity in the product. In [1,0] at m = 1, the retained value 1 belongs to V = {0,1} but lies outside m. |
+| `fromrow`, `blockrange`, `keyasvalue` | Use only the two Base pair definitions and GraphRangeDef. Try direct citation and the explicit `take i` proof separately. In [1], 0 is a key outside the range. |
+
+`projected` substitutes range(R) for {x,y} in the two-row example.
+`nocover` removes the range premise from PrefixRow and cites GraphRangeDef.
+Both are valid mathematical goals. The latter also needs to transfer the
+old Formal row to Base's pair. The product test alone only relates those
+codes on one set. The three `try-` inputs preserve the original statements
+of PairAgreement, Restrict and PlanSequencePrefix. In scratch they replace
+the open status and proof with direct citations. The first two use
+`base-ops` and the last uses the full FOL file. No open declaration is
+available as a premise.
+
+### Base package control
+
+Use the directory W printed by the probe, with the original X-DATA
+manifest and source. [O §23.1](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/23.package_management_and_build_system.md#L42-L54)
+uses `mizar.pkg`. This comparison uses [#121's Cargo metadata](https://github.com/aabaa/mizar-evo/blob/63555d9fd9a39f7dda52fc7112894867665a5e64/doc/spec/en/23.package_management_and_build_system.md#L348-L361).
+Compare the package import with
+`loadrelations`, which gives the same bytes a local 2026 identity.
+[Processor #121](https://github.com/aabaa/mizar-evo/blob/63555d9fd9a39f7dda52fc7112894867665a5e64/crates/mizar-resolve/src/resolved_ast.rs#L676-L687)
+checks the edition against its built-in TG declaration. A missing module
+should fail lookup, while x = x needs no imported name. Check stderr,
+exit code and the exact EqTest identity if checked. See
+[Migration](../../../README.md#migration) for the comparison boundary.
+
+```bash
+cd "$W"
+mkdir -p client/src
+cp unit/Cargo.toml client/
+touch client/src/lib.rs
+cat >> client/Cargo.toml <<'TOML'
+[dependencies]
+evo_foundation = { path = "../processor/tests/fixtures/x-data/foundation" }
+TOML
+{ echo 'import evo_foundation.relations;'; tail -1 fromrow; } > client/src/sample.miz
+sed 's/evo_foundation.relations/evo_foundation.missing/' client/src/sample.miz > client/src/unknown.miz
+echo 'theorem EqTest: for x being set holds x = x;' > client/src/eqtest.miz
+(cd client && cargo generate-lockfile --offline)
+cp -r client aligned
+sed -i 's/edition = "2026"/edition = "2025"/' aligned/Cargo.toml
+for c in client aligned; do (
+  cd "$c"
+  cargo metadata --offline --locked --format-version=1 > metadata.json
+  for name in sample unknown eqtest; do
+    status=0
+    ../target/debug/local "$name" > "$name.out" 2> "$name.err" || status=$?
+    echo "$status" > "$name.status"
+  done
+); done
+```
 
 ### Direct attempts on the foundation statements
 

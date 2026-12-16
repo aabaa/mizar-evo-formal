@@ -83,6 +83,59 @@ theorem EmptyReads:
   by EmptySetValueDef, FolSequenceDef, LibMapDef, FolGraphDef,
     FolSetMembersDef, LibAtDef, LibLookupDef;
 
+:: The subgraph needs no chosen carrier or pair correspondence. Passing
+:: from its range to that of R still requires existential introduction.
+theorem SingleRowRange:
+  for R being set holds for i, x being object st ordered_pair(i, x) in R holds
+    ex S being set st S = unordered_pair(ordered_pair(i, x), ordered_pair(i, x)) &
+      (for p being object st p in S holds p in R) &
+      graph_range(S) = unordered_pair(x, x) & x in graph_range(S)
+  by GraphRangeDef, OrderedPairDef, UnorderedPairDef;
+
+:: Project the cut at one key. V need not cover all the old values.
+theorem RangeAtKey:
+  for R, V being set holds for i, x being object holds
+    (x in graph_range(set_intersection(R, cartesian_product(unordered_pair(i, i), V)))
+      iff ordered_pair(i, x) in R & x in V)
+  by GraphRangeDef, SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+
+:: Regression for a strict nonempty cut. At i = empty_set the keys
+:: are 0 and 1. The explicit carrier allows x = y as well as x <> y.
+theorem FirstOfTwo:
+  for i, m, x, y being set st i <> m & m = unordered_pair(i, i) holds
+    ex n, R, P being set st n = unordered_pair(i, m) &
+      R = unordered_pair(ordered_pair(i, x), ordered_pair(m, y)) &
+      P = set_intersection(R, cartesian_product(m, unordered_pair(x, y))) &
+      i in m & m in n & not m in m &
+      P = unordered_pair(ordered_pair(i, x), ordered_pair(i, x)) &
+      ordered_pair(i, x) in P & not ordered_pair(m, y) in P &
+      graph_range(P) = unordered_pair(x, x) & (y in graph_range(P) iff y = x)
+  by GraphRangeDef, SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+
+:: For each candidate the first premise is the needed consequence of
+:: PairAgreement. The second is coverage of the old value, before cutting.
+:: The same intersection works for all i and x, including repeated values.
+theorem PrefixRow:
+  for R, m, i, x being set st
+    (fol_pair(i, x) in cartesian_product(m, graph_range(R)) iff
+      ordered_pair(i, x) in cartesian_product(m, graph_range(R))) &
+    ((fol_value R, i, x) implies x in graph_range(R)) holds
+    ex P being set st P = set_intersection(R, cartesian_product(m, graph_range(R))) &
+      (for p being object st p in P holds p in R) &
+      ((fol_value P, i, x) iff i in m & (fol_value R, i, x)) &
+      (i in m & (fol_value R, i, x) implies
+        (ex p being set st p = fol_pair(i, x) & p in P))
+  by FolValueDef, SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+
+:: Only an old row supplies set coordinates. CartesianProductDef alone
+:: quantifies over objects, including potential non-set coordinates.
+theorem PrefixShape:
+  for R, m, V being set holds for p being object st
+    p in set_intersection(R, cartesian_product(m, V)) &
+    (p in R implies ex i, x being set st p = ordered_pair(i, x)) holds
+      p in R & (ex i, x being set st i in m & x in V & p = ordered_pair(i, x))
+  by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+
 open theorem Restrict:
   for R, n, m being set st (fol_graph R, n) holds
     ex P being set st for p being object holds (p in P iff p in R &
@@ -91,14 +144,28 @@ proof
   let R, n, m be set;
   assume Graph: (fol_graph R, n);
   consider P being set such that
-    Cut: (for p being object st p in P holds p in R) &
-      (for i, x being set holds
-        (ordered_pair(i, x) in P iff ordered_pair(i, x) in R & i in m & x in graph_range(R)))
-    by RangeCut;
+    Cut: P = set_intersection(R, cartesian_product(m, graph_range(R))) &
+      (for p being object st p in P holds p in R) by RangeCut;
   Covered: (for i, x being set st ordered_pair(i, x) in R holds x in graph_range(R))
-    by RangeWitness, GraphRangeDef;
+  proof
+    let i, x be set;
+    assume Old: ordered_pair(i, x) in R;
+    Key: (ex a being object st ordered_pair(a, x) in R)
+    proof
+      take i;
+      thus thesis by Old;
+    end;
+    thus thesis by Key, GraphRangeDef;
+  end;
   Keep: (for i, x being set holds (fol_pair(i, x) in P iff fol_pair(i, x) in R & i in m))
-    by Cut, Covered, PairAgreement;
+  proof
+    let i, x be set;
+    Product: (fol_pair(i, x) in cartesian_product(m, graph_range(R)) iff
+      ordered_pair(i, x) in cartesian_product(m, graph_range(R))) by PairAgreement;
+    Range: (fol_value R, i, x) implies x in graph_range(R)
+      by FolValueDef, PairAgreement, Covered;
+    thus thesis by Cut, Product, Range, PrefixRow, FolValueDef;
+  end;
   take P;
   let p be object;
   :: Recover set-valued coordinates from the original graph, never
@@ -106,10 +173,9 @@ proof
   Forward: p in P implies p in R & (ex i, x being set st i in m & p = fol_pair(i, x))
   proof
     assume Entry: p in P;
-    Old: p in R by Cut, Entry;
-    consider i, x being set such that Row: i in n & p = fol_pair(i, x)
-      by Graph, Old, FolGraphDef;
-    thus thesis by Old, Row, Entry, Keep;
+    Shape: (p in R implies ex i, x being set st p = ordered_pair(i, x))
+      by Graph, FolGraphDef, PairAgreement;
+    thus thesis by Entry, Cut, Shape, PrefixShape, PairAgreement;
   end;
   thus thesis by Forward, Keep;
 end;

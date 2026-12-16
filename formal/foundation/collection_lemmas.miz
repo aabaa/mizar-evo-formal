@@ -100,17 +100,40 @@ proof
     Graph: fol_graph(R, n) by Input, FolSequenceDomain;
     Below: fol_subset(m, n) by Input, Shorter, FolSequenceDomain,
       FolNaturalDef, FolTransitiveDef;
-    :: Open until Base is linked. Use Restrict with Graph, intersecting R
-    :: with m times graph_range(R). No separate Element binding is needed.
+    :: The remaining construction is Restrict in the Base comparison.
+    :: It needs pair agreement and range introduction for the original R.
     Restrict: (ex P being set st for p being object holds (p in P iff p in R &
       (ex i, x being set st i in m & p = fol_pair(i, x))));
     consider P being set such that
       Rows: for p being object holds (p in P iff p in R &
         (ex i, x being set st i in m & p = fol_pair(i, x))) by Restrict;
     Keep: (for i, x being set st i in m holds
-      (fol_value(P, i, x) iff fol_value(R, i, x))) by Rows, FolValueDef;
+      (fol_value(P, i, x) iff fol_value(R, i, x)))
+    proof
+      let i, x be set;
+      assume Key: i in m;
+      Old: fol_value(P, i, x) implies fol_value(R, i, x) by Rows, FolValueDef;
+      Retained: fol_value(R, i, x) implies fol_value(P, i, x)
+      proof
+        assume Entry: fol_value(R, i, x);
+        consider p being set such that
+          Row: p = fol_pair(i, x) & p in R &
+            (ex a, b being set st a = i & b = x & a in m & p = fol_pair(a, b))
+          by Key, Entry, FolPrefixRow;
+        thus thesis by Row, Rows, FolValueDef;
+      end;
+      thus thesis by Old, Retained;
+    end;
     Total: (for i being set st i in m holds ex x being set st fol_value(P, i, x))
-      by Below, FolSubsetDef, Graph, FolGraphDef, Keep;
+    proof
+      let i be set;
+      assume Key: i in m;
+      Previous: i in n by Key, Below, FolSubsetDef;
+      consider x being set such that Entry: fol_value(R, i, x)
+        by Previous, Graph, FolGraphDef;
+      take x;
+      thus thesis by Key, Entry, Keep;
+    end;
     Single: (for i, x, y being set st i in m & fol_value(P, i, x) & fol_value(P, i, y)
       holds x = y) by Keep, Below, FolSubsetDef, Graph, FolGraphDef;
     Domain: fol_set_members(m) by Input, FolNaturalDef, FolTransitiveDef;
