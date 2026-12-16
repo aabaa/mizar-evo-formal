@@ -12,7 +12,7 @@ cat >> "$W/probe/imported.rs" <<'RS'
     let sequence = mizar_checker::source_sequent::check_imported_definitions(&graph)?;
     println!("collected {}", sequence.items().len());
 RS
-if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-142 ]]; then
+if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-* ]]; then
   # Check the exact sequence whose IDs we report. The policy facade
   # rebuilds it separately and returns only registration identities.
   cat >> "$W/probe/imported.rs" <<'RS'
@@ -50,7 +50,7 @@ done
 
 # Keep the complete authored modules. The short client removes only
 # unrelated fixtures and open claims after the target.
-if [[ $2 != --pilot-142 ]]; then cp -r formal "$D/"; fi
+if [[ $2 != --pilot-* ]]; then cp -r formal "$D/"; fi
 root=$PWD
 format=
 
@@ -72,7 +72,7 @@ probe() {
   fi
 }
 
-if [[ $2 = --pilot-142 ]]; then
+if [[ $2 = --pilot-* ]]; then
   format=indexed
   # As in probe.sh, formal is the package name. Relative test modules
   # keep their authored paths. Only the actual dependencies enter src/.
@@ -102,18 +102,27 @@ if [[ $2 = --pilot-142 ]]; then
     if [[ $id = full ]]; then
       probe full-calls refs "$mod.calls" 'load: declaration.unsupported-interface'
       probe full-load refs "$mod.singleton" 'load: declaration.unsupported-interface'
+    elif [[ $2 = --pilot-148 ]]; then
+      probe prefix-calls refs "$mod.calls" success 9beb12b86157a1ac1665f559d048145ecad374132a3564a873c979d28246d051
+      probe prefix-load refs "$mod.singleton" success 284b2fa68ad50b1f8dfb68e9b01cc3f46819165714ac2dd2bfabb08efe62bebb
     else
       probe prefix-calls refs "$mod.calls" 'references: name.unresolved: pc_concat'
       probe prefix-load refs "$mod.singleton" 'references: name.unresolved: src_seq1'
     fi
   done
   cp "$W/full" "$entry"
-  (cd "$root" && cp --parents "$P"/{head,group,words,cursor,restricted,whole,terms,reference,check,laws}.miz "$D/")
+  (cd "$root" && cp --parents "$P"/{head,group,words,cursor,restricted,whole,rows,terms,reference,check,laws}.miz "$D/")
   cli pair
-  probe whole refs "$mod.whole" 'references: name.unresolved: pilot_start'
-  probe terms refs "$mod.terms" 'references: name.unresolved: pilot_child'
-  probe reference refs "$mod.reference" 'references: name.unresolved: fol_atom'
-  probe checker refs "$mod.check" 'references: name.unresolved: src_seq3'
+  if [[ $2 = --pilot-148 ]]; then
+    for name in whole terms reference check; do
+      probe "$name" refs "$mod.$name" 'references: name.unsupported-signature'
+    done
+  else
+    probe whole refs "$mod.whole" 'references: name.unresolved: pilot_start'
+    probe terms refs "$mod.terms" 'references: name.unresolved: pilot_child'
+    probe reference refs "$mod.reference" 'references: name.unresolved: fol_atom'
+    probe checker refs "$mod.check" 'references: name.unresolved: src_seq3'
+  fi
 
   # Distinguish declaration publication from a use of an imported functor.
   echo 'open lemma Test: for i being set holds i = i;' > "$W/lemma"
@@ -125,7 +134,29 @@ if [[ $2 = --pilot-142 ]]; then
   echo 'definition let x be set; func IdDef: my_id(x) -> set equals x; end;' > src/identity.miz
   printf 'import .identity;\ndefinition let a be set; algorithm use_identity(a) -> set ensures result = a do return my_id(a); end; end;\n' > src/call.miz
   sed 's/return my_id(a)/return a/' src/call.miz > src/unused.miz
-  probe call refs call 'references: name.unresolved: my_id'
+  if [[ $2 = --pilot-148 ]]; then
+    probe call refs call success 4e932c6e2d9aed873c63d2ae99f24b1ec9922ec2a8f69165854247e3d092e60b
+    # The same call imports an Algorithm. Test resolution and local types separately.
+    echo 'definition let x be set; algorithm my_id(x) -> set ensures result = x do return x; end; end;' > src/identity.miz
+    probe algorithm refs call success 4e932c6e2d9aed873c63d2ae99f24b1ec9922ec2a8f69165854247e3d092e60b
+    sed 's/my_id(a)/my_id(a, a)/' src/call.miz > src/extra.miz
+    probe extra refs extra 'references: checker.arity'
+    sed 's/my_id(a)/lost(a)/' src/call.miz > src/lost.miz
+    probe lost refs lost 'references: name.unresolved: lost'
+    sed 's/ set/ object/g' src/identity.miz > src/object_id.miz
+    probe object-id types object_id.miz success 39ea27f5716f085e6039a31782c53d97f8c36473827a9be35dff2f2d936553a1
+    probe set-id types identity.miz 'types: algorithms.unsupported_source_types' 'collected Algorithms: ["my_id"]'
+    {
+      echo 'definition struct Leaf where field payload -> set; end; end;'
+      sed 's/ set/ Leaf/g' src/identity.miz
+    } > src/record.miz
+    sed 's/\.identity/.record/; s/ set/ Leaf/g' src/call.miz > src/record_call.miz
+    { cat src/record.miz; tail -n +2 src/record_call.miz; } > src/record_local.miz
+    probe record-local refs record_local 'references: name.unsupported-signature'
+    probe record-call refs record_call 'references: checker.unsupported-application'
+  else
+    probe call refs call 'references: name.unresolved: my_id'
+  fi
   probe unused refs unused success dad2259200f9364a45c708b08c83e3850398304421748dc434dcf06f3e0de95b
 
   probe parsing imported source.parsing kernel.definition.existence 'loaded source.parsing' 'collected 235'
@@ -153,6 +184,55 @@ if [[ $2 = --pilot-142 ]]; then
       probe "local-$id" direct sample kernel.theorem.unproved 'collected 94'
     fi
   done
+  if [[ $2 = --pilot-148 ]]; then
+    # Check the full entry and dependencies for each mutation.
+    # Also check the original under the separate local policy facade.
+    path="src/$P/rows.miz"
+    for id in rows untagged missed invented provider client partial empty absent; do
+      case "$id" in
+        rows) edit='' ;;
+        untagged) edit='s/ src_object <> src_notation \&$//' ;;
+        missed) edit='/^theorem PilotTableCoverage:/,/;$/s/iff x in M/implies x in M/' ;;
+        invented) edit='/^theorem PilotPending:/,/;$/s/m = fol_one iff x in M/x in M implies m = fol_one/' ;;
+        provider) edit='/^    ((m = fol_one \& a in A/s/p = a \& q = b/p = a/' ;;
+        client) edit='/^    ((m = fol_one \& a in A/s/p = a \& q = b/q = b/' ;;
+        partial) edit='/^theorem PilotNoPartialTables:/,/;$/s/or (p = fol_zero \& q = fol_zero)/or p = fol_zero/' ;;
+        empty) edit='s/take {fol_pair(fol_zero, r)};/take {};/' ;;
+        absent) edit='s/(fol_value R, i, v)/not (fol_value R, i, v)/' ;;
+      esac
+      sed "$edit" "$root/$P/rows.miz" > "$W/$id"
+      cp "$W/$id" "$path"
+      if [[ $id = rows ]]; then
+        probe rows imported "$mod.rows" success 5652aaa3b21cd3de1c5f5669f7f46fd5e71b25cd20f6af1d51091445b2ac1f3a
+        sed '/^import /d' src/fol/syntax.miz src/foundation/{integers,collections,data}.miz \
+          src/source/syntax.miz "$path" > "$W/local-rows"
+        cp "$W/local-rows" src/sample.miz
+        probe local-rows direct sample success 4a90e761aeba889678f33a566593bb12e01052f2ca4d57cea3cb2488b3cc0ad2
+      else
+        probe "$id" imported "$mod.rows" kernel.theorem.unproved "loaded $mod.rows" 'collected 198'
+      fi
+    done
+    cp "$W/rows" "$path"
+
+    # The lexical probe expects formal/ below src/. It cannot supply
+    # imported types. Keep this layout out of the public module probe.
+    mkdir -p "$W/single/src"
+    cp -r "$root"/{formal,tests} "$W/single/src/"
+    cd "$W/single"
+    cp "$W/prefix" "src/$P/prefix.miz"
+    while read -r name algorithms; do
+      probe "type-$name" types "$P/$name.miz" 'types: algorithms.unsupported_source_types' \
+        "collected Algorithms: $algorithms"
+    done <<'CASES'
+singleton ["pilot_read_after_append"]
+prefix ["pilot_read_after_append"]
+calls ["pilot_read_cases"]
+whole ["pilot_provider", "pilot_client", "pilot_pair"]
+terms ["pilot_terms", "pilot_reference_terms"]
+reference ["pilot_reference"]
+check ["pilot_check"]
+CASES
+  fi
   exit 0
 fi
 

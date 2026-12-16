@@ -9,6 +9,7 @@ V=63555d9fd9a39f7dda52fc7112894867665a5e64
 if (( $# )); then
   [[ $# = 1 ]] || exit 2
   case "$1" in
+    --pilot-148|--cuts-148) V=940592fbecdf64e32d0da1e902ffbf3db85f0ddf ;;
     --pilot-142) V=b2822ce17258d2315341b6d0eb8f153459c94768 ;;
     --source-140|--proofs-140) V=829b6604f4c747c5a181864d03923f2c3645eada ;;
     --source-143)
@@ -60,8 +61,17 @@ TOML
 for dep in build checker frontend proof resolve session; do
   echo "mizar-$dep = { path = \"../processor/crates/mizar-$dep\" }" >> "$W/probe/Cargo.toml"
 done
-if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-142 ]]; then
+if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-* ]]; then
   echo 'mizar-kernel = { path = "../processor/crates/mizar-kernel" }' >> "$W/probe/Cargo.toml"
+fi
+if [[ ${1-} = --pilot-148 ]]; then
+  cat >> "$W/probe/Cargo.toml" <<TOML
+mizar-core = { path = "../processor/crates/mizar-core" }
+mizar-lexer = { path = "../processor/crates/mizar-lexer" }
+[[bin]]
+name = "types"
+path = "$PWD/$P/types.rs"
+TOML
 fi
 cp "$W/processor/Cargo.lock" "$W/probe/"
 (cd "$W/probe"; cargo build --offline; cargo build --locked --offline)
@@ -76,7 +86,7 @@ TOML
 touch "$W/unit/src/lib.rs"
 (cd "$W/unit"; cargo generate-lockfile --offline)
 
-if [[ ${1-} = --pilot-142 ]]; then
+if [[ ${1-} = --pilot-* ]]; then
   (cd "$W/processor"; cargo build --offline --locked -p mizar-driver --bin cargo-mizar)
   exec bash "$P/comparison/imports.sh" "$W" "$1"
 fi
@@ -200,7 +210,7 @@ sed 's/ \& x in graph_range(R)//;s/by SetIntersectionDef,/by GraphRangeDef, SetI
   "$W/base-RangeCut" > "$W/covered"
 {
   cat "$W/base-RangeWitness"
-  sed -n 's/^  Covered:/theorem Covered: for R being set holds/p' "$P/comparison/witnesses.miz"
+  echo 'theorem Covered: for R being set holds (for i, x being set st ordered_pair(i, x) in R holds x in graph_range(R))'
   echo '  by RangeWitness, GraphRangeDef;'
 } > "$W/usewitness"
 
@@ -213,8 +223,21 @@ sed 's/ \& x in graph_range(R)//;s/by SetIntersectionDef,/by GraphRangeDef, SetI
 } > "$W/fromrow"
 {
   sed '/^theorem FromRow:/d' "$W/fromrow"
-  sed -n '/^  Covered:/,/^  end;/ { s/^  Covered:/theorem Covered: for R being set holds/; p; }' \
-    "$P/comparison/witnesses.miz" | sed '/^  proof$/a\    let R be set;'
+  # Preserve the #121 block attempt independently of the later Restrict proof.
+  cat <<'MIZ'
+theorem Covered: for R being set holds (for i, x being set st ordered_pair(i, x) in R holds x in graph_range(R))
+  proof
+    let R be set;
+    let i, x be set;
+    assume Old: ordered_pair(i, x) in R;
+    Key: (ex a being object st ordered_pair(a, x) in R)
+    proof
+      take i;
+      thus thesis by Old;
+    end;
+    thus thesis by Key, GraphRangeDef;
+  end;
+MIZ
 } > "$W/blockrange"
 sed 's/holds x in graph_range/holds i in graph_range/' "$W/fromrow" > "$W/keyasvalue"
 sed 's/graph_range(S) =/graph_range(R) =/' "$W/base-SingleRowRange" > "$W/onlyvalue"
@@ -474,11 +497,11 @@ bf9c0257cd68f90f8f6a3c57c0fe4223f23a8246e3d1893cdb01a3fb4374ce05  satadd
 HASHES
 )
 
-if [[ ${1-} = --proofs-140 ]]; then
-  bash "$P/comparison/imports.sh" "$W" "$1"
+if [[ ${1-} = --proofs-140 || ${1-} = --cuts-148 ]]; then
+  if [[ $1 = --proofs-140 ]]; then bash "$P/comparison/imports.sh" "$W" "$1"; fi
   # Local checks below keep all Base material out of the linked package.
   C="$P/comparison/witnesses.miz"
-  sed '/^open theorem Restrict:/,$d' "$W/witnesses" > "$W/comparison"
+  sed '/^theorem Restrict:/,$d' "$W/witnesses" > "$W/comparison"
   { cat "$W/base-ops"; sed -n '/^theorem PairAgreement:/,/;$/p' "$C"; } > "$W/agreement"
   sed '/^theorem PairAgreement:/,$s/ordered_pair(i, x)/ordered_pair(x, i)/' "$W/agreement" > "$W/swapcode"
   sed '/^theorem PairAgreement:/,$s/, UnorderedPairDef;/;/' "$W/agreement" > "$W/nopair"
@@ -487,18 +510,8 @@ if [[ ${1-} = --proofs-140 ]]; then
   sed '/^theorem BaseRestrict:/,$s/iff p in R \&/iff/' "$W/basecut" > "$W/product"
   sed '/^theorem BaseRestrict:/,$s/CartesianProductDef, GraphRangeDef,/CartesianProductDef,/' "$W/basecut" > "$W/norangeproof"
   # Same explicit witness and citations. Change just the pair application.
-  {
-    sed '/^  by FolGraphDef,/,$d' "$W/try-Restrict"
-    cat <<'MIZ'
-proof
-  let R, n, m be set;
-  assume Graph: (fol_graph R, n);
-  take set_intersection(R, cartesian_product(m, graph_range(R)));
-  thus thesis by Graph, FolGraphDef, FolPairDef, SetIntersectionDef, CartesianProductDef,
-    GraphRangeDef, OrderedPairDef, UnorderedPairDef;
-end;
-MIZ
-  } > "$W/formalcut"
+  { cat "$W/base-ops"; sed -n '/^theorem Restrict:/,$p' "$C"; } > "$W/formalcut"
+  sed '/^theorem Restrict:/,$s/i in m \& p =/x in m \& p =/' "$W/formalcut" > "$W/wrongcut"
   sed '/^theorem Restrict:/,$s/p = fol_pair(i, x)/p = ordered_pair(i, x)/' "$W/formalcut" > "$W/orderedcut"
   {
     cat "$W/pair"
@@ -631,6 +644,22 @@ check_case() {
     [[ $rc = 1 ]]
   fi
 }
+
+if [[ ${1-} = --cuts-148 ]]; then
+  runner=direct
+  check_case witnesses 65 '' comparison Adjoin Intersect RangeCut RangeWitness PairForms \
+    PairAgreement EmptyGraphAgreement EmptyCut EmptyReads SingleRowRange RangeAtKey \
+    FirstOfTwo PrefixRow PrefixShape BaseRestrict Restrict
+  check_case transfer 2 '' pair Transfer
+  check_case equalpairs 48 '' base-ops Transfer
+  check_case orderedcut 48 '' base-ops Restrict
+  check_case formalcut 48 '' base-ops Restrict
+  check_case wrongcut 48 kernel.theorem.unproved
+  check_case unequal 1 kernel.theorem.unproved
+  check_case prefixcut 84 kernel.theorem.unproved
+  check_case try-PlanSequencePrefix 61 kernel.theorem.unproved
+  exit 0
+fi
 
 if [[ ${1-} = --proofs-140 ]]; then
   runner=direct

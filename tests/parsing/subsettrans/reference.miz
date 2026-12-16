@@ -2,7 +2,7 @@
 :: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§9.5, 9.9, 14.7.5, 17.3.4, 20.1-4.
 :: E 9a1ca42bbf29c1658fd166f067527a658d2b3b9e §§9.7-9, 12.3, 14.7.5.
 import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.source.parsing;
-import .cursor, .whole, .terms;
+import .cursor, .whole, .rows, .terms;
 
 :: Local predicate serials 0,1,2,3 stand for object, set, positive core.in
 :: and the fresh binary predicate. No function symbols or free parameters.
@@ -25,8 +25,7 @@ definition
   func PilotBinderDef: pilot_binder(I, g, j, p) -> set means
     ex a, t being set st a = pc_get(pc_anchors(pc_get(I.nodes, g)), pc_add(j, j)) &
       t = pilot_child(I, g, fol_zero) &
-      it = src_seq3(src_seq3(g, a, t), fol_free(a),
-        fol_atom(fol_predicate_symbol(p), src_seq1(fol_free(a))));
+      it = pilot_open_row(g, a, t, p);
 end;
 
 :: Matched applications have two Var children. Require the complete
@@ -160,15 +159,13 @@ definition
   let D, T be SrcInput;
   let CD, CT, provider, client, V be set;
   algorithm pilot_reference(D, T, CD, CT, provider, client, V) -> PilotReference
-    ensures result.term_result.syntax_pair.provider_input = D &
-      result.term_result.syntax_pair.client_input = T &
+    ensures (pilot_term_result D, T, CD, CT, provider, client, fol_zero, fol_one, result.term_result) &
       ((ex decl, item being set st
         decl = pilot_child(D, pilot_child(D, pc_get_last_index(D.nodes), fol_zero), fol_one) &
         item = pilot_child(T, pc_get_last_index(T.nodes), fol_one) &
         result.pending_rows = src_seq1(src_seq3(pilot_origins(D, T, decl, item),
           src_seq1(pilot_definition_formula), pilot_claim_formula)) &
         result.term_result.syntax_pair.matched = fol_one &
-        (pilot_pair_match D, T, CD, CT, provider, client) &
         (pilot_typed D, T, result.term_result.provider_terms, result.term_result.client_terms, V)) or
        (result.pending_rows = fol_zero & (result.term_result.syntax_pair.matched <> fol_one or
          not (pilot_typed D, T, result.term_result.provider_terms, result.term_result.client_terms, V))))

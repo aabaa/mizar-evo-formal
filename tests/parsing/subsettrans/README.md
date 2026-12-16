@@ -303,6 +303,53 @@ a term at client citation row 16 must fail `pilot_term_table`. Retargeting
 the import to T's own ID must suppress **both** tables. Equal guard serials
 violate the caller's precondition. These are unexecuted expectations.
 
+### Normal return across the two calls
+
+Under [O §20.4.1][contracts] both Algorithms require the same
+[`pilot_term_result`](terms.miz#L114-L134) on their actual return.
+[The reference](reference.miz) fixes o = 0 and s = 1. Preserve both
+inputs and the guard serials even on refusal. The match bit is one
+iff the original pair matches. Both returned tables must pass their
+respective relations on a match or both must be empty. The universal
+clause also requires equality to **each** valid table pair on a match.
+For any such pair substitute its two tables into that clause. This
+rules out returning an unrelated pair while satisfying the checker's
+existential condition with the right pair.
+
+| Frozen inputs | Required tables | Pending sequence |
+| --- | --- | --- |
+| No match, even if the trees alone have tables | Both empty | Empty |
+| Match, no simultaneous valid tables | Both empty | Empty, since typing requires both tables |
+| Match, valid tables, wrong visible candidates | Both exact tables | Empty |
+| Match and typing at any valid pair | Both exact tables | The singleton below |
+
+For the last line, returning a false match bit violates the equivalence.
+Returning a matched result with two empty tables violates the universal
+clause for the 17 and 20 occupied slots. Returning those tables with no
+row violates the refusal guard. Changing only V can suppress the row
+without changing either table. No claim here requires a normal return
+on every input.
+
+**Why table identity is expected.** Fix the input, groups and serials.
+Two valid sequences have the same domain. At a non-Var both rows are
+zero. At a Var take one candidate from the first table. Candidacy and
+the type child are independent of either table, and both universal
+clauses apply to that same candidate. [PilotBindingUnique](rows.miz)
+then identifies the two rows assuming distinct object and notation
+tags. Totality and graph extensionality would identify the tables.
+This argument does not require picking the first of several candidates.
+[PlanGraphExtensional](../../../formal/foundation/collection_lemmas.miz)
+and lifting the argument through the quantifiers are still open.
+
+The [row laws](rows.miz) use pointwise truth sets for fixed inputs.
+Read x as a set index for a request, M as match truth, A and B as
+admissibility for the two tables, and membership in V in PilotPending
+as typing truth at the returned tables. This last V is distinct from
+the Algorithm's candidate lists. Only the indicated memberships matter.
+No set of all inputs or conversion of a Structure to a set is assumed.
+The laws require separate instantiation. They do not check execution,
+the loop invariants, tag separation, or the validity of the fixture tables.
+
 ## One pending sequent
 
 [The #60 handoff](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7773295401)
@@ -382,12 +429,22 @@ repository. Both scripts use private targets and print the retained directory.
 
 ```sh
 bash -O nocasematch tests/parsing/subsettrans/proof-checks.sh --pilot-142
+bash -O nocasematch tests/parsing/subsettrans/proof-checks.sh --pilot-148
 bash tests/parsing/subsettrans/comparison/receipt.sh
 ```
 
-The first checks CLI and resolver refusals separately from Kernel checks.
+The pilot suites separate CLI and resolver outcomes from Kernel checks.
 For the negative proofs take S empty and R = [0], read inside that R,
-or choose x in G and B but outside A, respectively. The second runs
+or choose x in G and B but outside A, respectively.
+
+In `--pilot-148`, `missed` permits m = 0 on a match and `invented`
+permits m = 1 without a match. For the former choose valid a,b. For
+the latter let typing hold. In `provider` and `client` keep only the
+named table equality and change the other output. In `partial` choose
+a nonmatch with p = 0 and q = 1. In `absent` use an empty graph.
+The `untagged` proof drops tag separation, and `empty` supplies the
+empty set for a singleton. A rejected proof alone does not establish
+a false statement. The receipt script runs
 [wire mutations](comparison/receipt.rs) in an external copy of the #88
 test fixture and checks syntax against the fresh workspace. The old
 receipt is used only as a negative input. See [Migration](../../../README.md#migration)
@@ -426,6 +483,7 @@ lib01-syntax-probe "$INPUT" clean tests/parsing/subsettrans/head.miz \
   clean tests/parsing/subsettrans/cursor.miz \
   clean tests/parsing/subsettrans/restricted.miz \
   clean tests/parsing/subsettrans/whole.miz \
+  clean tests/parsing/subsettrans/rows.miz \
   clean tests/parsing/subsettrans/terms.miz \
   reject tests/capabilities/invalid_return.miz
 lib01-syntax-probe "$INPUT" observe formal/fol/syntax.miz \

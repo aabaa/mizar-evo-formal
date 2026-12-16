@@ -1,7 +1,7 @@
 :: #60. First TR-03/04 step for matched trees. O 22d63fd0673b9b00e589ef4c363f67ca350277ec
 :: 4.6, 20.1-4. E 9a1ca42bbf29c1658fd166f067527a658d2b3b9e 9.1, 14.4.4, 14.7.5.
 import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.source.parsing;
-import .cursor, .whole;
+import .cursor, .whole, .rows;
 
 :: In each matched tree every Var lies under one Restricted. Only the
 :: provider also has enclosing definition parameters. No shadowing here.
@@ -47,11 +47,8 @@ definition
       (pc_tag(pc_get(I.nodes, u)) = src_var &
         (ex i, g, a being set st (fol_value L, i, g) & (pilot_candidate I, u, g, a)) &
         (for i, g, a being set st (fol_value L, i, g) & (pilot_candidate I, u, g, a) holds
-          ex t, p being set st t = pilot_child(I, g, fol_zero) &
-            ((pc_tag(pc_get(I.nodes, t)) = src_object & p = o) or
-             (pc_tag(pc_get(I.nodes, t)) = src_notation & p = s)) &
-            r = src_seq3(src_seq3(g, a, t), fol_free(a),
-              fol_atom(fol_predicate_symbol(p), src_seq1(fol_free(a)))))));
+          ex t being set st t = pilot_child(I, g, fol_zero) &
+            (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, r))));
 end;
 
 :: Internal to pilot_reference_terms. The matched groups have distinct IDs
@@ -114,6 +111,27 @@ definition
   end;
 end;
 
+:: Shared by both normal-return contracts. On a match, preserve every
+:: valid pair of tables, even when the later visibility check fails.
+:: This entails a uniqueness obligation for pilot_term_table.
+definition
+  let D, T be SrcInput;
+  let CD, CT, provider, client, o, s be set;
+  let E be PilotTermResult;
+  pred PilotTermResultDef: pilot_term_result(D, T, CD, CT, provider, client, o, s, E) means
+    E.syntax_pair.provider_input = D & E.syntax_pair.client_input = T &
+    E.guard_serials = src_seq2(o, s) & E.syntax_pair.matched in {fol_zero, fol_one} &
+    (E.syntax_pair.matched = fol_one iff (pilot_pair_match D, T, CD, CT, provider, client)) &
+    ((E.syntax_pair.matched = fol_one &
+      (pilot_term_table D, pilot_provider_groups(D), o, s, E.provider_terms) &
+      (pilot_term_table T, pilot_client_groups(T), o, s, E.client_terms)) or
+     (E.provider_terms = fol_zero & E.client_terms = fol_zero)) &
+    (for A, B being set st E.syntax_pair.matched = fol_one &
+      (pilot_term_table D, pilot_provider_groups(D), o, s, A) &
+      (pilot_term_table T, pilot_client_groups(T), o, s, B)
+      holds E.provider_terms = A & E.client_terms = B);
+end;
+
 :: No externally supplied match flag or substituted AST. Either both
 :: occurrence tables travel with the original pair or neither is exposed.
 definition
@@ -121,16 +139,7 @@ definition
   let CD, CT, provider, client, o, s be set;
   algorithm pilot_reference_terms(D, T, CD, CT, provider, client, o, s) -> PilotTermResult
     requires (fol_natural o) & (fol_natural s) & o <> s
-    ensures result.syntax_pair.provider_input = D & result.syntax_pair.client_input = T &
-      result.guard_serials = src_seq2(o, s) & result.syntax_pair.matched in {fol_zero, fol_one} &
-      (result.syntax_pair.matched = fol_one iff (pilot_pair_match D, T, CD, CT, provider, client)) &
-      ((result.syntax_pair.matched = fol_one &
-        (pilot_term_table D, pilot_provider_groups(D), o, s, result.provider_terms) &
-        (pilot_term_table T, pilot_client_groups(T), o, s, result.client_terms)) or
-       (result.provider_terms = fol_zero & result.client_terms = fol_zero &
-        (result.syntax_pair.matched = fol_zero or
-         not (ex A, B being set st (pilot_term_table D, pilot_provider_groups(D), o, s, A) &
-           (pilot_term_table T, pilot_client_groups(T), o, s, B)))))
+    ensures (pilot_term_result D, T, CD, CT, provider, client, o, s, result)
   do
     const pair := pilot_pair(D, T, CD, CT, provider, client);
     const bad := PilotTermResult(syntax_pair: pair, guard_serials: src_seq2(o, s),
