@@ -296,7 +296,8 @@ open theorem SrcForwardReferenceInvalid:
 
 :: Unknown contract versions fail closed.
 open theorem SrcWrongVersionInvalid:
-  for I being SrcInput st I.version <> fol_one holds not (src_input(I));
+  for I being SrcInput st I.version <> fol_one holds not (src_input(I))
+  by SrcInputDef;
 
 :: Recovered syntax is retained for inspection but cannot enter S0 translation.
 open theorem SrcRecoveredCannotEnterS0:
@@ -304,7 +305,8 @@ open theorem SrcRecoveredCannotEnterS0:
 
 :: Diagnostics block translation even if an AST exists.
 open theorem SrcDiagnosticsCannotEnterS0:
-  for I being SrcInput st I.diagnostics <> fol_zero holds not (src_s0_input(I));
+  for I being SrcInput st I.diagnostics <> fol_zero holds not (src_s0_input(I))
+  by SrcS0InputDef;
 
 :: No unsupported subtree may be silently skipped.
 open theorem SrcUnsupportedCannotEnterS0:

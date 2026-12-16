@@ -417,14 +417,14 @@ original [graph and sequence laws][graph]. The direct check takes the
 **entire source file** as `sample`, without removing imports or appending
 premises. The comparison uses #121's built-in TG basis. See
 [Migration](../../../README.md#migration) for results. The
-[case split](../../../formal/foundation/collection_lemmas.miz#L114-L170)
+[case split](../../../formal/foundation/collection_lemmas.miz#L140-L196)
 uses [O §15.6.2](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/15.statements.md#1562-case-analysis-case).
 The importer must still resolve those citations.
 
 | Check | Mathematical reason and control |
 | --- | --- |
 | `fol`, `wrongdomain`, `anylength` | Sequence gives a natural length and graph. The graph requires each domain member to be a set. At the same length choose P = R. For [1] the domain is {0}, different from the graph containing the pair (0,1). The same graph also fails at length zero. |
-| `absentresult`, `presentnone` | In [the absent branch](../../../formal/foundation/collection_lemmas.miz#L285-L294), quantify the map premise and cite [LibLookupDef](../../../formal/foundation/collections.miz#L94-L99). Witness None and characterize every candidate by equality with it. `presentnone` replaces `not k in A` with `k in A` and keeps the conclusion. At key 0 in [0], Some(0) refutes the claim that None is the unique result. See [Migration](../../../README.md#migration) for proof status. |
+| `absentresult`, `presentnone` | In [the absent branch](../../../formal/foundation/collection_lemmas.miz#L311-L314), quantify the map premise and cite [LibLookupDef](../../../formal/foundation/collections.miz#L94-L99). Witness None and characterize every candidate by equality with it. `presentnone` replaces `not k in A` with `k in A` and keeps the conclusion. At key 0 in [0], Some(0) refutes the claim that None is the unique result. See [Migration](../../../README.md#migration) for proof status. |
 | `forms`, `swapkey` | [PairForms](comparison/witnesses.miz#L35-L40) compares both enumeration equations in the same order and gives the X-REL equation. Base's [X-NUM constructor][numeric] and [X-DATA predicate][finite] are extracted unchanged. For i = 0, x = 1, replacing {i} by {x} reverses the code. |
 | `EmptyGraphAgreement`, `extrakey` | Empty satisfies both graph descriptions. No pair can witness a key or a value, so the domain and range are empty. A singleton domain is impossible. |
 | `EmptyCut`, `uncropped` | The product has no left coordinate. Even a junk object in R is excluded. Keeping R would retain that object. At the empty length the sequence condition reduces to naturalness. |
@@ -473,7 +473,7 @@ must fail without changing counts. These digests bind identifiers only.
 
 The `reads` and `slices` cases use the entire FOL syntax file followed by
 the integer, collection and data files. Remove only their imports. Append
-the [collection lemmas](../../../formal/foundation/collection_lemmas.miz#L9-L33)
+the [collection lemmas](../../../formal/foundation/collection_lemmas.miz#L9-L59)
 before the first open declaration for `reads`. For `slices` append the
 complete [SRC-01 definitions and lemmas](../../../formal/source/syntax.miz)
 and the [example before the first fixture](../../../formal/source/examples.miz#L5-L10),
@@ -487,6 +487,9 @@ for the distinction between local and linked checks.
 | `reads`, `readhit`, `readjunk`, `badmap` | Outside n, the present branch is impossible in [indexing](../../../formal/foundation/collections.miz#L38-L46) and [lookup](../../../formal/foundation/collections.miz#L94-L99). For each valid input take None and use the same branch to identify every other result. Conversely the witness itself supplies the guards. At key 0 in [0] the value is present. Index {1} fails naturalness even on the empty sequence. A finite empty domain with a junk row fails [the map guard](../../../formal/foundation/collections.miz#L87-L99). |
 | `oldvalue` | [Replacement](../../../formal/foundation/collections.miz#L78-L85) requires two sequences on n, a key in n and the new value in the output graph. Changing [1] to [2] at 0 refutes the same claim about the input graph. |
 | `allowmiss`, `naturalkey` | A result different from None excludes the missing branch in both read definitions. In the empty map at key 0, None gives no membership. A map with sole key {1} and value 0 returns Some(0) there. That key is not transitive, so the index guard cannot be transferred to map lookup. |
+| `untyped`, `extend` | Outside n the graph of a sequence already satisfies the graph clause of [LibMapDef](../../../formal/foundation/collections.miz#L87-L99). Lookup still requires a finite domain. Indexing still requires a natural key. The empty sequence at index {1} refutes removing the latter guard. At 0 it permits a read of None but no replacement. |
+| `reversepair` | A non-None read gives a sequence and an in-domain key. For replacement by the original graph, preservation of every other row is reflexive. In [1] at key 0 the graph contains (0,1) and lacks (1,0). |
+| `stalerow`, `undo` | After writing 2 at 0 in [1], the output [2] keeps every other row. The proposed value y must occur at that key in the proposed output. For y = 2 it occurs only in [2]. Repeating the write on [2] cannot yield [1]. |
 | `slices`, `stricthigh`, `noeof` | [The slice definition](../../../formal/source/syntax.miz#L363-L372) requires a [byte sequence](../../../formal/foundation/data.miz#L12-L17), hence an exact graph. The two endpoint tests allow equality. On [0] both [0,1) and [1,1) are valid with the matching payload. The latter has no byte comparisons. |
 | `interior`, `endsuffix` | For [i,i) the upper bound gives i ∈ n or i = n. For [i,n) the endpoint order gives the same alternative. On [0], [0,0) refutes dropping the outside guard. The empty suffix [1,1) refutes concluding i ≠ n. |
 | `tokencount` | [Token partitions](../../../formal/source/syntax.miz#L386-L405) require the source identity and byte sequence independently of token count. With [the example identity](../../../formal/source/examples.miz#L12-L15), one Code token can span both bytes of [0,0]. Its token graph has domain 1 and its byte graph has domain 2. |
@@ -500,6 +503,12 @@ They do not use the open proofs. Under [O §13.4.1][enum],
 1 = {0} and 2 = {0,1}. The empty interval at 1 is valid on [0].
 At 2 the upper bound fails since 2 is neither 0 nor 1. Reversing
 [0,1) fails the order test since 1 ∉ 0 and 1 ≠ 0.
+
+For [the version and diagnostic claims](../../../formal/source/examples.miz#L297-L309),
+use the same local prefix and drop only `open` from the selected declaration.
+[SrcInputDef and SrcS0InputDef](../../../formal/source/syntax.miz#L560-L593)
+require version one and empty diagnostics respectively. The contrapositive
+in each case needs no constructor, fixture or interpretation of a diagnostic.
 
 To isolate the existing statement from all new lemmas, build the same input
 from [#81](https://github.com/aabaa/mizar-evo-formal/commit/23ff2d65dadbbb83ee61a7d9de067dcc32070008)
@@ -520,8 +529,9 @@ mkdir -p "$W/solo/src"
 ```
 
 Before Bash reads the lines, `matches_result` compares the original bytes
-with a stream stripped of NULs. A correct final Row identifier followed by
-NUL and `extra` before the newline must fail with `nocasematch` on and off.
+with a stream stripped of NULs and checks the last byte for LF. With
+`nocasematch` on and off, reject a correct final Row identifier followed
+by NUL and `extra` before LF. Also reject removal of just the final LF.
 The unmodified output must pass in each mode. On a refusal compare
 both streams in full, including whether collection was reached. On
 success require empty stderr. Appending an extra line to either stream
@@ -565,11 +575,23 @@ collector. Neither output certifies a linked client theorem.
   exact input. In the first split check that citation 170 identifies
   the consumer's `src_slice`. Repeat with `natural` and `nocite` to test
   rejection after collection. Both cuts change declaration identities.
+  Finally split immediately before `SrcNonnaturalEmptySliceInvalid`
+  (line 1381). Its entire definition context now comes from one producer.
+  This isolates the citation without any earlier import in that producer.
+* Run [integers](../../../formal/foundation/integers.miz) and its exact
+  prefix through `LibNatAddDef`. Both import FOL syntax directly. In two
+  smaller definitions change only the body from `n = fol_zero` to
+  `fol_natural(n)`. Both names are public. The former is a functor and
+  the latter a predicate.
+* Keep `import .producer;` and the theorem ∀x. x = x unchanged. Append
+  [FolSignature](../../../formal/fol/syntax.miz#L252-L259) to the
+  [zero producer](../../../formal/fol/syntax.miz#L8-L10). Neither declaration
+  is needed for reflexivity. Check the same three items locally as well.
   See [Migration](../../../README.md#migration) for the results.
 
 ### Strict nonempty prefixes
 
-For [PlanSequencePrefix](../../../formal/foundation/collection_lemmas.miz#L114-L170)
+For [PlanSequencePrefix](../../../formal/foundation/collection_lemmas.miz#L140-L196)
 take m ∈ n and any i ∈ m. Transitivity of n gives i ∈ n. Totality
 of the old graph gives a value x there. [FolPrefixRow](../../../formal/fol/syntax.miz#L381-L387)
 supplies the object p and both coordinates for the restriction formula.
@@ -686,10 +708,10 @@ for name, goal in claims.items():
 PY
 ```
 
-To include the three collection theorem labels, replace the `prelude` assignment
+To include all six collection theorem labels, replace the `prelude` assignment
 above with the following. Change the output subdirectory to `withreads`
-and the final citation list to `by {cites}, LibOutsideUnique, LibReplaceBounds, LibReadHit;`.
-This keeps the same 105 definitions, the three FOL lemmas and the three
+and the final citation list to `by {cites}, LibOutsideUnique, LibReplaceBounds, LibReadHit, LibOutsideSequence, LibReadSameValue, LibReplaceAtKey;`.
+This keeps the same 105 definitions, the three FOL lemmas and the six
 collection lemmas before each unchanged goal. Resolving a label does
 not establish that the kernel used the corresponding theorem as a premise.
 

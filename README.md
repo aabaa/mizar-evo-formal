@@ -308,7 +308,7 @@ at the pin and pass local declaration collection at #121. Linked loading
 at #121 stops at `declaration.unsupported-interface`.
 
 The [#121 proof probes](tests/parsing/subsettrans/finite-data.md#sequence-proofs-and-base-correspondence)
-record 36 successful modules and 84 expected refusals. With local copies of
+record 36 successful modules and 91 expected refusals. With local copies of
 the required definitions, the checker accepted the absent lookup witness
 and uniqueness, the pair equations, and Base's empty graph, restriction
 and read laws. In `PlanLookupExistsUnique`, the case `k in A` remains open.
@@ -337,22 +337,26 @@ The explicit `take i` block parsed but stopped before the kernel at
 Both counts are unchanged since [#82](https://github.com/aabaa/mizar-evo-formal/pull/82).
 Of the 70 expectations, 69 remain open. [SrcNonnaturalEmptySliceInvalid](formal/source/examples.miz#L5-L10)
 checks by `SrcSliceDef` alone against the definitions from #81. The
-[two new proof drafts](formal/source/examples.miz#L49-L66) reduce the
+[two proof drafts](formal/source/examples.miz#L49-L66) reduce the
 past-end and reversed intervals to membership and inequality for 0, 1
 and 2. On #121 and #130 the blocks stop at source intake even with
 `open` removed. Direct citations reach `kernel.theorem.unproved`, as do
 the individual goals 1 ∉ 0 and 2 ∉ 1.
 
 The [local probes](tests/parsing/subsettrans/finite-data.md#absent-reads-and-slice-bounds)
-put the declarations and definitions in one module. At #121 and #130
-the [collection laws](formal/foundation/collection_lemmas.miz#L9-L33)
-and [slice and token laws](formal/source/syntax.miz#L595-L624) check
-alongside the earlier proofs. Three additions count separately from
-existing goals. `LibReadHit` puts the key of a non-None read in its domain.
-`SrcSliceEndPosition` distinguishes EOF from a byte index.
-`SrcTokenSource` recovers the identity and byte graph even for an empty
-partition. The pin rejects the authored syntax. Including the example
-fixtures at #121 stopped at `checker.definition.result_type` in #82.
+combine the required modules. The [six collection laws](formal/foundation/collection_lemmas.miz#L9-L59)
+and [four slice and token laws](formal/source/syntax.miz#L595-L624) check
+at #121 and #131. The three new collection proofs count separately from
+the existing goals. `LibOutsideSequence` distinguishes the guards on two
+absent reads and rules out replacement. `LibReadSameValue` characterizes
+writing back to the original graph after a non-None read. `LibReplaceAtKey`
+proves that repeating a write is valid and tests a candidate value against
+the proposed output graph.
+
+At both revisions the [version and diagnostic arguments](formal/source/examples.miz#L297-L309)
+reach `kernel.theorem.unproved` with only `open` removed in the local
+probe. Both remain open. Including the fixtures at #121 stopped at
+`checker.definition.result_type` in #82. The pin rejects the authored syntax.
 
 The [public import probes](tests/parsing/subsettrans/finite-data.md#public-import-controls)
 load the original client and its short prefix. Both stop at
@@ -363,13 +367,19 @@ check on #131. On both revisions citing a single imported predicate
 definition still stops at `checker.definition.citation`. A diagnostic
 split importing 36 functors passes with zero registration views.
 The slice predicate and its citation remain local to the scratch client.
-The original theorem still needs a linked check under its own identity.
+Putting all 190 preceding items in the producer instead stops at
+`checker.definition.citation` on both revisions. Even the first definition
+of [integers](formal/foundation/integers.miz#L4-L15) stops at
+`checker.definition.unknown` with its FOL import. An unused `FolSignature`
+beside `fol_zero` blocks collection of a client proving x = x at
+`subset.source.unsupported_or_inconsistent`. The original slice theorem
+still needs a linked check under its own identity.
 
 **The original 68 foundation and six pilot declarations remain open.** In a
 [separate search](tests/parsing/subsettrans/finite-data.md#direct-attempts-on-the-foundation-statements)
 each foundation statement reached `kernel.theorem.unproved` with definition
-citations alone. At #130 all 68 retries included the three collection
-theorem labels in the citation list. They gave the same diagnostic,
+citations alone. At #130 the retries included three collection
+theorem labels and at #131 all six. All 68 gave the same diagnostic,
 including for the out-of-range replacement with `fol_zero`. Actual reuse
 of the cited theorems remains unestablished. PairAgreement and Restrict
 also remain open in the comparison.

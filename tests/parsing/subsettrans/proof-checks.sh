@@ -335,7 +335,7 @@ done
   sed '/^import /d; /^definition$/,$d' formal/source/examples.miz
 } > "$W/slices"
 (cd "$W" && sha256sum -c - <<'HASHES'
-dced470a7fd70dac2479d710a58eb1779a521dafdddca2e88e00136bc5c1b66a  reads
+9d14a52c57dff59aa3e0e3f6a614c8c2b8db5a32faa8c13ce80f6d08d2004ec4  reads
 30b10a7a276530d036e8feb0201dab1ad4fdc6c60b8fa793f58ec213195bc650  slices
 HASHES
 )
@@ -345,6 +345,11 @@ sed '/^theorem LibOutsideUnique:/,$s/lib_map(R, n) iff/fol_finite(n) iff/' "$W/r
 sed '/^theorem LibReplaceBounds:/,$s/fol_value(T, i, x)/fol_value(R, i, x)/' "$W/reads" > "$W/oldvalue"
 sed '/^theorem LibReadHit:/,$s/ st r <> lib_none holds/ holds/' "$W/reads" > "$W/allowmiss"
 sed '/^theorem LibReadHit:/,$s/lib_map(R, A) \& k in A/lib_map(R, A) \& fol_natural(k) \& k in A/' "$W/reads" > "$W/naturalkey"
+sed '/^theorem LibOutsideSequence:/,/^  by /s/iff fol_natural(i) \& r/iff r/' "$W/reads" > "$W/untyped"
+sed '/^theorem LibOutsideSequence:/,/^  by /s/holds not lib_replace/holds lib_replace/' "$W/reads" > "$W/extend"
+sed '/^theorem LibReadSameValue:/,/^  by /s/fol_pair(i, x)/fol_pair(x, i)/' "$W/reads" > "$W/reversepair"
+sed '/^theorem LibReplaceAtKey:/,$s/fol_pair(i, y) in T/fol_pair(i, y) in S/' "$W/reads" > "$W/stalerow"
+sed '/^theorem LibReplaceAtKey:/,$s/lib_replace(T, n, i, x, T)/lib_replace(T, n, i, x, S)/' "$W/reads" > "$W/undo"
 sed '/^theorem SrcSliceEndPosition:/,$s/ st not i in n holds/ holds/' "$W/slices" > "$W/interior"
 sed '/^theorem SrcSliceEndPosition:/,$s/i, n, B) implies i = n/i, n, B) implies i <> n/' "$W/slices" > "$W/endsuffix"
 sed '/^theorem SrcTokenSource:/,$s/fol_graph(S, n)/fol_graph(T, n)/' "$W/slices" > "$W/tokencount"
@@ -369,6 +374,17 @@ for claim in SrcEmptySliceAtEof SrcEmptySlicePastEofInvalid SrcReversedSliceInva
   grep -Fxq "theorem $claim:" "$W/$claim"
 done
 
+# The two structure guards need no fixture definitions. Keep the new
+# justifications intact and remove only the open modifier in scratch.
+guards=(SrcWrongVersionInvalid SrcDiagnosticsCannotEnterS0)
+for claim in "${guards[@]}"; do
+  {
+    sed '/^:: #16\. This slice/,$d' "$W/slices"
+    sed -n "/^open theorem $claim:/,/;$/ { s/^open //; p; }" formal/source/examples.miz
+  } > "$W/$claim"
+  grep -Fxq "theorem $claim:" "$W/$claim"
+done
+
 cd "$W/unit"
 # Pin the ordered prefix of item IDs, including the three FOL theorems
 # for reads and slices. Top-level block and item counts can differ.
@@ -381,6 +397,8 @@ matches_result() (
   local -a lines
   # Bash strings cannot preserve a NUL. Compare bytes before reading lines.
   LC_ALL=C tr -d '\000' < "$file" | cmp -s "$file" - || return 1
+  # mapfile -t would also accept a final identifier without its LF.
+  tail -c 1 "$file" | cmp -s - <(printf '\n') || return 1
   mapfile -t lines < "$file" || return 1
   [[ ${#lines[@]} = $((count + 2)) && ${lines[0]} = "collected $count" &&
      ${lines[1]} = "checked $count" ]] || return 1
@@ -465,14 +483,17 @@ if matches_result "$W/slot.out" 25 ops row; then
   exit 1
 fi
 # Insert a NUL and trailing bytes immediately after the correct final ID.
-{ head -c -1 "$W/slot.out"; printf '\0extra\n'; } > "$W/nul.out"
+head -c -1 "$W/slot.out" > "$W/no-lf.out"
+{ cat "$W/no-lf.out"; printf '\0extra\n'; } > "$W/nul.out"
 for mode in -u -s; do (
   shopt "$mode" nocasematch
   matches_result "$W/slot.out" 25 ops Row
-  if matches_result "$W/nul.out" 25 ops Row; then
-    echo "accepted NUL after Row with shopt $mode nocasematch" >&2
-    exit 1
-  fi
+  for bad in nul no-lf; do
+    if matches_result "$W/$bad.out" 25 ops Row; then
+      echo "accepted $bad output with shopt $mode nocasematch" >&2
+      exit 1
+    fi
+  done
 ); done
 # Preserve the count, theorem and owner. A renamed or exchanged definition
 # must fail even if the altered row still has a valid definition ID.
@@ -577,11 +598,14 @@ done
 check_case try-PairAgreement 48 kernel.theorem.unproved
 check_case try-Restrict 48 kernel.theorem.unproved
 check_case try-PlanSequencePrefix 61 kernel.theorem.unproved
-check_case reads 107 '' reads LibOutsideUnique LibReplaceBounds LibReadHit
-for c in readhit readjunk badmap oldvalue allowmiss naturalkey; do check_case "$c" 107 kernel.theorem.unproved; done
+check_case reads 110 '' reads LibOutsideUnique LibReplaceBounds LibReadHit \
+  LibOutsideSequence LibReadSameValue LibReplaceAtKey
+for c in readhit readjunk badmap oldvalue allowmiss naturalkey untyped extend reversepair stalerow undo; do
+  check_case "$c" 110 kernel.theorem.unproved
+done
 check_case slices 191 '' slices SrcSliceBounds SrcZeroWidthGuard SrcSliceEndPosition SrcTokenSource SrcNonnaturalEmptySliceInvalid
 for c in stricthigh noeof natural nocite interior endsuffix tokencount; do check_case "$c" 191 kernel.theorem.unproved; done
 check_case openslice 0 subset.source.unsupported_or_inconsistent
-for claim in SrcEmptySliceAtEof SrcEmptySlicePastEofInvalid SrcReversedSliceInvalid; do
+for claim in SrcEmptySliceAtEof SrcEmptySlicePastEofInvalid SrcReversedSliceInvalid "${guards[@]}"; do
   check_case "$claim" 191 kernel.theorem.unproved
 done
