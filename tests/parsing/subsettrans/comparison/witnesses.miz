@@ -1,0 +1,74 @@
+:: #60 comparison only. O §§13.4.1, 15.2–4, 16.1–5.
+:: Base 34f59e1bc38fc75ecb254069abfc86c12578d6de, X-DATA source.
+:: The 2025 package is not a dependency of the Formal drafts.
+import evo_foundation.relations, formal.fol.syntax;
+
+:: Give the actual witness as well as its membership law. Both uses
+:: in PlanAppendExistsUnique have set-valued arguments.
+theorem Adjoin:
+  for A, t being set holds ex B being set st B = set_union(A, unordered_pair(t, t)) &
+    (for p being object holds (p in B iff p in A or p = t))
+  by SetUnionDef, UnorderedPairDef;
+
+theorem Intersect:
+  for A, n being set holds ex B being set st B = set_intersection(A, n) &
+    (for p being object holds (p in B iff p in A & p in n))
+  by SetIntersectionDef;
+
+:: The subset clause covers arbitrary objects, including non-pairs.
+theorem RangeCut:
+  for R, m being set holds ex P being set st
+    P = set_intersection(R, cartesian_product(m, graph_range(R))) &
+    (for p being object st p in P holds p in R) &
+    (for i, x being set holds
+      (ordered_pair(i, x) in P iff ordered_pair(i, x) in R & i in m & x in graph_range(R)))
+  by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+
+:: A row supplies its own range witness, even if other keys have the same value.
+theorem RangeWitness:
+  for R, i, x being set st ordered_pair(i, x) in R holds
+    ex a being object st a = i & ordered_pair(a, x) in R;
+
+:: The remaining steps need enumeration membership, extensionality and
+:: instantiation of the range law. Keep both derivations open.
+open theorem PairAgreement:
+  for i, x being set holds fol_pair(i, x) = ordered_pair(i, x)
+proof
+  let i, x be set;
+  One: {i} = unordered_pair(i, i) by UnorderedPairDef;
+  Two: {i, x} = unordered_pair(i, x) by UnorderedPairDef;
+  Same: (for p being object holds (p in fol_pair(i, x) iff p in ordered_pair(i, x)))
+    by One, Two, FolPairDef, OrderedPairDef, UnorderedPairDef;
+  thus thesis by Same;
+end;
+
+open theorem Restrict:
+  for R, n, m being set st (fol_graph R, n) holds
+    ex P being set st for p being object holds (p in P iff p in R &
+      (ex i, x being set st i in m & p = fol_pair(i, x)))
+proof
+  let R, n, m be set;
+  assume Graph: (fol_graph R, n);
+  consider P being set such that
+    Cut: (for p being object st p in P holds p in R) &
+      (for i, x being set holds
+        (ordered_pair(i, x) in P iff ordered_pair(i, x) in R & i in m & x in graph_range(R)))
+    by RangeCut;
+  Covered: (for i, x being set st ordered_pair(i, x) in R holds x in graph_range(R))
+    by RangeWitness, GraphRangeDef;
+  Keep: (for i, x being set holds (fol_pair(i, x) in P iff fol_pair(i, x) in R & i in m))
+    by Cut, Covered, PairAgreement;
+  take P;
+  let p be object;
+  :: Recover set-valued coordinates from the original graph, never
+  :: by narrowing the object binders of CartesianProductDef.
+  Forward: p in P implies p in R & (ex i, x being set st i in m & p = fol_pair(i, x))
+  proof
+    assume Entry: p in P;
+    Old: p in R by Cut, Entry;
+    consider i, x being set such that Row: i in n & p = fol_pair(i, x)
+      by Graph, Old, FolGraphDef;
+    thus thesis by Old, Row, Entry, Keep;
+  end;
+  thus thesis by Forward, Keep;
+end;

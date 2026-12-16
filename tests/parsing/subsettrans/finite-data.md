@@ -308,12 +308,14 @@ sets and set extensionality in the linked foundation.
 
 Run `UPSTREAM="$HOME/mizar-evo" bash tests/parsing/subsettrans/proof-checks.sh`
 from the Formal root with Rust/Cargo 1.99.1 and cached dependencies.
-The [probe](proof-checks.sh) uses processor #116 only, edition 2026,
+The [probe](proof-checks.sh) uses [processor #121][direct], edition 2026,
 a synthetic snapshot and development policy. The printed directory
 retains sources, stdout, stderr and exit codes. The [local checker][local]
 asks the [kernel][kernel] to check a single module at a time. Concatenating
 declaration blocks bypasses imports and changes declaration identities.
-No admission carries over to the linked pilot. The table records
+No admission carries over to the linked pilot. For the historical #116
+run use [the script at #78](https://github.com/aabaa/mizar-evo-formal/blob/cec356c79b9f9bd4314c56e2cc91d2be90d31037/tests/parsing/subsettrans/proof-checks.sh).
+The table records
 [the original 19 cases at #77](https://github.com/aabaa/mizar-evo-formal/blob/6349edc10120696150882a55883f8e2f91ead200/tests/parsing/subsettrans/proof-checks.sh).
 
 | Input | Result at #116 |
@@ -367,11 +369,45 @@ kernel checking gives no verdict on the argument. For successful inputs the
 probe checks the entire returned local theorem identifier. Substituting the
 output for `Absent` in place of `Row` must fail even though both modules
 have the same 24 definitions and one theorem in the same position.
+With `bash -O nocasematch` the same `Row` output must still fail for
+`row` under [O §2.6](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/02.lexical_structure.md#L293-L300).
 
+### Base witnesses and replacement
+
+The [direct probe](comparison/direct.rs) follows [local source intake][direct]
+on import-free files. It requires the edition-bound frontend witness and
+passes the source and declaration environment to the same development
+checker. It skips public interface construction. Compare `loadfol` with
+`fol` and `loadrelations` with `relations` on identical bytes.
+The Base input is the complete [X-DATA relations file][relations],
+including properties and registrations, in the scratch 2026 module.
+The script checks its source digest and the returned identities of all
+23 items (lines 3–25 of `relations.out`) in every successful Base client.
+The 2025 package remains unlinked. See [Migration](../../../README.md#migration)
+for the results.
+
+| Input | Independent check |
+| --- | --- |
+| `fol`, `circular`, `unbound` | Use the [whole FOL-01 file](../../../formal/fol/syntax.miz). In its first definition the new zero cannot define itself. In the sequence definition the length is n, with no binder for `missing`. See [the earlier scope controls](../../../docs/semantic-checking-reproduction.md#expectations-derived-from-s). |
+| `replaceops`, `openreplace`, `replace` | Append the definitions from integers, collections, data and the example prelude without imports. Submit [the existing invalid replacement](../../../formal/foundation/examples.miz#L115-L117) first verbatim, then removing only `open`. Replacing at 0 requires 0 ∈ ∅. `emptyliteral` isolates the smaller valid goal `theorem NoMember: for x being object holds not x in {};` under [O §13.4.1][enum]. |
+| `outofrange`, `anyreplace`, `emptylength`, `allow` | [LibReplaceDef](../../../formal/foundation/collections.miz#L78-L85) rules out every key outside the domain. Dropping the guard would forbid even changing [1] to [2] at 0. Substitute Base's `empty_set` **only for the length** and cite its membership law. The positive replacement claim at that length is false. Transfer needs `fol_zero = empty_set`. |
+| [Adjoin and Intersect](comparison/witnesses.miz#L6-L16) | Exhibit the sets in the existential statements. The old member and top-only examples above distinguish `dropold` and `keeptop`. |
+| [RangeCut and RangeWitness](comparison/witnesses.miz#L18-L30) | For R = [0,1] and m = 1, the product alone contains (0,1), absent from R (`cross`). For R = [1] the row (0,1) has key 0, and key 1 cannot witness that value (`wrongkey`). |
+
+Two **valid** steps test the limits of the checker. `usewitness` appends
+the [Covered claim](comparison/witnesses.miz#L57-L58) after RangeWitness.
+It universally quantifies the local R and cites RangeWitness and [GraphRangeDef](https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/relations.miz#L68-L76).
+`covered` removes the redundant range condition from RangeCut and adds
+the range citation. Every old pair supplies its own key. In `witnesses`
+the full draft follows both source modules with its imports removed.
+Its open proofs still require pair agreement and the graph hypothesis
+to recover set-valued coordinates. A refusal supplies no counterexample.
+
+[direct]: https://github.com/aabaa/mizar-evo/blob/63555d9fd9a39f7dda52fc7112894867665a5e64/crates/mizar-test/tests/foundation_pin/m_seq.rs#L674-L707
 [open]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/16.theorems_and_proofs.md#161-theorem-roles-and-status
 [enum]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/13.term_expression.md#1341-set-enumeration
-[local]: https://github.com/aabaa/mizar-evo/blob/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10/crates/mizar-proof/src/status.rs#L50-L65
-[kernel]: https://github.com/aabaa/mizar-evo/blob/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10/crates/mizar-kernel/src/checker.rs#L5334-L5353
+[local]: https://github.com/aabaa/mizar-evo/blob/63555d9fd9a39f7dda52fc7112894867665a5e64/crates/mizar-proof/src/status.rs#L50-L65
+[kernel]: https://github.com/aabaa/mizar-evo/blob/63555d9fd9a39f7dda52fc7112894867665a5e64/crates/mizar-kernel/src/checker.rs#L5334-L5353
 [ordered]: https://github.com/aabaa/mizar-evo/blob/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10/crates/mizar-kernel/src/checker.rs#L6096-L6118
 [next]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7755128356
 [shared]: https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7755128030

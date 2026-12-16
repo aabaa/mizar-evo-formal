@@ -2,8 +2,10 @@
 # #60 only. Run from the Formal root with UPSTREAM pointing to mizar-evo.
 # Check local source with the processor. Keep each input, stream and status.
 set -euo pipefail
+shopt -u nocasematch
 P=tests/parsing/subsettrans
-V=f4c1cf0f24d0add3400f7573e31a7bb6ea044f10
+# Comparison only. INIT-02/v1 remains at 22d63fd0.
+V=63555d9fd9a39f7dda52fc7112894867665a5e64
 W=$(mktemp -d)
 echo "$W"
 mkdir -p "$W"/{processor,probe,unit/src}
@@ -23,6 +25,7 @@ cat >> "$W/probe/local.rs" <<'RS'
     Ok(())
 }
 RS
+cp "$P/comparison/direct.rs" "$W/probe/"
 cat > "$W/probe/Cargo.toml" <<'TOML'
 [package]
 name = "proof-probe"
@@ -31,9 +34,12 @@ edition = "2024"
 [[bin]]
 name = "local"
 path = "local.rs"
+[[bin]]
+name = "direct"
+path = "direct.rs"
 [dependencies]
 TOML
-for dep in build checker proof resolve session; do
+for dep in build checker frontend proof resolve session; do
   echo "mizar-$dep = { path = \"../processor/crates/mizar-$dep\" }" >> "$W/probe/Cargo.toml"
 done
 cp "$W/processor/Cargo.lock" "$W/probe/"
@@ -143,6 +149,52 @@ MIZ
 sed 's/st i <> n \&$/st/' "$W/keep" > "$W/anyslot"
 sed 's/st not fol_value(R,n,y) \&$/st/' "$W/last" > "$W/stale"
 
+# Run the unmodified modules both through the public interface loader and
+# directly as local sources. Never fall back from a failed load to success.
+cp "$F" "$W/fol"
+cp "$W/processor/tests/fixtures/x-data/foundation/src/relations.miz" "$W/relations"
+(cd "$W" && echo '47d905a18d4155400a09653c787bba32207177d047c429adcfafce085cf507cf  relations' | sha256sum -c -)
+sed 's/fol_graph(R, n)/fol_graph(R, missing)/' "$F" > "$W/unbound"
+sed 's/fol_zero -> set equals {}/fol_zero -> set equals fol_zero/' "$F" > "$W/circular"
+for law in Adjoin Intersect RangeCut RangeWitness; do
+  { cat "$W/relations"; sed -n "/^theorem $law:/,/;$/p" "$P/comparison/witnesses.miz"; } > "$W/base-$law"
+done
+sed 's/p in A or p = t/p = t/' "$W/base-Adjoin" > "$W/dropold"
+sed 's/p in A \& p in n/p in A/' "$W/base-Intersect" > "$W/keeptop"
+sed 's/ordered_pair(i, x) in R \& i in m/i in m/' "$W/base-RangeCut" > "$W/cross"
+sed 's/a = i \&/a = x \&/' "$W/base-RangeWitness" > "$W/wrongkey"
+# Valid, but requires introducing a witness into the definition of range.
+sed 's/ \& x in graph_range(R)//;s/by SetIntersectionDef,/by GraphRangeDef, SetIntersectionDef,/' \
+  "$W/base-RangeCut" > "$W/covered"
+{
+  cat "$W/base-RangeWitness"
+  sed -n '/^  Covered:/,/;$/p' "$P/comparison/witnesses.miz" | sed 's/^  Covered:/theorem Covered: for R being set holds/'
+} > "$W/usewitness"
+{ cat "$W/relations" "$F"; sed '/^import /d' "$P/comparison/witnesses.miz"; } > "$W/witnesses"
+
+# Keep the entire authored judgment. Change status only in scratch, then
+# vary just the length and its citation for the Base comparison.
+{
+  cat "$F"
+  sed '/^import /d' formal/foundation/{integers,collections,data}.miz
+  sed '/^import /d; /^open theorem /,$d' formal/foundation/examples.miz
+} > "$W/replaceops"
+sed -n '/^open theorem ReplaceOutOfRangeInvalid:/,/;$/p' formal/foundation/examples.miz > "$W/invalid"
+cat "$W/replaceops" "$W/invalid" > "$W/openreplace"
+sed 's/^open //' "$W/openreplace" > "$W/replace"
+{
+  cat "$W/replaceops"
+  sed -n '10,13p' "$W/relations"
+  sed 's/^open //;s/lib_replace(fol_zero, fol_zero,/lib_replace(fol_zero, empty_set,/;s/FolZeroDef/EmptySetValueDef/' "$W/invalid"
+} > "$W/emptylength"
+sed 's/^  not (lib_replace/  (lib_replace/' "$W/emptylength" > "$W/allow"
+{
+  cat "$W/replaceops"
+  echo 'theorem NoReplace: for S, n, i, x, T being set st not i in n holds not lib_replace(S, n, i, x, T) by LibReplaceDef;'
+} > "$W/outofrange"
+sed '/^theorem NoReplace:/s/ st not i in n holds/ holds/' "$W/outofrange" > "$W/anyreplace"
+echo 'theorem NoMember: for x being object holds not x in {};' > "$W/emptyliteral"
+
 cd "$W/unit"
 # Check the returned local ID, including the namespace and declaration
 # position. Each successful module has zero or one theorem, always last.
@@ -157,7 +209,16 @@ matches_result() {
   mapfile -t lines < "$file"
   [[ ${#lines[@]} = $((count + 2)) && ${lines[0]} = "collected $count" &&
      ${lines[1]} = "checked $count" ]] || return 1
-  for ((i=0; i<count; i++)); do
+  # The full Base module also contains registrations. Check every returned
+  # identity against the same 23-item prefix, including in theorem clients.
+  i=0
+  if [[ ${5:-} = relations ]]; then
+    local digest
+    digest=$(sed -n '3,25p' "$file" | sha256sum) || return 1
+    [[ $digest = '5a922acb847b79550933cf1d177466f471ab808d809bc586577ea921bac88ac1  -' ]] || return 1
+    i=23
+  fi
+  for ((; i<count; i++)); do
     if [[ -n $theorem && $i = $((count - 1)) ]]; then
       [[ ${lines[i+2]} = "$expected" ]] || return 1
     else
@@ -166,18 +227,19 @@ matches_result() {
   done
 }
 
+runner=local
 check_case() {
   local c=$1 count=$2 error=${3:-} theorem=${4:-} rc=0
   cp "$W/$c" src/sample.miz
-  "$W/target/debug/local" sample > "$W/$c.out" 2> "$W/$c.err" || rc=$?
+  "$W/target/debug/$runner" sample > "$W/$c.out" 2> "$W/$c.err" || rc=$?
   echo "$rc" > "$W/$c.status"
-  echo "$c ($rc)"
+  echo "$runner $c ($rc)"
   head -2 "$W/$c.out"
   cat "$W/$c.err"
   if [[ $count != 0 ]]; then grep -Fxq "collected $count" "$W/$c.out"; fi
   if [[ -z $error ]]; then
     [[ $rc = 0 ]]
-    matches_result "$W/$c.out" "$count" "$theorem" "${5:-}" || {
+    matches_result "$W/$c.out" "$count" "$theorem" "${5:-}" "${6:-}" || {
       echo "$c: unexpected result, expected $count items and theorem '${theorem:-none}'" >&2
       exit 1
     }
@@ -195,6 +257,11 @@ check_case outside 25 '' Outside 24
 # Same definitions, counts and theorem position, different theorem.
 if matches_result "$W/absent.out" 25 Row 24; then
   echo 'accepted Absent in place of Row' >&2
+  exit 1
+fi
+# Even when invoked with bash -O nocasematch, only the exact case matches.
+if matches_result "$W/slot.out" 25 row 24; then
+  echo 'accepted Row in place of row' >&2
   exit 1
 fi
 # Present is a valid obligation still unproved, not a negative example.
@@ -222,3 +289,28 @@ check_case keep 30 '' Keep 28
 check_case last 30 '' Last 28
 check_case anyslot 30 kernel.theorem.unproved
 check_case stale 30 kernel.theorem.unproved
+
+cp "$W/fol" "$W/loadfol"
+cp "$W/relations" "$W/loadrelations"
+check_case loadfol 0 'load: declaration.unsupported-interface'
+check_case loadrelations 0 'load: declaration.unsupported-notation'
+
+runner=direct
+check_case fol 57
+check_case unbound 0 checker.definition.unknown
+check_case circular 0 checker.definition.circular
+check_case replaceops 105
+check_case openreplace 0 subset.source.unsupported_or_inconsistent
+check_case replace 106 kernel.theorem.unproved
+check_case outofrange 106 '' NoReplace 105
+check_case anyreplace 106 kernel.theorem.unproved
+check_case emptylength 107 '' ReplaceOutOfRangeInvalid 106
+check_case allow 107 kernel.theorem.unproved
+check_case emptyliteral 1 kernel.theorem.unproved
+check_case relations 23 '' '' '' relations
+for law in Adjoin Intersect RangeCut RangeWitness; do
+  check_case "base-$law" 24 '' "$law" 17 relations
+done
+for c in dropold keeptop cross wrongkey covered; do check_case "$c" 24 kernel.theorem.unproved; done
+check_case usewitness 25 kernel.theorem.unproved
+check_case witnesses 0 subset.source.unsupported_or_inconsistent
