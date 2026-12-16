@@ -32,6 +32,32 @@ theorem LibReadHit:
     (lib_lookup(R, A, k, r) implies lib_map(R, A) & k in A)
   by LibAtDef, LibLookupDef;
 
+:: A read outside a sequence cannot be turned into an update. The map
+:: view checks finiteness of the domain. Only indexing checks the key.
+theorem LibOutsideSequence:
+  for R, n, i, r being set st fol_sequence(R, n) & not i in n holds
+    (lib_lookup(R, n, i, r) iff fol_finite(n) & r = lib_none) &
+    (lib_at(R, n, i, r) iff fol_natural(i) & r = lib_none) &
+    (for x, T being set holds not lib_replace(R, n, i, x, T))
+  by FolSequenceDef, LibMapDef, LibLookupDef, LibAtDef, LibReplaceDef;
+
+:: A non-None read establishes the domain guard for replacement.
+:: Writing x leaves the graph unchanged exactly when its row is present.
+theorem LibReadSameValue:
+  for R, n, i, r, x being set st lib_at(R, n, i, r) & r <> lib_none holds
+    (lib_replace(R, n, i, x, R) iff fol_pair(i, x) in R)
+  by LibAtDef, LibReplaceDef, FolValueDef;
+
+:: Repeating the write is valid on T. Test any candidate value against
+:: the graph proposed as output, keeping the original input and key.
+theorem LibReplaceAtKey:
+  for S, n, i, x, T being set st lib_replace(S, n, i, x, T) holds
+    lib_replace(T, n, i, x, T) &
+    (for y being set holds
+      (lib_replace(S, n, i, y, S) iff fol_pair(i, y) in S) &
+      (lib_replace(S, n, i, y, T) iff fol_pair(i, y) in T))
+  by LibReplaceDef, FolValueDef;
+
 open theorem PlanPairInjective:
   for a, b, c, d being set st fol_pair(a, b) = fol_pair(c, d) holds a = c & b = d
 proof

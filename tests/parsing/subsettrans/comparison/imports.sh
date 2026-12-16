@@ -101,3 +101,34 @@ for id in natural nocite; do
 done
 split_input predicate 177 slices
 probe predicate imported consumer checker.definition.unknown 'loaded consumer'
+
+# Replay the first producer edge on the path to SrcSliceDef. Compare
+# predicate and functor use in otherwise identical definition blocks.
+probe integers imported formal.foundation.integers checker.definition.unknown 'loaded formal.foundation.integers'
+sed -n '1,15p' src/formal/foundation/integers.miz > src/formal/foundation/add.miz
+probe add imported formal.foundation.add checker.definition.unknown 'loaded formal.foundation.add'
+cat > src/formal/foundation/use.miz <<'MIZ'
+import ..fol.syntax;
+definition
+  let n be set;
+  pred TestDef: test(n) means n = fol_zero;
+end;
+MIZ
+probe number imported formal.foundation.use success c08ead6c71b0a63878c0131c0173c829ea3cac66af3253c52c9abd96c931d9ac
+sed -i 's/n = fol_zero/fol_natural(n)/' src/formal/foundation/use.miz
+probe guard imported formal.foundation.use checker.definition.unknown 'loaded formal.foundation.use'
+
+# Hold the entire client fixed. Add the unused FolSignature structure
+# to the same producer after fol_zero and compare with one local module.
+cp src/zero.miz src/producer.miz
+printf 'import .producer;\ntheorem Test: for x being set holds x = x;\n' > src/consumer.miz
+probe plain imported consumer success 1cef172fec0d3180ebe47c998d4804845918e237906fc533fd773ce48dbe7676
+sed -n '252,259p' src/formal/fol/syntax.miz >> src/producer.miz
+probe record imported consumer subset.source.unsupported_or_inconsistent 'loaded consumer'
+{ cat src/producer.miz; tail -n +2 src/consumer.miz; } > src/joined.miz
+probe joined imported joined success ba005a5af8484ffe796ed927d3f7d804b28ccccffe030ce1e5fad8eb0910417c
+
+# Move the entire prelude across the boundary. The target and its
+# citation are the only item left in the consumer.
+split_input target 1380 slices
+probe target imported consumer checker.definition.citation 'loaded consumer'
