@@ -1,0 +1,128 @@
+:: #60, O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§5.5.1, 16.2-3, 20.4.1.
+:: Independent hand inputs for the first provider decision.
+import formal.fol.syntax as FolSyntax, formal.foundation.collection_lemmas;
+import formal.source.syntax, formal.source.parsing;
+import .group, .words, .cursor, .whole, .singleton;
+
+definition
+  func PilotSampleIdDef: pilot_sample_id -> set equals
+    fol_pair(src_seq1(pc_add(pc_sixtyfour, pc_four)), fol_zero);
+end;
+definition
+  func PilotSampleTokensDef: pilot_sample_tokens -> set equals
+    src_seq2(src_token(src_span(pilot_sample_id, fol_zero, fol_one), src_space, pilot_space),
+             src_token(src_span(pilot_sample_id, fol_one, fol_two), src_code, pilot_first));
+end;
+definition
+  let n be set;
+  func PilotSampleRootDef: pilot_sample_root(n) -> set equals
+    src_seq1(src_node(src_unit, src_span(pilot_sample_id, fol_zero, n),
+      src_root, fol_zero, fol_zero, fol_zero));
+end;
+definition
+  let B, T, N, recovery be set;
+  func PilotSampleDef: pilot_sample(B, T, N, recovery) -> SrcInput equals
+    SrcInput(version: fol_one, source_id: pilot_sample_id, source_bytes: B,
+      environment: fol_pair(src_seq1(pc_add(pc_sixtyfour, pc_add(pc_four, fol_one))), src_seq1(fol_one)),
+      origin: fol_pair(src_hand, fol_zero), tokens: T, nodes: N,
+      diagnostics: fol_zero, recovered: recovery);
+end;
+
+:: Report the first refusal. Never call the provider on an unready input.
+definition
+  let I be SrcInput;
+  let C be set;
+  algorithm pilot_provider_stage(I, C) -> set
+    ensures (result = fol_zero iff not (src_input I)) &
+      (result = fol_one iff (src_input I) & not (pc_inventory I, C)) &
+      (result = fol_two iff (src_input I) & (pc_inventory I, C) & not (pilot_ready I, C)) &
+      (result = fol_three iff (pilot_ready I, C) & not (pilot_provider_match I, C)) &
+      (result = pc_four iff (pilot_ready I, C) & (pilot_provider_match I, C))
+  do
+    if not (src_input I) do return fol_zero; end;
+    if not (pc_inventory I, C) do return fol_one; end;
+    if not (pilot_ready I, C) do return fol_two; end;
+    const matched := pilot_provider(I, C);
+    if matched = fol_one do return pc_four; end;
+    return fol_three;
+  end;
+end;
+
+definition
+  algorithm pilot_gate_cases() -> set
+    ensures result = fol_one
+  do
+    const N := pilot_sample_root(fol_zero);
+    const clean := pilot_sample(fol_zero, fol_zero, N, fol_zero);
+    const missing := pilot_sample(fol_zero, fol_zero, fol_zero, fol_zero);
+    const recovered := pilot_sample(fol_zero, fol_zero, N, fol_one);
+    const empty := pilot_provider_stage(clean, fol_zero);
+    const no_root := pilot_provider_stage(missing, fol_zero);
+    const extra := pilot_provider_stage(clean, src_seq1(fol_zero));
+    const dirty := pilot_provider_stage(recovered, fol_zero);
+    if empty <> fol_three or no_root <> fol_zero or extra <> fol_one or dirty <> fol_two
+      do return fol_zero; end;
+
+    :: Space and X are adjacent tokens. Only token 1 is Code.
+    const gap := pilot_sample(src_seq2(pc_thirtytwo, pilot_x), pilot_sample_tokens,
+      pilot_sample_root(fol_two), fol_zero);
+    const exact := pilot_provider_stage(gap, src_seq1(fol_one));
+    const trivia := pilot_provider_stage(gap, src_seq1(fol_zero));
+    const omitted := pilot_provider_stage(gap, fol_zero);
+    const repeated := pilot_provider_stage(gap, src_seq2(fol_one, fol_one));
+    if exact <> fol_three or trivia <> fol_one or omitted <> fol_one or repeated <> fol_one
+      do return fol_zero; end;
+    return fol_one;
+  end;
+end;
+
+:: Inventory depends on the token rows, even when a different gate fails.
+open lemma PilotEmptyCodes:
+  for I being SrcInput st I.tokens = fol_zero holds
+    (pc_inventory I, fol_zero) & not (pc_inventory I, src_seq1(fol_zero))
+proof
+  let I be SrcInput;
+  assume A1: I.tokens = fol_zero;
+  A2: not (ex t, s, B being set st (src_token_at I.tokens, t, s, src_code, B))
+    by A1, SrcTokenAtDef, FolValueDef, FolZeroDef;
+  thus thesis by A2, PcInventoryDef, PilotZeroGraph, FolSequenceDef, PlanGraphLookup, FolZeroDef;
+end;
+
+open lemma PilotSpaceCodes:
+  for I being SrcInput st I.tokens = pilot_sample_tokens & src_space <> src_code holds
+    (pc_inventory I, src_seq1(fol_one)) & not (pc_inventory I, src_seq1(fol_zero)) &
+    not (pc_inventory I, fol_zero) & not (pc_inventory I, src_seq2(fol_one, fol_one))
+proof
+  let I be SrcInput;
+  assume A1: I.tokens = pilot_sample_tokens & src_space <> src_code;
+  A2: (for t being set holds
+    ((ex s, B being set st (src_token_at I.tokens, t, s, src_code, B)) iff t = fol_one))
+    by A1, PilotSampleTokensDef, SrcTokenAtDef, SrcTokenDef, SrcSeq2Def,
+       FolValueDef, PlanPairInjective;
+  A3: (fol_sequence src_seq1(fol_one), fol_one)
+    by PilotZeroGraph, FolSequenceDef, SrcSeq1Def, FolGraphDef, FolSetMembersDef,
+       FolValueDef, FolOneDef, PlanPairInjective;
+  :: The duplicate supplies the right ID twice, forcing 1 in 1.
+  A4: not (pc_inventory I, src_seq2(fol_one, fol_one))
+    by PcInventoryDef, SrcSeq2Def, FolValueDef, FolSequenceDef, PlanGraphLookup,
+       FolZeroDef, FolOneDef;
+  thus thesis by A2, A3, A4, PcInventoryDef, SrcSeq1Def, FolValueDef,
+    PlanPairInjective, PlanGraphLookup, FolSequenceDef, FolZeroDef, FolOneDef;
+end;
+
+:: Even a complete inventory cannot make the only node have a child.
+open lemma PilotNoBlock:
+  for I being SrcInput, C, n being set st (pilot_ready I, C) &
+    I.nodes = pilot_sample_root(n) holds not (pilot_provider_match I, C)
+proof
+  let I be SrcInput;
+  let C, n be set;
+  assume A1: (pilot_ready I, C) & I.nodes = pilot_sample_root(n);
+  A2: (for i, s, A, children, d being set st
+    (fol_value I.nodes, i, src_node(src_unit, s, src_root, A, children, d))
+    holds children = fol_zero)
+    by A1, PilotSampleRootDef, SrcSeq1Def, SrcNodeDef, FolValueDef, PlanPairInjective;
+  A3: not (fol_sequence fol_zero, fol_one)
+    by FolSequenceDef, FolGraphDef, FolValueDef, FolOneDef, FolZeroDef;
+  thus thesis by A2, A3, PilotProviderMatchDef, PilotFinishDef, PilotRowDef;
+end;

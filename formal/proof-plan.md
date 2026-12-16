@@ -80,6 +80,15 @@ repeating `fol_finite` witness into `lib_enumerates`; finite pigeonhole proves
 length uniqueness and the strict-growth bound. Prove addition by induction
 over its existing finite witness before concatenation index arithmetic.
 
+For [#60's first table slot](../tests/parsing/subsettrans/singleton.miz),
+specialize `PlanPairInjective` and `PlanGraphLookup` to the graph {(0,0)}.
+Use `PlanNaturalAddition` and `PlanConcatExistsUnique` to identify the
+actual concat with the append witness. Then recover presence from the
+domain and prove both option cases. The [bounded run](../tests/parsing/subsettrans/finite-data.md#one-slot-execution)
+leaves these derivations and the representation proof open. Continue with
+[inventory and provider refusal](../tests/parsing/subsettrans/gates.miz)
+before transferring any result to the matching or term-table contracts.
+
 Use natural and structural induction from an explicitly selected library
 profile. Needed structural induction is on earlier rows of finite FOL/AST
 derivations, with witness independence: equal syntax can have repeated or

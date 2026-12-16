@@ -1,0 +1,94 @@
+:: #60, O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§9.1, 16.2-3, 20.4.1.
+:: The first non-Var row of pilot_terms. All derivations remain open.
+import formal.fol.syntax as FolSyntax, formal.foundation.integers;
+import formal.foundation.collections, formal.foundation.collection_lemmas;
+import formal.source.syntax, formal.source.parsing;
+
+:: Use the actual update in terms.miz. Form the option from the domain
+:: check and the raw lookup, never from a test for a nonzero payload.
+definition
+  let i be set;
+  algorithm pilot_read_after_append(i) -> set
+    requires i in fol_two
+    ensures (lib_at src_seq1(fol_zero), fol_one, i, result) &
+      (result = lib_some(fol_zero) iff i = fol_zero) &
+      (result = lib_none iff i = fol_one)
+  do
+    var R := fol_zero;
+    R := pc_concat(R, src_seq1(fol_zero));
+    const raw := pc_get(R, i);
+    if i in pc_length(R) do return lib_some(raw); end;
+    return lib_none;
+  end;
+end;
+
+:: 1. Invert the single graph entry before reasoning about lookup.
+open lemma PilotZeroGraph:
+  (fol_sequence fol_zero, fol_zero) &
+  (fol_sequence src_seq1(fol_zero), fol_one) &
+  (for i, x being set holds
+    ((fol_value src_seq1(fol_zero), i, x) iff i = fol_zero & x = fol_zero))
+proof
+  A1: (fol_successor fol_zero, fol_one)
+    by FolZeroDef, FolOneDef, FolSuccessorDef, FolNaturalDef,
+       FolTransitiveDef, FolSubsetDef, FolSetMembersDef;
+  A2: (for i, x being set holds
+    ((fol_value src_seq1(fol_zero), i, x) iff i = fol_zero & x = fol_zero))
+    by SrcSeq1Def, FolValueDef, PlanPairInjective;
+  thus thesis by A1, A2, SrcSeq1Def, FolZeroDef, FolOneDef, FolSuccessorDef,
+    FolSetMembersDef, FolSequenceDef, FolGraphDef;
+end;
+
+:: 2. Show that concatenating the singleton realizes the specified append.
+open lemma PilotZeroAppend:
+  (lib_append fol_zero, fol_zero, fol_zero, src_seq1(fol_zero)) &
+  pc_concat(fol_zero, src_seq1(fol_zero)) = src_seq1(fol_zero) &
+  pc_length(src_seq1(fol_zero)) = fol_one &
+  pc_get_last_index(src_seq1(fol_zero)) = fol_zero
+proof
+  A1: (fol_successor fol_zero, fol_one) & (fol_successor fol_one, fol_two)
+    by FolZeroDef, FolOneDef, FolTwoDef, FolSuccessorDef, FolNaturalDef,
+       FolTransitiveDef, FolSubsetDef, FolSetMembersDef;
+  A2: (lib_append fol_zero, fol_zero, fol_zero, src_seq1(fol_zero))
+    by A1, PilotZeroGraph, LibAppendDef, FolZeroDef;
+  A3: pc_length(fol_zero) = fol_zero & pc_length(src_seq1(fol_zero)) = fol_one
+    by PilotZeroGraph, PcSequenceDef, PcLengthDef, FolSequenceDef, FolGraphDef, PlanGraphLookup,
+       FolSetMembersDef, FolValueDef, FolZeroDef, FolOneDef;
+  A4: pc_get_last_index(src_seq1(fol_zero)) = fol_zero
+    by A3, PcGetLastIndexDef, FolSuccessorDef, FolOneDef, FolZeroDef;
+  :: Addition witnesses [0] and [0,1]. Only the right index 0 is moved.
+  A5: (fol_sequence src_seq2(fol_zero, fol_one), fol_two) &
+    (fol_value src_seq2(fol_zero, fol_one), fol_zero, fol_zero) &
+    (fol_value src_seq2(fol_zero, fol_one), fol_one, fol_one)
+    by A1, SrcSeq2Def, FolTwoDef, FolZeroDef, FolOneDef, FolSuccessorDef,
+       FolSequenceDef, FolGraphDef, FolSetMembersDef, FolValueDef, PlanPairInjective;
+  A6: (lib_nat_add fol_zero, fol_zero, fol_zero) & (lib_nat_add fol_zero, fol_one, fol_one)
+    by A1, A5, PilotZeroGraph, LibNatAddDef, FolSuccessorDef, FolZeroDef, FolOneDef;
+  A7: (lib_concat fol_zero, fol_zero, src_seq1(fol_zero), fol_one, src_seq1(fol_zero))
+    by A6, PilotZeroGraph, LibConcatDef, PlanNaturalAddition, FolZeroDef, FolOneDef, LibNatAddDef;
+  thus thesis by A2, A3, A4, A7, PilotZeroGraph, PcSequenceDef, PcConcatDef, PlanConcatExistsUnique;
+end;
+
+:: 3. Relate any returned bit b satisfying the comparison postcondition
+:: to the *unique* LIB-01 option at i. Neither the bit nor the raw default
+:: alone is a lookup witness for an arbitrary graph.
+open theorem PilotZeroRead:
+  for R, i, b, r being set st R = pc_concat(fol_zero, src_seq1(fol_zero)) &
+    i in fol_two & b in fol_two & b <> i holds
+    pc_get(R, i) = fol_zero &
+    (b = fol_one iff i in pc_length(R)) &
+    (b = fol_one iff (fol_value R, i, fol_zero)) &
+    ((lib_at R, fol_one, i, r) iff r = fol_pair(b, pc_get(R, i))) &
+    lib_some(fol_zero) <> lib_none
+proof
+  let R, i, b, r be set;
+  assume A1: R = pc_concat(fol_zero, src_seq1(fol_zero)) & i in fol_two & b in fol_two & b <> i;
+  A2: (i = fol_zero & b = fol_one) or (i = fol_one & b = fol_zero) by A1, FolTwoDef;
+  A3: R = src_seq1(fol_zero) & pc_length(R) = fol_one by A1, PilotZeroAppend;
+  A4: (fol_natural i) by A2, PilotZeroGraph, FolSequenceDef;
+  A5: lib_some(fol_zero) <> lib_none
+    by LibSomeDef, LibNoneDef, PlanPairInjective, FolZeroDef, FolOneDef;
+  A6: pc_get(R, i) = fol_zero by A3, PilotZeroGraph, PcGetDef;
+  thus thesis by A2, A3, A4, A5, A6, PilotZeroGraph, LibAtDef,
+    LibSomeDef, LibNoneDef, FolZeroDef, FolOneDef;
+end;
