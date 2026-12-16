@@ -964,12 +964,28 @@ For the [#148 comparison](https://github.com/aabaa/mizar-evo/commit/940592fbecdf
 after [#146](https://github.com/aabaa/mizar-evo/pull/146), run
 `bash -O nocasematch tests/parsing/subsettrans/proof-checks.sh --cuts-148`.
 The script now takes the same `formalcut` proof directly from
-[Restrict](comparison/witnesses.miz#L147-L157). Keep its checked input
+[Restrict](comparison/witnesses.miz#L147-L158). Keep its checked input
 digest and the original #140 expectations. In `wrongcut` use R = [1,0]
 and m = 1. The product keeps the first row, while the changed formula
-keeps the second. The combined local `witnesses` input includes all 16
+keeps the second. This refutes the proposed witness for the altered
+goal. Filtering by value could satisfy that existential. The combined local `witnesses` input includes all 16
 theorems with imports removed and 49 prerequisite items supplied locally.
 It does not link the Base package or import a proof into Formal.
+
+The [public import probe](comparison/imports.sh) uses a second layout.
+Place a copy of the processor's X-DATA foundation under the scratch
+client's lock and use a path dependency. Compare its original 2025
+manifest with a 2026 **comparison only** copy. Preserve every source
+byte. Run the complete witness file separately. For `linked-cut` take
+only the original Restrict declaration and proof, importing the full
+relations and FOL syntax modules it uses. Check `linked-keep` for the
+same intersection and arbitrary R. An old row at a retained key supplies
+its own range witness, and every new row is in R by intersection.
+Removing the key guard (`linked-tail`) would preserve the discarded
+second row of [1,0] at m = 1. The `linked-graph` attempt demands only
+that this cut be a graph on m, including totality and functionality.
+The `linked-prefix` attempt takes the same witness for the original
+sequence and row goal.
 
 ### Truth of an exclusion clause
 

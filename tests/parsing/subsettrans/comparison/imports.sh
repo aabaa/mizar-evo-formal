@@ -12,7 +12,7 @@ cat >> "$W/probe/imported.rs" <<'RS'
     let sequence = mizar_checker::source_sequent::check_imported_definitions(&graph)?;
     println!("collected {}", sequence.items().len());
 RS
-if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-* ]]; then
+if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-* || $2 = --cuts-148 ]]; then
   # Check the exact sequence whose IDs we report. The policy facade
   # rebuilds it separately and returns only registration identities.
   cat >> "$W/probe/imported.rs" <<'RS'
@@ -50,7 +50,7 @@ done
 
 # Keep the complete authored modules. The short client removes only
 # unrelated fixtures and open claims after the target.
-if [[ $2 != --pilot-* ]]; then cp -r formal "$D/"; fi
+if [[ $2 != --pilot-* && $2 != --cuts-148 ]]; then cp -r formal "$D/"; fi
 root=$PWD
 format=
 
@@ -71,6 +71,61 @@ probe() {
     { for line; do echo "$line"; done; } | cmp - "$W/$id.out"
   fi
 }
+
+if [[ $2 = --cuts-148 ]]; then
+  # The provider must be inside this scratch workspace for the snapshot
+  # recheck. Keep its original sources and compare both manifest editions.
+  format=indexed
+  cp -r "$W/processor/tests/fixtures/x-data/foundation" base
+  cmp base/src/relations.miz "$W/relations"
+  printf '\n[dependencies]\nevo_foundation = { path = "base" }\n' >> Cargo.toml
+  cargo generate-lockfile --offline
+  mkdir src/fol
+  cp "$root/formal/fol/syntax.miz" src/fol/
+  cp -r "$root/formal/foundation" src/
+  cp "$root/$P/comparison/witnesses.miz" src/
+  {
+    echo 'import evo_foundation.relations, formal.fol.syntax;'
+    sed -n '/^theorem Restrict:/,$p' src/witnesses.miz
+  } > src/cut.miz
+  probe edition-cut imported cut 'load: incompatible source edition'
+  probe edition-full imported witnesses 'load: incompatible source edition'
+  sed -i 's/edition = "2025"/edition = "2026"/' base/Cargo.toml
+  probe linked-full imported witnesses subset.source.unsupported_or_inconsistent 'loaded witnesses'
+  probe linked-cut imported cut success 06e740e0d6c261390665db724ddba92056cacb186dfb187cbe12080e74b53147
+  sed 's/i in m \& p =/x in m \& p =/' src/cut.miz > src/wrongcut.miz
+  probe linked-wrong imported wrongcut kernel.theorem.unproved 'loaded wrongcut' 'collected 84'
+
+  # Separate the exact row clause from formation of the new sequence.
+  {
+    head -1 src/cut.miz
+    cat <<'MIZ'
+theorem Keep:
+  for R, m being set holds ex P being set st
+    P = set_intersection(R, cartesian_product(m, graph_range(R))) &
+    (for i, x being set st i in m holds (fol_value(P, i, x) iff fol_value(R, i, x)))
+proof
+  let R, m be set;
+  take set_intersection(R, cartesian_product(m, graph_range(R)));
+  thus thesis by FolValueDef, FolPairDef, SetIntersectionDef, CartesianProductDef,
+    GraphRangeDef, OrderedPairDef, UnorderedPairDef;
+end;
+MIZ
+  } > src/keep.miz
+  probe linked-keep imported keep success 49fd3c27a1ab8a6a1998677de0c0648a820a5d0f56c5e5e64204b4fa410e191c
+  sed 's/ st i in m holds/ holds/' src/keep.miz > src/allrows.miz
+  probe linked-tail imported allrows kernel.theorem.unproved 'loaded allrows' 'collected 84'
+  { head -1 src/cut.miz; sed -n '/^theorem PlanSequencePrefix:/,$p' "$W/prefixcut"; } > src/prefix.miz
+  sed 's/PlanSequencePrefix/CutGraph/
+    /ex P being set st fol_sequence(P, m)/{
+      s/fol_sequence(P, m) \&/P = set_intersection(R, cartesian_product(m, graph_range(R))) \& fol_graph(P, m)/
+      n
+      d
+    }' src/prefix.miz > src/graphcut.miz
+  probe linked-graph imported graphcut kernel.theorem.unproved 'loaded graphcut' 'collected 84'
+  probe linked-prefix imported prefix kernel.theorem.unproved 'loaded prefix' 'collected 84'
+  exit 0
+fi
 
 if [[ $2 = --pilot-* ]]; then
   format=indexed

@@ -351,7 +351,7 @@ theorem artifacts.
 | SRC-01 (70) | 4 | 4 | 66 |
 | Pilot (6) | 0 | 0 | 6 |
 | SAT encoding helpers (5) | 0 | 0 | 5 |
-| Comparison targets left open in #85 (2) | 2 | 0 | 0 |
+| Comparison targets left open in #85 (2) | 2 | 1 | 0 |
 
 [SrcReversedSliceInvalid and SrcExtraDetailInvalid](formal/source/examples.miz#L33-L79)
 each use the singleton {0} to distinguish 1 from 0. The first projects the
@@ -445,10 +445,14 @@ check locally. Only PairAgreement closes an existing comparison target.
 The new Base law restricts arbitrary R to keys in m with object coordinates.
 Replacing the Base pair in the membership test by the equal Formal pair
 reaches `kernel.theorem.unproved` there. After [processor #146](https://github.com/aabaa/mizar-evo/pull/146),
-the same witness proves [Restrict](tests/parsing/subsettrans/comparison/witnesses.miz#L147-L157)
+the same witness proves [Restrict](tests/parsing/subsettrans/comparison/witnesses.miz#L147-L158)
 locally at #148, including in the combined 65-item comparison.
-No Base theorem or proof artifact is imported. PlanSequencePrefix
-remains open with the same cut. The new [LibPrefixAtZero](formal/foundation/collection_lemmas.miz#L61-L72)
+The one linked comparison result in the table uses a scratch 2026
+manifest for the unchanged X-DATA sources. Restrict alone and the
+retained-row equivalence each pass with 84 items through public imports.
+The original 2025 dependency fails to load. Even with the 2026 manifest,
+the complete witness file stops at intake. No proof artifact is reused.
+PlanSequencePrefix remains open with the same cut. The new [LibPrefixAtZero](formal/foundation/collection_lemmas.miz#L61-L72)
 checks locally and through public imports. It uses the original
 naturalness guard and handles the empty prefix even when R is nonempty.
 The strict nonempty case still needs a linked construction and graph proof.

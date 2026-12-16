@@ -61,7 +61,7 @@ TOML
 for dep in build checker frontend proof resolve session; do
   echo "mizar-$dep = { path = \"../processor/crates/mizar-$dep\" }" >> "$W/probe/Cargo.toml"
 done
-if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-* ]]; then
+if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-* || ${1-} = --cuts-148 ]]; then
   echo 'mizar-kernel = { path = "../processor/crates/mizar-kernel" }' >> "$W/probe/Cargo.toml"
 fi
 if [[ ${1-} = --pilot-148 ]]; then
@@ -498,8 +498,7 @@ HASHES
 )
 
 if [[ ${1-} = --proofs-140 || ${1-} = --cuts-148 ]]; then
-  if [[ $1 = --proofs-140 ]]; then bash "$P/comparison/imports.sh" "$W" "$1"; fi
-  # Local checks below keep all Base material out of the linked package.
+  # The comparison inputs below use X-DATA from the archived processor.
   C="$P/comparison/witnesses.miz"
   sed '/^theorem Restrict:/,$d' "$W/witnesses" > "$W/comparison"
   { cat "$W/base-ops"; sed -n '/^theorem PairAgreement:/,/;$/p' "$C"; } > "$W/agreement"
@@ -556,6 +555,7 @@ cce66d92cb1901460465e7b856dc4d1e4c99d4449887253572c5871d0ba6559f  exclusion
 5d0750e043ad4ebd5b75f48332095f31abf6b6deff04287987c173f6be18bda8  try-exclusion
 HASHES
   )
+  bash "$P/comparison/imports.sh" "$W" "$1"
 fi
 
 cd "$W/unit"
