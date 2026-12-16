@@ -1,25 +1,87 @@
-:: ASSURE-05/v1 prerequisite statements. See ../../README.md#proofs-and-evidence for status.
-:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapter 16.2.
+:: ASSURE-05/v1 prerequisites. The #60 proof drafts below remain open.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, §§13.4.1, 15.3.4, 16.1-5.
 :: Pending predicate-parentheses authoring direction; see ../proof-plan.md.
-:: No new definitions, axioms, native collections or computability assumptions.
+:: Enumeration membership and set extensionality still need foundation bindings.
 import ..fol.syntax, .integers, .collections;
 
 open theorem PlanPairInjective:
-  for a, b, c, d being set st fol_pair(a, b) = fol_pair(c, d) holds a = c & b = d;
+  for a, b, c, d being set st fol_pair(a, b) = fol_pair(c, d) holds a = c & b = d
+proof
+  let a, b, c, d be set;
+  assume EqualPairs: fol_pair(a, b) = fol_pair(c, d);
+  :: Both possible members on the right contain c.
+  Singleton: {a} = {c} or {a} = {c, d} by EqualPairs, FolPairDef;
+  First: a = c by Singleton;
+  :: Use both inclusions. If b = a the first inclusion alone loses d.
+  Forward: {a, b} = {c} or {a, b} = {c, d} by EqualPairs, FolPairDef;
+  Backward: {c, d} = {a} or {c, d} = {a, b} by EqualPairs, FolPairDef;
+  LeftValue: b = c or b = d by Forward;
+  RightValue: d = a or d = b by Backward;
+  thus a = c by First;
+  thus b = d by First, LeftValue, RightValue;
+end;
 
 open theorem PlanGraphLookup:
   for R, A, x, y, z being set st fol_graph(R, A) holds
     (fol_value(R, x, y) implies x in A) &
-    ((fol_value(R, x, y) & fol_value(R, x, z)) implies y = z);
+    ((fol_value(R, x, y) & fol_value(R, x, z)) implies y = z)
+proof
+  let R, A, x, y, z be set;
+  assume Graph: fol_graph(R, A);
+  Domain: fol_value(R, x, y) implies x in A
+  proof
+    assume Entry: fol_value(R, x, y);
+    consider k, v being set such that
+      Row: k in A & fol_pair(x, y) = fol_pair(k, v)
+      by Graph, Entry, FolValueDef, FolGraphDef;
+    thus thesis by Row, PlanPairInjective;
+  end;
+  thus fol_value(R, x, y) implies x in A by Domain;
+  thus thesis by Domain, Graph, FolGraphDef;
+end;
 
 open theorem PlanGraphExtensional:
   for R, T, A being set st fol_graph(R, A) & fol_graph(T, A) &
-    (for x, y being set st x in A & fol_value(R, x, y) holds fol_value(T, x, y)) holds R = T;
+    (for x, y being set st x in A & fol_value(R, x, y) holds fol_value(T, x, y)) holds R = T
+proof
+  let R, T, A be set;
+  assume Both: fol_graph(R, A) & fol_graph(T, A) &
+    (for x, y being set st x in A & fol_value(R, x, y) holds fol_value(T, x, y));
+  Forward: for p being object st p in R holds p in T
+  proof
+    let p be object;
+    assume Member: p in R;
+    consider x, y being set such that Row: x in A & p = fol_pair(x, y)
+      by Member, Both, FolGraphDef;
+    thus thesis by Member, Row, Both, FolValueDef;
+  end;
+  Backward: for p being object st p in T holds p in R
+  proof
+    let p be object;
+    assume Member: p in T;
+    consider x, y being set such that Row: x in A & p = fol_pair(x, y)
+      by Member, Both, FolGraphDef;
+    :: R is total at this very key. Its value transfers to T.
+    consider v being set such that AtKey: fol_value(R, x, v)
+      by Both, Row, FolGraphDef;
+    Agree: fol_value(T, x, v) & fol_value(T, x, y)
+      by Both, Row, AtKey, Member, FolValueDef;
+    Same: v = y by Both, Agree, PlanGraphLookup;
+    thus thesis by Row, Same, AtKey, FolValueDef;
+  end;
+  thus thesis by Forward, Backward;
+end;
 
 :: Event maps use n, boundary maps use its successor, including boundary n.
 open theorem PlanBoundaryDomain:
   for R, n, m, i, x being set st fol_successor(n, m) & fol_graph(R, m) &
-    fol_value(R, i, x) holds i in n or i = n;
+    fol_value(R, i, x) holds i in n or i = n
+proof
+  let R, n, m, i, x be set;
+  assume Boundary: fol_successor(n, m) & fol_graph(R, m) & fol_value(R, i, x);
+  InDomain: i in m by Boundary, PlanGraphLookup;
+  thus thesis by Boundary, InDomain, FolSuccessorDef;
+end;
 
 open theorem PlanSequencePrefix:
   for R, n, m being set st fol_sequence(R, n) & fol_natural(m) & (m in n or m = n) holds
@@ -45,7 +107,37 @@ open theorem PlanNaturalAddition:
 open theorem PlanLookupExistsUnique:
   for R, A, k being set st lib_map(R, A) holds
     (ex r being set st lib_lookup(R, A, k, r)) &
-    (for r, s being set st lib_lookup(R, A, k, r) & lib_lookup(R, A, k, s) holds r = s);
+    (for r, s being set st lib_lookup(R, A, k, r) & lib_lookup(R, A, k, s) holds r = s)
+proof
+  let R, A, k be set;
+  assume Map: lib_map(R, A);
+  Graph: fol_graph(R, A) by Map, LibMapDef;
+  Present: k in A implies
+    (ex x being set st fol_value(R, k, x) & lib_lookup(R, A, k, lib_some(x)))
+  proof
+    assume Key: k in A;
+    consider x being set such that Value: fol_value(R, k, x) by Key, Graph, FolGraphDef;
+    take x;
+    thus thesis by Value, Map, Key, LibLookupDef;
+  end;
+  Absent: not k in A implies lib_lookup(R, A, k, lib_none) by Map, LibLookupDef;
+  thus ex r being set st lib_lookup(R, A, k, r) by Present, Absent;
+  thus for r, s being set st lib_lookup(R, A, k, r) & lib_lookup(R, A, k, s) holds r = s
+  proof
+    let r, s be set;
+    assume Results: lib_lookup(R, A, k, r) & lib_lookup(R, A, k, s);
+    Missing: not k in A implies r = lib_none & s = lib_none by Results, LibLookupDef;
+    Found: k in A implies r = s
+    proof
+      assume Key: k in A;
+      consider x, y being set such that
+        Values: fol_value(R, k, x) & fol_value(R, k, y) & r = lib_some(x) & s = lib_some(y)
+        by Key, Results, LibLookupDef;
+      thus thesis by Graph, Values, PlanGraphLookup;
+    end;
+    thus thesis by Missing, Found;
+  end;
+end;
 
 open theorem PlanPutExistsUnique:
   for R, A, k, v being set st lib_map(R, A) holds

@@ -1,4 +1,4 @@
-:: #60, O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§9.1, 16.2-3, 20.4.1.
+:: #60, O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§9.1, 13.4.1, 15.3.4, 16.2-5, 20.4.1.
 :: The first non-Var row of pilot_terms. All derivations remain open.
 import formal.fol.syntax as FolSyntax, formal.foundation.integers;
 import formal.foundation.collections, formal.foundation.collection_lemmas;
@@ -51,22 +51,66 @@ proof
        FolTransitiveDef, FolSubsetDef, FolSetMembersDef;
   A2: (lib_append fol_zero, fol_zero, fol_zero, src_seq1(fol_zero))
     by A1, PilotZeroGraph, LibAppendDef, FolZeroDef;
-  A3: pc_length(fol_zero) = fol_zero & pc_length(src_seq1(fol_zero)) = fol_one
-    by PilotZeroGraph, PcSequenceDef, PcLengthDef, FolSequenceDef, FolGraphDef, PlanGraphLookup,
+  :: In either graph, a proposed domain contains exactly the keys of its rows.
+  Domains: (for R, n, i being set st (fol_sequence R, n) holds
+    (i in n iff (ex x being set st (fol_value R, i, x))))
+    by FolSequenceDef, FolGraphDef, PlanGraphLookup;
+  Lengths: pc_length(fol_zero) = fol_zero & pc_length(src_seq1(fol_zero)) = fol_one
+    by Domains, PilotZeroGraph, PcSequenceDef, PcLengthDef, FolSequenceDef, FolGraphDef,
        FolSetMembersDef, FolValueDef, FolZeroDef, FolOneDef;
-  A4: pc_get_last_index(src_seq1(fol_zero)) = fol_zero
-    by A3, PcGetLastIndexDef, FolSuccessorDef, FolOneDef, FolZeroDef;
-  :: Addition witnesses [0] and [0,1]. Only the right index 0 is moved.
-  A5: (fol_sequence src_seq2(fol_zero, fol_one), fol_two) &
+  Last: pc_get_last_index(src_seq1(fol_zero)) = fol_zero
+    by Lengths, PcGetLastIndexDef, FolSuccessorDef, FolOneDef;
+  :: Addition witnesses [0] and [0,1]. The only right index stays at 0.
+  Steps: (fol_sequence src_seq2(fol_zero, fol_one), fol_two) &
     (fol_value src_seq2(fol_zero, fol_one), fol_zero, fol_zero) &
     (fol_value src_seq2(fol_zero, fol_one), fol_one, fol_one)
     by A1, SrcSeq2Def, FolTwoDef, FolZeroDef, FolOneDef, FolSuccessorDef,
        FolSequenceDef, FolGraphDef, FolSetMembersDef, FolValueDef, PlanPairInjective;
-  A6: (lib_nat_add fol_zero, fol_zero, fol_zero) & (lib_nat_add fol_zero, fol_one, fol_one)
-    by A1, A5, PilotZeroGraph, LibNatAddDef, FolSuccessorDef, FolZeroDef, FolOneDef;
-  A7: (lib_concat fol_zero, fol_zero, src_seq1(fol_zero), fol_one, src_seq1(fol_zero))
-    by A6, PilotZeroGraph, LibConcatDef, PlanNaturalAddition, FolZeroDef, FolOneDef, LibNatAddDef;
-  thus thesis by A2, A3, A4, A7, PilotZeroGraph, PcSequenceDef, PcConcatDef, PlanConcatExistsUnique;
+  Sums: (lib_nat_add fol_zero, fol_zero, fol_zero) & (lib_nat_add fol_zero, fol_one, fol_one)
+    by A1, Steps, PilotZeroGraph, LibNatAddDef, FolSuccessorDef, FolZeroDef, FolOneDef;
+  :: Invert arbitrary addition witnesses without assuming uniqueness.
+  Offset: (for k being set st (lib_nat_add fol_zero, fol_zero, k) holds k = fol_zero)
+  proof
+    let k be set;
+    assume Sum: (lib_nat_add fol_zero, fol_zero, k);
+    consider D, n being set such that Trace: (fol_sequence D, n) &
+      (fol_value D, fol_zero, fol_zero) & (fol_value D, fol_zero, k) by Sum, LibNatAddDef;
+    thus thesis by Trace, FolSequenceDef, PlanGraphLookup;
+  end;
+  Length: (for k being set st (lib_nat_add fol_zero, fol_one, k) holds k = fol_one)
+  proof
+    let k be set;
+    assume Sum: (lib_nat_add fol_zero, fol_one, k);
+    consider D, n being set such that Trace: (fol_sequence D, n) &
+      (fol_value D, fol_zero, fol_zero) & (fol_value D, fol_one, k) &
+      (for i being set st i in fol_one holds ex j, x, y being set st
+        (fol_successor i, j) & (fol_value D, i, x) & (fol_value D, j, y) &
+        (fol_successor x, y)) by Sum, LibNatAddDef;
+    consider j, x, y being set such that Step: (fol_successor fol_zero, j) &
+      (fol_value D, fol_zero, x) & (fol_value D, j, y) & (fol_successor x, y)
+      by Trace, FolOneDef;
+    Start: x = fol_zero by Trace, Step, FolSequenceDef, PlanGraphLookup;
+    Endpoints: j = fol_one & y = fol_one by Start, Step, FolSuccessorDef, FolZeroDef, FolOneDef;
+    thus thesis by Trace, Step, Endpoints, FolSequenceDef, PlanGraphLookup;
+  end;
+  Witness: (lib_concat fol_zero, fol_zero, src_seq1(fol_zero), fol_one, src_seq1(fol_zero))
+    by Sums, Offset, PilotZeroGraph, LibConcatDef, FolZeroDef, FolOneDef;
+  Unique: (for U being set st
+    (lib_concat fol_zero, fol_zero, src_seq1(fol_zero), fol_one, U) holds U = src_seq1(fol_zero))
+  proof
+    let U be set;
+    assume Joined: (lib_concat fol_zero, fol_zero, src_seq1(fol_zero), fol_one, U);
+    Exact: (fol_sequence U, fol_one) by Joined, Length, LibConcatDef;
+    Transfer: (for i, x being set st i in fol_one & (fol_value src_seq1(fol_zero), i, x)
+      holds (fol_value U, i, x)) by Joined, Sums, LibConcatDef, FolOneDef;
+    thus thesis by Exact, Transfer, PilotZeroGraph, FolSequenceDef, PlanGraphExtensional;
+  end;
+  Characterization: (for U being set holds
+    ((lib_concat fol_zero, fol_zero, src_seq1(fol_zero), fol_one, U) iff U = src_seq1(fol_zero)))
+    by Witness, Unique;
+  JoinedGraph: pc_concat(fol_zero, src_seq1(fol_zero)) = src_seq1(fol_zero)
+    by Lengths, PilotZeroGraph, PcSequenceDef, PcConcatDef, Characterization;
+  thus thesis by A2, JoinedGraph, Lengths, Last;
 end;
 
 :: 3. Relate any returned bit b satisfying the comparison postcondition
@@ -89,6 +133,10 @@ proof
   A5: lib_some(fol_zero) <> lib_none
     by LibSomeDef, LibNoneDef, PlanPairInjective, FolZeroDef, FolOneDef;
   A6: pc_get(R, i) = fol_zero by A3, PilotZeroGraph, PcGetDef;
-  thus thesis by A2, A3, A4, A5, A6, PilotZeroGraph, LibAtDef,
+  Inside: i in fol_one implies ((lib_at R, fol_one, i, r) iff r = lib_some(fol_zero))
+    by A3, A4, PilotZeroGraph, FolOneDef, LibAtDef;
+  Outside: not i in fol_one implies ((lib_at R, fol_one, i, r) iff r = lib_none)
+    by A3, A4, PilotZeroGraph, LibAtDef;
+  thus thesis by A2, A3, A5, A6, Inside, Outside, PilotZeroGraph,
     LibSomeDef, LibNoneDef, FolZeroDef, FolOneDef;
 end;

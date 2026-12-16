@@ -292,6 +292,53 @@ for both modules. The package CLI requires one source and even the
 standalone comparison with a public Structure fails interface loading.
 The local Boolean run supplies no linked typing or proof of the set drafts.
 
+## Isolated proof checks
+
+The [#60 proof drafts](../../../formal/proof-plan.md#foundation-and-fol)
+use the existing set codes. [O §§16.1–5][open] allow a proof on an
+`open` item and leave its status open. [O §13.4.1][enum] specifies
+set enumeration. The drafts still require membership laws for enumerated
+sets and set extensionality in the linked foundation.
+
+Run `UPSTREAM="$HOME/mizar-evo" bash tests/parsing/subsettrans/proof-checks.sh`
+from the Formal root with Rust/Cargo 1.99.1 and cached dependencies.
+The [19 cases](proof-checks.sh) use processor #116 only, edition 2026,
+a synthetic snapshot and development policy. The printed directory
+retains sources, stdout, stderr and exit codes. The [local checker][local]
+asks the [kernel][kernel] to check a single module at a time. Concatenating
+declaration blocks bypasses imports and changes declaration identities.
+No admission carries over to the linked pilot.
+
+| Input | Result at #116 |
+| --- | --- |
+| `ops` | Checked all 24 extracted definitions from FOL syntax, LIB-01 and SRC-01. |
+| `slot`, `absent`, `missing`, `outside` | Checked one additional theorem per module. Append stores the new value at the old length. An absent map key yields None and any two results there are None. For a natural index outside a sequence, `lib_at` holds exactly for None. |
+| `anykey`, `nonatural`, `anyindex`, `old`, `noappend` | Removing a guard, reading the old sequence or dropping the append citation each led to `kernel.theorem.unproved`. |
+| `present`, `read` | The in-domain Some step by `LibLookupDef` alone reached `kernel.theorem.unproved`. Adding [`PcGetDef`][pc] to `ops` stopped at `kernel.definition.existence`. |
+| `pair`, `body`, `direct` | Checked `FolPairDef` alone. Adding the authored open `PlanPairInjective` with its proof stopped at `subset.source.unsupported_or_inconsistent` before kernel checking. A separate direct attempt with `by FolPairDef` reached `kernel.theorem.unproved`. |
+| `ordered`, `uncited`, `swapped`, `bridge` | Checked injectivity at the same set guards using [Base's two definitions][relations] from the X-DATA fixture. Omitting `UnorderedPairDef` from the citations, swapping the conclusions and trying to identify the two constructors each reached `kernel.theorem.unproved`. |
+
+The [lookup definition](../../../formal/foundation/collections.miz#L87-L99)
+requires a witness for Some. At key 0 in `[0]`, the stored zero is such
+a witness. Returning None here would contradict tag separation. By
+contrast, the non-transitive index `{1}` lies outside the empty domain
+but fails the natural-number guard of `lib_at` even for None. Appending
+zero to the empty sequence creates a row at 0 that the old sequence lacks.
+
+Base constructs the inner sets as `unordered_pair(a,b)` and
+`unordered_pair(a,a)`. The correspondence proof must identify these
+with `{a,b}` and `{a}` and justify reversing the outer enumeration.
+The [kernel rule][ordered] recognizes a
+specific ordered-pair construction. The checked comparison supplies no
+proof of Formal's injectivity statement. None of the failures establishes
+a counterexample. All five foundation targets, seven example judgments
+and the [singleton derivations](singleton.miz) remain open.
+
+[open]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/16.theorems_and_proofs.md#161-theorem-roles-and-status
+[enum]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/13.term_expression.md#1341-set-enumeration
+[local]: https://github.com/aabaa/mizar-evo/blob/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10/crates/mizar-proof/src/status.rs#L50-L65
+[kernel]: https://github.com/aabaa/mizar-evo/blob/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10/crates/mizar-kernel/src/checker.rs#L5334-L5353
+[ordered]: https://github.com/aabaa/mizar-evo/blob/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10/crates/mizar-kernel/src/checker.rs#L6096-L6118
 [next]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7755128356
 [shared]: https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7755128030
 [bool]: https://github.com/aabaa/mizar-evo-base/blob/28693cac0365e472edeb4df3bbafebd4080bfffb/foundation/src/boolean.miz
