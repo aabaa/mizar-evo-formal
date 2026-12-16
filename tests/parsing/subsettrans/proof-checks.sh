@@ -18,7 +18,7 @@ cat >> "$W/probe/local.rs" <<'RS'
     let (source, symbols) = graph.source(&entry).ok_or("no entry")?;
     let sequence = mizar_checker::source_sequent::check_source_definitions(source, symbols)?;
     println!("collected {}", sequence.items().len());
-    let policy = mizar_proof::policy::VerifierPolicy::development();
+    let policy = mizar_proof::policy::VerifierPolicy::release();
     let result = mizar_proof::status::check_source_definitions(source, symbols, &policy)?;
     println!("checked {}", result.len());
     for s in result { println!("{}", s.local().as_str()); }
@@ -170,12 +170,11 @@ sed 's/ \& x in graph_range(R)//;s/by SetIntersectionDef,/by GraphRangeDef, SetI
   cat "$W/base-RangeWitness"
   sed -n '/^  Covered:/,/;$/p' "$P/comparison/witnesses.miz" | sed 's/^  Covered:/theorem Covered: for R being set holds/'
 } > "$W/usewitness"
-{ cat "$W/relations" "$F"; sed '/^import /d' "$P/comparison/witnesses.miz"; } > "$W/witnesses"
 
 # Keep the entire authored judgment. Change status only in scratch, then
 # vary just the length and its citation for the Base comparison.
 {
-  cat "$F"
+  sed -n '1,367p' "$F"
   sed '/^import /d' formal/foundation/{integers,collections,data}.miz
   sed '/^import /d; /^open theorem /,$d' formal/foundation/examples.miz
 } > "$W/replaceops"
@@ -195,41 +194,114 @@ sed 's/^  not (lib_replace/  (lib_replace/' "$W/emptylength" > "$W/allow"
 sed '/^theorem NoReplace:/s/ st not i in n holds/ holds/' "$W/outofrange" > "$W/anyreplace"
 echo 'theorem NoMember: for x being object holds not x in {};' > "$W/emptyliteral"
 
+# Separate open status and proof-block intake from the mathematical goal.
+{
+  cat "$W/pair"
+  echo 'theorem Form: for x, y being set holds fol_pair(x, y) = {{x}, {x, y}} by FolPairDef;'
+} > "$W/form"
+sed 's/^theorem/open theorem/' "$W/form" > "$W/openform"
+sed 's/ by FolPairDef;/ proof let x, y be set; thus thesis by FolPairDef; end;/' "$W/form" > "$W/blockform"
+
+# Check the new lemmas in the unmodified FOL module, then change only
+# the domain projection or the equality needed to reuse the old graph.
+sed '/^theorem FolSequenceDomain:/,$s/fol_graph(R, n)/fol_graph(R, R)/' "$F" > "$W/wrongdomain"
+sed '/^theorem FolPrefixAtLength:/,$s/ \& m = n holds/ holds/' "$F" > "$W/anylength"
+
+# Isolate the entire absent branch, retaining the explicit witness and
+# uniqueness. Quantify the local map premise instead of assuming a lemma.
+{
+  cat "$W/ops"
+  sed -n '/^  Absent:/,/;$/p' "$L" |
+    sed 's/^  Absent:/theorem AbsentResult: for R, A, k being set st lib_map(R, A) holds/;s/by Map, /by /'
+} > "$W/absentresult"
+sed '/^theorem AbsentResult:/s/not k in A/k in A/' "$W/absentresult" > "$W/presentnone"
+
+# X-DATA uses the X-NUM pair and names the correspondence to X-REL.
+D="$W/processor/tests/fixtures/x-data/foundation/src"
+sed -n '4,7p' "$D/numeric.miz" > "$W/numeric-pair"
+{ cat "$W/numeric-pair"; sed -n '5,9p' "$D/finite.miz"; } > "$W/numeric"
+cat "$W/relations" "$W/pair" "$W/numeric" > "$W/pairs"
+(cd "$W" && echo 'ed4fea420782cbc916fc6fc4ed9293e89be92b5d7eb30ef686dc95016a522cba  pairs' | sha256sum -c -)
+{
+  cat "$W/pairs"
+  sed -n '/^theorem PairForms:/,/;$/p' "$P/comparison/witnesses.miz"
+} > "$W/forms"
+sed '/^theorem PairForms:/,$s/numeric_pair(i, x) = {{i, x}, {i}}/numeric_pair(i, x) = {{i, x}, {x}}/' "$W/forms" > "$W/swapkey"
+{
+  cat "$W/pair" "$W/numeric-pair"
+  echo 'theorem SameCode: for i, x being set holds fol_pair(i, x) = numeric_pair(i, x) by FolPairDef, NumericPairDef;'
+} > "$W/samecode"
+{
+  cat "$W/base" "$W/numeric"
+  echo 'theorem Correspond: for i, x being set holds (finite_pair_correspondence i, x) by FinitePairCorrespondence, NumericPairDef, OrderedPairDef, UnorderedPairDef;'
+} > "$W/correspond"
+
+echo 'theorem Hit: for x being set holds x in {x};' > "$W/singletonmember"
+
+cat "$W/relations" "$W/ops" > "$W/base-ops"
+for law in EmptyGraphAgreement EmptyCut EmptyReads; do
+  { cat "$W/base-ops"; sed -n "/^theorem $law:/,/;$/p" "$P/comparison/witnesses.miz"; } > "$W/$law"
+done
+sed 's/graph_domain(empty_set) = empty_set/graph_domain(empty_set) = unordered_pair(empty_set, empty_set)/' "$W/EmptyGraphAgreement" > "$W/extrakey"
+sed 's/P = empty_set/P = R/' "$W/EmptyCut" > "$W/uncropped"
+sed 's/ \& (fol_natural i)//' "$W/EmptyReads" > "$W/anyobject"
+{
+  sed -n '8,10p' "$F"
+  sed -n '10,13p' "$W/relations"
+  echo 'theorem ZeroAgreement: fol_zero = empty_set by FolZeroDef, EmptySetValueDef;'
+} > "$W/zeroagreement"
+{
+  cat "$W/base-ops"
+  echo 'theorem EmptyNatural: (fol_natural empty_set) by EmptySetValueDef, FolNaturalDef, FolSubsetDef, FolTransitiveDef, FolSetMembersDef, FolZeroDef;'
+} > "$W/emptynatural"
+{
+  cat "$W/base-ops"
+  echo 'theorem EmptyFinite: (fol_finite empty_set) by EmptySetValueDef, FolFiniteDef, FolSetMembersDef, FolSequenceDef, FolGraphDef;'
+} > "$W/emptyfinite"
+
+{ cat "$W/base-ops" "$W/numeric"; sed '/^import /d' "$P/comparison/witnesses.miz"; } > "$W/witnesses"
+
 cd "$W/unit"
-# Check the returned local ID, including the namespace and declaration
-# position. Each successful module has zero or one theorem, always last.
-# Count top-level blocks separately. Union and intersection share a block.
+# Pin the complete ordered definition/registration prefix for each source
+# layout. The number of top-level blocks can differ from the item count.
+# Then check each theorem ID in order, including namespace and position.
 matches_result() {
-  local file=$1 count=$2 theorem=${3:-} block=${4:-} i
-  local owner="contribution=0:namespace=sample:owner="
-  local expected="${owner}theorem#$block:shell=theorem:kind=theorem:name=$theorem"
-  expected+=":notation=_:arity=_:definition=theorem:registration=_"
-  expected+=":policy=non-overloadable:slot=non-overloadable:_:theorem:_"
+  local file=$1 count=$2 layout=$3
+  shift 3
+  local n=$((count - $#)) block digest actual theorem expected
   local -a lines
-  mapfile -t lines < "$file"
+  mapfile -t lines < "$file" || return 1
   [[ ${#lines[@]} = $((count + 2)) && ${lines[0]} = "collected $count" &&
      ${lines[1]} = "checked $count" ]] || return 1
-  # The full Base module also contains registrations. Check every returned
-  # identity against the same 23-item prefix, including in theorem clients.
-  i=0
-  if [[ ${5:-} = relations ]]; then
-    local digest
-    digest=$(sed -n '3,25p' "$file" | sha256sum) || return 1
-    [[ $digest = '5a922acb847b79550933cf1d177466f471ab808d809bc586577ea921bac88ac1  -' ]] || return 1
-    i=23
-  fi
-  for ((; i<count; i++)); do
-    if [[ -n $theorem && $i = $((count - 1)) ]]; then
-      [[ ${lines[i+2]} = "$expected" ]] || return 1
-    else
-      [[ ${lines[i+2]} = "${owner}definition-block#"* && ${lines[i+2]} != *:kind=theorem:* ]] || return 1
-    fi
+  block=$n
+  case $layout in
+    pair)        digest=06dfa82259dc11ecaea0d8b3c1229015a65f057e9d2fffc643d7c0d8086e754c ;;
+    ordered)     digest=b9f8c903cff8e65d86775cd4ed88054d50425e3d4a28d5cb7815cb0bbf5aca42 ;;
+    ops)         digest=d123722af15faa705d46614cdc326bb53de5e0df68efb1ed5839f298db7dd758 ;;
+    sets)        digest=a3e1a0e9267bb82c0d0f6fb26127f5898fcb8b83688c0152a8f3b256faeb2782; block=4 ;;
+    sets-ops)    digest=b3b3a6d02a239d38f8e2e9240c67a94e030747c95b06c79b56034a4a2dad5c06; block=28 ;;
+    fol)         digest=0e7054d4a5783fd5d9da5c26b859e396ac66798b2200a398a78fae08f4dbc962 ;;
+    replaceops)  digest=f334a72651392be0826fb75b02696a1d8ba73d7db877ca45226a0f2bd72821a6 ;;
+    emptylength) digest=6d227a88fe19c29141febe181a364e8c1d8823d80b865e7b759d7a62659a117f ;;
+    relations)   digest=5a922acb847b79550933cf1d177466f471ab808d809bc586577ea921bac88ac1; block=17 ;;
+    pairs)       digest=b0f11128d7a41717f1cc4ce2cb0c14cfc7c8ed016538f7e64a05a11e0a9e5db1; block=20 ;;
+    base-ops)    digest=34a3e15524a40427ca81c14332a7239aea8ca509878775e350a5fe830032e6e5; block=41 ;;
+    *) return 1 ;;
+  esac
+  actual=$(sed -n "3,$((n+2))p" "$file" | sha256sum) || return 1
+  [[ $actual = "$digest  -" ]] || return 1
+  for theorem in "$@"; do
+    expected="contribution=0:namespace=sample:owner=theorem#$block:shell=theorem:kind=theorem:name=$theorem"
+    expected+=":notation=_:arity=_:definition=theorem:registration=_"
+    expected+=":policy=non-overloadable:slot=non-overloadable:_:theorem:_"
+    [[ ${lines[n+2]} = "$expected" ]] || return 1
+    ((n+=1, block+=1))
   done
 }
 
 runner=local
 check_case() {
-  local c=$1 count=$2 error=${3:-} theorem=${4:-} rc=0
+  local c=$1 count=$2 error=${3:-} rc=0
   cp "$W/$c" src/sample.miz
   "$W/target/debug/$runner" sample > "$W/$c.out" 2> "$W/$c.err" || rc=$?
   echo "$rc" > "$W/$c.status"
@@ -239,8 +311,8 @@ check_case() {
   if [[ $count != 0 ]]; then grep -Fxq "collected $count" "$W/$c.out"; fi
   if [[ -z $error ]]; then
     [[ $rc = 0 ]]
-    matches_result "$W/$c.out" "$count" "$theorem" "${5:-}" "${6:-}" || {
-      echo "$c: unexpected result, expected $count items and theorem '${theorem:-none}'" >&2
+    matches_result "$W/$c.out" "$count" "${@:4}" || {
+      echo "$c: unexpected result, expected $count items for ${*:4}" >&2
       exit 1
     }
   else
@@ -249,44 +321,56 @@ check_case() {
   fi
 }
 
-check_case ops 24
-check_case slot 25 '' Row 24
-check_case absent 25 '' Absent 24
-check_case missing 25 '' Missing 24
-check_case outside 25 '' Outside 24
+check_case ops 24 '' ops
+check_case slot 25 '' ops Row
+check_case absent 25 '' ops Absent
+check_case missing 25 '' ops Missing
+check_case outside 25 '' ops Outside
 # Same definitions, counts and theorem position, different theorem.
-if matches_result "$W/absent.out" 25 Row 24; then
+if matches_result "$W/absent.out" 25 ops Row; then
   echo 'accepted Absent in place of Row' >&2
   exit 1
 fi
 # Even when invoked with bash -O nocasematch, only the exact case matches.
-if matches_result "$W/slot.out" 25 row 24; then
+if matches_result "$W/slot.out" 25 ops row; then
   echo 'accepted Row in place of row' >&2
   exit 1
 fi
+# Preserve the count, theorem and owner. A renamed or exchanged definition
+# must fail even if the altered row still has a valid definition ID.
+sed '3s/fol_zero/Fol_zero/g' "$W/slot.out" > "$W/renamed.out"
+sed '3{h;d;};4G' "$W/slot.out" > "$W/reordered.out"
+for bad in renamed reordered; do
+  if matches_result "$W/$bad.out" 25 ops Row; then
+    echo "accepted $bad definitions" >&2
+    exit 1
+  fi
+done
+check_case absentresult 25 '' ops AbsentResult
+check_case presentnone 25 kernel.theorem.unproved
 # Present is a valid obligation still unproved, not a negative example.
 for c in present anykey nonatural anyindex old noappend; do
   check_case "$c" 25 kernel.theorem.unproved
 done
 check_case read 25 kernel.definition.existence
-check_case pair 1
+check_case pair 1 '' pair
 check_case body 0 subset.source.unsupported_or_inconsistent
 check_case direct 2 kernel.theorem.unproved
-check_case ordered 3 '' PlanPairInjective 2
+check_case ordered 3 '' ordered PlanPairInjective
 check_case uncited 3 kernel.theorem.unproved
 check_case swapped 3 kernel.theorem.unproved
 check_case bridge 4 kernel.theorem.unproved
-check_case prefix 25 '' PrefixInput 24
+check_case prefix 25 '' ops PrefixInput
 check_case short 25 kernel.theorem.unproved
 check_case PlanSequencePrefix 0 subset.source.unsupported_or_inconsistent
 check_case PlanAppendExistsUnique 0 subset.source.unsupported_or_inconsistent
-check_case cut 6 '' Cut 4
-check_case adjoin 6 '' Adjoin 4
-check_case restrict 6 '' Restrict 4
-check_case rows 6 '' Rows 4
+check_case cut 6 '' sets Cut
+check_case adjoin 6 '' sets Adjoin
+check_case restrict 6 '' sets Restrict
+check_case rows 6 '' sets Rows
 for c in uncut lost norange reversed; do check_case "$c" 6 kernel.theorem.unproved; done
-check_case keep 30 '' Keep 28
-check_case last 30 '' Last 28
+check_case keep 30 '' sets-ops Keep
+check_case last 30 '' sets-ops Last
 check_case anyslot 30 kernel.theorem.unproved
 check_case stale 30 kernel.theorem.unproved
 
@@ -296,21 +380,42 @@ check_case loadfol 0 'load: declaration.unsupported-interface'
 check_case loadrelations 0 'load: declaration.unsupported-notation'
 
 runner=direct
-check_case fol 57
+check_case form 2 '' pair Form
+check_case openform 0 subset.source.unsupported_or_inconsistent
+check_case blockform 0 subset.source.unsupported_or_inconsistent
+check_case fol 59 '' fol FolSequenceDomain FolPrefixAtLength
+if matches_result "$W/fol.out" 59 fol FolPrefixAtLength FolSequenceDomain; then
+  echo 'accepted reversed theorem names' >&2
+  exit 1
+fi
+check_case wrongdomain 59 kernel.theorem.unproved
+check_case anylength 59 kernel.theorem.unproved
 check_case unbound 0 checker.definition.unknown
 check_case circular 0 checker.definition.circular
-check_case replaceops 105
+check_case replaceops 105 '' replaceops
 check_case openreplace 0 subset.source.unsupported_or_inconsistent
 check_case replace 106 kernel.theorem.unproved
-check_case outofrange 106 '' NoReplace 105
+check_case outofrange 106 '' replaceops NoReplace
 check_case anyreplace 106 kernel.theorem.unproved
-check_case emptylength 107 '' ReplaceOutOfRangeInvalid 106
+check_case emptylength 107 '' emptylength ReplaceOutOfRangeInvalid
 check_case allow 107 kernel.theorem.unproved
 check_case emptyliteral 1 kernel.theorem.unproved
-check_case relations 23 '' '' '' relations
+check_case relations 23 '' relations
 for law in Adjoin Intersect RangeCut RangeWitness; do
-  check_case "base-$law" 24 '' "$law" 17 relations
+  check_case "base-$law" 24 '' relations "$law"
 done
 for c in dropold keeptop cross wrongkey covered; do check_case "$c" 24 kernel.theorem.unproved; done
 check_case usewitness 25 kernel.theorem.unproved
 check_case witnesses 0 subset.source.unsupported_or_inconsistent
+check_case forms 27 '' pairs PairForms
+check_case swapkey 27 kernel.theorem.unproved
+check_case samecode 3 kernel.theorem.unproved
+check_case correspond 5 kernel.theorem.unproved
+check_case singletonmember 1 kernel.theorem.unproved
+check_case zeroagreement 3 kernel.theorem.unproved
+for law in EmptyGraphAgreement EmptyCut EmptyReads; do
+  check_case "$law" 48 '' base-ops "$law"
+done
+for c in extrakey uncropped anyobject emptynatural emptyfinite; do
+  check_case "$c" 48 kernel.theorem.unproved
+done

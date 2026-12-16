@@ -82,7 +82,8 @@ over its existing finite witness before concatenation index arithmetic.
 
 For the [#60 sequence arguments](foundation/collection_lemmas.miz),
 use the [Base witnesses](../tests/parsing/subsettrans/comparison/witnesses.miz).
-Intersect R with m × range(R). An old row supplies its own range witness.
+For equal lengths, take R itself by [FolPrefixAtLength](fol/syntax.miz#L375-L379).
+For a shorter prefix, intersect R with m × range(R). An old row supplies its own range witness.
 Every retained object comes from R, so the graph hypothesis supplies
 set-valued coordinates. For append, use union with an unordered pair (t,t)
 twice, first for the new domain and then for the new graph. Intersect a
@@ -96,12 +97,15 @@ for proof status.
 Before transferring these checks to the open declarations, use the
 [processor plan](https://github.com/aabaa/mizar-evo/blob/63555d9fd9a39f7dda52fc7112894867665a5e64/doc/design/todo.md#ready-order)
 and the [small reproductions](../tests/parsing/subsettrans/finite-data.md#base-witnesses-and-replacement).
-For M-DEF, recheck enumeration membership starting with the empty set,
-range introduction from a concrete row, and proof blocks with explicit
-status. For X-REL and S-IMPORT, reconcile the Base edition and exercise
-the public interfaces for relations and `FolSignature`. Then prove
-pair agreement and retry the unaltered Formal judgments with linked
-dependencies. Keep X-STD's [append and lookup proofs](https://github.com/aabaa/mizar-evo/blob/02794a0874988c0421722a3125519c95a45e33f2/doc/design/mizar-core/en/tracer_computability.md#subsettrans-pilot-recheck)
+For M-DEF, check enumeration membership, equality transfer, range
+introduction and the separate status and proof-block controls in the
+[correspondence probes](../tests/parsing/subsettrans/finite-data.md#sequence-proofs-and-base-correspondence).
+X-REL needs the agreement of the [X-NUM pair](https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/numeric.miz#L4-L7)
+with the ordered pair, already expressed by Base's
+[FinitePairCorrespondence](https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/finite.miz#L5-L9).
+Its definition supplies no proof. For S-IMPORT, retry the public interfaces
+for relations and `FolSignature` and check the original judgments against
+linked dependencies once the Base editions are reconciled. Keep X-STD's [append and lookup proofs](https://github.com/aabaa/mizar-evo/blob/02794a0874988c0421722a3125519c95a45e33f2/doc/design/mizar-core/en/tracer_computability.md#subsettrans-pilot-recheck)
 separate from the Rust representation example.
 
 For the [singleton](../tests/parsing/subsettrans/singleton.miz) `[] ++ [0]`,
