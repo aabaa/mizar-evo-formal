@@ -10,6 +10,12 @@ if (( $# )); then
   [[ $# = 1 ]] || exit 2
   case "$1" in
     --source-140|--proofs-140) V=829b6604f4c747c5a181864d03923f2c3645eada ;;
+    --source-143)
+      V=ed81b37db0f9940f39bac594e9447489661e2da9
+      # Run the entire #140 source suite plus the value cases on one
+      # processor. Record the actual revision independently of suite names.
+      set -- --source-140 --values
+      ;;
     --local-135) V=7ab6fa40d09472b44a0d5cef45a61da711a5683a ;;
     --imports) V=4d4e483c3df3d13a1830545103b4cd5686995f00 ;;
     --imports-131) V=61f80a30e885199a9f50d280357ab89986067b95 ;;
@@ -18,6 +24,7 @@ if (( $# )); then
 fi
 W=$(mktemp -d)
 echo "$W"
+echo "$V" > "$W/processor.rev"
 mkdir -p "$W"/{processor,probe,unit/src}
 git -C "$UPSTREAM" archive "$V" | tar -xC "$W/processor"
 export CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_TARGET_DIR="$W/target"
@@ -70,7 +77,7 @@ touch "$W/unit/src/lib.rs"
 
 # The SRC-01 checks need neither Base fixtures nor any restriction attempt.
 if [[ ${1-} = --source-140 ]]; then
-  exec bash "$P/comparison/imports.sh" "$W" "$1"
+  exec bash "$P/comparison/imports.sh" "$W" "$@"
 fi
 
 # Concatenate existing definition blocks without their module imports.
