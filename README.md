@@ -333,7 +333,7 @@ The explicit `take i` block parsed but stopped before the kernel at
 `subset.source.unsupported_or_inconsistent`. The direct retry of
 `PlanSequencePrefix` with all three local FOL lemmas was unproved.
 
-**Four existing Formal targets have linked source proofs** on
+**Five existing Formal targets have linked source proofs** on
 [processor #140](https://github.com/aabaa/mizar-evo/commit/829b6604f4c747c5a181864d03923f2c3645eada).
 The [public import checks](tests/parsing/subsettrans/finite-data.md#linked-source-proofs)
 use the original module paths, complete dependency files and the entry
@@ -346,25 +346,41 @@ theorem artifacts.
 | Existing targets | Local | Linked | Open |
 | --- | ---: | ---: | ---: |
 | Foundation (68) | 1 | 1 | 67 |
-| SRC-01 (70) | 3 | 3 | 67 |
+| SRC-01 (70) | 4 | 4 | 66 |
 | Pilot (6) | 0 | 0 | 6 |
 | SAT encoding helpers (5) | 0 | 0 | 5 |
 | Comparison targets left open in #85 (2) | 1 | 0 | 1 |
 
-Two SRC-01 examples gained both local and linked source proofs at #140.
 [SrcReversedSliceInvalid and SrcExtraDetailInvalid](formal/source/examples.miz#L33-L79)
 each use the singleton {0} to distinguish 1 from 0. The first projects the
 endpoint order from `SrcSliceDef` and the second projects the zero detail
-requirement from `SrcCoreShapeDef`. Both checks include the earlier
+requirement from `SrcCoreShapeDef`. The checks include the earlier
 [SrcNonnaturalEmptySliceInvalid](formal/source/examples.miz#L5-L10) and
-all three fixture definitions. The [past-end slice](formal/source/examples.miz#L97-L106)
+all three fixture definitions. The [past-end slice](formal/source/examples.miz#L127-L136)
 remains open. Its direct proof attempt on #121 and #130 was unproved,
 including the separate goal 2 ∉ 1.
 
-As separate entries the complete [SRC-01 syntax](formal/source/syntax.miz)
-and [RUP](formal/fol/rup.miz) files pass linked source checking on #140.
-The former includes four source laws. The latter adds 18 definitions
-to the 60 FOL syntax items. This gives no RUP soundness result.
+[SrcMissingTokenInvalid](formal/source/examples.miz#L90-L109) rules out
+an empty token table for one zero byte. It closes one existing target
+in both the local and linked 198-item prefixes at #140. The new
+[SrcEmptyTokenTable](formal/source/examples.miz#L81-L89) characterizes
+the general case. Length must be zero, the source must be a byte
+sequence of that length and the identity must be valid. Dropping any
+one condition or [restoring the matching token](tests/parsing/subsettrans/finite-data.md#empty-token-table)
+in the negative claim reaches `kernel.theorem.unproved`. The positive
+[empty and single-token partitions](formal/source/examples.miz#L150-L157)
+remain open.
+
+The complete [SRC-01 syntax](formal/source/syntax.miz), [FOL binding](formal/fol/binding.miz)
+and [RUP](formal/fol/rup.miz) entries pass linked source checking on #140
+with 190, 98 and 78 items respectively. Syntax includes four source laws.
+Binding adds 25 definitions to FOL syntax and integers. RUP adds 18 to
+FOL syntax. The binding and RUP soundness obligations remain separate.
+
+For [the initial empty read](tests/parsing/subsettrans/finite-data.md#empty-read),
+#140 checks a local equivalence between the entire `EmptySequence` goal
+and naturalness of zero. Direct citations for the unconditional goal
+and for A ⊆ ∅ implying A = ∅ remain unproved.
 
 The [local probes](tests/parsing/subsettrans/finite-data.md#absent-reads-and-slice-bounds)
 combine the required modules. The [six collection laws](formal/foundation/collection_lemmas.miz#L9-L59)
@@ -376,7 +392,7 @@ writing back to the original graph after a non-None read. `LibReplaceAtKey`
 proves that repeating a write is valid and tests a candidate value against
 the proposed output graph.
 
-At both revisions the [version and diagnostic arguments](formal/source/examples.miz#L333-L345)
+At both revisions the [version and diagnostic arguments](formal/source/examples.miz#L359-L371)
 reach `kernel.theorem.unproved` with only `open` removed in the local
 probe. Both remain open. Including the fixtures at #121 stopped at
 `checker.definition.result_type` in #82. The pin rejects the authored syntax.
@@ -425,6 +441,13 @@ naturalness guard and handles the empty prefix even when R is nonempty.
 The strict nonempty case still needs the Formal cut and the resulting
 graph proof. General addition, concatenation and admission of `pc_concat`
 remain open.
+
+The [instance and countermodel drafts](formal/fol/sat_evidence_lemmas.miz#L12-L62)
+keep one model and assignment across every row of F. They depend on
+open replay soundness and model extension for the exact initial CNF.
+The complete file passes syntax and local declaration collection on
+#140 and stops at intake in the linked check. At the pin the SRC-01
+example and SAT evidence lemma files fail syntax.
 
 The [addition, append and child order drafts](formal/fol/encoding_lemmas.miz#L7-L91)
 keep their original statements and remain open. On #121 and #131,

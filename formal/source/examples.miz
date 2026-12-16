@@ -1,6 +1,6 @@
 :: SRC-01/v1.1 structural expectations. See ../../README.md#source-judgments for status.
 :: Shape expectations deliberately do not assert faithful source parsing.
-import ..fol.syntax as FolSyntax, .syntax;
+import ..fol.syntax as FolSyntax, .syntax, ..foundation.data;
 
 :: #16. This slice uses no fixture definitions. Its start must be natural
 :: even when the end coincides with it.
@@ -78,6 +78,36 @@ proof
   thus thesis by Detail, IfEqual, FolZeroDef;
 end;
 
+:: An empty table cannot supply a first or last span. Conversely, at
+:: length zero the byte sequence supplies naturalness for the empty graph.
+theorem SrcEmptyTokenTable:
+  for S, id, n being set holds
+    (src_tokens(fol_zero, S, id, n) iff
+      n = fol_zero & lib_byte_sequence(S, n) & src_identity(id))
+  by SrcTokensDef, SrcTokenRangeDef, SrcTokenAtDef, FolValueDef, FolZeroDef,
+    LibByteSequenceDef, FolSequenceDef, FolGraphDef, FolSetMembersDef;
+
+:: A nonempty source cannot have an empty partition.
+theorem SrcMissingTokenInvalid:
+  not (src_tokens(fol_zero, src_seq1(fol_zero), src_example_id, fol_one))
+proof
+  Singleton: (ex s being set st s = fol_one & fol_zero in s)
+  proof
+    take {fol_zero};
+    thus thesis by FolOneDef;
+  end;
+  :: With no token at index zero, only the empty partition remains.
+  Covered: (src_tokens(fol_zero, src_seq1(fol_zero), src_example_id, fol_one) implies
+    ex s being set st s = fol_zero & fol_zero in s)
+  proof
+    assume Tokens: src_tokens(fol_zero, src_seq1(fol_zero), src_example_id, fol_one);
+    take fol_one;
+    thus thesis by Tokens, Singleton, SrcTokensDef, SrcTokenRangeDef,
+      SrcTokenAtDef, FolValueDef, FolZeroDef;
+  end;
+  thus thesis by Covered, FolZeroDef;
+end;
+
 :: Empty hand-authored occurrence tree; no parsing premise.
 open theorem SrcEmptyFixtureStructural:
   (src_s0_input(src_empty_example));
@@ -125,10 +155,6 @@ open theorem SrcEmptyTokenPartition:
 open theorem SrcTokenBytesRetained:
   (src_tokens(src_seq1(src_token(src_span(src_example_id, fol_zero, fol_one),
     src_code, src_seq1(fol_zero))), src_seq1(fol_zero), src_example_id, fol_one));
-
-:: A nonempty source cannot have an empty partition.
-open theorem SrcMissingTokenInvalid:
-  not (src_tokens(fol_zero, src_seq1(fol_zero), src_example_id, fol_one));
 
 :: Byte equality is transport consistency, not lexer correctness.
 open theorem SrcWrongTokenBytesInvalid:

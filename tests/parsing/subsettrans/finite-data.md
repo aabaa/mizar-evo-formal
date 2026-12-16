@@ -527,7 +527,7 @@ for the distinction between local and linked checks.
 | `tokencount` | [Token partitions](../../../formal/source/syntax.miz#L386-L405) require the source identity and byte sequence independently of token count. With [the example identity](../../../formal/source/examples.miz#L12-L15), one Code token can span both bytes of [0,0]. Its token graph has domain 1 and its byte graph has domain 2. |
 | `natural`, `nocite`, `openslice` | At l = 1 on [0], the empty slice exists. For nonnatural l the start guard fails before any byte comparison. Dropping the [definition citation](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/16.theorems_and_proofs.md#1651-simple-citation) leaves a true claim without that justification. Restoring [open status][open] tests intake separately. |
 
-For the [two empty slices](../../../formal/source/examples.miz#L93-L106) and
+For the [two empty slices](../../../formal/source/examples.miz#L123-L136) and
 [reversed slice](../../../formal/source/examples.miz#L33-L55),
 replace the nonnatural example in `slices` by one original formula at a
 time. The direct retries use only the slice definition, bounds, end
@@ -537,7 +537,7 @@ They omit the proof blocks. Under [O §13.4.1][enum],
 At 2 the upper bound fails since 2 is neither 0 nor 1. Reversing
 [0,1) fails the order test since 1 ∉ 0 and 1 ≠ 0.
 
-For [the version and diagnostic claims](../../../formal/source/examples.miz#L333-L345),
+For [the version and diagnostic claims](../../../formal/source/examples.miz#L359-L371),
 use the same local prefix and drop only `open` from the selected declaration.
 [SrcInputDef and SrcS0InputDef](../../../formal/source/syntax.miz#L560-L593)
 require version one and empty diagnostics respectively. The contrapositive
@@ -690,9 +690,10 @@ a definition label supplies its defining axioms. The pending predicate
 notation and syntax failures at O still preclude a pinned proof.
 
 The [probe](comparison/imports.sh) loads each entry in its original path
-through the locked resolver. It copies complete dependencies and takes the
-entry through the line before its first `open theorem` for prefix tests. Each run restores
-the entire file before another entry is checked. The [collector](https://github.com/aabaa/mizar-evo/blob/829b6604f4c747c5a181864d03923f2c3645eada/crates/mizar-checker/src/source_sequent.rs#L2973-L3075)
+through the locked resolver. It copies complete dependencies. For examples
+and collection lemmas, each prefix ends immediately before the first
+`open theorem`. Each run restores the file before checking another entry.
+The [collector](https://github.com/aabaa/mizar-evo/blob/829b6604f4c747c5a181864d03923f2c3645eada/crates/mizar-checker/src/source_sequent.rs#L2973-L3075)
 follows public definitions in their own scopes. A theorem-only import
 such as `collection_lemmas` contributes no rows to the replacement proof.
 In the linked runs no open proposition or local copy of an imported
@@ -711,19 +712,22 @@ definition supplies a premise.
 
 | Entry and case | Expected evidence and controls |
 | --- | --- |
-| [formal.source.examples](../../../formal/source/examples.miz#L1-L81) · `sprefix` | 196 items. Row 190, theorem 0, cites row 170 (`formal.source.syntax.src_slice`). The natural start guard rules out the slice even at equal endpoints. At l = 1 on [0], the empty suffix is valid (`snatural`). Neither `SrcUnitDef` (`swrong`) nor a missing label (`smissing`) supplies that guard. The first two reach the Kernel. The missing label fails at citation lookup. |
+| [formal.source.examples](../../../formal/source/examples.miz#L1-L111) · `sprefix` | 198 items. Row 190, theorem 0, cites row 170 (`formal.source.syntax.src_slice`). The natural start guard rules out the slice even at equal endpoints. At l = 1 on [0], the empty suffix is valid (`snatural`). Neither `SrcUnitDef` (`swrong`) nor a missing label (`smissing`) supplies that guard. The first two reach the Kernel. The missing label fails at citation lookup. |
 | [formal.foundation.examples](../../../formal/foundation/examples.miz#L1-L27) · `fprefix` | 109 items. Row 108, theorem 4, cites rows 83 (`formal.foundation.collections.lib_replace`) and 0 (`formal.fol.syntax.fol_zero`). The intact block now precedes the open examples. `fpositive` asserts 0 can be replaced at length zero. `fnozero` and `fnoreplace` each remove one citation from the true theorem. |
 | [formal.foundation.collection_lemmas](../../../formal/foundation/collection_lemmas.miz#L1-L73) · `cprefix` | 98 items. Row 97, theorem 6, takes `fol_zero` as the graph. Every domain and row condition is vacuous. Choosing R instead (`cbad`) fails for R = [1]. Dropping m = 0 (`cany`) would require a sequence of length 1 even for empty R with no old row to copy. The broader `--proofs-140` run includes the local `zero` and `oldgraph` cases. |
 
-Indices are zero-based. Rows 97 in `cprefix` and 194–195 in `sprefix`
+Indices are zero-based. Rows 97 in `cprefix` and 194–195 and 197 in `sprefix`
 have empty top-level citation lists. Read their `steps` lines instead.
 The first 190 items of `sprefix` also form the complete
 [syntax entry](../../../formal/source/syntax.miz). In `wrongdomain`
-the final theorem demands the token graph on the byte domain. One Code
+`SrcTokenSource` demands the token graph on the byte domain. One Code
 token spanning two bytes refutes this. The complete [RUP entry](../../../formal/fol/rup.miz)
-ends with satisfiability. In `unboundvaluation` its witness g is replaced
-at the call by an unbound name. This tests name checking before the Kernel.
-Load the complete semantics, encoding and encoding lemma inputs separately.
+ends with satisfiability. In `unboundvaluation` an unbound name replaces
+the witness g at the call. This tests name checking before the Kernel.
+In [FOL binding](../../../formal/fol/binding.miz#L277-L291), `unboundcompose`
+substitutes an unbound name for the composed graph C at the final
+substitution check. Load the complete semantics, encoding, encoding lemma
+and SAT composition files separately.
 A refusal before collection gives no verdict on the SAT proof or precise
 cause in the dependency chain.
 
@@ -745,12 +749,55 @@ imported theorem artifact.
 `sempty` takes the empty set for the singleton. `snoone`, `snozero`,
 `snoorder` and `snodetail` drop one definition citation each. These edits
 keep true statements and break the arguments. `sbadlabel` instead fails
-at citation lookup within the last block. Repeat the prefix and these
-seven controls plus the bad label as `local-*`, concatenating the same
+at citation lookup within the detail proof.
+
+#### Empty token table
+
+The [partition definition](../../../formal/source/syntax.miz#L386-L405)
+requires both lengths to be zero or requires first and last spans.
+With T = ∅, every token lookup would require
+a pair in ∅. Thus the span alternative fails. Conversely, given an
+identified byte sequence of length zero, take token count zero. Its
+naturalness comes from the byte sequence. The empty graph on that
+domain is total and single-valued, and all row and adjacency checks
+are vacuous. [SrcEmptyTokenTable](../../../formal/source/examples.miz#L81-L89)
+at row 196 keeps both input guards. The client imports
+[foundation data](../../../formal/foundation/data.miz) directly to name
+`lib_byte_sequence`.
+
+| Removed condition | Counterexample to the reverse direction |
+| --- | --- |
+| `anylengthtokens` drops n = 0 | The identified byte sequence [0] needs a token. |
+| `anybytes` drops byte sequence validity | For n = 0 and a valid identity, [0] has an extra row. |
+| `anyid` drops source identity | At length zero take empty bytes and id = ∅. A source pair has a member. |
+
+In [SrcMissingTokenInvalid](../../../formal/source/examples.miz#L90-L109),
+coverage of [0] by ∅ would force 1 = 0. Taking 1 as a set equal to
+zero containing zero contradicts emptiness. Row 197 directly cites
+the token, range, row, value and zero definitions in the second block.
+In `scode` replace the empty token table in all three calls with [one Code row](../../../formal/source/examples.miz#L154-L157).
+It spans [0,1) with payload [0] and the same identity. This is a valid
+structural partition regardless of lexical acceptance. `snorange`,
+`snorow` and `snovalue` omit one definition on the path to membership.
+The positive partition example itself remains open.
+
+Repeat the prefix, both earlier mutations, the broken justifications,
+bad label and seven token controls as `local-*`. Concatenate the same
 complete dependencies in the order used for [slices](#absent-reads-and-slice-bounds)
-and the whole client prefix with imports removed. Check all 196 local
-identifiers independently of the linked transcript. No execution or
-source fidelity follows.
+and the whole client prefix with imports removed. Check all 198 local
+identifiers independently of the linked transcript.
+
+#### Empty read
+
+`guard` extracts the exact [EmptySequence](../../../formal/foundation/examples.miz#L28-L35)
+conclusion. At length zero neither the domain nor the graph has rows.
+Index 0 lies outside and the missing branch fixes the result to None.
+Both sequence length and index require the same naturalness fact.
+`zerohit` instead requires Some(0) before the append. `unguarded` tries
+the original goal with the natural number definitions. In `ext`, a
+subset of ∅ has no member and must equal ∅ by extensionality. This is
+the empty case of the [extrema requirement](../../../formal/fol/syntax.miz#L193-L205).
+A failed direct citation leaves the argument open.
 
 ### Strict nonempty prefixes
 

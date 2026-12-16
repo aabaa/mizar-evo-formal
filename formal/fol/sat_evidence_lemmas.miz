@@ -1,6 +1,7 @@
 :: ASSURE-03/v1 mathematical composition targets. See ../../README.md#proofs-and-evidence for status.
 :: Original nine FOL-04 targets remain unchanged in evidence_lemmas.miz.
-import .syntax, .semantics, .evidence, .rup, .encoding;
+:: The replay and model extension dependencies below remain open.
+import .syntax, .semantics, .evidence, .rup, .encoding, .evidence_lemmas;
 
 :: Exact baseline output, including occurrence allocation and clause order.
 open theorem SatEncodingDeterministic:
@@ -13,7 +14,21 @@ open theorem SatInstancesPreserveTruth:
   for S being FolSignature, M being FolInterpretation, G, Delta, F, D, g being set st
     sat_instances(S, G, Delta, F, D) & fol_satisfies_theory(S, M, G, g, Delta) holds
       for i, f being set st fol_value(F, i, f) holds
-        fol_satisfies(S, M, G, fol_zero, g, fol_zero, f);
+        fol_satisfies(S, M, G, fol_zero, g, fol_zero, f)
+proof
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, Delta, F, D, g be set;
+  assume Input: sat_instances(S, G, Delta, F, D) & fol_satisfies_theory(S, M, G, g, Delta);
+  let i, f be set;
+  assume Row: fol_value(F, i, f);
+  :: Read the derivation at this occurrence, even when F repeats a formula.
+  consider J, K, k being set such that
+    Replay: fol_value(D, i, fol_pair(J, fol_pair(K, k))) & ev_derives(S, G, Delta, f, J, K, k)
+    by Input, Row, SatInstancesDef;
+  Entailed: fol_consequence(S, G, Delta, f) by Replay, EvidenceReplaySound;
+  thus thesis by Input, Entailed, FolConsequenceDef;
+end;
 
 :: The important encoding direction: a SAME-assignment FOL model extends to
 :: a Boolean model of the exact initial ordered C0. No converse is substituted.
@@ -31,7 +46,20 @@ open theorem SatCountermodelToCnf:
       G, Delta, F, D, atoms, aux, V, C0, g being set st
     sat_instances(S, G, Delta, F, D) & sat_encoding(S, G, F, atoms, aux, V, C0) &
     fol_satisfies_theory(S, M, G, g, Delta) holds
-      ex v, M0, m being set st rup_initial(V, C0, M0, m) & rup_models(V, M0, v);
+      ex v, M0, m being set st rup_initial(V, C0, M0, m) & rup_models(V, M0, v)
+proof
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, Delta, F, D, atoms, aux, V, C0, g be set;
+  assume Input: sat_instances(S, G, Delta, F, D) & sat_encoding(S, G, F, atoms, aux, V, C0) &
+    fol_satisfies_theory(S, M, G, g, Delta);
+  Model: fol_interpretation(S, M) & fol_assignment(M.domain, G, g)
+    by Input, FolSatisfiesTheoryDef;
+  :: Keep M and g fixed across the entire sequence and extend to this C0.
+  Roots: (for i, f being set st fol_value(F, i, f) holds
+    fol_satisfies(S, M, G, fol_zero, g, fol_zero, f)) by Input, SatInstancesPreserveTruth;
+  thus thesis by Input, Model, Roots, SatEncodingModelExtension;
+end;
 
 :: Composition with RupRefutationSound, classical polarity and local semantics.
 open theorem SatEvidenceSound:
