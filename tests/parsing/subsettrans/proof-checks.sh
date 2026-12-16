@@ -7,8 +7,12 @@ P=tests/parsing/subsettrans
 # Comparison only. INIT-02/v1 remains at 22d63fd0.
 V=63555d9fd9a39f7dda52fc7112894867665a5e64
 if (( $# )); then
-  [[ $# = 1 && $1 = --imports ]] || exit 2
-  V=4d4e483c3df3d13a1830545103b4cd5686995f00
+  [[ $# = 1 ]] || exit 2
+  case "$1" in
+    --imports) V=4d4e483c3df3d13a1830545103b4cd5686995f00 ;;
+    --imports-131) V=61f80a30e885199a9f50d280357ab89986067b95 ;;
+    *) exit 2 ;;
+  esac
 fi
 W=$(mktemp -d)
 echo "$W"
@@ -350,8 +354,8 @@ sed '/^theorem SrcNonnaturalEmptySliceInvalid:/,$s/st not /st /' "$W/slices" > "
 sed '/^theorem SrcNonnaturalEmptySliceInvalid:/,$s/ by SrcSliceDef;/;/' "$W/slices" > "$W/nocite"
 sed 's/^theorem SrcNonnaturalEmptySliceInvalid:/open &/' "$W/slices" > "$W/openslice"
 
-if [[ ${1-} = --imports ]]; then
-  bash "$P/comparison/imports.sh" "$W"
+if (( $# )); then
+  bash "$P/comparison/imports.sh" "$W" "$1"
   exit
 fi
 

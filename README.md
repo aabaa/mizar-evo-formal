@@ -355,13 +355,14 @@ partition. The pin rejects the authored syntax. Including the example
 fixtures at #121 stopped at `checker.definition.result_type` in #82.
 
 The [public import probes](tests/parsing/subsettrans/finite-data.md#public-import-controls)
-at [#130](https://github.com/aabaa/mizar-evo/commit/4d4e483c3df3d13a1830545103b4cd5686995f00)
 load the original client and its short prefix. Both stop at
-`checker.definition.context`, as in the [#129 investigation](https://github.com/aabaa/mizar-evo-formal/pull/82).
-Even a single imported predicate definition stops at
-`checker.definition.citation` when cited. A diagnostic split importing
-36 functors passes the registration view check with zero views. The
-slice predicate and its citation are still local to the scratch client.
+`checker.definition.context` on [#130](https://github.com/aabaa/mizar-evo/commit/4d4e483c3df3d13a1830545103b4cd5686995f00)
+and at `checker.definition.unknown` on [#131](https://github.com/aabaa/mizar-evo/commit/61f80a30e885199a9f50d280357ab89986067b95).
+The three-module functor example now passes the registration view
+check on #131. On both revisions citing a single imported predicate
+definition still stops at `checker.definition.citation`. A diagnostic
+split importing 36 functors passes with zero registration views.
+The slice predicate and its citation remain local to the scratch client.
 The original theorem still needs a linked check under its own identity.
 
 **The original 68 foundation and six pilot declarations remain open.** In a

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Called by proof-checks.sh --imports in the fresh #130 build.
+# Called by proof-checks.sh in the fresh #130 or #131 build.
 set -euo pipefail
 shopt -u nocasematch
 W=$1
@@ -59,8 +59,23 @@ probe() {
   fi
 }
 
-for module in formal.source.examples formal.source.solo formal.source.syntax two; do
-  probe "$module" imported "$module" checker.definition.context "loaded $module"
+case "$2" in
+  --imports)
+    probe two imported two checker.definition.context 'loaded two'
+    refusal=checker.definition.context
+    ;;
+  --imports-131)
+    probe two imported two success e58913fa1415cc25d9633b70cbfdb0c75489f066cd351164260929417f460cb4
+    sed 's/x = x/x = fol_one/' src/two.miz > src/wrong.miz
+    probe wrong imported wrong kernel.theorem.unproved 'loaded wrong' 'collected 3'
+    sed 's/x = x/x = fol_zero/' src/two.miz > src/hidden.miz
+    probe hidden imported hidden checker.definition.unknown 'loaded hidden'
+    refusal=checker.definition.unknown
+    ;;
+  *) exit 2 ;;
+esac
+for module in formal.source.examples formal.source.solo formal.source.syntax; do
+  probe "$module" imported "$module" "$refusal" "loaded $module"
 done
 probe alias imported formal.source.duplicate 'load: path.DuplicateAlias'
 probe references refs formal.source.solo 'references: name.unresolved: unsupported source occurrence'

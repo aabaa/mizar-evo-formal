@@ -527,8 +527,10 @@ The unmodified output must pass in each mode.
 ### Public import controls
 
 Run `UPSTREAM="$HOME/mizar-evo" bash tests/parsing/subsettrans/proof-checks.sh --imports`
-from the Formal root with the same toolchain. The [comparison](comparison/imports.sh)
-uses processor #130 and the same synthetic snapshot. Under
+from the Formal root with the same toolchain and each comparison commit
+available in the Git repository named by `UPSTREAM`. Repeat with
+`--imports-131` in place of `--imports`. The [comparison](comparison/imports.sh)
+uses the same synthetic snapshot for #130 and #131. Under
 [O §§12.3–12.5](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/12.modules_and_namespaces.md#L125-L221),
 relative imports select siblings or parents and definitions are public
 by default. [§12.6.1](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/12.modules_and_namespaces.md#L227-L232)
@@ -544,6 +546,12 @@ collector. Neither output certifies a linked client theorem.
   imports ending in `syntax`. Check references separately on `solo`.
   To isolate a producer with imports, define zero in one module,
   import it to define one, then import that module to state x = x.
+  [Processor #131](https://github.com/aabaa/mizar-evo/blob/61f80a30e885199a9f50d280357ab89986067b95/crates/mizar-checker/src/source_sequent.rs#L2702-L2781)
+  constructs a separate import environment for each module. Compare
+  x = 1 for every x (take x = 0) with a reference to `fol_zero`.
+  The client imports one directly. Its producer uses zero without
+  re-exporting it under §12.4. Distinguish the unavailable name from
+  a well-scoped false claim.
 * Put [FolSubsetDef](../../../formal/fol/syntax.miz#L179-L183) and
   `theorem Test: for A being set holds fol_subset(A,A) by FolSubsetDef;`
   in one file. Each member of A belongs to A. Move only the definition
