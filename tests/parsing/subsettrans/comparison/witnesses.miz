@@ -127,8 +127,8 @@ theorem PrefixRow:
         (ex p being set st p = fol_pair(i, x) & p in P))
   by FolValueDef, SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
 
-:: Only an old row supplies set coordinates. CartesianProductDef alone
-:: quantifies over objects, including potential non-set coordinates.
+:: CartesianProductDef binds objects. The old-row premise gives witnesses
+:: of static type set. Both types range over sets in TG (#121 §§3.4–3.5).
 theorem PrefixShape:
   for R, m, V being set holds for p being object st
     p in set_intersection(R, cartesian_product(m, V)) &
