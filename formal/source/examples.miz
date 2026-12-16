@@ -30,6 +30,54 @@ definition
       diagnostics: fol_zero, recovered: fol_zero);
 end;
 
+:: The order test excludes [1,0) even for an empty payload.
+:: The singleton contains zero. If it were zero, zero would have a member.
+theorem SrcReversedSliceInvalid:
+  not (src_slice(src_seq1(fol_zero), fol_one, fol_one, fol_zero, fol_zero))
+proof
+  Singleton: (ex s being set st s = fol_one & fol_zero in s)
+  proof
+    take {fol_zero};
+    thus thesis by FolOneDef;
+  end;
+  IfEqual: (fol_one = fol_zero implies ex s being set st s = fol_zero & fol_zero in s)
+  proof
+    assume Same: fol_one = fol_zero;
+    take fol_one;
+    thus thesis by Same, Singleton;
+  end;
+  Order: (src_slice(src_seq1(fol_zero), fol_one, fol_one, fol_zero, fol_zero) implies
+    fol_one in fol_zero or fol_one = fol_zero)
+  proof
+    thus thesis by SrcSliceDef;
+  end;
+  thus thesis by Order, IfEqual, FolZeroDef;
+end;
+
+:: A core variable requires detail zero independently of its anchors.
+:: Supply the singleton witness locally again, without a theorem import.
+theorem SrcExtraDetailInvalid:
+  not (src_core_shape(fol_zero, src_term, src_var, src_seq1(fol_zero), fol_zero, fol_one))
+proof
+  Singleton: (ex s being set st s = fol_one & fol_zero in s)
+  proof
+    take {fol_zero};
+    thus thesis by FolOneDef;
+  end;
+  IfEqual: (fol_one = fol_zero implies ex s being set st s = fol_zero & fol_zero in s)
+  proof
+    assume Same: fol_one = fol_zero;
+    take fol_one;
+    thus thesis by Same, Singleton;
+  end;
+  Detail: (src_core_shape(fol_zero, src_term, src_var, src_seq1(fol_zero), fol_zero, fol_one)
+    implies fol_one = fol_zero)
+  proof
+    thus thesis by SrcCoreShapeDef;
+  end;
+  thus thesis by Detail, IfEqual, FolZeroDef;
+end;
+
 :: Empty hand-authored occurrence tree; no parsing premise.
 open theorem SrcEmptyFixtureStructural:
   (src_s0_input(src_empty_example));
@@ -55,14 +103,6 @@ proof
   NotSelf: not fol_one in fol_one by FolZeroDef, FolOneDef;
   Distinct: fol_two <> fol_one by Top, NotSelf;
   thus thesis by Outside, Distinct, SrcSliceEndPosition;
-end;
-
-open theorem SrcReversedSliceInvalid:
-  not (src_slice(src_seq1(fol_zero), fol_one, fol_one, fol_zero, fol_zero))
-proof
-  Outside: not fol_one in fol_zero by FolZeroDef;
-  Distinct: fol_one <> fol_zero by FolOneDef, FolZeroDef;
-  thus thesis by Outside, Distinct, SrcSliceBounds;
 end;
 
 :: A reversed interval is malformed.
@@ -138,10 +178,6 @@ open theorem SrcFormulaAsTermInvalid:
 :: An unrecognized node kind is not an unsupported feature code.
 open theorem SrcUnknownKindInvalid:
   not (src_shape(fol_zero, src_term, fol_zero, fol_zero, fol_zero, fol_zero));
-
-:: Known constructors reject unversioned extra detail.
-open theorem SrcExtraDetailInvalid:
-  not (src_core_shape(fol_zero, src_term, src_var, src_seq1(fol_zero), fol_zero, fol_one));
 
 :: Quantification and let need at least one explicit segment.
 open theorem SrcEmptyBinderListInvalid:

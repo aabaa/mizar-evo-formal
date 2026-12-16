@@ -333,30 +333,38 @@ The explicit `take i` block parsed but stopped before the kernel at
 `subset.source.unsupported_or_inconsistent`. The direct retry of
 `PlanSequencePrefix` with all three local FOL lemmas was unproved.
 
-**Two existing Formal targets now have linked source proofs** on
+**Four existing Formal targets have linked source proofs** on
 [processor #140](https://github.com/aabaa/mizar-evo/commit/829b6604f4c747c5a181864d03923f2c3645eada).
 The [public import checks](tests/parsing/subsettrans/finite-data.md#linked-source-proofs)
 use the original module paths, complete dependency files and the entry
 prefix before its first open theorem. The Kernel checks the named rows
-and the release policy accepts the sequences. Neither check issues a
-reusable theorem artifact. The full entry files still stop at intake.
+and the release policy accepts the sequences. Local and linked counts
+overlap. Both full example files and the full collection lemma file
+still stop at intake. The probes neither consume nor issue reusable
+theorem artifacts.
 
 | Existing targets | Local | Linked | Open |
 | --- | ---: | ---: | ---: |
 | Foundation (68) | 1 | 1 | 67 |
-| SRC-01 (70) | 1 | 1 | 69 |
+| SRC-01 (70) | 3 | 3 | 67 |
 | Pilot (6) | 0 | 0 | 6 |
 | SAT encoding helpers (5) | 0 | 0 | 5 |
 | Comparison targets left open in #85 (2) | 1 | 0 | 1 |
 
-The linked targets are the same two previously checked locally.
-[SrcNonnaturalEmptySliceInvalid](formal/source/examples.miz#L5-L10)
-cites the imported `SrcSliceDef` and checks with all three following
-fixture definitions. The [two proof drafts](formal/source/examples.miz#L49-L66) reduce the
-past-end and reversed intervals to membership and inequality for 0, 1
-and 2. On #121 and #130 the blocks stop at source intake even with
-`open` removed. Direct citations reach `kernel.theorem.unproved`, as do
-the individual goals 1 ∉ 0 and 2 ∉ 1.
+Two SRC-01 examples gained both local and linked source proofs at #140.
+[SrcReversedSliceInvalid and SrcExtraDetailInvalid](formal/source/examples.miz#L33-L79)
+each use the singleton {0} to distinguish 1 from 0. The first projects the
+endpoint order from `SrcSliceDef` and the second projects the zero detail
+requirement from `SrcCoreShapeDef`. Both checks include the earlier
+[SrcNonnaturalEmptySliceInvalid](formal/source/examples.miz#L5-L10) and
+all three fixture definitions. The [past-end slice](formal/source/examples.miz#L97-L106)
+remains open. Its direct proof attempt on #121 and #130 was unproved,
+including the separate goal 2 ∉ 1.
+
+As separate entries the complete [SRC-01 syntax](formal/source/syntax.miz)
+and [RUP](formal/fol/rup.miz) files pass linked source checking on #140.
+The former includes four source laws. The latter adds 18 definitions
+to the 60 FOL syntax items. This gives no RUP soundness result.
 
 The [local probes](tests/parsing/subsettrans/finite-data.md#absent-reads-and-slice-bounds)
 combine the required modules. The [six collection laws](formal/foundation/collection_lemmas.miz#L9-L59)
@@ -368,7 +376,7 @@ writing back to the original graph after a non-None read. `LibReplaceAtKey`
 proves that repeating a write is valid and tests a candidate value against
 the proposed output graph.
 
-At both revisions the [version and diagnostic arguments](formal/source/examples.miz#L297-L309)
+At both revisions the [version and diagnostic arguments](formal/source/examples.miz#L333-L345)
 reach `kernel.theorem.unproved` with only `open` removed in the local
 probe. Both remain open. Including the fixtures at #121 stopped at
 `checker.definition.result_type` in #82. The pin rejects the authored syntax.
@@ -437,9 +445,13 @@ but the full SAT addition equivalence remains unproved. The new
 [exclusion argument](formal/fol/encoding_lemmas.miz#L93-L137) relates
 a true literal to a mismatching coordinate. Its [proof block](tests/parsing/subsettrans/finite-data.md#truth-of-an-exclusion-clause)
 stops at intake and direct definition citations reach
-`kernel.theorem.unproved`. The file passes syntax and local declaration
-collection on #140. The pin rejects its syntax. No SAT encoding or
-evidence soundness result follows.
+`kernel.theorem.unproved`. The [truth valuation draft](formal/fol/encoding_lemmas.miz#L139-L206)
+uses a single model and assignment. Bounded separation, pair injectivity
+and graph lookup remain obligations. The file passes syntax and local
+declaration collection on #140. Linked checks of the complete semantics,
+encoding and encoding lemma files each stop at source intake. At the pin,
+the SRC-01 example and SAT lemma files both fail syntax. All five SAT
+helpers remain open.
 
 The [first variable lookup and FOL term step](tests/parsing/subsettrans/README.md#from-matched-inputs-to-reference-terms)
 is drafted for the very same matched inputs. Linking, executable bindings,

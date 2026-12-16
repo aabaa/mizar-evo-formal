@@ -12,12 +12,19 @@ cat >> "$W/probe/imported.rs" <<'RS'
     let sequence = mizar_checker::source_sequent::check_imported_definitions(&graph)?;
     println!("collected {}", sequence.items().len());
 RS
-if [[ $2 = --proofs-140 ]]; then
+if [[ $2 = --proofs-140 || $2 = --source-140 ]]; then
   # Check the exact sequence whose IDs we report. The policy facade
   # rebuilds it separately and returns only registration identities.
   cat >> "$W/probe/imported.rs" <<'RS'
     let (schema, basis) = mizar_kernel::checker::check_definitions(&sequence)?;
     println!("kernel {schema} {basis:?}");
+    // A block has no top-level citations. Bind its witnesses, scoped
+    // references and definition indices to the checked sequence too.
+    for i in 0..sequence.items().len() {
+        if let Some(steps) = sequence.proof(i) {
+            println!("steps {i} {steps:?}");
+        }
+    }
 RS
 fi
 cat >> "$W/probe/imported.rs" <<'RS'
@@ -65,7 +72,7 @@ probe() {
   fi
 }
 
-if [[ $2 = --proofs-140 ]]; then
+if [[ $2 = --proofs-140 || $2 = --source-140 ]]; then
   format=indexed
   # Use the original paths, imports and full dependencies. Restore each
   # file before testing another entry. Save every client under its case ID.
@@ -88,22 +95,62 @@ if [[ $2 = --proofs-140 ]]; then
   S=formal.source.examples
   F=formal.foundation.examples
   L=formal.foundation.collection_lemmas
-  linked sprefix "$S" '' success 4e4bece3211c1b5c7841aee9b98e7401b90dfbe5af70dd695e306f72b7f9a653
-  unproved snatural "$S" 's/st not /st /' 194
-  unproved swrong "$S" 's/by SrcSliceDef;/by SrcUnitDef;/' 194
-  linked smissing "$S" 's/by SrcSliceDef;/by MissingDef;/' checker.definition.citation "loaded $S"
+  linked sprefix "$S" '' success 81309f08b6da8220d20a83307621a3247367ef2f057c47dd12211d7c759b1459
+  unproved snatural "$S" 's/st not /st /' 196
+  unproved swrong "$S" 's/^  by SrcSliceDef;/  by SrcUnitDef;/' 196
+  linked smissing "$S" 's/^  by SrcSliceDef;/  by MissingDef;/' checker.definition.citation "loaded $S"
+  # Change the input in both the goal and the local projection.
+  unproved seof "$S" '/^theorem SrcReversedSliceInvalid:/,/^end;/ {
+    s/fol_one, fol_one, fol_zero, fol_zero)/fol_one, fol_one, fol_one, fol_zero)/
+    s/fol_one in fol_zero or fol_one = fol_zero/fol_one in fol_one or fol_one = fol_one/
+  }' 196
+  unproved splain "$S" '/^theorem SrcExtraDetailInvalid:/,/^end;/ {
+    s/src_seq1(fol_zero), fol_zero, fol_one)/src_seq1(fol_zero), fol_zero, fol_zero)/
+    s/implies fol_one = fol_zero)/implies fol_zero = fol_zero)/
+  }' 196
+  unproved sempty "$S" '/^theorem SrcExtraDetailInvalid:/,$s/take {fol_zero};/take {};/' 196
+  unproved snoone "$S" '/^theorem SrcReversedSliceInvalid:/,/^end;/s/ by FolOneDef;/;/' 196
+  unproved snozero "$S" 's/by Detail, IfEqual, FolZeroDef;/by Detail, IfEqual;/' 196
+  unproved snoorder "$S" 's/thus thesis by SrcSliceDef;/thus thesis;/' 196
+  unproved snodetail "$S" 's/thus thesis by SrcCoreShapeDef;/thus thesis;/' 196
+  linked sbadlabel "$S" 's/by SrcCoreShapeDef;/by MissingDef;/' checker.definition.citation "loaded $S"
+
+  # Same clients and controls, now as a single module with local IDs.
+  # Do not count this second check as an additional closed declaration.
+  cat src/formal/fol/syntax.miz > "$W/prelude"
+  sed '/^import /d' src/formal/foundation/{integers,collections,data}.miz \
+    src/formal/source/syntax.miz >> "$W/prelude"
+  for id in sprefix seof splain sempty snoone snozero snoorder snodetail sbadlabel; do
+    { cat "$W/prelude"; sed '/^import /d' "$W/$id"; } > "$W/local-$id"
+    cp "$W/local-$id" src/sample.miz
+    case $id in
+      sprefix) probe local-sprefix direct sample success e9e964d79dfe42a0082f5c2b048c9fcce95e53edbf54ec47b2d08ce58e3122e8 ;;
+      sbadlabel) probe local-sbadlabel direct sample checker.definition.citation ;;
+      *) probe "local-$id" direct sample kernel.theorem.unproved 'collected 196' ;;
+    esac
+  done
   linked fprefix "$F" '' success c69bd026af73e0983ea82fb4ff62ee352aa4182ff7ae6cd417cbd4583314447e
   unproved fpositive "$F" 's/  not (lib_replace/  (lib_replace/' 109
   unproved fnozero "$F" 's/LibReplaceDef, FolZeroDef/LibReplaceDef/' 109
   unproved fnoreplace "$F" 's/LibReplaceDef, FolZeroDef/FolZeroDef/' 109
-  linked cprefix "$L" '' success 4575ff8c61643fe7d97d8309617fc87e48a5d25754075fadb0a98e80cc4bbdef
+  linked cprefix "$L" '' success b11037e8a6fba4ceede24fae857c8d46e620cc9d21d34b9ef36ff7c5406832bd
   unproved cbad "$L" 's/take fol_zero;/take R;/' 98
   unproved cany "$L" 's/ \& m = fol_zero//' 98
-  for m in "$S" "$F" "$L"; do
+  # Check two complete dependencies as entries, including their last
+  # item. Both have no open declarations, so the edits use the whole file.
+  linked syntax formal.source.syntax full success 27981b347d6cfc2b6815079f0d4e20f89c5cb4f539060c0ee5e33ce9bfa59865
+  unproved wrongdomain formal.source.syntax '/^theorem SrcTokenSource:/,$s/fol_graph(S, n)/fol_graph(T, n)/' 190
+  linked rup formal.fol.rup full success b15104da9133695091fcda3d516981de6928591bcc1530a856527b81b958a523
+  linked unboundvaluation formal.fol.rup '/^  pred RupSatisfiableDef:/,$s/rup_models(V, M, g)/rup_models(V, M, missing)/' \
+    checker.definition.unknown 'loaded formal.fol.rup'
+  for m in "$S" "$F" "$L" formal.fol.semantics formal.fol.encoding formal.fol.encoding_lemmas; do
     linked "full-$m" "$m" full subset.source.unsupported_or_inconsistent "loaded $m"
   done
   (cd "$W" && sha256sum -c - <<'HASHES'
-bd03d9d5974d301e363ea37fd3a6546cf94859ebbf467f13afd7e51ccf59bdb0  sprefix
+f54eb6bcabdd2d4da5e25c23dd05fbc1212110eb15aa090ac52f15d0ae38d304  sprefix
+fdc67695705306ee4f846a7e4f6da232a499448036b58801d3d15cf14a3d9d89  syntax
+9e881dcd8c1d4289adc65505e1327063aae1f53859a9f6710bc700614baeabd8  rup
+e93aa96d5e9a0b8fb78e44515b38635b5638e36ab88588997132ff67a6d0a2a0  local-sprefix
 34fa314fa34de8d8b68393d1a9486bf2fa7140f13b9517c6e5794bf73611b576  fprefix
 084de7995a55fb18358564954cf4fdd24d56d447721754b641a85c4d0823bf4c  cprefix
 HASHES
