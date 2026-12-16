@@ -12,7 +12,7 @@ cat >> "$W/probe/imported.rs" <<'RS'
     let sequence = mizar_checker::source_sequent::check_imported_definitions(&graph)?;
     println!("collected {}", sequence.items().len());
 RS
-if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-* || $2 = --cuts-148 ]]; then
+if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-* || $2 = --cuts-* || $2 = --tables-149 ]]; then
   # Check the exact sequence whose IDs we report. The policy facade
   # rebuilds it separately and returns only registration identities.
   cat >> "$W/probe/imported.rs" <<'RS'
@@ -50,7 +50,7 @@ done
 
 # Keep the complete authored modules. The short client removes only
 # unrelated fixtures and open claims after the target.
-if [[ $2 != --pilot-* && $2 != --cuts-148 ]]; then cp -r formal "$D/"; fi
+if [[ $2 != --pilot-* && $2 != --cuts-* && $2 != --tables-149 ]]; then cp -r formal "$D/"; fi
 root=$PWD
 format=
 
@@ -72,7 +72,7 @@ probe() {
   fi
 }
 
-if [[ $2 = --cuts-148 ]]; then
+if [[ $2 = --cuts-* ]]; then
   # The provider must be inside this scratch workspace for the snapshot
   # recheck. Keep its original sources and compare both manifest editions.
   format=indexed
@@ -122,8 +122,112 @@ MIZ
       n
       d
     }' src/prefix.miz > src/graphcut.miz
-  probe linked-graph imported graphcut kernel.theorem.unproved 'loaded graphcut' 'collected 84'
-  probe linked-prefix imported prefix kernel.theorem.unproved 'loaded prefix' 'collected 84'
+  if [[ $2 = --cuts-148 ]]; then
+    probe linked-graph imported graphcut kernel.theorem.unproved 'loaded graphcut' 'collected 84'
+    probe linked-prefix imported prefix kernel.theorem.unproved 'loaded prefix' 'collected 84'
+    exit 0
+  fi
+  probe linked-graph imported graphcut success 58e40ce7cfe3485a413f9df078c4c9e0dc9cdf17aa57f3e226c6a196e3ae1235
+  probe linked-prefix imported prefix success 5b208d00a78ae95bc45ef839d80b2dc1ec7dda2235710a6db2a90a1ce6335d5c
+  # The old domain admits excess rows. Cutting values by range(m) can
+  # lose a required row. Reversing the length order loses coverage too.
+  sed 's/cartesian_product(m,/cartesian_product(n,/' src/prefix.miz > src/fullgraph.miz
+  sed 's/graph_range(R)/graph_range(m)/' src/prefix.miz > src/shortgraph.miz
+  sed 's/m in n or m = n/m in n or n in m/g' src/prefix.miz > src/reverse.miz
+  sed 's/FolTransitiveDef, //' src/prefix.miz > src/unbounded.miz
+  for name in fullgraph shortgraph reverse unbounded; do
+    probe "linked-$name" imported "$name" kernel.theorem.unproved "loaded $name" 'collected 84'
+  done
+
+  # Vary only the input graph law. Keep the output sequence, row clause
+  # and every imported definition intact, even in the two negative cases.
+  {
+    head -1 src/prefix.miz
+    printf 'definition\n  let R, A be set;\n'
+    sed -n '/^  pred FolGraphDef:/,/^end;/p' src/fol/syntax.miz |
+      sed 's/FolGraphDef/GivenGraphDef/; s/fol_graph/given_graph/'
+    tail -n +2 src/prefix.miz |
+      sed 's/fol_sequence(R, n)/fol_natural(n) \& given_graph(R, n)/g; s/by Input,/by Input, GivenGraphDef,/'
+  } > src/exactgraph.miz
+  sed '/(ex y being set st fol_value(R, x, y)) \&/d' src/exactgraph.miz > src/norow.miz
+  sed '/(ex y being set st fol_value(R, x, y)) \&/s/) \&$/));/
+    /(for y, z being set st fol_value(R, x, y)/,+1d' src/exactgraph.miz > src/tworows.miz
+  probe linked-exactgraph imported exactgraph success d6f53a11a5dc4164701db01d4ae9c0f0054f4311372afab6bdfa2199f259d823
+  for name in norow tworows; do
+    probe "linked-$name" imported "$name" kernel.theorem.unproved "loaded $name" 'collected 85'
+  done
+
+  # Separate real package at Base #4. Only the client changes its import.
+  mkdir "$W/official" "$W/real"
+  git -C "${BASE:?set BASE to the mizar-evo-base repository}" archive e8b18b28620e8864d9b3e2708c38e61d24ae0771 |
+    tar -xC "$W/official"
+  sed '/^\[dependencies\]/,$d' Cargo.toml > "$W/real/Cargo.toml"
+  cd "$W/real"
+  printf '[dependencies]\nbase = { path = "../official/foundation" }\n' >> Cargo.toml
+  mkdir -p src/fol
+  touch src/lib.rs
+  cp "$root/formal/fol/syntax.miz" src/fol/
+  sed 's/evo_foundation.relations/base.relations/' "$D/cut.miz" > src/cut.miz
+  cargo generate-lockfile --offline
+  probe official-cut imported cut 'load: path.UnknownModule'
+  exit 0
+fi
+
+if [[ $2 = --tables-149 ]]; then
+  format=indexed
+  # Same paths and dependency closure as the #148 pilot.
+  (cd "$root" && cp --parents "$P"/{rows,tables}.miz "$D/")
+  (cd "$root/formal" && cp --parents fol/syntax.miz foundation/{integers,collections,data}.miz \
+    source/syntax.miz "$D/")
+  mod=tests.parsing.subsettrans.tables
+  for id in tables past anytag swap serial zero index unique refusal; do
+    case "$id" in
+      tables) edit='' ;;
+      past) edit='/^theorem PilotSlotTotal:/,/^  by /s/ \& i in n holds/ holds/' ;;
+      anytag) edit='/^theorem PilotBindingExists:/,/^end;/s/k = src_notation/k = k/g' ;;
+      swap) edit='/^theorem PilotSelectedRow:/,/^end;/s/src_seq3(g, a, t)/src_seq3(a, g, t)/' ;;
+      serial) edit='/^theorem PilotSelectedRow:/,/^end;/s/p = s/p = o/g' ;;
+      zero) edit='s/take {fol_pair(fol_zero, src_seq3(g, a, t)),/take {fol_pair(fol_one, src_seq3(g, a, t)),/' ;;
+      index) edit='/^theorem PilotRealized:/,$s/ \& i in n \&/ \&/' ;;
+      unique) edit='/^theorem PilotRealized:/,$s/(a in A implies a = u)/(a in A implies a = a)/' ;;
+      refusal) edit='/^theorem PilotRealized:/,$s/a = fol_zero \& not u in A/a = fol_zero/' ;;
+    esac
+    sed "$edit" "$root/$P/tables.miz" > "$W/$id"
+    cp "$W/$id" "src/$P/tables.miz"
+    if [[ $id = tables ]]; then
+      probe tables imported "$mod" success 4e455b94867fca854058570a4c6cdff1fb8527d52d0809a854de3be1436a099e
+      sed '/^import /d' src/fol/syntax.miz src/foundation/{integers,collections,data}.miz \
+        src/source/syntax.miz "src/$P"/{rows,tables}.miz > src/sample.miz
+      probe local-tables direct sample success 1d6e4decc1d3dc65f57480fb3ef417afb5f0f838246417bfc563958862cf07d9
+    else
+      probe "$id" imported "$mod" kernel.theorem.unproved "loaded $mod" 'collected 203'
+    fi
+  done
+  cp "$W/tables" "src/$P/tables.miz"
+
+  # Use the original module layout for the existing Foundation examples.
+  cp -r "$root/formal" src/
+  mod=formal.foundation.examples
+  probe full-maps imported "$mod" subset.source.unsupported_or_inconsistent "loaded $mod"
+  sed '/^open theorem /,$d' "$root/formal/foundation/examples.miz" > "$W/maps"
+  for id in maps junk extra missing witness; do
+    case "$id" in
+      maps) edit='' ;;
+      junk) edit='/^theorem JunkMapInvalid:/,/^end;/s/lib_map({fol_zero}, fol_zero)/lib_map(fol_zero, fol_zero)/g' ;;
+      extra) edit='/^theorem ExtraMapEntryInvalid:/,/^end;/s/lib_map(lib_singleton_sequence(fol_one), fol_zero)/lib_map(lib_singleton_sequence(fol_one), {fol_zero})/g' ;;
+      missing) edit='/^theorem MissingMapEntryInvalid:/,/^end;/s/lib_map(fol_zero, {fol_zero})/lib_map(fol_zero, fol_zero)/g' ;;
+      witness) edit='/^theorem ExtraMapEntryInvalid:/,/^end;/s/take {fol_pair(fol_zero, fol_one)};/take {fol_pair(fol_one, fol_zero)};/' ;;
+    esac
+    sed "$edit" "$W/maps" > src/formal/foundation/examples.miz
+    if [[ $id = maps ]]; then
+      probe maps imported "$mod" success 286d9bb211f63c8c5f9aba4ab8e084fabb25a52dc0857ee88c0d8ec1245eac50
+      sed '/^import /d' src/formal/fol/syntax.miz src/formal/foundation/{integers,collections,data,examples}.miz > src/sample.miz
+      probe local-maps direct sample success 14dac7554143033e7f2525e204c0424e798da19a6d6a959ad9e016de7849d5c6
+    else
+      cp src/formal/foundation/examples.miz "$W/$id"
+      probe "$id" imported "$mod" kernel.theorem.unproved "loaded $mod" 'collected 116'
+    fi
+  done
   exit 0
 fi
 
@@ -302,7 +406,8 @@ if [[ $2 = --proofs-140 || $2 = --source-140 ]]; then
     if [[ $edit = full ]]; then
       cp "$root/$path" "$W/$id"
     else
-      sed '/^open theorem /,$d' "$root/$path" | sed "$edit" > "$W/$id"
+      # Keep the #143 prefix byte-identical, ending after NaturalIntegerInclusion.
+      sed '/^open theorem /,$d; /^:: For an empty domain/,$d' "$root/$path" | sed "$edit" > "$W/$id"
     fi
     cp "$W/$id" "src/$path"
     probe "$id" imported "$module" "$@"

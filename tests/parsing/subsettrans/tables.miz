@@ -1,0 +1,116 @@
+:: #60. TR-03/04, O 22d63fd0673b9b00e589ef4c363f67ca350277ec
+:: §§13.8.6, 14.4, 16.2–5, 20.4.1. Fixed inputs and normal returns.
+import formal.fol.syntax as FolSyntax, formal.source.syntax, .rows;
+
+:: Every node index has a unique row in any proposed sequence. The
+:: existence of a sequence satisfying the binding checks is separate.
+theorem PilotSlotTotal:
+  for R, n, i being set st (fol_sequence R, n) & i in n holds
+    (ex r being set st (fol_value R, i, r)) &
+    (for r, v being set st (fol_value R, i, r) & (fol_value R, i, v) holds r = v)
+  by FolSequenceDef, FolGraphDef;
+
+:: For a given candidate the type child suffices to construct a binding.
+:: Tag separation is needed for uniqueness, not for this existence step.
+theorem PilotBindingExists:
+  for g, a, t, k, o, s being set st k = src_object or k = src_notation holds
+    ex r being set st (pilot_binding g, a, t, k, o, s, r)
+proof
+  let g, a, t, k, o, s be set;
+  assume Tags: k = src_object or k = src_notation;
+  Bare: (k = src_object implies ex r being set st (pilot_binding g, a, t, k, o, s, r))
+  proof
+    assume ObjectTag: k = src_object;
+    take pilot_open_row(g, a, t, o);
+    thus thesis by ObjectTag, PilotBindingDef;
+  end;
+  Named: (k = src_notation implies ex r being set st (pilot_binding g, a, t, k, o, s, r))
+  proof
+    assume SetTag: k = src_notation;
+    take pilot_open_row(g, a, t, s);
+    thus thesis by SetTag, PilotBindingDef;
+  end;
+  thus thesis by Tags, Bare, Named;
+end;
+
+:: p is initialized to s and overwritten by o exactly on the object branch.
+:: For the two allowed tags this identifies the actual expression assigned
+:: to row with every admissible binding for the same g, a and t.
+theorem PilotSelectedRow:
+  for g, a, t, k, o, s, p being set st src_object <> src_notation &
+    (k = src_object or k = src_notation) &
+    ((k = src_object & p = o) or (k <> src_object & p = s)) holds
+      ex w being set st w = src_seq3(src_seq3(g, a, t), fol_free(a),
+        fol_atom(fol_predicate_symbol(p), src_seq1(fol_free(a)))) &
+      (pilot_binding g, a, t, k, o, s, w) &
+      (for r being set holds
+        ((pilot_binding g, a, t, k, o, s, r) iff r = w))
+proof
+  let g, a, t, k, o, s, p be set;
+  assume Tested: src_object <> src_notation &
+    (k = src_object or k = src_notation) &
+    ((k = src_object & p = o) or (k <> src_object & p = s));
+  Choice: (src_object <> src_notation &
+    ((k = src_object & p = o) or (k = src_notation & p = s)))
+  proof
+    thus thesis by Tested;
+  end;
+  take pilot_open_row(g, a, t, p);
+  thus thesis by Choice, PilotBindingDef, PilotOpenRowDef;
+end;
+
+:: The scan uses zero to mean no match so far. Even when the binding
+:: token is zero, the outer triple has a member at index zero.
+theorem PilotOpenRowNonzero:
+  for g, a, t, p being set holds pilot_open_row(g, a, t, p) <> fol_zero
+proof
+  let g, a, t, p be set;
+  Entry: (ex R being set st R = pilot_open_row(g, a, t, p) &
+    fol_pair(fol_zero, src_seq3(g, a, t)) in R)
+  proof
+    Triple: (ex S being set st S = src_seq3(src_seq3(g, a, t), fol_free(a),
+      fol_atom(fol_predicate_symbol(p), src_seq1(fol_free(a)))) &
+      fol_pair(fol_zero, src_seq3(g, a, t)) in S)
+    proof
+      take {fol_pair(fol_zero, src_seq3(g, a, t)), fol_pair(fol_one, fol_free(a)),
+        fol_pair(fol_two, fol_atom(fol_predicate_symbol(p), src_seq1(fol_free(a))))};
+      thus thesis by SrcSeq3Def;
+    end;
+    take src_seq3(src_seq3(g, a, t), fol_free(a),
+      fol_atom(fol_predicate_symbol(p), src_seq1(fol_free(a))));
+    thus thesis by Triple, PilotOpenRowDef;
+  end;
+  Empty: (pilot_open_row(g, a, t, p) = fol_zero implies
+    ex R being set st R = fol_zero & fol_pair(fol_zero, src_seq3(g, a, t)) in R)
+  proof
+    assume Same: pilot_open_row(g, a, t, p) = fol_zero;
+    take pilot_open_row(g, a, t, p);
+    thus thesis by Entry, Same;
+  end;
+  thus thesis by Empty, FolZeroDef;
+end;
+
+:: One call to pilot_terms. Fix any valid table u and a key i in its
+:: domain. Membership in A denotes validity at these fixed inputs only.
+:: Instantiate the failure clause at u. The final premise is the still
+:: required uniqueness implication at a (the result) and u.
+theorem PilotRealized:
+  for A, a, u, n, i being set st u in A & (fol_sequence u, n) & i in n &
+    (a in A or (a = fol_zero & not u in A)) & (a in A implies a = u)
+    holds ex w being set st w = a & w = u & w <> fol_zero
+proof
+  let A, a, u, n, i be set;
+  assume Terms: u in A & (fol_sequence u, n) & i in n &
+    (a in A or (a = fol_zero & not u in A)) & (a in A implies a = u);
+  Same: (a = u)
+  proof
+    thus thesis by Terms;
+  end;
+  Empty: (u = fol_zero implies not i in n)
+  proof
+    assume Zero: u = fol_zero;
+    thus thesis by Zero, Terms, FolSequenceDef, FolGraphDef, FolValueDef, FolZeroDef;
+  end;
+  take u;
+  thus thesis by Same, Terms, Empty;
+end;

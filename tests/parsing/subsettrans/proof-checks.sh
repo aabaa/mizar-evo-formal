@@ -9,6 +9,9 @@ V=63555d9fd9a39f7dda52fc7112894867665a5e64
 if (( $# )); then
   [[ $# = 1 ]] || exit 2
   case "$1" in
+    --before-146) V=dbb696ebc70e5e6a476bfe498b7f4bf9d1825029 ;;
+    --after-146) V=fb024d60541ce2a05df1c086f65b3568c9264156 ;;
+    --cuts-149|--tables-149) V=89d537e82c50c182686f9863d20bdd937382aa26 ;;
     --pilot-148|--cuts-148) V=940592fbecdf64e32d0da1e902ffbf3db85f0ddf ;;
     --pilot-142) V=b2822ce17258d2315341b6d0eb8f153459c94768 ;;
     --source-140|--proofs-140) V=829b6604f4c747c5a181864d03923f2c3645eada ;;
@@ -61,7 +64,7 @@ TOML
 for dep in build checker frontend proof resolve session; do
   echo "mizar-$dep = { path = \"../processor/crates/mizar-$dep\" }" >> "$W/probe/Cargo.toml"
 done
-if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-* || ${1-} = --cuts-148 ]]; then
+if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-* || ${1-} = --cuts-* || ${1-} = --tables-149 ]]; then
   echo 'mizar-kernel = { path = "../processor/crates/mizar-kernel" }' >> "$W/probe/Cargo.toml"
 fi
 if [[ ${1-} = --pilot-148 ]]; then
@@ -92,7 +95,7 @@ if [[ ${1-} = --pilot-* ]]; then
 fi
 
 # The SRC-01 checks need neither Base fixtures nor any restriction attempt.
-if [[ ${1-} = --source-140 ]]; then
+if [[ ${1-} = --source-140 || ${1-} = --tables-149 ]]; then
   exec bash "$P/comparison/imports.sh" "$W" "$@"
 fi
 
@@ -497,7 +500,7 @@ bf9c0257cd68f90f8f6a3c57c0fe4223f23a8246e3d1893cdb01a3fb4374ce05  satadd
 HASHES
 )
 
-if [[ ${1-} = --proofs-140 || ${1-} = --cuts-148 ]]; then
+if [[ ${1-} = --proofs-140 || ${1-} = --cuts-* || ${1-} = --before-146 || ${1-} = --after-146 ]]; then
   # The comparison inputs below use X-DATA from the archived processor.
   C="$P/comparison/witnesses.miz"
   sed '/^theorem Restrict:/,$d' "$W/witnesses" > "$W/comparison"
@@ -555,7 +558,9 @@ cce66d92cb1901460465e7b856dc4d1e4c99d4449887253572c5871d0ba6559f  exclusion
 5d0750e043ad4ebd5b75f48332095f31abf6b6deff04287987c173f6be18bda8  try-exclusion
 HASHES
   )
-  bash "$P/comparison/imports.sh" "$W" "$1"
+  if [[ $1 != --before-146 && $1 != --after-146 ]]; then
+    bash "$P/comparison/imports.sh" "$W" "$1"
+  fi
 fi
 
 cd "$W/unit"
@@ -589,6 +594,7 @@ matches_result() (
     emptylength) digest=6d227a88fe19c29141febe181a364e8c1d8823d80b865e7b759d7a62659a117f ;;
     relations)   digest=5a922acb847b79550933cf1d177466f471ab808d809bc586577ea921bac88ac1; block=17 ;;
     pairs)       digest=b0f11128d7a41717f1cc4ce2cb0c14cfc7c8ed016538f7e64a05a11e0a9e5db1; block=20 ;;
+    prefix)      digest=9e4e9d9e1aade0d7dafc029a2ba8eb13258a979c01668adaa512b0afb94075ef; block=77 ;;
     base-ops)    digest=34a3e15524a40427ca81c14332a7239aea8ca509878775e350a5fe830032e6e5; block=41 ;;
     comparison)  digest=8d975dc8ef2e55ccdd49259774f0e5234a66012b4533382a4aa6e1cb9a743013; block=43 ;;
     satops)      digest=f2ff2393479de98d943fb3ede8976dd69705ff575a8f8416c81f08b456c413e0 ;;
@@ -645,7 +651,21 @@ check_case() {
   fi
 }
 
-if [[ ${1-} = --cuts-148 ]]; then
+# Isolate the first-parent edge of processor #146. Same 48 items and
+# proof, with a Base-pair positive and a value-filter negative on both.
+if [[ ${1-} = --before-146 || ${1-} = --after-146 ]]; then
+  runner=direct
+  check_case orderedcut 48 '' base-ops Restrict
+  check_case wrongcut 48 kernel.theorem.unproved
+  if [[ $1 = --before-146 ]]; then
+    check_case formalcut 48 kernel.theorem.unproved
+  else
+    check_case formalcut 48 '' base-ops Restrict
+  fi
+  exit 0
+fi
+
+if [[ ${1-} = --cuts-* ]]; then
   runner=direct
   check_case witnesses 65 '' comparison Adjoin Intersect RangeCut RangeWitness PairForms \
     PairAgreement EmptyGraphAgreement EmptyCut EmptyReads SingleRowRange RangeAtKey \
@@ -656,7 +676,11 @@ if [[ ${1-} = --cuts-148 ]]; then
   check_case formalcut 48 '' base-ops Restrict
   check_case wrongcut 48 kernel.theorem.unproved
   check_case unequal 1 kernel.theorem.unproved
-  check_case prefixcut 84 kernel.theorem.unproved
+  if [[ $1 = --cuts-149 ]]; then
+    check_case prefixcut 84 '' prefix PlanSequencePrefix
+  else
+    check_case prefixcut 84 kernel.theorem.unproved
+  fi
   check_case try-PlanSequencePrefix 61 kernel.theorem.unproved
   exit 0
 fi
