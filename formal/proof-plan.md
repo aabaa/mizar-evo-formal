@@ -81,12 +81,28 @@ length uniqueness and the strict-growth bound. Prove addition by induction
 over its existing finite witness before concatenation index arithmetic.
 
 For the [#60 sequence arguments](foundation/collection_lemmas.miz),
-restrict a graph by key to form a prefix. For append, adjoin the old length
-to its domain and the new pair to its graph. Two append results agree at
-each old key and at the new key, so graph extensionality gives uniqueness.
+use the [Base witnesses](../tests/parsing/subsettrans/comparison/witnesses.miz).
+Intersect R with m × range(R). An old row supplies its own range witness.
+Every retained object comes from R, so the graph hypothesis supplies
+set-valued coordinates. For append, use union with an unordered pair (t,t)
+twice, first for the new domain and then for the new graph. Intersect a
+subset of the successor with the old domain before taking its extrema.
+Two append results agree at each old key and at the new key, so graph
+extensionality gives uniqueness.
 The [examples](foundation/examples.miz) distinguish repeated values in a
 sequence from a duplicate-free enumeration. See [Migration](../README.md#migration)
 for proof status.
+
+Before transferring these checks to the open declarations, use the
+[processor plan](https://github.com/aabaa/mizar-evo/blob/63555d9fd9a39f7dda52fc7112894867665a5e64/doc/design/todo.md#ready-order)
+and the [small reproductions](../tests/parsing/subsettrans/finite-data.md#base-witnesses-and-replacement).
+For M-DEF, recheck enumeration membership starting with the empty set,
+range introduction from a concrete row, and proof blocks with explicit
+status. For X-REL and S-IMPORT, reconcile the Base edition and exercise
+the public interfaces for relations and `FolSignature`. Then prove
+pair agreement and retry the unaltered Formal judgments with linked
+dependencies. Keep X-STD's [append and lookup proofs](https://github.com/aabaa/mizar-evo/blob/02794a0874988c0421722a3125519c95a45e33f2/doc/design/mizar-core/en/tracer_computability.md#subsettrans-pilot-recheck)
+separate from the Rust representation example.
 
 For the [singleton](../tests/parsing/subsettrans/singleton.miz) `[] ++ [0]`,
 the traces `[0]` and `[0,1]` witness the offset

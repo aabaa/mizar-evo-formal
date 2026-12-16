@@ -65,7 +65,7 @@ The FOL drafts below have no recorded semantic evaluation or proof.
 
 | Draft | Scope | Open work and recorded checks |
 | --- | --- | --- |
-| [FOL-01/v1](formal/fol/README.md) (#4) | Finite signatures, locally nameless syntax and scoped formation by finite witnesses | Neither [authored file](formal/fol/review.md) has mechanical acceptance. All 57 expectations, including malformed cases, are open. |
+| [FOL-01/v1](formal/fol/README.md) (#4) | Finite signatures, locally nameless syntax and scoped formation by finite witnesses | The [original review](formal/fol/review.md) recorded no mechanical check. See [Migration](#migration) for the later local definition check. All 57 expectations, including malformed cases, are open. |
 | [FOL-02/v1](formal/fol/binding.md) (#5) | Binding identity, free variables, freshness, renaming, lifting, opening/closing and capture-avoiding simultaneous substitution | [Parser rejected three files](formal/fol/binding-review.md). The 47 examples and 19 lemmas remain open. |
 | [FOL-03/v1](formal/fol/semantics.md) (#6) | Set-coded interpretations, evaluation, satisfaction, consequence and substitution targets | [Parser rejected three files](formal/fol/semantics-review.md). The 54 examples and 12 lemmas remain open. Source guards and foundation-model existence remain conditional. |
 
@@ -260,7 +260,14 @@ At migration target S, the [FOL-01 syntax draft tested in #65](docs/semantic-che
 The type runner stopped at input extraction.
 [Independent reproduction in #66](docs/semantic-checking-reproduction.md)
 confirmed these observations and the rejection of a duplicate declaration.
-Type correctness and cycle detection remain unverified.
+That run gave no verdict on type correctness or cycle detection.
+
+At processor #121, the [direct local check](tests/parsing/subsettrans/finite-data.md#base-witnesses-and-replacement)
+accepted all 57 items of the current FOL-01 `syntax.miz` and rejected
+a self-referential zero and an unbound length. It also accepted 105
+items in a single module combining those definitions with the LIB-01
+integer, collection, data and example definitions. The public interface
+loader still rejects `syntax.miz`. These counts exclude example judgments.
 
 For [#60's strict importing SubsetTrans pair](tests/parsing/subsettrans/README.md#whole-pair),
 17 fixture tests passed using [#71's captures](https://github.com/aabaa/mizar-evo-formal/pull/71).
@@ -290,20 +297,26 @@ The gate type probe stops at `algorithms.unsupported_source_types` on
 both. Linked typing, Formal execution and all six derivations remain open.
 
 For #60, [seven foundation proof drafts](formal/foundation/collection_lemmas.miz)
-and [13 example arguments](formal/foundation/examples.miz) cover graphs,
-lookup, sequence prefixes and append. The singleton draft handles its
-two sums and concatenation directly. Both foundation files fail syntax
-at the pin and pass local declaration collection at #116. Linked loading
-at #116 stops at `declaration.unsupported-interface`.
+and [15 example arguments](formal/foundation/examples.miz) cover graphs,
+lookup, sequence prefixes, append and replacement. Both files fail syntax
+at the pin and pass local declaration collection at #121. Linked loading
+at #121 stops at `declaration.unsupported-interface`.
 
-In [35 isolated checks](tests/parsing/subsettrans/finite-data.md#isolated-proof-checks)
-processor #116 returned 14 successes and 21 expected refusals. The
-[prefix and append steps](tests/parsing/subsettrans/finite-data.md#prefix-and-append-controls)
-include Base set and pair laws and two Formal row arguments conditional
-on pair injectivity instances. Both new open bodies stop before kernel
-checking. All seven targets and 13 examples remain open, including
-Formal pair injectivity. Bounded separation, adjunction, intersection,
-extensionality and Base correspondence still need linked justification.
+In [60 isolated checks](tests/parsing/subsettrans/finite-data.md#isolated-proof-checks)
+processor #121 returned 23 successes and 37 expected refusals. The
+[Base witness file](tests/parsing/subsettrans/comparison/witnesses.miz)
+parses at the pin and #121. With all 23 Base relations items supplied
+locally, #121 checked the four individual Adjoin, Intersect, RangeCut and
+RangeWitness arguments. Loading the public Base interface stops at
+`declaration.unsupported-notation`. The general out-of-range rule and
+the replacement example with Base's empty length passed locally.
+The original example with `fol_zero` remains unproved even after removing
+`open` in a scratch copy.
+
+The 68 foundation statements and six singleton and gate statements
+remain open. The comparison file also leaves PairAgreement and Restrict
+open. Range introduction, enumeration membership, extensionality and
+linked reuse remain [proof obligations](formal/proof-plan.md#foundation-and-fol).
 General addition, concatenation and global admission of `pc_concat` remain open.
 
 The [first variable lookup and FOL term step](tests/parsing/subsettrans/README.md#from-matched-inputs-to-reference-terms)

@@ -2,6 +2,8 @@
 :: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, §§13.4, 13.8.6, 15.2-4, 16.1-5.
 :: Pending predicate-parentheses authoring direction; see ../proof-plan.md.
 :: The arguments require foundation bindings for enumeration membership and set extensionality.
+:: Base constructions for the three unlinked steps are in
+:: ../../tests/parsing/subsettrans/comparison/witnesses.miz.
 import ..fol.syntax, .integers, .collections;
 
 open theorem PlanPairInjective:
@@ -93,8 +95,8 @@ proof
   Graph: fol_graph(R, n) by Input, FolSequenceDef;
   Below: fol_subset(m, n) by Input, FolSequenceDef, FolNaturalDef,
     FolTransitiveDef, FolSubsetDef;
-  :: Open bounded separation step (§§13.4.2, 13.8.6). Element of R
-  :: has no binding here. Filter rows by key, even for repeated values.
+  :: Open until Base is linked. Use Restrict with Graph, intersecting R
+  :: with m times graph_range(R). No separate Element binding is needed.
   Restrict: (ex P being set st for p being object holds (p in P iff p in R &
     (ex i, x being set st i in m & p = fol_pair(i, x))));
   consider P being set such that
@@ -123,8 +125,8 @@ proof
   proof
     Old: fol_natural(n) & fol_graph(R, n) by Input, FolSequenceDef;
     Fresh: not n in n by Old, FolNaturalDef;
-    :: Open foundation obligation for both witnesses. The intended Base
-    :: witness is set_union(A,unordered_pair(t,t)) once linked.
+    :: Open until linked. Instantiate Base-backed Adjoin at (n,n) and
+    :: (R,fol_pair(n,x)) for the two different extensions.
     Adjoin: (for A, t being set holds ex B being set st
       for p being object holds (p in B iff p in A or p = t));
     consider m being set such that
@@ -139,7 +141,7 @@ proof
     proof
       let A be set;
       assume Part: fol_subset(A, m) & A <> fol_zero;
-      :: Open intersection step. The intended Base witness is set_intersection(A,n).
+      :: Open until linked. Instantiate Intersect at (A,n), including A = {n}.
       Intersect: (ex B being set st for p being object holds (p in B iff p in A & p in n));
       consider B being set such that
         Cut: for p being object holds (p in B iff p in A & p in n) by Intersect;

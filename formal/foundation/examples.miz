@@ -99,10 +99,22 @@ end;
 
 open theorem ReplacePreservesLength:
   (lib_replace(lib_singleton_sequence(fol_one), fol_one, fol_zero, fol_two,
-    lib_singleton_sequence(fol_two)));
+    lib_singleton_sequence(fol_two)))
+proof
+  Old: fol_sequence(lib_singleton_sequence(fol_one), fol_one) by AppendAndAt, LibAtDef;
+  set T = lib_singleton_sequence(fol_two);
+  Rows: (for i, x being set holds
+    (fol_value(T, i, x) iff i = fol_zero & x = fol_two))
+    by LibSingletonSequenceDef, FolValueDef, PlanPairInjective;
+  Length: fol_sequence(T, fol_one)
+    by Old, Rows, FolSequenceDef, FolGraphDef, FolOneDef, LibSingletonSequenceDef;
+  :: The only key is the one being replaced.
+  thus thesis by Old, Length, Rows, FolOneDef, LibReplaceDef;
+end;
 
 open theorem ReplaceOutOfRangeInvalid:
-  not (lib_replace(fol_zero, fol_zero, fol_zero, fol_one, fol_zero));
+  not (lib_replace(fol_zero, fol_zero, fol_zero, fol_one, fol_zero))
+  by LibReplaceDef, FolZeroDef;
 
 :: #60 graph controls. As in collection_lemmas.miz, these derivations
 :: depend on set enumeration and extensionality.
