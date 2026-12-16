@@ -151,6 +151,9 @@ These are hand-derived tests for future Algorithms, in mathematical notation.
   Dropping Root fails structure. Inventory [0] fails coverage. Recovery 1
   alone passes structure but fails readiness. Even the clean case fails
   the provider production because Root lacks its block.
+* **Inventory with a gap.** For bytes [32,88] partitioned as Space then
+  Code, require [1]. Reject [0] for naming trivia, [] for omitting the
+  Code row and [1,1] for repeating it.
 * **First client head.** Assuming readiness at the [fixture coordinates](README.md#predicate-heads)
   with the original bytes and CT, take b = 66, k = 18, H = [99,61],
   a = 30. CT[18] is 30 and bytes [66,70) are [32,99,61,32].
@@ -228,7 +231,7 @@ Keep #60 open. Neither M1c nor G3 is achieved.
 [mvm]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md#L1251-L1299
 [types]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/03.type_system.md#L130-L151
 [constructor]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/05.structures.md#L257-L279
-[plan]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/design/todo.md#L162-L197
+[plan]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/design/todo.md#L162-L198
 [xstd]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/design/todo.md#L216
 [core]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/12.modules_and_namespaces.md#L72-L74
 [tg]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/03.type_system.md#L202-L211
