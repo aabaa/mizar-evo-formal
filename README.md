@@ -308,7 +308,7 @@ at the pin and pass local declaration collection at #121. Linked loading
 at #121 stops at `declaration.unsupported-interface`.
 
 The [#121 proof probes](tests/parsing/subsettrans/finite-data.md#sequence-proofs-and-base-correspondence)
-record 36 successful modules and 91 expected refusals. With local copies of
+record 38 successful modules and 104 expected refusals. With local copies of
 the required definitions, the checker accepted the absent lookup witness
 and uniqueness, the pair equations, and Base's empty graph, restriction
 and read laws. In `PlanLookupExistsUnique`, the case `k in A` remains open.
@@ -386,6 +386,23 @@ also remain open in the comparison.
 Enumeration membership, equality transfer, range introduction and linked
 reuse remain [proof obligations](formal/proof-plan.md#foundation-and-fol).
 General addition, concatenation and global admission of `pc_concat` remain open.
+
+**The three existing encoding targets gained zero local and zero linked proofs.**
+The [addition, append and child order drafts](formal/fol/encoding_lemmas.miz#L7-L91)
+keep their original statements and remain open. On #121 and #131,
+[local checks](tests/parsing/subsettrans/finite-data.md#addition-and-append-in-the-sat-encoding)
+accept both addition clauses at fixed witnesses and three individual
+steps for copying a row back, locating the appended value and checking
+the final bit. All five mutations reach `kernel.theorem.unproved`.
+The full addition equivalence reaches that same diagnostic, as does
+equivalence of two separately quantified nonemptiness predicates,
+even with identical binder spelling. A direct alias passes.
+The append and child proof blocks stop at
+`subset.source.unsupported_or_inconsistent` and the direct citation
+attempts reach `kernel.theorem.unproved`. They still need exact graph
+lookup and the transfer of quantified facts. The file passes syntax
+and local declaration collection on both comparisons. The pin rejects
+its syntax. No SAT encoding or evidence soundness result follows.
 
 The [first variable lookup and FOL term step](tests/parsing/subsettrans/README.md#from-matched-inputs-to-reference-terms)
 is drafted for the very same matched inputs. Linking, executable bindings,

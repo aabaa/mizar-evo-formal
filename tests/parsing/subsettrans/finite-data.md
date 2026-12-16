@@ -537,6 +537,52 @@ both streams in full, including whether collection was reached. On
 success require empty stderr. Appending an extra line to either stream
 of `presentnone` or adding diagnostics to `slot` must fail.
 
+### Addition and append in the SAT encoding
+
+The [three encoding arguments](../../../formal/fol/encoding_lemmas.miz#L7-L91)
+compare the same finite operations used by the pilot. The [default probe](proof-checks.sh)
+adds [addition, append and path](../../../formal/fol/encoding.miz#L28-L50)
+and the [two order predicates](../../../formal/fol/encoding.miz#L84-L100)
+to the 24 local definitions in `ops`. For `satadd` and the two proof
+blocks, remove only `open` from the selected item. The two `try-PlanSat…`
+cases replace the blocks with direct definition citations. No open result
+enters any check. See [Migration](../../../README.md#migration) for status.
+
+* Compare [LibNatAddDef](../../../formal/foundation/integers.miz#L6-L15)
+  with SatPlusDef under [O §9.9.3](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/09.predicates.md#L418-L433)
+  and [§14.4](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/14.formulas.md#L327-L399).
+  Either direction uses the same trace D (called T on the SAT side)
+  and length n. For each i in b reuse the very same j, x and y.
+  At b = 0 both endpoints address row 0 even though there are no steps.
+  In `satsteps`, compare the actual endpoint and step clauses separately
+  at fixed arbitrary witnesses. The quantifier scopes still need checking
+  in the original equivalence.
+* [LibAppendDef](../../../formal/foundation/collections.miz#L47-L55)
+  requires agreement in both directions at old indices. SatAppendDef
+  only copies rows forward. The old graph fixes its length and provides
+  a value y at every old index. The child has y there, so any child value
+  x there equals y. The converse uses the supplied bit guard. Appending 2
+  to the empty sequence is a library append but cannot be a SAT edge.
+* For the child argument, recover the old bit at each prior key and
+  identify the final value with the appended side. The exact domain
+  excludes junk keys. The parent length belongs to its successor, so the
+  proper extension branch orders the child first even when the parent
+  is empty. No comparison of differing bits is needed.
+
+| Local check | Change and counterexample |
+| --- | --- |
+| `Endpoints`, `wrongend` | For 0 + 1 = 1 take D = [0,1], n = 2. Requiring a at index b substitutes 0 for 1. |
+| `Step`, `wrongstep` | In that trace take i = x = 0 and j = y = 1. Reading y at i repeats the wrong index. |
+| `CopyBack`, `anycopy` | Once x = y, the old row transfers by equality. At key 0 of [0], y = 0 gives no row for x = 1. |
+| `Last`, `oldlast` | Appending 1 to [] puts the row at key 0 in [1]. The old graph lacks it. |
+| `NewBit`, `anybit` | On the same edge, x = side implies x ∈ 2. An arbitrary x could be 2. |
+
+For the smaller quantifier control, `binders` defines two predicates by
+`ex x being set st x in A` and `ex y being set st y in A`. Any member
+witnesses both. In `spelling` both use x. In `shared` the second predicate
+calls the first. Negating that call in `complement` breaks equivalence
+even at A = ∅. These controls never replace the addition definitions.
+
 ### Public import controls
 
 Run `UPSTREAM="$HOME/mizar-evo" bash tests/parsing/subsettrans/proof-checks.sh --imports`

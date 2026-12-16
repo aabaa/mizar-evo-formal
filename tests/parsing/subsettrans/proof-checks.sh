@@ -385,6 +385,71 @@ for claim in "${guards[@]}"; do
   grep -Fxq "theorem $claim:" "$W/$claim"
 done
 
+# The first three encoding goals need only five SAT definitions beyond ops.
+# Keep each isolated. Do not admit an open item or assume PlanGraphLookup.
+E=formal/fol/encoding.miz
+G=formal/fol/encoding_lemmas.miz
+{ cat "$W/ops"; sed -n '28,50p;84,100p' "$E"; } > "$W/satops"
+{
+  cat "$W/satops"
+  sed -n '/^open theorem PlanSatAdditionCorrespondence:/,/;$/ { s/^open //; p; }' "$G"
+} > "$W/satadd"
+for name in PlanSatAppendCorrespondence PlanSatChildBeforeParent; do
+  {
+    cat "$W/satops"
+    sed -n "/^open theorem $name:/,/^end;/ { s/^open //; p; }" "$G"
+  } > "$W/$name"
+  sed '/^proof$/,$d' "$W/$name" > "$W/try-$name"
+done
+echo '  by SatAppendDef, LibAppendDef, FolSequenceDef, FolGraphDef, FolSuccessorDef;' >> "$W/try-PlanSatAppendCorrespondence"
+echo '  by SatAppendDef, SatPathDef, SatBeforeDef, SatPathBeforeDef, FolSuccessorDef, FolZeroDef, FolNaturalDef;' >> "$W/try-PlanSatChildBeforeParent"
+
+# Compare the trace constraints for arbitrary fixed witnesses. Split off
+# the step so the endpoint check still applies when there are no steps.
+I=formal/foundation/integers.miz
+{
+  cat "$W/satops"
+  echo 'theorem Endpoints: for a, b, c, D, n being set holds ('
+  sed -n '31,33 { s/ex T, n being set st //; s/\bT\b/D/g; 33s/ &$//; p; }' "$E"
+  echo '  iff'
+  sed -n '9,11 { s/(ex D, n being set st //; 11s/ &$/);/; p; }' "$I"
+  echo 'theorem Step: for D, b, i, j, x, y being set st i in b holds ('
+  sed -n '35 { s/\bT\b/D/g; s/);$//; p; }' "$E"
+  echo '  iff'
+  sed -n '13,14 { 14s/));$/);/; p; }' "$I"
+  echo 'theorem CopyBack: for path, i, x, y being set st fol_value(path, i, y) & x = y holds fol_value(path, i, x);'
+  echo 'theorem Last: for path, n, side, child being set st lib_append(path, n, side, child) holds fol_value(child, n, side) by LibAppendDef;'
+  echo 'theorem NewBit: for path, side, child, x being set st sat_append(path, side, child) & x = side holds x in fol_two by SatAppendDef;'
+} > "$W/satsteps"
+sed '/^theorem Endpoints:/,/;$/s/(fol_value(D, b, c))/(fol_value(D, b, a))/' "$W/satsteps" > "$W/wrongend"
+sed '/^theorem Step:/,/;$/s/(fol_value(D, j, y))/(fol_value(D, i, y))/' "$W/satsteps" > "$W/wrongstep"
+sed '/^theorem CopyBack:/s/ & x = y//' "$W/satsteps" > "$W/anycopy"
+sed '/^theorem Last:/s/holds fol_value(child/holds fol_value(path/' "$W/satsteps" > "$W/oldlast"
+sed '/^theorem NewBit:/s/ & x = side//' "$W/satsteps" > "$W/anybit"
+
+# Two independent existential binders, even with identical spellings.
+cat > "$W/binders" <<'MIZ'
+definition
+  let A be set;
+  pred HitDef: hit(A) means ex x being set st x in A;
+end;
+definition
+  let A be set;
+  pred HasDef: has(A) means ex y being set st y in A;
+end;
+theorem Same: for A being set holds (hit(A) iff has(A)) by HitDef, HasDef;
+MIZ
+sed 's/ex y being set st y in A/ex x being set st x in A/' "$W/binders" > "$W/spelling"
+sed 's/ex y being set st y in A/hit(A)/' "$W/binders" > "$W/shared"
+sed 's/means hit(A)/means not hit(A)/' "$W/shared" > "$W/complement"
+(cd "$W" && sha256sum -c - <<'HASHES'
+2aa935d656e04a56509a206a2a6ec4e544b428d6fe09071ad50942afa3fce65a  satsteps
+bf9c0257cd68f90f8f6a3c57c0fe4223f23a8246e3d1893cdb01a3fb4374ce05  satadd
+705f33ad4c4e56c482a1766e9fe55a264a40eda702cd032e40baea594594d4a1  PlanSatAppendCorrespondence
+0d69a6ac640908b10ecbe326730607733146e42351dde93e5b562123c502c4d0  PlanSatChildBeforeParent
+HASHES
+)
+
 cd "$W/unit"
 # Pin the ordered prefix of item IDs, including the three FOL theorems
 # for reads and slices. Top-level block and item counts can differ.
@@ -415,6 +480,8 @@ matches_result() (
     relations)   digest=5a922acb847b79550933cf1d177466f471ab808d809bc586577ea921bac88ac1; block=17 ;;
     pairs)       digest=b0f11128d7a41717f1cc4ce2cb0c14cfc7c8ed016538f7e64a05a11e0a9e5db1; block=20 ;;
     base-ops)    digest=34a3e15524a40427ca81c14332a7239aea8ca509878775e350a5fe830032e6e5; block=41 ;;
+    satops)      digest=f2ff2393479de98d943fb3ede8976dd69705ff575a8f8416c81f08b456c413e0 ;;
+    shared)      digest=fb40e052bebfbf274952ca8f173000b8818276083bd0a366469748f4075b461e ;;
     reads)       digest=b717a0ebf4a7171bfb515db3d1d389902dbbe4fb123109cc38cd97a19b342877 ;;
     slices)      digest=4142e3628d1e1f29449fa98a55984c84b4401cc3c9e50c00bcb0932f43b9f57c ;;
     *) return 1 ;;
@@ -609,3 +676,13 @@ check_case openslice 0 subset.source.unsupported_or_inconsistent
 for claim in SrcEmptySliceAtEof SrcEmptySlicePastEofInvalid SrcReversedSliceInvalid "${guards[@]}"; do
   check_case "$claim" 191 kernel.theorem.unproved
 done
+
+check_case satadd 30 kernel.theorem.unproved
+for name in PlanSatAppendCorrespondence PlanSatChildBeforeParent; do
+  check_case "$name" 0 subset.source.unsupported_or_inconsistent
+  check_case "try-$name" 30 kernel.theorem.unproved
+done
+check_case satsteps 34 '' satops Endpoints Step CopyBack Last NewBit
+for c in wrongend wrongstep anycopy oldlast anybit; do check_case "$c" 34 kernel.theorem.unproved; done
+check_case shared 3 '' shared Same
+for c in binders spelling complement; do check_case "$c" 3 kernel.theorem.unproved; done
