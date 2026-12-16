@@ -392,7 +392,7 @@ for the results.
 | Input | Independent check |
 | --- | --- |
 | `fol`, `circular`, `unbound` | Use the [whole FOL-01 file](../../../formal/fol/syntax.miz). In its first definition the new zero cannot define itself. In the sequence definition the length is n, with no binder for `missing`. See [the earlier scope controls](../../../docs/semantic-checking-reproduction.md#expectations-derived-from-s). |
-| `replaceops`, `openreplace`, `replace` | Append the definitions from integers, collections, data and the example prelude without imports. Submit [the existing invalid replacement](../../../formal/foundation/examples.miz#L115-L117) first verbatim, then removing only `open`. Replacing at 0 requires 0 ∈ ∅. `emptyliteral` isolates the smaller valid goal `theorem NoMember: for x being object holds not x in {};` under [O §13.4.1][enum]. |
+| `replaceops`, `openreplace`, `replace` | Append the definitions from integers, collections, data and the example prelude without imports. Submit [the existing invalid replacement](../../../formal/foundation/examples.miz#L115-L117) with the old `open` modifier restored, then verbatim. Replacing at 0 requires 0 ∈ ∅. `emptyliteral` isolates the smaller valid goal `theorem NoMember: for x being object holds not x in {};` under [O §13.4.1][enum]. |
 | `outofrange`, `anyreplace`, `emptylength`, `allow` | [LibReplaceDef](../../../formal/foundation/collections.miz#L78-L85) rules out every key outside the domain. Dropping the guard would forbid even changing [1] to [2] at 0. Substitute Base's `empty_set` **only for the length** and cite its membership law. The positive replacement claim at that length is false. Transfer needs `fol_zero = empty_set`. |
 | [Adjoin and Intersect](comparison/witnesses.miz#L7-L17) | Exhibit the sets in the existential statements. The old member and top-only examples above distinguish `dropold` and `keeptop`. |
 | [RangeCut and RangeWitness](comparison/witnesses.miz#L19-L31) | For R = [0,1] and m = 1, the product alone contains (0,1), absent from R (`cross`). For R = [1] the row (0,1) has key 0, and key 1 cannot witness that value (`wrongkey`). |
@@ -409,6 +409,38 @@ of static type `set`. In [#121 §§3.4–3.5](https://github.com/aabaa/mizar-evo
 all TG objects are sets. Implicit widening between the two static types
 goes from `set` to `object`.
 No necessity claim follows from a refusal.
+
+### Replacement at length zero
+
+For [processor #135](https://github.com/aabaa/mizar-evo/commit/7ab6fa40d09472b44a0d5cef45a61da711a5683a)
+run `UPSTREAM="$HOME/mizar-evo" bash tests/parsing/subsettrans/proof-checks.sh --local-135`.
+This selects 14 direct local cases. The default still exercises #121.
+Both use identical bytes for `replace`. No Base definition or open theorem
+enters that module. [LibReplaceDef](../../../formal/foundation/collections.miz#L78-L85)
+requires i ∈ n. In the [original claim](../../../formal/foundation/examples.miz#L115-L117)
+both are [fol_zero](../../../formal/fol/syntax.miz#L8-L10), which has no
+members by [O §13.4.1][enum]. The cited predicate axiom gives the
+guard by [O §9.9.3](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/09.predicates.md#L418-L433).
+
+* Require all 105 definition identities followed by the checked theorem
+  at owner 105. Dropping `not` in `positive` gives a false replacement.
+  In `nozero` and `noreplace` delete just the named zero or replacement
+  citation. The mathematics stays true. These two checks test whether the
+  remaining citation suffices. All three collect 106 and reach
+  `kernel.theorem.unproved`. The restored `open` stops at source intake.
+  The empty literal alone now checks.
+* For `fromrow`, use the given key i as the range witness. At R = [1],
+  x = 1 is in the range and i = 0 is absent (`keyasvalue`). Therefore
+  `covered` can omit the range conjunct. Removing old membership in
+  `cross` admits the spurious pair above. The two positive cases check
+  and the two false claims reach the kernel and fail.
+* Direct attempts on PlanSequencePrefix, PlanSatAdditionCorrespondence
+  and the reversed and past-end slices remain unproved. These checks
+  require more than a single row witness or empty-set nonmembership.
+
+The [search below](#direct-attempts-on-the-foundation-statements) can use
+the same #135 workspace. Its larger citation list is a separate attempt
+on the same theorem and earns no additional closure.
 
 ### Sequence proofs and Base correspondence
 
@@ -432,7 +464,7 @@ The importer must still resolve those citations.
 
 The last three checks use all of [relations][relations] followed by the
 24 `ops` definitions. The result for each law is a separate local check.
-The following valid targets isolate missing steps. Use the same rules
+These #121 targets isolate missing steps. Use the same rules
 for arbitrary identifiers and inputs, including invalid variants.
 
 * **M-DEF.** `form` proves the pair equation by its definition. Adding
@@ -733,7 +765,9 @@ blocks = {name: (label, block)
 claims = {}
 for file in ('collection_lemmas', 'examples'):
     source = Path('formal/foundation', file + '.miz').read_text()
-    for name, goal in re.findall(r'(?ms)^open theorem (\w+):\s*(.*?)(?:\nproof\n|;)', source):
+    for status, name, goal in re.findall(r'(?ms)^(open )?theorem (\w+):\s*(.*?)(?:\nproof\n|;)', source):
+        if not status and name != 'ReplaceOutOfRangeInvalid':
+            continue
         assert name not in claims
         claims[name] = re.split(r'\s+by ', goal)[0]
 assert len(claims) == 68

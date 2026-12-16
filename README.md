@@ -58,8 +58,8 @@ predicate parentheses in principle. Grammar and compatibility review remain
 pending. The [pinned parser rejected four revised files](formal/foundation/review.md).
 The constructor file passed syntax only, with unchecked imports. Core and
 library bindings, dependency and type checking, executable refinements,
-execution and proofs remain open, including MML correspondence and all
-52 expectations.
+execution and MML correspondence remain open. Of 52 expectations, one
+has a [local proof](#migration), none has a linked proof and 51 remain open.
 
 The FOL examples below have no recorded semantic evaluation or proof.
 
@@ -375,15 +375,24 @@ beside `fol_zero` blocks collection of a client proving x = x at
 `subset.source.unsupported_or_inconsistent`. The original slice theorem
 still needs a linked check under its own identity.
 
-**The original 68 foundation and six pilot declarations remain open.** In a
-[separate search](tests/parsing/subsettrans/finite-data.md#direct-attempts-on-the-foundation-statements)
-each foundation statement reached `kernel.theorem.unproved` with definition
-citations alone. At #130 the retries included three collection
-theorem labels and at #131 all six. All 68 gave the same diagnostic,
-including for the out-of-range replacement with `fol_zero`. Actual reuse
-of the cited theorems remains unestablished. PairAgreement and Restrict
-also remain open in the comparison.
-Enumeration membership, equality transfer, range introduction and linked
+**The original 68 foundation declarations have one local proof and zero
+linked proofs.** [ReplaceOutOfRangeInvalid](formal/foundation/examples.miz#L115-L117)
+checks locally on [processor #135](https://github.com/aabaa/mizar-evo/commit/7ab6fa40d09472b44a0d5cef45a61da711a5683a).
+Replacing at key 0 in a sequence of length 0 would require 0 ∈ ∅.
+Only `open` changed. The [release probe](tests/parsing/subsettrans/finite-data.md#replacement-at-length-zero)
+returns the exact theorem after 105 local definitions. Reversing the claim
+or omitting either citation reaches `kernel.theorem.unproved`.
+The other 67 foundation and all six pilot declarations remain open.
+
+In a [separate search](tests/parsing/subsettrans/finite-data.md#direct-attempts-on-the-foundation-statements)
+all 68 foundation statements reached `kernel.theorem.unproved` at #121
+with definition citations alone, at #130 with three collection theorem
+labels and at #131 with all six. At #135 the definition-only search
+accepts just the replacement theorem. The same processor now checks
+the Base range projection from a row and the stronger RangeCut without
+an explicit range condition. PlanSequencePrefix remains unproved.
+PairAgreement and Restrict remain open in the comparison.
+Enumeration membership beyond the empty set, equality transfer and linked
 reuse remain [proof obligations](formal/proof-plan.md#foundation-and-fol).
 General addition, concatenation and global admission of `pc_concat` remain open.
 

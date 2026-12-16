@@ -9,6 +9,7 @@ V=63555d9fd9a39f7dda52fc7112894867665a5e64
 if (( $# )); then
   [[ $# = 1 ]] || exit 2
   case "$1" in
+    --local-135) V=7ab6fa40d09472b44a0d5cef45a61da711a5683a ;;
     --imports) V=4d4e483c3df3d13a1830545103b4cd5686995f00 ;;
     --imports-131) V=61f80a30e885199a9f50d280357ab89986067b95 ;;
     *) exit 2 ;;
@@ -202,20 +203,21 @@ sed 's/cartesian_product(m, unordered_pair(x, y))/cartesian_product(m, graph_ran
   "$W/base-FirstOfTwo" > "$W/projected"
 sed 's/i in m \& x in V \& p =/i in m \& x in m \& p =/' "$W/base-PrefixShape" > "$W/valueaskey"
 
-# Keep the entire authored judgment. Change status only in scratch, then
-# vary just the length and its citation for the Base comparison.
+# Preserve the authored replacement theorem verbatim. Reconstruct its
+# former open status separately and keep the Base length control distinct.
 {
   sed -n '1,367p' "$F"
   sed '/^import /d' formal/foundation/{integers,collections,data}.miz
   sed '/^import /d; /^open theorem /,$d' formal/foundation/examples.miz
 } > "$W/replaceops"
-sed -n '/^open theorem ReplaceOutOfRangeInvalid:/,/;$/p' formal/foundation/examples.miz > "$W/invalid"
-cat "$W/replaceops" "$W/invalid" > "$W/openreplace"
-sed 's/^open //' "$W/openreplace" > "$W/replace"
+sed -n '/^theorem ReplaceOutOfRangeInvalid:/,/;$/p' formal/foundation/examples.miz > "$W/invalid"
+cat "$W/replaceops" "$W/invalid" > "$W/replace"
+(cd "$W" && echo '5e3194a6d566662afc604f89f3e9ac1ff91ef1b982f69240064d2acdfd54c997  replace' | sha256sum -c -)
+sed 's/^theorem ReplaceOutOfRangeInvalid:/open &/' "$W/replace" > "$W/openreplace"
 {
   cat "$W/replaceops"
   sed -n '10,13p' "$W/relations"
-  sed 's/^open //;s/lib_replace(fol_zero, fol_zero,/lib_replace(fol_zero, empty_set,/;s/FolZeroDef/EmptySetValueDef/' "$W/invalid"
+  sed 's/lib_replace(fol_zero, fol_zero,/lib_replace(fol_zero, empty_set,/;s/FolZeroDef/EmptySetValueDef/' "$W/invalid"
 } > "$W/emptylength"
 sed 's/^  not (lib_replace/  (lib_replace/' "$W/emptylength" > "$W/allow"
 {
@@ -359,7 +361,7 @@ sed '/^theorem SrcNonnaturalEmptySliceInvalid:/,$s/st not /st /' "$W/slices" > "
 sed '/^theorem SrcNonnaturalEmptySliceInvalid:/,$s/ by SrcSliceDef;/;/' "$W/slices" > "$W/nocite"
 sed 's/^theorem SrcNonnaturalEmptySliceInvalid:/open &/' "$W/slices" > "$W/openslice"
 
-if (( $# )); then
+if [[ ${1-} = --imports* ]]; then
   bash "$P/comparison/imports.sh" "$W" "$1"
   exit
 fi
@@ -475,6 +477,8 @@ matches_result() (
     sets)        digest=a3e1a0e9267bb82c0d0f6fb26127f5898fcb8b83688c0152a8f3b256faeb2782; block=4 ;;
     sets-ops)    digest=b3b3a6d02a239d38f8e2e9240c67a94e030747c95b06c79b56034a4a2dad5c06; block=28 ;;
     fol)         digest=0e7054d4a5783fd5d9da5c26b859e396ac66798b2200a398a78fae08f4dbc962 ;;
+    literal)     digest=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ;;
+    fromrow)     digest=0decd953360151aba2fbc4a50f528b882d5295a2481381415a635d296002c02d ;;
     replaceops)  digest=f334a72651392be0826fb75b02696a1d8ba73d7db877ca45226a0f2bd72821a6 ;;
     emptylength) digest=6d227a88fe19c29141febe181a364e8c1d8823d80b865e7b759d7a62659a117f ;;
     relations)   digest=5a922acb847b79550933cf1d177466f471ab808d809bc586577ea921bac88ac1; block=17 ;;
@@ -486,7 +490,7 @@ matches_result() (
     slices)      digest=4142e3628d1e1f29449fa98a55984c84b4401cc3c9e50c00bcb0932f43b9f57c ;;
     *) return 1 ;;
   esac
-  actual=$(sed -n "3,$((n+2))p" "$file" | sha256sum) || return 1
+  actual=$(head -n "$((n+2))" "$file" | tail -n +3 | sha256sum) || return 1
   [[ $actual = "$digest  -" ]] || return 1
   for theorem in "$@"; do
     expected="contribution=0:namespace=sample:owner=theorem#$block:shell=theorem:kind=theorem:name=$theorem"
@@ -533,6 +537,27 @@ check_case() {
     [[ $rc = 1 ]]
   fi
 }
+
+# Only the new kernel comparison. Leave the #121 outcomes below intact.
+if [[ ${1-} = --local-135 ]]; then
+  runner=direct
+  sed 's/^  not (lib_replace/  (lib_replace/' "$W/replace" > "$W/positive"
+  sed 's/LibReplaceDef, FolZeroDef/LibReplaceDef/' "$W/replace" > "$W/nozero"
+  sed 's/LibReplaceDef, FolZeroDef/FolZeroDef/' "$W/replace" > "$W/noreplace"
+  check_case replace 106 '' replaceops ReplaceOutOfRangeInvalid
+  for c in positive nozero noreplace; do check_case "$c" 106 kernel.theorem.unproved; done
+  check_case openreplace 0 subset.source.unsupported_or_inconsistent
+  check_case emptyliteral 1 '' literal NoMember
+  check_case fromrow 4 '' fromrow FromRow
+  check_case keyasvalue 4 kernel.theorem.unproved
+  check_case covered 24 '' relations RangeCut
+  check_case cross 24 kernel.theorem.unproved
+  check_case try-PlanSequencePrefix 61 kernel.theorem.unproved
+  check_case satadd 30 kernel.theorem.unproved
+  check_case SrcReversedSliceInvalid 191 kernel.theorem.unproved
+  check_case SrcEmptySlicePastEofInvalid 191 kernel.theorem.unproved
+  exit 0
+fi
 
 check_case ops 24 '' ops
 check_case slot 25 '' ops Row
