@@ -1,0 +1,277 @@
+# Finite data for the importing SubsetTrans pilot
+
+[Formal #60][owner] · [processor #30][handoff] · 2026-12-16
+
+**Start with an empty sequence and append one zero.** That is what
+[`pilot_terms`](terms.miz#L69-L105) does for row 0 in the coordinate
+fixture. Reading it back tests whether a library client can distinguish
+a stored empty value from a missing row.
+
+For the [merged #74 drafts][formal] from `pilot_pair` through
+`pilot_reference_terms`, the shared operations are exact natural
+addition and comparison, byte access,
+ordered sequence construction and lookup, products, tagged results,
+record construction and selection, and equality on those representations.
+The pilot can derive the rest with bounded scans. It never needs to
+enumerate arbitrary sets or decide subset inclusion. The client's `c=`
+and provider's `in` still occur as **unresolved bytes** at this stage.
+
+## What exists
+
+The [Formal pin](../../../docs/upstream-spec.md) remains O
+`22d63fd0673b9b00e589ef4c363f67ca350277ec` (INIT-02/v1).
+[O §20.4.1][contract] constrains the actual normal return.
+[O §§20.9.2–3][mvm] give no executable body to an ordinary `equals` or
+`means` functor. The following are comparison inputs only.
+
+| Existing asset | Reuse and limit |
+| --- | --- |
+| Processor U [#113](https://github.com/aabaa/mizar-evo/pull/113) `8962ebb9761d506a9f892827bc17f4365a237b86` | Edition 2026 [`core`][core] supplies the implicit TG interface. Resolve primitive membership and [logical identity][tg] independently. Neither supplies a comparison routine for arbitrary values. The [Rust emitter][emitter] handles a Boolean fragment. Its call and branch machinery gives no Nat, sequence or nested pilot execution result. |
+| [Base][base] `e8b18b28620e8864d9b3e2708c38e61d24ae0771` | [X-BASE 2026][xb] carries `base` 0.1.0, Boolean and subset source. [Stdlib][std] is a plan. Under [U §23.0][library], explicitly imported `std` re-exports shared `base` identities and supplies Algorithms. Keep both independent of Formal. |
+| Preserved [X-REL][xr], [X-NUM][xn] and combined [X-DATA][xd] | Actual mathematical source and [representation inventory][inventory] under **2025** `evo_foundation` 0.1.0 with `miz_core`. Reconcile guards, declarations, prelude, package and lock with 2026 before consumption. No implicit alias, admission, executable bindings or change to the [capture's separate package identities](README.md#independent-expectations). |
+
+At U, for each fixture's `pin.json`, compare every `files` entry with
+`git show <source_origin.revision>:<path>` in Base and the fixture bytes in
+the processor. Bytes and SHA-256 matched for 8, 10, 10 and 14 entries
+respectively, including repeats. The eight X-BASE files also matched Base
+above. This establishes source identity only.
+
+## From definitions to executable operations
+
+Use [U §3.0][values] as a migration target. Give each represented type
+a validity condition and an interpretation α into the existing mathematics.
+For valid inputs satisfying the guard, the actual result must be valid
+and interpret to the specified value. For a decision, prove **both**
+directions of “returns true iff the predicate holds”. Prove termination
+and safety separately. The linked Formal and Base definitions specify values
+and relations. None of the shared operations below has an admitted
+executable binding for these drafts at the inspected revisions.
+
+| Formal use | Mathematical correspondence | Smallest executable operation still needed |
+| --- | --- | --- |
+| [`fol_zero`, one, two, three, pair][codes] · [`pc_add`][add], offsets, IDs, loop tests | Zero is ∅. Relate [empty set and ordered pair][relations] and [finite ordinals][numeric] to [FOL naturals and graphs][graph]. Justify set guards, well-order, successor and pair injectivity. [`lib_nat_add`][sum] starts at a and takes b successors, as does `numeric_nat_add`. | Materialize zero in the right carrier, compare exact naturals, add and take predecessor of a positive length. For naturals, `i in n` tests i < n. Fixed tag alternatives use finite equality tests. Prove the [literal][literal] and nonnegative representation mappings. No wrapping or truncating indices. |
+| [`pc_get`, `pc_length`, `pc_get_last_index`][pc] | [`finite_sequence` and `finite_index`][finite] require exactly the graph on 0 through n−1, with a specified range carrier. Supply that carrier and set-valued entries for `fol_sequence`. [`graph_value`][application] assumes a function graph. | Length and guarded read, with a presence test as in [`lib_at`][collections]. Last is n−1 for n > 0. Last of empty is zero. Require presence to establish `fol_value`. |
+| [`src_seq1/2/3`][rows], `pc_concat`, [words](words.miz), anchor lists and tables | [`lib_concat`][collections] gives length n+m, keeps the left prefix of length n and puts right entry j at n+j. `src_slice` and `finite_slice` translate index j to lo+j on [lo,hi), including empty slices. | Empty sequence, append one value preserving the old prefix, length and indexed reads suffice. Derive literals and concat by ordered append, check slices in place. Keep duplicates. [Bytes][bytes] are naturals below 256, with exact conversion. No text normalization or UTF-8 indexing. |
+| `pc_left/right`, `pc_tag/anchors/children`, [spans, tokens, nodes][rows], [FOL terms][terms] | `fol_pair(x,y)` is the Kuratowski pair. Relate both Base pair spellings under their guards. Spans, tokens and nodes are right-nested products. A three-entry sequence is an indexed graph, unlike a nested triple. | Construct and project products. Compare corresponding tags, lengths, bytes and fields recursively at the required types. Establish equality iff the interpreted values agree. Address or hash equality cannot replace this. |
+| [`pilot_group`](group.miz#L117-L177) and [`pilot_head`](head.miz#L25-L48) | [LIB-01][results] tags Ok/Err with **2/3**. [X-DATA][sums] uses **0/1**. Both carry a payload. | Match the variant and convert explicitly to the Formal tag and cursor or error index. Passing through Base Ok would fail the caller's tag-2 test. [`lib_make_ok/err`][wrappers] only wrap draft functors. |
+| [`SrcInput`][input], [`PilotPairResult`](whole.miz#L198-L206), [`PilotTermResult`](terms.miz#L108-L115) | Under [O §3.4][types] Structures cannot be put into set pairs. Retain named typed fields and [constructors][constructor]. | Construct and read nested records, including two distinct fields of the same type. Under [U §5][storage] justify normalization preserving every required field and ID. No mutable field update or whole-record equality primitive is needed in these bodies. |
+
+**Represent the actual fields.** The draft uses `set` even for heterogeneous
+sequences. U's standard targets include nonnegative `rug::Integer` for Nat,
+`u8` for Byte and `Vec<T>` for sequences. Interpret a vector as the graph
+of pairs (i, α(entry i)) for exactly its valid indices. Use typed products
+for fixed slots and prove the conversions position by position. For example,
+the frozen provider triple must decode to `src_seq3(id, bytes, Pair(env, origin))`.
+The client pairs its own triple with the expected provider ID. Map an
+absent cursor or blank table slot to ∅ in its own context. This also
+denotes the empty sequence, whereas `Pair(0,0)` is a valid initial cursor
+distinct from ∅. Do not assume different types imply unequal set codes.
+
+The [P0 defaults][pc] matter even on refusal paths. `pc_get` returns the
+unique value at the key, or zero for absence or conflicting values. It
+does not validate the entire graph. Non-sequences give zero for length
+and last, and either non-sequence makes concat zero. Non-pairs project to
+zero and [non-natural addends][add] give zero. A missing first child can
+already be read before the arity check in [`pilot_provider`](whole.miz#L64-L74).
+Preserve reached defaults or justify an equivalent earlier refusal.
+Reject malformed encodings such as duplicate wire fields before invocation.
+Unsupported representations and resource exhaustion yield no Algorithm
+result. This restricted execution proposal cannot establish the unrestricted
+`set` contracts.
+
+## Decisions that belong in Formal
+
+The ten [Algorithm drafts](algorithm-checks.md#dependencies-and-imports)
+still call mathematical predicates and functors in executable branches.
+Under [U §11.1.6][impl], `impl` relates an Algorithm to a **functor** on
+a justified domain, with actual-result equality, guards and all-execution
+normal return. It cannot target a predicate. For these decisions, use
+explicit Boolean Algorithms with equivalence contracts in a future
+executable version. [U §20.0][execution] and [§20.2.1][conditions] require
+admitted support across all executable branches. Contracts and loop
+invariants alone need no runtime search for witnesses. For each scan,
+prove progress by the number of remaining positions, including the
+step of two over binder anchors.
+
+1. **Bind both inputs.** [`pilot_pair`](whole.miz#L188-L234) first constructs
+   the zero-match result containing D and T. For each [candidate][input],
+   decide `src_input` by checking version 1, unit ordinal, hand or external
+   origin, diagnostics bytes and recovery bit. Require nonempty bytes for
+   the bundle, environment ID, snapshot and any external parser and adapter
+   IDs. Check the exact adjacent nonempty token slices
+   covering the original bytes, including trivia. Scan all [rows and links][links]
+   for legal shapes, tags, detail, sorts, spans, justification rules,
+   increasing in-span Code anchors, distinct earlier contained children
+   and sibling order except for alternatives. Require the final Unit to span
+   the source and each earlier node to have exactly one parent. A repeated
+   scan suffices. No map is necessary.
+2. **Check [`pc_inventory`][code].** Walk token indices in order. For each
+   Code row require the next supplied ID in CD or CT to be exactly that
+   index, including unanchored punctuation. Require exhaustion. This gives
+   strict increase and exact coverage in both directions. [`pilot_ready`](cursor.miz#L7-L13)
+   additionally requires empty diagnostics and zero recovery. Compare each
+   independently frozen [binding](README.md#inputs-and-result) including
+   environment and origin, distinct source IDs and the expected provider ID
+   for `old.subset`. Equality alone cannot authenticate the lock or snapshots.
+3. **Match in order.** Provider then client call [`pilot_prefix` and
+   `pilot_apply`](cursor.miz#L97-L152) via their productions including
+   [`pilot_restricted`](restricted.miz#L43-L81). Use the parent slot,
+   group or head result, [gap, token, take, row and single checks](cursor.miz#L15-L81)
+   and whole-unit finish. Compare actual bytes, anchors and both cursors.
+   A failed take stays failed. The `*_match` relations specify the verdict,
+   without requiring a second traversal to decide their existential clauses.
+4. **Build both tables.** [`pilot_reference_terms`](terms.miz#L119-L148)
+   requires distinct natural guard serials. It calls `pilot_pair` itself.
+   Only its own `matched = fol_one` permits `pilot_terms` on those returned
+   inputs. For each Var scan visible groups at even anchor positions for
+   exactly one byte match. Append the [binding, open term and unary guard](terms.miz#L22-L56)
+   at that node index and zero for every other node. Use the binding token
+   for `fol_free`, the object or set serial for `fol_predicate_symbol`, and
+   a singleton argument sequence for `fol_atom`. Preserve both inputs
+   and serials on refusal. A missing or second match suppresses both tables.
+   Consume only **a match and two complete tables**. The table relation
+   remains a proof obligation.
+
+## Minimal execution examples
+
+These are hand-derived tests for future Algorithms, in mathematical notation.
+
+* **First library call.** Append zero to the empty sequence. Expect length
+  one and last index zero. Lookup at 0 yields Some(0), at 1 None, although
+  `pc_get` gives zero for both. Concatenating another [0] gives [0,0].
+  A graph with only key 1 fails sequence formation even if that key reads
+  back. Check 255 as a byte and refuse 256. Exact addition still gives
+  255 + 1 = 256.
+* **First record and gate.** Use [SRC-01 fields][input] in declaration order
+  with values 1, id = Pair([68],0), empty bytes, Pair([69],[1]),
+  Pair(Hand,0), no tokens, one core Root with span (id,0,0) and empty
+  anchors, children and detail, empty diagnostics and recovery 0.
+  The sole Unit covers the empty source, so `src_input` holds. The empty
+  partition has no Code rows, so inventory [] holds.
+  Dropping Root fails structure. Inventory [0] fails coverage. Recovery 1
+  alone passes structure but fails readiness. Even the clean case fails
+  the provider production because Root lacks its block.
+* **Inventory with a gap.** For bytes [32,88] partitioned as Space then
+  Code, require [1]. Reject [0] for naming trivia, [] for omitting the
+  Code row and [1,1] for repeating it.
+* **First client head.** Assuming readiness at the [fixture coordinates](README.md#predicate-heads)
+  with the original bytes and CT, take b = 66, k = 18, H = [99,61],
+  a = 30. CT[18] is 30 and bytes [66,70) are [32,99,61,32].
+  Expect Ok(Pair(69,19)), leaving the right space. Change only a to 38,
+  the next equally spelled head, and require Err(18).
+* **Whole pair.** Expect [17 and 20 slots](README.md#hand-expectations-for-the-coordinate-fixture)
+  with four and six Var uses. Client slots 6 and 8 retain tokens 32 and 36
+  while sharing binder 17. Dropping either slot violates correspondence.
+  Changing only the locked target ID to T's ID must give match zero and
+  neither table. Equal guard serials violate the precondition.
+
+## Processor comparison and handoff
+
+[PR #74's observations](algorithm-checks.md) stand at their revisions.
+O rejects syntax in six dependencies. At E (#88) even the public zero
+functor blocked interface formation. N was a CLI comparison only.
+**At U the zero module loads. A public Structure still blocks loading.**
+
+| U probe | Observed result |
+| --- | --- |
+| [Module loader](imports.rs), import-only caller of public or private `FolZeroDef` | Both exit 0 with `references=0`. Adding a caller returning `fol_zero` still gives zero references in **both** cases. [Visibility][visibility] requires distinguishing them at use. Neither run demonstrated that check. |
+| Same loader on [FOL syntax](../../../formal/fol/syntax.miz) prefixes | Import through line 251 loads with zero references. Including just `FolSignature` through line 259 gives exit 1, `load: declaration.unsupported-interface`. One [stored field][structure] in `Leaf` reproduces it. The [public interface cases][interface] include functors but omit Structures. Full FOL syntax, source syntax, source parsing, whole and terms all stop at this diagnostic. |
+| [Isolated type probe](types.rs) | Object identity reaches Core with zero diagnostics and seeds. Set identity, unbound return, whole and terms each reach collection then exit 1 at `types: algorithms.unsupported_source_types`. The [bounded checker][checks] does not distinguish the two controls. No individual pilot body verdict. |
+| [Cargo CLI][cli] | Both check and build exit 1 with `expected one Mizar source` on the 13-file package. |
+
+To reproduce these 19 observations from [#74][formal] with Rust and Cargo
+1.99.1, set `UPSTREAM` to the local processor repository. Run the
+[probe setup](probe.sh#L4-L89) through line 89 only, using U in the E
+scratch slot, looping over E alone and omitting the LSP build at line 21.
+This uses an archive, private targets and the processor lock as seed.
+Only the probe package was new. Use the resulting `target-E/debug` binaries.
+
+* In `input`, run `pilot-types` separately on `identity.miz`, `setid.miz`,
+  `unbound.miz`, `tests/parsing/subsettrans/whole.miz` and
+  `tests/parsing/subsettrans/terms.miz`.
+* In `pkg` with that bin directory first on PATH, run `cargo mizar check
+  --offline --locked` and `cargo mizar build --offline --locked` before
+  adding files. Run `pilot-imports` on `fol.syntax`, `source.syntax`,
+  `source.parsing`, `tests.parsing.subsettrans.whole` and
+  `tests.parsing.subsettrans.terms`.
+* Under `pkg/src`, create modules zero and hidden from `fol/syntax.miz`
+  lines 8–10 (change `func` to `private func` only in hidden), leaf from
+  the first five lines of `input/src/fields.miz`, and part251 and part259
+  from the two prefixes. For each module m run `pilot-imports usem` with
+  `usem.miz` containing only `import formal.m;` (substitute m throughout).
+  For zero and hidden repeat in readzero and readhidden adding the following
+  three lines after the import.
+
+```mizar
+definition
+  algorithm read_value() -> set do return fol_zero; end;
+end;
+```
+
+For [processor #30][handoff], exercise public Structure import and actual
+nullary references, then retry linked typing and multi-source builds.
+Use the [existing A-MAP, A-NUM and A-DATA work][plan] for representations,
+exact addition and the first append/read case. Reuse A-STATE, A-CALL
+and A-LOOP for local state, nested calls and traversal. [X-STD][xstd]
+can use these examples to test the shared contracts. Formal owns the
+independent decisions and refinement. The host transports values only.
+
+Only processor probes ran here. No linked pilot acceptance, executable
+codec, Algorithm run, [E2, E4 or E5 evidence][proof] or proof follows.
+Source and environment authentication, predicate and citation resolution,
+guard justification, full typing, declaration prerequisites, binder closure,
+independent R generation, complete P ⇒ R coverage and separate production
+validity remain [open](../../../docs/migration-assurance.md#strict-subsettrans-pilot).
+Keep #60 open. Neither M1c nor G3 is achieved.
+
+[owner]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7753731019
+[handoff]: https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7753736644
+[formal]: https://github.com/aabaa/mizar-evo-formal/commit/754a8145dbf3bbf02ccc693365a7a8798e7953a2
+[contract]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md#L615-L618
+[mvm]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md#L1251-L1299
+[types]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/03.type_system.md#L130-L151
+[constructor]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/05.structures.md#L257-L279
+[plan]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/design/todo.md#L162-L198
+[xstd]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/design/todo.md#L216
+[core]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/12.modules_and_namespaces.md#L72-L74
+[tg]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/03.type_system.md#L202-L211
+[emitter]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/crates/mizar-codegen/src/lib.rs#L1-L64
+[base]: https://github.com/aabaa/mizar-evo-base/blob/e8b18b28620e8864d9b3e2708c38e61d24ae0771/foundation/README.md
+[xb]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/tests/fixtures/x-base2026/pin.json
+[std]: https://github.com/aabaa/mizar-evo-base/blob/e8b18b28620e8864d9b3e2708c38e61d24ae0771/stdlib/README.md
+[library]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/23.package_management_and_build_system.md#L72-L86
+[xr]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/tests/fixtures/x-rel/pin.json
+[xn]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/tests/fixtures/x-num/pin.json
+[xd]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/tests/fixtures/x-data/pin.json
+[inventory]: https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/finite-interface.json#L46-L71
+[values]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/03.type_system.md#L19-L69
+[relations]: https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/relations.miz#L10-L37
+[numeric]: https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/numeric.miz#L4-L58
+[literal]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/13.term_expression.md#L69-L75
+[finite]: https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/finite.miz#L5-L36
+[application]: https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/relations.miz#L78-L84
+[sums]: https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/finite.miz#L117-L140
+[storage]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/05.structures.md#L32-L42
+[impl]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/11.symbol_management.md#L89-L117
+[execution]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/20.algorithm_and_verification.md#L70-L94
+[conditions]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/20.algorithm_and_verification.md#L351-L361
+[visibility]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/12.modules_and_namespaces.md#L100-L106
+[structure]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/05.structures.md#L50-L65
+[interface]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/crates/mizar-resolve/src/imports/interface.rs#L396-L430
+[checks]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/crates/mizar-checker/src/type_checker.rs#L1637-L1701
+[cli]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/crates/mizar-driver/src/bin/cargo-mizar.rs#L1101-L1108
+[proof]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/20.algorithm_and_verification.md#L534-L542
+[codes]: ../../../formal/fol/syntax.miz#L8-L30
+[graph]: ../../../formal/fol/syntax.miz#L171-L235
+[terms]: ../../../formal/fol/syntax.miz#L96-L119
+[add]: ../../../formal/source/parsing.miz#L7-L12
+[pc]: ../../../formal/source/parsing.miz#L155-L228
+[code]: ../../../formal/source/parsing.miz#L357-L369
+[sum]: ../../../formal/foundation/integers.miz#L6-L15
+[collections]: ../../../formal/foundation/collections.miz#L38-L65
+[results]: ../../../formal/foundation/collections.miz#L6-L23
+[wrappers]: ../../../formal/foundation/algorithms.miz
+[bytes]: ../../../formal/foundation/data.miz#L5-L17
+[rows]: ../../../formal/source/syntax.miz#L263-L298
+[links]: ../../../formal/source/syntax.miz#L364-L545
+[input]: ../../../formal/source/syntax.miz#L547-L577

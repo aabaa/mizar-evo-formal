@@ -6,9 +6,10 @@ This experiment uses the [#88 pair][pair] at processor revision
 `9a1ca42bbf29c1658fd166f067527a658d2b3b9e` (E) as a comparison input.
 The [P0 rules](../../../formal/source/parsing.md) and the Formal pin
 `22d63fd0673b9b00e589ef4c363f67ca350277ec` (O) stay unchanged.
-See [Algorithm checks and blockers](algorithm-checks.md) for the import and
-type probes and [Migration](../../../README.md#migration) in the root README for
-current progress and outstanding obligations.
+See [Algorithm checks and blockers](algorithm-checks.md) for the original
+probes, [finite data for the pilot](finite-data.md) for library reuse and
+the later processor comparison, and [Migration](../../../README.md#migration)
+for current progress and outstanding obligations.
 
 ## Independent expectations
 
