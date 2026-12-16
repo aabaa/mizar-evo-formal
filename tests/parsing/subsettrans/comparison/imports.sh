@@ -95,38 +95,50 @@ if [[ $2 = --proofs-140 || $2 = --source-140 ]]; then
   S=formal.source.examples
   F=formal.foundation.examples
   L=formal.foundation.collection_lemmas
-  linked sprefix "$S" '' success 81309f08b6da8220d20a83307621a3247367ef2f057c47dd12211d7c759b1459
-  unproved snatural "$S" 's/st not /st /' 196
-  unproved swrong "$S" 's/^  by SrcSliceDef;/  by SrcUnitDef;/' 196
+  linked sprefix "$S" '' success 1f591550da794eae1a1e684d3f1e10490d13fc865e98516cc504360c953fcccc
+  unproved snatural "$S" 's/st not /st /' 198
+  unproved swrong "$S" 's/^  by SrcSliceDef;/  by SrcUnitDef;/' 198
   linked smissing "$S" 's/^  by SrcSliceDef;/  by MissingDef;/' checker.definition.citation "loaded $S"
   # Change the input in both the goal and the local projection.
   unproved seof "$S" '/^theorem SrcReversedSliceInvalid:/,/^end;/ {
     s/fol_one, fol_one, fol_zero, fol_zero)/fol_one, fol_one, fol_one, fol_zero)/
     s/fol_one in fol_zero or fol_one = fol_zero/fol_one in fol_one or fol_one = fol_one/
-  }' 196
+  }' 198
   unproved splain "$S" '/^theorem SrcExtraDetailInvalid:/,/^end;/ {
     s/src_seq1(fol_zero), fol_zero, fol_one)/src_seq1(fol_zero), fol_zero, fol_zero)/
     s/implies fol_one = fol_zero)/implies fol_zero = fol_zero)/
-  }' 196
-  unproved sempty "$S" '/^theorem SrcExtraDetailInvalid:/,$s/take {fol_zero};/take {};/' 196
-  unproved snoone "$S" '/^theorem SrcReversedSliceInvalid:/,/^end;/s/ by FolOneDef;/;/' 196
-  unproved snozero "$S" 's/by Detail, IfEqual, FolZeroDef;/by Detail, IfEqual;/' 196
-  unproved snoorder "$S" 's/thus thesis by SrcSliceDef;/thus thesis;/' 196
-  unproved snodetail "$S" 's/thus thesis by SrcCoreShapeDef;/thus thesis;/' 196
+  }' 198
+  unproved sempty "$S" '/^theorem SrcExtraDetailInvalid:/,/^end;/s/take {fol_zero};/take {};/' 198
+  unproved snoone "$S" '/^theorem SrcReversedSliceInvalid:/,/^end;/s/ by FolOneDef;/;/' 198
+  unproved snozero "$S" 's/by Detail, IfEqual, FolZeroDef;/by Detail, IfEqual;/' 198
+  unproved snoorder "$S" 's/thus thesis by SrcSliceDef;/thus thesis;/' 198
+  unproved snodetail "$S" 's/thus thesis by SrcCoreShapeDef;/thus thesis;/' 198
   linked sbadlabel "$S" 's/by SrcCoreShapeDef;/by MissingDef;/' checker.definition.citation "loaded $S"
+
+  # Restore the exact one-byte Code token in the goal and both proof uses.
+  token='src_seq1(src_token(src_span(src_example_id, fol_zero, fol_one), src_code, src_seq1(fol_zero)))'
+  unproved scode "$S" "/^theorem SrcMissingTokenInvalid:/,\$s/src_tokens(fol_zero,/src_tokens($token,/" 198
+  unproved snorange "$S" '/^theorem SrcMissingTokenInvalid:/,$s/, SrcTokenRangeDef,/,/' 198
+  unproved snorow "$S" '/^theorem SrcMissingTokenInvalid:/,$s/SrcTokenAtDef, //' 198
+  unproved snovalue "$S" '/^theorem SrcMissingTokenInvalid:/,$s/FolValueDef, //' 198
+
+  unproved anylengthtokens "$S" '/^theorem SrcEmptyTokenTable:/,/^  by /s/n = fol_zero \& //' 198
+  unproved anybytes "$S" '/^theorem SrcEmptyTokenTable:/,/^  by /s/lib_byte_sequence(S, n) \& //' 198
+  unproved anyid "$S" '/^theorem SrcEmptyTokenTable:/,/^  by /s/ \& src_identity(id)//' 198
 
   # Same clients and controls, now as a single module with local IDs.
   # Do not count this second check as an additional closed declaration.
   cat src/formal/fol/syntax.miz > "$W/prelude"
   sed '/^import /d' src/formal/foundation/{integers,collections,data}.miz \
     src/formal/source/syntax.miz >> "$W/prelude"
-  for id in sprefix seof splain sempty snoone snozero snoorder snodetail sbadlabel; do
+  for id in sprefix seof splain sempty snoone snozero snoorder snodetail sbadlabel \
+    scode snorange snorow snovalue anylengthtokens anybytes anyid; do
     { cat "$W/prelude"; sed '/^import /d' "$W/$id"; } > "$W/local-$id"
     cp "$W/local-$id" src/sample.miz
     case $id in
-      sprefix) probe local-sprefix direct sample success e9e964d79dfe42a0082f5c2b048c9fcce95e53edbf54ec47b2d08ce58e3122e8 ;;
+      sprefix) probe local-sprefix direct sample success 9640c362369b51a433a6260504ec3ac2540d9ddc7ad08045b96242741299a815 ;;
       sbadlabel) probe local-sbadlabel direct sample checker.definition.citation ;;
-      *) probe "local-$id" direct sample kernel.theorem.unproved 'collected 196' ;;
+      *) probe "local-$id" direct sample kernel.theorem.unproved 'collected 198' ;;
     esac
   done
   linked fprefix "$F" '' success c69bd026af73e0983ea82fb4ff62ee352aa4182ff7ae6cd417cbd4583314447e
@@ -136,21 +148,50 @@ if [[ $2 = --proofs-140 || $2 = --source-140 ]]; then
   linked cprefix "$L" '' success b11037e8a6fba4ceede24fae857c8d46e620cc9d21d34b9ef36ff7c5406832bd
   unproved cbad "$L" 's/take fol_zero;/take R;/' 98
   unproved cany "$L" 's/ \& m = fol_zero//' 98
-  # Check two complete dependencies as entries, including their last
-  # item. Both have no open declarations, so the edits use the whole file.
+  # Check complete dependency files as entries, including the last item.
+  # No open declarations occur in these files.
   linked syntax formal.source.syntax full success 27981b347d6cfc2b6815079f0d4e20f89c5cb4f539060c0ee5e33ce9bfa59865
   unproved wrongdomain formal.source.syntax '/^theorem SrcTokenSource:/,$s/fol_graph(S, n)/fol_graph(T, n)/' 190
+  linked binding formal.fol.binding full success 77a095fbe536f89e09f002b2e68b8beb6484b29438be4b850448c6822857df74
+  linked unboundcompose formal.fol.binding '/^  pred FolSubstComposeDef:/,$s/fol_substitution(S, G, J, d, K, C)/fol_substitution(S, G, J, d, K, missing)/' \
+    checker.definition.unknown 'loaded formal.fol.binding'
   linked rup formal.fol.rup full success b15104da9133695091fcda3d516981de6928591bcc1530a856527b81b958a523
   linked unboundvaluation formal.fol.rup '/^  pred RupSatisfiableDef:/,$s/rup_models(V, M, g)/rup_models(V, M, missing)/' \
     checker.definition.unknown 'loaded formal.fol.rup'
-  for m in "$S" "$F" "$L" formal.fol.semantics formal.fol.encoding formal.fol.encoding_lemmas; do
+  for m in "$S" "$F" "$L" formal.fol.semantics formal.fol.encoding formal.fol.encoding_lemmas formal.fol.sat_evidence_lemmas; do
     linked "full-$m" "$m" full subset.source.unsupported_or_inconsistent "loaded $m"
   done
+  # Local reduction of the first EmptySequence goal. Retain its entire
+  # conclusion and test the missing naturalness argument separately.
+  {
+    sed -n '8,27p;172,244p' src/formal/fol/syntax.miz
+    sed -n '6,13p;38,46p' src/formal/foundation/collections.miz
+    echo 'theorem EmptyReadGuard:'
+    sed -n '/^open theorem EmptySequence:/{n;p;}' src/formal/foundation/examples.miz
+    echo '  iff fol_natural(fol_zero) by LibAtDef, FolSequenceDef, FolGraphDef, FolSetMembersDef, FolZeroDef;'
+  } > "$W/guard"
+  sed '/^  (fol_sequence/s/lib_none/lib_some(fol_zero)/' "$W/guard" > "$W/zerohit"
+  sed 's/iff fol_natural(fol_zero) by/by FolNaturalDef, FolTransitiveDef, FolSubsetDef,/' "$W/guard" > "$W/unguarded"
+  {
+    sed -n '8,10p;179,183p' src/formal/fol/syntax.miz
+    echo 'theorem OnlySubset: for A being set st fol_subset(A, fol_zero) holds A = fol_zero by FolSubsetDef, FolZeroDef;'
+  } > "$W/ext"
+  for id in guard zerohit unguarded ext; do
+    cp "$W/$id" src/sample.miz
+    case $id in
+      guard) probe guard direct sample success a4c15e5e0e00c254cad3db68deb5706519b6e135cdd04bf84f057941c78d96fe ;;
+      ext) probe ext direct sample kernel.theorem.unproved 'collected 3' ;;
+      *) probe "$id" direct sample kernel.theorem.unproved 'collected 18' ;;
+    esac
+  done
   (cd "$W" && sha256sum -c - <<'HASHES'
-f54eb6bcabdd2d4da5e25c23dd05fbc1212110eb15aa090ac52f15d0ae38d304  sprefix
+f3fa6f815f6a652b09aa1c71c456822d89df6f9b742ad30fa7fe06da438fa1ea  guard
+1456ea90ff04e13ac3d6a7fe5c8ffbc8f2877cabb4620ada12c7ce14607e84c5  ext
+1f3cd80cab0b77a08ae9ac21ca41371d7a444fe282d21de14530331cf31ee895  binding
+9e904d7a9e9d95a4972cb5acb1a426155738550ec246e54079e09c99db91a9af  sprefix
 fdc67695705306ee4f846a7e4f6da232a499448036b58801d3d15cf14a3d9d89  syntax
 9e881dcd8c1d4289adc65505e1327063aae1f53859a9f6710bc700614baeabd8  rup
-e93aa96d5e9a0b8fb78e44515b38635b5638e36ab88588997132ff67a6d0a2a0  local-sprefix
+f1cebb3a0fd6c4f66b840ae22532a9177e2bc672af91e2f79c1d01b9c962973d  local-sprefix
 34fa314fa34de8d8b68393d1a9486bf2fa7140f13b9517c6e5794bf73611b576  fprefix
 084de7995a55fb18358564954cf4fdd24d56d447721754b641a85c4d0823bf4c  cprefix
 HASHES
