@@ -12,7 +12,7 @@ cat >> "$W/probe/imported.rs" <<'RS'
     let sequence = mizar_checker::source_sequent::check_imported_definitions(&graph)?;
     println!("collected {}", sequence.items().len());
 RS
-if [[ $2 = --proofs-140 || $2 = --source-140 ]]; then
+if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-142 ]]; then
   # Check the exact sequence whose IDs we report. The policy facade
   # rebuilds it separately and returns only registration identities.
   cat >> "$W/probe/imported.rs" <<'RS'
@@ -50,7 +50,7 @@ done
 
 # Keep the complete authored modules. The short client removes only
 # unrelated fixtures and open claims after the target.
-cp -r formal "$D/"
+if [[ $2 != --pilot-142 ]]; then cp -r formal "$D/"; fi
 root=$PWD
 format=
 
@@ -71,6 +71,90 @@ probe() {
     { for line; do echo "$line"; done; } | cmp - "$W/$id.out"
   fi
 }
+
+if [[ $2 = --pilot-142 ]]; then
+  format=indexed
+  # As in probe.sh, formal is the package name. Relative test modules
+  # keep their authored paths. Only the actual dependencies enter src/.
+  cd "$root"
+  cp --parents "$P"/{singleton,calls}.miz "$D/"
+  (cd formal && cp --parents fol/syntax.miz foundation/{integers,collections,collection_lemmas,data}.miz \
+    source/{syntax,parsing}.miz "$D/")
+  cd "$W/unit"
+  mod=tests.parsing.subsettrans
+  entry="src/$P/singleton.miz"
+  cp "$entry" "$W/full"
+  head -n 23 "$entry" > "$W/prefix"
+  cli() {
+    local id=$1 command rc out
+    for command in check build; do
+      rc=0
+      out="$W/$id-$command"
+      "$W/target/debug/cargo-mizar" mizar "$command" --offline --locked > "$out.out" 2> "$out.err" || rc=$?
+      echo "$rc" > "$out.status"
+      [[ $rc = 1 && ! -s $out.out ]]
+      echo 'cargo mizar: formal: expected one Mizar source' | cmp - "$out.err"
+    done
+  }
+  for id in full prefix; do
+    cp "$W/$id" "$entry"
+    cli "$id"
+    if [[ $id = full ]]; then
+      probe full-calls refs "$mod.calls" 'load: declaration.unsupported-interface'
+      probe full-load refs "$mod.singleton" 'load: declaration.unsupported-interface'
+    else
+      probe prefix-calls refs "$mod.calls" 'references: name.unresolved: pc_concat'
+      probe prefix-load refs "$mod.singleton" 'references: name.unresolved: src_seq1'
+    fi
+  done
+  cp "$W/full" "$entry"
+  (cd "$root" && cp --parents "$P"/{head,group,words,cursor,restricted,whole,terms,reference,check,laws}.miz "$D/")
+  cli pair
+  probe whole refs "$mod.whole" 'references: name.unresolved: pilot_start'
+  probe terms refs "$mod.terms" 'references: name.unresolved: pilot_child'
+  probe reference refs "$mod.reference" 'references: name.unresolved: fol_atom'
+  probe checker refs "$mod.check" 'references: name.unresolved: src_seq3'
+
+  # Distinguish declaration publication from a use of an imported functor.
+  echo 'open lemma Test: for i being set holds i = i;' > "$W/lemma"
+  sed 's/open lemma/open theorem/' "$W/lemma" > "$W/theorem"
+  cp "$W/lemma" src/kind.miz
+  probe lemma refs kind 'load: declaration.unsupported-interface'
+  cp "$W/theorem" src/kind.miz
+  probe theorem refs kind success 632503b06cd7468ba3062ff4b19b7d2fc328ebc3ff38e459ef26142234a416fb
+  echo 'definition let x be set; func IdDef: my_id(x) -> set equals x; end;' > src/identity.miz
+  printf 'import .identity;\ndefinition let a be set; algorithm use_identity(a) -> set ensures result = a do return my_id(a); end; end;\n' > src/call.miz
+  sed 's/return my_id(a)/return a/' src/call.miz > src/unused.miz
+  probe call refs call 'references: name.unresolved: my_id'
+  probe unused refs unused success dad2259200f9364a45c708b08c83e3850398304421748dc434dcf06f3e0de95b
+
+  probe parsing imported source.parsing kernel.definition.existence 'loaded source.parsing' 'collected 235'
+  head -n 12 src/source/parsing.miz > src/source/firstop.miz
+  probe firstop imported source.firstop kernel.definition.existence 'loaded source.firstop' 'collected 191'
+
+  # Complete files, no open items or truncation. Keep both transcripts.
+  path="src/$P/laws.miz"
+  for id in laws old inside reversed; do
+    case "$id" in
+      laws) edit='' ;;
+      old) edit='s/fol_pair(n, fol_zero) in R/fol_pair(n, fol_zero) in S/' ;;
+      inside) edit='s/not i in n/i in n/' ;;
+      reversed) edit='s/x in A implies x in B)))/x in B implies x in A)))/' ;;
+    esac
+    sed "$edit" "$root/$P/laws.miz" > "$W/$id"
+    cp "$W/$id" "$path"
+    sed '/^import /d' src/fol/syntax.miz src/foundation/{integers,collections}.miz "$path" > "$W/local-$id"
+    cp "$W/local-$id" src/sample.miz
+    if [[ $id = laws ]]; then
+      probe laws imported "$mod.laws" success 6a788e350866de4f6d627e57ff763883eaba26f3b055c98e4e4050cab5385f73
+      probe local-laws direct sample success 934793fb90c0711a7af63b17498f74d4a5112d6d38bee97b01425035015e1189
+    else
+      probe "$id" imported "$mod.laws" kernel.theorem.unproved "loaded $mod.laws" 'collected 94'
+      probe "local-$id" direct sample kernel.theorem.unproved 'collected 94'
+    fi
+  done
+  exit 0
+fi
 
 if [[ $2 = --proofs-140 || $2 = --source-140 ]]; then
   format=indexed

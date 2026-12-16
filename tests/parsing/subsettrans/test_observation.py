@@ -456,12 +456,13 @@ class SubsetTrans(unittest.TestCase):
                 self.assertEqual(code[k - 1][2][1], b)
                 self.assertEqual(code[k][1:], [spelling, [b + 1, b + 3]])
 
-    def check_environment(self, summary):
+    def check_environment(self, summary, *,
+                          base="path+file:///tmp/mizar-imports-682172-strict_import_formal_export/",
+                          client_key=348333201790459135):
         # Only the imported lexical contribution, never an elaborated choice.
-        base = "path+file:///tmp/mizar-imports-682172-strict_import_formal_export/"
         for role, source, package, module, lexical_key in (
             ("definition", DEFINITION, "v1#base@1.0.0", "subset", 10890811474686452060),
-            ("theorem", THEOREM, "app#1.0.0", "client", 348333201790459135),
+            ("theorem", THEOREM, "app#1.0.0", "client", client_key),
         ):
             unit = self.syntax[role]
             keys = strict_json(bytes(unit["cache_keys"]))
