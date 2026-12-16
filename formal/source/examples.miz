@@ -47,10 +47,23 @@ open theorem SrcEmptySliceAtEof:
   (src_slice(src_seq1(fol_zero), fol_one, fol_one, fol_one, fol_zero));
 
 open theorem SrcEmptySlicePastEofInvalid:
-  not (src_slice(src_seq1(fol_zero), fol_one, fol_two, fol_two, fol_zero));
+  not (src_slice(src_seq1(fol_zero), fol_one, fol_two, fol_two, fol_zero))
+proof
+  Nonempty: fol_zero in fol_two & not fol_zero in fol_zero by FolTwoDef, FolZeroDef;
+  Outside: not fol_two in fol_one by Nonempty, FolOneDef;
+  Top: fol_one in fol_two by FolTwoDef;
+  NotSelf: not fol_one in fol_one by FolZeroDef, FolOneDef;
+  Distinct: fol_two <> fol_one by Top, NotSelf;
+  thus thesis by Outside, Distinct, SrcSliceEndPosition;
+end;
 
 open theorem SrcReversedSliceInvalid:
-  not (src_slice(src_seq1(fol_zero), fol_one, fol_one, fol_zero, fol_zero));
+  not (src_slice(src_seq1(fol_zero), fol_one, fol_one, fol_zero, fol_zero))
+proof
+  Outside: not fol_one in fol_zero by FolZeroDef;
+  Distinct: fol_one <> fol_zero by FolOneDef, FolZeroDef;
+  thus thesis by Outside, Distinct, SrcSliceBounds;
+end;
 
 :: A reversed interval is malformed.
 open theorem SrcReversedSpanInvalid:

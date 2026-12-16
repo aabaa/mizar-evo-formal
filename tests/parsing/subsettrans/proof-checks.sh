@@ -6,6 +6,10 @@ shopt -u nocasematch
 P=tests/parsing/subsettrans
 # Comparison only. INIT-02/v1 remains at 22d63fd0.
 V=63555d9fd9a39f7dda52fc7112894867665a5e64
+if (( $# )); then
+  [[ $# = 1 && $1 = --imports ]] || exit 2
+  V=4d4e483c3df3d13a1830545103b4cd5686995f00
+fi
 W=$(mktemp -d)
 echo "$W"
 mkdir -p "$W"/{processor,probe,unit/src}
@@ -327,19 +331,39 @@ done
   sed '/^import /d; /^definition$/,$d' formal/source/examples.miz
 } > "$W/slices"
 (cd "$W" && sha256sum -c - <<'HASHES'
-bedfdfac21b1d97b41491c7def712d2e9ee531bc74bef445b521ee36d83550e4  reads
-f2ac3b81a92a0bf3532b4df77577771c2be811ef851bc995f60863d7ebb0f884  slices
+dced470a7fd70dac2479d710a58eb1779a521dafdddca2e88e00136bc5c1b66a  reads
+30b10a7a276530d036e8feb0201dab1ad4fdc6c60b8fa793f58ec213195bc650  slices
 HASHES
 )
 sed '/^theorem LibOutsideUnique:/,$s/ st not i in n holds/ holds/' "$W/reads" > "$W/readhit"
 sed '/^theorem LibOutsideUnique:/,$s/ \& fol_natural(i)//' "$W/reads" > "$W/readjunk"
 sed '/^theorem LibOutsideUnique:/,$s/lib_map(R, n) iff/fol_finite(n) iff/' "$W/reads" > "$W/badmap"
 sed '/^theorem LibReplaceBounds:/,$s/fol_value(T, i, x)/fol_value(R, i, x)/' "$W/reads" > "$W/oldvalue"
+sed '/^theorem LibReadHit:/,$s/ st r <> lib_none holds/ holds/' "$W/reads" > "$W/allowmiss"
+sed '/^theorem LibReadHit:/,$s/lib_map(R, A) \& k in A/lib_map(R, A) \& fol_natural(k) \& k in A/' "$W/reads" > "$W/naturalkey"
+sed '/^theorem SrcSliceEndPosition:/,$s/ st not i in n holds/ holds/' "$W/slices" > "$W/interior"
+sed '/^theorem SrcSliceEndPosition:/,$s/i, n, B) implies i = n/i, n, B) implies i <> n/' "$W/slices" > "$W/endsuffix"
+sed '/^theorem SrcTokenSource:/,$s/fol_graph(S, n)/fol_graph(T, n)/' "$W/slices" > "$W/tokencount"
 sed '/^theorem SrcSliceBounds:/,$s/(h in n or h = n)/h in n/' "$W/slices" > "$W/stricthigh"
 sed '/^theorem SrcZeroWidthGuard:/,$s/ \& i <> n//' "$W/slices" > "$W/noeof"
 sed '/^theorem SrcNonnaturalEmptySliceInvalid:/,$s/st not /st /' "$W/slices" > "$W/natural"
 sed '/^theorem SrcNonnaturalEmptySliceInvalid:/,$s/ by SrcSliceDef;/;/' "$W/slices" > "$W/nocite"
 sed 's/^theorem SrcNonnaturalEmptySliceInvalid:/open &/' "$W/slices" > "$W/openslice"
+
+if [[ ${1-} = --imports ]]; then
+  bash "$P/comparison/imports.sh" "$W"
+  exit
+fi
+
+# Retry the original formulas in isolation. Do not admit any open item.
+for claim in SrcEmptySliceAtEof SrcEmptySlicePastEofInvalid SrcReversedSliceInvalid; do
+  {
+    sed '/^:: #16\. This slice/,$d' "$W/slices"
+    sed -n "/^open theorem $claim:/,+1 { s/^open //; s/;$//; p; }" formal/source/examples.miz
+    echo '  by SrcSliceDef, SrcSliceBounds, SrcSliceEndPosition, FolZeroDef, FolOneDef, FolTwoDef;'
+  } > "$W/$claim"
+  grep -Fxq "theorem $claim:" "$W/$claim"
+done
 
 cd "$W/unit"
 # Pin the ordered prefix of item IDs, including the three FOL theorems
@@ -524,8 +548,11 @@ done
 check_case try-PairAgreement 48 kernel.theorem.unproved
 check_case try-Restrict 48 kernel.theorem.unproved
 check_case try-PlanSequencePrefix 61 kernel.theorem.unproved
-check_case reads 106 '' reads LibOutsideUnique LibReplaceBounds
-for c in readhit readjunk badmap oldvalue; do check_case "$c" 106 kernel.theorem.unproved; done
-check_case slices 189 '' slices SrcSliceBounds SrcZeroWidthGuard SrcNonnaturalEmptySliceInvalid
-for c in stricthigh noeof natural nocite; do check_case "$c" 189 kernel.theorem.unproved; done
+check_case reads 107 '' reads LibOutsideUnique LibReplaceBounds LibReadHit
+for c in readhit readjunk badmap oldvalue allowmiss naturalkey; do check_case "$c" 107 kernel.theorem.unproved; done
+check_case slices 191 '' slices SrcSliceBounds SrcZeroWidthGuard SrcSliceEndPosition SrcTokenSource SrcNonnaturalEmptySliceInvalid
+for c in stricthigh noeof natural nocite interior endsuffix tokencount; do check_case "$c" 191 kernel.theorem.unproved; done
 check_case openslice 0 subset.source.unsupported_or_inconsistent
+for claim in SrcEmptySliceAtEof SrcEmptySlicePastEofInvalid SrcReversedSliceInvalid; do
+  check_case "$claim" 191 kernel.theorem.unproved
+done

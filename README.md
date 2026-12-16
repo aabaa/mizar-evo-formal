@@ -308,7 +308,7 @@ at the pin and pass local declaration collection at #121. Linked loading
 at #121 stops at `declaration.unsupported-interface`.
 
 The [#121 proof probes](tests/parsing/subsettrans/finite-data.md#sequence-proofs-and-base-correspondence)
-record 36 successful modules and 76 expected refusals. With local copies of
+record 36 successful modules and 84 expected refusals. With local copies of
 the required definitions, the checker accepted the absent lookup witness
 and uniqueness, the pair equations, and Base's empty graph, restriction
 and read laws. In `PlanLookupExistsUnique`, the case `k in A` remains open.
@@ -333,32 +333,44 @@ The explicit `take i` block parsed but stopped before the kernel at
 `subset.source.unsupported_or_inconsistent`. The direct retry of
 `PlanSequencePrefix` with all three local FOL lemmas was unproved.
 
-**One existing SRC-01 declaration now has a local proof.** Of the 70
-structural expectations, 69 remain open. In
-[SrcNonnaturalEmptySliceInvalid](formal/source/examples.miz#L5-L10)
-the endpoint must be natural even when the byte interval has width zero.
-The original formula checks by `SrcSliceDef` alone against the definitions
-from #81. The [general slice lemmas](formal/source/syntax.miz#L595-L608)
-recover the source graph, length and both bounds and rule out a nonnatural
-or past-end offset independently of the payload.
+**Existing SRC-01 declarations have one local proof and zero linked proofs.**
+Both counts are unchanged since [#82](https://github.com/aabaa/mizar-evo-formal/pull/82).
+Of the 70 expectations, 69 remain open. [SrcNonnaturalEmptySliceInvalid](formal/source/examples.miz#L5-L10)
+checks by `SrcSliceDef` alone against the definitions from #81. The
+[two new proof drafts](formal/source/examples.miz#L49-L66) reduce the
+past-end and reversed intervals to membership and inequality for 0, 1
+and 2. On #121 and #130 the blocks stop at source intake even with
+`open` removed. Direct citations reach `kernel.theorem.unproved`, as do
+the individual goals 1 ∉ 0 and 2 ∉ 1.
 
-In the [same release-policy checks](tests/parsing/subsettrans/finite-data.md#absent-reads-and-slice-bounds),
-[LibOutsideUnique and LibReplaceBounds](formal/foundation/collection_lemmas.miz#L9-L25)
-prove the exact guards for a unique absent read and the shared graph domain
-and new value on replacement. All four new lemmas and the existing slice
-claim have local proofs at #121 and #129. The probes place the declarations
-and their definitions in one module. The pin rejects the authored syntax.
-Including the example fixtures at #121 stops at `checker.definition.result_type`.
-At [#129](https://github.com/aabaa/mizar-evo/commit/12849ccdf0c825f429151f3cabb52c337a9ed703)
-the public loader reaches all three modules, but checking imported
-definitions stops at `checker.definition.context`. No linked proof follows.
+The [local probes](tests/parsing/subsettrans/finite-data.md#absent-reads-and-slice-bounds)
+put the declarations and definitions in one module. At #121 and #130
+the [collection laws](formal/foundation/collection_lemmas.miz#L9-L33)
+and [slice and token laws](formal/source/syntax.miz#L595-L624) check
+alongside the earlier proofs. Three additions count separately from
+existing goals. `LibReadHit` puts the key of a non-None read in its domain.
+`SrcSliceEndPosition` distinguishes EOF from a byte index.
+`SrcTokenSource` recovers the identity and byte graph even for an empty
+partition. The pin rejects the authored syntax. Including the example
+fixtures at #121 stopped at `checker.definition.result_type` in #82.
+
+The [public import probes](tests/parsing/subsettrans/finite-data.md#public-import-controls)
+at [#130](https://github.com/aabaa/mizar-evo/commit/4d4e483c3df3d13a1830545103b4cd5686995f00)
+load the original client and its short prefix. Both stop at
+`checker.definition.context`, as in the [#129 investigation](https://github.com/aabaa/mizar-evo-formal/pull/82).
+Even a single imported predicate definition stops at
+`checker.definition.citation` when cited. A diagnostic split importing
+36 functors passes the registration view check with zero views. The
+slice predicate and its citation are still local to the scratch client.
+The original theorem still needs a linked check under its own identity.
 
 **The original 68 foundation and six pilot declarations remain open.** In a
 [separate search](tests/parsing/subsettrans/finite-data.md#direct-attempts-on-the-foundation-statements)
 each foundation statement reached `kernel.theorem.unproved` with definition
-citations alone. Retrying all 68 with the two new collection lemmas gave
-the same diagnostic, including for the out-of-range replacement with
-`fol_zero`. PairAgreement and Restrict also remain open in the comparison.
+citations alone. Retrying all 68 at #130 with the three collection
+lemmas gave the same diagnostic, including for the out-of-range
+replacement with `fol_zero`. PairAgreement and Restrict also remain open
+in the comparison.
 Enumeration membership, equality transfer, range introduction and linked
 reuse remain [proof obligations](formal/proof-plan.md#foundation-and-fol).
 General addition, concatenation and global admission of `pc_concat` remain open.

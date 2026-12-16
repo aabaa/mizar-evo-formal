@@ -606,3 +606,19 @@ theorem SrcZeroWidthGuard:
   for S, n, i, B being set st not fol_natural(i) or (not i in n & i <> n) holds
     not src_slice(S, n, i, i, B)
   by SrcSliceDef;
+
+:: An offset outside the byte domain can still be the end position.
+:: Check both a zero-width slice and a suffix, with arbitrary payload.
+theorem SrcSliceEndPosition:
+  for S, n, i, B being set st not i in n holds
+    (src_slice(S, n, i, i, B) implies i = n) &
+    (src_slice(S, n, i, n, B) implies i = n)
+  by SrcSliceDef;
+
+:: Even a partition with no token rows must have a source identity
+:: and a byte graph over the supplied length.
+theorem SrcTokenSource:
+  for T, S, id, n being set st src_tokens(T, S, id, n) holds
+    src_identity(id) & lib_byte_sequence(S, n) & fol_natural(n) &
+    fol_graph(S, n) & fol_set_members(n)
+  by SrcTokensDef, LibByteSequenceDef, FolSequenceDef, FolGraphDef;

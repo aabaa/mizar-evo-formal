@@ -24,6 +24,14 @@ theorem LibReplaceBounds:
     i in n & fol_natural(n) & fol_graph(R, n) & fol_graph(T, n) & fol_value(T, i, x)
   by LibReplaceDef, FolSequenceDef;
 
+:: A successful non-None read puts the key in the domain. Indexing
+:: additionally requires a natural key, even for a zero payload.
+theorem LibReadHit:
+  for R, A, k, r being set st r <> lib_none holds
+    (lib_at(R, A, k, r) implies fol_sequence(R, A) & fol_natural(k) & k in A) &
+    (lib_lookup(R, A, k, r) implies lib_map(R, A) & k in A)
+  by LibAtDef, LibLookupDef;
+
 open theorem PlanPairInjective:
   for a, b, c, d being set st fol_pair(a, b) = fol_pair(c, d) holds a = c & b = d
 proof
