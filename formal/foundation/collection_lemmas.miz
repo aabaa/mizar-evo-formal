@@ -1,5 +1,5 @@
 :: ASSURE-05/v1 prerequisites for the #60 graph and lookup arguments.
-:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, §§13.4.1, 15.3.4, 16.1-5.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, §§13.4, 13.8.6, 15.2-4, 16.1-5.
 :: Pending predicate-parentheses authoring direction; see ../proof-plan.md.
 :: The arguments require foundation bindings for enumeration membership and set extensionality.
 import ..fol.syntax, .integers, .collections;
@@ -86,12 +86,117 @@ end;
 open theorem PlanSequencePrefix:
   for R, n, m being set st fol_sequence(R, n) & fol_natural(m) & (m in n or m = n) holds
     ex P being set st fol_sequence(P, m) &
-      (for i, x being set st i in m holds (fol_value(P, i, x) iff fol_value(R, i, x)));
+      (for i, x being set st i in m holds (fol_value(P, i, x) iff fol_value(R, i, x)))
+proof
+  let R, n, m be set;
+  assume Input: fol_sequence(R, n) & fol_natural(m) & (m in n or m = n);
+  Graph: fol_graph(R, n) by Input, FolSequenceDef;
+  Below: fol_subset(m, n) by Input, FolSequenceDef, FolNaturalDef,
+    FolTransitiveDef, FolSubsetDef;
+  :: Open bounded separation step (§§13.4.2, 13.8.6). Element of R
+  :: has no binding here. Filter rows by key, even for repeated values.
+  Restrict: (ex P being set st for p being object holds (p in P iff p in R &
+    (ex i, x being set st i in m & p = fol_pair(i, x))));
+  consider P being set such that
+    Rows: for p being object holds (p in P iff p in R &
+      (ex i, x being set st i in m & p = fol_pair(i, x))) by Restrict;
+  Keep: (for i, x being set st i in m holds
+    (fol_value(P, i, x) iff fol_value(R, i, x))) by Rows, FolValueDef;
+  Total: (for i being set st i in m holds ex x being set st fol_value(P, i, x))
+    by Below, FolSubsetDef, Graph, FolGraphDef, Keep;
+  Single: (for i, x, y being set st i in m & fol_value(P, i, x) & fol_value(P, i, y)
+    holds x = y) by Keep, Below, FolSubsetDef, Graph, FolGraphDef;
+  Domain: fol_set_members(m) by Input, FolNaturalDef, FolTransitiveDef;
+  take P;
+  thus fol_sequence(P, m) by Input, Domain, Rows, Total, Single, FolGraphDef, FolSequenceDef;
+  thus thesis by Keep;
+end;
 
 open theorem PlanAppendExistsUnique:
   for R, n, x being set st fol_sequence(R, n) holds
     (ex T being set st lib_append(R, n, x, T)) &
-    (for T, U being set st lib_append(R, n, x, T) & lib_append(R, n, x, U) holds T = U);
+    (for T, U being set st lib_append(R, n, x, T) & lib_append(R, n, x, U) holds T = U)
+proof
+  let R, n, x be set;
+  assume Input: fol_sequence(R, n);
+  thus ex T being set st lib_append(R, n, x, T)
+  proof
+    Old: fol_natural(n) & fol_graph(R, n) by Input, FolSequenceDef;
+    Fresh: not n in n by Old, FolNaturalDef;
+    :: Open foundation obligation for both witnesses. The intended Base
+    :: witness is set_union(A,unordered_pair(t,t)) once linked.
+    Adjoin: (for A, t being set holds ex B being set st
+      for p being object holds (p in B iff p in A or p = t));
+    consider m being set such that
+      Keys: for p being object holds (p in m iff p in n or p = n) by Adjoin;
+    Members: fol_set_members(m) by Old, Keys, FolNaturalDef, FolTransitiveDef, FolSetMembersDef;
+    Closed: fol_transitive(m) by Members, Keys, Old, FolNaturalDef, FolTransitiveDef, FolSubsetDef;
+    :: Adding the top element can change the maximum, and changes the
+    :: minimum only when the subset contains no old index.
+    Bounds: (for A being set st fol_subset(A, m) & A <> fol_zero holds
+      (ex a being set st a in A & (for i being set st i in A holds a = i or a in i)) &
+      (ex b being set st b in A & (for i being set st i in A holds i = b or i in b)))
+    proof
+      let A be set;
+      assume Part: fol_subset(A, m) & A <> fol_zero;
+      :: Open intersection step. The intended Base witness is set_intersection(A,n).
+      Intersect: (ex B being set st for p being object holds (p in B iff p in A & p in n));
+      consider B being set such that
+        Cut: for p being object holds (p in B iff p in A & p in n) by Intersect;
+      Split: (for p being object st p in A holds p in B or p = n)
+        by Part, Keys, Cut, FolSubsetDef;
+      OnlyTop: B = fol_zero implies A = {n} by Split, Part, FolZeroDef;
+      Previous: B <> fol_zero implies
+        (ex a being set st a in B & (for i being set st i in B holds a = i or a in i)) &
+        (ex b being set st b in B & (for i being set st i in B holds i = b or i in b))
+        by Cut, Old, FolSubsetDef, FolNaturalDef;
+      thus ex a being set st a in A & (for i being set st i in A holds a = i or a in i)
+        by OnlyTop, Previous, Cut, Split;
+      Top: (for i being set st i in A holds i = n or i in n) by Split, Cut;
+      Unchanged: not n in A implies A = B by Split, Cut;
+      thus thesis by Top, Unchanged, Part, Previous;
+    end;
+    Ordered: (for i, j being set st i in m & j in m holds i in j or i = j or j in i)
+      by Keys, Old, FolNaturalDef;
+    Next: fol_natural(m) by Closed, Old, Keys, Fresh, Ordered, Bounds, FolNaturalDef;
+    Successor: fol_successor(n, m) by Next, Old, Keys, FolSuccessorDef;
+    consider T being set such that
+      Rows: for p being object holds (p in T iff p in R or p = fol_pair(n, x)) by Adjoin;
+    Shape: (for p being object st p in T holds
+      ex i, y being set st i in m & p = fol_pair(i, y)) by Rows, Keys, Old, FolGraphDef;
+    Keep: (for i, y being set st i in n holds
+      (fol_value(T, i, y) iff fol_value(R, i, y)))
+      by Rows, Fresh, FolValueDef, PlanPairInjective;
+    Last: (for y being set holds (fol_value(T, n, y) iff y = x))
+      by Rows, Fresh, Old, FolValueDef, PlanGraphLookup, PlanPairInjective;
+    Total: (for i being set st i in m holds ex y being set st fol_value(T, i, y))
+      by Keys, Old, FolGraphDef, Keep, Last;
+    Single: (for i, y, z being set st i in m & fol_value(T, i, y) & fol_value(T, i, z)
+      holds y = z) by Keys, Old, Keep, Last, PlanGraphLookup;
+    Output: fol_sequence(T, m) by Next, Members, Shape, Total, Single, FolGraphDef, FolSequenceDef;
+    take T;
+    thus thesis by Input, Successor, Output, Keep, Last, LibAppendDef;
+  end;
+  thus for T, U being set st lib_append(R, n, x, T) & lib_append(R, n, x, U) holds T = U
+  proof
+    let T, U be set;
+    assume Both: lib_append(R, n, x, T) & lib_append(R, n, x, U);
+    :: Use the witnesses in the two results. No choice of extension
+    :: graph or construction of a new successor is needed for uniqueness.
+    consider a, b being set such that Lengths:
+      fol_successor(n, a) & fol_sequence(T, a) & fol_successor(n, b) & fol_sequence(U, b)
+      by Both, LibAppendDef;
+    EqualLength: a = b by Lengths, FolSuccessorDef;
+    Exact: fol_graph(T, a) & fol_graph(U, a) by Lengths, EqualLength, FolSequenceDef;
+    Prefix: (for i, y being set st i in n holds
+      (fol_value(T, i, y) iff fol_value(U, i, y))) by Both, LibAppendDef;
+    EndRow: (for y being set st fol_value(T, n, y) holds y = x)
+      by Both, Exact, LibAppendDef, PlanGraphLookup;
+    Transfer: (for i, y being set st i in a & fol_value(T, i, y) holds fol_value(U, i, y))
+      by Lengths, FolSuccessorDef, Prefix, EndRow, Both, LibAppendDef;
+    thus thesis by Exact, Transfer, PlanGraphExtensional;
+  end;
+end;
 
 open theorem PlanConcatExistsUnique:
   for R, n, T, m being set st fol_sequence(R, n) & fol_sequence(T, m) holds

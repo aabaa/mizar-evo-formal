@@ -22,25 +22,80 @@ definition
 end;
 
 open theorem EmptySequence:
-  (fol_sequence(fol_zero, fol_zero)) & (lib_at(fol_zero, fol_zero, fol_zero, lib_none));
+  (fol_sequence(fol_zero, fol_zero)) & (lib_at(fol_zero, fol_zero, fol_zero, lib_none))
+proof
+  Zero: fol_natural(fol_zero) by FolZeroDef, FolNaturalDef, FolTransitiveDef,
+    FolSetMembersDef, FolSubsetDef;
+  Graph: fol_graph(fol_zero, fol_zero) by FolZeroDef, FolGraphDef, FolSetMembersDef;
+  thus thesis by Zero, Graph, FolSequenceDef, LibAtDef, FolZeroDef;
+end;
 
 open theorem AppendAndAt:
   (lib_append(fol_zero, fol_zero, fol_one, lib_singleton_sequence(fol_one))) &
-  (lib_at(lib_singleton_sequence(fol_one), fol_one, fol_zero, lib_some(fol_one)));
+  (lib_at(lib_singleton_sequence(fol_one), fol_one, fol_zero, lib_some(fol_one)))
+proof
+  :: Identify the arbitrary append witness before reading its first row.
+  consider T being set such that Appended: lib_append(fol_zero, fol_zero, fol_one, T)
+    by EmptySequence, PlanAppendExistsUnique;
+  Length: fol_sequence(T, fol_one)
+    by Appended, LibAppendDef, FolSuccessorDef, FolZeroDef, FolOneDef;
+  Row: fol_value(T, fol_zero, fol_one) by Appended, LibAppendDef;
+  Only: (for p being object st p in T holds p = fol_pair(fol_zero, fol_one))
+  proof
+    let p be object;
+    assume Member: p in T;
+    consider y being set such that Entry: p = fol_pair(fol_zero, y)
+      by Member, Length, FolSequenceDef, FolGraphDef, FolOneDef;
+    thus thesis by Entry, Member, Length, Row, FolValueDef, FolSequenceDef, PlanGraphLookup;
+  end;
+  Exact: T = lib_singleton_sequence(fol_one) by Only, Row, FolValueDef, LibSingletonSequenceDef;
+  thus thesis by Appended, Exact, Length, Row, EmptySequence, FolSequenceDef, FolOneDef, LibAtDef;
+end;
 
 open theorem AtEndIsNone:
-  (lib_at(lib_singleton_sequence(fol_one), fol_one, fol_one, lib_none));
+  (lib_at(lib_singleton_sequence(fol_one), fol_one, fol_one, lib_none))
+proof
+  Length: fol_sequence(lib_singleton_sequence(fol_one), fol_one) by AppendAndAt, LibAtDef;
+  thus thesis by Length, FolSequenceDef, FolNaturalDef, LibAtDef;
+end;
 
 open theorem ConcatWithEmpty:
   (lib_concat(lib_singleton_sequence(fol_one), fol_one, fol_zero, fol_zero,
-    lib_singleton_sequence(fol_one)));
+    lib_singleton_sequence(fol_one)))
+proof
+  set S = lib_singleton_sequence(fol_one);
+  Length: fol_sequence(S, fol_one) by AppendAndAt, LibAtDef;
+  :: The same singleton [1] witnesses 1 + 0. Both endpoints are at 0.
+  Step: fol_successor(fol_zero, fol_one)
+    by EmptySequence, Length, FolSequenceDef, FolSuccessorDef, FolZeroDef, FolOneDef;
+  Row: fol_value(S, fol_zero, fol_one) by AppendAndAt, LibAppendDef;
+  Sum: lib_nat_add(fol_one, fol_zero, fol_one)
+    by Length, Step, Row, FolSuccessorDef, LibNatAddDef, FolZeroDef;
+  thus thesis by EmptySequence, Length, Sum, LibConcatDef, FolZeroDef;
+end;
 
 open theorem ExplicitEnumeration:
-  (lib_enumerates(lib_singleton_sequence(fol_one), fol_one, {fol_one}));
+  (lib_enumerates(lib_singleton_sequence(fol_one), fol_one, {fol_one}))
+proof
+  set S = lib_singleton_sequence(fol_one);
+  Length: fol_sequence(S, fol_one) by AppendAndAt, LibAtDef;
+  Row: fol_value(S, fol_zero, fol_one) by AppendAndAt, LibAppendDef;
+  Range: (for y being set holds (y in {fol_one} iff
+    ex i being set st i in fol_one & fol_value(S, i, y)))
+    by Length, Row, FolOneDef, FolSequenceDef, PlanGraphLookup;
+  thus thesis by Length, Range, LibEnumeratesDef, FolSetMembersDef, FolOneDef;
+end;
 
 open theorem RepeatedEnumerationInvalid:
   not (lib_enumerates({fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)},
-    fol_two, {fol_one}));
+    fol_two, {fol_one}))
+proof
+  set S = {fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)};
+  Rows: fol_value(S, fol_zero, fol_one) & fol_value(S, fol_one, fol_one) by FolValueDef;
+  Keys: fol_zero in fol_two & fol_one in fol_two & fol_zero <> fol_one
+    by FolZeroDef, FolOneDef, FolTwoDef;
+  thus thesis by Rows, Keys, LibEnumeratesDef;
+end;
 
 open theorem ReplacePreservesLength:
   (lib_replace(lib_singleton_sequence(fol_one), fol_one, fol_zero, fol_two,
