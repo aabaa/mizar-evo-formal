@@ -6,4 +6,6 @@ Read README.md, docs/architecture.md and docs/roadmap.md before starting. Keep c
 
 In each PR report the fragment and upstream revisions, changed definitions, actual commands/results, unresolved obligations and blockers. Distinguish drafted, mechanically checked, executed, and proved; none implies the others. Do not claim verification from an ATP result or differential agreement alone. Tests must include invalid inputs where relevant. Do not require unavailable runtime features to write mathematical drafts; record the blocker.
 
+For significant findings such as a first linked proof or a blocked translation, reuse the existing issue or PR and the [audit evidence](CONTRIBUTING.md#independent-audits). Add only missing reproduction details from the [research agenda](https://github.com/aabaa/mizar-evo-research/blob/main/research-agenda.md). Cross-link upstream reports and fixes with the same input and tested revisions. Distinguish local and linked checks, pilot execution, R generation and P ⇒ R validation. Record new observations separately without editing signed text. No separate research log or backfill is required.
+
 Use English as the canonical documentation language. Review PRs against the independent specification, not just production behavior. Do not merge your own changes unless explicitly authorized.
