@@ -392,13 +392,13 @@ for the results.
 | Input | Independent check |
 | --- | --- |
 | `fol`, `circular`, `unbound` | Use the [whole FOL-01 file](../../../formal/fol/syntax.miz). In its first definition the new zero cannot define itself. In the sequence definition the length is n, with no binder for `missing`. See [the earlier scope controls](../../../docs/semantic-checking-reproduction.md#expectations-derived-from-s). |
-| `replaceops`, `openreplace`, `replace` | Append the definitions from integers, collections, data and the example prelude without imports. Submit [the existing invalid replacement](../../../formal/foundation/examples.miz#L115-L117) with the old `open` modifier restored, then verbatim. Replacing at 0 requires 0 ∈ ∅. `emptyliteral` isolates the smaller valid goal `theorem NoMember: for x being object holds not x in {};` under [O §13.4.1][enum]. |
+| `replaceops`, `openreplace`, `replace` | Append the definitions from integers, collections, data and the example prelude without imports. Submit [the existing invalid replacement](../../../formal/foundation/examples.miz#L24-L26) with the old `open` modifier restored, then verbatim. Replacing at 0 requires 0 ∈ ∅. `emptyliteral` isolates the smaller valid goal `theorem NoMember: for x being object holds not x in {};` under [O §13.4.1][enum]. |
 | `outofrange`, `anyreplace`, `emptylength`, `allow` | [LibReplaceDef](../../../formal/foundation/collections.miz#L78-L85) rules out every key outside the domain. Dropping the guard would forbid even changing [1] to [2] at 0. Substitute Base's `empty_set` **only for the length** and cite its membership law. The positive replacement claim at that length is false. Transfer needs `fol_zero = empty_set`. |
 | [Adjoin and Intersect](comparison/witnesses.miz#L7-L17) | Exhibit the sets in the existential statements. The old member and top-only examples above distinguish `dropold` and `keeptop`. |
 | [RangeCut and RangeWitness](comparison/witnesses.miz#L19-L31) | For R = [0,1] and m = 1, the product alone contains (0,1), absent from R (`cross`). For R = [1] the row (0,1) has key 0, and key 1 cannot witness that value (`wrongkey`). |
 
 Two **valid** steps test the limits of the checker. `usewitness` appends
-the [Covered claim](comparison/witnesses.miz#L149-L159) after RangeWitness.
+the [Covered claim](comparison/witnesses.miz#L159-L169) after RangeWitness.
 It universally quantifies the local R and replaces the proof block with
 a citation of RangeWitness and [GraphRangeDef](https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/relations.miz#L68-L76).
 `covered` removes the redundant range condition from RangeCut and adds
@@ -417,7 +417,7 @@ run `UPSTREAM="$HOME/mizar-evo" bash tests/parsing/subsettrans/proof-checks.sh -
 This selects 14 direct local cases. The default still exercises #121.
 Both use identical bytes for `replace`. No Base definition or open theorem
 enters that module. [LibReplaceDef](../../../formal/foundation/collections.miz#L78-L85)
-requires i ∈ n. In the [original claim](../../../formal/foundation/examples.miz#L115-L117)
+requires i ∈ n. In the [original claim](../../../formal/foundation/examples.miz#L24-L26)
 both are [fol_zero](../../../formal/fol/syntax.miz#L8-L10), which has no
 members by [O §13.4.1][enum]. The cited predicate axiom gives the
 guard by [O §9.9.3](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/09.predicates.md#L418-L433).
@@ -449,18 +449,18 @@ original [graph and sequence laws][graph]. The direct check takes the
 **entire source file** as `sample`, without removing imports or appending
 premises. The comparison uses #121's built-in TG basis. See
 [Migration](../../../README.md#migration) for results. The
-[case split](../../../formal/foundation/collection_lemmas.miz#L140-L196)
+[case split](../../../formal/foundation/collection_lemmas.miz#L153-L213)
 uses [O §15.6.2](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/15.statements.md#1562-case-analysis-case).
 The importer must still resolve those citations.
 
 | Check | Mathematical reason and control |
 | --- | --- |
 | `fol`, `wrongdomain`, `anylength` | Sequence gives a natural length and graph. The graph requires each domain member to be a set. At the same length choose P = R. For [1] the domain is {0}, different from the graph containing the pair (0,1). The same graph also fails at length zero. |
-| `absentresult`, `presentnone` | In [the absent branch](../../../formal/foundation/collection_lemmas.miz#L311-L314), quantify the map premise and cite [LibLookupDef](../../../formal/foundation/collections.miz#L94-L99). Witness None and characterize every candidate by equality with it. `presentnone` replaces `not k in A` with `k in A` and keeps the conclusion. At key 0 in [0], Some(0) refutes the claim that None is the unique result. See [Migration](../../../README.md#migration) for proof status. |
+| `absentresult`, `presentnone` | In [the absent branch](../../../formal/foundation/collection_lemmas.miz#L328-L331), quantify the map premise and cite [LibLookupDef](../../../formal/foundation/collections.miz#L94-L99). Witness None and characterize every candidate by equality with it. `presentnone` replaces `not k in A` with `k in A` and keeps the conclusion. At key 0 in [0], Some(0) refutes the claim that None is the unique result. See [Migration](../../../README.md#migration) for proof status. |
 | `forms`, `swapkey` | [PairForms](comparison/witnesses.miz#L35-L40) compares both enumeration equations in the same order and gives the X-REL equation. Base's [X-NUM constructor][numeric] and [X-DATA predicate][finite] are extracted unchanged. For i = 0, x = 1, replacing {i} by {x} reverses the code. |
 | `EmptyGraphAgreement`, `extrakey` | Empty satisfies both graph descriptions. No pair can witness a key or a value, so the domain and range are empty. A singleton domain is impossible. |
 | `EmptyCut`, `uncropped` | The product has no left coordinate. Even a junk object in R is excluded. Keeping R would retain that object. At the empty length the sequence condition reduces to naturalness. |
-| `EmptyReads`, `anyobject` | [The read laws](comparison/witnesses.miz#L77-L84) retain the distinct guards. For index {1}, length zero and result None, lookup succeeds mathematically but indexing fails because {1} is not transitive. |
+| `EmptyReads`, `anyobject` | [The read laws](comparison/witnesses.miz#L71-L78) retain the distinct guards. For index {1}, length zero and result None, lookup succeeds mathematically but indexing fails because {1} is not transitive. |
 
 The last three checks use all of [relations][relations] followed by the
 24 `ops` definitions. The result for each law is a separate local check.
@@ -485,7 +485,7 @@ for arbitrary identifiers and inputs, including invalid variants.
 * **X-REL with M-DEF.** `correspond` checks the existing
   `finite_pair_correspondence` goal with the two Base pair constructors
   and unordered pair. It reaches `kernel.theorem.unproved`, as does
-  `usewitness` for range introduction. The [open bridge](comparison/witnesses.miz#L42-L52)
+  `usewitness` for range introduction. The [pair equality](comparison/witnesses.miz#L42-L46)
   needs both singleton and doubleton membership, then extensionality.
 * **S-IMPORT.** `loadfol` and `loadrelations` stop at
   `declaration.unsupported-interface` and `declaration.unsupported-notation`
@@ -667,9 +667,57 @@ collector. Neither output certifies a linked client theorem.
   is needed for reflexivity. Check the same three items locally as well.
   See [Migration](../../../README.md#migration) for the results.
 
+### Linked source proofs
+
+Run the following from the Formal root with the same offline build setup
+as the [isolated checks](#isolated-proof-checks). The printed directory
+retains each client, both streams, status and the original dependency tree.
+See [Migration](../../../README.md#migration) for current counts.
+
+```bash
+UPSTREAM="$HOME/mizar-evo" bash -O nocasematch tests/parsing/subsettrans/proof-checks.sh --proofs-140
+```
+
+[Processor #140](https://github.com/aabaa/mizar-evo/commit/829b6604f4c747c5a181864d03923f2c3645eada)
+is a comparison under release policy with built-in TG, a synthetic snapshot
+and a scratch edition 2026 package. The probe lock SHA-256 is
+`807271eafb4d5b5cf9871195f23a39cff71127412f6d274c76614ff7d3c52d02`.
+[O §§12.3–5](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/12.modules_and_namespaces.md#123-import-statements)
+govern import scope and visibility. Under [§16.5.1](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/16.theorems_and_proofs.md#1651-simple-citation)
+a definition label supplies its defining axioms. The pending predicate
+notation and syntax failures at O still preclude a pinned proof.
+
+The [probe](comparison/imports.sh) loads each entry in its original path
+through the locked resolver. It copies complete dependencies and takes the
+entry through the line before its first `open theorem`. Each run restores
+the entire file before another entry is checked. The [collector](https://github.com/aabaa/mizar-evo/blob/829b6604f4c747c5a181864d03923f2c3645eada/crates/mizar-checker/src/source_sequent.rs#L2973-L3075)
+follows public definitions in their own scopes. A theorem-only import
+such as `collection_lemmas` contributes no rows to the replacement proof.
+No open proposition or copied definition supplies a premise.
+
+1. Check the exact collected sequence with [Kernel check_definitions](https://github.com/aabaa/mizar-evo/blob/829b6604f4c747c5a181864d03923f2c3645eada/crates/mizar-kernel/src/checker.rs#L5332-L5356).
+   A failure here precedes policy replay.
+2. The [release check](https://github.com/aabaa/mizar-evo/blob/829b6604f4c747c5a181864d03923f2c3645eada/crates/mizar-proof/src/status.rs#L66-L104)
+   rebuilds the sequence and checks it again. It returns zero registration
+   views. The theorem IDs below come from the sequence checked in step 1.
+3. Match each prefix digest and the complete successful transcript,
+   including schema, basis, module paths, ordered IDs and citation indices.
+   For each refusal compare exact progress, diagnostic and exit status.
+   The whole files are separate intake controls.
+
+| Entry and case | Expected evidence and controls |
+| --- | --- |
+| [formal.source.examples](../../../formal/source/examples.miz#L1-L33) · `sprefix` | 194 items. Row 190, theorem 0, cites row 170 (`formal.source.syntax.src_slice`). The natural start guard rules out the slice even at equal endpoints. At l = 1 on [0], the empty suffix is valid (`snatural`). Neither `SrcUnitDef` (`swrong`) nor a missing label (`smissing`) supplies that guard. The first two reach the Kernel. The missing label fails at citation lookup. |
+| [formal.foundation.examples](../../../formal/foundation/examples.miz#L1-L27) · `fprefix` | 109 items. Row 108, theorem 4, cites rows 83 (`formal.foundation.collections.lib_replace`) and 0 (`formal.fol.syntax.fol_zero`). The intact block now precedes the open examples. `fpositive` asserts 0 can be replaced at length zero. `fnozero` and `fnoreplace` each remove one citation from the true theorem. |
+| [formal.foundation.collection_lemmas](../../../formal/foundation/collection_lemmas.miz#L1-L73) · `cprefix` | 98 items. Row 97, theorem 6, takes `fol_zero` as the graph. Every domain and row condition is vacuous. Choosing R instead (`cbad`) fails for R = [1]. Dropping m = 0 (`cany`) would require a sequence of length 1 even for empty R with no old row to copy. `zero` and `oldgraph` exercise the same proof and wrong witness locally. |
+
+Indices are zero-based. Block citations belong to the scoped proof steps,
+so row 97 has an empty top-level citation list. These source checks confer
+no artifact, reuse, authenticated snapshot, execution or source fidelity.
+
 ### Strict nonempty prefixes
 
-For [PlanSequencePrefix](../../../formal/foundation/collection_lemmas.miz#L140-L196)
+For [PlanSequencePrefix](../../../formal/foundation/collection_lemmas.miz#L153-L213)
 take m ∈ n and any i ∈ m. Transitivity of n gives i ∈ n. Totality
 of the old graph gives a value x there. [FolPrefixRow](../../../formal/fol/syntax.miz#L381-L387)
 supplies the object p and both coordinates for the restriction formula.
@@ -677,7 +725,7 @@ This step needs only the row and retained key. Conversely every member of
 P comes from R, so the old uniqueness clause applies. For m empty there is
 no i to choose. Equal lengths use the original graph.
 
-The [Base comparison](comparison/witnesses.miz#L86-L181) constructs
+The [Base comparison](comparison/witnesses.miz#L80-L191) constructs
 P = R ∩ (m × range(R)). The range here belongs to **R**. Before forming
 P, use i as the witness for x in [GraphRangeDef](https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/relations.miz#L73-L75)
 under [O §14.4.3](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/14.formulas.md#1443-existential-quantification-ex)
@@ -699,10 +747,86 @@ This does not require x to have a unique preimage. See
 Both are valid mathematical goals. The latter also needs to transfer the
 old Formal row to Base's pair. The product test alone only relates those
 codes on one set. The three `try-` inputs preserve the original statements
-of PairAgreement, Restrict and PlanSequencePrefix. In scratch they replace
-the open status and proof with direct citations. The first two use
+of PairAgreement, Restrict and PlanSequencePrefix. In scratch they use direct citations
+with no status modifier. The first two use
 `base-ops` and the last uses the full FOL file. No open declaration is
 available as a premise.
+
+### Restriction and pair membership
+
+Use `--proofs-140` as [above](#linked-source-proofs). The following
+checks use the direct local probe. `comparison` takes the prefix before
+Restrict with the same 49 local items as `witnesses` and checks all
+15 theorem identities in order. Only the [pair equality](comparison/witnesses.miz#L42-L46)
+was open in that prefix in #85. See [Migration](../../../README.md#migration)
+for the separate Formal and comparison counts.
+
+* `agreement` keeps the exact statement and citations. By [O §13.8.6](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/13.term_expression.md#1386-set-expression-encoding)
+  and [Base's unordered pair][relations], {i,i} = {i}. Reversing the
+  outer enumeration changes no member, including when i = x. Swapping
+  coordinates instead (`swapcode`) fails at (0,1). Omitting the unordered
+  pair law (`nopair`) leaves the true equality without that citation.
+* `basecut` takes the actual intersection in [BaseRestrict](comparison/witnesses.miz#L133-L143).
+  From a member read the product witnesses. Conversely the retained row
+  in R supplies a witness to its value's range membership. R can contain
+  junk. No injectivity of R or carrier hypothesis enters. In [1,0] at
+  m = 1, `values` tests the second coordinate and selects the wrong row.
+  Dropping membership in R on the right (`product`) would include (0,0),
+  which is absent. `norangeproof` drops just the range citation.
+* `formalcut` supplies the same explicit witness to the **original**
+  Restrict formula. `orderedcut` substitutes only `ordered_pair` for
+  `fol_pair` in that formula and retains the graph premise, set binders
+  and proof. Only the latter checks. For the transfer, the old graph
+  supplies set coordinates for a retained object. PairAgreement and
+  Base pair injectivity identify them with the product witnesses.
+  This argument respects [O §§3.4–5](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/03.type_system.md#34-built-in-types) without narrowing an arbitrary
+  object. In reverse use the given set coordinates and PairAgreement.
+* `prefixcut` gives the same witness to the original PlanSequencePrefix.
+  For m ∈ n, m ≠ 0, after transfer the cut still needs graph formation.
+  Transitivity gives m ⊆ n, each old key in m supplies a row and every
+  competitor in the cut is an old row. Neither a pointwise witness nor
+  the new empty case supplies this entire proof.
+
+The following smaller `transfer` case collects two items and reaches
+`kernel.theorem.unproved`. By the defining equation and equality
+substitution the conclusion holds. `equalpairs` also fails with the
+two applications explicitly assumed equal. Substitution of equal
+**variables** in `variables` passes. Removing that equality in
+`unequal` fails for R = {0}, p = 0 and q = 1. These comparisons isolate
+a limit of the [local equality rule](https://github.com/aabaa/mizar-evo/blob/829b6604f4c747c5a181864d03923f2c3645eada/crates/mizar-kernel/src/checker.rs#L6339-L6361).
+
+```mizar
+definition
+  let x, y be set;
+  func FolPairDef: fol_pair(x, y) -> set equals {{x}, {x, y}};
+end;
+theorem Transfer: for R, i, x being set st fol_pair(i, x) in R holds {{i}, {i, x}} in R by FolPairDef;
+```
+
+### Truth of an exclusion clause
+
+The [draft](../../../formal/fol/encoding_lemmas.miz#L93-L137) keeps the
+original inputs. [SatExcludeRowDef](../../../formal/fol/encoding.miz#L189-L196)
+gives each emitted literal an index j, an ID and a sign different from
+the row bit. A [true literal](../../../formal/fol/rup.miz#L130-L147)
+at that ID gives the actual value. Identifying both coordinates needs
+PlanPairInjective, and j ∈ r needs PlanGraphLookup. Conversely a mismatch
+supplies the sign directly because the valuation gives a Boolean value.
+
+| Hand input | Reason |
+| --- | --- |
+| Empty X and b | No j, hence no literal and no mismatch. |
+| X = [1], b = [0] | The sign is 1. Value 0 falsifies the clause and value 1 satisfies it. Reversing the sign swaps both outcomes. |
+| X = [1,1], b = [0,0] | The equal literals collapse to one set member. Truth still depends on the single value at ID 1. |
+| X = [1,1], b = [0,1] | Both signs occur. Either valuation mismatches at one coordinate. Omitting tautologies from a block is separate. |
+
+In `--proofs-140`, `exclusion` combines FOL syntax, RUP, SatBitsDef
+and SatExcludeRowDef locally and removes only the target's `open`.
+No open lemma is supplied. The block stops before collection.
+`try-exclusion` replaces it with definition citations and collects
+81 items before the Kernel refusal. `binders` and `satadd` compare
+single-binder renaming with the [nested addition witness](#addition-and-append-in-the-sat-encoding).
+These are proof attempts, with no SAT or evidence Algorithm execution.
 
 ### Base package control
 
@@ -798,7 +922,7 @@ not establish that the kernel used the corresponding theorem as a premise.
 ```python
 examples = Path('formal/foundation/examples.miz').read_text()
 prelude = (work / 'reads').read_text() + examples.split(
-    'open theorem EmptySequence:')[0].split('.collection_lemmas;')[-1]
+    'theorem ReplaceOutOfRangeInvalid:')[0].split('.collection_lemmas;')[-1]
 ```
 
 [direct]: https://github.com/aabaa/mizar-evo/blob/63555d9fd9a39f7dda52fc7112894867665a5e64/crates/mizar-test/tests/foundation_pin/m_seq.rs#L674-L707

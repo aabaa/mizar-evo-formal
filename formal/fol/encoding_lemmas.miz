@@ -96,7 +96,45 @@ open theorem PlanSatExclusionTruth:
   for V, v, X, b, C, r being set st rup_valuation(V, v) & fol_sequence(X, r) & sat_bits(b, r) &
     (for j, id being set st fol_value(X, j, id) holds id in V) & sat_exclude_row(X, b, C) holds
       (rup_clause_true(v, C) iff ex j, id, bit, actual being set st j in r &
-        fol_value(X, j, id) & fol_value(b, j, bit) & fol_value(v, id, actual) & actual <> bit);
+        fol_value(X, j, id) & fol_value(b, j, bit) & fol_value(v, id, actual) & actual <> bit)
+proof
+  let V, v, X, b, C, r be set;
+  assume Input: rup_valuation(V, v) & fol_sequence(X, r) & sat_bits(b, r) &
+    (for j, id being set st fol_value(X, j, id) holds id in V) & sat_exclude_row(X, b, C);
+  thus rup_clause_true(v, C) implies ex j, id, bit, actual being set st j in r &
+    fol_value(X, j, id) & fol_value(b, j, bit) & fol_value(v, id, actual) & actual <> bit
+  proof
+    assume TrueClause: rup_clause_true(v, C);
+    consider l being set such that Hit: l in C & rup_literal_true(v, l)
+      by TrueClause, RupClauseTrueDef;
+    consider actual, key being set such that
+      Value: actual in fol_two & l = fol_pair(actual, key) & fol_value(v, key, actual)
+      by Hit, RupLiteralTrueDef;
+    :: Any occurrence producing this literal suffices, even with repeated IDs.
+    consider j, id, bit, sign being set such that
+      Row: fol_value(X, j, id) & fol_value(b, j, bit) & sign in fol_two &
+        sign <> bit & l = fol_pair(sign, id) by Hit, Input, SatExcludeRowDef;
+    Same: actual = sign & key = id by Value, Row, PlanPairInjective;
+    Index: j in r by Row, Input, FolSequenceDef, PlanGraphLookup;
+    take j, id, bit, actual;
+    thus thesis by Index, Row, Value, Same;
+  end;
+  thus (ex j, id, bit, actual being set st j in r &
+    fol_value(X, j, id) & fol_value(b, j, bit) & fol_value(v, id, actual) & actual <> bit)
+    implies rup_clause_true(v, C)
+  proof
+    assume Different: ex j, id, bit, actual being set st j in r &
+      fol_value(X, j, id) & fol_value(b, j, bit) & fol_value(v, id, actual) & actual <> bit;
+    consider j, id, bit, actual being set such that
+      Row: j in r & fol_value(X, j, id) & fol_value(b, j, bit) &
+        fol_value(v, id, actual) & actual <> bit by Different;
+    Boolean: actual in fol_two by Input, Row, RupValuationDef;
+    :: Choose the actual bit as the excluding sign at this very index.
+    Member: fol_pair(actual, id) in C by Input, Row, Boolean, SatExcludeRowDef;
+    TrueLiteral: rup_literal_true(v, fol_pair(actual, id)) by Row, Boolean, RupLiteralTrueDef;
+    thus thesis by Member, TrueLiteral, RupClauseTrueDef;
+  end;
+end;
 
 :: Construct the SAME-model/assignment truth valuation before proving C0 true.
 :: Atoms may share an ID across occurrences; nonatom occurrences keep distinct IDs.

@@ -59,7 +59,7 @@ pending. The [pinned parser rejected four revised files](formal/foundation/revie
 The constructor file passed syntax only, with unchecked imports. Core and
 library bindings, dependency and type checking, executable refinements,
 execution and MML correspondence remain open. Of 52 expectations, one
-has a [local proof](#migration), none has a linked proof and 51 remain open.
+has [both local and linked source proofs](#migration) and 51 remain open.
 
 The FOL examples below have no recorded semantic evaluation or proof.
 
@@ -73,7 +73,7 @@ The FOL examples below have no recorded semantic evaluation or proof.
 
 For SRC-01 through SRC-06 the original reviews record rejection of the
 authored files at the pin and syntax-clean temporary prefix copies with
-unchecked imports. See [Migration](#migration) for subsequent local proofs.
+unchecked imports. See [Migration](#migration) for subsequent local and linked proofs.
 No semantic execution, source acceptance, authenticated declaration or
 source typing result follows.
 
@@ -304,8 +304,8 @@ both. Linked typing, Formal execution and all six derivations remain open.
 For #60, [seven foundation proof drafts](formal/foundation/collection_lemmas.miz)
 and [15 example arguments](formal/foundation/examples.miz) cover graphs,
 lookup, sequence prefixes, append and replacement. Both files fail syntax
-at the pin and pass local declaration collection at #121. Linked loading
-at #121 stops at `declaration.unsupported-interface`.
+at the pin and pass local declaration collection at #140. In the original
+checks on #121, linked loading stopped at `declaration.unsupported-interface`.
 
 The [#121 proof probes](tests/parsing/subsettrans/finite-data.md#sequence-proofs-and-base-correspondence)
 record 38 successful modules and 104 expected refusals. With local copies of
@@ -313,7 +313,7 @@ the required definitions, the checker accepted the absent lookup witness
 and uniqueness, the pair equations, and Base's empty graph, restriction
 and read laws. In `PlanLookupExistsUnique`, the case `k in A` remains open.
 The [comparison file](tests/parsing/subsettrans/comparison/witnesses.miz)
-parses at the pin and #121. Importing [Base's edition 2025 package](tests/parsing/subsettrans/finite-data.md#base-package-control)
+parses at the pin and #140. Importing [Base's edition 2025 package](tests/parsing/subsettrans/finite-data.md#base-package-control)
 at #121 stops at `incompatible source edition`. Loading the same relations
 source as a local 2026 module stops at `declaration.unsupported-notation`.
 The [#79 results](https://github.com/aabaa/mizar-evo-formal/pull/79)
@@ -333,11 +333,26 @@ The explicit `take i` block parsed but stopped before the kernel at
 `subset.source.unsupported_or_inconsistent`. The direct retry of
 `PlanSequencePrefix` with all three local FOL lemmas was unproved.
 
-**Existing SRC-01 declarations have one local proof and zero linked proofs.**
-Both counts are unchanged since [#82](https://github.com/aabaa/mizar-evo-formal/pull/82).
-Of the 70 expectations, 69 remain open. [SrcNonnaturalEmptySliceInvalid](formal/source/examples.miz#L5-L10)
-checks by `SrcSliceDef` alone against the definitions from #81. The
-[two proof drafts](formal/source/examples.miz#L49-L66) reduce the
+**Two existing Formal targets now have linked source proofs** on
+[processor #140](https://github.com/aabaa/mizar-evo/commit/829b6604f4c747c5a181864d03923f2c3645eada).
+The [public import checks](tests/parsing/subsettrans/finite-data.md#linked-source-proofs)
+use the original module paths, complete dependency files and the entry
+prefix before its first open theorem. The Kernel checks the named rows
+and the release policy accepts the sequences. Neither check issues a
+reusable theorem artifact. The full entry files still stop at intake.
+
+| Existing targets | Local | Linked | Open |
+| --- | ---: | ---: | ---: |
+| Foundation (68) | 1 | 1 | 67 |
+| SRC-01 (70) | 1 | 1 | 69 |
+| Pilot (6) | 0 | 0 | 6 |
+| SAT encoding helpers (5) | 0 | 0 | 5 |
+| Comparison targets left open in #85 (2) | 1 | 0 | 1 |
+
+The linked targets are the same two previously checked locally.
+[SrcNonnaturalEmptySliceInvalid](formal/source/examples.miz#L5-L10)
+cites the imported `SrcSliceDef` and checks with all three following
+fixture definitions. The [two proof drafts](formal/source/examples.miz#L49-L66) reduce the
 past-end and reversed intervals to membership and inequality for 0, 1
 and 2. On #121 and #130 the blocks stop at source intake even with
 `open` removed. Direct citations reach `kernel.theorem.unproved`, as do
@@ -362,7 +377,7 @@ The [public import probes](tests/parsing/subsettrans/finite-data.md#public-impor
 load the original client and its short prefix. Both stop at
 `checker.definition.context` on [#130](https://github.com/aabaa/mizar-evo/commit/4d4e483c3df3d13a1830545103b4cd5686995f00)
 and at `checker.definition.unknown` on [#131](https://github.com/aabaa/mizar-evo/commit/61f80a30e885199a9f50d280357ab89986067b95).
-The three-module functor example now passes the registration view
+The three-module functor example passes the registration view
 check on #131. On both revisions citing a single imported predicate
 definition still stops at `checker.definition.citation`. A diagnostic
 split importing 36 functors passes with zero registration views.
@@ -372,14 +387,13 @@ Putting all 190 preceding items in the producer instead stops at
 of [integers](formal/foundation/integers.miz#L4-L15) stops at
 `checker.definition.unknown` with its FOL import. An unused `FolSignature`
 beside `fol_zero` blocks collection of a client proving x = x at
-`subset.source.unsupported_or_inconsistent`. The original slice theorem
-still needs a linked check under its own identity.
+`subset.source.unsupported_or_inconsistent` on those revisions.
 
-**The original 68 foundation declarations have one local proof and zero
-linked proofs.** [ReplaceOutOfRangeInvalid](formal/foundation/examples.miz#L115-L117)
-checks locally on [processor #135](https://github.com/aabaa/mizar-evo/commit/7ab6fa40d09472b44a0d5cef45a61da711a5683a).
+[ReplaceOutOfRangeInvalid](formal/foundation/examples.miz#L24-L26)
+cites the imported `LibReplaceDef` and `FolZeroDef`. The block moved
+intact ahead of the open examples for #140. It first checked locally on [processor #135](https://github.com/aabaa/mizar-evo/commit/7ab6fa40d09472b44a0d5cef45a61da711a5683a).
 Replacing at key 0 in a sequence of length 0 would require 0 ∈ ∅.
-Only `open` changed. The [release probe](tests/parsing/subsettrans/finite-data.md#replacement-at-length-zero)
+The [#135 release probe](tests/parsing/subsettrans/finite-data.md#replacement-at-length-zero)
 returns the exact theorem after 105 local definitions. Reversing the claim
 or omitting either citation reaches `kernel.theorem.unproved`.
 The other 67 foundation and all six pilot declarations remain open.
@@ -390,13 +404,20 @@ with definition citations alone, at #130 with three collection theorem
 labels and at #131 with all six. At #135 the definition-only search
 accepts just the replacement theorem. The same processor now checks
 the Base range projection from a row and the stronger RangeCut without
-an explicit range condition. PlanSequencePrefix remains unproved.
-PairAgreement and Restrict remain open in the comparison.
-Enumeration membership beyond the empty set, equality transfer and linked
-reuse remain [proof obligations](formal/proof-plan.md#foundation-and-fol).
-General addition, concatenation and global admission of `pc_concat` remain open.
+an explicit range condition.
 
-**The three existing encoding targets gained zero local and zero linked proofs.**
+At #140 [PairAgreement and BaseRestrict](tests/parsing/subsettrans/finite-data.md#restriction-and-pair-membership)
+check locally. Only PairAgreement closes an existing comparison target.
+The new Base law restricts arbitrary R to keys in m with object coordinates.
+Replacing the Base pair in the membership test by the equal Formal pair
+still reaches `kernel.theorem.unproved`. Restrict and PlanSequencePrefix
+remain open. The new [LibPrefixAtZero](formal/foundation/collection_lemmas.miz#L61-L72)
+checks locally and through public imports. It uses the original
+naturalness guard and handles the empty prefix even when R is nonempty.
+The strict nonempty case still needs the Formal cut and the resulting
+graph proof. General addition, concatenation and admission of `pc_concat`
+remain open.
+
 The [addition, append and child order drafts](formal/fol/encoding_lemmas.miz#L7-L91)
 keep their original statements and remain open. On #121 and #131,
 [local checks](tests/parsing/subsettrans/finite-data.md#addition-and-append-in-the-sat-encoding)
@@ -409,9 +430,16 @@ even with identical binder spelling. A direct alias passes.
 The append and child proof blocks stop at
 `subset.source.unsupported_or_inconsistent` and the direct citation
 attempts reach `kernel.theorem.unproved`. They still need exact graph
-lookup and the transfer of quantified facts. The file passes syntax
-and local declaration collection on both comparisons. The pin rejects
-its syntax. No SAT encoding or evidence soundness result follows.
+lookup and the transfer of quantified facts.
+
+At #140 the two nonemptiness predicates with renamed binders check,
+but the full SAT addition equivalence remains unproved. The new
+[exclusion argument](formal/fol/encoding_lemmas.miz#L93-L137) relates
+a true literal to a mismatching coordinate. Its [proof block](tests/parsing/subsettrans/finite-data.md#truth-of-an-exclusion-clause)
+stops at intake and direct definition citations reach
+`kernel.theorem.unproved`. The file passes syntax and local declaration
+collection on #140. The pin rejects its syntax. No SAT encoding or
+evidence soundness result follows.
 
 The [first variable lookup and FOL term step](tests/parsing/subsettrans/README.md#from-matched-inputs-to-reference-terms)
 is drafted for the very same matched inputs. Linking, executable bindings,
