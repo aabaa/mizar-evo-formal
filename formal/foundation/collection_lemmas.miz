@@ -58,6 +58,19 @@ theorem LibReplaceAtKey:
       (lib_replace(S, n, i, y, T) iff fol_pair(i, y) in T))
   by LibReplaceDef, FolValueDef;
 
+:: For a zero-length prefix there are no old rows to copy. Keep the
+:: original naturalness premise on m. The input R can be any set.
+theorem LibPrefixAtZero:
+  for R, m being set st fol_natural(m) & m = fol_zero holds
+    ex P being set st fol_sequence(P, m) &
+      (for i, x being set st i in m holds (fol_value(P, i, x) iff fol_value(R, i, x)))
+proof
+  let R, m be set;
+  assume Length: fol_natural(m) & m = fol_zero;
+  take fol_zero;
+  thus thesis by Length, FolZeroDef, FolSequenceDef, FolGraphDef, FolSetMembersDef;
+end;
+
 open theorem PlanPairInjective:
   for a, b, c, d being set st fol_pair(a, b) = fol_pair(c, d) holds a = c & b = d
 proof
@@ -148,12 +161,16 @@ proof
   case Same: m = n;
     thus thesis by Input, Same, FolPrefixAtLength;
   end;
-  case Shorter: m in n;
+  case Empty: m = fol_zero;
+    thus thesis by Input, Empty, LibPrefixAtZero;
+  end;
+  case Shorter: m in n & m <> fol_zero;
     Graph: fol_graph(R, n) by Input, FolSequenceDomain;
     Below: fol_subset(m, n) by Input, Shorter, FolSequenceDomain,
       FolNaturalDef, FolTransitiveDef;
     :: The remaining construction is Restrict in the Base comparison.
-    :: It needs pair agreement and range introduction for the original R.
+    :: Transfer membership along PairAgreement for both R and the cut.
+    :: BaseRestrict uses object coordinates. Recover set witnesses from Graph.
     Restrict: (ex P being set st for p being object holds (p in P iff p in R &
       (ex i, x being set st i in m & p = fol_pair(i, x))));
     consider P being set such that

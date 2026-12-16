@@ -39,17 +39,11 @@ theorem PairForms:
     ((finite_pair_correspondence i, x) iff numeric_pair(i, x) = ordered_pair(i, x))
   by FolPairDef, NumericPairDef, OrderedPairDef, FinitePairCorrespondence;
 
-open theorem PairAgreement:
+:: UnorderedPairDef identifies {i} with unordered_pair(i, i).
+:: The outer enumeration has the same members in either order.
+theorem PairAgreement:
   for i, x being set holds fol_pair(i, x) = ordered_pair(i, x)
-proof
-  let i, x be set;
-  One: {i} = unordered_pair(i, i) by UnorderedPairDef;
-  Two: {i, x} = unordered_pair(i, x) by UnorderedPairDef;
-  Outer: {{i, x}, {i}} = unordered_pair(unordered_pair(i, x), unordered_pair(i, i))
-    by One, Two, UnorderedPairDef;
-  Bridge: (finite_pair_correspondence i, x) by PairForms, Outer;
-  thus thesis by PairForms, Bridge;
-end;
+  by FolPairDef, OrderedPairDef, UnorderedPairDef;
 
 :: No narrowing of the object coordinates in Base's graph definitions.
 theorem EmptyGraphAgreement:
@@ -136,6 +130,22 @@ theorem PrefixShape:
       p in R & (ex i, x being set st i in m & x in V & p = ordered_pair(i, x))
   by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
 
+:: Base alone. An old row supplies its own range witness. This works
+:: for arbitrary R, even with junk, and has no preselected carrier.
+theorem BaseRestrict:
+  for R, m being set holds
+    ex P being set st for p being object holds (p in P iff p in R &
+      (ex i, x being object st i in m & p = ordered_pair(i, x)))
+proof
+  let R, m be set;
+  take set_intersection(R, cartesian_product(m, graph_range(R)));
+  thus thesis by SetIntersectionDef, CartesianProductDef, GraphRangeDef,
+    OrderedPairDef, UnorderedPairDef;
+end;
+
+:: To transfer BaseRestrict, recover set coordinates from Graph in
+:: the forward direction and use PairAgreement under membership.
+:: The expanded argument below separates the range and row steps.
 open theorem Restrict:
   for R, n, m being set st (fol_graph R, n) holds
     ex P being set st for p being object holds (p in P iff p in R &

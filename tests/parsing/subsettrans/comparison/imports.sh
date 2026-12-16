@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Called by proof-checks.sh in the fresh #130 or #131 build.
+# Called by proof-checks.sh in the fresh comparison build.
 set -euo pipefail
 shopt -u nocasematch
 W=$1
@@ -11,11 +11,25 @@ cat >> "$W/probe/imported.rs" <<'RS'
     println!("loaded {name}");
     let sequence = mizar_checker::source_sequent::check_imported_definitions(&graph)?;
     println!("collected {}", sequence.items().len());
+RS
+if [[ $2 = --proofs-140 ]]; then
+  # Check the exact sequence whose IDs we report. The policy facade
+  # rebuilds it separately and returns only registration identities.
+  cat >> "$W/probe/imported.rs" <<'RS'
+    let (schema, basis) = mizar_kernel::checker::check_definitions(&sequence)?;
+    println!("kernel {schema} {basis:?}");
+RS
+fi
+cat >> "$W/probe/imported.rs" <<'RS'
     let policy = mizar_proof::policy::VerifierPolicy::release();
     let views = mizar_proof::status::check_imported_registration_views(&graph, snapshot, &policy)?;
     println!("registration views {}", views.len());
     // These are the collector's candidates and citations, never proof receipts.
-    for item in sequence.items() {
+    let indexed = std::env::args().nth(2).as_deref() == Some("indexed");
+    for (i, item) in sequence.items().iter().enumerate() {
+        if indexed {
+            print!("{i} ");
+        }
         println!("{} {} {:?}", item.symbol.module().path().as_str(),
                  item.symbol.local().as_str(), item.citations);
     }
@@ -30,23 +44,15 @@ done
 # Keep the complete authored modules. The short client removes only
 # unrelated fixtures and open claims after the target.
 cp -r formal "$D/"
-sed '/^definition$/,$d' formal/source/examples.miz > "$D/formal/source/solo.miz"
-sed 's/ as FolSyntax//' "$D/formal/source/solo.miz" > "$D/formal/source/duplicate.miz"
-sed -n '8,10p' formal/fol/syntax.miz > "$D/zero.miz"
-{ echo 'import .zero;'; sed -n '12,14p' formal/fol/syntax.miz; } > "$D/one.miz"
-printf 'import .one;\ntheorem Test: for x being set holds x = x;\n' > "$D/two.miz"
-sed -n '179,183p' formal/fol/syntax.miz > "$D/sub.miz"
-echo 'theorem Test: for A being set holds fol_subset(A,A) by FolSubsetDef;' > "$W/claim"
-cat "$D/sub.miz" "$W/claim" > "$D/same.miz"
-{ echo 'import .sub;'; cat "$W/claim"; } > "$D/used.miz"
-sed 's/ by FolSubsetDef;$/;/' "$D/used.miz" > "$D/uncited.miz"
+root=$PWD
+format=
 
 # Compare the entire transcript, including partial progress before a refusal.
 cd "$W/unit"
 probe() {
   local id=$1 bin=$2 module=$3 expected=$4 rc=0
   shift 4
-  "$W/target/debug/$bin" "$module" > "$W/$id.out" 2> "$W/$id.err" || rc=$?
+  "$W/target/debug/$bin" "$module" "$format" > "$W/$id.out" 2> "$W/$id.err" || rc=$?
   echo "$rc" > "$W/$id.status"
   echo "$id ($rc)"
   if [[ $expected = success ]]; then
@@ -59,6 +65,65 @@ probe() {
   fi
 }
 
+if [[ $2 = --proofs-140 ]]; then
+  format=indexed
+  # Use the original paths, imports and full dependencies. Restore each
+  # file before testing another entry. Save every client under its case ID.
+  linked() {
+    local id=$1 module=$2 edit=$3
+    local path="${module//.//}.miz"
+    shift 3
+    if [[ $edit = full ]]; then
+      cp "$root/$path" "$W/$id"
+    else
+      sed '/^open theorem /,$d' "$root/$path" | sed "$edit" > "$W/$id"
+    fi
+    cp "$W/$id" "src/$path"
+    probe "$id" imported "$module" "$@"
+    cp "$root/$path" "src/$path"
+  }
+  unproved() {
+    linked "$1" "$2" "$3" kernel.theorem.unproved "loaded $2" "collected $4"
+  }
+  S=formal.source.examples
+  F=formal.foundation.examples
+  L=formal.foundation.collection_lemmas
+  linked sprefix "$S" '' success 4e4bece3211c1b5c7841aee9b98e7401b90dfbe5af70dd695e306f72b7f9a653
+  unproved snatural "$S" 's/st not /st /' 194
+  unproved swrong "$S" 's/by SrcSliceDef;/by SrcUnitDef;/' 194
+  linked smissing "$S" 's/by SrcSliceDef;/by MissingDef;/' checker.definition.citation "loaded $S"
+  linked fprefix "$F" '' success c69bd026af73e0983ea82fb4ff62ee352aa4182ff7ae6cd417cbd4583314447e
+  unproved fpositive "$F" 's/  not (lib_replace/  (lib_replace/' 109
+  unproved fnozero "$F" 's/LibReplaceDef, FolZeroDef/LibReplaceDef/' 109
+  unproved fnoreplace "$F" 's/LibReplaceDef, FolZeroDef/FolZeroDef/' 109
+  linked cprefix "$L" '' success 4575ff8c61643fe7d97d8309617fc87e48a5d25754075fadb0a98e80cc4bbdef
+  unproved cbad "$L" 's/take fol_zero;/take R;/' 98
+  unproved cany "$L" 's/ \& m = fol_zero//' 98
+  for m in "$S" "$F" "$L"; do
+    linked "full-$m" "$m" full subset.source.unsupported_or_inconsistent "loaded $m"
+  done
+  (cd "$W" && sha256sum -c - <<'HASHES'
+bd03d9d5974d301e363ea37fd3a6546cf94859ebbf467f13afd7e51ccf59bdb0  sprefix
+34fa314fa34de8d8b68393d1a9486bf2fa7140f13b9517c6e5794bf73611b576  fprefix
+084de7995a55fb18358564954cf4fdd24d56d447721754b641a85c4d0823bf4c  cprefix
+HASHES
+  )
+  exit 0
+fi
+
+cd "$root"
+sed '/^definition$/,$d' formal/source/examples.miz > "$D/formal/source/solo.miz"
+sed 's/ as FolSyntax//' "$D/formal/source/solo.miz" > "$D/formal/source/duplicate.miz"
+sed -n '8,10p' formal/fol/syntax.miz > "$D/zero.miz"
+{ echo 'import .zero;'; sed -n '12,14p' formal/fol/syntax.miz; } > "$D/one.miz"
+printf 'import .one;\ntheorem Test: for x being set holds x = x;\n' > "$D/two.miz"
+sed -n '179,183p' formal/fol/syntax.miz > "$D/sub.miz"
+echo 'theorem Test: for A being set holds fol_subset(A,A) by FolSubsetDef;' > "$W/claim"
+cat "$D/sub.miz" "$W/claim" > "$D/same.miz"
+{ echo 'import .sub;'; cat "$W/claim"; } > "$D/used.miz"
+sed 's/ by FolSubsetDef;$/;/' "$D/used.miz" > "$D/uncited.miz"
+
+cd "$W/unit"
 case "$2" in
   --imports)
     probe two imported two checker.definition.context 'loaded two'

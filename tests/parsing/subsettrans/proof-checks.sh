@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # #60 only. Run from the Formal root with UPSTREAM pointing to mizar-evo.
-# Check local source with the processor. Keep each input, stream and status.
+# Check local and linked source with the processor. Keep each input, stream and status.
 set -euo pipefail
 shopt -u nocasematch
 P=tests/parsing/subsettrans
@@ -9,6 +9,7 @@ V=63555d9fd9a39f7dda52fc7112894867665a5e64
 if (( $# )); then
   [[ $# = 1 ]] || exit 2
   case "$1" in
+    --proofs-140) V=829b6604f4c747c5a181864d03923f2c3645eada ;;
     --local-135) V=7ab6fa40d09472b44a0d5cef45a61da711a5683a ;;
     --imports) V=4d4e483c3df3d13a1830545103b4cd5686995f00 ;;
     --imports-131) V=61f80a30e885199a9f50d280357ab89986067b95 ;;
@@ -51,6 +52,9 @@ TOML
 for dep in build checker frontend proof resolve session; do
   echo "mizar-$dep = { path = \"../processor/crates/mizar-$dep\" }" >> "$W/probe/Cargo.toml"
 done
+if [[ ${1-} = --proofs-140 ]]; then
+  echo 'mizar-kernel = { path = "../processor/crates/mizar-kernel" }' >> "$W/probe/Cargo.toml"
+fi
 cp "$W/processor/Cargo.lock" "$W/probe/"
 (cd "$W/probe"; cargo build --offline; cargo build --locked --offline)
 cat > "$W/unit/Cargo.toml" <<'TOML'
@@ -208,7 +212,7 @@ sed 's/i in m \& x in V \& p =/i in m \& x in m \& p =/' "$W/base-PrefixShape" >
 {
   sed -n '1,367p' "$F"
   sed '/^import /d' formal/foundation/{integers,collections,data}.miz
-  sed '/^import /d; /^open theorem /,$d' formal/foundation/examples.miz
+  sed '/^import /d; /^theorem ReplaceOutOfRangeInvalid:/,$d' formal/foundation/examples.miz
 } > "$W/replaceops"
 sed -n '/^theorem ReplaceOutOfRangeInvalid:/,/;$/p' formal/foundation/examples.miz > "$W/invalid"
 cat "$W/replaceops" "$W/invalid" > "$W/replace"
@@ -315,7 +319,7 @@ for law in PairAgreement Restrict PlanSequencePrefix; do
   fi
   {
     cat "$W/$prelude"
-    sed -n "/^open theorem $law:/,/^proof$/{ /^proof$/d; s/^open //; p; }" "$source_file"
+    sed -n -E "/^(open )?theorem $law:/,/^(proof|  by )/{ /^(proof|  by )/d; s/^open //; p; }" "$source_file"
     echo "  by $cites;"
   } > "$W/try-$law"
   grep -Fxq "theorem $law:" "$W/try-$law"
@@ -329,7 +333,7 @@ done
 } > "$W/libs"
 {
   cat "$W/libs"
-  sed '/^import /d; /^open theorem /,$d' "$L"
+  sed '/^import /d; /^:: For a zero-length prefix/,$d' "$L"
 } > "$W/reads"
 {
   cat "$W/libs"
@@ -452,6 +456,77 @@ bf9c0257cd68f90f8f6a3c57c0fe4223f23a8246e3d1893cdb01a3fb4374ce05  satadd
 HASHES
 )
 
+if [[ ${1-} = --proofs-140 ]]; then
+  bash "$P/comparison/imports.sh" "$W" "$1"
+  # Local checks below keep all Base material out of the linked package.
+  C="$P/comparison/witnesses.miz"
+  sed '/^open theorem Restrict:/,$d' "$W/witnesses" > "$W/comparison"
+  { cat "$W/base-ops"; sed -n '/^theorem PairAgreement:/,/;$/p' "$C"; } > "$W/agreement"
+  sed '/^theorem PairAgreement:/,$s/ordered_pair(i, x)/ordered_pair(x, i)/' "$W/agreement" > "$W/swapcode"
+  sed '/^theorem PairAgreement:/,$s/, UnorderedPairDef;/;/' "$W/agreement" > "$W/nopair"
+  { cat "$W/relations"; sed -n '/^theorem BaseRestrict:/,/^end;/p' "$C"; } > "$W/basecut"
+  sed '/^theorem BaseRestrict:/,$s/i in m \& p =/x in m \& p =/' "$W/basecut" > "$W/values"
+  sed '/^theorem BaseRestrict:/,$s/iff p in R \&/iff/' "$W/basecut" > "$W/product"
+  sed '/^theorem BaseRestrict:/,$s/CartesianProductDef, GraphRangeDef,/CartesianProductDef,/' "$W/basecut" > "$W/norangeproof"
+  # Same explicit witness and citations. Change just the pair application.
+  {
+    sed '/^  by FolGraphDef,/,$d' "$W/try-Restrict"
+    cat <<'MIZ'
+proof
+  let R, n, m be set;
+  assume Graph: (fol_graph R, n);
+  take set_intersection(R, cartesian_product(m, graph_range(R)));
+  thus thesis by Graph, FolGraphDef, FolPairDef, SetIntersectionDef, CartesianProductDef,
+    GraphRangeDef, OrderedPairDef, UnorderedPairDef;
+end;
+MIZ
+  } > "$W/formalcut"
+  sed '/^theorem Restrict:/,$s/p = fol_pair(i, x)/p = ordered_pair(i, x)/' "$W/formalcut" > "$W/orderedcut"
+  {
+    cat "$W/pair"
+    echo 'theorem Transfer: for R, i, x being set st fol_pair(i, x) in R holds {{i}, {i, x}} in R by FolPairDef;'
+  } > "$W/transfer"
+  echo 'theorem Transfer: for R, p, q being set st p = q & p in R holds q in R;' > "$W/variables"
+  sed 's/p = q \& //' "$W/variables" > "$W/unequal"
+  {
+    cat "$W/base-ops"
+    echo 'theorem Transfer: for R, i, x being set st fol_pair(i, x) = ordered_pair(i, x) &'
+    echo '  fol_pair(i, x) in R holds ordered_pair(i, x) in R by FolPairDef, OrderedPairDef, UnorderedPairDef;'
+  } > "$W/equalpairs"
+  {
+    cat "$W/relations"
+    sed '/^  by FolSequenceDomain,/,$d' "$W/try-PlanSequencePrefix"
+    cat <<'MIZ'
+proof
+  let R, n, m be set;
+  assume Input: fol_sequence(R, n) & fol_natural(m) & (m in n or m = n);
+  take set_intersection(R, cartesian_product(m, graph_range(R)));
+  thus thesis by Input, FolSequenceDef, FolGraphDef, FolNaturalDef, FolTransitiveDef, FolSetMembersDef,
+    FolSubsetDef, FolValueDef, FolPairDef, SetIntersectionDef, CartesianProductDef,
+    GraphRangeDef, OrderedPairDef, UnorderedPairDef;
+end;
+MIZ
+  } > "$W/prefixcut"
+  { cat "$W/reads"; sed -n '/^theorem LibPrefixAtZero:/,/^end;/p' "$L"; } > "$W/zero"
+  sed 's/take fol_zero;/take R;/' "$W/zero" > "$W/oldgraph"
+  {
+    cat "$F"
+    sed '/^import /d' formal/fol/rup.miz
+    sed -n '173,177p;191,196p' "$E"
+    sed -n '/^open theorem PlanSatExclusionTruth:/,/^end;/ { s/^open //; p; }' "$G"
+  } > "$W/exclusion"
+  sed '/^proof$/,$d' "$W/exclusion" > "$W/try-exclusion"
+  echo '  by SatExcludeRowDef, RupValuationDef, RupClauseTrueDef, RupLiteralTrueDef, FolSequenceDef, FolGraphDef, FolPairDef;' >> "$W/try-exclusion"
+  (cd "$W" && sha256sum -c - <<'HASHES'
+b49936dc7c1331c7241c2bf8b971d302f022aadaf4e272b03d930ca14c4138c3  formalcut
+af9c6a6abdb070c6c7489b59f7a2f69ebcdb53187eab1e16a34343640ffdb968  orderedcut
+12d0769d12bc2d58ff6ac4427dda53a42ef1687f619202af336cc225c6e2c9c9  prefixcut
+cce66d92cb1901460465e7b856dc4d1e4c99d4449887253572c5871d0ba6559f  exclusion
+5d0750e043ad4ebd5b75f48332095f31abf6b6deff04287987c173f6be18bda8  try-exclusion
+HASHES
+  )
+fi
+
 cd "$W/unit"
 # Pin the ordered prefix of item IDs, including the three FOL theorems
 # for reads and slices. Top-level block and item counts can differ.
@@ -484,6 +559,7 @@ matches_result() (
     relations)   digest=5a922acb847b79550933cf1d177466f471ab808d809bc586577ea921bac88ac1; block=17 ;;
     pairs)       digest=b0f11128d7a41717f1cc4ce2cb0c14cfc7c8ed016538f7e64a05a11e0a9e5db1; block=20 ;;
     base-ops)    digest=34a3e15524a40427ca81c14332a7239aea8ca509878775e350a5fe830032e6e5; block=41 ;;
+    comparison)  digest=8d975dc8ef2e55ccdd49259774f0e5234a66012b4533382a4aa6e1cb9a743013; block=43 ;;
     satops)      digest=f2ff2393479de98d943fb3ede8976dd69705ff575a8f8416c81f08b456c413e0 ;;
     shared)      digest=fb40e052bebfbf274952ca8f173000b8818276083bd0a366469748f4075b461e ;;
     reads)       digest=b717a0ebf4a7171bfb515db3d1d389902dbbe4fb123109cc38cd97a19b342877 ;;
@@ -537,6 +613,30 @@ check_case() {
     [[ $rc = 1 ]]
   fi
 }
+
+if [[ ${1-} = --proofs-140 ]]; then
+  runner=direct
+  check_case comparison 64 '' comparison Adjoin Intersect RangeCut RangeWitness PairForms \
+    PairAgreement EmptyGraphAgreement EmptyCut EmptyReads SingleRowRange RangeAtKey \
+    FirstOfTwo PrefixRow PrefixShape BaseRestrict
+  check_case agreement 48 '' base-ops PairAgreement
+  check_case basecut 24 '' relations BaseRestrict
+  check_case orderedcut 48 '' base-ops Restrict
+  check_case variables 1 '' literal Transfer
+  check_case zero 111 '' reads LibOutsideUnique LibReplaceBounds LibReadHit \
+    LibOutsideSequence LibReadSameValue LibReplaceAtKey LibPrefixAtZero
+  for c in swapcode nopair formalcut equalpairs; do check_case "$c" 48 kernel.theorem.unproved; done
+  for c in values product norangeproof; do check_case "$c" 24 kernel.theorem.unproved; done
+  check_case unequal 1 kernel.theorem.unproved
+  check_case transfer 2 kernel.theorem.unproved
+  check_case prefixcut 84 kernel.theorem.unproved
+  check_case oldgraph 111 kernel.theorem.unproved
+  check_case binders 3 '' shared Same
+  check_case satadd 30 kernel.theorem.unproved
+  check_case exclusion 0 subset.source.unsupported_or_inconsistent
+  check_case try-exclusion 81 kernel.theorem.unproved
+  exit 0
+fi
 
 # Only the new kernel comparison. Leave the #121 outcomes below intact.
 if [[ ${1-} = --local-135 ]]; then
