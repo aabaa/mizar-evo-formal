@@ -70,9 +70,9 @@ finite closure branch. MVM is not a prerequisite of either proof branch.
 
 ## Foundation and FOL
 
-[collection_lemmas.miz](foundation/collection_lemmas.miz) adds only statements
-over existing relations. Existence is substantive: a graph guard never
-constructs a graph, and an output formation conjunct never proves totality.
+[Collection lemmas](foundation/collection_lemmas.miz) use the existing
+relations. Proving totality requires constructing an output for every
+admissible input, including when the domain is empty.
 Pair injectivity and extensionality give exact lookup and operation
 uniqueness; separation/replacement and finite induction construct updates,
 prefixes and concatenations. Duplicate-removal induction turns the possibly
@@ -81,11 +81,20 @@ length uniqueness and the strict-growth bound. Prove addition by induction
 over its existing finite witness before concatenation index arithmetic.
 
 For [#60's first table slot](../tests/parsing/subsettrans/singleton.miz),
-specialize `PlanPairInjective` and `PlanGraphLookup` to the graph {(0,0)}.
-Use `PlanNaturalAddition` and `PlanConcatExistsUnique` to identify the
-actual concat with the append witness. Then recover presence from the
-domain and prove both option cases. The [bounded run](../tests/parsing/subsettrans/finite-data.md#one-slot-execution)
-leaves these derivations and the representation proof open. Continue with
+five proof drafts address pair injectivity, exact lookup, graph
+extensionality, the successor domain bound and unique map lookup. Seven
+[map and sequence examples](foundation/examples.miz) have draft arguments
+distinguishing missing keys, empty payloads and invalid graphs.
+
+For `[] ++ [0]`, the addition traces `[0]` and `[0,1]` witness the offset
+and length. In any trace for 0 + 0 the two reads at 0 agree. For 0 + 1,
+the required successor step from 0 fixes the value at 1. Thus every
+candidate result has domain {0} and the append witness's only row.
+`PlanGraphExtensional` identifies the graphs. This argument avoids citing
+`PlanNaturalAddition` and `PlanConcatExistsUnique`. Proving those general
+theorems and admitting `pc_concat` globally require separate arguments.
+The [isolated checks](../tests/parsing/subsettrans/finite-data.md#isolated-proof-checks)
+do not prove the Formal derivations or representation correspondence. Continue with
 [inventory and provider refusal](../tests/parsing/subsettrans/gates.miz)
 before transferring any result to the matching or term-table contracts.
 

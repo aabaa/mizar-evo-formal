@@ -283,9 +283,22 @@ At processor #116 a separate [one-slot Boolean example](tests/parsing/subsettran
 passed bounded postcondition and total-return checks. The processor runtime
 returned present at index 0 and absent at 1 after appending zero. Six
 altered bodies were rejected. Importing a computation stopped at
-`e5.profile`. The Formal set and [provider gate cases](tests/parsing/subsettrans/gates.miz)
-parse individually at the pin and #116. Linked typing, their execution
-and all six derivations remain open.
+`e5.profile`. At Formal `8a26729f`, the set example and the
+[eight-case version of gates.miz](https://github.com/aabaa/mizar-evo-formal/blob/8a26729f1be3803a4ee9e0c036c8c7844514b5f4/tests/parsing/subsettrans/gates.miz)
+parsed individually at the pin and #116. The [ninth case](tests/parsing/subsettrans/gates.miz),
+`[0,1]` with Space before Code, is drafted only. Linked typing, execution
+of the Formal examples and all six derivations remain open.
+
+For #60, [five foundation proof drafts](formal/proof-plan.md#foundation-and-fol)
+and seven example arguments address the graph and lookup prerequisites.
+The singleton draft now handles its two sums and concatenation directly.
+In [isolated modules](tests/parsing/subsettrans/finite-data.md#isolated-proof-checks),
+processor #116 checked four append and lookup steps and a separate
+injectivity proof using Base's pair constructor. All five original targets
+(including Formal's pair injectivity), the seven example judgments and
+the constructor correspondence remain open. The general addition and
+concatenation theorems and global admission of `pc_concat` also remain open.
+
 The [first variable lookup and FOL term step](tests/parsing/subsettrans/README.md#from-matched-inputs-to-reference-terms)
 is drafted for the very same matched inputs. Linking, executable bindings,
 Algorithm execution, refinement, proof, source and environment authentication,

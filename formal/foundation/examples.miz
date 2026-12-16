@@ -1,5 +1,5 @@
 :: LIB-01/v1 expectations. See ../../README.md#foundations-and-logic for status.
-import ..fol.syntax, .collections, .integers, .data;
+import ..fol.syntax, .collections, .integers, .data, .collection_lemmas;
 
 definition
   let x be set;
@@ -49,27 +49,81 @@ open theorem ReplacePreservesLength:
 open theorem ReplaceOutOfRangeInvalid:
   not (lib_replace(fol_zero, fol_zero, fol_zero, fol_one, fol_zero));
 
+:: #60 graph controls. As in collection_lemmas.miz, these derivations
+:: depend on set enumeration and extensionality.
 open theorem GappedSequenceInvalid:
-  not (fol_sequence({fol_pair(fol_one, fol_zero)}, fol_one));
+  not (fol_sequence({fol_pair(fol_one, fol_zero)}, fol_one))
+proof
+  Row: fol_value({fol_pair(fol_one, fol_zero)}, fol_one, fol_zero) by FolValueDef;
+  Outside: not fol_one in fol_one by FolZeroDef, FolOneDef;
+  thus thesis by Row, Outside, FolSequenceDef, PlanGraphLookup;
+end;
 
 open theorem ConflictingMapInvalid:
-  not (lib_map({fol_pair(fol_zero, fol_one), fol_pair(fol_zero, fol_two)}, {fol_zero}));
+  not (lib_map({fol_pair(fol_zero, fol_one), fol_pair(fol_zero, fol_two)}, {fol_zero}))
+proof
+  Rows: fol_value({fol_pair(fol_zero, fol_one), fol_pair(fol_zero, fol_two)}, fol_zero, fol_one) &
+    fol_value({fol_pair(fol_zero, fol_one), fol_pair(fol_zero, fol_two)}, fol_zero, fol_two)
+    by FolValueDef;
+  Distinct: fol_one <> fol_two by FolZeroDef, FolOneDef, FolTwoDef;
+  thus thesis by Rows, Distinct, LibMapDef, PlanGraphLookup;
+end;
 
 open theorem JunkMapInvalid:
-  not (lib_map({fol_zero}, fol_zero));
+  not (lib_map({fol_zero}, fol_zero))
+proof
+  :: A check confined to keys in the empty domain would miss the junk.
+  NoKey: not (ex x being set st x in fol_zero) by FolZeroDef;
+  thus thesis by NoKey, LibMapDef, FolGraphDef;
+end;
 
 open theorem ExtraMapEntryInvalid:
-  not (lib_map(lib_singleton_sequence(fol_one), fol_zero));
+  not (lib_map(lib_singleton_sequence(fol_one), fol_zero))
+proof
+  Row: fol_value(lib_singleton_sequence(fol_one), fol_zero, fol_one)
+    by LibSingletonSequenceDef, FolValueDef;
+  thus thesis by Row, FolZeroDef, LibMapDef, PlanGraphLookup;
+end;
 
 open theorem MissingMapEntryInvalid:
-  not (lib_map(fol_zero, {fol_zero}));
+  not (lib_map(fol_zero, {fol_zero}))
+proof
+  NoRow: not (ex y being set st fol_value(fol_zero, fol_zero, y)) by FolZeroDef, FolValueDef;
+  thus thesis by NoRow, LibMapDef, FolGraphDef;
+end;
 
 open theorem PresentEmptyIsSome:
   (lib_lookup(lib_singleton_sequence(fol_zero), {fol_zero}, fol_zero, lib_some(fol_zero))) &
-  lib_some(fol_zero) <> lib_none;
+  lib_some(fol_zero) <> lib_none
+proof
+  One: fol_natural(fol_one) by FolZeroDef, FolOneDef, FolNaturalDef,
+    FolTransitiveDef, FolSubsetDef, FolSetMembersDef;
+  Rows: (for i, x being set holds
+    (fol_value(lib_singleton_sequence(fol_zero), i, x) iff i = fol_zero & x = fol_zero))
+    by LibSingletonSequenceDef, FolValueDef, PlanPairInjective;
+  Graph: fol_graph(lib_singleton_sequence(fol_zero), {fol_zero})
+    by Rows, LibSingletonSequenceDef, FolGraphDef, FolSetMembersDef;
+  :: The graph itself enumerates its domain since its sole value is also zero.
+  Sequence: fol_sequence(lib_singleton_sequence(fol_zero), fol_one)
+    by Graph, One, FolOneDef, FolSequenceDef;
+  Finite: fol_finite({fol_zero}) by Rows, Sequence, FolOneDef, FolFiniteDef, FolSetMembersDef;
+  thus lib_lookup(lib_singleton_sequence(fol_zero), {fol_zero}, fol_zero, lib_some(fol_zero))
+    by Graph, Finite, Rows, LibMapDef, LibLookupDef;
+  thus thesis by LibSomeDef, LibNoneDef, PlanPairInjective, FolZeroDef, FolOneDef;
+end;
 
 open theorem AbsentIsNone:
-  (lib_lookup(fol_zero, fol_zero, fol_one, lib_none));
+  (lib_lookup(fol_zero, fol_zero, fol_one, lib_none))
+proof
+  EmptyGraph: fol_graph(fol_zero, fol_zero) by FolZeroDef, FolGraphDef, FolSetMembersDef;
+  Zero: fol_natural(fol_zero) by FolZeroDef, FolNaturalDef, FolTransitiveDef,
+    FolSetMembersDef, FolSubsetDef;
+  Empty: fol_sequence(fol_zero, fol_zero) by EmptyGraph, Zero, FolSequenceDef;
+  Finite: fol_finite(fol_zero) by Empty, FolZeroDef, FolFiniteDef, FolSetMembersDef;
+  consider r being set such that ResultAtOne: lib_lookup(fol_zero, fol_zero, fol_one, r)
+    by EmptyGraph, Finite, LibMapDef, PlanLookupExistsUnique;
+  thus thesis by ResultAtOne, FolZeroDef, LibLookupDef;
+end;
 
 open theorem PutOverwrites:
   (lib_put(lib_singleton_sequence(fol_one), {fol_zero}, fol_zero, fol_two,
