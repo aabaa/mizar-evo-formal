@@ -71,11 +71,11 @@ The FOL examples below have no recorded semantic evaluation or proof.
 
 ### Source judgments
 
-These mathematical drafts confer no source acceptance, authenticated
-declaration, typing result or proof. For SRC-01 through SRC-06 the reviews
-record rejection of the authored files at the pin and syntax-clean temporary
-prefix copies with unchecked imports. The examples and targets below remain
-open. No semantic evaluation of the judgments is recorded.
+For SRC-01 through SRC-06 the original reviews record rejection of the
+authored files at the pin and syntax-clean temporary prefix copies with
+unchecked imports. See [Migration](#migration) for subsequent local proofs.
+No semantic execution, source acceptance, authenticated declaration or
+source typing result follows.
 
 | Draft | Scope and limits | Open work and review records |
 | --- | --- | --- |
@@ -308,7 +308,7 @@ at the pin and pass local declaration collection at #121. Linked loading
 at #121 stops at `declaration.unsupported-interface`.
 
 The [#121 proof probes](tests/parsing/subsettrans/finite-data.md#sequence-proofs-and-base-correspondence)
-record 34 successful modules and 67 expected refusals. With local copies of
+record 36 successful modules and 76 expected refusals. With local copies of
 the required definitions, the checker accepted the absent lookup witness
 and uniqueness, the pair equations, and Base's empty graph, restriction
 and read laws. In `PlanLookupExistsUnique`, the case `k in A` remains open.
@@ -333,11 +333,32 @@ The explicit `take i` block parsed but stopped before the kernel at
 `subset.source.unsupported_or_inconsistent`. The direct retry of
 `PlanSequencePrefix` with all three local FOL lemmas was unproved.
 
-**All 68 foundation and six pilot declarations remain open.** In a
+**One existing SRC-01 declaration now has a local proof.** Of the 70
+structural expectations, 69 remain open. In
+[SrcNonnaturalEmptySliceInvalid](formal/source/examples.miz#L5-L10)
+the endpoint must be natural even when the byte interval has width zero.
+The original formula checks by `SrcSliceDef` alone against the definitions
+from #81. The [general slice lemmas](formal/source/syntax.miz#L595-L608)
+recover the source graph, length and both bounds and rule out a nonnatural
+or past-end offset independently of the payload.
+
+In the [same release-policy checks](tests/parsing/subsettrans/finite-data.md#absent-reads-and-slice-bounds),
+[LibOutsideUnique and LibReplaceBounds](formal/foundation/collection_lemmas.miz#L9-L25)
+prove the exact guards for a unique absent read and the shared graph domain
+and new value on replacement. All four new lemmas and the existing slice
+claim have local proofs at #121 and #129. The probes place the declarations
+and their definitions in one module. The pin rejects the authored syntax.
+Including the example fixtures at #121 stops at `checker.definition.result_type`.
+At [#129](https://github.com/aabaa/mizar-evo/commit/12849ccdf0c825f429151f3cabb52c337a9ed703)
+the public loader reaches all three modules, but checking imported
+definitions stops at `checker.definition.context`. No linked proof follows.
+
+**The original 68 foundation and six pilot declarations remain open.** In a
 [separate search](tests/parsing/subsettrans/finite-data.md#direct-attempts-on-the-foundation-statements)
 each foundation statement reached `kernel.theorem.unproved` with definition
-citations alone. This includes the original out-of-range replacement
-with `fol_zero`. PairAgreement and Restrict also remain open in the comparison.
+citations alone. Retrying all 68 with the two new collection lemmas gave
+the same diagnostic, including for the out-of-range replacement with
+`fol_zero`. PairAgreement and Restrict also remain open in the comparison.
 Enumeration membership, equality transfer, range introduction and linked
 reuse remain [proof obligations](formal/proof-plan.md#foundation-and-fol).
 General addition, concatenation and global admission of `pc_concat` remain open.

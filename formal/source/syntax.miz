@@ -591,3 +591,18 @@ definition
             (fol_value(I.nodes, p,
               src_node(src_formula, ps, src_formula_paren, PA, PC, fol_zero)))));
 end;
+
+:: A half-open slice constrains the source graph and both offsets, even
+:: when its byte comparison has no indices to visit (O §§14.4, 16.5).
+theorem SrcSliceBounds:
+  for S, n, l, h, B being set st src_slice(S, n, l, h, B) holds
+    fol_natural(n) & fol_graph(S, n) & fol_set_members(n) &
+    fol_natural(l) & fol_natural(h) & (l in h or l = h) & (h in n or h = n)
+  by SrcSliceDef, LibByteSequenceDef, FolSequenceDef, FolGraphDef;
+
+:: Equality with the length is permitted. Neither endpoint can be
+:: justified by an empty payload alone.
+theorem SrcZeroWidthGuard:
+  for S, n, i, B being set st not fol_natural(i) or (not i in n & i <> n) holds
+    not src_slice(S, n, i, i, B)
+  by SrcSliceDef;

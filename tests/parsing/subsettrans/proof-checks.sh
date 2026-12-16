@@ -311,15 +311,48 @@ for law in PairAgreement Restrict PlanSequencePrefix; do
   grep -Fxq "theorem $law:" "$W/try-$law"
 done
 
+# Check the clean prefixes in declaration order. No status or proof edits
+# on the successful path. Keep all definitions, including the structures.
+{
+  cat "$F"
+  sed '/^import /d' formal/foundation/{integers,collections,data}.miz
+} > "$W/libs"
+{
+  cat "$W/libs"
+  sed '/^import /d; /^open theorem /,$d' "$L"
+} > "$W/reads"
+{
+  cat "$W/libs"
+  sed '/^import /d' formal/source/syntax.miz
+  sed '/^import /d; /^definition$/,$d' formal/source/examples.miz
+} > "$W/slices"
+(cd "$W" && sha256sum -c - <<'HASHES'
+bedfdfac21b1d97b41491c7def712d2e9ee531bc74bef445b521ee36d83550e4  reads
+f2ac3b81a92a0bf3532b4df77577771c2be811ef851bc995f60863d7ebb0f884  slices
+HASHES
+)
+sed '/^theorem LibOutsideUnique:/,$s/ st not i in n holds/ holds/' "$W/reads" > "$W/readhit"
+sed '/^theorem LibOutsideUnique:/,$s/ \& fol_natural(i)//' "$W/reads" > "$W/readjunk"
+sed '/^theorem LibOutsideUnique:/,$s/lib_map(R, n) iff/fol_finite(n) iff/' "$W/reads" > "$W/badmap"
+sed '/^theorem LibReplaceBounds:/,$s/fol_value(T, i, x)/fol_value(R, i, x)/' "$W/reads" > "$W/oldvalue"
+sed '/^theorem SrcSliceBounds:/,$s/(h in n or h = n)/h in n/' "$W/slices" > "$W/stricthigh"
+sed '/^theorem SrcZeroWidthGuard:/,$s/ \& i <> n//' "$W/slices" > "$W/noeof"
+sed '/^theorem SrcNonnaturalEmptySliceInvalid:/,$s/st not /st /' "$W/slices" > "$W/natural"
+sed '/^theorem SrcNonnaturalEmptySliceInvalid:/,$s/ by SrcSliceDef;/;/' "$W/slices" > "$W/nocite"
+sed 's/^theorem SrcNonnaturalEmptySliceInvalid:/open &/' "$W/slices" > "$W/openslice"
+
 cd "$W/unit"
-# Pin the complete ordered definition/registration prefix for each source
-# layout. The number of top-level blocks can differ from the item count.
-# Then check each theorem ID in order, including namespace and position.
-matches_result() {
+# Pin the ordered prefix of item IDs, including the three FOL theorems
+# for reads and slices. Top-level block and item counts can differ.
+# Check each remaining theorem ID in order, including namespace and position.
+matches_result() (
+  shopt -u nocasematch
   local file=$1 count=$2 layout=$3
   shift 3
   local n=$((count - $#)) block digest actual theorem expected
   local -a lines
+  # Bash strings cannot preserve a NUL. Compare bytes before reading lines.
+  LC_ALL=C tr -d '\000' < "$file" | cmp -s "$file" - || return 1
   mapfile -t lines < "$file" || return 1
   [[ ${#lines[@]} = $((count + 2)) && ${lines[0]} = "collected $count" &&
      ${lines[1]} = "checked $count" ]] || return 1
@@ -336,6 +369,8 @@ matches_result() {
     relations)   digest=5a922acb847b79550933cf1d177466f471ab808d809bc586577ea921bac88ac1; block=17 ;;
     pairs)       digest=b0f11128d7a41717f1cc4ce2cb0c14cfc7c8ed016538f7e64a05a11e0a9e5db1; block=20 ;;
     base-ops)    digest=34a3e15524a40427ca81c14332a7239aea8ca509878775e350a5fe830032e6e5; block=41 ;;
+    reads)       digest=b717a0ebf4a7171bfb515db3d1d389902dbbe4fb123109cc38cd97a19b342877 ;;
+    slices)      digest=4142e3628d1e1f29449fa98a55984c84b4401cc3c9e50c00bcb0932f43b9f57c ;;
     *) return 1 ;;
   esac
   actual=$(sed -n "3,$((n+2))p" "$file" | sha256sum) || return 1
@@ -347,7 +382,7 @@ matches_result() {
     [[ ${lines[n+2]} = "$expected" ]] || return 1
     ((n+=1, block+=1))
   done
-}
+)
 
 runner=local
 check_case() {
@@ -386,6 +421,16 @@ if matches_result "$W/slot.out" 25 ops row; then
   echo 'accepted Row in place of row' >&2
   exit 1
 fi
+# Insert a NUL and trailing bytes immediately after the correct final ID.
+{ head -c -1 "$W/slot.out"; printf '\0extra\n'; } > "$W/nul.out"
+for mode in -u -s; do (
+  shopt "$mode" nocasematch
+  matches_result "$W/slot.out" 25 ops Row
+  if matches_result "$W/nul.out" 25 ops Row; then
+    echo "accepted NUL after Row with shopt $mode nocasematch" >&2
+    exit 1
+  fi
+); done
 # Preserve the count, theorem and owner. A renamed or exchanged definition
 # must fail even if the altered row still has a valid definition ID.
 sed '3s/fol_zero/Fol_zero/g' "$W/slot.out" > "$W/renamed.out"
@@ -479,3 +524,8 @@ done
 check_case try-PairAgreement 48 kernel.theorem.unproved
 check_case try-Restrict 48 kernel.theorem.unproved
 check_case try-PlanSequencePrefix 61 kernel.theorem.unproved
+check_case reads 106 '' reads LibOutsideUnique LibReplaceBounds
+for c in readhit readjunk badmap oldvalue; do check_case "$c" 106 kernel.theorem.unproved; done
+check_case slices 189 '' slices SrcSliceBounds SrcZeroWidthGuard SrcNonnaturalEmptySliceInvalid
+for c in stricthigh noeof natural nocite; do check_case "$c" 189 kernel.theorem.unproved; done
+check_case openslice 0 subset.source.unsupported_or_inconsistent

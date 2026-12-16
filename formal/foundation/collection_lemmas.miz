@@ -6,6 +6,24 @@
 :: ../../tests/parsing/subsettrans/comparison/witnesses.miz.
 import ..fol.syntax, .integers, .collections;
 
+:: An absent index and an absent map key have different guards. The
+:: witness fixes the result and the universal clause excludes every rival.
+theorem LibOutsideUnique:
+  for R, n, i being set st not i in n holds
+    ((fol_sequence(R, n) & fol_natural(i)) iff
+      (ex r being set st r = lib_none & lib_at(R, n, i, r) &
+        (for s being set holds (lib_at(R, n, i, s) iff s = r)))) &
+    (lib_map(R, n) iff
+      (ex r being set st r = lib_none & lib_lookup(R, n, i, r) &
+        (for s being set holds (lib_lookup(R, n, i, s) iff s = r))))
+  by LibAtDef, LibLookupDef;
+
+:: Replacement keeps the same domain. A boundary index cannot extend it.
+theorem LibReplaceBounds:
+  for R, n, i, x, T being set st lib_replace(R, n, i, x, T) holds
+    i in n & fol_natural(n) & fol_graph(R, n) & fol_graph(T, n) & fol_value(T, i, x)
+  by LibReplaceDef, FolSequenceDef;
+
 open theorem PlanPairInjective:
   for a, b, c, d being set st fol_pair(a, b) = fol_pair(c, d) holds a = c & b = d
 proof
