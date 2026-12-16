@@ -313,9 +313,10 @@ the replacement example with Base's empty length passed locally.
 The original example with `fol_zero` remains unproved even after removing
 `open` in a scratch copy.
 
-All 74 statements in the two foundation files remain open. Pair agreement, range
-introduction, enumeration membership, extensionality and linked reuse
-remain [proof obligations](formal/proof-plan.md#foundation-and-fol).
+The 68 foundation statements and six singleton and gate statements
+remain open. The comparison file also leaves PairAgreement and Restrict
+open. Range introduction, enumeration membership, extensionality and
+linked reuse remain [proof obligations](formal/proof-plan.md#foundation-and-fol).
 General addition, concatenation and global admission of `pc_concat` remain open.
 
 The [first variable lookup and FOL term step](tests/parsing/subsettrans/README.md#from-matched-inputs-to-reference-terms)
