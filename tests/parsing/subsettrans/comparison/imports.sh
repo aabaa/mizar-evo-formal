@@ -141,10 +141,66 @@ if [[ $2 = --proofs-140 || $2 = --source-140 ]]; then
       *) probe "local-$id" direct sample kernel.theorem.unproved 'collected 198' ;;
     esac
   done
-  linked fprefix "$F" '' success c69bd026af73e0983ea82fb4ff62ee352aa4182ff7ae6cd417cbd4583314447e
-  unproved fpositive "$F" 's/  not (lib_replace/  (lib_replace/' 109
-  unproved fnozero "$F" 's/LibReplaceDef, FolZeroDef/LibReplaceDef/' 109
-  unproved fnoreplace "$F" 's/LibReplaceDef, FolZeroDef/FolZeroDef/' 109
+  # Freeze the earlier comparison immediately after ReplaceOutOfRangeInvalid.
+  old='/^:: Name the existential branch/,$d'
+  linked fprefix "$F" "$old" success c69bd026af73e0983ea82fb4ff62ee352aa4182ff7ae6cd417cbd4583314447e
+  unproved fpositive "$F" "$old;s/  not (lib_replace/  (lib_replace/" 109
+  unproved fnozero "$F" "$old;s/LibReplaceDef, FolZeroDef/LibReplaceDef/" 109
+  unproved fnoreplace "$F" "$old;s/LibReplaceDef, FolZeroDef/FolZeroDef/" 109
+  # The complete new prefix includes two predicate definitions and two
+  # existing claims. Keep the old 109-row comparison above reproducible.
+  if [[ ${3-} = --values ]]; then
+    grep -Fxq ed81b37db0f9940f39bac594e9447489661e2da9 "$W/processor.rev"
+    linked values "$F" '' success 8f3e57dacb87ff87c385ca62f0d799581bdb3bc001fd5d3df5fd33e79fe4b7b4
+    unproved nooption "$F" '/^theorem OptionAndResult:/,/^proof$/s/lib_some(fol_zero), {fol_zero}/lib_some(fol_zero), fol_zero/' 113
+    unproved badok "$F" '/^theorem OptionAndResult:/,/^proof$/s/lib_ok(fol_zero), {fol_zero}, fol_zero/lib_ok(fol_zero), fol_zero, {fol_zero}/' 113
+    unproved baderr "$F" '/^theorem OptionAndResult:/,/^proof$/s/lib_err(fol_one), fol_zero, {fol_one}/lib_err(fol_one), {fol_one}, fol_zero/' 113
+    unproved badtake "$F" '/^  Present:/,/^  end;/s/take fol_zero;/take fol_one;/' 113
+    unproved nochoice "$F" 's/by Payload, Choice,/by Payload,/' 113
+    unproved wrongsign "$F" 's/lib_positive(n) = n/lib_negative(n) = n/' 113
+    unproved badzero "$F" '/^  Zero:/,/^  end;/s/take n;/take fol_one;/' 113
+    unproved badmagnitude "$F" '/^    Magnitude:/,/^    end;/s/take n;/take fol_zero;/' 113
+    unproved noguard "$F" '/^  pred LibNegativeCodeDef:/{n;s/k <> fol_zero \& //;}' 113
+    unproved omitother "$F" 's/by Included, Zero, Other,/by Included, Zero,/' 113
+    # The theorem-only collection_lemmas import contributes no definitions.
+    cat src/formal/fol/syntax.miz > "$W/lib"
+    sed '/^import /d' src/formal/foundation/{integers,collections,data}.miz >> "$W/lib"
+    for id in values nooption badok baderr badtake nochoice wrongsign badzero badmagnitude noguard omitother; do
+      { cat "$W/lib"; sed '/^import /d' "$W/$id"; } > "$W/local-$id"
+      cp "$W/local-$id" src/sample.miz
+      if [[ $id = values ]]; then
+        probe local-values direct sample success 939e8482c51d221e3296288c968f3682fdbb49380afba9e303444eb7b5dc4018
+      else
+        probe "local-$id" direct sample kernel.theorem.unproved 'collected 113'
+      fi
+    done
+    (cd "$W" && sha256sum -c - <<'HASHES'
+7bf56939f8d6cee38e729881889cab7b912cda7ecceffcb17a44343ffe6ccd70  values
+14d93d979d9734bdea29a099c2b4a7b99a25f54701fef0bb5c3993c58e023552  local-values
+HASHES
+    )
+
+    # One standalone input per file. Widen, both and specialize are valid
+    # but unproved. Different and guarded have concrete counterexamples.
+    while read -r id text; do
+      echo "$text" > "$W/$id"
+      cp "$W/$id" src/sample.miz
+      case $id in
+        same|atom) probe "$id" direct sample success ba432cf1c907b78291adcd1bef02d5580c6019f4b435627103aebcd27cf86850 ;;
+        pointwise) probe "$id" direct sample success 13df980f1b525922ef6d09604039fe25b43bbb1db99d9b8f594da5b6b5e9913b ;;
+        *) probe "$id" direct sample kernel.theorem.unproved 'collected 1' ;;
+      esac
+    done <<'CASES'
+widen theorem Widen: for A, B being set st (ex x being set st x in A) holds A = B or (ex y being set st y in A);
+same theorem Widen: for A, B being set st (ex x being set st x in A) holds (ex y being set st y in A);
+different theorem Widen: for A, B being set st (ex x being set st x in A) holds A = B or (ex y being set st y in B);
+atom theorem Widen: for A, B being set st A in B holds A = B or A in B;
+both theorem Widen: for A, B being set st (ex x being set st x in A) & A in B holds A in B & (ex y being set st y in A);
+specialize theorem Specialize: for A, x being set st (for y being object holds not y in A) holds not x in A;
+pointwise theorem Specialize: for A, x being set st not x in A holds not x in A;
+guarded theorem Specialize: for A, x being set st (for y being object st y <> x holds not y in A) holds not x in A;
+CASES
+  fi
   linked cprefix "$L" '' success b11037e8a6fba4ceede24fae857c8d46e620cc9d21d34b9ef36ff7c5406832bd
   unproved cbad "$L" 's/take fol_zero;/take R;/' 98
   unproved cany "$L" 's/ \& m = fol_zero//' 98

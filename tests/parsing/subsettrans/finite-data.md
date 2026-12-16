@@ -691,8 +691,9 @@ notation and syntax failures at O still preclude a pinned proof.
 
 The [probe](comparison/imports.sh) loads each entry in its original path
 through the locked resolver. It copies complete dependencies. For examples
-and collection lemmas, each prefix ends immediately before the first
-`open theorem`. Each run restores the file before checking another entry.
+and collection lemmas, use the prefix before the first `open theorem`
+except for the historical replacement prefix described below. Each run
+restores the file before checking another entry.
 The [collector](https://github.com/aabaa/mizar-evo/blob/829b6604f4c747c5a181864d03923f2c3645eada/crates/mizar-checker/src/source_sequent.rs#L2973-L3075)
 follows public definitions in their own scopes. A theorem-only import
 such as `collection_lemmas` contributes no rows to the replacement proof.
@@ -787,9 +788,81 @@ complete dependencies in the order used for [slices](#absent-reads-and-slice-bou
 and the whole client prefix with imports removed. Check all 198 local
 identifiers independently of the linked transcript.
 
+#### Option, Result and natural integers
+
+Run `UPSTREAM="$HOME/mizar-evo" bash -O nocasematch tests/parsing/subsettrans/proof-checks.sh --source-143`
+from the Formal root. [Processor #143](https://github.com/aabaa/mizar-evo/commit/ed81b37db0f9940f39bac594e9447489661e2da9)
+compares [quantified bodies](https://github.com/aabaa/mizar-evo/blob/ed81b37db0f9940f39bac594e9447489661e2da9/crates/mizar-kernel/src/checker.rs#L6176-L6198)
+up to bound variable renaming. The package, release policy, probe lock
+and trust boundary are the same as for #140. Both runs retain the
+109-item replacement prefix. Only the #143 run also checks `values`,
+the [entire prefix before EmptySequence](../../../formal/foundation/examples.miz#L1-L118),
+and the following controls. The printed directory records the actual
+commit in `processor.rev`. The full entry still stops at intake.
+
+The [Option and Result definitions](../../../formal/foundation/collections.miz#L6-L36)
+require membership of the payload in the corresponding carrier.
+None needs no payload. For Some(0) take 0 in {0}. For Ok(0) and
+Err(1) take 0 and 1 respectively. In each Result judgment the other
+carrier is empty. Row 109 names the Some branch. Row 110 checks its
+equivalence inside the Option disjunction and uses the three witnesses.
+These judgments do not establish pair injectivity, tag separation or
+a read after append.
+
+For any natural n, [the positive representation](../../../formal/foundation/integers.miz#L39-L57)
+is n itself. At n = 0 take n as the natural equal to the negative
+representation. Otherwise n witnesses the nonzero magnitude in (0,n).
+Row 111 names the latter branch. Row 112 checks both cases under
+[O §10.12](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/10.functors.md#1012-logic-encoding-details).
+The two example predicates merely name subformulas. Each equivalence
+is proved in its own block. Neither integer arithmetic nor correspondence
+with MML follows.
+
+Check all 113 rows, including the scoped citations in `steps 110` and
+`steps 112`. For `local-values` concatenate FOL syntax, integers,
+collections, data and the same prefix without imports. The two modes
+reject each of these edits at `kernel.theorem.unproved`.
+
+| Cases | Reason |
+| --- | --- |
+| `nooption`, `badok`, `baderr` | Remove the Some carrier or exchange the success and error carriers in the goal. The constructor's own carrier is empty. |
+| `badtake`, `nochoice` | 1 is outside {0}. Omitting the equivalence loses the link to Option. |
+| `wrongsign` | At n = 1 the negative code (0,1) differs from 1. |
+| `badzero`, `badmagnitude` | 1 cannot equal the zero result. Zero cannot witness a nonzero magnitude. |
+| `noguard`, `omitother` | Dropping the nonzero test in the auxiliary predicate would admit (0,0). Omitting the nonzero case leaves the general conclusion unjustified. |
+
+#### Minimal upstream cases for quantified premises
+
+Use the same command and the files named below in its printed directory.
+Each case runs alone as `unit/src/sample.miz` with the
+[direct probe](comparison/direct.rs), without any Formal dependencies.
+For example, set W to the printed directory and run
+`(cd "$W/unit" && cp "$W/widen" src/sample.miz && "$W/target/debug/direct")`.
+Each line below is a separate input. All three collect one item and
+exit 1 with `kernel.theorem.unproved` on #143. These are limits of the
+checked fragment. The specification does not guarantee proof search.
+
+```mizar
+theorem Widen: for A, B being set st (ex x being set st x in A) holds A = B or (ex y being set st y in A);
+theorem Widen: for A, B being set st (ex x being set st x in A) & A in B holds A in B & (ex y being set st y in A);
+theorem Specialize: for A, x being set st (for y being object holds not y in A) holds not x in A;
+```
+
+* `widen` and `both` preserve the same existential witness under
+  [disjunction and conjunction](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/14.formulas.md#1432-disjunction-or).
+  A standalone renamed existential (`same`) and disjunction with a
+  membership atom (`atom`) pass. Changing the existential's carrier
+  to B (`different`) fails as required for A = {0}, B = ∅.
+  The proofs above establish the individual branches separately.
+* `specialize` applies a [universal premise](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/14.formulas.md#1441-universal-quantification-for)
+  to x. This step is needed to rule out a row in a graph on the
+  empty domain. A pointwise premise (`pointwise`) passes. Restricting
+  the premise to y ≠ x (`guarded`) fails as required for A = {x}.
+  The empty-domain map and [empty read](#empty-read) obligations remain open.
+
 #### Empty read
 
-`guard` extracts the exact [EmptySequence](../../../formal/foundation/examples.miz#L28-L35)
+`guard` extracts the exact [EmptySequence](../../../formal/foundation/examples.miz#L119-L126)
 conclusion. At length zero neither the domain nor the graph has rows.
 Index 0 lies outside and the missing branch fixes the result to None.
 Both sequence length and index require the same naturalness fact.

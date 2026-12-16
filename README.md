@@ -58,8 +58,8 @@ predicate parentheses in principle. Grammar and compatibility review remain
 pending. The [pinned parser rejected four revised files](formal/foundation/review.md).
 The constructor file passed syntax only, with unchecked imports. Core and
 library bindings, dependency and type checking, executable refinements,
-execution and MML correspondence remain open. Of 52 expectations, one
-has [both local and linked source proofs](#migration) and 51 remain open.
+execution and MML correspondence remain open. Of 52 expectations, three
+have [both local and linked source proofs](#migration) and 49 remain open.
 
 The FOL examples below have no recorded semantic evaluation or proof.
 
@@ -333,7 +333,9 @@ The explicit `take i` block parsed but stopped before the kernel at
 `subset.source.unsupported_or_inconsistent`. The direct retry of
 `PlanSequencePrefix` with all three local FOL lemmas was unproved.
 
-**Five existing Formal targets have linked source proofs** on
+**Seven existing Formal targets have linked source proofs** on
+[processor #143](https://github.com/aabaa/mizar-evo/commit/ed81b37db0f9940f39bac594e9447489661e2da9).
+Five had already passed on
 [processor #140](https://github.com/aabaa/mizar-evo/commit/829b6604f4c747c5a181864d03923f2c3645eada).
 The [public import checks](tests/parsing/subsettrans/finite-data.md#linked-source-proofs)
 use the original module paths, complete dependency files and the entry
@@ -345,7 +347,7 @@ theorem artifacts.
 
 | Existing targets | Local | Linked | Open |
 | --- | ---: | ---: | ---: |
-| Foundation (68) | 1 | 1 | 67 |
+| Foundation (68) | 3 | 3 | 65 |
 | SRC-01 (70) | 4 | 4 | 66 |
 | Pilot (6) | 0 | 0 | 6 |
 | SAT encoding helpers (5) | 0 | 0 | 5 |
@@ -420,7 +422,15 @@ Replacing at key 0 in a sequence of length 0 would require 0 ∈ ∅.
 The [#135 release probe](tests/parsing/subsettrans/finite-data.md#replacement-at-length-zero)
 returns the exact theorem after 105 local definitions. Reversing the claim
 or omitting either citation reaches `kernel.theorem.unproved`.
-The other 67 foundation and all six pilot declarations remain open.
+
+[OptionAndResult and NaturalIntegerInclusion](formal/foundation/examples.miz#L28-L117)
+pass locally and through public imports at #143. The first checks None,
+Some(0), Ok(0) and Err(1) against their carriers. The second proves
+integer membership for both representations of each natural, including
+the zero case. [Witness and carrier controls](tests/parsing/subsettrans/finite-data.md#option-result-and-natural-integers)
+cover both proofs. [Minimal upstream examples](tests/parsing/subsettrans/finite-data.md#minimal-upstream-cases-for-quantified-premises)
+isolate unproved uses of quantified premises. Option tag separation,
+the singleton read, integer arithmetic and MML correspondence remain open.
 
 In a [separate search](tests/parsing/subsettrans/finite-data.md#direct-attempts-on-the-foundation-statements)
 all 68 foundation statements reached `kernel.theorem.unproved` at #121

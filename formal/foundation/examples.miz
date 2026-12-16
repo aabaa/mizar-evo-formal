@@ -25,6 +25,97 @@ theorem ReplaceOutOfRangeInvalid:
   not (lib_replace(fol_zero, fol_zero, fol_zero, fol_one, fol_zero))
   by LibReplaceDef, FolZeroDef;
 
+:: Name the existential branch of LibOptionDef so that the witness
+:: and the disjunction can be checked in separate steps.
+definition
+  let r, A be set;
+  pred LibSomePayloadDef: lib_some_payload(r, A) means
+    ex x being set st x in A & r = lib_some(x);
+end;
+
+theorem OptionAndResult:
+  (lib_option(lib_none, fol_zero)) & (lib_option(lib_some(fol_zero), {fol_zero})) &
+  (lib_result(lib_ok(fol_zero), {fol_zero}, fol_zero)) &
+  (lib_result(lib_err(fol_one), fol_zero, {fol_one}))
+proof
+  Present: (ex x being set st x in {fol_zero} & lib_some(fol_zero) = lib_some(x))
+  proof
+    take fol_zero;
+    thus thesis;
+  end;
+  Payload: (lib_some_payload(lib_some(fol_zero), {fol_zero}))
+  proof
+    thus thesis by Present, LibSomePayloadDef;
+  end;
+  Choice: (lib_option(lib_some(fol_zero), {fol_zero}) iff
+    lib_some(fol_zero) = lib_none or lib_some_payload(lib_some(fol_zero), {fol_zero}))
+  proof
+    thus thesis by LibOptionDef, LibSomePayloadDef;
+  end;
+  Success: (ex x being set st x in {fol_zero} & lib_ok(fol_zero) = lib_ok(x))
+  proof
+    take fol_zero;
+    thus thesis;
+  end;
+  OkResult: (lib_result(lib_ok(fol_zero), {fol_zero}, fol_zero))
+  proof
+    thus thesis by Success, LibResultDef, FolZeroDef;
+  end;
+  Failure: (ex e being set st e in {fol_one} & lib_err(fol_one) = lib_err(e))
+  proof
+    take fol_one;
+    thus thesis;
+  end;
+  ErrResult: (lib_result(lib_err(fol_one), fol_zero, {fol_one}))
+  proof
+    thus thesis by Failure, LibResultDef, FolZeroDef;
+  end;
+  thus thesis by Payload, Choice, OkResult, ErrResult, LibOptionDef;
+end;
+
+:: The second branch of LibIntegerDef excludes a zero magnitude.
+definition
+  let z be set;
+  pred LibNegativeCodeDef: lib_negative_code(z) means
+    ex k being set st fol_natural(k) & k <> fol_zero & z = fol_pair(fol_zero, k);
+end;
+
+theorem NaturalIntegerInclusion:
+  for n being set st fol_natural(n) holds
+    lib_positive(n) = n & lib_integer(n) & lib_integer(lib_negative(n))
+proof
+  let n be set;
+  assume Nat: fol_natural(n);
+  :: At zero, n itself witnesses that the result is natural.
+  Zero: (n = fol_zero implies ex z being set st z = lib_negative(n) & fol_natural(z))
+  proof
+    assume Same: n = fol_zero;
+    take n;
+    thus thesis by Same, Nat, LibNegativeDef;
+  end;
+  Other: (n <> fol_zero implies lib_negative_code(lib_negative(n)))
+  proof
+    assume Nonzero: n <> fol_zero;
+    Magnitude: (ex k being set st fol_natural(k) &
+      k <> fol_zero & lib_negative(n) = fol_pair(fol_zero, k))
+    proof
+      take n;
+      thus thesis by Nonzero, Nat, LibNegativeDef;
+    end;
+    thus thesis by Magnitude, LibNegativeCodeDef;
+  end;
+  Choice: (lib_integer(lib_negative(n)) iff
+    fol_natural(lib_negative(n)) or lib_negative_code(lib_negative(n)))
+  proof
+    thus thesis by LibIntegerDef, LibNegativeCodeDef;
+  end;
+  Included: (lib_integer(n))
+  proof
+    thus thesis by Nat, LibIntegerDef;
+  end;
+  thus thesis by Included, Zero, Other, Choice, LibPositiveDef;
+end;
+
 open theorem EmptySequence:
   (fol_sequence(fol_zero, fol_zero)) & (lib_at(fol_zero, fol_zero, fol_zero, lib_none))
 proof
@@ -215,11 +306,6 @@ open theorem SetOperations:
 open theorem BadUnionInvalid:
   not (lib_union({fol_zero}, {fol_one}, {fol_zero}));
 
-open theorem OptionAndResult:
-  (lib_option(lib_none, fol_zero)) & (lib_option(lib_some(fol_zero), {fol_zero})) &
-  (lib_result(lib_ok(fol_zero), {fol_zero}, fol_zero)) &
-  (lib_result(lib_err(fol_one), fol_zero, {fol_one}));
-
 open theorem TagsAreDistinct:
   lib_none <> lib_some(fol_zero) & lib_some(fol_zero) <> lib_ok(fol_zero) &
   lib_ok(fol_zero) <> lib_err(fol_zero);
@@ -253,10 +339,6 @@ open theorem SignedArithmetic:
   (lib_int_sub(lib_positive(fol_one), lib_positive(fol_three), lib_negative(fol_two))) &
   (lib_int_mul(lib_negative(fol_one), lib_negative(fol_two), lib_positive(fol_two))) &
   (lib_int_le(lib_negative(fol_one), lib_positive(fol_zero)));
-
-open theorem NaturalIntegerInclusion:
-  for n being set st fol_natural(n) holds
-    lib_positive(n) = n & lib_integer(n) & lib_integer(lib_negative(n));
 
 open theorem NegativeRepresentation:
   lib_negative(fol_one) = fol_pair(fol_zero, fol_one) &
