@@ -279,6 +279,13 @@ the zero functor module loads, but a public Structure blocks loading.
 None of these checks reaches linked pilot typing.
 The [finite-data proposal](tests/parsing/subsettrans/finite-data.md)
 maps the required operations to Base source and remaining Stdlib work.
+At processor #116 a separate [one-slot Boolean example](tests/parsing/subsettrans/finite-data.md#one-slot-execution)
+passed bounded postcondition and total-return checks. The processor runtime
+returned present at index 0 and absent at 1 after appending zero. Six
+altered bodies were rejected. Importing a computation stopped at
+`e5.profile`. The Formal set and [provider gate cases](tests/parsing/subsettrans/gates.miz)
+parse individually at the pin and #116. Linked typing, their execution
+and all six derivations remain open.
 The [first variable lookup and FOL term step](tests/parsing/subsettrans/README.md#from-matched-inputs-to-reference-terms)
 is drafted for the very same matched inputs. Linking, executable bindings,
 Algorithm execution, refinement, proof, source and environment authentication,

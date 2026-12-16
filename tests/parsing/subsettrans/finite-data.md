@@ -134,7 +134,8 @@ step of two over binder anchors.
 
 ## Minimal execution examples
 
-These are hand-derived tests for future Algorithms, in mathematical notation.
+These are the hand expectations from #75. See the [first run and open
+proofs](#one-slot-execution) for the scope of the follow-up.
 
 * **First library call.** Append zero to the empty sequence. Expect length
   one and last index zero. Lookup at 0 yields Some(0), at 1 None, although
@@ -216,7 +217,7 @@ and A-LOOP for local state, nested calls and traversal. [X-STD][xstd]
 can use these examples to test the shared contracts. Formal owns the
 independent decisions and refinement. The host transports values only.
 
-Only processor probes ran here. No linked pilot acceptance, executable
+Only processor probes ran at U. No linked pilot acceptance, executable
 codec, Algorithm run, [E2, E4 or E5 evidence][proof] or proof follows.
 Source and environment authentication, predicate and citation resolution,
 guard justification, full typing, declaration prerequisites, binder closure,
@@ -224,6 +225,84 @@ independent R generation, complete P ⇒ R coverage and separate production
 validity remain [open](../../../docs/migration-assurance.md#strict-subsettrans-pilot).
 Keep #60 open. Neither M1c nor G3 is achieved.
 
+## One-slot execution
+
+For [#60 after #75][next] and [processor #30][shared], the
+[comparison Algorithm](comparison/singleton.miz) ran at processor
+[#116](https://github.com/aabaa/mizar-evo/commit/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10).
+It uses [Base Boolean][bool] and the [2026 literal interpretation][bits].
+Length false denotes the empty sequence regardless of the unused slot.
+Save that length as the insertion index, overwrite the nonzero slot with
+zero and set length to true. Normal return requires length 1, last index
+0 and raw value 0. The runtime returns only the presence bit.
+
+| Index | Observed return | Decoding for this zero-only example | Expected `pc_get` |
+| --- | --- | --- | --- |
+| 0 | true | Pair(1,0) = Some(0) | 0 |
+| 1 | false | Pair(0,0) = None | 0 |
+
+Run `UPSTREAM="$HOME/mizar-evo" bash tests/parsing/subsettrans/comparison/run.sh`
+from the Formal root with Rust/Cargo 1.99.1 and cached dependencies.
+The [test](comparison/run.sh) uses an archive, a private target, the
+processor lock as seed and the [Boolean fixture loader][loader] with a
+synthetic snapshot and a fixed lexical summary for the sole Base import.
+One test passed. It exercised distinct stages under development policy.
+
+* **Checked.** The Boolean type, Core and [two-path checks][paths] accepted
+  the body with one postcondition (E2) and one total-return (E4) obligation.
+  Returning raw or testing against length instead of last failed E2.
+  Changing the stored value, absent default, length or last failed E4.
+* **Executed.** The processor's [BooleanRuntime][runtime] compiled the
+  Algorithm and returned the two bits above. No shared Seq or Option
+  implementation, Formal set operation or Tracer ran.
+* **Proof boundary.** On a separate copy with one explicit computation,
+  importing the actual return failed at `e5.profile`. [The return
+  checker][e5] requires a [direct identity][profile] here. The literal
+  goal exercises import only. No [E5][computation] or refinement proof.
+
+The [Formal draft](singleton.miz) uses the actual `pilot_terms` update.
+Its open derivations invert the singleton graph, relate concat to append,
+then identify the unique `lib_at` result from the tag and raw lookup.
+They depend on [open foundation lemmas](../../../formal/foundation/collection_lemmas.miz).
+Repeat the same two reads with shared bindings under A-MAP, A-NUM,
+A-DATA and X-STD. Prove representation and body correspondence separately.
+
+### First provider refusals
+
+The [eight cases](gates.miz) below are **unexecuted**. The two Root
+fixtures span the whole input, have no children and impose no anchor
+coverage. The [inventory][code] accounts for every Code row separately.
+
+| Input and supplied inventory | Expected first refusal |
+| --- | --- |
+| Empty bytes, Root, [] | 3 · Ready, but the provider needs one block |
+| Drop Root only | 0 · Structure needs a final Unit |
+| Clean empty input, [0] | 1 · No Code token exists |
+| Recovery 1 only, [] | 2 · Structure and inventory hold, readiness requires zero recovery |
+| Space then X, [1] | 3 · Exact inventory, still no block |
+| Space then X, [0], [] or [1,1] | 1 · Trivia, omitted Code or repeated ID respectively |
+
+At O both new Formal files parse separately, but all seven files under `formal/`
+fail syntax, starting with FOL syntax. O also rejects the comparison's
+four [2026 failure statements][fail]. At #116 all 16 Formal and pilot
+files parse individually. The [local probe](types.rs) collects the three
+new Algorithms at both revisions and stops at `algorithms.unsupported_source_types`.
+The [#116 loader](imports.rs) stops at `declaration.unsupported-interface`
+for both modules. The package CLI requires one source and even the
+standalone comparison with a public Structure fails interface loading.
+The local Boolean run supplies no linked typing or proof of the set drafts.
+
+[next]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7755128356
+[shared]: https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7755128030
+[bool]: https://github.com/aabaa/mizar-evo-base/blob/28693cac0365e472edeb4df3bbafebd4080bfffb/foundation/src/boolean.miz
+[bits]: https://github.com/aabaa/mizar-evo/blob/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10/doc/spec/en/13.term_expression.md#L69-L75
+[loader]: https://github.com/aabaa/mizar-evo/blob/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10/crates/mizar-test/tests/boolean_validation.rs#L23-L240
+[paths]: https://github.com/aabaa/mizar-evo/blob/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10/crates/mizar-kernel/src/computation.rs#L462-L608
+[runtime]: https://github.com/aabaa/mizar-evo/blob/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10/crates/mizar-driver/src/runtime.rs#L145-L257
+[e5]: https://github.com/aabaa/mizar-evo/blob/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10/crates/mizar-kernel/src/computation.rs#L660-L667
+[profile]: https://github.com/aabaa/mizar-evo/blob/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10/crates/mizar-kernel/src/checker.rs#L5261-L5316
+[computation]: https://github.com/aabaa/mizar-evo/blob/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10/doc/spec/en/20.algorithm_and_verification.md#L846-L852
+[fail]: https://github.com/aabaa/mizar-evo/blob/f4c1cf0f24d0add3400f7573e31a7bb6ea044f10/doc/spec/en/20.algorithm_and_verification.md#L470-L486
 [owner]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7753731019
 [handoff]: https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7753736644
 [formal]: https://github.com/aabaa/mizar-evo-formal/commit/754a8145dbf3bbf02ccc693365a7a8798e7953a2

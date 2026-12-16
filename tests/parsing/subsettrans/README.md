@@ -253,7 +253,9 @@ same fully checked tree.
 inputs. [`pilot_reference_terms`](terms.miz) calls `pilot_pair` itself.
 On refusal it retains the pair and exposes neither term table. On a match
 it passes each returned `SrcInput` to the same private Algorithm. Only a
-match **and two nonempty tables** allow further use. Keep both
+match **and two complete occurrence tables** allow further use. A
+[stored zero](finite-data.md#one-slot-execution) occupies a slot even
+though the default lookup of a missing slot also returns zero. Keep both
 source identities in the pair and retain the caller's guard serials
 alongside the tables. No external match bit, reparse or production
 symbol is an input.

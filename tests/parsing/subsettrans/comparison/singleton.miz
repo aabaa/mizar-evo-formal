@@ -1,0 +1,36 @@
+:: #60 comparison only, processor f4c1cf0f24d0add3400f7573e31a7bb6ea044f10
+:: §§5.5, 13.1.4, 20.1, 20.2. Capacity one, only the payload zero.
+:: false/true encode 0/1. The result is the presence bit, never the payload.
+import base.boolean;
+
+definition
+  struct SingleSlot where
+    field length -> Boolean;
+    field entry -> Boolean;
+  end;
+end;
+
+definition
+  let i be Boolean;
+  terminating algorithm read_after_append(i) -> Boolean
+    ensures not result = i
+  do
+    var row := SingleSlot(length: false, entry: true);
+    :: Append at the old length. The unused slot initially contains nonzero.
+    const last := row.length;
+    if row.length = true do fail("full"); end;
+    row.entry := false;
+    row.length := true;
+
+    if not row.length = true do fail("length"); end;
+    if not last = false do fail("last"); end;
+    var present := false;
+    var raw := false;
+    if i = last do
+      present := true;
+      raw := row.entry;
+    end;
+    if not raw = false do fail("payload"); end;
+    return present;
+  end;
+end;
