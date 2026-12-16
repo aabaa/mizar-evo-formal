@@ -522,7 +522,10 @@ mkdir -p "$W/solo/src"
 Before Bash reads the lines, `matches_result` compares the original bytes
 with a stream stripped of NULs. A correct final Row identifier followed by
 NUL and `extra` before the newline must fail with `nocasematch` on and off.
-The unmodified output must pass in each mode.
+The unmodified output must pass in each mode. On a refusal compare
+both streams in full, including whether collection was reached. On
+success require empty stderr. Appending an extra line to either stream
+of `presentnone` or adding diagnostics to `slot` must fail.
 
 ### Public import controls
 
@@ -683,11 +686,12 @@ for name, goal in claims.items():
 PY
 ```
 
-To retry with the three collection lemmas, replace the `prelude` assignment
+To include the three collection theorem labels, replace the `prelude` assignment
 above with the following. Change the output subdirectory to `withreads`
 and the final citation list to `by {cites}, LibOutsideUnique, LibReplaceBounds, LibReadHit;`.
 This keeps the same 105 definitions, the three FOL lemmas and the three
-collection lemmas before each unchanged goal.
+collection lemmas before each unchanged goal. Resolving a label does
+not establish that the kernel used the corresponding theorem as a premise.
 
 ```python
 examples = Path('formal/foundation/examples.miz').read_text()

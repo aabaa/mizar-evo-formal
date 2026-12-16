@@ -368,10 +368,11 @@ The original theorem still needs a linked check under its own identity.
 **The original 68 foundation and six pilot declarations remain open.** In a
 [separate search](tests/parsing/subsettrans/finite-data.md#direct-attempts-on-the-foundation-statements)
 each foundation statement reached `kernel.theorem.unproved` with definition
-citations alone. Retrying all 68 at #130 with the three collection
-lemmas gave the same diagnostic, including for the out-of-range
-replacement with `fol_zero`. PairAgreement and Restrict also remain open
-in the comparison.
+citations alone. At #130 all 68 retries included the three collection
+theorem labels in the citation list. They gave the same diagnostic,
+including for the out-of-range replacement with `fol_zero`. Actual reuse
+of the cited theorems remains unestablished. PairAgreement and Restrict
+also remain open in the comparison.
 Enumeration membership, equality transfer, range introduction and linked
 reuse remain [proof obligations](formal/proof-plan.md#foundation-and-fol).
 General addition, concatenation and global admission of `pc_concat` remain open.

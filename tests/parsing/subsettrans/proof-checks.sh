@@ -412,6 +412,22 @@ matches_result() (
   done
 )
 
+# On refusal the only allowed stdout is the exact collection line,
+# and only if collection was reached. A success must be silent on stderr.
+matches_streams() {
+  local out=$1 err=$2 count=$3 error=$4
+  if [[ -z $error ]]; then
+    [[ ! -s $err ]]
+    return
+  fi
+  printf 'Error: "%s"\n' "$error" | cmp -s - "$err" || return 1
+  if [[ $count = 0 ]]; then
+    [[ ! -s $out ]]
+  else
+    printf 'collected %s\n' "$count" | cmp -s - "$out"
+  fi
+}
+
 runner=local
 check_case() {
   local c=$1 count=$2 error=${3:-} rc=0
@@ -421,7 +437,7 @@ check_case() {
   echo "$runner $c ($rc)"
   head -2 "$W/$c.out"
   cat "$W/$c.err"
-  if [[ $count != 0 ]]; then grep -Fxq "collected $count" "$W/$c.out"; fi
+  matches_streams "$W/$c.out" "$W/$c.err" "$count" "$error"
   if [[ -z $error ]]; then
     [[ $rc = 0 ]]
     matches_result "$W/$c.out" "$count" "${@:4}" || {
@@ -430,7 +446,6 @@ check_case() {
     }
   else
     [[ $rc = 1 ]]
-    grep -Fxq "Error: \"$error\"" "$W/$c.err"
   fi
 }
 
@@ -471,6 +486,16 @@ for bad in renamed reordered; do
 done
 check_case absentresult 25 '' ops AbsentResult
 check_case presentnone 25 kernel.theorem.unproved
+# Extra output must fail even after an otherwise correct transcript.
+for ext in out err; do
+  { cat "$W/presentnone.$ext"; echo unexpected; } > "$W/extra.$ext"
+done
+if matches_streams "$W/presentnone.out" "$W/extra.err" 25 kernel.theorem.unproved ||
+   matches_streams "$W/extra.out" "$W/presentnone.err" 25 kernel.theorem.unproved ||
+   matches_streams "$W/slot.out" "$W/extra.err" 25 ''; then
+  echo 'accepted an unexpected diagnostic or progress line' >&2
+  exit 1
+fi
 # Present is a valid obligation still unproved, not a negative example.
 for c in present anykey nonatural anyindex old noappend; do
   check_case "$c" 25 kernel.theorem.unproved
