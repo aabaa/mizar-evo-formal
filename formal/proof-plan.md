@@ -80,13 +80,16 @@ repeating `fol_finite` witness into `lib_enumerates`; finite pigeonhole proves
 length uniqueness and the strict-growth bound. Prove addition by induction
 over its existing finite witness before concatenation index arithmetic.
 
-For [#60's first table slot](../tests/parsing/subsettrans/singleton.miz),
-five proof drafts address pair injectivity, exact lookup, graph
-extensionality, the successor domain bound and unique map lookup. Seven
-[map and sequence examples](foundation/examples.miz) have draft arguments
-distinguishing missing keys, empty payloads and invalid graphs.
+For the [#60 sequence arguments](foundation/collection_lemmas.miz),
+restrict a graph by key to form a prefix. For append, adjoin the old length
+to its domain and the new pair to its graph. Two append results agree at
+each old key and at the new key, so graph extensionality gives uniqueness.
+The [examples](foundation/examples.miz) distinguish repeated values in a
+sequence from a duplicate-free enumeration. See [Migration](../README.md#migration)
+for proof status.
 
-For `[] ++ [0]`, the addition traces `[0]` and `[0,1]` witness the offset
+For the [singleton](../tests/parsing/subsettrans/singleton.miz) `[] ++ [0]`,
+the traces `[0]` and `[0,1]` witness the offset
 and length. In any trace for 0 + 0 the two reads at 0 agree. For 0 + 1,
 the required successor step from 0 fixes the value at 1. Thus every
 candidate result has domain {0} and the append witness's only row.

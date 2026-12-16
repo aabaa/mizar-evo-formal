@@ -308,12 +308,13 @@ sets and set extensionality in the linked foundation.
 
 Run `UPSTREAM="$HOME/mizar-evo" bash tests/parsing/subsettrans/proof-checks.sh`
 from the Formal root with Rust/Cargo 1.99.1 and cached dependencies.
-The [19 cases](proof-checks.sh) use processor #116 only, edition 2026,
+The [probe](proof-checks.sh) uses processor #116 only, edition 2026,
 a synthetic snapshot and development policy. The printed directory
 retains sources, stdout, stderr and exit codes. The [local checker][local]
 asks the [kernel][kernel] to check a single module at a time. Concatenating
 declaration blocks bypasses imports and changes declaration identities.
-No admission carries over to the linked pilot.
+No admission carries over to the linked pilot. The table records
+[the original 19 cases at #77](https://github.com/aabaa/mizar-evo-formal/blob/6349edc10120696150882a55883f8e2f91ead200/tests/parsing/subsettrans/proof-checks.sh).
 
 | Input | Result at #116 |
 | --- | --- |
@@ -339,6 +340,33 @@ specific ordered-pair construction. The checked comparison supplies no
 proof of Formal's injectivity statement. None of the failures establishes
 a counterexample. These isolated checks do not prove the five foundation
 targets, the seven example judgments or the [singleton derivations](singleton.miz).
+
+### Prefix and append controls
+
+The [sequence arguments](../../../formal/foundation/collection_lemmas.miz)
+use [exact domains](../../../formal/fol/syntax.miz#L193-L235) and the
+[append relation](../../../formal/foundation/collections.miz#L47-L55).
+The probe extracts five defining clauses from [Base][relations] at the
+X-DATA fixture revision, omitting property declarations. The following
+cases specify the expected distinctions. See [Migration](../../../README.md#migration)
+for results.
+
+| Step | Reason and counterexample |
+| --- | --- |
+| `prefix`, `short` | A sequence gives a graph on its original domain. The shorter natural has set members. For `[1]` and length 0 the original graph has an extra row, so it cannot serve unchanged. |
+| `cut`, `uncut` | In the successor proof the old part of a subset A is A ∩ n. For A = {n} this is empty. |
+| `adjoin`, `lost` | Union with the unordered pair (t,t) keeps every old member. Taking just {t} loses 0 when A = {0} and t = 1. |
+| `restrict`, `norange` | For Base pairs, intersection with m × V tests both coordinates. With R = [1], m = 1 and V empty, key 0 alone cannot retain the row. Using this for Formal requires a covering V, exclusion of junk and constructor correspondence. |
+| `rows`, `reversed` | With Base pairs the new row has key n and payload x. Appending 1 to the empty graph distinguishes (0,1) from (1,0). |
+| `keep`, `anyslot` | With Formal pairs and the stated injectivity instance, membership at i ≠ n is unchanged. At i = n the empty graph gains its first row. |
+| `last`, `stale` | With the same-key injectivity instance, a candidate row at n absent from R can only have the appended payload. If R already contains (0,1), adjoining (0,0) retains (0,1). This R violates the old domain 0. |
+
+The two open bodies are also submitted separately after the 24 declarations,
+without their imported modules or earlier proof dependencies. Failure before
+kernel checking gives no verdict on the argument. For successful inputs the
+probe checks the entire returned local theorem identifier. Substituting the
+output for `Absent` in place of `Row` must fail even though both modules
+have the same 24 definitions and one theorem in the same position.
 
 [open]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/16.theorems_and_proofs.md#161-theorem-roles-and-status
 [enum]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/13.term_expression.md#1341-set-enumeration
@@ -377,7 +405,7 @@ targets, the seven example judgments or the [singleton derivations](singleton.mi
 [xd]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/tests/fixtures/x-data/pin.json
 [inventory]: https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/finite-interface.json#L46-L71
 [values]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/03.type_system.md#L19-L69
-[relations]: https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/relations.miz#L10-L37
+[relations]: https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/relations.miz#L10-L44
 [numeric]: https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/numeric.miz#L4-L58
 [literal]: https://github.com/aabaa/mizar-evo/blob/8962ebb9761d506a9f892827bc17f4365a237b86/doc/spec/en/13.term_expression.md#L69-L75
 [finite]: https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/finite.miz#L5-L36

@@ -283,21 +283,28 @@ At processor #116 a separate [one-slot Boolean example](tests/parsing/subsettran
 passed bounded postcondition and total-return checks. The processor runtime
 returned present at index 0 and absent at 1 after appending zero. Six
 altered bodies were rejected. Importing a computation stopped at
-`e5.profile`. At Formal `8a26729f`, the set example and the
-[eight-case version of gates.miz](https://github.com/aabaa/mizar-evo-formal/blob/8a26729f1be3803a4ee9e0c036c8c7844514b5f4/tests/parsing/subsettrans/gates.miz)
-parsed individually at the pin and #116. The [ninth case](tests/parsing/subsettrans/gates.miz),
-`[0,1]` with Space before Code, is drafted only. Linked typing, execution
-of the Formal examples and all six derivations remain open.
+`e5.profile`. The [singleton](tests/parsing/subsettrans/singleton.miz) and
+[nine-case gate file](tests/parsing/subsettrans/gates.miz), including
+`[0,1]` with Space before Code, parse individually at the pin and #116.
+The gate type probe stops at `algorithms.unsupported_source_types` on
+both. Linked typing, Formal execution and all six derivations remain open.
 
-For #60, [five foundation proof drafts](formal/proof-plan.md#foundation-and-fol)
-and seven example arguments address the graph and lookup prerequisites.
-The singleton draft now handles its two sums and concatenation directly.
-In [isolated modules](tests/parsing/subsettrans/finite-data.md#isolated-proof-checks),
-processor #116 checked four append and lookup steps and a separate
-injectivity proof using Base's pair constructor. All five original targets
-(including Formal's pair injectivity), the seven example judgments and
-the constructor correspondence remain open. The general addition and
-concatenation theorems and global admission of `pc_concat` also remain open.
+For #60, [seven foundation proof drafts](formal/foundation/collection_lemmas.miz)
+and [13 example arguments](formal/foundation/examples.miz) cover graphs,
+lookup, sequence prefixes and append. The singleton draft handles its
+two sums and concatenation directly. Both foundation files fail syntax
+at the pin and pass local declaration collection at #116. Linked loading
+at #116 stops at `declaration.unsupported-interface`.
+
+In [35 isolated checks](tests/parsing/subsettrans/finite-data.md#isolated-proof-checks)
+processor #116 returned 14 successes and 21 expected refusals. The
+[prefix and append steps](tests/parsing/subsettrans/finite-data.md#prefix-and-append-controls)
+include Base set and pair laws and two Formal row arguments conditional
+on pair injectivity instances. Both new open bodies stop before kernel
+checking. All seven targets and 13 examples remain open, including
+Formal pair injectivity. Bounded separation, adjunction, intersection,
+extensionality and Base correspondence still need linked justification.
+General addition, concatenation and global admission of `pc_concat` remain open.
 
 The [first variable lookup and FOL term step](tests/parsing/subsettrans/README.md#from-matched-inputs-to-reference-terms)
 is drafted for the very same matched inputs. Linking, executable bindings,
