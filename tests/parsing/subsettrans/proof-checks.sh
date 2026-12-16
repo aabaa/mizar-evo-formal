@@ -9,6 +9,7 @@ V=63555d9fd9a39f7dda52fc7112894867665a5e64
 if (( $# )); then
   [[ $# = 1 ]] || exit 2
   case "$1" in
+    --pilot-142) V=b2822ce17258d2315341b6d0eb8f153459c94768 ;;
     --source-140|--proofs-140) V=829b6604f4c747c5a181864d03923f2c3645eada ;;
     --local-135) V=7ab6fa40d09472b44a0d5cef45a61da711a5683a ;;
     --imports) V=4d4e483c3df3d13a1830545103b4cd5686995f00 ;;
@@ -52,7 +53,7 @@ TOML
 for dep in build checker frontend proof resolve session; do
   echo "mizar-$dep = { path = \"../processor/crates/mizar-$dep\" }" >> "$W/probe/Cargo.toml"
 done
-if [[ ${1-} = --source-140 || ${1-} = --proofs-140 ]]; then
+if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-142 ]]; then
   echo 'mizar-kernel = { path = "../processor/crates/mizar-kernel" }' >> "$W/probe/Cargo.toml"
 fi
 cp "$W/processor/Cargo.lock" "$W/probe/"
@@ -67,6 +68,11 @@ edition = "2026"
 TOML
 touch "$W/unit/src/lib.rs"
 (cd "$W/unit"; cargo generate-lockfile --offline)
+
+if [[ ${1-} = --pilot-142 ]]; then
+  (cd "$W/processor"; cargo build --offline --locked -p mizar-driver --bin cargo-mizar)
+  exec bash "$P/comparison/imports.sh" "$W" "$1"
+fi
 
 # The SRC-01 checks need neither Base fixtures nor any restriction attempt.
 if [[ ${1-} = --source-140 ]]; then

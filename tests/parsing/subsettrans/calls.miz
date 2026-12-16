@@ -1,0 +1,22 @@
+:: #60. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §20.4.1.
+:: Exercise the public Algorithm with its original contract. An index
+:: outside fol_two is a caller error and has no expected return value.
+import formal.fol.syntax as FolSyntax, formal.foundation.collections;
+import formal.source.syntax, formal.source.parsing;
+import .singleton;
+
+definition
+  algorithm pilot_read_cases() -> set
+    ensures result = fol_one
+  do
+    if not fol_zero in fol_two or not fol_one in fol_two or fol_two in fol_two
+      do return fol_zero; end;
+    const R := pc_concat(fol_zero, src_seq1(fol_zero));
+    if pc_length(R) <> fol_one or pc_get(R, fol_zero) <> fol_zero or pc_get(R, fol_one) <> fol_zero
+      do return fol_zero; end;
+    const hit := pilot_read_after_append(fol_zero);
+    const miss := pilot_read_after_append(fol_one);
+    if hit <> lib_some(fol_zero) or miss <> lib_none or hit = miss do return fol_zero; end;
+    return fol_one;
+  end;
+end;

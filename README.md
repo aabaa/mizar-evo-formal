@@ -453,11 +453,33 @@ encoding and encoding lemma files each stop at source intake. At the pin,
 the SRC-01 example and SAT lemma files both fail syntax. All five SAT
 helpers remain open.
 
-The [first variable lookup and FOL term step](tests/parsing/subsettrans/README.md#from-matched-inputs-to-reference-terms)
-is drafted for the very same matched inputs. Linking, executable bindings,
-Algorithm execution, refinement, proof, source and environment authentication,
-predicate and citation resolution, full typing, R and complete P ⇒ R coverage
-remain open. No repin or M1c/G3 credit follows.
+**Importing Algorithm pilot (#60).** At [processor #142](https://github.com/aabaa/mizar-evo/commit/b2822ce17258d2315341b6d0eb8f153459c94768)
+the [full new laws file](tests/parsing/subsettrans/laws.miz) checks
+with complete public dependencies under the release policy. The same
+three proofs check locally. They establish the zero row given an append
+witness, the precise outside-domain option test and pointwise guard
+regrouping. No proof artifact was reused. Neither append correspondence
+nor option tag separation follows. The six original pilot statements
+remain open. [The probes](tests/parsing/subsettrans/comparison/imports.sh)
+also isolate a definition existence failure at the first P0 operation
+`PcAddDef`.
+
+The [caller](tests/parsing/subsettrans/calls.miz), [reference](tests/parsing/subsettrans/reference.miz)
+and [identity check](tests/parsing/subsettrans/check.miz) pass individual
+syntax at O and #142. Both local type checks stop at
+`algorithms.unsupported_source_types`. At #142 the package CLI requires
+one Mizar source. Separately the complete singleton fails public interface
+loading. Its Algorithm prefix retains all imports and the contract, but
+the reference probe cannot resolve `src_seq1`. For the whole pair and terms
+it stops at `pilot_start` and `pilot_child` respectively. No linked
+Algorithm typing, Core lowering, executable, run or contract verification.
+
+The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
+are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)
+checked production inputs separately. Independent source and environment
+authentication, finite decisions, admitted representations, lossless
+codec, complete P adaptation, actual R generation, P ⇒ R and the
+same-input join remain open. The pin is unchanged. M1c and G3 remain open.
 
 ## License
 

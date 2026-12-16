@@ -1,0 +1,117 @@
+:: #60. TR-05 identity case for the strict importing pair only.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§9.5, 9.9, 14.7.5, 20.4.1.
+:: E 9a1ca42bbf29c1658fd166f067527a658d2b3b9e §§9.9, 12.3, 23.0.
+import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.source.parsing;
+import .cursor, .whole, .terms, .reference;
+
+:: Bind all nine fields. The set code contains no Structure value.
+definition
+  let I be SrcInput;
+  func PilotInputDef: pilot_input(I) -> set equals
+    src_seq3(src_seq3(I.version, I.source_id, I.source_bytes),
+      src_seq3(I.environment, I.origin, I.tokens), src_seq3(I.nodes, I.diagnostics, I.recovered));
+end;
+
+:: Initial predicates object/set/core.in. Only the new subset root is
+:: added. This is the logical signature used by both aligned rows.
+definition
+  let S be FolSignature;
+  pred PilotSignatureDef: pilot_signature(S) means
+    (fol_signature S) & S.functions = fol_zero & S.function_arities = fol_zero &
+    S.predicates = {fol_predicate_symbol(fol_zero), fol_predicate_symbol(fol_one),
+      fol_predicate_symbol(fol_two), fol_predicate_symbol(fol_three)} &
+    (fol_value S.predicate_arities, fol_predicate_symbol(fol_zero), fol_one) &
+    (fol_value S.predicate_arities, fol_predicate_symbol(fol_one), fol_one) &
+    (fol_value S.predicate_arities, fol_predicate_symbol(fol_two), fol_two) &
+    (fol_value S.predicate_arities, fol_predicate_symbol(fol_three), fol_two);
+end;
+
+:: Normalized production projection. Retain the exact export separately.
+:: Projection must account for every seed, side row and transformation.
+:: No authenticated projection from the #88 wire schema is available yet.
+definition
+  struct PilotProduction where
+    field export_bytes -> set;
+    field input_key -> set;
+    field binding_tables -> set;
+    field prerequisites -> set;
+    field production_rows -> set;
+  end;
+end;
+definition
+  let P be PilotProduction;
+  func PilotProjectionDef: pilot_projection(P) -> set equals
+    src_seq3(P.export_bytes, P.input_key,
+      src_seq3(P.binding_tables, P.prerequisites, P.production_rows));
+end;
+
+:: pins binds the revisions, runtime, codec, policy and invocation.
+:: base binds the initial core interpretation, bare-type inhabitation,
+:: background and dependencies. The ordered prerequisite list has
+:: exactly that initial stage and one licensed predicate introduction.
+definition
+  let D be SrcInput;
+  let CD, provider, pins, base be set;
+  func PilotIntroDef: pilot_intro(D, CD, provider, pins, base) -> set equals
+    src_seq3(src_seq3(pilot_input(D), CD, provider), fol_pair(pins, base), pilot_definition_formula);
+end;
+definition
+  let D, T be SrcInput;
+  let CD, CT, provider, client, V, pins, base be set;
+  func PilotRequestDef: pilot_request(D, T, CD, CT, provider, client, V, pins, base) -> set equals
+    src_seq3(src_seq3(pilot_input(D), CD, provider), src_seq3(pilot_input(T), CT, client),
+      src_seq3(V, pins, base));
+end;
+
+:: The external sets are distinct trust premises, never export fields.
+:: admitted uses distinct tags for definition introduction (0) and
+:: source/environment admission (1). projected binds the entire lossless adaptation.
+:: verified binds strict Kernel replay to the exact export and receipt.
+:: Return separate bits (translation, validity). Neither bit can supply
+:: the other. The only supported basis pairs row 0 with row 0.
+definition
+  let D, T be SrcInput;
+  let CD, CT, provider, client, V, pins, base be set;
+  let S be FolSignature;
+  let P be PilotProduction;
+  let receipt, admitted, projected, verified be set;
+  algorithm pilot_check(D, T, CD, CT, provider, client, V, pins, base, S, P,
+    receipt, admitted, projected, verified) -> set
+    ensures (ex a, b being set st a in fol_two & b in fol_two & result = fol_pair(a, b) &
+      (b = fol_one iff
+        P.input_key = pilot_request(D, T, CD, CT, provider, client, V, pins, base) &
+        src_seq3(P.input_key, P.export_bytes, receipt) in verified) &
+      (a = fol_one iff
+        P.input_key = pilot_request(D, T, CD, CT, provider, client, V, pins, base) &
+        pilot_projection(P) in projected & fol_pair(fol_one, P.input_key) in admitted &
+        fol_pair(fol_zero, pilot_intro(D, CD, provider, pins, base)) in admitted &
+        P.prerequisites = src_seq2(base, pilot_intro(D, CD, provider, pins, base)) &
+        (pilot_signature S) & (fol_sentence S, pilot_definition_formula) &
+        (fol_sentence S, pilot_claim_formula) & (pilot_pair_match D, T, CD, CT, provider, client) &
+        (ex A, B, decl, item being set st P.binding_tables = src_seq2(A, B) &
+          (pilot_typed D, T, A, B, V) &
+          decl = pilot_child(D, pilot_child(D, pc_get_last_index(D.nodes), fol_zero), fol_one) &
+          item = pilot_child(T, pc_get_last_index(T.nodes), fol_one) &
+          P.production_rows = src_seq1(src_seq3(pilot_origins(D, T, decl, item),
+            src_seq1(pilot_definition_formula), pilot_claim_formula)))))
+  do
+    const R := pilot_reference(D, T, CD, CT, provider, client, V);
+    const expected := pilot_request(D, T, CD, CT, provider, client, V, pins, base);
+    if P.input_key <> expected do
+      return fol_pair(fol_zero, fol_zero);
+    end;
+    var valid := fol_zero;
+    if src_seq3(expected, P.export_bytes, receipt) in verified do valid := fol_one; end;
+    const refused := fol_pair(fol_zero, valid);
+    if not pilot_projection(P) in projected or R.pending_rows = fol_zero or
+      not fol_pair(fol_one, expected) in admitted do return refused; end;
+    const intro := pilot_intro(D, CD, provider, pins, base);
+    if not fol_pair(fol_zero, intro) in admitted or P.prerequisites <> src_seq2(base, intro) do return refused; end;
+    if not (pilot_signature S) or not (fol_sentence S, pilot_definition_formula) or
+      not (fol_sentence S, pilot_claim_formula) do return refused; end;
+    if P.binding_tables <> src_seq2(R.term_result.provider_terms, R.term_result.client_terms)
+      do return refused; end;
+    if P.production_rows <> R.pending_rows do return refused; end;
+    return fol_pair(fol_one, valid);
+  end;
+end;

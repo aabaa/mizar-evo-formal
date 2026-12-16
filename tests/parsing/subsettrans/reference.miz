@@ -1,0 +1,210 @@
+:: #60. One pending TR-04 sequent for the two productions in whole.miz.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§9.5, 9.9, 14.7.5, 17.3.4, 20.1-4.
+:: E 9a1ca42bbf29c1658fd166f067527a658d2b3b9e §§9.7-9, 12.3, 14.7.5.
+import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.source.parsing;
+import .cursor, .whole, .terms;
+
+:: Local predicate serials 0,1,2,3 stand for object, set, positive core.in
+:: and the fresh binary predicate. No function symbols or free parameters.
+definition
+  let p, k be set;
+  func PilotGuardDef: pilot_guard(p, k) -> set equals
+    fol_atom(fol_predicate_symbol(p), src_seq1(fol_bound(k)));
+end;
+definition
+  let p, j, k be set;
+  func PilotBinaryDef: pilot_binary(p, j, k) -> set equals
+    fol_atom(fol_predicate_symbol(p), src_seq2(fol_bound(j), fol_bound(k)));
+end;
+
+:: Order the complete open term rows from innermost to outermost.
+:: j is the position in the group, not the name's token or use ID.
+definition
+  let I be SrcInput;
+  let g, j, p be set;
+  func PilotBinderDef: pilot_binder(I, g, j, p) -> set means
+    ex a, t being set st a = pc_get(pc_anchors(pc_get(I.nodes, g)), pc_add(j, j)) &
+      t = pilot_child(I, g, fol_zero) &
+      it = src_seq3(src_seq3(g, a, t), fol_free(a),
+        fol_atom(fol_predicate_symbol(p), src_seq1(fol_free(a))));
+end;
+
+:: Matched applications have two Var children. Require the complete
+:: expected row on each side, including the binder, type and unary guard.
+definition
+  let I be SrcInput;
+  let A, n, frame, j, k be set;
+  pred PilotOperandsDef: pilot_operands(I, A, n, frame, j, k) means
+    j in fol_three & k in fol_three &
+    (fol_value A, pilot_child(I, n, fol_zero), pc_get(frame, j)) &
+    (fol_value A, pilot_child(I, n, fol_one), pc_get(frame, k));
+end;
+
+:: [root, positive, [operand order, empty actuals]]. No synonym,
+:: redefinition or signed alternative can be silently discarded.
+definition
+  let root be set;
+  func PilotPositiveDef: pilot_positive(root) -> set equals
+    src_seq3(root, fol_one, fol_pair(src_seq2(fol_zero, fol_one), fol_zero));
+end;
+
+:: The caller supplies the complete visible candidates for the three
+:: lookups in their own environments. Only the positive identity maps
+:: with no Template actuals are supported here. No candidate selection
+:: or production occurrence map is supplied by the caller.
+definition
+  let D be SrcInput;
+  let decl be set;
+  func PilotVisibleDef: pilot_visible(D, decl) -> set equals
+    src_seq3(src_seq1(pilot_positive(fol_two)),
+      src_seq1(pilot_positive(fol_pair(D.source_id, pilot_child(D, decl, fol_one)))),
+      src_seq1(fol_pair(D.source_id, pilot_child(D, decl, fol_zero))));
+end;
+
+:: Record the five application IDs and the separate citation site.
+definition
+  let D, T be SrcInput;
+  let decl, item be set;
+  func PilotOriginsDef: pilot_origins(D, T, decl, item) -> set means
+    ex body, statement, joins, use, root, label being set st
+      body = pilot_child(D, decl, fol_two) & statement = pilot_child(T, item, fol_one) &
+      joins = pilot_child(T, statement, fol_one) &
+      use = pilot_child(T, pilot_child(T, item, fol_two), fol_zero) &
+      root = fol_pair(D.source_id, pilot_child(D, decl, fol_one)) &
+      label = fol_pair(D.source_id, pilot_child(D, decl, fol_zero)) &
+      it = src_seq3(
+        src_seq3(D.source_id, src_seq2(pilot_child(D, body, fol_one), pilot_child(D, body, fol_two)),
+          src_seq1(pilot_positive(fol_two))),
+        src_seq3(T.source_id, src_seq3(pilot_child(T, joins, fol_zero), pilot_child(T, joins, fol_one),
+          pilot_child(T, statement, fol_two)), src_seq1(pilot_positive(root))),
+        src_seq3(T.source_id, use, src_seq1(label)));
+end;
+
+:: The two set parameters are one level further out inside the definiens.
+:: Guarded implications are curried as in PilotGuard. The fresh head
+:: appears only on the left of the equivalence, never in its own body.
+definition
+  func PilotDefinitionDef: pilot_definition_formula -> set equals
+    fol_all(fol_all(fol_imp(fol_and(pilot_guard(fol_one, fol_one), pilot_guard(fol_one, fol_zero)),
+      fol_iff(pilot_binary(fol_three, fol_one, fol_zero),
+        fol_all(fol_imp(pilot_guard(fol_zero, fol_zero),
+          fol_imp(pilot_binary(fol_two, fol_zero, fol_two), pilot_binary(fol_two, fol_zero, fol_one))))))));
+end;
+
+definition
+  func PilotClaimDef: pilot_claim_formula -> set equals
+    fol_all(fol_all(fol_all(fol_imp(
+      fol_and(fol_and(pilot_guard(fol_one, fol_two), pilot_guard(fol_one, fol_one)),
+        pilot_guard(fol_one, fol_zero)),
+      fol_imp(fol_and(pilot_binary(fol_three, fol_two, fol_one), pilot_binary(fol_three, fol_one, fol_zero)),
+        pilot_binary(fol_three, fol_two, fol_zero))))));
+end;
+
+:: Fixed grammar, variable occurrence IDs. The match fixes both spellings,
+:: the parameter pattern, the reference bytes and all bare type leaves.
+definition
+  let D, T be SrcInput;
+  let A, B, V be set;
+  pred PilotTypedDef: pilot_typed(D, T, A, B, V) means
+    (pilot_term_table D, pilot_provider_groups(D), fol_zero, fol_one, A) &
+    (pilot_term_table T, pilot_client_groups(T), fol_zero, fol_one, B) &
+    (ex decl, item, body, statement, joins, params, inner, group, F, G being set st
+      decl = pilot_child(D, pilot_child(D, pc_get_last_index(D.nodes), fol_zero), fol_one) &
+      item = pilot_child(T, pc_get_last_index(T.nodes), fol_one) &
+      V = pilot_visible(D, decl) &
+      body = pilot_child(D, decl, fol_two) & statement = pilot_child(T, item, fol_one) &
+      joins = pilot_child(T, statement, fol_one) &
+      params = pc_get(pilot_provider_groups(D), fol_zero) &
+      inner = pilot_child(D, body, fol_zero) & group = pilot_child(T, statement, fol_zero) &
+      F = src_seq3(pilot_binder(D, inner, fol_zero, fol_zero),
+        pilot_binder(D, params, fol_one, fol_one), pilot_binder(D, params, fol_zero, fol_one)) &
+      G = src_seq3(pilot_binder(T, group, fol_two, fol_one),
+        pilot_binder(T, group, fol_one, fol_one), pilot_binder(T, group, fol_zero, fol_one)) &
+      (pilot_operands D, A, pilot_child(D, body, fol_one), F, fol_zero, fol_two) &
+      (pilot_operands D, A, pilot_child(D, body, fol_two), F, fol_zero, fol_one) &
+      (pilot_operands T, B, pilot_child(T, joins, fol_zero), G, fol_two, fol_one) &
+      (pilot_operands T, B, pilot_child(T, joins, fol_one), G, fol_one, fol_zero) &
+      (pilot_operands T, B, pilot_child(T, statement, fol_two), G, fol_two, fol_zero));
+end;
+
+:: Close a use by looking up its actual term row in the three-slot
+:: frame. A miss gives 3, outside every supported scope. pilot_typed
+:: has already checked the exact operand slots, including both Y uses.
+definition
+  let F, r be set;
+  func PilotIndexDef: pilot_index(F, r) -> set means
+    (r = pc_get(F, fol_zero) & it = fol_zero) or
+    (r <> pc_get(F, fol_zero) & r = pc_get(F, fol_one) & it = fol_one) or
+    (r <> pc_get(F, fol_zero) & r <> pc_get(F, fol_one) &
+      ((r = pc_get(F, fol_two) & it = fol_two) or (r <> pc_get(F, fol_two) & it = fol_three)));
+end;
+definition
+  let I be SrcInput;
+  let A, F, n, p be set;
+  func PilotCloseDef: pilot_close(I, A, F, n, p) -> set equals
+    pilot_binary(p, pilot_index(F, pc_get(A, pilot_child(I, n, fol_zero))),
+      pilot_index(F, pc_get(A, pilot_child(I, n, fol_one))));
+end;
+
+definition
+  struct PilotReference where
+    field term_result -> PilotTermResult;
+    field pending_rows -> set;
+  end;
+end;
+
+:: Canonical closed row [origins, ordered premises, goal]. The definition
+:: is a conditional premise. No separate existence VC for predicate means.
+:: Its introduction license must be established before consuming the row.
+definition
+  let D, T be SrcInput;
+  let CD, CT, provider, client, V be set;
+  algorithm pilot_reference(D, T, CD, CT, provider, client, V) -> PilotReference
+    ensures result.term_result.syntax_pair.provider_input = D &
+      result.term_result.syntax_pair.client_input = T &
+      ((ex decl, item being set st
+        decl = pilot_child(D, pilot_child(D, pc_get_last_index(D.nodes), fol_zero), fol_one) &
+        item = pilot_child(T, pc_get_last_index(T.nodes), fol_one) &
+        result.pending_rows = src_seq1(src_seq3(pilot_origins(D, T, decl, item),
+          src_seq1(pilot_definition_formula), pilot_claim_formula)) &
+        result.term_result.syntax_pair.matched = fol_one &
+        (pilot_pair_match D, T, CD, CT, provider, client) &
+        (pilot_typed D, T, result.term_result.provider_terms, result.term_result.client_terms, V)) or
+       (result.pending_rows = fol_zero & (result.term_result.syntax_pair.matched <> fol_one or
+         not (pilot_typed D, T, result.term_result.provider_terms, result.term_result.client_terms, V))))
+  do
+    const E := pilot_reference_terms(D, T, CD, CT, provider, client, fol_zero, fol_one);
+    const bad := PilotReference(term_result: E, pending_rows: fol_zero);
+    if E.syntax_pair.matched <> fol_one do return bad; end;
+    const U := E.syntax_pair.provider_input;
+    const Q := E.syntax_pair.client_input;
+    if not (pilot_typed U, Q, E.provider_terms, E.client_terms, V) do return bad; end;
+    const decl := pilot_child(U, pilot_child(U, pc_get_last_index(U.nodes), fol_zero), fol_one);
+    const item := pilot_child(Q, pc_get_last_index(Q.nodes), fol_one);
+    const body := pilot_child(U, decl, fol_two);
+    const statement := pilot_child(Q, item, fol_one);
+    const joins := pilot_child(Q, statement, fol_one);
+    const params := pc_get(pilot_provider_groups(U), fol_zero);
+    const inner := pilot_child(U, body, fol_zero);
+    const group := pilot_child(Q, statement, fol_zero);
+    const F := src_seq3(pilot_binder(U, inner, fol_zero, fol_zero),
+      pilot_binder(U, params, fol_one, fol_one), pilot_binder(U, params, fol_zero, fol_one));
+    const G := src_seq3(pilot_binder(Q, group, fol_two, fol_one),
+      pilot_binder(Q, group, fol_one, fol_one), pilot_binder(Q, group, fol_zero, fol_one));
+    const A := E.provider_terms;
+    const B := E.client_terms;
+    const in_x := pilot_close(U, A, F, pilot_child(U, body, fol_one), fol_two);
+    const in_y := pilot_close(U, A, F, pilot_child(U, body, fol_two), fol_two);
+    const rhs := fol_all(fol_imp(pilot_guard(fol_zero, fol_zero), fol_imp(in_x, in_y)));
+    const xy := fol_and(pilot_guard(fol_one, fol_one), pilot_guard(fol_one, fol_zero));
+    const premise := fol_all(fol_all(fol_imp(xy, fol_iff(pilot_binary(fol_three, fol_one, fol_zero), rhs))));
+    const first := pilot_close(Q, B, G, pilot_child(Q, joins, fol_zero), fol_three);
+    const second := pilot_close(Q, B, G, pilot_child(Q, joins, fol_one), fol_three);
+    const last := pilot_close(Q, B, G, pilot_child(Q, statement, fol_two), fol_three);
+    const xyz := fol_and(fol_and(pilot_guard(fol_one, fol_two), pilot_guard(fol_one, fol_one)),
+      pilot_guard(fol_one, fol_zero));
+    const goal := fol_all(fol_all(fol_all(fol_imp(xyz, fol_imp(fol_and(first, second), last)))));
+    const row := src_seq3(pilot_origins(U, Q, decl, item), src_seq1(premise), goal);
+    return PilotReference(term_result: E, pending_rows: src_seq1(row));
+  end;
+end;

@@ -303,12 +303,66 @@ a term at client citation row 16 must fail `pilot_term_table`. Retargeting
 the import to T's own ID must suppress **both** tables. Equal guard serials
 violate the caller's precondition. These are unexecuted expectations.
 
-The [remaining translation][remaining] must resolve both membership heads
-and all three subset heads with full operand and type checks, distinguish
-the exported root from the label, authenticate the import and establish
-definition prerequisites before citation. Close the guards and formulas
-under the correct binders and preserve every staged origin and support.
-The tables alone supply no sequent, complete R, or admission.
+## One pending sequent
+
+[The #60 handoff](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7773295401)
+uses the same pair. [Reference generation](reference.miz) takes only
+the independent inputs and V, the complete candidate lists for the three
+lookups. V must contain exactly positive primitive membership in the
+definition environment, the fresh predicate at the pattern and its
+separate defining label in the importing environment. Preserve operand
+order 0,1 and empty actuals. Extra candidates, swapped arguments, an
+antonym, a foreign source ID or the pattern in the label slot must fail.
+The pair fixes the written names and roles. These checks still require
+an authenticated lock, complete prelude, visibility and freshness.
+
+Use the binding and type leaf of each Var. Number predicates object,
+set, membership and subset 0 through 3, with arities 1,1,2,2. Read
+each argument from its own occurrence row and locate the entire
+[term row](#from-matched-inputs-to-reference-terms) in the innermost-first
+frame. A misplaced or missing row fails before closure. These are hand
+expectations for [E §§9.7–9](https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/doc/spec/en/09.predicates.md#L127-L192) and [§14.7.5](https://github.com/aabaa/mizar-evo/blob/9a1ca42bbf29c1658fd166f067527a658d2b3b9e/doc/spec/en/14.formulas.md#L257-L267).
+
+| Scope | Bound variables starting at 0 | Ordered argument indices |
+| --- | --- | --- |
+| Head of the equivalence | Y, X | Sub(1,0) |
+| Definiens | x, Y, X | μ(0,2) and μ(0,1) |
+| Client | Z, Y, X | Sub(2,1), Sub(1,0) and Sub(2,0) |
+
+The sole conditional row carries the five application sites, separate
+citation, one premise D and goal T. Retain the guards O and S even if the
+interpretation makes either universal.
+
+```text
+D = ∀X Y. (S(X) ∧ S(Y)) ⇒ (Sub(X,Y) ⇔ ∀x. O(x) ⇒ (μ(x,X) ⇒ μ(x,Y)))
+T = ∀X Y Z. ((S(X) ∧ S(Y)) ∧ S(Z)) ⇒ ((Sub(X,Y) ∧ Sub(Y,Z)) ⇒ Sub(X,Z))
+```
+
+A fresh unconditional predicate needs no functor existence or uniqueness
+row. [O §17.3.4](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/17.clusters_and_registrations.md#1734-inhabitation-evidence-and-existential-registrations)
+supplies the bare object and set cases under the core assumptions.
+Admission of D still requires checking its body in the old signature,
+parameter types, source order, extension and exact declaration identity
+before using the label. Neither the theorem nor a successful export can
+license D.
+
+[The narrow Translation Checker](check.miz) regenerates R. It checks
+closed FOL formation, both occurrence tables and the ordered prerequisite
+list. Exact equality of the complete one-row sequences, including origins
+and the full premise list, gives the identity basis 0 ↦ 0 for [P ⇒ R][remaining].
+There is no rule for dropping or duplicating a row or adding T to its
+own premises. The second bit requires the same input key, exact export
+and receipt together. A different receipt leaves the translation test
+unchanged. A missing introduction license must block translation even
+with a matching receipt.
+
+Only translation requires an external binding of the **entire**
+production projection to its bytes. Both bits require the same input key. Source admission, introduction, projection
+fidelity and strict Kernel replay are explicit external premises. The
+sets recording them must be independently established and tied to the
+actual invocation. No self-reported success flag, caller-chosen subset
+of P or arbitrary normalized row supplies such evidence. This draft
+does not convert #88 wire data or extend the S0 entry in `tv_check`.
 
 ## Replay
 
@@ -317,6 +371,27 @@ From the Formal root, run the observation tests with Python 3.12.
 ```sh
 python3 -m unittest discover -s tests/parsing/subsettrans -v
 ```
+
+For the [singleton caller](calls.miz), keep the imports and the contract
+in lines 1–23 of [singleton.miz](singleton.miz). Appending 0 gives length 1.
+Expect two raw zeros, `lib_some(fol_zero)` at 0 and `lib_none` at 1. Never
+call with 2. To replay the comparison probes from the repository root,
+set `UPSTREAM` to the processor repository. The receipt probe needs the
+Vampire executable below at `.tools/provers/vampire-4.9/vampire` in that
+repository. Both scripts use private targets and print the retained directory.
+
+```sh
+bash -O nocasematch tests/parsing/subsettrans/proof-checks.sh --pilot-142
+bash tests/parsing/subsettrans/comparison/receipt.sh
+```
+
+The first checks CLI and resolver refusals separately from Kernel checks.
+For the negative proofs take S empty and R = [0], read inside that R,
+or choose x in G and B but outside A, respectively. The second runs
+[wire mutations](comparison/receipt.rs) in an external copy of the #88
+test fixture and checks syntax against the fresh workspace. The old
+receipt is used only as a negative input. See [Migration](../../../README.md#migration)
+for scope.
 
 [Export](export.json.gz) and [receipt](receipt.json.gz) retain the separate
 JSON bytes from one local run. The tests pin their uncompressed SHA-256s.

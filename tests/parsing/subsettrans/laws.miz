@@ -1,0 +1,25 @@
+:: #60. LIB-01, O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§9.9, 14.7.5, 16.5.
+import formal.fol.syntax, formal.foundation.collections;
+
+:: At the old length the appended zero is an actual row. This takes an
+:: append witness, not an assumed correspondence for pc_concat.
+theorem PilotAppendZero:
+  for S, n, R being set st (lib_append S, n, fol_zero, R) holds
+    (fol_sequence S, n) & (fol_natural n) & (fol_value R, n, fol_zero) &
+    fol_pair(n, fol_zero) in R
+  by LibAppendDef, FolSequenceDef, FolValueDef;
+
+:: Outside the domain the payload cannot determine presence. State the
+:: exact remaining tag-separation obligation even for a zero payload.
+theorem PilotReadMiss:
+  for R, n, i being set st (fol_sequence R, n) & (fol_natural i) & not i in n holds
+    (lib_at R, n, i, lib_none) &
+    ((lib_at R, n, i, lib_some(fol_zero)) iff lib_some(fol_zero) = lib_none)
+  by LibAtDef;
+
+:: Pointwise guard regrouping. At any assignment x, G is the guard,
+:: A the restriction and B the body, represented by their truth sets.
+:: This is not a theorem about the FOL evaluator or model existence.
+theorem PilotGuard:
+  for x, G, A, B being set holds
+    ((x in G & x in A implies x in B) iff (x in G implies (x in A implies x in B)));
