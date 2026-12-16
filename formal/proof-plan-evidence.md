@@ -104,16 +104,27 @@ then a positive root unit. These shape/index facts establish
 
 ## Same-assignment model construction
 
-To prove `PlanSatTruthValuation`, fix an actual valid FOL model M and assignment
-g for G. Assign each atom ID 1 iff its exact atomic formula is true in M,g.
-The atom-map bijection makes this functional even when occurrences repeat.
-Starting with that partial valuation, extend auxiliary IDs in occurrence
-postorder: each gets the truth value of its own subtree at **that same** M,g.
-Child IDs already have the required values; distinct fresh auxiliary IDs
-preserve earlier entries. Semantic Boolean equations and semantic value
-totality/uniqueness identify the parent value. Finite induction constructs
-the exact total Boolean graph on V. It requires no choice of different FOL
-assignments for different atoms and no arbitrary equality interpretation.
+The [valuation draft](fol/encoding_lemmas.miz#L139-L206) constructs all
+rows at once. Keep the model M and assignment g fixed. Select a pair
+(id, bit) from V × {0,1} exactly when bit = 1 is equivalent to the
+existence of a true occurrence using id. This bounded separation is the
+open `Select` step. Every ID has exactly one bit, even before proving
+agreement with individual occurrences. For empty V this selects no rows.
+
+[The maps](fol/encoding.miz#L113-L137) place every used ID in V.
+If two occurrences use the same ID, the disjoint ranges exclude a mixed
+pair. Atom injectivity gives the same formula. Auxiliary injectivity
+gives the same key, hence the same formula by lookup in O. Thus one
+true occurrence suffices for every occurrence using the ID. For repeated
+P in P ∧ P the two leaves share a bit. Repeated copies of ¬P receive
+distinct auxiliary IDs but agree in truth. Giving one ID to P and ¬P
+would invalidate the argument in a model satisfying P. A map that reuses
+an atom ID for that auxiliary violates the range condition.
+
+This construction still needs pair injectivity and exact graph lookup.
+Postorder and the semantic Boolean equations remain necessary for the
+encoding argument below. A truth valuation alone says nothing about
+whether every root is true.
 
 For each emitted exclusion clause, the actual coordinate row obeys the gate's
 Boolean equation and hence differs from the enumerated bad row at some

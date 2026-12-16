@@ -145,4 +145,62 @@ open theorem PlanSatTruthValuation:
     fol_interpretation(S, M) & fol_assignment(M.domain, G, g) holds
       ex v being set st rup_valuation(V, v) &
         (for key, p, id being set st fol_value(O, key, p) & sat_node_id(O, atoms, aux, key, id) holds
-          (fol_value(v, id, fol_one) iff fol_satisfies(S, M, G, fol_zero, g, fol_zero, p)));
+          (fol_value(v, id, fol_one) iff fol_satisfies(S, M, G, fol_zero, g, fol_zero, p)))
+proof
+  let S be FolSignature;
+  let M be FolInterpretation;
+  let G, F, O, atoms, aux, a, n, V, g be set;
+  assume Input: sat_occurrences(S, G, F, O) & sat_maps(O, atoms, aux, a, n) & rup_variables(V) &
+    (for id being set holds (id in V iff fol_natural(id) & id <> fol_zero & (id in n or id = n))) &
+    fol_interpretation(S, M) & fol_assignment(M.domain, G, g);
+  :: O has just one formula per occurrence, including repeated atomic formulas.
+  consider I being set such that Table: fol_finite(I) & fol_graph(O, I)
+    by Input, SatOccurrencesDef;
+  Source: (for key, p, id being set st fol_value(O, key, p) &
+    sat_node_id(O, atoms, aux, key, id) holds fol_value(atoms, p, id) or fol_value(aux, key, id))
+    by Table, SatNodeIdDef, PlanGraphLookup;
+  :: The atom interval ends at a. Auxiliary IDs are strictly above a.
+  Apart: (for id being set st fol_natural(id) & a in id holds not id in a & id <> a)
+    by FolNaturalDef, FolTransitiveDef, FolSubsetDef;
+  Range: (for key, p, id being set st fol_value(O, key, p) &
+    sat_node_id(O, atoms, aux, key, id) holds id in V)
+    by Input, Source, SatMapsDef, FolZeroDef, FolNaturalDef, FolTransitiveDef, FolSubsetDef;
+  Same: (for key, other, p, q, id being set st
+    fol_value(O, key, p) & sat_node_id(O, atoms, aux, key, id) &
+    fol_value(O, other, q) & sat_node_id(O, atoms, aux, other, id) holds p = q)
+  proof
+    let key, other, p, q, id be set;
+    assume Uses: fol_value(O, key, p) & sat_node_id(O, atoms, aux, key, id) &
+      fol_value(O, other, q) & sat_node_id(O, atoms, aux, other, id);
+    Pair: (fol_value(atoms, p, id) & fol_value(atoms, q, id)) or
+      (fol_value(aux, key, id) & fol_value(aux, other, id)) by Uses, Input, Source, Apart, SatMapsDef;
+    :: Atom injectivity identifies formulas. Auxiliary injectivity identifies keys.
+    thus thesis by Pair, Input, Uses, Table, SatMapsDef, PlanGraphLookup;
+  end;
+
+  :: Open bounded separation on V times {0,1}. Use one satisfaction relation
+  :: throughout. No evaluation order or choice of a model per occurrence.
+  Select: (ex v being set st for z being object holds
+    (z in v iff ex id, bit being set st id in V & bit in fol_two & z = fol_pair(id, bit) &
+      (bit = fol_one iff ex key, p being set st fol_value(O, key, p) &
+        sat_node_id(O, atoms, aux, key, id) & fol_satisfies(S, M, G, fol_zero, g, fol_zero, p))));
+  consider v being set such that Rows: for z being object holds
+    (z in v iff ex id, bit being set st id in V & bit in fol_two & z = fol_pair(id, bit) &
+      (bit = fol_one iff ex key, p being set st fol_value(O, key, p) &
+        sat_node_id(O, atoms, aux, key, id) & fol_satisfies(S, M, G, fol_zero, g, fol_zero, p)))
+    by Select;
+  Read: (for id, bit being set holds (fol_value(v, id, bit) iff id in V & bit in fol_two &
+    (bit = fol_one iff ex key, p being set st fol_value(O, key, p) &
+      sat_node_id(O, atoms, aux, key, id) & fol_satisfies(S, M, G, fol_zero, g, fol_zero, p))))
+    by Rows, FolValueDef, PlanPairInjective;
+  :: Every ID gets a bit. No true occurrence gives bit zero.
+  Total: (for id being set st id in V holds fol_value(v, id, fol_one) or fol_value(v, id, fol_zero))
+    by Read, FolTwoDef, FolOneDef, FolZeroDef;
+  Single: (for id, x, y being set st fol_value(v, id, x) & fol_value(v, id, y) holds x = y)
+    by Read, FolTwoDef;
+  Members: fol_set_members(V) by Input, RupVariablesDef, FolContextDef, FolFiniteDef;
+  Graph: fol_graph(v, V) by Members, Rows, Total, Single, FolGraphDef;
+  take v;
+  thus rup_valuation(V, v) by Input, Graph, Read, RupValuationDef;
+  thus thesis by Read, Range, Same, FolTwoDef;
+end;
