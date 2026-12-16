@@ -309,7 +309,8 @@ The [#121 proof probes](tests/parsing/subsettrans/finite-data.md#sequence-proofs
 record 29 successful modules and 52 expected refusals. With local copies of
 the required definitions, the checker accepted the absent lookup witness
 and uniqueness, the pair equations, and Base's empty graph, restriction
-and read laws. The [comparison file](tests/parsing/subsettrans/comparison/witnesses.miz)
+and read laws. In `PlanLookupExistsUnique`, the case `k in A` remains open.
+The [comparison file](tests/parsing/subsettrans/comparison/witnesses.miz)
 parses at the pin and #121. The Base relations interface still stops at
 `declaration.unsupported-notation`. The [#79 results](https://github.com/aabaa/mizar-evo-formal/pull/79)
 record the earlier development-policy checks.
