@@ -309,7 +309,9 @@ sets and set extensionality in the linked foundation.
 Run `UPSTREAM="$HOME/mizar-evo" bash tests/parsing/subsettrans/proof-checks.sh`
 from the Formal root with Rust/Cargo 1.99.1 and cached dependencies.
 The [probe](proof-checks.sh) uses [processor #121][direct], edition 2026,
-a synthetic snapshot and development policy. The printed directory
+a synthetic snapshot and [release policy](https://github.com/aabaa/mizar-evo/blob/63555d9fd9a39f7dda52fc7112894867665a5e64/crates/mizar-proof/src/policy.rs#L41-L61).
+The [#79 run](https://github.com/aabaa/mizar-evo-formal/blob/508dbf30f8c75e7cc9d6e813f480fe255014f0dd/tests/parsing/subsettrans/proof-checks.sh)
+used development policy. The printed directory
 retains sources, stdout, stderr and exit codes. The [local checker][local]
 asks the [kernel][kernel] to check a single module at a time. Concatenating
 declaration blocks bypasses imports and changes declaration identities.
@@ -376,7 +378,7 @@ With `bash -O nocasematch` the same `Row` output must still fail for
 
 The [direct probe](comparison/direct.rs) follows [local source intake][direct]
 on import-free files. It requires the edition-bound frontend witness and
-passes the source and declaration environment to the same development
+passes the source and declaration environment to the same local
 checker. It skips public interface construction. Compare `loadfol` with
 `fol` and `loadrelations` with `relations` on identical bytes.
 The Base input is the complete [X-DATA relations file][relations],
@@ -391,17 +393,119 @@ for the results.
 | `fol`, `circular`, `unbound` | Use the [whole FOL-01 file](../../../formal/fol/syntax.miz). In its first definition the new zero cannot define itself. In the sequence definition the length is n, with no binder for `missing`. See [the earlier scope controls](../../../docs/semantic-checking-reproduction.md#expectations-derived-from-s). |
 | `replaceops`, `openreplace`, `replace` | Append the definitions from integers, collections, data and the example prelude without imports. Submit [the existing invalid replacement](../../../formal/foundation/examples.miz#L115-L117) first verbatim, then removing only `open`. Replacing at 0 requires 0 ∈ ∅. `emptyliteral` isolates the smaller valid goal `theorem NoMember: for x being object holds not x in {};` under [O §13.4.1][enum]. |
 | `outofrange`, `anyreplace`, `emptylength`, `allow` | [LibReplaceDef](../../../formal/foundation/collections.miz#L78-L85) rules out every key outside the domain. Dropping the guard would forbid even changing [1] to [2] at 0. Substitute Base's `empty_set` **only for the length** and cite its membership law. The positive replacement claim at that length is false. Transfer needs `fol_zero = empty_set`. |
-| [Adjoin and Intersect](comparison/witnesses.miz#L6-L16) | Exhibit the sets in the existential statements. The old member and top-only examples above distinguish `dropold` and `keeptop`. |
-| [RangeCut and RangeWitness](comparison/witnesses.miz#L18-L30) | For R = [0,1] and m = 1, the product alone contains (0,1), absent from R (`cross`). For R = [1] the row (0,1) has key 0, and key 1 cannot witness that value (`wrongkey`). |
+| [Adjoin and Intersect](comparison/witnesses.miz#L7-L17) | Exhibit the sets in the existential statements. The old member and top-only examples above distinguish `dropold` and `keeptop`. |
+| [RangeCut and RangeWitness](comparison/witnesses.miz#L19-L31) | For R = [0,1] and m = 1, the product alone contains (0,1), absent from R (`cross`). For R = [1] the row (0,1) has key 0, and key 1 cannot witness that value (`wrongkey`). |
 
 Two **valid** steps test the limits of the checker. `usewitness` appends
-the [Covered claim](comparison/witnesses.miz#L57-L58) after RangeWitness.
+the [Covered claim](comparison/witnesses.miz#L98-L99) after RangeWitness.
 It universally quantifies the local R and cites RangeWitness and [GraphRangeDef](https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/relations.miz#L68-L76).
 `covered` removes the redundant range condition from RangeCut and adds
 the range citation. Every old pair supplies its own key. In `witnesses`
-the full draft follows both source modules with its imports removed.
+the full draft follows the Base relations, ops and pair comparison definitions with imports removed.
 Its open proofs still require pair agreement and the graph hypothesis
 to recover set-valued coordinates. A refusal supplies no counterexample.
+
+### Sequence proofs and Base correspondence
+
+The [two new theorems](../../../formal/fol/syntax.miz#L369-L379) use the
+original [graph and sequence laws][graph]. The direct check takes the
+**entire source file** as `sample`, without removing imports or appending
+premises. Both proofs are local to #121's built-in TG basis. See
+[Migration](../../../README.md#migration) for results. The
+[case split](../../../formal/foundation/collection_lemmas.miz#L89-L119)
+uses [O §15.6.2](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/15.statements.md#1562-case-analysis-case).
+The importer must still resolve those citations.
+
+| Check | Mathematical reason and control |
+| --- | --- |
+| `fol`, `wrongdomain`, `anylength` | Sequence gives a natural length and graph. The graph requires each domain member to be a set. At the same length choose P = R. For [1] the domain is {0}, different from the graph containing the pair (0,1). The same graph also fails at length zero. |
+| `absentresult`, `presentnone` | In [the absent branch](../../../formal/foundation/collection_lemmas.miz#L236-L245), quantify the map premise and cite [LibLookupDef](../../../formal/foundation/collections.miz#L94-L99). Witness None and characterize every candidate by equality with it. At key 0 in [0], Some(0) is a result distinct from None. The present branch remains open. |
+| `forms`, `swapkey` | [PairForms](comparison/witnesses.miz#L35-L40) compares both enumeration equations in the same order and gives the X-REL equation. Base's [X-NUM constructor][numeric] and [X-DATA predicate][finite] are extracted unchanged. For i = 0, x = 1, replacing {i} by {x} reverses the code. |
+| `EmptyGraphAgreement`, `extrakey` | Empty satisfies both graph descriptions. No pair can witness a key or a value, so the domain and range are empty. A singleton domain is impossible. |
+| `EmptyCut`, `uncropped` | The product has no left coordinate. Even a junk object in R is excluded. Keeping R would retain that object. At the empty length the sequence condition reduces to naturalness. |
+| `EmptyReads`, `anyobject` | [The read laws](comparison/witnesses.miz#L77-L84) retain the distinct guards. For index {1}, length zero and result None, lookup succeeds mathematically but indexing fails because {1} is not transitive. |
+
+The last three checks use all of [relations][relations] followed by the
+24 `ops` definitions. The result for each law is a separate local check.
+The following valid targets isolate missing steps. Use the same rules
+for arbitrary identifiers and inputs, including invalid variants.
+
+* **M-DEF.** `form` proves the pair equation by its definition. Adding
+  only `open` or using an ordinary `proof` block in `openform` and
+  `blockform` stops before the kernel with
+  `subset.source.unsupported_or_inconsistent`. These are separate source
+  forms under [O §§16.1–5][open]. An open item must retain its status.
+* **M-DEF.** `emptyliteral` and `singletonmember` ask for the empty
+  and singleton laws, including `theorem Hit: for x being set holds x in {x};`.
+  `zeroagreement` uses just FolZeroDef and EmptySetValueDef.
+  `samecode` asks for equality of two applications with identical
+  right sides ([O §10.3](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/10.functors.md#1031-explicit-definition-equals)).
+  All reach `kernel.theorem.unproved`. The equations in `forms` do not
+  give a checked equality transfer. The same diagnostic for
+  `emptynatural` and `emptyfinite` leaves the read guards open. The
+  empty sequence should enumerate the empty set. For naturalness
+  one needs that every subset of the empty set equals `fol_zero`.
+* **X-REL with M-DEF.** `correspond` checks the existing
+  `finite_pair_correspondence` goal with the two Base pair constructors
+  and unordered pair. It reaches `kernel.theorem.unproved`, as does
+  `usewitness` for range introduction. The [open bridge](comparison/witnesses.miz#L42-L52)
+  needs both singleton and doubleton membership, then extensionality.
+* **S-IMPORT.** `loadfol` and `loadrelations` stop at
+  `declaration.unsupported-interface` and `declaration.unsupported-notation`
+  respectively. See the [Structure reproducer](#processor-comparison-and-handoff).
+  Require the original public identities, compatible editions and linked
+  checking before transferring any Base result.
+
+For N2, `matches_result` checks SHA-256 over the exact ordered prefix of
+definition and registration IDs, then each full theorem ID. To inspect
+a digest, compare the identifiers to source order and run
+`sed -n '3,26p' slot.out | sha256sum` for the 24-item example. Check
+block positions separately from item counts. Swapping two definitions,
+changing `fol_zero` to `Fol_zero` or reversing the two FOL theorem names
+must fail without changing counts. These digests bind identifiers only.
+
+### Direct attempts on the foundation statements
+
+This separate search tries the original 16 collection and 52 example
+statements without their open status or draft justifications. For each,
+cite the named operations in the goal and two further levels of definition
+references in source order. The same 105 definitions precede each goal.
+This tests one citation strategy. It cannot establish impossibility or
+supply linked proof credit. From the Formal root, set `W` to the directory
+printed by the proof probe and run the following with Python 3.
+
+```bash
+W="$W" python3 - <<'PY'
+from pathlib import Path
+import os, re, subprocess
+work = Path(os.environ['W'])
+prelude = (work / 'replaceops').read_text()
+blocks = {name: (label, block)
+          for block in re.findall(r'(?ms)^definition\n.*?^end;', prelude)
+          for label, name in re.findall(r'(?:func|pred) (\w+): (\w+)', block)}
+claims = {}
+for file in ('collection_lemmas', 'examples'):
+    source = Path('formal/foundation', file + '.miz').read_text()
+    for name, goal in re.findall(r'(?ms)^open theorem (\w+):\s*(.*?)(?:\nproof\n|;)', source):
+        assert name not in claims
+        claims[name] = re.split(r'\s+by ', goal)[0]
+assert len(claims) == 68
+for name, goal in claims.items():
+    names = set(re.findall(r'\b(?:fol|lib)_\w+', goal))
+    for _ in range(2):
+        uses = ' '.join(blocks[key][1] for key in names)
+        names.update(re.findall(r'\b(?:fol|lib)_\w+', uses))
+    cites = ', '.join(label for k, (label, _) in blocks.items() if k in names)
+    unit = work / 'attempts' / name
+    (unit / 'src').mkdir(parents=True, exist_ok=True)
+    (unit / 'src/sample.miz').write_text(prelude + f'theorem {name}:\n  {goal} by {cites};\n')
+    run = subprocess.run([work / 'target/debug/direct', 'sample'], cwd=unit, capture_output=True)
+    (unit / 'out').write_bytes(run.stdout)
+    (unit / 'err').write_bytes(run.stderr)
+    (unit / 'status').write_text(f'{run.returncode}\n')
+    print(name, run.returncode, run.stdout.splitlines()[:2], run.stderr, flush=True)
+PY
+```
 
 [direct]: https://github.com/aabaa/mizar-evo/blob/63555d9fd9a39f7dda52fc7112894867665a5e64/crates/mizar-test/tests/foundation_pin/m_seq.rs#L674-L707
 [open]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/16.theorems_and_proofs.md#161-theorem-roles-and-status

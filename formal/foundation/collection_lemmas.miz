@@ -92,26 +92,32 @@ open theorem PlanSequencePrefix:
 proof
   let R, n, m be set;
   assume Input: fol_sequence(R, n) & fol_natural(m) & (m in n or m = n);
-  Graph: fol_graph(R, n) by Input, FolSequenceDef;
-  Below: fol_subset(m, n) by Input, FolSequenceDef, FolNaturalDef,
-    FolTransitiveDef, FolSubsetDef;
-  :: Open until Base is linked. Use Restrict with Graph, intersecting R
-  :: with m times graph_range(R). No separate Element binding is needed.
-  Restrict: (ex P being set st for p being object holds (p in P iff p in R &
-    (ex i, x being set st i in m & p = fol_pair(i, x))));
-  consider P being set such that
-    Rows: for p being object holds (p in P iff p in R &
-      (ex i, x being set st i in m & p = fol_pair(i, x))) by Restrict;
-  Keep: (for i, x being set st i in m holds
-    (fol_value(P, i, x) iff fol_value(R, i, x))) by Rows, FolValueDef;
-  Total: (for i being set st i in m holds ex x being set st fol_value(P, i, x))
-    by Below, FolSubsetDef, Graph, FolGraphDef, Keep;
-  Single: (for i, x, y being set st i in m & fol_value(P, i, x) & fol_value(P, i, y)
-    holds x = y) by Keep, Below, FolSubsetDef, Graph, FolGraphDef;
-  Domain: fol_set_members(m) by Input, FolNaturalDef, FolTransitiveDef;
-  take P;
-  thus fol_sequence(P, m) by Input, Domain, Rows, Total, Single, FolGraphDef, FolSequenceDef;
-  thus thesis by Keep;
+  per cases by Input;
+  case Same: m = n;
+    thus thesis by Input, Same, FolPrefixAtLength;
+  end;
+  case Shorter: m in n;
+    Graph: fol_graph(R, n) by Input, FolSequenceDomain;
+    Below: fol_subset(m, n) by Input, Shorter, FolSequenceDomain,
+      FolNaturalDef, FolTransitiveDef;
+    :: Open until Base is linked. Use Restrict with Graph, intersecting R
+    :: with m times graph_range(R). No separate Element binding is needed.
+    Restrict: (ex P being set st for p being object holds (p in P iff p in R &
+      (ex i, x being set st i in m & p = fol_pair(i, x))));
+    consider P being set such that
+      Rows: for p being object holds (p in P iff p in R &
+        (ex i, x being set st i in m & p = fol_pair(i, x))) by Restrict;
+    Keep: (for i, x being set st i in m holds
+      (fol_value(P, i, x) iff fol_value(R, i, x))) by Rows, FolValueDef;
+    Total: (for i being set st i in m holds ex x being set st fol_value(P, i, x))
+      by Below, FolSubsetDef, Graph, FolGraphDef, Keep;
+    Single: (for i, x, y being set st i in m & fol_value(P, i, x) & fol_value(P, i, y)
+      holds x = y) by Keep, Below, FolSubsetDef, Graph, FolGraphDef;
+    Domain: fol_set_members(m) by Input, FolNaturalDef, FolTransitiveDef;
+    take P;
+    thus fol_sequence(P, m) by Input, Domain, Rows, Total, Single, FolGraphDef, FolSequenceDef;
+    thus thesis by Keep;
+  end;
 end;
 
 open theorem PlanAppendExistsUnique:
@@ -123,7 +129,7 @@ proof
   assume Input: fol_sequence(R, n);
   thus ex T being set st lib_append(R, n, x, T)
   proof
-    Old: fol_natural(n) & fol_graph(R, n) by Input, FolSequenceDef;
+    Old: fol_natural(n) & fol_graph(R, n) by Input, FolSequenceDomain;
     Fresh: not n in n by Old, FolNaturalDef;
     :: Open until linked. Instantiate Base-backed Adjoin at (n,n) and
     :: (R,fol_pair(n,x)) for the two different extensions.
@@ -227,13 +233,16 @@ proof
     take x;
     thus thesis by Value, Map, Key, LibLookupDef;
   end;
-  Absent: not k in A implies lib_lookup(R, A, k, lib_none) by Map, LibLookupDef;
+  :: Supply the witness and characterize every other result in one step.
+  Absent: not k in A implies
+    (ex r being set st r = lib_none & lib_lookup(R, A, k, r) &
+      (for s being set holds (lib_lookup(R, A, k, s) iff s = r))) by Map, LibLookupDef;
   thus ex r being set st lib_lookup(R, A, k, r) by Present, Absent;
   thus for r, s being set st lib_lookup(R, A, k, r) & lib_lookup(R, A, k, s) holds r = s
   proof
     let r, s be set;
     assume Results: lib_lookup(R, A, k, r) & lib_lookup(R, A, k, s);
-    Missing: not k in A implies r = lib_none & s = lib_none by Results, LibLookupDef;
+    Missing: not k in A implies r = lib_none & s = lib_none by Results, Absent;
     Found: k in A implies r = s
     proof
       assume Key: k in A;

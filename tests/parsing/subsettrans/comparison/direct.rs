@@ -72,7 +72,7 @@ fn main() -> Result<(), String> {
     }
     let sequence = mizar_checker::source_sequent::check_source_definitions(&source, symbols.env())?;
     println!("collected {}", sequence.items().len());
-    let policy = mizar_proof::policy::VerifierPolicy::development();
+    let policy = mizar_proof::policy::VerifierPolicy::release();
     let result = mizar_proof::status::check_source_definitions(&source, symbols.env(), &policy)?;
     println!("checked {}", result.len());
     for s in result {

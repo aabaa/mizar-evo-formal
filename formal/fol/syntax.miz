@@ -365,3 +365,15 @@ definition
   pred FolSentenceDef: fol_sentence(S, t) means
     fol_wf_formula(S, fol_zero, fol_zero, t);
 end;
+
+:: #60. The graph covers the original length, including when it is empty.
+theorem FolSequenceDomain:
+  for R, n being set st fol_sequence(R, n) holds
+    fol_natural(n) & fol_graph(R, n) & fol_set_members(n)
+  by FolSequenceDef, FolGraphDef;
+
+:: The equal-length branch of PlanSequencePrefix needs no restriction.
+theorem FolPrefixAtLength:
+  for R, n, m being set st fol_sequence(R, n) & m = n holds
+    ex P being set st P = R & fol_sequence(P, m) &
+      (for i, x being set st i in m holds (fol_value(P, i, x) iff fol_value(R, i, x)));
