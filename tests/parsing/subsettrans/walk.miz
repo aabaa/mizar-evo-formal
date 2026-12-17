@@ -1,0 +1,421 @@
+:: #60. TR-03/04 for the strict pair. O 22d63fd0673b9b00e589ef4c363f67ca350277ec
+:: §§13.8.6, 14.4, 16.2–5, 20.4.1. See README.md for projection assumptions.
+import formal.fol.syntax as FolSyntax, formal.source.syntax, .scan, .spellings;
+
+:: PilotCandidateAtDef after reading group and use anchors A and U.
+:: T is I.tokens and e must be the actual double of d at the call site.
+
+definition
+  let T, A, U, d, e, a be set;
+  pred PilotAtDef: pilot_at_slot(T, A, U, d, e, a) means
+    ex b, v, w, B being set st (fol_natural d) &
+      (fol_value A, e, a) & (fol_value U, fol_zero, b) &
+      (src_token_at T, a, v, src_code, B) & (src_token_at T, b, w, src_code, B);
+end;
+
+theorem PilotMatchedBytes:
+  for T, A, U, d, e, a, b, v, w, B, F being set st (fol_natural d) &
+    (fol_value A, e, a) & (fol_value U, fol_zero, b) &
+    (src_token_at T, a, v, src_code, F) & (src_token_at T, b, w, src_code, B) & B = F
+  holds ex k being set st k = a & (pilot_at_slot T, A, U, d, e, k)
+proof
+  let T, A, U, d, e, a, b, v, w, B, F be set;
+  assume Read: (fol_natural d) & (fol_value A, e, a) & (fol_value U, fol_zero, b) &
+    (src_token_at T, a, v, src_code, F) & (src_token_at T, b, w, src_code, B) & B = F;
+  Witness: (ex r, s, t, W being set st (fol_natural d) &
+    (fol_value A, e, a) & (fol_value U, fol_zero, r) &
+    (src_token_at T, a, s, src_code, W) & (src_token_at T, r, t, src_code, W))
+  proof
+    take b, v, w, B;
+    thus thesis by Read;
+  end;
+  take a;
+  thus thesis by Witness, PilotAtDef;
+end;
+
+:: A visit has no successor on a second hit. l and m retain the two
+:: intermediate rows. The last comparison must leave a nonzero result.
+:: Coordinates are group and even anchor, with (i,j) for the third test.
+
+definition
+  let B, f, a, r, q be set;
+  pred PilotVisitDef: pilot_visit(B, f, a, r, q) means
+    (B = f & r = fol_zero & q = a) or (B <> f & q = r);
+end;
+
+definition
+  let B, f, g, h, a, b, c, l, m, r be set;
+  pred PilotWalkDef: pilot_walk(B, f, g, h, a, b, c, l, m, r) means
+    (pilot_visit B, f, a, fol_zero, l) & (pilot_visit B, g, b, l, m) &
+    (pilot_visit B, h, c, m, r) & r <> fol_zero;
+end;
+
+definition
+  let B, f, g, h, i, j, u, v be set;
+  pred PilotPositionDef: pilot_position(B, f, g, h, i, j, u, v) means
+    (B = f & u = fol_zero & v = fol_zero) or
+    (B = g & u = fol_zero & v = fol_two) or
+    (B = h & u = i & v = j);
+end;
+
+:: One successful position and a unique complete three-visit history.
+:: f,g,h are the binder spellings. B comes from the use, a,b,c are rows.
+
+theorem PilotThreeVisits:
+  for V, D, q, B, f, g, h, i, j, a, b, c being set st
+    (pilot_words V, D, f, g, h) & q in V & (fol_value D, q, B) &
+    a <> fol_zero & b <> fol_zero & c <> fol_zero holds
+    ex u, v, l, m, r being set st
+      (pilot_position B, f, g, h, i, j, u, v) &
+      (for x, y being set st (pilot_position B, f, g, h, i, j, x, y) holds x = u & y = v) &
+      (pilot_walk B, f, g, h, a, b, c, l, m, r) &
+      (for X, Y, Z being set st (pilot_walk B, f, g, h, a, b, c, X, Y, Z) holds
+        X = l & Y = m & Z = r)
+proof
+  let V, D, q, B, f, g, h, i, j, a, b, c be set;
+  assume Use: (pilot_words V, D, f, g, h) & q in V & (fol_value D, q, B) &
+    a <> fol_zero & b <> fol_zero & c <> fol_zero;
+  Data: (f <> g & f <> h & g <> h & a <> fol_zero & b <> fol_zero & c <> fol_zero)
+  proof
+    thus thesis by Use, PilotWordsDef;
+  end;
+  Cases: (B = f or B = g or B = h)
+  proof
+    Words: ((fol_value D, q, f) or (fol_value D, q, g) or (fol_value D, q, h))
+    proof
+      thus thesis by Use, PilotWordsDef;
+    end;
+    Matchf: ((fol_value D, q, f) implies B = f)
+    proof
+      thus thesis by Use, PilotWordsDef, FolGraphDef;
+    end;
+    Matchg: ((fol_value D, q, g) implies B = g)
+    proof
+      thus thesis by Use, PilotWordsDef, FolGraphDef;
+    end;
+    Matchh: ((fol_value D, q, h) implies B = h)
+    proof
+      thus thesis by Use, PilotWordsDef, FolGraphDef;
+    end;
+    thus thesis by Words, Matchf, Matchg, Matchh;
+  end;
+  First: (B = f implies ex u, v, l, m, r being set st
+      (pilot_position B, f, g, h, i, j, u, v) &
+      (for x, y being set st (pilot_position B, f, g, h, i, j, x, y) holds x = u & y = v) &
+      (pilot_walk B, f, g, h, a, b, c, l, m, r) &
+      (for X, Y, Z being set st (pilot_walk B, f, g, h, a, b, c, X, Y, Z) holds
+        X = l & Y = m & Z = r))
+  proof
+    assume Found: B = f;
+    Test: (B = f & B <> g & B <> h)
+    proof
+      thus thesis by Found, Data;
+    end;
+    Only: (for x, y being set st (pilot_position B, f, g, h, i, j, x, y)
+      holds x = fol_zero & y = fol_zero)
+    proof
+      thus thesis by Test, PilotPositionDef;
+    end;
+    Run: (pilot_walk B, f, g, h, a, b, c, a, a, a)
+    proof
+      Nonzero: (a <> fol_zero)
+      proof
+        thus thesis by Data;
+      end;
+      thus thesis by Test, Nonzero, PilotWalkDef, PilotVisitDef;
+    end;
+    Unique: (for X, Y, Z being set st (pilot_walk B, f, g, h, a, b, c, X, Y, Z)
+      holds X = a & Y = a & Z = a)
+    proof
+      thus thesis by Test, PilotWalkDef, PilotVisitDef;
+    end;
+    take fol_zero, fol_zero, a, a, a;
+    thus thesis by Found, Only, Run, Unique, PilotPositionDef;
+  end;
+  Second: (B = g implies ex u, v, l, m, r being set st
+      (pilot_position B, f, g, h, i, j, u, v) &
+      (for x, y being set st (pilot_position B, f, g, h, i, j, x, y) holds x = u & y = v) &
+      (pilot_walk B, f, g, h, a, b, c, l, m, r) &
+      (for X, Y, Z being set st (pilot_walk B, f, g, h, a, b, c, X, Y, Z) holds
+        X = l & Y = m & Z = r))
+  proof
+    assume Found: B = g;
+    Test: (B <> f & B = g & B <> h)
+    proof
+      thus thesis by Found, Data;
+    end;
+    Only: (for x, y being set st (pilot_position B, f, g, h, i, j, x, y)
+      holds x = fol_zero & y = fol_two)
+    proof
+      thus thesis by Test, PilotPositionDef;
+    end;
+    Run: (pilot_walk B, f, g, h, a, b, c, fol_zero, b, b)
+    proof
+      Nonzero: (b <> fol_zero)
+      proof
+        thus thesis by Data;
+      end;
+      thus thesis by Test, Nonzero, PilotWalkDef, PilotVisitDef;
+    end;
+    Unique: (for X, Y, Z being set st (pilot_walk B, f, g, h, a, b, c, X, Y, Z)
+      holds X = fol_zero & Y = b & Z = b)
+    proof
+      thus thesis by Test, PilotWalkDef, PilotVisitDef;
+    end;
+    take fol_zero, fol_two, fol_zero, b, b;
+    thus thesis by Found, Only, Run, Unique, PilotPositionDef;
+  end;
+  Third: (B = h implies ex u, v, l, m, r being set st
+      (pilot_position B, f, g, h, i, j, u, v) &
+      (for x, y being set st (pilot_position B, f, g, h, i, j, x, y) holds x = u & y = v) &
+      (pilot_walk B, f, g, h, a, b, c, l, m, r) &
+      (for X, Y, Z being set st (pilot_walk B, f, g, h, a, b, c, X, Y, Z) holds
+        X = l & Y = m & Z = r))
+  proof
+    assume Found: B = h;
+    Test: (B <> f & B <> g & B = h)
+    proof
+      thus thesis by Found, Data;
+    end;
+    Only: (for x, y being set st (pilot_position B, f, g, h, i, j, x, y)
+      holds x = i & y = j)
+    proof
+      thus thesis by Test, PilotPositionDef;
+    end;
+    Run: (pilot_walk B, f, g, h, a, b, c, fol_zero, fol_zero, c)
+    proof
+      Nonzero: (c <> fol_zero)
+      proof
+        thus thesis by Data;
+      end;
+      thus thesis by Test, Nonzero, PilotWalkDef, PilotVisitDef;
+    end;
+    Unique: (for X, Y, Z being set st (pilot_walk B, f, g, h, a, b, c, X, Y, Z)
+      holds X = fol_zero & Y = fol_zero & Z = c)
+    proof
+      thus thesis by Test, PilotWalkDef, PilotVisitDef;
+    end;
+    take i, j, fol_zero, fol_zero, c;
+    thus thesis by Found, Only, Run, Unique, PilotPositionDef;
+  end;
+  thus thesis by Cases, First, Second, Third;
+end;
+
+:: Provider tests (0,0), (0,2), (1,0), resetting at (0,4).
+:: Client tests (0,0), (0,2), (0,4). Both traces include group exit.
+:: Only ordinal facts used at these cuts are required of four and six.
+
+definition
+  let u, v, l, m, r, four be set;
+  pred PilotProviderTraceDef: pilot_provider_trace(u, v, l, m, r, four) means
+    (pilot_cursor u, v, fol_zero, fol_zero, r, fol_zero) &
+    (pilot_cursor u, v, fol_zero, fol_two, r, l) &
+    (pilot_cursor u, v, fol_zero, four, r, m) &
+    (pilot_cursor u, v, fol_one, fol_zero, r, m) &
+    (pilot_cursor u, v, fol_one, fol_two, r, r) &
+    (pilot_cursor u, v, fol_two, fol_zero, r, r);
+end;
+
+theorem PilotProviderScan:
+  for B, f, g, h, a, b, c, u, v, l, m, r, four being set st
+    (pilot_position B, f, g, h, fol_one, fol_zero, u, v) &
+    (pilot_walk B, f, g, h, a, b, c, l, m, r) &
+    f <> g & f <> h & g <> h &
+    fol_zero in fol_two & not fol_two in fol_two & fol_zero in four & fol_two in four &
+    fol_zero <> fol_one & fol_zero in fol_one & fol_one in fol_two & not fol_one in fol_one holds
+    ex w being set st w = r & w <> fol_zero &
+      (pilot_provider_trace u, v, l, m, w, four)
+proof
+  let B, f, g, h, a, b, c, u, v, l, m, r, four be set;
+  assume Data: (pilot_position B, f, g, h, fol_one, fol_zero, u, v) &
+    (pilot_walk B, f, g, h, a, b, c, l, m, r) &
+    f <> g & f <> h & g <> h &
+    fol_zero in fol_two & not fol_two in fol_two & fol_zero in four & fol_two in four &
+    fol_zero <> fol_one & fol_zero in fol_one & fol_one in fol_two & not fol_one in fol_one;
+  Run: (pilot_walk B, f, g, h, a, b, c, l, m, r)
+  proof
+    thus thesis by Data;
+  end;
+  Match: (pilot_position B, f, g, h, fol_one, fol_zero, u, v)
+  proof
+    thus thesis by Data;
+  end;
+  Nonzero: (r <> fol_zero)
+  proof
+    thus thesis by Run, PilotWalkDef;
+  end;
+  First: (B = f implies
+      (pilot_provider_trace u, v, l, m, r, four))
+  proof
+    assume Found: B = f;
+    Test: (B = f & B <> g & B <> h)
+    proof
+      thus thesis by Data, Found;
+    end;
+    Spot: (u = fol_zero & v = fol_zero)
+    proof
+      thus thesis by Match, Test, PilotPositionDef;
+    end;
+    Trace: (l = a & m = a & r = a)
+    proof
+      thus thesis by Run, Test, PilotWalkDef, PilotVisitDef;
+    end;
+    Bounds: (fol_zero in fol_two & fol_zero in four & fol_zero in fol_one)
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Spot, Trace, Bounds, PilotProviderTraceDef, PilotCursorDef, PilotCoveredDef, FolZeroDef;
+  end;
+  Second: (B = g implies
+      (pilot_provider_trace u, v, l, m, r, four))
+  proof
+    assume Found: B = g;
+    Test: (B <> f & B = g & B <> h)
+    proof
+      thus thesis by Data, Found;
+    end;
+    Spot: (u = fol_zero & v = fol_two)
+    proof
+      thus thesis by Match, Test, PilotPositionDef;
+    end;
+    Trace: (l = fol_zero & m = b & r = b)
+    proof
+      thus thesis by Run, Test, PilotWalkDef, PilotVisitDef;
+    end;
+    Bounds: (not fol_two in fol_two & fol_two in four & fol_zero in fol_one & fol_zero in fol_two)
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Spot, Trace, Bounds, PilotProviderTraceDef, PilotCursorDef, PilotCoveredDef, FolZeroDef;
+  end;
+  Third: (B = h implies
+      (pilot_provider_trace u, v, l, m, r, four))
+  proof
+    assume Found: B = h;
+    Test: (B <> f & B <> g & B = h)
+    proof
+      thus thesis by Data, Found;
+    end;
+    Spot: (u = fol_one & v = fol_zero)
+    proof
+      thus thesis by Match, Test, PilotPositionDef;
+    end;
+    Trace: (l = fol_zero & m = fol_zero & r = c)
+    proof
+      thus thesis by Run, Test, PilotWalkDef, PilotVisitDef;
+    end;
+    Bounds: (fol_zero <> fol_one & not fol_one in fol_one & fol_zero in fol_two & fol_one in fol_two)
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Spot, Trace, Bounds, PilotProviderTraceDef, PilotCursorDef, PilotCoveredDef, FolZeroDef;
+  end;
+  Cases: (B = f or B = g or B = h)
+  proof
+    thus thesis by Match, PilotPositionDef;
+  end;
+  take r;
+  thus thesis by Cases, First, Second, Third, Nonzero;
+end;
+
+definition
+  let u, v, l, m, r, four, six be set;
+  pred PilotClientTraceDef: pilot_client_trace(u, v, l, m, r, four, six) means
+    (pilot_cursor u, v, fol_zero, fol_zero, r, fol_zero) &
+    (pilot_cursor u, v, fol_zero, fol_two, r, l) &
+    (pilot_cursor u, v, fol_zero, four, r, m) &
+    (pilot_cursor u, v, fol_zero, six, r, r) &
+    (pilot_cursor u, v, fol_one, fol_zero, r, r);
+end;
+
+theorem PilotClientScan:
+  for B, f, g, h, a, b, c, u, v, l, m, r, four, six being set st
+    (pilot_position B, f, g, h, fol_zero, four, u, v) &
+    (pilot_walk B, f, g, h, a, b, c, l, m, r) &
+    f <> g & f <> h & g <> h &
+    fol_zero in fol_two & not fol_two in fol_two & fol_zero in four & fol_two in four &
+    fol_zero in fol_one & not four in fol_two & not four in four &
+    fol_zero in six & fol_two in six & four in six holds
+    ex w being set st w = r & w <> fol_zero &
+      (pilot_client_trace u, v, l, m, w, four, six)
+proof
+  let B, f, g, h, a, b, c, u, v, l, m, r, four, six be set;
+  assume Data: (pilot_position B, f, g, h, fol_zero, four, u, v) &
+    (pilot_walk B, f, g, h, a, b, c, l, m, r) &
+    f <> g & f <> h & g <> h &
+    fol_zero in fol_two & not fol_two in fol_two & fol_zero in four & fol_two in four &
+    fol_zero in fol_one & not four in fol_two & not four in four &
+    fol_zero in six & fol_two in six & four in six;
+  Run: (pilot_walk B, f, g, h, a, b, c, l, m, r)
+  proof
+    thus thesis by Data;
+  end;
+  Match: (pilot_position B, f, g, h, fol_zero, four, u, v)
+  proof
+    thus thesis by Data;
+  end;
+  Nonzero: (r <> fol_zero)
+  proof
+    thus thesis by Run, PilotWalkDef;
+  end;
+  First: (B = f implies
+      (pilot_client_trace u, v, l, m, r, four, six))
+  proof
+    assume Found: B = f;
+    Test: (B = f & B <> g & B <> h)
+    proof
+      thus thesis by Data, Found;
+    end;
+    Spot: (u = fol_zero & v = fol_zero)
+    proof
+      thus thesis by Match, Test, PilotPositionDef;
+    end;
+    Trace: (l = a & m = a & r = a)
+    proof
+      thus thesis by Run, Test, PilotWalkDef, PilotVisitDef;
+    end;
+    thus thesis by Spot, Trace, Data, PilotClientTraceDef, PilotCursorDef, PilotCoveredDef, FolZeroDef;
+  end;
+  Second: (B = g implies
+      (pilot_client_trace u, v, l, m, r, four, six))
+  proof
+    assume Found: B = g;
+    Test: (B <> f & B = g & B <> h)
+    proof
+      thus thesis by Data, Found;
+    end;
+    Spot: (u = fol_zero & v = fol_two)
+    proof
+      thus thesis by Match, Test, PilotPositionDef;
+    end;
+    Trace: (l = fol_zero & m = b & r = b)
+    proof
+      thus thesis by Run, Test, PilotWalkDef, PilotVisitDef;
+    end;
+    thus thesis by Spot, Trace, Data, PilotClientTraceDef, PilotCursorDef, PilotCoveredDef, FolZeroDef;
+  end;
+  Third: (B = h implies
+      (pilot_client_trace u, v, l, m, r, four, six))
+  proof
+    assume Found: B = h;
+    Test: (B <> f & B <> g & B = h)
+    proof
+      thus thesis by Data, Found;
+    end;
+    Spot: (u = fol_zero & v = four)
+    proof
+      thus thesis by Match, Test, PilotPositionDef;
+    end;
+    Trace: (l = fol_zero & m = fol_zero & r = c)
+    proof
+      thus thesis by Run, Test, PilotWalkDef, PilotVisitDef;
+    end;
+    thus thesis by Spot, Trace, Data, PilotClientTraceDef, PilotCursorDef, PilotCoveredDef, FolZeroDef;
+  end;
+  Cases: (B = f or B = g or B = h)
+  proof
+    thus thesis by Match, PilotPositionDef;
+  end;
+  take r;
+  thus thesis by Cases, First, Second, Third, Nonzero;
+end;

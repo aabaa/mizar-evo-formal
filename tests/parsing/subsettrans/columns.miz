@@ -1,0 +1,417 @@
+:: #60. TR-03/04 for the strict pair. O 22d63fd0673b9b00e589ef4c363f67ca350277ec
+:: §§13.8.6, 14.4, 16.2–5, 20.4.1. See README.md for projection assumptions.
+import base.relations, formal.fol.syntax as FolSyntax, formal.source.syntax;
+import .rows, .tables, .occurrences, .spellings, .walk;
+
+:: Cross each class of keys with its single possible row. No table,
+:: graph of candidate pairs or relation of admissible rows is supplied.
+
+definition
+  let X, Y, Z, N, a, b, c be set;
+  func PilotOptionsDef: pilot_options(X, Y, Z, N, a, b, c) -> set means
+    for p being object holds p in it iff
+      p in cartesian_product(X, unordered_pair(a, a)) or
+      p in cartesian_product(Y, unordered_pair(b, b)) or
+      p in cartesian_product(Z, unordered_pair(c, c)) or
+      p in cartesian_product(N, unordered_pair(fol_zero, fol_zero));
+end;
+
+theorem PilotOptionsAt:
+  for X, Y, Z, N, a, b, c, i, r being set holds
+    ((fol_value pilot_options(X, Y, Z, N, a, b, c), i, r) iff
+      (i in X & r = a) or (i in Y & r = b) or (i in Z & r = c) or
+      (i in N & r = fol_zero))
+  by PilotOptionsDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef,
+    FolPairDef, FolValueDef;
+
+:: The body at one key of PilotPoolDef. Here the same constructed
+:: relation can serve as both C and A.
+
+definition
+  let C, A, i, o, s be set;
+  pred PilotOfferDef: pilot_offer(C, A, i, o, s) means
+    ex z, g, a, t, k being set st
+      ((z <> src_var & (fol_value C, i, fol_zero) & (fol_value A, i, fol_zero)) or
+       (z = src_var & k = src_object &
+         (fol_value C, i, pilot_open_row(g, a, t, o)) & (fol_value A, i, pilot_open_row(g, a, t, o))) or
+       (z = src_var & k = src_notation &
+         (fol_value C, i, pilot_open_row(g, a, t, s)) & (fol_value A, i, pilot_open_row(g, a, t, s))));
+end;
+
+:: g and t belong to the first two binders. h and v belong to the
+:: third, whose tag k selects p. z can be any non-Var tag for the
+:: unused fields. The quantified B names the explicit witness A.
+
+theorem PilotInputRows:
+  for n, X, Y, Z, N, g, a, b, t, h, c, v, k, p, z, o, s being set st
+    (pilot_partition n, X, Y, Z, N) & z <> src_var &
+    ((k = src_object & p = o) or (k = src_notation & p = s)) holds
+    ex A being set st A = pilot_options(X, Y, Z, N, pilot_open_row(g, a, t, s),
+      pilot_open_row(g, b, t, s), pilot_open_row(h, c, v, p)) &
+    (for B being set st B = A holds (pilot_pool B, B, n, o, s) & (pilot_common B, n, o, s))
+proof
+  let n, X, Y, Z, N, g, a, b, t, h, c, v, k, p, z, o, s be set;
+  assume Data: (pilot_partition n, X, Y, Z, N) & z <> src_var &
+    ((k = src_object & p = o) or (k = src_notation & p = s));
+  Exact: (for i being set st i in n holds
+      i in X & not i in Y & not i in Z & not i in N or
+      i in Y & not i in X & not i in Z & not i in N or
+      i in Z & not i in X & not i in Y & not i in N or
+      i in N & not i in X & not i in Y & not i in Z)
+  proof
+    thus thesis by Data, PilotPartitionDef;
+  end;
+  Both: (for A being set st A = pilot_options(X, Y, Z, N, pilot_open_row(g, a, t, s),
+      pilot_open_row(g, b, t, s), pilot_open_row(h, c, v, p)) holds
+    (pilot_pool A, A, n, o, s) & (pilot_common A, n, o, s))
+  proof
+    let A be set;
+    assume Rows: A = pilot_options(X, Y, Z, N, pilot_open_row(g, a, t, s),
+      pilot_open_row(g, b, t, s), pilot_open_row(h, c, v, p));
+    :: Give an actual witness for each of the four columns.
+    Supply: (for i being set st i in n holds (pilot_offer A, A, i, o, s))
+    proof
+      let i be set;
+      assume Key: i in n;
+      Cases: (i in X or i in Y or i in Z or i in N)
+      proof
+        thus thesis by Key, Exact;
+      end;
+      First: (i in X implies (pilot_offer A, A, i, o, s))
+      proof
+        assume Here: i in X;
+        Entry: (fol_value A, i, pilot_open_row(g, a, t, s))
+        proof
+          Pair: (fol_pair(i, pilot_open_row(g, a, t, s)) in
+            cartesian_product(X, unordered_pair(pilot_open_row(g, a, t, s), pilot_open_row(g, a, t, s))))
+          proof
+            thus thesis by Here, CartesianProductDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+          end;
+          thus thesis by Rows, Pair, PilotOptionsDef, FolValueDef;
+        end;
+        Offered: (ex d, q, j, l, f being set st
+          ((d <> src_var & (fol_value A, i, fol_zero) & (fol_value A, i, fol_zero)) or
+           (d = src_var & f = src_object &
+             (fol_value A, i, pilot_open_row(q, j, l, o)) & (fol_value A, i, pilot_open_row(q, j, l, o))) or
+           (d = src_var & f = src_notation &
+             (fol_value A, i, pilot_open_row(q, j, l, s)) & (fol_value A, i, pilot_open_row(q, j, l, s)))))
+        proof
+          take src_var, g, a, t, src_notation;
+          thus thesis by Entry;
+        end;
+        thus thesis by Offered, PilotOfferDef;
+      end;
+      Second: (i in Y implies (pilot_offer A, A, i, o, s))
+      proof
+        assume Here: i in Y;
+        Entry: (fol_value A, i, pilot_open_row(g, b, t, s))
+        proof
+          Pair: (fol_pair(i, pilot_open_row(g, b, t, s)) in
+            cartesian_product(Y, unordered_pair(pilot_open_row(g, b, t, s), pilot_open_row(g, b, t, s))))
+          proof
+            thus thesis by Here, CartesianProductDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+          end;
+          thus thesis by Rows, Pair, PilotOptionsDef, FolValueDef;
+        end;
+        Offered: (ex d, q, j, l, f being set st
+          ((d <> src_var & (fol_value A, i, fol_zero) & (fol_value A, i, fol_zero)) or
+           (d = src_var & f = src_object &
+             (fol_value A, i, pilot_open_row(q, j, l, o)) & (fol_value A, i, pilot_open_row(q, j, l, o))) or
+           (d = src_var & f = src_notation &
+             (fol_value A, i, pilot_open_row(q, j, l, s)) & (fol_value A, i, pilot_open_row(q, j, l, s)))))
+        proof
+          take src_var, g, b, t, src_notation;
+          thus thesis by Entry;
+        end;
+        thus thesis by Offered, PilotOfferDef;
+      end;
+      Third: (i in Z implies (pilot_offer A, A, i, o, s))
+      proof
+        assume Here: i in Z;
+        Entry: (fol_value A, i, pilot_open_row(h, c, v, p))
+        proof
+          Pair: (fol_pair(i, pilot_open_row(h, c, v, p)) in
+            cartesian_product(Z, unordered_pair(pilot_open_row(h, c, v, p), pilot_open_row(h, c, v, p))))
+          proof
+            thus thesis by Here, CartesianProductDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+          end;
+          thus thesis by Rows, Pair, PilotOptionsDef, FolValueDef;
+        end;
+        Offered: (ex d, q, j, l, f being set st
+          ((d <> src_var & (fol_value A, i, fol_zero) & (fol_value A, i, fol_zero)) or
+           (d = src_var & f = src_object &
+             (fol_value A, i, pilot_open_row(q, j, l, o)) & (fol_value A, i, pilot_open_row(q, j, l, o))) or
+           (d = src_var & f = src_notation &
+             (fol_value A, i, pilot_open_row(q, j, l, s)) & (fol_value A, i, pilot_open_row(q, j, l, s)))))
+        proof
+          take src_var, h, c, v, k;
+          thus thesis by Entry, Data;
+        end;
+        thus thesis by Offered, PilotOfferDef;
+      end;
+      Rest: (i in N implies (pilot_offer A, A, i, o, s))
+      proof
+        assume Here: i in N;
+        Entry: (fol_value A, i, fol_zero)
+        proof
+          Pair: (fol_pair(i, fol_zero) in
+            cartesian_product(N, unordered_pair(fol_zero, fol_zero)))
+          proof
+            thus thesis by Here, CartesianProductDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+          end;
+          thus thesis by Rows, Pair, PilotOptionsDef, FolValueDef;
+        end;
+        Offered: (ex d, q, j, l, f being set st
+          ((d <> src_var & (fol_value A, i, fol_zero) & (fol_value A, i, fol_zero)) or
+           (d = src_var & f = src_object &
+             (fol_value A, i, pilot_open_row(q, j, l, o)) & (fol_value A, i, pilot_open_row(q, j, l, o))) or
+           (d = src_var & f = src_notation &
+             (fol_value A, i, pilot_open_row(q, j, l, s)) & (fol_value A, i, pilot_open_row(q, j, l, s)))))
+        proof
+          take z, g, a, t, src_notation;
+          thus thesis by Entry, Data;
+        end;
+        thus thesis by Offered, PilotOfferDef;
+      end;
+      thus thesis by Cases, First, Second, Third, Rest;
+    end;
+    Pool: (pilot_pool A, A, n, o, s)
+    proof
+      thus thesis by Supply, PilotOfferDef, PilotPoolDef;
+    end;
+    :: Read both rivals in the same column. Neither can use a row
+    :: from another column at this key.
+    Shared: (for i being set st i in n holds
+      for x being set st x in {i, x} holds for y being set st y in {y, i} holds
+        ((fol_value A, i, x) & (fol_value A, i, y) implies (pilot_shared o, s, x, y)))
+    proof
+      let i be set;
+      assume Key: i in n;
+      let x be set;
+      assume LeftGuard: x in {i, x};
+      let y be set;
+      assume RightGuard: y in {y, i};
+      assume Values: (fol_value A, i, x) & (fol_value A, i, y);
+      Left: (fol_value A, i, x)
+      proof
+        thus thesis by Values;
+      end;
+      Right: (fol_value A, i, y)
+      proof
+        thus thesis by Values;
+      end;
+      First: (i in X & not i in Y & not i in Z & not i in N implies (pilot_shared o, s, x, y))
+      proof
+        assume Here: i in X & not i in Y & not i in Z & not i in N;
+        One: (x = pilot_open_row(g, a, t, s))
+        proof
+          thus thesis by Rows, Left, Here, PilotOptionsDef, CartesianProductDef,
+            OrderedPairDef, UnorderedPairDef, FolPairDef, FolValueDef;
+        end;
+        Two: (y = pilot_open_row(g, a, t, s))
+        proof
+          thus thesis by Rows, Right, Here, PilotOptionsDef, CartesianProductDef,
+            OrderedPairDef, UnorderedPairDef, FolPairDef, FolValueDef;
+        end;
+        Choice: (ex d, q, j, l, f being set st
+          (pilot_choice d, q, j, l, f, o, s, x) & (pilot_choice d, q, j, l, f, o, s, y))
+        proof
+          take src_var, g, a, t, src_notation;
+          thus thesis by One, Two, PilotChoiceDef, PilotBindingDef;
+        end;
+        thus thesis by Choice, PilotSharedDef;
+      end;
+      Second: (i in Y & not i in X & not i in Z & not i in N implies (pilot_shared o, s, x, y))
+      proof
+        assume Here: i in Y & not i in X & not i in Z & not i in N;
+        One: (x = pilot_open_row(g, b, t, s))
+        proof
+          thus thesis by Rows, Left, Here, PilotOptionsDef, CartesianProductDef,
+            OrderedPairDef, UnorderedPairDef, FolPairDef, FolValueDef;
+        end;
+        Two: (y = pilot_open_row(g, b, t, s))
+        proof
+          thus thesis by Rows, Right, Here, PilotOptionsDef, CartesianProductDef,
+            OrderedPairDef, UnorderedPairDef, FolPairDef, FolValueDef;
+        end;
+        Choice: (ex d, q, j, l, f being set st
+          (pilot_choice d, q, j, l, f, o, s, x) & (pilot_choice d, q, j, l, f, o, s, y))
+        proof
+          take src_var, g, b, t, src_notation;
+          thus thesis by One, Two, PilotChoiceDef, PilotBindingDef;
+        end;
+        thus thesis by Choice, PilotSharedDef;
+      end;
+      Third: (i in Z & not i in X & not i in Y & not i in N implies (pilot_shared o, s, x, y))
+      proof
+        assume Here: i in Z & not i in X & not i in Y & not i in N;
+        One: (x = pilot_open_row(h, c, v, p))
+        proof
+          thus thesis by Rows, Left, Here, PilotOptionsDef, CartesianProductDef,
+            OrderedPairDef, UnorderedPairDef, FolPairDef, FolValueDef;
+        end;
+        Two: (y = pilot_open_row(h, c, v, p))
+        proof
+          thus thesis by Rows, Right, Here, PilotOptionsDef, CartesianProductDef,
+            OrderedPairDef, UnorderedPairDef, FolPairDef, FolValueDef;
+        end;
+        Choice: (ex d, q, j, l, f being set st
+          (pilot_choice d, q, j, l, f, o, s, x) & (pilot_choice d, q, j, l, f, o, s, y))
+        proof
+          take src_var, h, c, v, k;
+          thus thesis by One, Two, Data, PilotChoiceDef, PilotBindingDef;
+        end;
+        thus thesis by Choice, PilotSharedDef;
+      end;
+      Rest: (i in N & not i in X & not i in Y & not i in Z implies (pilot_shared o, s, x, y))
+      proof
+        assume Here: i in N & not i in X & not i in Y & not i in Z;
+        One: (x = fol_zero)
+        proof
+          thus thesis by Rows, Left, Here, PilotOptionsDef, CartesianProductDef,
+            OrderedPairDef, UnorderedPairDef, FolPairDef, FolValueDef;
+        end;
+        Two: (y = fol_zero)
+        proof
+          thus thesis by Rows, Right, Here, PilotOptionsDef, CartesianProductDef,
+            OrderedPairDef, UnorderedPairDef, FolPairDef, FolValueDef;
+        end;
+        Choice: (ex d, q, j, l, f being set st
+          (pilot_choice d, q, j, l, f, o, s, x) & (pilot_choice d, q, j, l, f, o, s, y))
+        proof
+          take z, g, a, t, src_notation;
+          thus thesis by One, Two, Data, PilotChoiceDef, PilotBindingDef;
+        end;
+        thus thesis by Choice, PilotSharedDef;
+      end;
+      thus thesis by Key, Exact, First, Second, Third, Rest;
+    end;
+    thus thesis by Pool, Shared, PilotCommonDef, PilotRivalsDef;
+  end;
+  take pilot_options(X, Y, Z, N, pilot_open_row(g, a, t, s),
+      pilot_open_row(g, b, t, s), pilot_open_row(h, c, v, p));
+  thus thesis by Both;
+end;
+
+:: At the key being appended, use exactly the spellings and intermediate
+:: rows of the three visits. Non-Var keys bypass the walk.
+theorem PilotScanRow:
+  for n, V, D, i, B, f, g, h, a, b, c, l, m, r being set st
+    i in n & f <> g & f <> h & g <> h &
+    ((i in V & (fol_value D, i, B) & (pilot_walk B, f, g, h, a, b, c, l, m, r)) or
+     (not i in V & r = fol_zero)) holds
+    ex A being set st A = pilot_options(pilot_uses(n, V, D, f), pilot_uses(n, V, D, g),
+      pilot_uses(n, V, D, h), pilot_plain(n, V), a, b, c) &
+    (for T being set st T = A holds (fol_value T, i, r))
+proof
+  let n, V, D, i, B, f, g, h, a, b, c, l, m, r be set;
+  assume Input: i in n & f <> g & f <> h & g <> h &
+    ((i in V & (fol_value D, i, B) & (pilot_walk B, f, g, h, a, b, c, l, m, r)) or
+     (not i in V & r = fol_zero));
+  Cases: ((i in V & (fol_value D, i, B) & (pilot_walk B, f, g, h, a, b, c, l, m, r)) or
+    (not i in V & r = fol_zero))
+  proof
+    thus thesis by Input;
+  end;
+  Key: (i in n)
+  proof
+    thus thesis by Input;
+  end;
+  Stored: (for A being set st A = pilot_options(pilot_uses(n, V, D, f), pilot_uses(n, V, D, g),
+      pilot_uses(n, V, D, h), pilot_plain(n, V), a, b, c) holds (fol_value A, i, r))
+  proof
+    let A be set;
+    assume Options: A = pilot_options(pilot_uses(n, V, D, f), pilot_uses(n, V, D, g),
+      pilot_uses(n, V, D, h), pilot_plain(n, V), a, b, c);
+    Variable: (i in V & (fol_value D, i, B) & (pilot_walk B, f, g, h, a, b, c, l, m, r)
+      implies (fol_value A, i, r))
+    proof
+      assume Use: i in V & (fol_value D, i, B) & (pilot_walk B, f, g, h, a, b, c, l, m, r);
+      Run: (pilot_walk B, f, g, h, a, b, c, l, m, r)
+      proof
+        thus thesis by Use;
+      end;
+      Hit: (B = f or B = g or B = h)
+      proof
+        thus thesis by Run, PilotWalkDef, PilotVisitDef;
+      end;
+      First: (B = f implies (fol_value A, i, r))
+      proof
+        assume Found: B = f;
+        Test: (B = f & B <> g & B <> h)
+        proof
+          thus thesis by Found, Input;
+        end;
+        Value: (r = a)
+        proof
+          thus thesis by Run, Test, PilotWalkDef, PilotVisitDef;
+        end;
+        Here: (i in pilot_uses(n, V, D, f))
+        proof
+          thus thesis by Key, Use, Found, PilotUsesDef;
+        end;
+        Pair: (fol_pair(i, a) in cartesian_product(pilot_uses(n, V, D, f), unordered_pair(a, a)))
+        proof
+          thus thesis by Here, CartesianProductDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+        end;
+        thus thesis by Value, Pair, Options, PilotOptionsDef, FolValueDef;
+      end;
+      Second: (B = g implies (fol_value A, i, r))
+      proof
+        assume Found: B = g;
+        Test: (B <> f & B = g & B <> h)
+        proof
+          thus thesis by Found, Input;
+        end;
+        Value: (r = b)
+        proof
+          thus thesis by Run, Test, PilotWalkDef, PilotVisitDef;
+        end;
+        Here: (i in pilot_uses(n, V, D, g))
+        proof
+          thus thesis by Key, Use, Found, PilotUsesDef;
+        end;
+        Pair: (fol_pair(i, b) in cartesian_product(pilot_uses(n, V, D, g), unordered_pair(b, b)))
+        proof
+          thus thesis by Here, CartesianProductDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+        end;
+        thus thesis by Value, Pair, Options, PilotOptionsDef, FolValueDef;
+      end;
+      Third: (B = h implies (fol_value A, i, r))
+      proof
+        assume Found: B = h;
+        Test: (B <> f & B <> g & B = h)
+        proof
+          thus thesis by Found, Input;
+        end;
+        Value: (r = c)
+        proof
+          thus thesis by Run, Test, PilotWalkDef, PilotVisitDef;
+        end;
+        Here: (i in pilot_uses(n, V, D, h))
+        proof
+          thus thesis by Key, Use, Found, PilotUsesDef;
+        end;
+        Pair: (fol_pair(i, c) in cartesian_product(pilot_uses(n, V, D, h), unordered_pair(c, c)))
+        proof
+          thus thesis by Here, CartesianProductDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+        end;
+        thus thesis by Value, Pair, Options, PilotOptionsDef, FolValueDef;
+      end;
+      thus thesis by Hit, First, Second, Third;
+    end;
+    Other: (not i in V & r = fol_zero implies (fol_value A, i, r))
+    proof
+      assume Plain: not i in V & r = fol_zero;
+      Pair: (fol_pair(i, fol_zero) in cartesian_product(pilot_plain(n, V), unordered_pair(fol_zero, fol_zero)))
+      proof
+        thus thesis by Key, Plain, PilotPlainDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+      end;
+      thus thesis by Plain, Pair, Options, PilotOptionsDef, FolValueDef;
+    end;
+    thus thesis by Cases, Variable, Other;
+  end;
+  take pilot_options(pilot_uses(n, V, D, f), pilot_uses(n, V, D, g),
+      pilot_uses(n, V, D, h), pilot_plain(n, V), a, b, c);
+  thus thesis by Stored;
+end;

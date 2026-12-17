@@ -618,6 +618,25 @@ nor `pilot_pair` has executed. The [strict package check](tests/parsing/subsettr
 loads the four entries through `pilot_check` on #151. All four selected
 checks refuse the source types before execution.
 
+At [#153](https://github.com/aabaa/mizar-evo/commit/ba58aed1ff44629aced6eb8417f38b56e65bb909)
+[eleven further helpers](tests/parsing/subsettrans/README.md#from-the-two-spelling-inventories-to-tables)
+bring the pilot total to **39**. From projected spelling reads and
+binder data they cover both Var inventories, give a unique three-visit
+history, establish every cursor state under explicit ordinal facts and
+place the result in a constructed relation. That relation supplies the
+pool and common-choice premises. Sequence extensionality and uniqueness
+for families fitting a functional relation now check without assuming
+`pilot_ext`. The [prefix proof](formal/foundation/base_prefix.miz)
+also checks against the unmodified [Base #5 candidate](https://github.com/aabaa/mizar-evo-base/pull/5).
+This repeats one comparison target. The eleven existing linked targets
+are unchanged. No additional original goal closed.
+
+Deriving the projections from the two matched Structures, excluding
+all other candidates, identifying the full table predicate, arithmetic,
+append and contract verification remain open. At #153 the strict
+package still stops at `fol.syntax: name.unsupported-signature` in
+ordinary check and build. No independent R has run.
+
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)
 checked production inputs separately. Independent source and environment

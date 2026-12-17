@@ -1,0 +1,16 @@
+:: #60. Independent Base client for the statement in collection_lemmas.
+:: The exact package revision for this comparison is in the pilot replay.
+import base.relations, formal.fol.syntax;
+
+theorem PlanSequencePrefix:
+  for R, n, m being set st (fol_sequence R, n) & (fol_natural m) & (m in n or m = n) holds
+    ex P being set st (fol_sequence P, m) &
+      (for i, x being set st i in m holds ((fol_value P, i, x) iff (fol_value R, i, x)))
+proof
+  let R, n, m be set;
+  assume Input: (fol_sequence R, n) & (fol_natural m) & (m in n or m = n);
+  take set_intersection(R, cartesian_product(m, graph_range(R)));
+  thus thesis by Input, FolSequenceDef, FolGraphDef, FolNaturalDef, FolTransitiveDef, FolSetMembersDef,
+    FolSubsetDef, FolValueDef, FolPairDef, SetIntersectionDef, CartesianProductDef,
+    GraphRangeDef, OrderedPairDef, UnorderedPairDef;
+end;
