@@ -1,0 +1,112 @@
+:: #60. Inner two loops of pilot_terms, O 22d63fd0673b9b00e589ef4c363f67ca350277ec
+:: §§13.8.6, 14.4, 16.2–5, 20.4.1. Fix one Var and its unique match.
+import formal.fol.syntax as FolSyntax;
+
+:: h is the group index and e the actual even anchor (twice d).
+:: w is the nonzero binding row. Compare PilotSeenDef in terms.miz.
+definition
+  let h, e, i, j be set;
+  pred PilotCoveredDef: pilot_covered(h, e, i, j) means
+    h in i or (h = i & e in j);
+end;
+
+definition
+  let h, e, i, j, w, r be set;
+  pred PilotCursorDef: pilot_cursor(h, e, i, j, w, r) means
+    ((pilot_covered h, e, i, j) & r = w) or
+    (not (pilot_covered h, e, i, j) & r = fol_zero);
+end;
+
+theorem PilotScanStart:
+  for h, e, w being set holds
+    (pilot_cursor h, e, fol_zero, fol_zero, w, fol_zero)
+  by PilotCursorDef, PilotCoveredDef, FolZeroDef;
+
+:: k is the skipped odd slot, l the next even slot. Instantiate the
+:: successor membership law twice at e. On a hit neither coordinate
+:: has passed itself, so the test for a duplicate must fail.
+theorem PilotScanStep:
+  for h, e, i, j, k, l, w, r being set st
+    (pilot_cursor h, e, i, j, w, r) &
+    (e in k iff e in j or e = j) & (e in l iff e in k or e = k) &
+    (h = i implies e <> k) & not i in i & not j in j holds
+    ex b being set st b = l &
+    ((h = i & e = j) implies r = fol_zero & (pilot_cursor h, e, i, b, w, w)) &
+    ((h <> i or e <> j) implies (pilot_cursor h, e, i, b, w, r))
+proof
+  let h, e, i, j, k, l, w, r be set;
+  assume Given: (pilot_cursor h, e, i, j, w, r) &
+    (e in k iff e in j or e = j) & (e in l iff e in k or e = k) &
+    (h = i implies e <> k) & not i in i & not j in j;
+  Old: (pilot_cursor h, e, i, j, w, r)
+  proof
+    thus thesis by Given;
+  end;
+  First: (e in k iff e in j or e = j)
+  proof
+    thus thesis by Given;
+  end;
+  Second: (e in l iff e in k or e = k)
+  proof
+    thus thesis by Given;
+  end;
+  Odd: (h = i implies e <> k)
+  proof
+    thus thesis by Given;
+  end;
+  Position: (h = i implies (e in l iff e in j or e = j))
+  proof
+    thus thesis by First, Second, Odd;
+  end;
+  Fresh: (h = i & e = j implies not h in i & not e in j)
+  proof
+    thus thesis by Given;
+  end;
+  Hit: (h = i & e = j implies not (pilot_covered h, e, i, j) & (pilot_covered h, e, i, l))
+  proof
+    thus thesis by Position, Fresh, PilotCoveredDef;
+  end;
+  Miss: (h <> i or e <> j implies ((pilot_covered h, e, i, l) iff (pilot_covered h, e, i, j)))
+  proof
+    thus thesis by Position, PilotCoveredDef;
+  end;
+  take l;
+  thus thesis by Old, Hit, Miss, PilotCursorDef;
+end;
+
+:: Use the successor law at h. At group end j is the full anchor
+:: count. A hit in that group must be within it. Resetting j loses no hit.
+theorem PilotGroupStep:
+  for h, e, i, j, m, w, r being set st
+    (pilot_cursor h, e, i, j, w, r) &
+    (h in m iff h in i or h = i) & (h = i implies e in j) holds
+    ex a being set st a = m & (pilot_cursor h, e, a, fol_zero, w, r)
+proof
+  let h, e, i, j, m, w, r be set;
+  assume Given: (pilot_cursor h, e, i, j, w, r) &
+    (h in m iff h in i or h = i) & (h = i implies e in j);
+  Empty: (not e in fol_zero)
+  proof
+    thus thesis by FolZeroDef;
+  end;
+  Old: (pilot_cursor h, e, i, j, w, r)
+  proof
+    thus thesis by Given;
+  end;
+  Next: (h in m iff h in i or h = i) & (h = i implies e in j)
+  proof
+    thus thesis by Given;
+  end;
+  Same: ((pilot_covered h, e, m, fol_zero) iff (pilot_covered h, e, i, j))
+  proof
+    thus thesis by Next, Empty, PilotCoveredDef;
+  end;
+  take m;
+  thus thesis by Old, Same, PilotCursorDef;
+end;
+
+theorem PilotScanExit:
+  for h, e, n, w, r being set st
+    (pilot_cursor h, e, n, fol_zero, w, r) & h in n & w <> fol_zero
+  holds r = w & r <> fol_zero
+  by PilotCursorDef, PilotCoveredDef;

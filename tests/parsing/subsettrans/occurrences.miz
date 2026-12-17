@@ -1,0 +1,340 @@
+:: #60. Outer loop of pilot_terms, O 22d63fd0673b9b00e589ef4c363f67ca350277ec
+:: §§13.8.6, 14.4, 16.2–5, 20.4.1. See README.md for the input obligations.
+import formal.fol.syntax as FolSyntax, formal.source.syntax, .rows, .tables;
+
+:: At a fixed input A relates each node to its admissible rows. C is a
+:: pool of candidate pairs. Neither is required to be a graph. Guards
+:: such as y in {i, y} hold for every y and expose the lookup argument.
+definition
+  let T, A, i be set;
+  pred PilotAllowedDef: pilot_allowed(T, A, i) means
+    for y being set st y in {i, y} holds ((fol_value T, i, y) implies (fol_value A, i, y));
+end;
+
+definition
+  let R, A, n be set;
+  pred PilotFitsDef: pilot_fits(R, A, n) means
+    (fol_sequence R, n) & (for i being set st i in n holds (pilot_allowed R, A, i));
+end;
+
+definition
+  let A, n be set;
+  pred PilotFunctionalDef: pilot_functional(A, n) means
+    for i being set st i in n holds
+      for x, y being set st (fol_value A, i, x) & (fol_value A, i, y) holds x = y;
+end;
+
+:: For any two allowed rows at the same key, test both against one
+:: candidate. This is weaker than uniqueness of the scan position.
+definition
+  let o, s, x, y be set;
+  pred PilotSharedDef: pilot_shared(o, s, x, y) means
+    ex z, g, a, t, k being set st
+      (pilot_choice z, g, a, t, k, o, s, x) & (pilot_choice z, g, a, t, k, o, s, y);
+end;
+
+definition
+  let A, i, x, o, s be set;
+  pred PilotRivalsDef: pilot_rivals(A, i, x, o, s) means
+    for y being set st y in {y, i} holds
+      ((fol_value A, i, x) & (fol_value A, i, y) implies (pilot_shared o, s, x, y));
+end;
+
+definition
+  let A, n, o, s be set;
+  pred PilotCommonDef: pilot_common(A, n, o, s) means
+    for i being set st i in n holds
+      for x being set st x in {i, x} holds
+        (pilot_rivals A, i, x, o, s);
+end;
+
+:: Local availability. Each key offers the zero or constructed binding
+:: row in both relations. Instantiation must supply the actual tag,
+:: candidate and child from the input and check every other candidate.
+definition
+  let C, A, n, o, s be set;
+  pred PilotPoolDef: pilot_pool(C, A, n, o, s) means
+    for i being set st i in n holds
+      ex z, g, a, t, k being set st
+        ((z <> src_var & (fol_value C, i, fol_zero) & (fol_value A, i, fol_zero)) or
+         (z = src_var & k = src_object &
+           (fol_value C, i, pilot_open_row(g, a, t, o)) &
+           (fol_value A, i, pilot_open_row(g, a, t, o))) or
+         (z = src_var & k = src_notation &
+           (fol_value C, i, pilot_open_row(g, a, t, s)) &
+           (fol_value A, i, pilot_open_row(g, a, t, s))));
+end;
+
+:: Separate the in-domain pairs of C admitted by A. As in
+:: LibPrefixRowsDef, keep the variable witnesses for both coordinates.
+definition
+  let C, A, n be set;
+  private func PilotCollectDef: pilot_collect(C, A, n) -> set means
+    for p being object holds p in it iff p in C & p in A &
+      (ex i being set st i in n & p in A &
+        (ex x being set st (fol_value A, i, x) & x in {i, x} & p = fol_pair(i, x)));
+end;
+
+theorem PilotConstruct:
+  for C, A, n, o, s being set st (fol_natural n) &
+    (pilot_pool C, A, n, o, s) & src_object <> src_notation & (pilot_common A, n, o, s)
+  holds ex P being set st (pilot_functional A, n) & (pilot_fits P, A, n) & (fol_subset P, C)
+proof
+  let C, A, n, o, s be set;
+  assume Input: (fol_natural n) & (pilot_pool C, A, n, o, s) &
+    src_object <> src_notation & (pilot_common A, n, o, s);
+  Tags: (src_object <> src_notation)
+  proof
+    thus thesis by Input;
+  end;
+  Unique: (for i being set st i in n holds
+      for x, y being set st (fol_value A, i, x) & (fol_value A, i, y) holds x = y)
+  proof
+    let i be set;
+    assume Key: i in n;
+    let x, y be set;
+    assume Rows: (fol_value A, i, x) & (fol_value A, i, y);
+    Guards: (x in {i, x} & y in {y, i})
+    proof
+      thus thesis;
+    end;
+    Slot: (pilot_shared o, s, x, y)
+    proof
+      Common: (pilot_common A, n, o, s)
+      proof
+        thus thesis by Input;
+      end;
+      Pair: ((fol_value A, i, x) & (fol_value A, i, y) implies (pilot_shared o, s, x, y))
+      proof
+        Rivals: (pilot_rivals A, i, x, o, s)
+        proof
+          thus thesis by Common, Key, Guards, PilotCommonDef;
+        end;
+        thus thesis by Rivals, Guards, PilotRivalsDef;
+      end;
+      thus thesis by Pair, Rows;
+    end;
+    thus thesis by Slot, Tags, PilotSharedDef, PilotChoiceDef, PilotBindingDef;
+  end;
+  Functional: (pilot_functional A, n)
+  proof
+    thus thesis by Unique, PilotFunctionalDef;
+  end;
+  Shape: (for a being set st a in n holds for b being set st b in {a, b} holds
+    ex i, x being set st i in n & fol_pair(a, b) = fol_pair(i, x))
+  proof
+    let a be set;
+    assume Key: a in n;
+    let b be set;
+    assume Member: b in {a, b};
+    take a;
+    take b;
+    thus thesis by Key;
+  end;
+  Rows: (for p being object st p in pilot_collect(C, A, n) holds
+    ex i, x being set st i in n & p = fol_pair(i, x))
+  proof
+    thus thesis by Shape, FolValueDef, PilotCollectDef;
+  end;
+  Total: (for i being set st i in n holds ex x being set st
+    (fol_value C, i, x) & (fol_value A, i, x))
+  proof
+    thus thesis by Input, PilotPoolDef, FolValueDef;
+  end;
+  Built: ((pilot_fits pilot_collect(C, A, n), A, n) & (fol_subset pilot_collect(C, A, n), C))
+  proof
+    thus thesis by Functional, Rows, Total, Input, PilotFunctionalDef, FolSequenceDef, FolGraphDef,
+      FolNaturalDef, FolTransitiveDef, FolSubsetDef, FolValueDef, PilotCollectDef,
+      PilotFitsDef, PilotAllowedDef;
+  end;
+  take pilot_collect(C, A, n);
+  thus thesis by Built, Functional;
+end;
+
+definition
+  let R, T, n be set;
+  pred PilotAgreeDef: pilot_agree(R, T, n) means
+    for i being set st i in n holds
+      for x, y being set st (fol_value R, i, x) & (fol_value T, i, y) holds x = y;
+end;
+
+:: Isolate the remaining extensionality obligation for sequences.
+definition
+  let n be set;
+  pred PilotExtDef: pilot_ext(n) means
+    for R, T being set st (fol_sequence R, n) & (fol_sequence T, n) &
+      (pilot_agree R, T, n) holds R = T;
+end;
+
+definition
+  let F, A, n be set;
+  pred PilotTablesDef: pilot_tables(F, A, n) means
+    for R being set st R in F holds (pilot_fits R, A, n);
+end;
+
+:: Row agreement needs no extensionality. The second clause supplies
+:: the exact family condition of PilotCall under that additional law.
+theorem PilotFitsFamily:
+  for F, A, n being set st (pilot_functional A, n) & (pilot_tables F, A, n)
+  holds ex B being set st B = F &
+    (for R being set st R in B holds for T being set st T in B holds (pilot_agree R, T, n)) &
+    ((pilot_ext n) implies (pilot_family B, n))
+proof
+  let F, A, n be set;
+  assume Given: (pilot_functional A, n) & (pilot_tables F, A, n);
+  Pairwise: (for R being set st R in F holds
+    for T being set st T in F holds (pilot_agree R, T, n))
+  proof
+    let R be set;
+    assume First: R in F;
+    Valid: (pilot_fits R, A, n)
+    proof
+      thus thesis by Given, First, PilotTablesDef;
+    end;
+    let T be set;
+    assume Second: T in F;
+    Other: (pilot_fits T, A, n)
+    proof
+      thus thesis by Given, Second, PilotTablesDef;
+    end;
+    Values: (for i being set st i in n holds
+      for x, y being set st (fol_value R, i, x) & (fol_value T, i, y) holds x = y)
+    proof
+      let i be set;
+      assume Key: i in n;
+      let x, y be set;
+      assume Rows: (fol_value R, i, x) & (fol_value T, i, y);
+      Left: (fol_value A, i, x)
+      proof
+        Here: ((pilot_fits R, A, n) & i in n & (fol_value R, i, x))
+        proof
+          thus thesis by Key, Rows, Valid;
+        end;
+        Guard: (x in {i, x})
+        proof
+          thus thesis;
+        end;
+        thus thesis by Here, Guard, PilotFitsDef, PilotAllowedDef;
+      end;
+      Right: (fol_value A, i, y)
+      proof
+        Here: ((pilot_fits T, A, n) & i in n & (fol_value T, i, y))
+        proof
+          thus thesis by Key, Rows, Other;
+        end;
+        Guard: (y in {i, y})
+        proof
+          thus thesis;
+        end;
+        thus thesis by Here, Guard, PilotFitsDef, PilotAllowedDef;
+      end;
+      thus thesis by Given, Key, Left, Right, PilotFunctionalDef;
+    end;
+    thus thesis by Values, PilotAgreeDef;
+  end;
+  Transfer: ((pilot_ext n) implies (pilot_family F, n))
+  proof
+    assume Ext: (pilot_ext n);
+    AllTables: (for R being set st R in F holds (fol_sequence R, n) &
+      (for T being set st T in F holds R = T))
+    proof
+      let R be set;
+      assume First: R in F;
+      Valid: (fol_sequence R, n)
+      proof
+        thus thesis by Given, First, PilotTablesDef, PilotFitsDef;
+      end;
+      Same: (for T being set st T in F holds R = T)
+      proof
+        let T be set;
+        assume Second: T in F;
+        Other: (fol_sequence T, n)
+        proof
+          thus thesis by Given, Second, PilotTablesDef, PilotFitsDef;
+        end;
+        Agreement: (pilot_agree R, T, n)
+        proof
+          thus thesis by Pairwise, First, Second;
+        end;
+        thus thesis by Ext, Valid, Other, Agreement, PilotExtDef;
+      end;
+      thus thesis by Valid, Same;
+    end;
+    thus thesis by AllTables, PilotFamilyDef;
+  end;
+  take F;
+  thus thesis by Pairwise, Transfer;
+end;
+
+:: Only the pieces of the successor and append laws used by the
+:: invariant. Every old value of T must come from R. At n the new row
+:: is stored in T and admitted by A. T must be a sequence of length m.
+definition
+  let n, m be set;
+  pred PilotNextDef: pilot_next(n, m) means
+    n in m & (for i being set st i in m holds i in n or i = n);
+end;
+
+definition
+  let R, n, T be set;
+  pred PilotCopyDef: pilot_copy(R, n, T) means
+    for i being set st i in n holds (pilot_allowed T, R, i);
+end;
+
+theorem PilotFitsStart:
+  for A being set st (fol_natural fol_zero) holds
+    (pilot_fits fol_zero, A, fol_zero)
+  by PilotFitsDef, FolSequenceDef, FolGraphDef, FolSetMembersDef, FolZeroDef;
+
+theorem PilotFitsStep:
+  for R, A, n, x, T, m being set st
+    (pilot_fits R, A, n) & (fol_value A, n, x) & (fol_value T, n, x) &
+    (pilot_copy R, n, T) & (fol_sequence T, m) & (pilot_next n, m)
+  holds ex U being set st U = T & (pilot_fits U, A, m)
+proof
+  let R, A, n, x, T, m be set;
+  assume Input: (pilot_fits R, A, n) & (fol_value A, n, x) & (fol_value T, n, x) &
+    (pilot_copy R, n, T) & (fol_sequence T, m) & (pilot_next n, m);
+  Old: (for i being set st i in n holds (pilot_allowed T, A, i))
+  proof
+    let i be set;
+    assume Key: i in n;
+    Values: (for y being set st y in {i, y} holds ((fol_value T, i, y) implies (fol_value A, i, y)))
+    proof
+      let y be set;
+      assume Guard: y in {i, y};
+      assume Present: (fol_value T, i, y);
+      Copied: (pilot_copy R, n, T)
+      proof
+        thus thesis by Input;
+      end;
+      Earlier: (fol_value R, i, y)
+      proof
+        thus thesis by Copied, Key, Guard, Present, PilotCopyDef, PilotAllowedDef;
+      end;
+      Fit: (pilot_fits R, A, n)
+      proof
+        thus thesis by Input;
+      end;
+      thus thesis by Fit, Key, Guard, Earlier, PilotFitsDef, PilotAllowedDef;
+    end;
+    thus thesis by Values, PilotAllowedDef;
+  end;
+  Last: (pilot_allowed T, A, n)
+  proof
+    Values: (for y being set st y in {n, y} holds ((fol_value T, n, y) implies (fol_value A, n, y)))
+    proof
+      let y be set;
+      assume Guard: y in {n, y};
+      assume Slot: (fol_value T, n, y);
+      Equal: (y = x)
+      proof
+        thus thesis by Input, Slot, PilotNextDef, FolSequenceDef, FolGraphDef;
+      end;
+      thus thesis by Input, Equal;
+    end;
+    thus thesis by Values, PilotAllowedDef;
+  end;
+  take T;
+  thus thesis by Input, Old, Last, PilotNextDef, PilotFitsDef;
+end;

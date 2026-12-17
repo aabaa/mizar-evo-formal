@@ -336,6 +336,41 @@ both raw reads. This tests the comparison providers only on this path.
 It gives no verification of the providers, contracts or independent R.
 See the [smaller import controls](https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7791225896).
 
+#### What the external providers supply
+
+At #150 the full file stopped at public interface loading. [#151](https://github.com/aabaa/mizar-evo/pull/151)
+made the public lemma interfaces loadable and exposed a selected
+set Algorithm checker, Core lowering and Rust emitter. It can process
+the chosen Algorithm independently of the unresolved A1 proof label.
+The emitter leaves eight external calls. Its code still performs the
+precondition test, assignment and branch on key membership. The added
+Rust provides finite set operations for this observation and checks the
+returned values. It neither resolves the input AST nor generates R.
+
+| Slot | External implementation on the observed path |
+| --- | --- |
+| 0, 1 | Ordinals 2 and 0 |
+| 2, 3 | Singleton graph and concatenation by decoding, reindexing and encoding |
+| 4, 5 | Unique raw value or zero, and decoded sequence length |
+| 6, 7 | Tagged Some and None using Kuratowski pairs |
+
+Ordinary check and build on #151 still refuse both packages containing
+the set caller at `fol.syntax: name.unsupported-signature`. Selected
+caller checking resolves 33 references and stops at
+`subset.source.unsupported_or_inconsistent`. Keep the Boolean check,
+build and observation separate.
+
+The same script now stages the 16 unmodified source modules for
+[the importing pair](README.md#whole-pair) in a separate package.
+On #151, `whole`, `terms`, `reference` and `check` load 11, 13, 14 and
+15 import summaries respectively. Each reports
+`name.unsupported-signature` on references and
+`algorithms.unsupported_source_types` on the selected set path.
+Ordinary check and build also stop at the FOL signature. This is
+a pre-execution test. Neither the 17/20-node pair nor a production
+projection reached the Algorithms. No independent R or P ⇒ R result
+can be inferred from the separate [#88 replay](comparison/receipt.sh).
+
 ### First provider refusals
 
 The recorded #116 Boolean comparison did not execute the [provider cases](gates.miz).
@@ -994,6 +1029,102 @@ of every object. Compare the reflexive conclusion R = R and the
 one-way premise obtained by changing `iff` to `implies`. In the latter
 case take the empty set and its singleton. All three cases should reach
 the Kernel, so an intake refusal would be inconclusive.
+
+### Replaying the loop proofs
+
+From this Formal checkout use Linux x86_64, Rust/Cargo 1.99.1, cached
+offline dependencies and full local histories. The processor is
+[#149](https://github.com/aabaa/mizar-evo/commit/89d537e82c50c182686f9863d20bdd937382aa26).
+The Base history must also contain the
+[preserved X-REL source](https://github.com/aabaa/mizar-evo-base/blob/92133a5f69dbb8c5c1ccfcdd359ab6754eb3d04c/foundation/src/relations.miz)
+on `origin/preserve/base3-source`. The scripts print their scratch roots.
+
+```bash
+set -eu
+export UPSTREAM="$HOME/mizar-evo" BASE="$HOME/mizar-evo-base"
+TMPDIR=$(mktemp -d)
+export TMPDIR
+P=tests/parsing/subsettrans
+for mode in scan-149 tables-149 cuts-149; do
+  flock /tmp/mizar-full-test.lock bash -O nocasematch "$P/proof-checks.sh" "--$mode"
+done
+python3 -B -m unittest discover -s "$P" -p test_observation.py -v
+```
+
+The [new checks](comparison/imports.sh) use the existing release probes.
+For [scan](scan.miz) compare 66 items with the four laws at indices
+62–65. For [occurrences](occurrences.miz) compare 231 with the four
+at 222, 226, 229 and 230. Each linked entry uses its entire import
+closure and each local check removes import lines from a concatenation.
+The successful transcripts bind the item order. The linked ones also
+include the Kernel basis, citations, proof steps and zero registration
+views. The same eight laws count once. See the [hypotheses](README.md#checked-steps-for-the-three-loops).
+
+Each of the 19 edited modules must reach `kernel.theorem.unproved`
+after the same item count as its positive control. A changed proof can
+fail even for a true goal. In particular no mathematical counterexample
+is claimed for removing a true fact about naturals, tags or extensionality.
+
+| Edits | Reason to test them |
+| --- | --- |
+| initial, skip, repeat, overwrite | Start with a nonzero row, allow a match at j+1, lose the irreflexivity argument or write w on a miss. At j=0 an unchecked match at 1 would enter the covered region without being visited. |
+| group, outside, sentinel | The last group cannot be advanced past a hit beyond its length. A position in an unvisited group or w=0 cannot justify nonzero exit. |
+| missing-pair, tag, rival, junk | A one-key pool can lack an admissible zero. Check tag separation and both row arguments. Admitting all of C could include a non-pair. |
+| disagree, arbitrary-family, ext | A table agrees with itself. Singleton tables with distinct rows can be sequences of the same length. The transfer proof uses the additional extensionality condition. |
+| empty-domain, copy, stored, admitted, longer | Check the initial length premise. At a second append one can corrupt the first row. At a first append one can store a different value, lack permission for it, or include an unchecked second key. |
+
+Two small local limitations affect instantiation. Use the
+[extensionality control](#formal-prefix-witness) and the following
+separate input with the same `direct` binary.
+
+```mizar
+theorem Step:
+  for i, m, h being set st (for p being object holds p in m iff p in i or p = i)
+    holds h in m iff h in i or h = i;
+```
+
+The conclusion is the instance at h of the premise, as needed for
+[FolSuccessorDef](../../../formal/fol/syntax.miz). This reaches the
+Kernel unproved. Substituting the pointwise premise
+`(h in m iff h in i or h = i)` succeeds. Deleting `or h = i` from just the
+conclusion of the original reaches the same refusal. Use i = h = 0 and
+m = 1 for the negative example. Keep the pointwise assumptions in the
+scan proofs until the general specialization is checked.
+
+### Five Base declarations for the prefix
+
+The [cuts-149 replay](comparison/imports.sh) keeps three packages separate.
+The earlier X-DATA experiment changes its 2025 manifest. The unmodified
+[Base #4](https://github.com/aabaa/mizar-evo-base/commit/e8b18b28620e8864d9b3e2708c38e61d24ae0771)
+2026 dependency fails with `load: path.UnknownModule` on the prefix
+client and on this smaller module alone.
+
+```mizar
+import base.relations;
+theorem Refl: for x being set holds x = x;
+```
+
+Changing only the import to `base.subset` checks two items. In a third,
+scratch copy of #4 keep both manifests and add **only** a temporary
+`foundation/src/relations.miz`. Verify identity of preserved X-REL and
+#149's X-DATA relations source, then extract lines 15–16, 21–25, 27–44,
+68–69 and 73–76. Preserve the two intersection properties. The result has
+SHA-256 `2ccec4aa046dedb0b3b47b67d0a38837c4a8694687466b7fef136a72fc0031ae`.
+
+| Source | Use in the witness R ∩ (m × range(R)) |
+| --- | --- |
+| UnorderedPairDef, OrderedPairDef | Compare the object pair with the Formal Kuratowski code under the existing set guards. |
+| GraphRangeDef | An old row provides a range witness for its value. |
+| CartesianProductDef | Match the retained key with that value. |
+| SetIntersectionDef | Require membership in the original R as well. |
+
+The same `base.relations` prefix client checks 66 items, including
+`PlanSequencePrefix` at index 65. Removing each Base citation separately
+leaves 66 items and fails in the Kernel. This isolates the dependencies
+of this particular proof. The five do not establish a lower bound for
+other proofs. No Base source or manifest is installed or changed by
+Formal. This comparison adds no existing or comparison target and
+leaves the [Formal proof](#formal-prefix-witness) intact.
 
 ### Strict nonempty prefixes
 
