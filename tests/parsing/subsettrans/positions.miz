@@ -1,0 +1,68 @@
+:: #60. Actual name and spelling tests, without a Base dictionary.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§14.4, 16.2–5, 20.4–5.
+import formal.fol.syntax as FolSyntax, .leaves, .readings, .walk;
+
+:: (i,j) is (1,0) for the provider, (0,4) for the client.
+theorem PilotReadPosition:
+  for V, N, T, f, g, h, u, B, i, j being set st
+    (pilot_readings V, N, T, f, g, h) & u in V & (pilot_written N, T, u, B)
+  holds ex k, l being set st (pilot_position B, f, g, h, i, j, k, l)
+proof
+  let V, N, T, f, g, h, u, B, i, j be set;
+  assume Use: (pilot_readings V, N, T, f, g, h) & u in V & (pilot_written N, T, u, B);
+  Cases: ((pilot_written N, T, u, f) or (pilot_written N, T, u, g) or (pilot_written N, T, u, h))
+  proof
+    thus thesis by Use, PilotReadingsDef;
+  end;
+  Unique: (pilot_unambiguous V, N, T)
+  proof
+    thus thesis by Use, PilotReadingsDef;
+  end;
+  First: ((pilot_written N, T, u, f) implies B = f)
+  proof
+    assume X: (pilot_written N, T, u, f);
+    thus thesis by Use, X, Unique, PilotUnambiguousDef;
+  end;
+  Second: ((pilot_written N, T, u, g) implies B = g)
+  proof
+    assume Y: (pilot_written N, T, u, g);
+    thus thesis by Use, Y, Unique, PilotUnambiguousDef;
+  end;
+  Third: ((pilot_written N, T, u, h) implies B = h)
+  proof
+    assume Z: (pilot_written N, T, u, h);
+    thus thesis by Use, Z, Unique, PilotUnambiguousDef;
+  end;
+  Names: (B = f or B = g or B = h)
+  proof
+    thus thesis by Cases, First, Second, Third;
+  end;
+  X: (B = f implies ex k, l being set st (pilot_position B, f, g, h, i, j, k, l))
+  proof
+    assume Same: B = f;
+    take fol_zero, fol_zero;
+    thus thesis by Same, PilotPositionDef;
+  end;
+  Y: (B = g implies ex k, l being set st (pilot_position B, f, g, h, i, j, k, l))
+  proof
+    assume Same: B = g;
+    take fol_zero, fol_two;
+    thus thesis by Same, PilotPositionDef;
+  end;
+  Z: (B = h implies ex k, l being set st (pilot_position B, f, g, h, i, j, k, l))
+  proof
+    assume Same: B = h;
+    take i, j;
+    thus thesis by Same, PilotPositionDef;
+  end;
+  thus thesis by Names, X, Y, Z;
+end;
+
+theorem PilotPositionTest:
+  for B, F, f, g, h, i, j, k, l, a, b being set st
+    f <> g & f <> h & g <> h & fol_zero <> fol_two &
+    (i <> fol_zero or (j <> fol_zero & j <> fol_two)) &
+    (pilot_position B, f, g, h, i, j, k, l) &
+    (pilot_position F, f, g, h, i, j, a, b)
+  holds (B = F iff k = a & l = b)
+  by PilotPositionDef;

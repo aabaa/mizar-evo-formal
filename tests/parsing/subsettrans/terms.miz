@@ -1,7 +1,9 @@
 :: #60. First TR-03/04 step for matched trees. O 22d63fd0673b9b00e589ef4c363f67ca350277ec
 :: 4.6, 20.1-4. E 9a1ca42bbf29c1658fd166f067527a658d2b3b9e 9.1, 14.4.4, 14.7.5.
 import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.source.parsing;
-import .cursor, .whole, .rows;
+import .group, .restricted, .readings, .spellings, .positions;
+import .cursor, .whole, .rows, .leaves, .scan, .walk, .tables, .occurrences, .append;
+import formal.foundation.integers, formal.foundation.collections;
 
 :: In each matched tree every Var lies under one Restricted. Only the
 :: provider also has enclosing definition parameters. No shadowing here.
@@ -22,16 +24,65 @@ definition
       claim_body = pilot_child(I, item, fol_one) & it = src_seq1(pilot_child(I, claim_body, fol_zero));
 end;
 
+:: Resolve every application by its path through the matched tree.
+:: These claims refer to the Var leaves, never to the operator anchor.
+definition
+  let I be SrcInput;
+  let V be set;
+  pred PilotProviderUsesDef: pilot_provider_uses(I, V) means
+    ex block, decl, body, cond, goal, a, b, c, d being set st
+      block = pilot_child(I, pc_get_last_index(I.nodes), fol_zero) &
+      decl = pilot_child(I, block, fol_one) & body = pilot_child(I, decl, fol_two) &
+      cond = pilot_child(I, body, fol_one) & goal = pilot_child(I, body, fol_two) &
+      a = pilot_child(I, cond, fol_zero) & b = pilot_child(I, cond, fol_one) &
+      c = pilot_child(I, goal, fol_zero) & d = pilot_child(I, goal, fol_one) &
+      (pilot_provider_domain V, a, b, c, d) &
+      (pilot_written I.nodes, I.tokens, a, pilot_lower) &
+      (pilot_written I.nodes, I.tokens, b, pilot_first) &
+      (pilot_written I.nodes, I.tokens, c, pilot_lower) &
+      (pilot_written I.nodes, I.tokens, d, pilot_second);
+end;
+
+definition
+  let I be SrcInput;
+  let V be set;
+  pred PilotClientUsesDef: pilot_client_uses(I, V) means
+    ex item, body, cond, lhs, rhs, goal, a, b, c, d, e, f being set st
+      item = pilot_child(I, pc_get_last_index(I.nodes), fol_one) &
+      body = pilot_child(I, item, fol_one) & cond = pilot_child(I, body, fol_one) &
+      lhs = pilot_child(I, cond, fol_zero) & rhs = pilot_child(I, cond, fol_one) &
+      goal = pilot_child(I, body, fol_two) &
+      a = pilot_child(I, lhs, fol_zero) & b = pilot_child(I, lhs, fol_one) &
+      c = pilot_child(I, rhs, fol_zero) & d = pilot_child(I, rhs, fol_one) &
+      e = pilot_child(I, goal, fol_zero) & f = pilot_child(I, goal, fol_one) &
+      (pilot_client_domain V, a, b, c, d, e, f) &
+      (pilot_written I.nodes, I.tokens, a, pilot_first) &
+      (pilot_written I.nodes, I.tokens, b, pilot_second) &
+      (pilot_written I.nodes, I.tokens, c, pilot_second) &
+      (pilot_written I.nodes, I.tokens, d, pilot_third) &
+      (pilot_written I.nodes, I.tokens, e, pilot_first) &
+      (pilot_written I.nodes, I.tokens, f, pilot_third);
+end;
+
+:: Third spelling and its group and anchor indices in the actual L.
+definition
+  let I be SrcInput;
+  let C, L, H, k, l be set;
+  pred PilotLayoutDef: pilot_layout(I, C, L, H, k, l) means
+    ((pilot_provider_match I, C) & L = pilot_provider_groups(I) &
+      H = pilot_lower & k = fol_one & l = fol_zero) or
+    ((pilot_client_match I, C) & L = pilot_client_groups(I) &
+      H = pilot_third & k = fol_zero & l = pc_four);
+end;
+
 :: A name is at anchor 2j. The odd positions are commas and the qualifier.
 :: Compare original token bytes, keeping the binding token distinct from u.
 definition
   let I be SrcInput;
   let u, g, a, j be set;
   pred PilotCandidateAtDef: pilot_candidate_at(I, u, g, a, j) means
-    ex b, v, w, B being set st (fol_natural j) &
-      (fol_value pc_anchors(pc_get(I.nodes, g)), pc_add(j, j), a) &
-      (fol_value pc_anchors(pc_get(I.nodes, u)), fol_zero, b) &
-      (src_token_at I.tokens, a, v, src_code, B) & (src_token_at I.tokens, b, w, src_code, B);
+    (pilot_at_slot I.tokens, pc_anchors(pc_get(I.nodes, g)),
+      pc_anchors(pc_get(I.nodes, u)), j, pc_add(j, j), a);
 end;
 
 definition
@@ -60,7 +111,7 @@ definition
   let L, u, i, j, g, a be set;
   pred PilotSeenDef: pilot_seen(I, L, u, i, j, g, a) means
     ex h, d being set st (fol_value L, h, g) &
-      (h in i or (h = i & pc_add(d, d) in j)) & (pilot_candidate_at I, u, g, a, d);
+      (pilot_covered h, pc_add(d, d), i, j) & (pilot_candidate_at I, u, g, a, d);
 end;
 
 definition
@@ -71,6 +122,26 @@ definition
     (for g, a being set st (pilot_seen I, L, u, i, j, g, a) holds
       ex t being set st t = pilot_child(I, g, fol_zero) &
         (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, r));
+end;
+
+:: Keep a witness even before its test. The zero/nonzero part of
+:: pilot_scan alone does not identify the future hit or its row.
+definition
+  let I be SrcInput;
+  let L, u, o, s, h, e, w be set;
+  pred PilotTargetDef: pilot_target(I, L, u, o, s, h, e, w) means
+    ex d, g, a, t being set st h in pc_length(L) & e = pc_add(d, d) &
+      (fol_value L, h, g) & (pilot_candidate_at I, u, g, a, d) &
+      t = pilot_child(I, g, fol_zero) &
+      (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, w) & w <> fol_zero;
+end;
+
+definition
+  let I be SrcInput;
+  let L, u, i, j, o, s, r be set;
+  pred PilotTracksDef: pilot_tracks(I, L, u, i, j, o, s, r) means
+    ex h, e, w being set st (pilot_target I, L, u, o, s, h, e, w) &
+      (pilot_cursor h, e, i, j, w, r);
 end;
 
 :: One table slot per original node. o and s are distinct caller-supplied
@@ -106,24 +177,53 @@ definition
     requires (pilot_ready I, C) & (fol_natural o) & (fol_natural s) & o <> s &
       (((pilot_provider_match I, C) & L = pilot_provider_groups(I)) or
        ((pilot_client_match I, C) & L = pilot_client_groups(I)))
-    ensures (pilot_term_table I, L, o, s, result) or
-      (result = fol_zero & not (ex R being set st (pilot_term_table I, L, o, s, R)))
+    ensures ((pilot_term_table I, L, o, s, result) or
+      (result = fol_zero & not (ex R being set st (pilot_term_table I, L, o, s, R)))) &
+      (for T being set st (pilot_term_table I, L, o, s, T) holds result = T)
   do
+    ghost const V := pilot_keys(I.nodes, pc_length(I.nodes));
+    assert (pilot_unambiguous V, I.nodes, I.tokens);
+    assert (pilot_provider_match I, C) implies (pilot_provider_uses I, V)
+      by PilotProviderMatchDef, PilotRestrictedMatchDef, PilotConditionDef,
+        PilotApplyMatchDef, PilotSingleRead, PilotProviderUsesDef;
+    assert (pilot_client_match I, C) implies (pilot_client_uses I, V)
+      by PilotClientMatchDef, PilotRestrictedMatchDef, PilotConditionDef,
+        PilotApplyMatchDef, PilotSingleRead, PilotClientUsesDef;
+    assert ((pilot_provider_match I, C) implies
+      (pilot_readings V, I.nodes, I.tokens, pilot_first, pilot_second, pilot_lower)) &
+      ((pilot_client_match I, C) implies
+      (pilot_readings V, I.nodes, I.tokens, pilot_first, pilot_second, pilot_third))
+      by PilotProviderUsesDef, PilotClientUsesDef, PilotProviderReadings, PilotClientReadings;
+    assert for H, k, l being set st (pilot_layout I, C, L, H, k, l) holds
+      pilot_first <> pilot_second & pilot_first <> H & pilot_second <> H &
+      fol_zero <> fol_two & (k <> fol_zero or (l <> fol_zero & l <> fol_two));
     var R := fol_zero;
     var u := fol_zero;
     while u in pc_length(I.nodes) do
       invariant (pilot_term_prefix I, L, o, s, R, u) &
         (u in pc_length(I.nodes) or u = pc_length(I.nodes));
+      invariant for T being set st (pilot_term_table I, L, o, s, T) holds
+        (pilot_fits R, T, u) by PilotFitsStart, PilotJoin;
       var row := fol_zero;
       const z := pc_get(I.nodes, u);
       if pc_tag(z) = src_var do
         const b := pc_get(pc_anchors(z), fol_zero);
         const name := pc_right(pc_right(pc_get(I.tokens, b)));
+        assert u in V & (pilot_written I.nodes, I.tokens, u, name) by PilotLeafRead;
+        assert for H, k, l being set st (pilot_layout I, C, L, H, k, l) holds
+          ex h, e being set st (pilot_position name, pilot_first, pilot_second, H, k, l, h, e)
+          by PilotLayoutDef, PilotReadPosition;
+        assert (pilot_single_position I, L, u);
+        assert for H, k, l, h, e, w being set st (pilot_layout I, C, L, H, k, l) &
+          (pilot_target I, L, u, o, s, h, e, w) holds
+          (pilot_position name, pilot_first, pilot_second, H, k, l, h, e);
         var i := fol_zero;
         while i in pc_length(L) do
           invariant (fol_natural i) & (i in pc_length(L) or i = pc_length(L)) &
             (pilot_single_position I, L, u) &
             (pilot_scan I, L, u, i, fol_zero, o, s, row);
+          invariant (pilot_tracks I, L, u, i, fol_zero, o, s, row)
+            by PilotScanStart, PilotGroupStep;
           const g := pc_get(L, i);
           const A := pc_anchors(pc_get(I.nodes, g));
           var j := fol_zero;
@@ -132,24 +232,57 @@ definition
               (ex d being set st (fol_natural d) & j = pc_add(d, d)) &
               (pilot_single_position I, L, u) &
               (pilot_scan I, L, u, i, j, o, s, row);
+            invariant (pilot_tracks I, L, u, i, j, o, s, row) by PilotCursorVisit;
             const a := pc_get(A, j);
-            if pc_right(pc_right(pc_get(I.tokens, a))) = name do
+            const spelling := pc_right(pc_right(pc_get(I.tokens, a)));
+            ghost const previous := row;
+            assert for H, k, l being set st (pilot_layout I, C, L, H, k, l) holds
+              (pilot_position spelling, pilot_first, pilot_second, H, k, l, i, j);
+            assert for h, e, w being set st (pilot_target I, L, u, o, s, h, e, w) holds
+              (name = spelling iff h = i & e = j) by PilotPositionTest, PilotLayoutDef;
+            assert for h, e, w being set st (pilot_target I, L, u, o, s, h, e, w) holds
+              (pilot_stride h, e, i, j, pc_add(j, fol_one), pc_add(j, fol_two));
+            if spelling = name do
+              assert ex d being set st j = pc_add(d, d) &
+                (pilot_candidate_at I, u, g, a, d) by PilotMatchedBytes, PilotCandidateAtDef;
+              assert row = fol_zero by PilotCursorVisit, PilotTracksDef;
               if row <> fol_zero do return fol_zero; end;
               const t := pilot_child(I, g, fol_zero);
+              assert src_object <> src_notation &
+                (pc_tag(pc_get(I.nodes, t)) = src_object or pc_tag(pc_get(I.nodes, t)) = src_notation)
+                by PilotGroupMatchDef, PilotGroupTag;
               var p := s;
               if pc_tag(pc_get(I.nodes, t)) = src_object do p := o; end;
-              const term := fol_free(a);
-              row := src_seq3(src_seq3(g, a, t), term, fol_atom(fol_predicate_symbol(p), src_seq1(term)));
+              row := pilot_open_row(g, a, t, p);
+              assert row <> fol_zero &
+                (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, row)
+                by PilotOpenRowNonzero, PilotSelectedRow, PilotGroupTag;
             end;
+            assert for h, e, w being set st (pilot_target I, L, u, o, s, h, e, w) holds
+              (pilot_visit name, spelling, w, previous, row) by PilotVisitDef, PilotBindingUnique;
             j := pc_add(j, fol_two);
           end;
+          assert (fol_successor i, pc_add(i, fol_one)) &
+            (for h, e, w being set st (pilot_target I, L, u, o, s, h, e, w) & h = i
+              holds e in pc_length(A));
           i := pc_add(i, fol_one);
         end;
+        assert row <> fol_zero by PilotScanExit;
         if row = fol_zero do return fol_zero; end;
       end;
-      R := pc_concat(R, src_seq1(row));
+      assert for T being set st (pilot_term_table I, L, o, s, T) holds
+        (fol_value T, u, row) by PilotSlotTotal, PilotNodeUnique;
+      const next := pc_concat(R, src_seq1(row));
+      assert (lib_concat R, u, src_seq1(row), fol_one, next) by PcConcatDef, PcLengthDef;
+      assert (lib_nat_add u, fol_zero, u) & (fol_successor fol_zero, fol_one);
+      assert (fol_successor u, pc_add(u, fol_one)) & (fol_sequence next, pc_add(u, fol_one))
+        by PilotUnitTrace, PilotJoin, PcAddDef, LibNatAddDef;
+      assert (pilot_extension R, u, row, next, pc_add(u, fol_one)) by PilotJoin;
+      R := next;
       u := pc_add(u, fol_one);
     end;
+    assert for T being set st (pilot_term_table I, L, o, s, T) holds R = T
+      by PilotFitsExit, PilotTermTableDef, PilotTermPrefixDef;
     return R;
   end;
 end;
@@ -200,9 +333,19 @@ definition
     const P := pair.provider_input;
     const Q := pair.client_input;
     const A := pilot_terms(P, CD, pilot_provider_groups(P), o, s);
-    if A = fol_zero do return bad; end;
+    if A = fol_zero do
+      assert not (ex U being set st (pilot_term_table P, pilot_provider_groups(P), o, s, U))
+        by PilotStored, PilotSlotTotal, PilotTermTableDef, PilotTermPrefixDef;
+      return bad;
+    end;
     const B := pilot_terms(Q, CT, pilot_client_groups(Q), o, s);
-    if B = fol_zero do return bad; end;
+    if B = fol_zero do
+      assert not (ex U being set st (pilot_term_table Q, pilot_client_groups(Q), o, s, U))
+        by PilotStored, PilotSlotTotal, PilotTermTableDef, PilotTermPrefixDef;
+      return bad;
+    end;
+    assert for U, V being set st (pilot_term_table D, pilot_provider_groups(D), o, s, U) &
+      (pilot_term_table T, pilot_client_groups(T), o, s, V) holds A = U & B = V;
     return PilotTermResult(syntax_pair: pair, guard_serials: src_seq2(o, s),
       provider_terms: A, client_terms: B);
   end;

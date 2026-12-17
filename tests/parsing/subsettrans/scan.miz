@@ -22,33 +22,63 @@ theorem PilotScanStart:
     (pilot_cursor h, e, fol_zero, fol_zero, w, fol_zero)
   by PilotCursorDef, PilotCoveredDef, FolZeroDef;
 
+:: A visit has no successor on a second hit. l and m retain the two
+:: intermediate rows. The last comparison must leave a nonzero result.
+:: Coordinates are group and even anchor, with (i,j) for the third test.
+
+definition
+  let B, f, a, r, q be set;
+  pred PilotVisitDef: pilot_visit(B, f, a, r, q) means
+    (B = f & r = fol_zero & q = a) or (B <> f & q = r);
+end;
+
+:: The arithmetic part of one iteration, independent of spelling.
+definition
+  let h, e, i, j, k, l be set;
+  pred PilotStrideDef: pilot_stride(h, e, i, j, k, l) means
+    (fol_successor j, k) & (fol_successor k, l) &
+    (h = i implies e <> k) & not i in i & not j in j;
+end;
+
+definition
+  let h, e, i, j, l, w, r be set;
+  pred PilotCrossDef: pilot_cross(h, e, i, j, l, w, r) means
+    ((h = i & e = j) implies r = fol_zero & (pilot_cursor h, e, i, l, w, w)) &
+    ((h <> i or e <> j) implies (pilot_cursor h, e, i, l, w, r));
+end;
+
 :: k is the skipped odd slot, l the next even slot. Instantiate the
 :: successor membership law twice at e. On a hit neither coordinate
 :: has passed itself, so the test for a duplicate must fail.
 theorem PilotScanStep:
   for h, e, i, j, k, l, w, r being set st
-    (pilot_cursor h, e, i, j, w, r) &
-    (fol_successor j, k) & (fol_successor k, l) &
-    (h = i implies e <> k) & not i in i & not j in j holds
-    ex b being set st b = l &
-    ((h = i & e = j) implies r = fol_zero & (pilot_cursor h, e, i, b, w, w)) &
-    ((h <> i or e <> j) implies (pilot_cursor h, e, i, b, w, r))
+    (pilot_cursor h, e, i, j, w, r) & (pilot_stride h, e, i, j, k, l) holds
+    (pilot_cross h, e, i, j, l, w, r)
 proof
   let h, e, i, j, k, l, w, r be set;
-  assume Given: (pilot_cursor h, e, i, j, w, r) &
+  assume Start: (pilot_cursor h, e, i, j, w, r) & (pilot_stride h, e, i, j, k, l);
+  Given: ((pilot_cursor h, e, i, j, w, r) &
     (fol_successor j, k) & (fol_successor k, l) &
-    (h = i implies e <> k) & not i in i & not j in j;
+    (h = i implies e <> k) & not i in i & not j in j)
+  proof
+    thus thesis by Start, PilotStrideDef;
+  end;
+  Skipped: (ex b being set st b = k & (fol_successor j, b) & (fol_successor b, l))
+  proof
+    take k;
+    thus thesis by Given;
+  end;
   Old: (pilot_cursor h, e, i, j, w, r)
   proof
     thus thesis by Given;
   end;
   First: (e in k iff e in j or e = j)
   proof
-    thus thesis by Given, FolSuccessorDef;
+    thus thesis by Skipped, FolSuccessorDef;
   end;
   Second: (e in l iff e in k or e = k)
   proof
-    thus thesis by Given, FolSuccessorDef;
+    thus thesis by Skipped, FolSuccessorDef;
   end;
   Odd: (h = i implies e <> k)
   proof
@@ -70,8 +100,72 @@ proof
   proof
     thus thesis by Position, PilotCoveredDef;
   end;
-  take l;
-  thus thesis by Old, Hit, Miss, PilotCursorDef;
+  thus thesis by Old, Hit, Miss, PilotCursorDef, PilotCrossDef;
+end;
+
+definition
+  let h, e, i, l, w, r, B, F be set;
+  pred PilotAdvanceDef: pilot_advance(h, e, i, l, w, r, B, F) means
+    ex q being set st (pilot_visit B, F, w, r, q) & (pilot_cursor h, e, i, l, w, q);
+end;
+
+:: B and F are the bytes actually compared. On a hit the algorithm
+:: must write w, the row of the unique candidate. On a miss it keeps r.
+theorem PilotCursorVisit:
+  for h, e, i, j, k, l, w, r, B, F being set st
+    (pilot_cursor h, e, i, j, w, r) & (pilot_stride h, e, i, j, k, l) &
+    (B = F iff h = i & e = j) holds
+    (B = F implies r = fol_zero) &
+    (pilot_advance h, e, i, l, w, r, B, F) &
+    (for q being set st (pilot_visit B, F, w, r, q) holds (pilot_cursor h, e, i, l, w, q))
+proof
+  let h, e, i, j, k, l, w, r, B, F be set;
+  assume Input: (pilot_cursor h, e, i, j, w, r) & (pilot_stride h, e, i, j, k, l) &
+    (B = F iff h = i & e = j);
+  Step: ((pilot_cursor h, e, i, j, w, r) & (pilot_stride h, e, i, j, k, l) implies
+    (pilot_cross h, e, i, j, l, w, r))
+  proof
+    thus thesis by PilotScanStep;
+  end;
+  Test: ((pilot_cross h, e, i, j, l, w, r) & (B = F iff h = i & e = j))
+  proof
+    thus thesis by Input, Step;
+  end;
+  Hit: (B = F implies r = fol_zero & (pilot_cursor h, e, i, l, w, w))
+  proof
+    thus thesis by Test, PilotCrossDef;
+  end;
+  Miss: (B <> F implies (pilot_cursor h, e, i, l, w, r))
+  proof
+    thus thesis by Test, PilotCrossDef;
+  end;
+  Write: (B = F implies (pilot_advance h, e, i, l, w, r, B, F))
+  proof
+    assume Same: B = F;
+    Move: (ex q being set st (pilot_visit B, F, w, r, q) & (pilot_cursor h, e, i, l, w, q))
+    proof
+      take w;
+      thus thesis by Hit, Same, PilotVisitDef;
+    end;
+    thus thesis by Move, PilotAdvanceDef;
+  end;
+  Keep: (B <> F implies (pilot_advance h, e, i, l, w, r, B, F))
+  proof
+    assume Other: B <> F;
+    Move: (ex q being set st (pilot_visit B, F, w, r, q) & (pilot_cursor h, e, i, l, w, q))
+    proof
+      take r;
+      thus thesis by Miss, Other, PilotVisitDef;
+    end;
+    thus thesis by Move, PilotAdvanceDef;
+  end;
+  Every: (for q being set st (pilot_visit B, F, w, r, q) holds (pilot_cursor h, e, i, l, w, q))
+  proof
+    let q be set;
+    assume Visit: (pilot_visit B, F, w, r, q);
+    thus thesis by Visit, Hit, Miss, PilotVisitDef;
+  end;
+  thus thesis by Hit, Write, Keep, Every;
 end;
 
 :: Use the successor law at h. At group end j is the full anchor

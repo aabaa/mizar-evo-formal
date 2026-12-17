@@ -58,8 +58,8 @@ predicate parentheses in principle. Grammar and compatibility review remain
 pending. The [pinned parser rejected four revised files](formal/foundation/review.md).
 The constructor file passed syntax only, with unchecked imports. Core and
 library bindings, dependency and type checking, executable refinements,
-execution and MML correspondence remain open. Of 52 expectations, eight
-have [both local and linked source proofs](#migration) and 44 remain open.
+execution and MML correspondence remain open. Of 52 expectations, nine
+have [both local and linked source proofs](#migration) and 43 remain open.
 
 The FOL examples below have no recorded semantic evaluation or proof.
 
@@ -334,8 +334,8 @@ The explicit `take i` block parsed but stopped before the kernel at
 `subset.source.unsupported_or_inconsistent`. The direct retry of
 `PlanSequencePrefix` with all three local FOL lemmas was unproved.
 
-**Seventeen original statements have local and linked source proofs.**
-Thirteen use their original files. Four have separate proofs using the
+**Eighteen original statements have local and linked source proofs.**
+Fourteen use their original files. Four have separate proofs using the
 [Base #5 comparison](#field-projections-and-original-statements). Each
 statement counts once. Of the eleven through processor #149, seven passed on
 [processor #143](https://github.com/aabaa/mizar-evo/commit/ed81b37db0f9940f39bac594e9447489661e2da9).
@@ -352,7 +352,7 @@ theorem artifacts.
 
 | Existing targets | Local | Linked | Open |
 | --- | ---: | ---: | ---: |
-| Foundation (68) | 12 | 12 | 56 |
+| Foundation (68) | 13 | 13 | 55 |
 | SRC-01 (70) | 4 | 4 | 66 |
 | Pilot (6) | 1 | 1 | 5 |
 | SAT encoding helpers (5) | 0 | 0 | 5 |
@@ -579,9 +579,9 @@ proving extensionality and checking the full contracts were still open at #149.
 
 At [#149](https://github.com/aabaa/mizar-evo/commit/89d537e82c50c182686f9863d20bdd937382aa26)
 [eight more helpers](tests/parsing/subsettrans/README.md#checked-steps-for-the-three-loops)
-check locally and through full imports. The [scan](tests/parsing/subsettrans/scan.miz)
+check locally and through full imports. The [scan](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/scan.miz)
 tracks one matching position across each anchor step, group advance
-and exit. The [table construction](tests/parsing/subsettrans/occurrences.miz)
+and exit. The [table construction](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/occurrences.miz)
 uses local row availability and a common choice at each key. It derives
 functionality and builds a sequence. All tables fitting that relation
 agree row by row. The step to family equality assumes sequence
@@ -633,7 +633,7 @@ for families fitting a functional relation now check without assuming
 `pilot_ext`. The [prefix proof](formal/foundation/base_prefix.miz)
 also checks against the unmodified [Base #5 candidate](https://github.com/aabaa/mizar-evo-base/pull/5).
 This repeats `PlanSequencePrefix`, one of the **11 existing linked targets**.
-The **one linked comparison** is [Restrict](tests/parsing/subsettrans/comparison/imports.sh#L105-L116).
+The **one linked comparison** is [Restrict](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/tests/parsing/subsettrans/comparison/imports.sh#L105-L116).
 The evidence for PairAgreement is local only. No additional original goal closed.
 
 At #153 the strict package still stops at `fol.syntax: name.unsupported-signature` in
@@ -655,7 +655,7 @@ lemma file nor the singleton Algorithm is certified by these proofs.
 The separate linked comparison count remains one.
 
 [Sixteen new helpers](tests/parsing/subsettrans/fields.md#proof-dependencies)
-bring the pilot helper count to **55**. They construct the spelling graph
+brought the pilot helper count to **55** at #154. They construct the spelling graph
 under explicit reading hypotheses, project a candidate from the original
 fields, bound the scan, characterize the entire table for a partition,
 and transfer a witnessed append and a private return. The existing
@@ -666,6 +666,26 @@ the actual loops and contracts remain open. The strict references for
 `whole` pass. Those for `terms`, `reference` and `check` stop at
 `checker.unsupported-application`. Ordinary package check and build stop
 on the local proof label `Rows` in `rows.miz`. See the [strict probes](tests/parsing/subsettrans/fields.md#strict-package).
+
+#### Proof steps in the Algorithms
+
+At [processor #155](https://github.com/aabaa/mizar-evo/commit/b724ff5ff1be454122e6193d00296d4bbe84a3ac)
+[RepeatedEnumerationInvalid](formal/foundation/examples.miz#L221-L279) passes
+local and linked checks in its original file prefix. Injectivity would
+identify the two keys 0 and 1 storing the same payload. The four separate
+proofs still have [open declarations](tests/parsing/subsettrans/loops.md#moving-the-four-proofs).
+
+[Ten more helpers](tests/parsing/subsettrans/loops.md) bring the cumulative
+pilot count to **65**. [The actual Algorithms](tests/parsing/subsettrans/terms.miz)
+cite 14 earlier and eight new helpers in assertions and invariants. The
+source proofs include a scan step from the actual spelling test under
+position and stride hypotheses, preservation and last lookup for a
+successful singleton concatenation, and equality at a complete table.
+All four strict entries resolve references. Typing still stops at
+`algorithms.unsupported_source_types`. The three loop proofs and normal
+returns remain open. A [minimal projection](tests/parsing/subsettrans/loops.md#isolated-execution)
+executes on the original nine-field declaration with synthetic field values.
+The full match, scan and table construction have yet to run.
 
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)

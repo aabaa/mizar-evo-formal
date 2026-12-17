@@ -21,9 +21,9 @@ theorem PilotInputCandidate:
       leaf = src_node(src_term, span, src_var, U, children, fol_zero) &
       z = src_node(src_bindings, p, src_notation, A, C, D) &
       q = src_node(src_type, s, K, H, fol_zero, J)
-  by PilotAtDef, SrcTokenAtDef, FolSequenceDef, FolGraphDef;
+  by PilotAtSlotDef, SrcTokenAtDef, FolSequenceDef, FolGraphDef;
 
-:: For arbitrary witnesses of PilotAtDef in walk, recover the two
+:: For arbitrary witnesses of PilotAtSlotDef in walk, recover the two
 :: actual token indices. No inverse of pc_get is assumed.
 theorem PilotSlotWitness:
   for A, U, k, l, e, x, y, a, b, T, v, w, B being set st

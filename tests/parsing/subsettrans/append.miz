@@ -1,5 +1,6 @@
 :: #60. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§14.4, 16.2–5, 20.4–5.
-import formal.fol.syntax as FolSyntax, formal.foundation.collections, .occurrences;
+import formal.fol.syntax as FolSyntax, formal.foundation.integers, formal.foundation.collections;
+import formal.source.syntax, .occurrences;
 
 definition
   let R, n, T be set;
@@ -8,17 +9,25 @@ definition
       ((fol_value T, i, y) iff (fol_value R, i, y));
 end;
 
+definition
+  let R, n, x, T, m be set;
+  pred PilotExtensionDef: pilot_extension(R, n, x, T, m) means
+    (fol_successor n, m) & (fol_sequence T, m) & (fol_value T, n, x) &
+    (pilot_preserved R, n, T);
+end;
+
 theorem PilotAppendFits:
   for R, A, n, x, T, m being set st
-    (pilot_fits R, A, n) & (fol_value A, n, x) & (fol_successor n, m) &
-    (fol_sequence T, m) & (fol_value T, n, x) &
-    (pilot_preserved R, n, T)
-  holds ex U being set st U = T & (lib_append R, n, x, U) & (pilot_fits U, A, m)
+    (pilot_fits R, A, n) & (fol_value A, n, x) & (pilot_extension R, n, x, T, m)
+  holds (lib_append R, n, x, T) & (pilot_fits T, A, m)
 proof
   let R, A, n, x, T, m be set;
-  assume Input: (pilot_fits R, A, n) & (fol_value A, n, x) & (fol_successor n, m) &
-    (fol_sequence T, m) & (fol_value T, n, x) &
-    (pilot_preserved R, n, T);
+  assume Given: (pilot_fits R, A, n) & (fol_value A, n, x) & (pilot_extension R, n, x, T, m);
+  Input: ((pilot_fits R, A, n) & (fol_value A, n, x) & (fol_successor n, m) &
+    (fol_sequence T, m) & (fol_value T, n, x) & (pilot_preserved R, n, T))
+  proof
+    thus thesis by Given, PilotExtensionDef;
+  end;
   Copy: (pilot_preserved R, n, T)
   proof
     thus thesis by Input;
@@ -96,6 +105,209 @@ proof
     end;
     thus thesis by Values, PilotAllowedDef;
   end;
-  take T;
   thus thesis by Input, Append, Length, Old, Last, PilotFitsDef;
+end;
+
+:: Open the recurrence at i = 0 in the trace for n + 1. Its next
+:: key must be 1, so the end value is a successor of the start.
+theorem PilotUnitTrace:
+  for D, b, n, m, j, x, y being set st
+    (fol_successor fol_zero, fol_one) & (fol_successor fol_one, b) &
+    (fol_sequence D, b) & (fol_value D, fol_zero, n) & (fol_value D, fol_one, m) &
+    (fol_successor fol_zero, j) & (fol_value D, fol_zero, x) & (fol_value D, j, y) &
+    (fol_successor x, y) holds ex k being set st k = j & k = fol_one &
+      x = n & y = m & (fol_successor n, m)
+proof
+  let D, b, n, m, j, x, y be set;
+  assume Trace: (fol_successor fol_zero, fol_one) & (fol_successor fol_one, b) &
+    (fol_sequence D, b) & (fol_value D, fol_zero, n) & (fol_value D, fol_one, m) &
+    (fol_successor fol_zero, j) & (fol_value D, fol_zero, x) & (fol_value D, j, y) &
+    (fol_successor x, y);
+  First: (fol_zero in fol_one)
+  proof
+    Law: (fol_zero in fol_one iff fol_zero in fol_zero or fol_zero = fol_zero)
+    proof
+      thus thesis by Trace, FolSuccessorDef;
+    end;
+    thus thesis by Law;
+  end;
+  Both: (fol_zero in b & fol_one in b)
+  proof
+    Start: (fol_zero in b iff fol_zero in fol_one or fol_zero = fol_one)
+    proof
+      thus thesis by Trace, FolSuccessorDef;
+    end;
+    Stop: (fol_one in b iff fol_one in fol_one or fol_one = fol_one)
+    proof
+      thus thesis by Trace, FolSuccessorDef;
+    end;
+    thus thesis by First, Start, Stop;
+  end;
+  Index: (j = fol_one)
+  proof
+    Same: (for p being object holds (p in j iff p in fol_one))
+    proof
+      let p be object;
+      Left: (p in j iff p in fol_zero or p = fol_zero)
+      proof
+        thus thesis by Trace, FolSuccessorDef;
+      end;
+      Right: (p in fol_one iff p in fol_zero or p = fol_zero)
+      proof
+        thus thesis by Trace, FolSuccessorDef;
+      end;
+      thus thesis by Left, Right;
+    end;
+    thus thesis by Same;
+  end;
+  Initial: (x = n)
+  proof
+    thus thesis by Trace, Both, FolSequenceDef, FolGraphDef;
+  end;
+  Final: (y = m)
+  proof
+    thus thesis by Trace, Both, Index, FolSequenceDef, FolGraphDef;
+  end;
+  Step: (fol_successor x, y)
+  proof
+    thus thesis by Trace;
+  end;
+  take j;
+  thus thesis by Index, Initial, Final, Step;
+end;
+
+:: At the successful pc_concat branch of the outer update. Use the
+:: addition trace for the output length and the zero offset for the
+:: last row. The row laws hold even if there is no fitting table A.
+theorem PilotJoin:
+  for R, n, x, T being set st
+    (lib_concat R, n, src_seq1(x), fol_one, T) & (lib_nat_add n, fol_zero, n) &
+    fol_zero in fol_one holds
+    (ex m being set st (lib_nat_add n, fol_one, m) & (fol_sequence T, m)) &
+    (pilot_preserved R, n, T) & (fol_value T, n, x) &
+    (for b being set st (fol_successor n, b) & (fol_sequence T, b) holds
+      (pilot_extension R, n, x, T, b) &
+      (for A being set st (pilot_fits R, A, n) & (fol_value A, n, x) holds
+        (lib_append R, n, x, T) & (pilot_fits T, A, b)))
+proof
+  let R, n, x, T be set;
+  assume Join: (lib_concat R, n, src_seq1(x), fol_one, T) & (lib_nat_add n, fol_zero, n) &
+    fol_zero in fol_one;
+  Laws: ((for i, y being set st i in n holds ((fol_value T, i, y) iff (fol_value R, i, y))) &
+    (for j, k, y being set st j in fol_one & (lib_nat_add n, j, k) holds
+      ((fol_value T, k, y) iff (fol_value src_seq1(x), j, y))))
+  proof
+    thus thesis by Join, LibConcatDef;
+  end;
+  Saved: (pilot_preserved R, n, T)
+  proof
+    All: (for i being set st i in n holds for y being set st y in {i, y} holds
+      ((fol_value T, i, y) iff (fol_value R, i, y)))
+    proof
+      let i be set;
+      assume Key: i in n;
+      let y be set;
+      assume Guard: y in {i, y};
+      Rule: (i in n & (i in n implies ((fol_value T, i, y) iff (fol_value R, i, y))))
+      proof
+        thus thesis by Key, Laws;
+      end;
+      thus thesis by Rule;
+    end;
+    thus thesis by All, PilotPreservedDef;
+  end;
+  Here: (fol_zero in fol_one & (lib_nat_add n, fol_zero, n) &
+    (fol_zero in fol_one & (lib_nat_add n, fol_zero, n) implies
+    ((fol_value T, n, x) iff (fol_value src_seq1(x), fol_zero, x))))
+  proof
+    thus thesis by Join, Laws;
+  end;
+  Read: (ex S being set st S = src_seq1(x) & (fol_value S, fol_zero, x))
+  proof
+    Entry: (fol_pair(fol_zero, x) in {fol_pair(fol_zero, x)})
+    proof
+      thus thesis;
+    end;
+    take src_seq1(x);
+    thus thesis by Entry, SrcSeq1Def, FolValueDef;
+  end;
+  Last: (fol_value T, n, x)
+  proof
+    Singleton: (fol_value src_seq1(x), fol_zero, x)
+    proof
+      thus thesis by Read;
+    end;
+    thus thesis by Here, Singleton;
+  end;
+  Size: (ex m being set st (lib_nat_add n, fol_one, m) & (fol_sequence T, m))
+  proof
+    thus thesis by Join, LibConcatDef;
+  end;
+  Next: (for b being set st (fol_successor n, b) & (fol_sequence T, b) holds
+      (pilot_extension R, n, x, T, b) &
+      (for A being set st (pilot_fits R, A, n) & (fol_value A, n, x) holds
+        (lib_append R, n, x, T) & (pilot_fits T, A, b)))
+  proof
+    let b be set;
+    assume Step: (fol_successor n, b) & (fol_sequence T, b);
+    Extend: (pilot_extension R, n, x, T, b)
+    proof
+      thus thesis by Step, Saved, Last, PilotExtensionDef;
+    end;
+    Fits: (for A being set st (pilot_fits R, A, n) & (fol_value A, n, x) holds
+      (lib_append R, n, x, T) & (pilot_fits T, A, b))
+    proof
+      let A be set;
+      assume Prefix: (pilot_fits R, A, n) & (fol_value A, n, x);
+      Append: ((pilot_fits R, A, n) & (fol_value A, n, x) & (pilot_extension R, n, x, T, b) implies
+        (lib_append R, n, x, T) & (pilot_fits T, A, b))
+      proof
+        thus thesis by PilotAppendFits;
+      end;
+      thus thesis by Prefix, Extend, Append;
+    end;
+    thus thesis by Extend, Fits;
+  end;
+  thus thesis by Saved, Last, Size, Next;
+end;
+
+:: At the node count, fitting a candidate table gives equality with
+:: that table, including when a row is the zero sentinel.
+theorem PilotFitsExit:
+  for R, T, n being set st (pilot_fits R, T, n) & (fol_sequence T, n) holds ex U being set st U = R & U = T
+proof
+  let R, T, n be set;
+  assume End: (pilot_fits R, T, n) & (fol_sequence T, n);
+  Graphs: ((fol_graph R, n) & (fol_graph T, n))
+  proof
+    thus thesis by End, PilotFitsDef, FolSequenceDef;
+  end;
+  Agree: (for i being set st i in n holds
+    for x, y being set st (fol_value R, i, x) & (fol_value T, i, y) holds x = y)
+  proof
+    let i be set;
+    assume Key: i in n;
+    let x, y be set;
+    assume Pair: (fol_value R, i, x) & (fol_value T, i, y);
+    Guard: (x in {i, x})
+    proof
+      thus thesis;
+    end;
+    Stored: (fol_value T, i, x)
+    proof
+      Here: ((pilot_fits R, T, n) & i in n & (fol_value R, i, x))
+      proof
+        thus thesis by End, Key, Pair;
+      end;
+      thus thesis by Here, Guard, PilotFitsDef, PilotAllowedDef;
+    end;
+    thus thesis by Key, Pair, Stored, Graphs, FolGraphDef;
+  end;
+  Members: (for p being object holds (p in R iff p in T))
+  proof
+    let p be object;
+    thus thesis by Graphs, Agree, FolGraphDef, FolValueDef;
+  end;
+  take R;
+  thus thesis by Members;
 end;
