@@ -204,3 +204,606 @@ theorem PilotScanExit:
     (pilot_cursor h, e, n, fol_zero, w, r) & h in n & w <> fol_zero
   holds r = w & r <> fol_zero
   by PilotCursorDef, PilotCoveredDef;
+
+:: The anchor lengths are two, four and six. The last two are sums at the use site.
+
+definition
+  let four, five, six be set;
+  pred PilotScaleDef: pilot_scale(four, five, six) means
+    (fol_successor fol_zero, fol_one) & (fol_successor fol_one, fol_two) &
+    (fol_successor fol_two, fol_three) & (fol_successor fol_three, four) &
+    (fol_successor four, five) & (fol_successor five, six);
+end;
+
+:: All cutpoints, including the exit. The object group has length two.
+definition
+  let n, j, four, six be set;
+  pred PilotLiveDef: pilot_live(n, j, four, six) means
+    j = fol_zero or (j = fol_two & (n = four or n = six)) or (j = four & n = six);
+end;
+
+definition
+  let n, j, four, six be set;
+  pred PilotCutDef: pilot_cut(n, j, four, six) means
+    j = n or (pilot_live n, j, four, six);
+end;
+
+:: The two successive increments determine both the skipped slot and the next cut.
+theorem PilotDoubleStep:
+  for j, k, l, a, b being set st
+    (fol_successor j, k) & (fol_successor k, l) & (fol_successor j, a) & (fol_successor a, b)
+  holds ex x, y being set st x = k & y = l & x = a & y = b
+proof
+  let j, k, l, a, b be set;
+  assume Steps: (fol_successor j, k) & (fol_successor k, l) & (fol_successor j, a) & (fol_successor a, b);
+  First: ((fol_successor j, k) & (fol_successor j, a) implies ex m being set st m = k & m = a)
+  proof
+    assume Pair: (fol_successor j, k) & (fol_successor j, a);
+    Same: (for p being object holds p in k iff p in a)
+    proof
+      let p be object;
+      Left: (p in k iff p in j or p = j)
+      proof
+        thus thesis by Pair, FolSuccessorDef;
+      end;
+      Right: (p in a iff p in j or p = j)
+      proof
+        thus thesis by Pair, FolSuccessorDef;
+      end;
+      thus thesis by Left, Right;
+    end;
+    take k;
+    thus thesis by Same;
+  end;
+  Middle: (k = a)
+  proof
+    thus thesis by First, Steps;
+  end;
+  Second: ((fol_successor k, l) & (fol_successor k, b) implies ex m being set st m = l & m = b)
+  proof
+    assume Pair: (fol_successor k, l) & (fol_successor k, b);
+    Same: (for p being object holds p in l iff p in b)
+    proof
+      let p be object;
+      Left: (p in l iff p in k or p = k)
+      proof
+        thus thesis by Pair, FolSuccessorDef;
+      end;
+      Right: (p in b iff p in k or p = k)
+      proof
+        thus thesis by Pair, FolSuccessorDef;
+      end;
+      thus thesis by Left, Right;
+    end;
+    take l;
+    thus thesis by Same;
+  end;
+  take k, l;
+  thus thesis by Middle, Steps, Second;
+end;
+
+definition
+  let four, six be set;
+  pred PilotLimitsDef: pilot_limits(four, six) means
+    fol_zero in fol_two & fol_zero in four & fol_two in four &
+    fol_zero in six & fol_two in six & four in six &
+    not fol_two in fol_two & not four in four & not six in six;
+end;
+
+theorem PilotCuts:
+  for four, five, six being set st (pilot_scale four, five, six)
+  holds ex n being set st n = six & (pilot_limits four, n)
+proof
+  let four, five, six be set;
+  assume Scale: (pilot_scale four, five, six);
+  First: (fol_zero in fol_one)
+  proof
+    Law: (fol_zero in fol_one iff fol_zero in fol_zero or fol_zero = fol_zero)
+    proof
+      thus thesis by Scale, PilotScaleDef, FolSuccessorDef;
+    end;
+    thus thesis by Law;
+  end;
+  Two: (fol_zero in fol_two)
+  proof
+    Law: (fol_zero in fol_two iff fol_zero in fol_one or fol_zero = fol_one)
+    proof
+      thus thesis by Scale, PilotScaleDef, FolSuccessorDef;
+    end;
+    thus thesis by Law, First;
+  end;
+  Four: (fol_zero in four & fol_two in four)
+  proof
+    A: ((fol_zero in fol_three iff fol_zero in fol_two or fol_zero = fol_two) &
+      (fol_two in fol_three iff fol_two in fol_two or fol_two = fol_two))
+    proof
+      thus thesis by Scale, PilotScaleDef, FolSuccessorDef;
+    end;
+    B: ((fol_zero in four iff fol_zero in fol_three or fol_zero = fol_three) &
+      (fol_two in four iff fol_two in fol_three or fol_two = fol_three))
+    proof
+      thus thesis by Scale, PilotScaleDef, FolSuccessorDef;
+    end;
+    Mid: (fol_zero in fol_three & fol_two in fol_three)
+    proof
+      thus thesis by A, Two;
+    end;
+    thus thesis by Mid, B;
+  end;
+  Six: (fol_zero in six & fol_two in six & four in six)
+  proof
+    ToFive: (for i being object holds i in five iff i in four or i = four)
+    proof
+      thus thesis by Scale, PilotScaleDef, FolSuccessorDef;
+    end;
+    ToSix: (for i being object holds i in six iff i in five or i = five)
+    proof
+      thus thesis by Scale, PilotScaleDef, FolSuccessorDef;
+    end;
+    Hit0: (fol_zero in six)
+    proof
+      One: (fol_zero in five iff fol_zero in four or fol_zero = four)
+      proof
+        thus thesis by ToFive;
+      end;
+      TwoSteps: (fol_zero in six iff fol_zero in five or fol_zero = five)
+      proof
+        thus thesis by ToSix;
+      end;
+      thus thesis by One, TwoSteps, Four;
+    end;
+    Hit1: (fol_two in six)
+    proof
+      One: (fol_two in five iff fol_two in four or fol_two = four)
+      proof
+        thus thesis by ToFive;
+      end;
+      TwoSteps: (fol_two in six iff fol_two in five or fol_two = five)
+      proof
+        thus thesis by ToSix;
+      end;
+      thus thesis by One, TwoSteps, Four;
+    end;
+    Hit2: (four in six)
+    proof
+      One: (four in five iff four in four or four = four)
+      proof
+        thus thesis by ToFive;
+      end;
+      TwoSteps: (four in six iff four in five or four = five)
+      proof
+        thus thesis by ToSix;
+      end;
+      thus thesis by One, TwoSteps;
+    end;
+    thus thesis by Hit0, Hit1, Hit2;
+  end;
+  Stop: (not fol_two in fol_two & not four in four & not six in six)
+  proof
+    Rule: (for i being set st (fol_natural i) holds not i in i)
+    proof
+      let i be set;
+      assume Natural: (fol_natural i);
+      Cycle: (i in i implies not i in i)
+      proof
+        thus thesis by Natural, FolNaturalDef;
+      end;
+      thus thesis by Cycle;
+    end;
+    Ends: ((fol_natural fol_two) & (fol_natural four) & (fol_natural six))
+    proof
+      thus thesis by Scale, PilotScaleDef, FolSuccessorDef;
+    end;
+    Nonmember: (((fol_natural fol_two) implies not fol_two in fol_two) &
+      ((fol_natural four) implies not four in four) & ((fol_natural six) implies not six in six))
+    proof
+      thus thesis by Rule;
+    end;
+    thus thesis by Ends, Nonmember;
+  end;
+  take six;
+  thus thesis by Two, Four, Six, Stop, PilotLimitsDef;
+end;
+
+:: Every named cut is in the same scan until the full group length.
+definition
+  let n, four, six be set;
+  pred PilotSizeDef: pilot_size(n, four, six) means
+    n = fol_two or n = four or n = six;
+end;
+
+definition
+  let n, j, four, six be set;
+  pred PilotRangeDef: pilot_range(n, j, four, six) means
+    (pilot_cut n, fol_zero, four, six) & fol_zero in n &
+    (j in n iff j <> n) & (j in n implies j = fol_zero or j = fol_two or j = four);
+end;
+
+theorem PilotAnchorBounds:
+  for four, five, six, n, j being set st (pilot_scale four, five, six) &
+    (pilot_size n, four, six) & (pilot_cut n, j, four, six)
+  holds ex x being set st x = j & (pilot_range n, x, four, six)
+proof
+  let four, five, six, n, j be set;
+  assume Data: (pilot_scale four, five, six) & (pilot_size n, four, six) &
+    (pilot_cut n, j, four, six);
+  Law: ((pilot_scale four, five, six) implies ex m being set st m = six & (pilot_limits four, m))
+  proof
+    thus thesis by PilotCuts;
+  end;
+  Limits: (pilot_limits four, six)
+  proof
+    thus thesis by Law, Data;
+  end;
+  Bounds: (fol_zero in fol_two & fol_zero in four & fol_two in four &
+    fol_zero in six & fol_two in six & four in six)
+  proof
+    thus thesis by Limits, PilotLimitsDef;
+  end;
+  Strict: (not fol_two in fol_two & not four in four & not six in six)
+  proof
+    thus thesis by Limits, PilotLimitsDef;
+  end;
+  Size: (pilot_size n, four, six)
+  proof
+    thus thesis by Data;
+  end;
+  Start: ((pilot_cut n, fol_zero, four, six) & fol_zero in n)
+  proof
+    thus thesis by Size, Bounds, PilotCutDef, PilotLiveDef, PilotSizeDef;
+  end;
+  Only: (not n in n)
+  proof
+    thus thesis by Size, Strict, PilotSizeDef;
+  end;
+  Active: (j in n iff j <> n)
+  proof
+    Self: (j = n implies not j in n)
+    proof
+      assume Done: j = n;
+      thus thesis by Done, Only;
+    end;
+    Before: (j <> n implies j in n)
+    proof
+      assume More: j <> n;
+      Live: (pilot_live n, j, four, six)
+      proof
+        thus thesis by Data, More, PilotCutDef;
+      end;
+      thus thesis by Live, Start, Bounds, PilotLiveDef;
+    end;
+    thus thesis by Self, Before;
+  end;
+  Visit: (j in n implies j = fol_zero or j = fol_two or j = four)
+  proof
+    assume Test: j in n;
+    Different: (j <> n)
+    proof
+      thus thesis by Test, Active;
+    end;
+    Live: (pilot_live n, j, four, six)
+    proof
+      thus thesis by Different, Data, PilotCutDef;
+    end;
+    thus thesis by Live, PilotLiveDef;
+  end;
+  take j;
+  thus thesis by Visit, Start, Active, PilotRangeDef;
+end;
+
+definition
+  let e, j, l be set;
+  pred PilotClearDef: pilot_clear(e, j, l) means
+    e in j or e = j or e = l or l in e;
+end;
+
+:: At an active test, e is before or at j, or at or beyond l, the next cut.
+:: In both cases the odd intermediate index k cannot be the target.
+theorem PilotSkip:
+  for j, k, l, e being set st (fol_successor j, k) & (fol_successor k, l) &
+    (pilot_clear e, j, l)
+  holds ex x being set st x = k & x <> e & not j in j
+proof
+  let j, k, l, e be set;
+  assume Steps: (fol_successor j, k) & (fol_successor k, l) & (pilot_clear e, j, l);
+  Rule: (for i being set st (fol_natural i) holds not i in i)
+  proof
+    let i be set;
+    assume Natural: (fol_natural i);
+    Cycle: (i in i implies not i in i)
+    proof
+      thus thesis by Natural, FolNaturalDef;
+    end;
+    thus thesis by Cycle;
+  end;
+  Self: (not j in j & not k in k & not l in l)
+  proof
+    Natural: ((fol_natural j) & (fol_natural k) & (fol_natural l))
+    proof
+      thus thesis by Steps, FolSuccessorDef;
+    end;
+    Irreflexive: (((fol_natural j) implies not j in j) &
+      ((fol_natural k) implies not k in k) & ((fol_natural l) implies not l in l))
+    proof
+      thus thesis by Rule;
+    end;
+    thus thesis by Natural, Irreflexive;
+  end;
+  First: (e in k iff e in j or e = j)
+  proof
+    thus thesis by Steps, FolSuccessorDef;
+  end;
+  Second: (k in l)
+  proof
+    Law: (k in l iff k in k or k = k)
+    proof
+      thus thesis by Steps, FolSuccessorDef;
+    end;
+    thus thesis by Law;
+  end;
+  Back: (l in k implies l in l)
+  proof
+    Trans: (fol_transitive l)
+    proof
+      thus thesis by Steps, FolSuccessorDef, FolNaturalDef;
+    end;
+    thus thesis by Trans, Second, FolTransitiveDef, FolSubsetDef;
+  end;
+  Past: (e = k implies not e in j & e <> j)
+  proof
+    assume Same: e = k;
+    thus thesis by Same, First, Self;
+  end;
+  Later: (e = k implies e <> l & not l in e)
+  proof
+    assume Same: e = k;
+    Equal: (k = l implies l in l)
+    proof
+      assume Stop: k = l;
+      thus thesis by Stop, Second;
+    end;
+    thus thesis by Same, Equal, Back, Self;
+  end;
+  Miss: (k <> e)
+  proof
+    Cases: (e in j or e = j or e = l or l in e)
+    proof
+      thus thesis by Steps, PilotClearDef;
+    end;
+    thus thesis by Cases, Past, Later;
+  end;
+  take k;
+  thus thesis by Miss, Self;
+end;
+
+:: There is no abstract visit order premise. The scale and the two successor
+:: equations fix the new cut and rule out skipping any of the three targets.
+theorem PilotAnchorStep:
+  for n, j, k, l, four, five, six, h, e, i being set st
+    (pilot_scale four, five, six) & (pilot_size n, four, six) &
+    (pilot_live n, j, four, six) & (fol_successor j, k) & (fol_successor k, l) &
+    (fol_natural i) & (e = fol_zero or e = fol_two or e = four)
+  holds ex x being set st x = l & (pilot_cut n, x, four, six) & (pilot_stride h, e, i, j, k, x)
+proof
+  let n, j, k, l, four, five, six, h, e, i be set;
+  assume Input: (pilot_scale four, five, six) & (pilot_size n, four, six) &
+    (pilot_live n, j, four, six) & (fol_successor j, k) & (fol_successor k, l) &
+    (fol_natural i) & (e = fol_zero or e = fol_two or e = four);
+  Scale: (pilot_scale four, five, six)
+  proof
+    thus thesis by Input;
+  end;
+  Steps: ((fol_successor j, k) & (fol_successor k, l))
+  proof
+    thus thesis by Input;
+  end;
+  Limit: ((pilot_scale four, five, six) implies ex m being set st m = six & (pilot_limits four, m))
+  proof
+    thus thesis by PilotCuts;
+  end;
+  Ordered: (fol_zero in fol_two & fol_zero in four & fol_two in four)
+  proof
+    All: (pilot_limits four, six)
+    proof
+      thus thesis by Scale, Limit;
+    end;
+    thus thesis by All, PilotLimitsDef;
+  end;
+  Slots: (e = fol_zero or e = fol_two or e = four)
+  proof
+    thus thesis by Input;
+  end;
+  Size: (pilot_size n, four, six)
+  proof
+    thus thesis by Input;
+  end;
+  First: (j = fol_zero implies
+    (pilot_cut n, l, four, six) & (pilot_clear e, j, l))
+  proof
+    assume Here: j = fol_zero;
+    Path: ((fol_successor fol_zero, fol_one) & (fol_successor fol_one, fol_two))
+    proof
+      thus thesis by Scale, PilotScaleDef;
+    end;
+    Move: ((fol_successor j, k) & (fol_successor k, l) &
+      (fol_successor j, fol_one) & (fol_successor fol_one, fol_two) implies
+      ex x, y being set st x = k & y = l & x = fol_one & y = fol_two)
+    proof
+      thus thesis by PilotDoubleStep;
+    end;
+    Next: (l = fol_two)
+    proof
+      thus thesis by Steps, Path, Here, Move;
+    end;
+    Cut: (pilot_cut n, l, four, six)
+    proof
+      thus thesis by Here, Next, Size, PilotCutDef, PilotLiveDef, PilotSizeDef;
+    end;
+    Gap: (pilot_clear e, j, l)
+    proof
+      thus thesis by Here, Next, Slots, Ordered, PilotClearDef;
+    end;
+    thus thesis by Cut, Gap;
+  end;
+  Second: (j = fol_two & (n = four or n = six) implies
+    (pilot_cut n, l, four, six) & (pilot_clear e, j, l))
+  proof
+    assume Here: j = fol_two & (n = four or n = six);
+    Path: ((fol_successor fol_two, fol_three) & (fol_successor fol_three, four))
+    proof
+      thus thesis by Scale, PilotScaleDef;
+    end;
+    Move: ((fol_successor j, k) & (fol_successor k, l) &
+      (fol_successor j, fol_three) & (fol_successor fol_three, four) implies
+      ex x, y being set st x = k & y = l & x = fol_three & y = four)
+    proof
+      thus thesis by PilotDoubleStep;
+    end;
+    Next: (l = four)
+    proof
+      thus thesis by Steps, Path, Here, Move;
+    end;
+    Cut: (pilot_cut n, l, four, six)
+    proof
+      thus thesis by Here, Next, PilotCutDef, PilotLiveDef;
+    end;
+    Gap: (pilot_clear e, j, l)
+    proof
+      thus thesis by Here, Next, Slots, Ordered, PilotClearDef;
+    end;
+    thus thesis by Cut, Gap;
+  end;
+  Third: (j = four & n = six implies
+    (pilot_cut n, l, four, six) & (pilot_clear e, j, l))
+  proof
+    assume Here: j = four & n = six;
+    Path: ((fol_successor four, five) & (fol_successor five, six))
+    proof
+      thus thesis by Scale, PilotScaleDef;
+    end;
+    Move: ((fol_successor j, k) & (fol_successor k, l) &
+      (fol_successor j, five) & (fol_successor five, six) implies
+      ex x, y being set st x = k & y = l & x = five & y = six)
+    proof
+      thus thesis by PilotDoubleStep;
+    end;
+    Next: (l = six)
+    proof
+      thus thesis by Steps, Path, Here, Move;
+    end;
+    Cut: (pilot_cut n, l, four, six)
+    proof
+      thus thesis by Here, Next, PilotCutDef, PilotLiveDef;
+    end;
+    Gap: (pilot_clear e, j, l)
+    proof
+      thus thesis by Here, Next, Slots, Ordered, PilotClearDef;
+    end;
+    thus thesis by Cut, Gap;
+  end;
+
+  Live: (pilot_live n, j, four, six)
+  proof
+    thus thesis by Input;
+  end;
+  Advance: ((pilot_cut n, l, four, six) & (pilot_clear e, j, l))
+  proof
+    thus thesis by Live, First, Second, Third, PilotLiveDef;
+  end;
+  Skip: ((fol_successor j, k) & (fol_successor k, l) &
+    (pilot_clear e, j, l) implies ex x being set st x = k & x <> e & not j in j)
+  proof
+    thus thesis by PilotSkip;
+  end;
+  Clear: (k <> e & not j in j)
+  proof
+    thus thesis by Advance, Steps, Skip;
+  end;
+  Fresh: (not i in i)
+  proof
+    Natural: (fol_natural i)
+    proof
+      thus thesis by Input;
+    end;
+    Cycle: (i in i implies not i in i)
+    proof
+      thus thesis by Natural, FolNaturalDef;
+    end;
+    thus thesis by Cycle;
+  end;
+  take l;
+  thus thesis by Advance, Steps, Clear, Fresh, PilotStrideDef;
+end;
+
+:: The anchor loop has stopped. The bound is on the target of this group
+:: only. Replace the *actual* exit j by n before advancing i and resetting j.
+theorem PilotCloseGroup:
+  for h, e, i, j, n, m, w, r, four, five, six being set st
+    (pilot_scale four, five, six) & (pilot_size n, four, six) &
+    (pilot_cut n, j, four, six) & not j in n & (h = i implies e in n) &
+    (fol_successor i, m) & (pilot_cursor h, e, i, j, w, r)
+  holds ex a being set st a = m & j = n & (pilot_cursor h, e, a, fol_zero, w, r)
+proof
+  let h, e, i, j, n, m, w, r, four, five, six be set;
+  assume Exit: (pilot_scale four, five, six) & (pilot_size n, four, six) &
+    (pilot_cut n, j, four, six) & not j in n & (h = i implies e in n) &
+    (fol_successor i, m) & (pilot_cursor h, e, i, j, w, r);
+  Bounds: ((pilot_scale four, five, six) & (pilot_size n, four, six) &
+    (pilot_cut n, j, four, six) implies
+    ex x being set st x = j & (pilot_range n, x, four, six))
+  proof
+    thus thesis by PilotAnchorBounds;
+  end;
+  Done: (j = n)
+  proof
+    Size: (pilot_size n, four, six)
+    proof
+      thus thesis by Exit;
+    end;
+    Other: ((pilot_scale four, five, six) & (pilot_cut n, j, four, six) & not j in n)
+    proof
+      thus thesis by Exit;
+    end;
+    Range: (pilot_range n, j, four, six)
+    proof
+      thus thesis by Size, Other, Bounds;
+    end;
+    Test: (j in n iff j <> n)
+    proof
+      thus thesis by Range, PilotRangeDef;
+    end;
+    thus thesis by Test, Other;
+  end;
+  Advance: ((pilot_cursor h, e, i, j, w, r) & (fol_successor i, m) &
+    (h = i implies e in j) implies ex a being set st a = m & (pilot_cursor h, e, a, fol_zero, w, r))
+  proof
+    thus thesis by PilotGroupStep;
+  end;
+  AtEnd: ((pilot_cursor h, e, i, j, w, r) & (fol_successor i, m) & (h = i implies e in n))
+  proof
+    thus thesis by Exit;
+  end;
+  take m;
+  thus thesis by Advance, Done, AtEnd;
+end;
+
+theorem PilotCloseScan:
+  for h, e, n, i, w, r being set st
+    (i in n or i = n) & not i in n & (pilot_cursor h, e, i, fol_zero, w, r) &
+    h in n & w <> fol_zero
+  holds ex x being set st x = i & x = n & r = w & r <> fol_zero
+proof
+  let h, e, n, i, w, r be set;
+  assume Exit: (i in n or i = n) & not i in n & (pilot_cursor h, e, i, fol_zero, w, r) &
+    h in n & w <> fol_zero;
+  Done: (i = n)
+  proof
+    thus thesis by Exit;
+  end;
+  Last: ((pilot_cursor h, e, n, fol_zero, w, r) & h in n & w <> fol_zero implies r = w & r <> fol_zero)
+  proof
+    thus thesis by PilotScanExit;
+  end;
+  take i;
+  thus thesis by Done, Exit, Last;
+end;

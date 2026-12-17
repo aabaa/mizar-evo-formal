@@ -3,7 +3,7 @@
 [Formal #60][owner] · [processor #30][handoff] · 2026-12-17
 
 **Start with an empty sequence and append one zero.** That is what
-[`pilot_terms`](terms.miz#L173-L288) does for row 0 in the coordinate
+[`pilot_terms`](terms.miz#L227-L432) does for row 0 in the coordinate
 fixture. Reading it back tests whether a library client can distinguish
 a stored empty value from a missing row.
 
@@ -53,8 +53,8 @@ executable binding for these drafts at the inspected revisions.
 | [`pc_get`, `pc_length`, `pc_get_last_index`][pc] | [`finite_sequence` and `finite_index`][finite] require exactly the graph on 0 through n−1, with a specified range carrier. Supply that carrier and set-valued entries for `fol_sequence`. [`graph_value`][application] assumes a function graph. | Length and guarded read, with a presence test as in [`lib_at`][collections]. Last is n−1 for n > 0. Last of empty is zero. Require presence to establish `fol_value`. |
 | [`src_seq1/2/3`][rows], `pc_concat`, [words](words.miz), anchor lists and tables | [`lib_concat`][collections] gives length n+m, keeps the left prefix of length n and puts right entry j at n+j. `src_slice` and `finite_slice` translate index j to lo+j on [lo,hi), including empty slices. | Empty sequence, append one value preserving the old prefix, length and indexed reads suffice. Derive literals and concat by ordered append, check slices in place. Keep duplicates. [Bytes][bytes] are naturals below 256, with exact conversion. No text normalization or UTF-8 indexing. |
 | `pc_left/right`, `pc_tag/anchors/children`, [spans, tokens, nodes][rows], [FOL terms][terms] | `fol_pair(x,y)` is the Kuratowski pair. Relate both Base pair spellings under their guards. Spans, tokens and nodes are right-nested products. A three-entry sequence is an indexed graph, unlike a nested triple. | Construct and project products. Compare corresponding tags, lengths, bytes and fields recursively at the required types. Establish equality iff the interpreted values agree. Address or hash equality cannot replace this. |
-| [`pilot_group`](group.miz#L117-L177) and [`pilot_head`](head.miz#L25-L48) | [LIB-01][results] tags Ok/Err with **2/3**. [X-DATA][sums] uses **0/1**. Both carry a payload. | Match the variant and convert explicitly to the Formal tag and cursor or error index. Passing through Base Ok would fail the caller's tag-2 test. [`lib_make_ok/err`][wrappers] only wrap draft functors. |
-| [`SrcInput`][input], [`PilotPairResult`](whole.miz#L198-L206), [`PilotTermResult`](terms.miz#L290-L298) | Under [O §3.4][types] Structures cannot be put into set pairs. Retain named typed fields and [constructors][constructor]. | Construct and read nested records, including two distinct fields of the same type. Under [U §5][storage] justify normalization preserving every required field and ID. No mutable field update or whole-record equality primitive is needed in these bodies. |
+| [`pilot_group`](group.miz#L116-L176) and [`pilot_head`](head.miz#L25-L48) | [LIB-01][results] tags Ok/Err with **2/3**. [X-DATA][sums] uses **0/1**. Both carry a payload. | Match the variant and convert explicitly to the Formal tag and cursor or error index. Passing through Base Ok would fail the caller's tag-2 test. [`lib_make_ok/err`][wrappers] only wrap draft functors. |
+| [`SrcInput`][input], [`PilotPairResult`](whole.miz#L198-L206), [`PilotTermResult`](terms.miz#L434-L441) | Under [O §3.4][types] Structures cannot be put into set pairs. Retain named typed fields and [constructors][constructor]. | Construct and read nested records, including two distinct fields of the same type. Under [U §5][storage] justify normalization preserving every required field and ID. No mutable field update or whole-record equality primitive is needed in these bodies. |
 
 **Represent the actual fields.** The draft uses `set` even for heterogeneous
 sequences. U's standard targets include nonnegative `rug::Integer` for Nat,
@@ -120,11 +120,11 @@ step of two over binder anchors.
    and whole-unit finish. Compare actual bytes, anchors and both cursors.
    A failed take stays failed. The `*_match` relations specify the verdict,
    without requiring a second traversal to decide their existential clauses.
-4. **Build both tables.** [`pilot_reference_terms`](terms.miz#L322-L352)
+4. **Build both tables.** [`pilot_reference_terms`](terms.miz#L463-L496)
    requires distinct natural guard serials. It calls `pilot_pair` itself.
    Only its own `matched = fol_one` permits `pilot_terms` on those returned
    inputs. For each Var scan visible groups at even anchor positions for
-   exactly one byte match. Append the [binding, open term and unary guard](terms.miz#L80-L171)
+   exactly one byte match. Append the [binding, open term and unary guard](terms.miz#L133-L224)
    at that node index and zero for every other node. Use the binding token
    for `fol_free`, the object or set serial for `fol_predicate_symbol`, and
    a singleton argument sequence for `fol_atom`. Preserve both inputs
@@ -502,7 +502,7 @@ for the results.
 | [RangeCut and RangeWitness](comparison/witnesses.miz#L19-L31) | For R = [0,1] and m = 1, the product alone contains (0,1), absent from R (`cross`). For R = [1] the row (0,1) has key 0, and key 1 cannot witness that value (`wrongkey`). |
 
 Two **valid** steps test the limits of the checker. `usewitness` appends
-the [Covered claim](comparison/witnesses.miz#L159-L169) after RangeWitness.
+the [Covered claim](https://github.com/aabaa/mizar-evo-formal/blob/a27fc7ea7d0b6b1305785ce86089969cc2b9355f/tests/parsing/subsettrans/comparison/witnesses.miz#L159-L169) after RangeWitness.
 It universally quantifies the local R and replaces the proof block with
 a citation of RangeWitness and [GraphRangeDef](https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/relations.miz#L68-L76).
 `covered` removes the redundant range condition from RangeCut and adds
@@ -1052,8 +1052,8 @@ python3 -B -m unittest discover -s "$P" -p test_observation.py -v
 ```
 
 The [new checks](comparison/imports.sh) use the existing release probes.
-For [scan](scan.miz) compare 66 items with the four laws at indices
-62–65. For [occurrences](occurrences.miz) compare 231 with the four
+For [scan](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/scan.miz) compare 66 items with the four laws at indices
+62–65. For [occurrences](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/occurrences.miz) compare 231 with the four
 at 222, 226, 229 and 230. Each linked entry uses its entire import
 closure and each local check removes import lines from a concatenation.
 The successful transcripts bind the item order. The linked ones also
@@ -1136,7 +1136,7 @@ This step needs only the row and retained key. Conversely every member of
 P comes from R, so the old uniqueness clause applies. For m empty there is
 no i to choose. At equal lengths restricting to all the keys retains the original graph.
 
-The [Base comparison](comparison/witnesses.miz#L80-L191) constructs
+The [earlier Base comparison](https://github.com/aabaa/mizar-evo-formal/blob/694130833f8cd50034b9e8971df111f18166c79c/tests/parsing/subsettrans/comparison/witnesses.miz#L86-L181) constructs
 P = R ∩ (m × range(R)). The range here belongs to **R**. Before forming
 P, use i as the witness for x in [GraphRangeDef](https://github.com/aabaa/mizar-evo-base/blob/34f59e1bc38fc75ecb254069abfc86c12578d6de/foundation/src/relations.miz#L73-L75)
 under [O §14.4.3](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/14.formulas.md#1443-existential-quantification-ex)

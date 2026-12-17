@@ -306,7 +306,7 @@ violate the caller's precondition. These are unexecuted expectations.
 ### Normal return across the two calls
 
 Under [O §20.4.1][contracts] both Algorithms require the same
-[`pilot_term_result`](terms.miz#L302-L318) on their actual return.
+[`pilot_term_result`](terms.miz#L446-L462) on their actual return.
 [The reference](reference.miz) fixes o = 0 and s = 1. Preserve both
 inputs and the guard serials even on refusal. The match bit is one
 iff the original pair matches. Both returned tables must pass their
@@ -332,12 +332,15 @@ on every input.
 
 ### From a scan to a table
 
-[Current source checks and obligations](loops.md) trace the match paths,
+[Current source checks and obligations](matches.md) trace the match paths,
 the row at each iteration, the call to `pc_concat` and both returns.
-The two inner loops now track a target alongside the original scan.
+The [earlier loop work](loops.md) added a target alongside the original scan.
+The inner loop now records the possible anchor indices as well. The source
+checks cover 91 helpers cumulatively, with 45 distinct direct citations.
+The checker still stops before applying these proofs in the Algorithms.
 
-The following is a conditional argument for the [three loop
-invariants](terms.miz#L202-L235) and the two normal returns. It assumes the
+The following is a conditional argument for the [invariants of the three
+loops](terms.miz#L303-L355) and the two normal returns. It assumes the
 FOL graph, pair, ordinal and arithmetic laws, correct token and child
 projections, distinct tags and the stated match and append contracts.
 The [source lemmas](tables.miz) isolate individual steps.
@@ -345,7 +348,7 @@ The [source lemmas](tables.miz) isolate individual steps.
 **Uniqueness.** Fix I, L, o and s. For each key in the common domain
 `PilotSlotTotal` gives a row in each proposed table. Non-Var rows are
 zero. At a Var, take any candidate from the first table. Neither membership
-in L nor [candidacy](terms.miz#L80-L95) depends on the proposed table.
+in L nor [candidacy](terms.miz#L133-L147) depends on the proposed table.
 Instantiate both universal clauses with that same candidate. The type child
 is fixed, so [PilotBindingUnique](rows.miz) identifies the rows. For an
 arbitrary member of either graph, graph shape supplies a key and value.
@@ -364,7 +367,7 @@ coverage and byte correspondence these lists supply each Var with a
 single binding position and a recognized type leaf. The upper bound on
 j uses even group lengths. It need not hold for arbitrary anchor lists.
 
-[PilotSinglePositionDef](terms.miz#L97-L107) requires one pair (h,d)
+[PilotSinglePositionDef](terms.miz#L149-L159) requires one pair (h,d)
 of group index and half-anchor index over the whole search. This
 invariant must be established on entry to each scan. The input, groups
 and use node are then fixed. The assertion makes no new demand on
@@ -412,7 +415,7 @@ A failed match skips both calls, a zero provider result skips the
 client and a zero client result suppresses both tables. Otherwise
 return the two actual tables. In every case the returned fields
 satisfy the joint disjunction and equal every valid pair on a match.
-The [full result](terms.miz#L306-L318) needs the link to the actual
+The [full result](terms.miz#L450-L462) needs the link to the actual
 relations, including existence of these sets and
 [graph extensionality](../../../formal/foundation/collection_lemmas.miz).
 It also needs `pilot_pair` to supply the inputs, match equivalence and

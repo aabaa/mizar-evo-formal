@@ -11,6 +11,7 @@ if (( $# )); then
   case "$1" in
     --before-146) V=dbb696ebc70e5e6a476bfe498b7f4bf9d1825029 ;;
     --after-146) V=fb024d60541ce2a05df1c086f65b3568c9264156 ;;
+    --matches-157) V=9f9b38bd8c0107bef6d6e49e2d1592d290c6cd1c ;;
     --loops-155) V=b724ff5ff1be454122e6193d00296d4bbe84a3ac ;;
     --fields-154) V=b67a00b92663999a15f65fb713aa96cdb300ab8e ;;
     --inputs-153) V=ba58aed1ff44629aced6eb8417f38b56e65bb909 ;;
@@ -67,7 +68,7 @@ TOML
 for dep in build checker frontend proof resolve session; do
   echo "mizar-$dep = { path = \"../processor/crates/mizar-$dep\" }" >> "$W/probe/Cargo.toml"
 done
-if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-* || ${1-} = --cuts-* || ${1-} = --tables-149 || ${1-} = --scan-149 || ${1-} = --inputs-153 || ${1-} = --fields-154 || ${1-} = --loops-155 ]]; then
+if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-* || ${1-} = --cuts-* || ${1-} = --tables-149 || ${1-} = --scan-149 || ${1-} = --inputs-153 || ${1-} = --fields-154 || ${1-} = --loops-155 || ${1-} = --matches-157 ]]; then
   echo 'mizar-kernel = { path = "../processor/crates/mizar-kernel" }' >> "$W/probe/Cargo.toml"
 fi
 if [[ ${1-} = --pilot-148 ]]; then
@@ -92,7 +93,7 @@ TOML
 touch "$W/unit/src/lib.rs"
 (cd "$W/unit"; cargo generate-lockfile --offline)
 
-if [[ ${1-} = --pilot-* || ${1-} = --loops-155 ]]; then
+if [[ ${1-} = --pilot-* || ${1-} = --loops-155 || ${1-} = --matches-157 ]]; then
   (cd "$W/processor"; cargo build --offline --locked -p mizar-driver --bin cargo-mizar)
   exec bash "$P/comparison/imports.sh" "$W" "$1"
 fi
