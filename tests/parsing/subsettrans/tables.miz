@@ -1,6 +1,6 @@
 :: #60. TR-03/04, O 22d63fd0673b9b00e589ef4c363f67ca350277ec
 :: §§13.8.6, 14.4, 16.2–5, 20.4.1. Fixed inputs and normal returns.
-import formal.fol.syntax as FolSyntax, formal.source.syntax, .rows;
+import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.foundation.collections, .rows;
 
 :: Every node index has a unique row in any proposed sequence. The
 :: existence of a sequence satisfying the binding checks is separate.
@@ -114,3 +114,157 @@ proof
   take u;
   thus thesis by Same, Terms, Empty;
 end;
+
+:: Fix a node tag z and, for a Var, a common candidate. At a non-Var
+:: none of the candidate fields are inspected.
+definition
+  let z, g, a, t, k, o, s, r be set;
+  pred PilotChoiceDef: pilot_choice(z, g, a, t, k, o, s, r) means
+    (z <> src_var & r = fol_zero) or
+    (z = src_var & (pilot_binding g, a, t, k, o, s, r));
+end;
+
+theorem PilotNodeChoices:
+  for z, g, a, t, k, o, s being set holds
+    ex absent, bare, named being set st absent = fol_zero &
+      bare = pilot_open_row(g, a, t, o) & named = pilot_open_row(g, a, t, s) &
+      (z <> src_var implies (pilot_choice z, g, a, t, k, o, s, absent)) &
+      (z = src_var & k = src_object implies (pilot_choice z, g, a, t, k, o, s, bare)) &
+      (z = src_var & k = src_notation implies (pilot_choice z, g, a, t, k, o, s, named))
+proof
+  let z, g, a, t, k, o, s be set;
+  take fol_zero;
+  take pilot_open_row(g, a, t, o);
+  take pilot_open_row(g, a, t, s);
+  thus thesis by PilotChoiceDef, PilotBindingDef;
+end;
+
+theorem PilotNodeUnique:
+  for z, g, a, t, k, o, s, r, v being set st src_object <> src_notation &
+    (pilot_choice z, g, a, t, k, o, s, r) & (pilot_choice z, g, a, t, k, o, s, v)
+  holds r = v by PilotChoiceDef, PilotBindingDef;
+
+:: H contains the previously matched positions, x is the current one.
+:: The single-position condition makes every previous hit equal to x.
+:: Freshness then excludes an early return on this branch. The new
+:: binding w is nonzero and the new hit set is the singleton {x}.
+definition
+  let H be set;
+  pred PilotHitDef: pilot_hit(H) means ex y being set st y in H;
+end;
+
+definition
+  let H, x be set;
+  pred PilotOnlyDef: pilot_only(H, x) means for y being set st y in H holds y = x;
+end;
+
+theorem PilotFirstHit:
+  for H, x, r, w being set st not x in H & w <> fol_zero &
+    (pilot_only H, x) & (r <> fol_zero iff (pilot_hit H))
+  holds r = fol_zero & (w <> fol_zero iff (pilot_hit {x}))
+proof
+  let H, x, r, w be set;
+  assume Match: not x in H & w <> fol_zero &
+    (pilot_only H, x) & (r <> fol_zero iff (pilot_hit H));
+  Before: ((pilot_hit H) implies x in H)
+  proof
+    assume Seen: (pilot_hit H);
+    thus thesis by Seen, Match, PilotHitDef, PilotOnlyDef;
+  end;
+  After: (ex y being set st y in {x})
+  proof
+    take x;
+    thus thesis;
+  end;
+  Recorded: (pilot_hit {x})
+  proof
+    thus thesis by After, PilotHitDef;
+  end;
+  thus thesis by Match, Before, Recorded;
+end;
+
+:: The new domain must contain n. At that key no rival value can
+:: disagree with the append. The old row equivalences remain intact.
+theorem PilotAppendStep:
+  for S, n, r, T, m being set st (lib_append S, n, r, T) &
+    (fol_sequence T, m) & n in m holds
+    (for i, x being set st i in n holds
+      ((fol_value T, i, x) iff (fol_value S, i, x))) &
+    (fol_value T, n, r) &
+    (for y being set st (fol_value T, n, y) holds y = r)
+  by LibAppendDef, FolSequenceDef, FolGraphDef;
+
+:: At fixed inputs let A contain the valid tables. Sequence formation
+:: and uniqueness are hypotheses. A may be empty.
+definition
+  let A, n be set;
+  pred PilotFamilyDef: pilot_family(A, n) means
+    for u being set st u in A holds (fol_sequence u, n) &
+      (for v being set st v in A holds u = v);
+end;
+
+definition
+  let A be set;
+  pred PilotAbsentDef: pilot_absent(A) means for u being set holds not u in A;
+end;
+
+:: Apply the private normal-return disjunction once, then quantify
+:: over every alternative. An occupied node rules out the sentinel.
+theorem PilotCall:
+  for A, a, n, i being set st i in n & (pilot_family A, n) &
+    (a in A or (a = fol_zero & (pilot_absent A)))
+  holds ex t being set st t = a & (for w being set st w in A holds w = t & w <> fol_zero)
+proof
+  let A, a, n, i be set;
+  assume Given: i in n & (pilot_family A, n) & (a in A or (a = fol_zero & (pilot_absent A)));
+  AllTables: (for w being set st w in A holds w = a & w <> fol_zero)
+  proof
+    let w be set;
+    assume Valid: w in A;
+    Excluded: ((pilot_absent A) implies not w in A)
+    proof
+      assume Missing: (pilot_absent A);
+      thus thesis by Missing, PilotAbsentDef;
+    end;
+    Returned: (a in A)
+    proof
+      thus thesis by Given, Valid, Excluded;
+    end;
+    Sequence: (fol_sequence w, n)
+    proof
+      thus thesis by Given, Valid, PilotFamilyDef;
+    end;
+    Empty: (w = fol_zero implies not i in n)
+    proof
+      assume Zero: w = fol_zero;
+      thus thesis by Sequence, Zero, FolSequenceDef, FolGraphDef, FolValueDef, FolZeroDef;
+    end;
+    Family: (pilot_family A, n)
+    proof
+      thus thesis by Given;
+    end;
+    Same: (w = a)
+    proof
+      thus thesis by Family, Valid, Returned, PilotFamilyDef;
+    end;
+    thus thesis by Given, Empty, Same;
+  end;
+  take a;
+  thus thesis by AllTables;
+end;
+
+:: Compose the two call conclusions along the actual control flow.
+:: No premise about a skipped call. p and q are the returned fields.
+theorem PilotBothCalls:
+  for A, B, a, b, m, p, q being set st
+    ((m <> fol_one & p = fol_zero & q = fol_zero) or
+     (m = fol_one &
+      (for u being set st u in A holds u = a & u <> fol_zero) &
+      ((a = fol_zero & p = fol_zero & q = fol_zero) or
+       (a <> fol_zero & a in A &
+        (for v being set st v in B holds v = b & v <> fol_zero) &
+        ((b = fol_zero & p = fol_zero & q = fol_zero) or
+         (b <> fol_zero & b in B & p = a & q = b))))))
+  holds
+    ((m = fol_one & p in A & q in B) or (p = fol_zero & q = fol_zero)) &
+    (for u, v being set st m = fol_one & u in A & v in B holds p = u & q = v);

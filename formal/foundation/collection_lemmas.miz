@@ -2,7 +2,7 @@
 :: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, §§13.4, 13.8.6, 15.2-4, 16.1-5.
 :: Pending predicate-parentheses authoring direction; see ../proof-plan.md.
 :: The arguments require foundation bindings for enumeration membership and set extensionality.
-:: Base constructions for the three unlinked steps are in
+:: Separate Base comparison constructions are in
 :: ../../tests/parsing/subsettrans/comparison/witnesses.miz.
 import ..fol.syntax, .integers, .collections;
 
@@ -69,6 +69,47 @@ proof
   assume Length: fol_natural(m) & m = fol_zero;
   take fol_zero;
   thus thesis by Length, FolZeroDef, FolSequenceDef, FolGraphDef, FolSetMembersDef;
+end;
+
+:: Separate the retained FOL rows inside R. The outer membership bounds
+:: the set. Repeat it at the key witness and give the original value at
+:: the second witness. The guard x in {i, x} is true even for i = x.
+:: These explicit facts let each quantified step use the same old row.
+definition
+  let R, m be set;
+  private func LibPrefixRowsDef: lib_prefix_rows(R, m) -> set means
+    for p being object holds p in it iff p in R &
+      (ex i being set st i in m & p in R &
+        (ex x being set st fol_value(R, i, x) & x in {i, x} & p = fol_pair(i, x)));
+end;
+
+theorem PlanSequencePrefix:
+  for R, n, m being set st fol_sequence(R, n) & fol_natural(m) & (m in n or m = n) holds
+    ex P being set st fol_sequence(P, m) &
+      (for i, x being set st i in m holds (fol_value(P, i, x) iff fol_value(R, i, x)))
+proof
+  let R, n, m be set;
+  assume Input: fol_sequence(R, n) & fol_natural(m) & (m in n or m = n);
+  :: Expose the two set witnesses needed by the shape clause of FolGraphDef.
+  Shape: (for a being set st a in m holds for b being set st b in {a, b} holds
+    ex i, x being set st i in m & fol_pair(a, b) = fol_pair(i, x))
+  proof
+    let a be set;
+    assume Key: a in m;
+    let b be set;
+    assume Member: b in {a, b};
+    take a;
+    take b;
+    thus thesis by Key;
+  end;
+  Rows: (for p being object st p in lib_prefix_rows(R, m) holds
+    ex i, x being set st i in m & p = fol_pair(i, x))
+  proof
+    thus thesis by Shape, FolValueDef, LibPrefixRowsDef;
+  end;
+  take lib_prefix_rows(R, m);
+  thus thesis by Rows, Input, FolSequenceDef, FolGraphDef, FolNaturalDef, FolTransitiveDef,
+    FolSetMembersDef, FolSubsetDef, FolValueDef, LibPrefixRowsDef;
 end;
 
 open theorem PlanPairInjective:
@@ -148,68 +189,6 @@ proof
   assume Boundary: fol_successor(n, m) & fol_graph(R, m) & fol_value(R, i, x);
   InDomain: i in m by Boundary, PlanGraphLookup;
   thus thesis by Boundary, InDomain, FolSuccessorDef;
-end;
-
-open theorem PlanSequencePrefix:
-  for R, n, m being set st fol_sequence(R, n) & fol_natural(m) & (m in n or m = n) holds
-    ex P being set st fol_sequence(P, m) &
-      (for i, x being set st i in m holds (fol_value(P, i, x) iff fol_value(R, i, x)))
-proof
-  let R, n, m be set;
-  assume Input: fol_sequence(R, n) & fol_natural(m) & (m in n or m = n);
-  per cases by Input;
-  case Same: m = n;
-    thus thesis by Input, Same, FolPrefixAtLength;
-  end;
-  case Empty: m = fol_zero;
-    thus thesis by Input, Empty, LibPrefixAtZero;
-  end;
-  case Shorter: m in n & m <> fol_zero;
-    Graph: fol_graph(R, n) by Input, FolSequenceDomain;
-    Below: fol_subset(m, n) by Input, Shorter, FolSequenceDomain,
-      FolNaturalDef, FolTransitiveDef;
-    :: The remaining construction is Restrict in the Base comparison.
-    :: Transfer membership along PairAgreement for both R and the cut.
-    :: BaseRestrict uses object coordinates. Recover set witnesses from Graph.
-    Restrict: (ex P being set st for p being object holds (p in P iff p in R &
-      (ex i, x being set st i in m & p = fol_pair(i, x))));
-    consider P being set such that
-      Rows: for p being object holds (p in P iff p in R &
-        (ex i, x being set st i in m & p = fol_pair(i, x))) by Restrict;
-    Keep: (for i, x being set st i in m holds
-      (fol_value(P, i, x) iff fol_value(R, i, x)))
-    proof
-      let i, x be set;
-      assume Key: i in m;
-      Old: fol_value(P, i, x) implies fol_value(R, i, x) by Rows, FolValueDef;
-      Retained: fol_value(R, i, x) implies fol_value(P, i, x)
-      proof
-        assume Entry: fol_value(R, i, x);
-        consider p being set such that
-          Row: p = fol_pair(i, x) & p in R &
-            (ex a, b being set st a = i & b = x & a in m & p = fol_pair(a, b))
-          by Key, Entry, FolPrefixRow;
-        thus thesis by Row, Rows, FolValueDef;
-      end;
-      thus thesis by Old, Retained;
-    end;
-    Total: (for i being set st i in m holds ex x being set st fol_value(P, i, x))
-    proof
-      let i be set;
-      assume Key: i in m;
-      Previous: i in n by Key, Below, FolSubsetDef;
-      consider x being set such that Entry: fol_value(R, i, x)
-        by Previous, Graph, FolGraphDef;
-      take x;
-      thus thesis by Key, Entry, Keep;
-    end;
-    Single: (for i, x, y being set st i in m & fol_value(P, i, x) & fol_value(P, i, y)
-      holds x = y) by Keep, Below, FolSubsetDef, Graph, FolGraphDef;
-    Domain: fol_set_members(m) by Input, FolNaturalDef, FolTransitiveDef;
-    take P;
-    thus fol_sequence(P, m) by Input, Domain, Rows, Total, Single, FolGraphDef, FolSequenceDef;
-    thus thesis by Keep;
-  end;
 end;
 
 open theorem PlanAppendExistsUnique:

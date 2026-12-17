@@ -80,8 +80,9 @@ repeating `fol_finite` witness into `lib_enumerates`; finite pigeonhole proves
 length uniqueness and the strict-growth bound. Prove addition by induction
 over its existing finite witness before concatenation index arithmetic.
 
-For the [#60 sequence arguments](foundation/collection_lemmas.miz),
-use the [Base witnesses](../tests/parsing/subsettrans/comparison/witnesses.miz).
+For the [#60 prefix](foundation/collection_lemmas.miz#L74-L113), separate
+the old pairs whose keys lie in m, retaining their set coordinates.
+Compare this restriction with the [Base witnesses](../tests/parsing/subsettrans/comparison/witnesses.miz).
 For equal lengths, take R itself by [FolPrefixAtLength](fol/syntax.miz#L375-L379).
 For a shorter prefix, intersect R with m × range(R). An old row supplies its own range witness.
 Every retained object comes from R, so the graph hypothesis supplies

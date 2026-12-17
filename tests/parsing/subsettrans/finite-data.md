@@ -3,7 +3,7 @@
 [Formal #60][owner] · [processor #30][handoff] · 2026-12-17
 
 **Start with an empty sequence and append one zero.** That is what
-[`pilot_terms`](terms.miz#L88-L141) does for row 0 in the coordinate
+[`pilot_terms`](terms.miz#L100-L155) does for row 0 in the coordinate
 fixture. Reading it back tests whether a library client can distinguish
 a stored empty value from a missing row.
 
@@ -54,7 +54,7 @@ executable binding for these drafts at the inspected revisions.
 | [`src_seq1/2/3`][rows], `pc_concat`, [words](words.miz), anchor lists and tables | [`lib_concat`][collections] gives length n+m, keeps the left prefix of length n and puts right entry j at n+j. `src_slice` and `finite_slice` translate index j to lo+j on [lo,hi), including empty slices. | Empty sequence, append one value preserving the old prefix, length and indexed reads suffice. Derive literals and concat by ordered append, check slices in place. Keep duplicates. [Bytes][bytes] are naturals below 256, with exact conversion. No text normalization or UTF-8 indexing. |
 | `pc_left/right`, `pc_tag/anchors/children`, [spans, tokens, nodes][rows], [FOL terms][terms] | `fol_pair(x,y)` is the Kuratowski pair. Relate both Base pair spellings under their guards. Spans, tokens and nodes are right-nested products. A three-entry sequence is an indexed graph, unlike a nested triple. | Construct and project products. Compare corresponding tags, lengths, bytes and fields recursively at the required types. Establish equality iff the interpreted values agree. Address or hash equality cannot replace this. |
 | [`pilot_group`](group.miz#L117-L177) and [`pilot_head`](head.miz#L25-L48) | [LIB-01][results] tags Ok/Err with **2/3**. [X-DATA][sums] uses **0/1**. Both carry a payload. | Match the variant and convert explicitly to the Formal tag and cursor or error index. Passing through Base Ok would fail the caller's tag-2 test. [`lib_make_ok/err`][wrappers] only wrap draft functors. |
-| [`SrcInput`][input], [`PilotPairResult`](whole.miz#L198-L206), [`PilotTermResult`](terms.miz#L143-L150) | Under [O §3.4][types] Structures cannot be put into set pairs. Retain named typed fields and [constructors][constructor]. | Construct and read nested records, including two distinct fields of the same type. Under [U §5][storage] justify normalization preserving every required field and ID. No mutable field update or whole-record equality primitive is needed in these bodies. |
+| [`SrcInput`][input], [`PilotPairResult`](whole.miz#L198-L206), [`PilotTermResult`](terms.miz#L157-L164) | Under [O §3.4][types] Structures cannot be put into set pairs. Retain named typed fields and [constructors][constructor]. | Construct and read nested records, including two distinct fields of the same type. Under [U §5][storage] justify normalization preserving every required field and ID. No mutable field update or whole-record equality primitive is needed in these bodies. |
 
 **Represent the actual fields.** The draft uses `set` even for heterogeneous
 sequences. U's standard targets include nonnegative `rug::Integer` for Nat,
@@ -120,11 +120,11 @@ step of two over binder anchors.
    and whole-unit finish. Compare actual bytes, anchors and both cursors.
    A failed take stays failed. The `*_match` relations specify the verdict,
    without requiring a second traversal to decide their existential clauses.
-4. **Build both tables.** [`pilot_reference_terms`](terms.miz#L174-L195)
+4. **Build both tables.** [`pilot_reference_terms`](terms.miz#L188-L209)
    requires distinct natural guard serials. It calls `pilot_pair` itself.
    Only its own `matched = fol_one` permits `pilot_terms` on those returned
    inputs. For each Var scan visible groups at even anchor positions for
-   exactly one byte match. Append the [binding, open term and unary guard](terms.miz#L25-L86)
+   exactly one byte match. Append the [binding, open term and unary guard](terms.miz#L25-L98)
    at that node index and zero for every other node. Use the binding token
    for `fol_free`, the object or set serial for `fol_predicate_symbol`, and
    a singleton argument sequence for `fol_atom`. Preserve both inputs
@@ -290,6 +290,51 @@ on the occupied branch. Returning the original index in the caller
 violates its own postcondition. The other controls change visibility,
 the name or the argument count. Private declaration rejection alone
 does not test enforcement at an importing call site.
+
+Compare the inputs, generated Rust, observed stdout, status files and
+refusal diagnostics individually. Successful Cargo stderr may contain
+different scratch paths and build times. See the [#93 clarification](https://github.com/aabaa/mizar-evo-formal/pull/93#issuecomment-7791235400).
+
+### Selected set Algorithm
+
+Use the same host and toolchain as in the [paired tests](#replaying-the-two-processor-changes).
+The [selected entry](comparison/set.sh) uses processor
+[#151](https://github.com/aabaa/mizar-evo/commit/438a5a1b990d46d474b07ac157242bff017098b5)
+and the experimental providers and observer published in its
+[PR body](https://github.com/aabaa/mizar-evo/pull/151). Obtain that
+one external input with GitHub CLI before the offline build. The script
+checks its SHA-256 before compiling it. No provider is installed in Formal.
+
+```bash
+export UPSTREAM="$HOME/mizar-evo" BASE="$HOME/mizar-evo-base"
+TMPDIR=$(mktemp -d /data/project/formal60.XXXXXXXX) || exit 1
+export TMPDIR SET_HOST="$TMPDIR/host.rs"
+gh api repos/aabaa/mizar-evo/pulls/151 --jq .body > "$TMPDIR/pr151.md" || exit 1
+sed -n '/^cat >.*host.rs.*<<.RS.$/,/^RS$/p' "$TMPDIR/pr151.md" | sed '1d;$d' > "$SET_HOST"
+flock /tmp/mizar-full-test.lock bash tests/parsing/subsettrans/comparison/public.sh --set-151
+```
+
+Keep the [producer](singleton.miz), [caller](calls.miz), imports and
+contract intact. Repeat with lines 1–23 of the producer, ending before
+the proofs. Test ordinary check and build separately. On each linked
+graph record the reference result before invoking the selected entry.
+The whole-file reference check includes proof labels. Its failure at
+A1 is independent of typing the selected Algorithm. Compare both Core
+and control flow dumps and the emitted bytes across the two runs.
+
+The eight slots in emission order denote `fol_two`, `fol_zero`,
+`src_seq1`, `pc_concat`, `pc_get`, `pc_length`, `lib_some` and
+`lib_none`. Check the emitting symbols, arities and source anchors.
+Compile once without providers to expose all eight missing names.
+Then concatenate the unedited emitter output and external input.
+For [0] the default and payload are both zero. Membership of the
+**key** in 1 distinguishes 0 from 1. The observer compares the actual
+Kuratowski pairs (1,0) and (0,0) and requires precondition failure at 2.
+Switching the test to the raw value keeps the same slots and mislabels
+the miss as present. Require the assertion for the miss to fail after
+both raw reads. This tests the comparison providers only on this path.
+It gives no verification of the providers, contracts or independent R.
+See the [smaller import controls](https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7791225896).
 
 ### First provider refusals
 
@@ -473,14 +518,14 @@ original [graph and sequence laws][graph]. The direct check takes the
 **entire source file** as `sample`, without removing imports or appending
 premises. The comparison uses #121's built-in TG basis. See
 [Migration](../../../README.md#migration) for results. The
-[case split](../../../formal/foundation/collection_lemmas.miz#L153-L213)
+[original case split](https://github.com/aabaa/mizar-evo-formal/blob/0fec839a4d9e8377b654b888cd735840de3d777a/formal/foundation/collection_lemmas.miz#L153-L213)
 uses [O §15.6.2](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/15.statements.md#1562-case-analysis-case).
-The importer must still resolve those citations.
+Use that revision for the historical intake refusal.
 
 | Check | Mathematical reason and control |
 | --- | --- |
 | `fol`, `wrongdomain`, `anylength` | Sequence gives a natural length and graph. The graph requires each domain member to be a set. At the same length choose P = R. For [1] the domain is {0}, different from the graph containing the pair (0,1). The same graph also fails at length zero. |
-| `absentresult`, `presentnone` | In [the absent branch](../../../formal/foundation/collection_lemmas.miz#L328-L331), quantify the map premise and cite [LibLookupDef](../../../formal/foundation/collections.miz#L94-L99). Witness None and characterize every candidate by equality with it. `presentnone` replaces `not k in A` with `k in A` and keeps the conclusion. At key 0 in [0], Some(0) refutes the claim that None is the unique result. See [Migration](../../../README.md#migration) for proof status. |
+| `absentresult`, `presentnone` | In [the absent branch](../../../formal/foundation/collection_lemmas.miz#L307-L310), quantify the map premise and cite [LibLookupDef](../../../formal/foundation/collections.miz#L94-L99). Witness None and characterize every candidate by equality with it. `presentnone` replaces `not k in A` with `k in A` and keeps the conclusion. At key 0 in [0], Some(0) refutes the claim that None is the unique result. See [Migration](../../../README.md#migration) for proof status. |
 | `forms`, `swapkey` | [PairForms](comparison/witnesses.miz#L35-L40) compares both enumeration equations in the same order and gives the X-REL equation. Base's [X-NUM constructor][numeric] and [X-DATA predicate][finite] are extracted unchanged. For i = 0, x = 1, replacing {i} by {x} reverses the code. |
 | `EmptyGraphAgreement`, `extrakey` | Empty satisfies both graph descriptions. No pair can witness a key or a value, so the domain and range are empty. A singleton domain is impossible. |
 | `EmptyCut`, `uncropped` | The product has no left coordinate. Even a junk object in R is excluded. Keeping R would retain that object. At the empty length the sequence condition reduces to naturalness. |
@@ -714,13 +759,15 @@ a definition label supplies its defining axioms. The pending predicate
 notation and syntax failures at O still preclude a pinned proof.
 
 The [probe](comparison/imports.sh) loads each entry in its original path
-through the locked resolver. It copies complete dependencies. For examples
-and collection lemmas, use the prefix before the first `open theorem`
-except for the historical replacement prefix described below. Each run
+through the locked resolver. It copies complete dependencies. For current examples
+and collection lemmas, take the prefix before the first `open theorem`.
+The historical checks stop at the original boundaries, including
+`cprefix` immediately after LibPrefixAtZero. Each run
 restores the file before checking another entry.
 The [collector](https://github.com/aabaa/mizar-evo/blob/829b6604f4c747c5a181864d03923f2c3645eada/crates/mizar-checker/src/source_sequent.rs#L2973-L3075)
-follows public definitions in their own scopes. A theorem-only import
-such as `collection_lemmas` contributes no rows to the replacement proof.
+follows public definitions in their own scopes. The
+`collection_lemmas` import contributes no rows to the replacement proof.
+Its prefix constructor is private.
 In the linked runs no open proposition or local copy of an imported
 definition supplies a premise.
 
@@ -896,15 +943,67 @@ subset of ∅ has no member and must equal ∅ by extensionality. This is
 the empty case of the [extrema requirement](../../../formal/fol/syntax.miz#L193-L205).
 A failed direct citation leaves the argument open.
 
+### Formal prefix witness
+
+The [Formal proof](../../../formal/foundation/collection_lemmas.miz#L74-L113)
+uses a private restriction on R with no Base dependency. Each retained
+object is an old row with a set key in m and a set value. The extra
+membership in R repeats the bound at the first witness. The second
+witness carries the old value and x ∈ {i,x}, true even if x = i.
+These guards expose both coordinates to the quantified proof steps.
+Transitivity of n or equality m = n supplies every required old row.
+Since the restriction is a subset of R, any competitor is an old row
+at that key. Empty, strict and equal lengths use the same construction.
+
+Use `--tables-149` in the [paired replay](#replaying-the-two-processor-changes).
+It compares the theorem through `proof` with the #93 goal after removing
+only `open`. Keep the original file for the separate intake control.
+Both local and linked runs also exercise the map examples. Five changes
+test distinct requirements at the Kernel.
+
+* Taking the whole domain keeps the tail of [0,1] at m = 1.
+* Replacing equality with n ∈ m admits length 2 on [0].
+* Requiring i ∈ R instead of i ∈ m loses key zero even on [0] at m = 1.
+* Giving a twice as the coordinates would identify (0,1) with (0,0).
+* Dropping the input citation tests the final proof of the unchanged goal.
+
+The same run first replays the [#93 tables](https://github.com/aabaa/mizar-evo-formal/blob/0fec839a4d9e8377b654b888cd735840de3d777a/tests/parsing/subsettrans/tables.miz)
+and their controls. For the [extended tables](tables.miz) compare
+the complete local and linked transcripts. Change the non-Var witness
+or drop tag separation, allow the current or a distinct earlier hit,
+or read the new key in the old graph. A first append to an empty graph
+already distinguishes the last case. An unoccupied domain permits
+zero as a valid table. Two distinct singleton tables defeat agreement
+without uniqueness. Dropping failure exclusion permits zero even with
+a valid table. Exposing just the provider on client failure or returning
+the provider twice for distinct valid tables breaks the joint result.
+See the [conditional derivation](README.md#from-a-scan-to-a-table).
+
+For a separate local test of the last step in table uniqueness use the
+`direct` binary built by `--tables-149`. In an empty directory put just
+these two lines in `src/sample.miz` and invoke `"$W/target/debug/direct" sample`
+with W set to the printed absolute directory.
+
+```mizar
+theorem Ext:
+  for R, T being set st (for p being object holds p in R iff p in T) holds R = T;
+```
+
+Both sets already exist. Extensionality identifies them by membership
+of every object. Compare the reflexive conclusion R = R and the
+one-way premise obtained by changing `iff` to `implies`. In the latter
+case take the empty set and its singleton. All three cases should reach
+the Kernel, so an intake refusal would be inconclusive.
+
 ### Strict nonempty prefixes
 
-For [PlanSequencePrefix](../../../formal/foundation/collection_lemmas.miz#L153-L213)
+For [PlanSequencePrefix](../../../formal/foundation/collection_lemmas.miz#L74-L113)
 take m ∈ n and any i ∈ m. Transitivity of n gives i ∈ n. Totality
 of the old graph gives a value x there. [FolPrefixRow](../../../formal/fol/syntax.miz#L381-L387)
 supplies the object p and both coordinates for the restriction formula.
 This step needs only the row and retained key. Conversely every member of
 P comes from R, so the old uniqueness clause applies. For m empty there is
-no i to choose. Equal lengths use the original graph.
+no i to choose. At equal lengths restricting to all the keys retains the original graph.
 
 The [Base comparison](comparison/witnesses.miz#L80-L191) constructs
 P = R ∩ (m × range(R)). The range here belongs to **R**. Before forming
@@ -1014,7 +1113,8 @@ sequence and row goal.
 #### Replaying the two processor changes
 
 Use a fresh Formal checkout on Linux x86_64 with Rust and Cargo 1.99.1,
-cached dependencies, and Git objects for both upstream repositories.
+cached dependencies, Formal history through the #93 merge and Git
+objects for both upstream repositories.
 The scripts print a fresh working directory per invocation and use
 private Cargo targets, two jobs, no incremental compilation and zero
 dev debug info. Run from the repository root.
@@ -1027,7 +1127,7 @@ P=tests/parsing/subsettrans
 for mode in before-146 after-146 cuts-148 cuts-149 tables-149; do
   flock /tmp/mizar-full-test.lock bash -O nocasematch "$P/proof-checks.sh" "--$mode" || exit 1
 done
-flock /tmp/mizar-full-test.lock bash "$P/comparison/public.sh" --baseline
+flock /tmp/mizar-full-test.lock bash "$P/comparison/public.sh" --baseline || exit 1
 flock /tmp/mizar-full-test.lock bash "$P/comparison/public.sh"
 ```
 
@@ -1058,8 +1158,9 @@ with `89d537e82c50c182686f9863d20bdd937382aa26`. The local
 `prefixcut` SHA-256 is
 `12d0769d12bc2d58ff6ac4427dda53a42ef1687f619202af336cc225c6e2c9c9`.
 At R = [1,0] and m = 1 the full domain keeps a forbidden row and
-range(m) is empty, losing the required row. Reversing the length
-comparison would also require a row at 1 for R = [0] and m = 2.
+range(m) is empty, losing the required row. The length edit keeps m ∈ n and replaces
+m = n with n ∈ m. It excludes equal lengths and requires a row at
+1 for R = [0] and m = 2.
 Omitting transitivity tests the proof alone.
 
 For the linked premise controls, copy [the graph condition](../../../formal/fol/syntax.miz#L219-L229)
@@ -1157,13 +1258,18 @@ W="$W" python3 - <<'PY'
 from pathlib import Path
 import os, re, subprocess
 work = Path(os.environ['W'])
+# Freeze membership at the original search, including the first proved example.
+revision = 'a27fc7ea7d0b6b1305785ce86089969cc2b9355f'
+def frozen(file):
+    return subprocess.check_output(
+        ['git', 'show', f'{revision}:formal/foundation/{file}.miz'], text=True)
 prelude = (work / 'replaceops').read_text()
 blocks = {name: (label, block)
           for block in re.findall(r'(?ms)^definition\n.*?^end;', prelude)
           for label, name in re.findall(r'(?:func|pred) (\w+): (\w+)', block)}
 claims = {}
 for file in ('collection_lemmas', 'examples'):
-    source = Path('formal/foundation', file + '.miz').read_text()
+    source = frozen(file)
     for status, name, goal in re.findall(r'(?ms)^(open )?theorem (\w+):\s*(.*?)(?:\nproof\n|;)', source):
         if not status and name != 'ReplaceOutOfRangeInvalid':
             continue
@@ -1195,7 +1301,7 @@ collection lemmas before each unchanged goal. Resolving a label does
 not establish that the kernel used the corresponding theorem as a premise.
 
 ```python
-examples = Path('formal/foundation/examples.miz').read_text()
+examples = frozen('examples')
 prelude = (work / 'reads').read_text() + examples.split(
     'theorem ReplaceOutOfRangeInvalid:')[0].split('.collection_lemmas;')[-1]
 ```

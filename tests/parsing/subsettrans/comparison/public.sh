@@ -8,8 +8,12 @@ root=$PWD
 V=14fcd9f1ddd8d9832c33ca3fcf0e16eb9764b6d2
 B=e8b18b28620e8864d9b3e2708c38e61d24ae0771
 if (( $# )); then
-  [[ $# = 1 && $1 = --baseline ]] || exit 2
-  V=89d537e82c50c182686f9863d20bdd937382aa26
+  [[ $# = 1 ]] || exit 2
+  case "$1" in
+    --baseline) V=89d537e82c50c182686f9863d20bdd937382aa26 ;;
+    --set-151) V=438a5a1b990d46d474b07ac157242bff017098b5 ;;
+    *) exit 2 ;;
+  esac
 fi
 W=$(mktemp -d)
 echo "$W"
@@ -30,7 +34,9 @@ run() {
   "$@" > "$W/$id.out" 2> "$W/$id.err" || rc=$?
   echo "$rc" > "$W/$id.status"
   echo "$id ($rc)"
-  if [[ $expected = pass ]]; then
+  if [[ $expected = fail ]]; then
+    [[ $rc = 1 ]]
+  elif [[ $expected = pass ]]; then
     [[ $rc = 0 ]]
   else
     [[ $rc = 1 && ! -s $W/$id.out ]]
@@ -60,11 +66,16 @@ for name in full prefix; do
     reason="fol.syntax: name.unsupported-signature"
   fi
   if [[ ${1-} = --baseline ]]; then reason="expected one Mizar source"; fi
+  if [[ ${1-} = --set-151 ]]; then reason="fol.syntax: name.unsupported-signature"; fi
   cp "src/$P/singleton.miz" "$W/$name"
   for cmd in check build; do
     run "$name-$cmd" "formal: $reason" cargo mizar "$cmd" --locked --offline
   done
 done
+
+if [[ ${1-} = --set-151 ]]; then
+  source "$root/$P/comparison/set.sh"
+fi
 
 # Separate Boolean example with the unmodified Base package.
 cd "$W/bounded"

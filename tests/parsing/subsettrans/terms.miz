@@ -41,6 +41,18 @@ definition
     ex j being set st (pilot_candidate_at I, u, g, a, j);
 end;
 
+:: The scan refuses a second hit even if it produces the same row.
+:: Count positions (group index and half the even anchor index).
+definition
+  let I be SrcInput;
+  let L, u be set;
+  pred PilotSinglePositionDef: pilot_single_position(I, L, u) means
+    ex h, d, g, a being set st (fol_value L, h, g) &
+      (pilot_candidate_at I, u, g, a, d) &
+      (for k, e, q, b being set st (fol_value L, k, q) &
+        (pilot_candidate_at I, u, q, b, e) holds k = h & e = d);
+end;
+
 :: Before testing anchor j of group i, count complete earlier groups and
 :: exactly the earlier even anchors of this group. At a group boundary j=0.
 definition
@@ -110,6 +122,7 @@ definition
         var i := fol_zero;
         while i in pc_length(L) do
           invariant (fol_natural i) & (i in pc_length(L) or i = pc_length(L)) &
+            (pilot_single_position I, L, u) &
             (pilot_scan I, L, u, i, fol_zero, o, s, row);
           const g := pc_get(L, i);
           const A := pc_anchors(pc_get(I.nodes, g));
@@ -117,6 +130,7 @@ definition
           while j in pc_length(A) do
             invariant (fol_natural j) & (j in pc_length(A) or j = pc_length(A)) &
               (ex d being set st (fol_natural d) & j = pc_add(d, d)) &
+              (pilot_single_position I, L, u) &
               (pilot_scan I, L, u, i, j, o, s, row);
             const a := pc_get(A, j);
             if pc_right(pc_right(pc_get(I.tokens, a))) = name do

@@ -130,7 +130,8 @@ MIZ
   probe linked-graph imported graphcut success 58e40ce7cfe3485a413f9df078c4c9e0dc9cdf17aa57f3e226c6a196e3ae1235
   probe linked-prefix imported prefix success 5b208d00a78ae95bc45ef839d80b2dc1ec7dda2235710a6db2a90a1ce6335d5c
   # The old domain admits excess rows. Cutting values by range(m) can
-  # lose a required row. Reversing the length order loses coverage too.
+  # lose a required row. The third edit keeps m in n and replaces
+  # equality with n in m, admitting longer prefixes.
   sed 's/cartesian_product(m,/cartesian_product(n,/' src/prefix.miz > src/fullgraph.miz
   sed 's/graph_range(R)/graph_range(m)/' src/prefix.miz > src/shortgraph.miz
   sed 's/m in n or m = n/m in n or n in m/g' src/prefix.miz > src/reverse.miz
@@ -180,6 +181,7 @@ if [[ $2 = --tables-149 ]]; then
   (cd "$root/formal" && cp --parents fol/syntax.miz foundation/{integers,collections,data}.miz \
     source/syntax.miz "$D/")
   mod=tests.parsing.subsettrans.tables
+  git -C "$root" show 0fec839a4d9e8377b654b888cd735840de3d777a:"$P/tables.miz" > "$W/original-tables"
   for id in tables past anytag swap serial zero index unique refusal; do
     case "$id" in
       tables) edit='' ;;
@@ -192,7 +194,7 @@ if [[ $2 = --tables-149 ]]; then
       unique) edit='/^theorem PilotRealized:/,$s/(a in A implies a = u)/(a in A implies a = a)/' ;;
       refusal) edit='/^theorem PilotRealized:/,$s/a = fol_zero \& not u in A/a = fol_zero/' ;;
     esac
-    sed "$edit" "$root/$P/tables.miz" > "$W/$id"
+    sed "$edit" "$W/original-tables" > "$W/$id"
     cp "$W/$id" "src/$P/tables.miz"
     if [[ $id = tables ]]; then
       probe tables imported "$mod" success 4e455b94867fca854058570a4c6cdff1fb8527d52d0809a854de3be1436a099e
@@ -203,7 +205,33 @@ if [[ $2 = --tables-149 ]]; then
       probe "$id" imported "$mod" kernel.theorem.unproved "loaded $mod" 'collected 203'
     fi
   done
-  cp "$W/tables" "src/$P/tables.miz"
+
+  for id in expanded absent-row ambiguity old-hit two-hits stale-key occupied family no-exclusion partial-call wrong-client; do
+    case "$id" in
+      expanded) edit='' ;;
+      absent-row) edit='/^theorem PilotNodeChoices:/,/^end;/s/take fol_zero;/take z;/' ;;
+      ambiguity) edit='/^theorem PilotNodeUnique:/,/^  holds /s/src_object <> src_notation \&//' ;;
+      old-hit) edit='/^theorem PilotFirstHit:/,/^end;/s/not x in H \& //g' ;;
+      two-hits) edit='/^theorem PilotFirstHit:/,/^end;/s/(pilot_only H, x) \& //g' ;;
+      stale-key) edit='/^theorem PilotAppendStep:/,/^  by /s/(fol_value T, n, r)/(fol_value S, n, r)/' ;;
+      occupied) edit='/^theorem PilotCall:/,/^end;/s/i in n \& //g' ;;
+      family) edit='/^  pred PilotFamilyDef:/,/^end;/s/holds u = v/holds u = u/' ;;
+      no-exclusion) edit='/^theorem PilotCall:/,/^end;/s/a = fol_zero \& (pilot_absent A)/a = fol_zero/g' ;;
+      partial-call) edit='/^theorem PilotBothCalls:/,$s/b = fol_zero \& p = fol_zero/b = fol_zero \& p = a/' ;;
+      wrong-client) edit='/^theorem PilotBothCalls:/,$s/p = a \& q = b/p = a \& q = a/' ;;
+    esac
+    sed "$edit" "$root/$P/tables.miz" > "$W/$id"
+    cp "$W/$id" "src/$P/tables.miz"
+    if [[ $id = expanded ]]; then
+      probe expanded imported "$mod" success c82f5a7683e93e0adf2e2d01527306f2dfae6b1b9ebe3771e89c5636db46f3bb
+      sed '/^import /d' src/fol/syntax.miz src/foundation/{integers,collections,data}.miz \
+        src/source/syntax.miz "src/$P"/{rows,tables}.miz > src/sample.miz
+      probe local-expanded direct sample success e0b608f3844c7a2912317409b9d79c54d681caf8cb7c6e6fd1377b189670925a
+    else
+      probe "$id" imported "$mod" kernel.theorem.unproved "loaded $mod" 'collected 214'
+    fi
+  done
+  cp "$W/expanded" "src/$P/tables.miz"
 
   # Use the original module layout for the existing Foundation examples.
   cp -r "$root/formal" src/
@@ -226,6 +254,36 @@ if [[ $2 = --tables-149 ]]; then
     else
       cp src/formal/foundation/examples.miz "$W/$id"
       probe "$id" imported "$mod" kernel.theorem.unproved "loaded $mod" 'collected 116'
+    fi
+  done
+
+  # No Base imports. Compare the exact original goal with its proved form.
+  mod=formal.foundation.collection_lemmas
+  path=formal/foundation/collection_lemmas.miz
+  probe full-prefix imported "$mod" subset.source.unsupported_or_inconsistent "loaded $mod"
+  sed '/^open theorem /,$d' "$root/$path" > "$W/prefix"
+  git -C "$root" show 0fec839a4d9e8377b654b888cd735840de3d777a:"$path" |
+    sed -n '/^open theorem PlanSequencePrefix:/,/^proof$/{s/^open //;p;}' > "$W/statement"
+  test -s "$W/statement"
+  sed -n '/^theorem PlanSequencePrefix:/,/^proof$/p' "$W/prefix" | cmp - "$W/statement"
+  for id in prefix domain longer key coordinate premise; do
+    case "$id" in
+      prefix) edit='' ;;
+      domain) edit='s/take lib_prefix_rows(R, m)/take lib_prefix_rows(R, n)/' ;;
+      longer) edit='s/(m in n or m = n)/(m in n or n in m)/g' ;;
+      key) edit='s/ex i being set st i in m/ex i being set st i in R/' ;;
+      coordinate) edit='s/take b;/take a;/' ;;
+      premise) edit='s/Rows, Input, FolSequenceDef/Rows, FolSequenceDef/' ;;
+    esac
+    sed "$edit" "$W/prefix" > "src/$path"
+    if [[ $id = prefix ]]; then
+      probe prefix imported "$mod" success d81a90b76565041dfc6608b747b929cf10058bef3b9fc10dbcdd08d696d88edd
+      sed '/^import /d' src/formal/fol/syntax.miz src/formal/foundation/{integers,collections}.miz \
+        "src/$path" > src/sample.miz
+      probe local-prefix direct sample success 38c58cf7f64e7af9afaa850d0a1fa23075050610c35f02564d2cb4b9bce41c8c
+    else
+      cp "src/$path" "$W/$id"
+      probe "$id" imported "$mod" kernel.theorem.unproved "loaded $mod" 'collected 100'
     fi
   done
   exit 0
@@ -407,8 +465,14 @@ if [[ $2 = --proofs-140 || $2 = --source-140 ]]; then
     if [[ $edit = full ]]; then
       cp "$root/$path" "$W/$id"
     else
-      # Keep the #143 prefix byte-identical, ending after NaturalIntegerInclusion.
-      sed '/^open theorem /,$d; /^:: For an empty domain/,$d' "$root/$path" | sed "$edit" > "$W/$id"
+      # Preserve the #143 prefixes through NaturalIntegerInclusion and
+      # LibPrefixAtZero, including the original file header.
+      local source="$root/$path"
+      if [[ $module = formal.foundation.collection_lemmas ]]; then
+        source="$W/original-lemmas"
+        git -C "$root" show 0fec839a4d9e8377b654b888cd735840de3d777a:"$path" > "$source"
+      fi
+      sed '/^open theorem /,$d; /^:: For an empty domain/,$d' "$source" | sed "$edit" > "$W/$id"
     fi
     cp "$W/$id" "src/$path"
     probe "$id" imported "$module" "$@"
@@ -487,7 +551,7 @@ if [[ $2 = --proofs-140 || $2 = --source-140 ]]; then
     unproved badmagnitude "$F" '/^    Magnitude:/,/^    end;/s/take n;/take fol_zero;/' 113
     unproved noguard "$F" '/^  pred LibNegativeCodeDef:/{n;s/k <> fol_zero \& //;}' 113
     unproved omitother "$F" 's/by Included, Zero, Other,/by Included, Zero,/' 113
-    # The theorem-only collection_lemmas import contributes no definitions.
+    # The private prefix constructor contributes no imported definition.
     cat src/formal/fol/syntax.miz > "$W/lib"
     sed '/^import /d' src/formal/foundation/{integers,collections,data}.miz >> "$W/lib"
     for id in values nooption badok baderr badtake nochoice wrongsign badzero badmagnitude noguard omitother; do
