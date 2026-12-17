@@ -1,0 +1,175 @@
+:: #60. The type child at a hit in pilot_terms.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§14.4, 16.2–5, 20.13.3.
+import formal.fol.syntax as FolSyntax, formal.source.syntax, .leaves, .rows, .tables;
+
+:: w comes from the group match. t is the value read from its child
+:: list C by PilotChildDef. The projection of C is a separate obligation.
+theorem PilotMatchedChild:
+  for N, C, w, t, b, v, site, S being set st
+    (pilot_type_data N, w, b, v, site, S) & C = src_seq1(w) &
+    (fol_sequence C, fol_one) & (pilot_get C, fol_zero, t)
+  holds t = w & (pilot_type_data N, t, b, v, site, S)
+proof
+  let N, C, w, t, b, v, site, S be set;
+  assume Group: (pilot_type_data N, w, b, v, site, S) & C = src_seq1(w) &
+    (fol_sequence C, fol_one) & (pilot_get C, fol_zero, t);
+  Child: (fol_value C, fol_zero, w)
+  proof
+    Singleton: (ex L being set st L = C & fol_pair(fol_zero, w) in L)
+    proof
+      take {fol_pair(fol_zero, w)};
+      thus thesis by Group, SrcSeq1Def;
+    end;
+    thus thesis by Singleton, FolValueDef;
+  end;
+  First: (ex L being set st L = fol_one & fol_zero in L)
+  proof
+    take {fol_zero};
+    thus thesis by FolOneDef;
+  end;
+  Lookup: ((fol_sequence C, fol_one) & fol_zero in fol_one & (fol_value C, fol_zero, w) &
+    (pilot_get C, fol_zero, t) implies ex y being set st y = t & y = w & (fol_value C, fol_zero, y))
+  proof
+    thus thesis by PilotGetRow;
+  end;
+  Same: (t = w)
+  proof
+    List: ((fol_sequence C, fol_one) & (pilot_get C, fol_zero, t))
+    proof
+      thus thesis by Group;
+    end;
+    thus thesis by List, First, Child, Lookup;
+  end;
+  thus thesis by Group, Same;
+end;
+
+:: The value returned at t must be a row of the node sequence.
+definition
+  let N, n, t, z be set;
+  pred PilotTypeReadDef: pilot_type_read(N, n, t, z) means
+    (fol_sequence N, n) & t in n & (fol_value N, t, z);
+end;
+
+:: Instances of the field projection for the two possible type rows.
+:: Neither implication requires z to have that shape.
+definition
+  let z, b, v, S, k be set;
+  pred PilotTypeProjectionDef: pilot_type_projection(z, b, v, S, k) means
+    (z = src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero) implies k = src_object) &
+    (z = src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S) implies k = src_notation);
+end;
+
+:: The group supplies a type row at t. The lookup result z must agree
+:: with every row at that same key, including the matched one.
+theorem PilotMatchedTag:
+  for N, n, t, b, v, site, S, z, k being set st
+    (pilot_type_data N, t, b, v, site, S) & (pilot_type_read N, n, t, z) &
+    (pilot_type_projection z, b, v, S, k)
+  holds k = src_object or k = src_notation
+proof
+  let N, n, t, b, v, site, S, z, k be set;
+  assume Input: (pilot_type_data N, t, b, v, site, S) & (pilot_type_read N, n, t, z) &
+    (pilot_type_projection z, b, v, S, k);
+  Read: ((fol_sequence N, n) & t in n & (fol_value N, t, z))
+  proof
+    thus thesis by Input, PilotTypeReadDef;
+  end;
+  Bare: ((fol_value N, t, src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero)) implies
+    src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero) = z)
+  proof
+    thus thesis by Read, FolSequenceDef, FolGraphDef;
+  end;
+  Named: ((fol_value N, t, src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S)) implies
+    src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S) = z)
+  proof
+    thus thesis by Read, FolSequenceDef, FolGraphDef;
+  end;
+  Matched: (pilot_type_data N, t, b, v, site, S)
+  proof
+    thus thesis by Input;
+  end;
+  Row: (ex y being set st y = z &
+    (y = src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero) or
+     y = src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S)))
+  proof
+    take z;
+    thus thesis by Matched, Bare, Named, PilotTypeDataDef;
+  end;
+  Fields: (pilot_type_projection z, b, v, S, k)
+  proof
+    thus thesis by Input;
+  end;
+  thus thesis by Row, Fields, PilotTypeProjectionDef;
+end;
+
+:: k is the nested expression used in the goal. tag is the value read by
+:: the branch. Neither the selection nor the write constrains k by itself.
+theorem PilotMatchedBinding:
+  for N, n, g, a, t, b, v, site, S, z, k, tag, o, s, p, r being set st
+    (pilot_type_data N, t, b, v, site, S) & (pilot_type_read N, n, t, z) &
+    (pilot_type_projection z, b, v, S, k) &
+    tag = k & p in pilot_selection(tag, o, s) & r in pilot_writes(g, a, t, p, r)
+  holds (pilot_binding g, a, t, k, o, s, r)
+proof
+  let N, n, g, a, t, b, v, site, S, z, k, tag, o, s, p, r be set;
+  assume Input: (pilot_type_data N, t, b, v, site, S) & (pilot_type_read N, n, t, z) &
+    (pilot_type_projection z, b, v, S, k) & tag = k &
+    p in pilot_selection(tag, o, s) & r in pilot_writes(g, a, t, p, r);
+  Classify: ((pilot_type_data N, t, b, v, site, S) & (pilot_type_read N, n, t, z) &
+    (pilot_type_projection z, b, v, S, k)
+    implies k = src_object or k = src_notation)
+  proof
+    thus thesis by PilotMatchedTag;
+  end;
+  Allowed: (k = src_object or k = src_notation)
+  proof
+    Read: ((pilot_type_data N, t, b, v, site, S) & (pilot_type_read N, n, t, z) &
+      (pilot_type_projection z, b, v, S, k))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Read, Classify;
+  end;
+  Selected: (ex q being set st q = p & (k = src_object or k = src_notation) &
+    q in pilot_selection(k, o, s) & r in pilot_writes(g, a, t, q, r))
+  proof
+    take p;
+    thus thesis by Input, Allowed;
+  end;
+  Bound: ((k = src_object or k = src_notation) &
+    p in pilot_selection(k, o, s) & r in pilot_writes(g, a, t, p, r) implies
+    (pilot_binding g, a, t, k, o, s, r))
+  proof
+    thus thesis by PilotSelectionBinding;
+  end;
+  thus thesis by Selected, Bound;
+end;
+
+:: Exchange the serials only in the selection. The write follows p but
+:: the binding still uses the original order. Compare rows, not serials.
+theorem PilotSwappedBinding:
+  for g, a, t, k, o, s, p, r being set st src_object <> src_notation &
+    (k = src_object or k = src_notation) &
+    p in pilot_selection(k, s, o) & r in pilot_writes(g, a, t, p, r)
+  holds r <> fol_zero & ((pilot_binding g, a, t, k, o, s, r) iff
+    pilot_open_row(g, a, t, o) = pilot_open_row(g, a, t, s))
+proof
+  let g, a, t, k, o, s, p, r be set;
+  assume Input: src_object <> src_notation & (k = src_object or k = src_notation) &
+    p in pilot_selection(k, s, o) & r in pilot_writes(g, a, t, p, r);
+  Choice: (ex q being set st q = p &
+    ((k = src_object & q = s) or (k = src_notation & q = o)))
+  proof
+    take p;
+    thus thesis by Input, PilotSelectionDef;
+  end;
+  Written: (r = pilot_open_row(g, a, t, p))
+  proof
+    thus thesis by Input, PilotWritesDef;
+  end;
+  Nonzero: (pilot_open_row(g, a, t, p) <> fol_zero)
+  proof
+    thus thesis by PilotOpenRowNonzero;
+  end;
+  thus thesis by Input, Choice, Written, Nonzero, PilotBindingDef;
+end;

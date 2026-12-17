@@ -20,11 +20,15 @@ sha256sum -c --quiet "$W/current.files"
 original=$W/revised
 cp -r "$W/current" "$original"
 cd "$original"
-cp "$repo/$P"/{terms,tables}.miz "src/$P/"
+# Keep #105's exact graph and assertion offsets as the pilot advances.
+baseline105=82844ae99f36e9546b9def73f66afcd759033818
+for module in terms tables; do
+  git -C "$repo" show "$baseline105:$P/$module.miz" > "src/$P/$module.miz"
+done
 for path in src/{fol,foundation,source,"$P"}/*.miz; do
   rel=formal/${path#src/}
   if [[ $path = src/tests/* ]]; then rel=${path#src/}; fi
-  cmp "$repo/$rel" "$path"
+  git -C "$repo" show "$baseline105:$rel" | cmp - "$path"
 done
 find . -type f -print0 | sort -z | xargs -0 sha256sum > "$W/revised.files"
 (cd "$W" && echo '3b8ae8e9fa8c2f81bf4b64b51697d9b5d5fe25184aa52a693d5b191ed913374e  revised.files' | sha256sum -c -)

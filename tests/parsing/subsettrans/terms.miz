@@ -3,7 +3,7 @@
 import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.source.parsing;
 import .group, .words, .restricted, .readings, .spellings, .positions;
 import .cursor, .whole, .rows, .leaves, .scan, .walk, .tables, .occurrences, .append;
-import .coverage, .projections, .bytes, .reach;
+import .coverage, .projections, .bytes, .reach, .binding;
 import formal.foundation.integers, formal.foundation.collections;
 
 :: In each matched tree every Var lies under one Restricted. Only the
@@ -441,10 +441,31 @@ definition
               assert row = fol_zero by PilotCursorVisit, PilotTracksDef;
               if row <> fol_zero do return fol_zero; end;
               const t := pilot_child(I, g, fol_zero);
-              assert src_object <> src_notation &
-                (pc_tag(pc_get(I.nodes, t)) = src_object or pc_tag(pc_get(I.nodes, t)) = src_notation)
-                by PilotGroupMatchDef, PilotGroupTag;
+              :: The group comes from L at i. Its prefix fixes the site.
+              :: The current binder a need not be the prefix keyword.
+              assert ex start, index, keyword, site, stop being set st
+                (pilot_group_match I, I.source_bytes, C, start, index, keyword, g, site, stop)
+                by PilotProviderGroupsDef, PilotClientGroupsDef, SrcSeq1Def, SrcSeq2Def,
+                  PilotProviderMatchDef, PilotClientMatchDef, PilotRestrictedMatchDef, PilotPrefixMatchDef;
+              assert ex w, range, v, site being set st pilot_children(I, g) = src_seq1(w) &
+                (pilot_type_data I.nodes, w, range, v, site, pilot_set)
+                by PilotGroupMatchDef, PilotChildrenDef, PilotValueIndex, PilotGetRow, PcGetDef,
+                  PilotGetDef, PilotNodeProjection, PcChildrenDef;
+              assert (fol_sequence pilot_children(I, g), fol_one) &
+                (pilot_get pilot_children(I, g), fol_zero, t)
+                by SrcSeq1Def, PilotChildDef, PcGetDef, PilotGetDef, PilotHasDef,
+                  PilotFunctionAtDef, PilotReturnsDef;
+              assert ex range, v, site being set st (pilot_type_data I.nodes, t, range, v, site, pilot_set)
+                by PilotMatchedChild;
+              assert (pilot_type_read I.nodes, count, t, pc_get(I.nodes, t))
+                by PilotTypeReadDef, PilotTypeDataDef, PilotValueIndex, PilotGetRow, PilotSlotTotal,
+                  PcGetDef, PilotGetDef, PilotHasDef, PilotFunctionAtDef, PilotReturnsDef;
+              assert for range, v being set holds (pilot_type_projection pc_get(I.nodes, t),
+                range, v, pilot_set, pc_tag(pc_get(I.nodes, t))) by PilotTypeProjectionDef;
+              assert pc_tag(pc_get(I.nodes, t)) = src_object or pc_tag(pc_get(I.nodes, t)) = src_notation
+                by PilotMatchedTag;
               const tag := pc_tag(pc_get(I.nodes, t));
+              assert tag = pc_tag(pc_get(I.nodes, t));
               var p := s;
               if tag = src_object do p := o; end;
               assert p in pilot_selection(tag, o, s) by PilotSelectionDef;
@@ -455,11 +476,13 @@ definition
               assert row in pilot_writes(g, a, t, p, row) by PilotWritesDef;
               assert pilot_writes(g, a, t, p, row) = pilot_hits(g, a, t, p, row) by PilotWriteTransfer;
               assert row <> fol_zero;
+              :: Separation is required by pilot_serial on the older route.
+              assert src_object <> src_notation;
               assert row in pilot_chosen(g, a, t, tag, o, s, p, row) by PilotChosenDef, PilotSerialDef;
               assert pilot_chosen(g, a, t, tag, o, s, p, row) =
                 pilot_bound_rows(g, a, t, tag, o, s, p, row) by PilotBindingTransfer;
               assert (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, row)
-                by PilotSelectedRow, PilotGroupTag;
+                by PilotMatchedBinding;
             end;
             assert (row <> fol_zero iff spelling = name or previous <> fol_zero);
             assert for h, e, w being set st (pilot_target I, L, u, o, s, h, e, w) holds

@@ -1,0 +1,22 @@
+:: #60. Separate mathematical controls on the constructors in the program.
+:: O §§14.4 and 16.2–5, 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+import formal.source.syntax, .rows, .tables;
+
+theorem OtherTag:
+  for g, a, t, k, o, s being set st k <> src_object & k <> src_notation
+  holds s in pilot_selection(k, o, s) &
+    not (pilot_binding g, a, t, k, o, s, pilot_open_row(g, a, t, s))
+  by PilotSelectionDef, PilotBindingDef;
+
+theorem DistinctRows:
+  for g, a, t, o, s being set st src_object <> src_notation &
+    pilot_open_row(g, a, t, o) <> pilot_open_row(g, a, t, s)
+  holds not (pilot_binding g, a, t, src_object, o, s, pilot_open_row(g, a, t, s)) &
+    not (pilot_binding g, a, t, src_notation, o, s, pilot_open_row(g, a, t, o))
+  by PilotBindingDef;
+
+theorem EqualRows:
+  for g, a, t, o, s being set st pilot_open_row(g, a, t, o) = pilot_open_row(g, a, t, s)
+  holds (pilot_binding g, a, t, src_object, o, s, pilot_open_row(g, a, t, s)) &
+    (pilot_binding g, a, t, src_notation, o, s, pilot_open_row(g, a, t, o))
+  by PilotBindingDef;
