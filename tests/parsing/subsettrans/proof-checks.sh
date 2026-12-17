@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # #60 only. Run from the Formal root with UPSTREAM pointing to mizar-evo.
-# Check local and linked source with the processor. Keep each input, stream and status.
+# Check local and linked source. Scripts reconstruct scratch inputs and log probe results.
 set -euo pipefail
 shopt -u nocasematch
 P=tests/parsing/subsettrans
@@ -11,7 +11,7 @@ if (( $# )); then
   case "$1" in
     --before-146) V=dbb696ebc70e5e6a476bfe498b7f4bf9d1825029 ;;
     --after-146) V=fb024d60541ce2a05df1c086f65b3568c9264156 ;;
-    --hit-158) V=6a41df21970ca98c7549e5c134069dd03f91e567 ;;
+    --hit-158|--pilot-openrow-158) V=6a41df21970ca98c7549e5c134069dd03f91e567 ;;
     --matches-157|--projections-157) V=9f9b38bd8c0107bef6d6e49e2d1592d290c6cd1c ;;
     --loops-155) V=b724ff5ff1be454122e6193d00296d4bbe84a3ac ;;
     --fields-154) V=b67a00b92663999a15f65fb713aa96cdb300ab8e ;;
@@ -71,6 +71,11 @@ for dep in build checker frontend proof resolve session; do
 done
 if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-* || ${1-} = --cuts-* || ${1-} = --tables-149 || ${1-} = --scan-149 || ${1-} = --inputs-153 || ${1-} = --fields-154 || ${1-} = --loops-155 || ${1-} = --matches-157 || ${1-} = --projections-157 || ${1-} = --hit-158 ]]; then
   echo 'mizar-kernel = { path = "../processor/crates/mizar-kernel" }' >> "$W/probe/Cargo.toml"
+fi
+if [[ ${1-} = --pilot-openrow-158 ]]; then
+  for dep in core vc; do
+    echo "mizar-$dep = { path = \"../processor/crates/mizar-$dep\" }" >> "$W/probe/Cargo.toml"
+  done
 fi
 if [[ ${1-} = --pilot-148 ]]; then
   cat >> "$W/probe/Cargo.toml" <<TOML

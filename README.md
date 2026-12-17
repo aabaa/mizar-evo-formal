@@ -731,6 +731,12 @@ before proof application. Even an isolated `assert x = x;` stops selected
 typing. The four entries pass reference checks as above. Counts remain
 **0/62** applications, **0/3** loops and **0/2** return contracts.
 
+The [two citation sites](tests/parsing/subsettrans/hit.md#the-two-citations-in-pilot_terms)
+resolve to the same declaration. Replacing one justification in the
+producer preserves both source ranges and all 1038 references, but the
+Kernel rejects the changed proof. The actual write still has no generated
+assertion VC. A separate unary object example reaches an open VC.
+
 Ordinary package staging stops at the first open collection theorem.
 Strict staging stops at the existence obligation for pc_add. An isolated
 four-argument Algorithm and its caller build and return the binder on

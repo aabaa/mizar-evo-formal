@@ -2,7 +2,10 @@
 sed '/    let refs =/,$d' "$root/$P/imports.rs" > "$W/probe/selected.rs"
 cat >> "$W/probe/selected.rs" <<'RS'
     println!("loaded {name} {}", graph.imports().summaries().len());
-    println!("references {}", check_module_references(&graph)?.iter().count());
+    println!(
+        "references {}",
+        check_module_references(&graph)?.iter().count()
+    );
     let (arena, origins) = mizar_checker::source_sequent::check_module_set_algorithm(&graph)?;
     println!("typed {} {}", arena.len(), origins.len());
     Ok(())

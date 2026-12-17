@@ -237,3 +237,117 @@ and Kernel, so common errors can escape detection.
 [shape]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L938-L976
 [statements]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L1395-L1416
 [kernel]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-kernel/src/checker.rs#L6146-L6161
+
+## The two citations in pilot_terms
+
+**0/62 applications.** In this [#60 follow-up][follow] the unchanged
+[#101 merge][merge] supplies all 29 strict sources. Comparison processor
+[#158][processor] resolves two references to the same theorem. Neither
+selected nor staged typing reaches an assertion VC. The [handoff to
+processor #30][next] requires the verifier to close the second occurrence
+in the actual Algorithm. The [assertion rule][assert] requires its
+pre-state context and admits the fact only after proof. See also the
+[branch and assignment rules][context] and [evidence requirement][by].
+
+| Source in the strict package | Half-open byte range | Role |
+| --- | --- | --- |
+| [tables.miz](tables.miz#L64-L91) | [2757,3902) | Declaration of PilotOpenRowNonzero |
+| [terms.miz](terms.miz#L375-L376) | [21262,21281) | One of five citations for an existential target |
+| [terms.miz](terms.miz#L427-L442) | [25564,25583) | Sole citation in the assertion [25515,25584), before the write |
+
+The [probe](comparison/openrow.sh) reads both original declaration
+ranges through the processor's resolver. It checks all strict files
+against the checkout. The [inputs above](#obligation-and-negative-controls)
+give the substitution. At the write, g, a and t are the current group,
+anchor and type child. The mutable p has the value after the tag test.
+The theorem holds for either choice of p. It requires only the four set
+guards. No equality about the new value of row is available yet.
+
+| Edit to the actual graph | Entry references | Result |
+| --- | ---: | --- |
+| None | 1038 | Both sites resolve. Selected and staged typing stop. The separate local type check also stops. |
+| Drop only the second citation | 1037 | The first still resolves. Same typing stops. The statement remains true. |
+| Cite NoSuchRow there | — | `name.unresolved: NoSuchRow` before typing |
+| Assert equality to zero | 1038 | Second citation moves left one byte. Same typing stops. The outer triple contains a member. |
+| In the proof of the helper change the last FolZeroDef to FolPairDef | 1038 | Both ranges and the typing stops are identical. A separate producer check rejects the proof. |
+
+All typing stops here are `algorithms.unsupported_source_types`. No edit
+that stops before VC generation tests proof rejection in the Algorithm.
+The last edit preserves the name, statement and even the byte offsets.
+It changes the tables.miz SHA-256 from
+`3144d12abdf7d38d312a8982ece9e749645ab70e45710fccaf136baa5eef8b3d` to
+`daf6d02224f8b5774e3b1d862e5f1ec0ec2aa71451f559ad075491edf68eb378`.
+Any use needs the checked producer and dependencies for the same inputs.
+
+**Mathematical controls.** With imports, the unmodified producer checks
+214 items under the release policy. The changed proof fails at
+`kernel.theorem.unproved` after collecting 214. In a copy of the producer,
+the direct universal restatement AtWrite checks at index 214 citing
+[201](tables.miz#L64-L91). Removing its citation or reversing its goal
+collects 215 items then fails in the Kernel. Only the reversal is false.
+Moving AtWrite alone to an importing client resolves three references
+then stops at [citation lookup or admission](#obligation-and-negative-controls).
+These comparisons add no pilot helpers.
+
+**What reaches VC generation.** For the unary set example above, selected
+typing and single-file `cargo mizar verify --offline --locked` both stop
+on either assertion and succeed without it. The separate
+[local checker][local] also stops for both and for `not x = x`.
+Changing the domain and return type to object in that local check gives
+the following results. The two negative spellings have [the same
+meaning at O][inequality]. The [local profile][equal] accepts explicit
+negation of equality but requires the equality token.
+
+| Object assertion | Local typing and VC generation | Bounded failure observation |
+| --- | --- | --- |
+| `x = x` | One open AlgorithmAssertion, goal 0 compares parameter 0 with itself | None |
+| `x <> x` | Typing stops | Not reached |
+| `not x = x` | One open AlgorithmAssertion, goal 1 negates equality 0 | VC 0 flagged |
+
+Both open VCs have the sole premise CheckerFact 0 (Core formula 0).
+The [failure observer][failure] replays the generated result. Absence of
+a detected failure gives no proof. The package CLI does not use this
+observation to accept an assertion.
+
+**Four parameters.** With the [anchor](comparison/anchor.sh) and its
+contract unchanged, selected typing stops even with the assertion
+removed. [Staged typing][staged] returns one block for the public
+assertion-free control. Restoring the assertion (cited, uncited or
+reversed) or marking the assertion-free Algorithm private stops it.
+The [parameter and visibility limits][parameters] and [statement
+filter][statements] are separate obstacles. None of these reductions
+is a substitute for the private nested scan.
+
+### Focused reproduction
+
+Use the same dependencies as [above](#reproduction-and-record-exception).
+The new command runs only the focused comparisons.
+
+```bash
+export UPSTREAM=/path/to/mizar-evo LC_ALL=C CARGO_PROFILE_DEV_OPT_LEVEL=1
+bash tests/parsing/subsettrans/proof-checks.sh --pilot-openrow-158
+```
+
+The author ran the stages separately with Rust/Cargo 1.99.1. The
+27 probe transcripts matched the recorded stream and status expectations
+(6 exits 0, 21 exits 1). The three set CLI checks above returned 1, 1
+and 0 for equality, inequality and no assertion. The launcher rebuilds
+in scratch from the processor lock, logs each verdict and reconstructs
+the temporary edits. No full replay of #101 or #102. The probes share
+the processor frontend and the fixture snapshot in imports.rs. They
+cannot independently authenticate a build or prove source fidelity.
+Loop and return checks, strict execution, independent R and P ⇒ R
+remain at zero. M1c and G3 remain open.
+
+[follow]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7806597565
+[merge]: https://github.com/aabaa/mizar-evo-formal/commit/1a3d1ea6e1b4de7579fa62bf04a8de0cc80dc9c0
+[next]: https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7806590680
+[assert]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md#L643-L649
+[context]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md#L1707-L1722
+[by]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/16.theorems_and_proofs.md#L501-L517
+[inequality]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/14.formulas.md#L441-L445
+[local]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/type_checker.rs#L1859-L1869
+[equal]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/type_checker.rs#L2473-L2500
+[failure]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-vc/src/discharge.rs#L22-L167
+[staged]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L982-L1023
+[parameters]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L1077-L1117
