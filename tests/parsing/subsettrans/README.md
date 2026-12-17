@@ -342,7 +342,10 @@ to 5/66 on comparison #160, with 123 cumulative helpers.
 The [assignment proof](assignment.md) closes the original post-write
 nonzero assertion and checks the serial choice and write memberships.
 The [extracted examples](state.md) isolate the two hits and a miss.
-Tag classification, binding in the Algorithm and loop proofs remain open. See the
+The [binding proofs and controls](binding.md) connect a matched type
+row to the two memberships under explicit read, projection and tag
+equality hypotheses. Tag classification and binding in the Algorithm
+still stop at collection. The loop proofs remain open. See the
 [earlier path and concatenation checks](matches.md) and the
 [addition of a target alongside the scan](loops.md).
 

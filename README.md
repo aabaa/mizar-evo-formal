@@ -797,7 +797,7 @@ R **0** each, and integrated P ⇒ R **0**. M1c and G3 remain open.
 
 The [comparison proof](tests/parsing/subsettrans/assignment.md) closes
 **one of the four original assertions**, `assert row <> fol_zero;`,
-at the [actual write](tests/parsing/subsettrans/terms.miz#L447-L462).
+at the [#105 write](https://github.com/aabaa/mizar-evo-formal/blob/82844ae99f36e9546b9def73f66afcd759033818/tests/parsing/subsettrans/terms.miz#L447-L462).
 The processor checks the prior theorem instance and the value assigned
 to row. Resetting row to zero fails. Two independent checks establish
 the selected serial on both branch exits and the written row's
@@ -815,6 +815,25 @@ check one cursor step under explicit hypotheses. Ordinary strict verification
 stops at a definition existence obligation. Loops remain **0/3**, contracts
 **0/2**, strict execution, independent R and integrated P ⇒ R **0** each.
 The pin is unchanged. M1c and G3 stay open.
+
+#### Binding at the first hit
+
+[Four new conditional proofs](tests/parsing/subsettrans/binding.md) check
+locally and through imports on comparison processor `09c54809`. Given
+the matched child list, reads and field projections, they recover the
+allowed tag and combine the two memberships using one serial and the
+immutable tag equality. With distinct recognized tags, exchanging the
+serials preserves nonzero and binds exactly when the constructed rows
+coincide. This brings the cumulative helper count to **128**.
+
+In [pilot_terms](tests/parsing/subsettrans/terms.miz#L443-L486) the first
+new goal, recovering the group match at g, stops at collection. The tag
+equality and original binding predicate also stop there. The same five
+applications pass among **68** cited helpers. Both memberships still pass
+separately. Only post-write nonzero closes among the **four** original
+assertions. Projection and limits remain open. Loops **0/3**, normal
+returns **0/2**, strict execution, independent R and integrated P ⇒ R
+**0** each. No repin or processor adoption. M1c and G3 remain unmet.
 
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)

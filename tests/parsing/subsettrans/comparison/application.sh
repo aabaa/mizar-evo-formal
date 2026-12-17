@@ -71,6 +71,11 @@ RS
 printf '[[bin]]\nname="application"\npath="application.rs"\n' >> "$W/probe/Cargo.toml"
 (cd "$W/probe" && cargo build --locked --offline --bin application)
 
+if [[ $2 = --pilot-binding ]]; then
+  source "$repo/$P/comparison/binding.sh"
+  return
+fi
+
 if [[ $2 = --pilot-assignment ]]; then
   source "$repo/$P/comparison/assignment.sh"
   return
