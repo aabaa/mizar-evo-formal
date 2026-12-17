@@ -115,6 +115,8 @@ Use Bash, GNU tools, Rust and Cargo 1.99.1, cached dependencies and absolute
 paths to the processor and Base Git repositories. Run at the root of a
 Formal Git checkout containing `3c171b3bf525c85c5eae1a1aba54f3d5e05abe41`.
 The current launcher archives that tree for the proof and strict inputs.
+See the [#99 audit exception](projections.md#historical-replay-exception)
+for the strict manifest template.
 This comparison uses [processor #155](https://github.com/aabaa/mizar-evo/commit/b724ff5ff1be454122e6193d00296d4bbe84a3ac)
 and [Base #5](https://github.com/aabaa/mizar-evo-base/commit/20bbfe211058f566ce0ee40ddfa3b0e6cc8e38ab).
 The processor tree matches [the merge](https://github.com/aabaa/mizar-evo/commit/f69fca9922367d8674e92bc4eff21f370084e748).

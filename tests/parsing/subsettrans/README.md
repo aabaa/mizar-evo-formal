@@ -306,7 +306,7 @@ violate the caller's precondition. These are unexecuted expectations.
 ### Normal return across the two calls
 
 Under [O §20.4.1][contracts] both Algorithms require the same
-[`pilot_term_result`](terms.miz#L446-L462) on their actual return.
+[`pilot_term_result`](terms.miz#L508-L524) on their actual return.
 [The reference](reference.miz) fixes o = 0 and s = 1. Preserve both
 inputs and the guard serials even on refusal. The match bit is one
 iff the original pair matches. Both returned tables must pass their
@@ -332,15 +332,15 @@ on every input.
 
 ### From a scan to a table
 
-[Current source checks and obligations](matches.md) trace the match paths,
-the row at each iteration, the call to `pc_concat` and both returns.
-The [earlier loop work](loops.md) added a target alongside the original scan.
-The inner loop now records the possible anchor indices as well. The source
-checks cover 91 helpers cumulatively, with 45 distinct direct citations.
-The checker still stops before applying these proofs in the Algorithms.
+[Current proofs and reproduction](projections.md) cover record decoding,
+one-byte names, tree coverage and cursor bounds. The source checks cover
+112 helpers cumulatively, with 62 distinct direct citations. The checker
+still stops before applying these proofs in the Algorithms. See the
+[earlier path and concatenation checks](matches.md) and the
+[addition of a target alongside the scan](loops.md).
 
 The following is a conditional argument for the [invariants of the three
-loops](terms.miz#L303-L355) and the two normal returns. It assumes the
+loops](terms.miz#L342-L407) and the two normal returns. It assumes the
 FOL graph, pair, ordinal and arithmetic laws, correct token and child
 projections, distinct tags and the stated match and append contracts.
 The [source lemmas](tables.miz) isolate individual steps.
@@ -415,7 +415,7 @@ A failed match skips both calls, a zero provider result skips the
 client and a zero client result suppresses both tables. Otherwise
 return the two actual tables. In every case the returned fields
 satisfy the joint disjunction and equal every valid pair on a match.
-The [full result](terms.miz#L450-L462) needs the link to the actual
+The [full result](terms.miz#L512-L524) needs the link to the actual
 relations, including existence of these sets and
 [graph extensionality](../../../formal/foundation/collection_lemmas.miz).
 It also needs `pilot_pair` to supply the inputs, match equivalence and

@@ -3,7 +3,7 @@
 import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.source.parsing;
 import .group, .words, .restricted, .readings, .spellings, .positions;
 import .cursor, .whole, .rows, .leaves, .scan, .walk, .tables, .occurrences, .append;
-import .coverage;
+import .coverage, .projections, .bytes, .reach;
 import formal.foundation.integers, formal.foundation.collections;
 
 :: In each matched tree every Var lies under one Restricted. Only the
@@ -238,19 +238,40 @@ definition
     ghost const count := pc_length(I.nodes);
     ghost const last := pc_get_last_index(I.nodes);
     ghost const V := pilot_keys(I.nodes, count);
+    :: The two general inversion obligations are proved separately on
+    :: comparison inputs. No Base theorem is imported into this graph.
+    assert for x, y being set holds (pilot_coordinates fol_pair(x, y), x, y)
+      by PilotCoordinatesDef, PilotLeftPartDef, PilotRightPartDef, FolPairDef;
+    assert for S being set holds (pilot_exact S)
+      by PilotExactDef, PilotNoExtraDef, PilotHasKeyDef, FolSequenceDef, FolGraphDef, FolValueDef, FolPairDef;
+    assert for z being set holds (pilot_split z, pc_left(z), pc_right(z))
+      by PilotSplitDef, PilotLeftDef, PilotRightDef, PilotPairedDef, PilotLeftPartDef,
+        PilotRightPartDef, PcLeftDef, PcRightDef;
+    assert for z, q, s, k, A, C0, d being set st z = src_node(q, s, k, A, C0, d) holds
+      pc_tag(z) = k & pc_anchors(z) = A & pc_children(z) = C0
+      by PilotProject, PilotNodeProjection, PcTagDef, PcAnchorsDef, PcChildrenDef;
+    assert for z, s, k, B being set st z = src_token(s, k, B) holds
+      pc_right(pc_right(z)) = B by PilotTokenProjection;
     assert (fol_sequence I.nodes, count) & (fol_successor last, count) &
-      (pilot_parents I.nodes, count, last)
-      by PilotReadyDef, SrcInputDef, PcLengthDef, PcGetLastIndexDef, PilotParentsDef;
+      (pilot_parent_links I.nodes, count, last)
+      by PilotReadyDef, SrcInputDef, PcLengthDef, PcGetLastIndexDef, PilotParentLinksDef;
+    assert (pilot_parents I.nodes, count, last) by PilotParentExistence;
+    assert for p, s, k, A, C0 being set st (src_links I.nodes, I.tokens, p, s, k, A, C0)
+      holds ex c being set st (pilot_child_links I.nodes, p, s, k, C0, c) by PilotChildList;
+    assert for p, s, k, C0, c, j, u being set st
+      (pilot_child_links I.nodes, p, s, k, C0, c) & (fol_value C0, j, u)
+      holds j in c & u in p by PilotChildOrder;
     assert for K being set st (pilot_nodes I, C, K) holds
       last in K & (pilot_closed I.nodes, count, last, K)
       by PilotNodesDef, PilotProviderNodesDef, PilotClientNodesDef, PilotProviderMatchDef,
         PilotClientMatchDef, PilotRestrictedMatchDef, PilotConditionDef, PilotApplyMatchDef,
-        PilotGroupMatchDef, PilotRowDef, PilotRowDataDef, SrcLinksDef, PilotClosedDef;
+        PilotGroupMatchDef, PilotRowDef, PilotRowDataDef, SrcLinksDef, PilotClosedDef,
+        SrcRowDef, SrcChildDef, PilotNodeProjection, PilotValueIndex, PilotChildOrder;
     assert for K, M being set st (pilot_nodes I, C, K) & M = pilot_missing(count, K) holds
       (for i being set st i in M holds not (pilot_top M, i)) &
-      (M <> fol_zero implies (pilot_extremes M)) by PilotTreeBounds;
+      (M <> fol_zero implies (pilot_extremes M)) by PilotTreeBounds, PilotNoTopDef;
     assert for K being set st (pilot_nodes I, C, K) holds pilot_missing(count, K) = fol_zero
-      by PilotExtremesDef, PilotTopDef;
+      by PilotNoTopDef, PilotNoMissing, PilotTreeBounds;
     assert for K being set st (pilot_nodes I, C, K) holds (pilot_inside I.nodes, K, V)
       by PilotAllKeys;
     assert for a, b, c, d being set st (pilot_provider_match I, C) & (pilot_provider_args I, a, b, c, d)
@@ -267,13 +288,18 @@ definition
         ((src_token_at I.tokens, b, w, src_code, B) or q = fol_zero) &
         (pilot_get I.nodes, u, pc_get(I.nodes, u)) & (pilot_get I.tokens, b, pc_get(I.tokens, b))
       by PilotSingleDef, PilotRowDef, PilotRowDataDef, PilotTakeDef, PilotTokenDef, SrcTokenAtDef,
-        PcGetDef, PilotGetDef, PilotHasDef, PilotFunctionAtDef, PilotReturnsDef;
+        PcGetDef, PilotGetDef, PilotHasDef, PilotFunctionAtDef, PilotReturnsDef, PilotOperandIndices;
     assert for u, p, q, B being set st (pilot_single I, C, u, p, q, src_term, src_var) &
       q = pilot_take(I, C, p, pilot_space, B) holds
       (pilot_written I.nodes, I.tokens, u, B) &
       (ex w being set st pc_get(I.tokens, pilot_at(C, p)) = src_token(w, src_code, B))
       by PilotSingleRead, PilotOperandRead;
-    assert (pilot_unambiguous V, I.nodes, I.tokens);
+    :: All spellings at one occurrence must equal the same observed bytes.
+    assert for u, B being set st u in V & (pilot_written I.nodes, I.tokens, u, B) holds
+      B = pc_right(pc_right(pc_get(I.tokens, pc_get(pc_anchors(pc_get(I.nodes, u)), fol_zero))))
+      by PilotWrittenDef, PilotKeysDef, PilotGetRow, PilotValueIndex, PilotNodeProjection,
+        PilotTokenProjection, SrcTokenAtDef, SrcRowDef, SrcLinksDef, PcGetDef, PilotGetDef;
+    assert (pilot_unambiguous V, I.nodes, I.tokens) by PilotUnambiguousDef;
     assert (pilot_provider_match I, C) implies (pilot_provider_uses I, V)
       by PilotProviderMatchDef, PilotRestrictedMatchDef, PilotConditionDef,
         PilotApplyMatchDef, PilotSingleRead, PilotOperandRead, PilotProviderCover,
@@ -287,9 +313,18 @@ definition
       ((pilot_client_match I, C) implies
       (pilot_readings V, I.nodes, I.tokens, pilot_first, pilot_second, pilot_third))
       by PilotProviderUsesDef, PilotClientUsesDef, PilotProviderReadings, PilotClientReadings;
+    ghost const Y := pc_add(pilot_x, fol_one);
+    assert fol_zero in fol_one & (fol_sequence src_seq1(pilot_x), fol_one) &
+      (fol_sequence src_seq1(Y), fol_one) by FolOneDef, SrcSeq1Def, FolGraphDef, FolSequenceDef;
+    assert (fol_successor pilot_x, Y) by PilotXDef, PcAddDef, PilotAddTrace, PilotUnitStep;
+    assert for H, k, l being set st (pilot_layout I, C, L, H, k, l) holds
+      ex z being set st H = src_seq1(z) & (fol_natural z) & Y in z
+      by PilotLayoutDef, PilotLowerDef, PilotThirdDef, PcAddDef, PilotAddTrace,
+        PilotTwoIndices, PilotTwoStep, LibNatAddDef;
     assert for H, k, l being set st (pilot_layout I, C, L, H, k, l) holds
       pilot_first <> pilot_second & pilot_first <> H & pilot_second <> H &
-      fol_zero <> fol_two & (k <> fol_zero or (l <> fol_zero & l <> fol_two));
+      fol_zero <> fol_two & (k <> fol_zero or (l <> fol_zero & l <> fol_two))
+      by PilotNameSeparation, PilotFirstDef, PilotSecondDef, PilotLayoutDef, FolOneDef, FolTwoDef, PcFourDef;
     ghost const five := pc_add(pc_four, fol_one);
     ghost const six := pc_add(pc_four, fol_two);
     assert (fol_successor fol_zero, fol_one) & (fol_successor fol_one, fol_two) &
@@ -298,6 +333,10 @@ definition
       by PilotScaleDef, PcFourDef, PcAddDef, PilotAddTrace, PilotUnitStep, PilotTwoIndices, PilotTwoStep;
     assert (pilot_limits pc_four, six) by PilotCuts;
     assert (fol_sequence fol_zero, fol_zero) by PilotFitsStart, PilotFitsDef;
+    assert (pilot_term_prefix I, L, o, s, fol_zero, fol_zero)
+      by PilotTermPrefixDef, FolValueDef, FolZeroDef;
+    assert (fol_sequence L, pc_length(L)) & (pc_length(L) = fol_one or pc_length(L) = fol_two)
+      by PilotProviderGroupsDef, PilotClientGroupsDef, SrcSeq1Def, SrcSeq2Def, PilotActualLength, PcLengthDef;
     var R := fol_zero;
     var u := fol_zero;
     while u in pc_length(I.nodes) do
@@ -321,12 +360,24 @@ definition
         assert for H, k, l being set st (pilot_layout I, C, L, H, k, l) holds
           ex h, e being set st (pilot_position name, pilot_first, pilot_second, H, k, l, h, e)
           by PilotLayoutDef, PilotReadPosition;
-        assert (pilot_single_position I, L, u);
+        :: Both obligations quantify over all candidates, including a second
+        :: occurrence of the same group or the same resulting binding row.
+        assert for h, d, g, a being set st (fol_value L, h, g) & (pilot_candidate_at I, u, g, a, d)
+          holds (pilot_half d, pc_add(d, d), pc_four)
+          by PilotCandidateAtDef, PilotAtSlotDef, PilotValueIndex, PilotGroupMatchDef, PilotHalfDef, PcAddDef;
+        assert for H, k, l, h, d, g, a being set st (pilot_layout I, C, L, H, k, l) &
+          (fol_value L, h, g) & (pilot_candidate_at I, u, g, a, d) holds
+          (pilot_position name, pilot_first, pilot_second, H, k, l, h, pc_add(d, d))
+          by PilotCandidateAtDef, PilotAtSlotDef, PilotGroupMatchDef, PilotGroupWordsDef,
+            PilotGetRow, PilotTokenProjection, PilotPositionDef;
+        assert (pilot_single_position I, L, u)
+          by PilotSinglePositionDef, PilotPositionUnique, PilotHalfUnique, PilotMatchedBytes, PilotReadPosition;
         assert ex h, e, w being set st (pilot_target I, L, u, o, s, h, e, w)
           by PilotSinglePositionDef, PilotTargetDef, PilotGroupTag, PilotBindingExists, PilotOpenRowNonzero;
         assert for H, k, l, h, e, w being set st (pilot_layout I, C, L, H, k, l) &
           (pilot_target I, L, u, o, s, h, e, w) holds
-          (pilot_position name, pilot_first, pilot_second, H, k, l, h, e);
+          (pilot_position name, pilot_first, pilot_second, H, k, l, h, e)
+          by PilotTargetDef;
         var i := fol_zero;
         while i in pc_length(L) do
           invariant (fol_natural i) & (i in pc_length(L) or i = pc_length(L)) &
@@ -353,6 +404,7 @@ definition
             invariant (pilot_tracks I, L, u, i, j, o, s, row) by PilotCursorVisit;
             invariant (pilot_cut pc_length(A), j, pc_four, six)
               by PilotCutDef, PilotLiveDef, PilotAnchorStep;
+            invariant (pilot_cut_half pc_length(A), j, pc_four, six) by PilotCutHalf;
             assert (pilot_range pc_length(A), j, pc_four, six) by PilotAnchorBounds;
             assert (pilot_live pc_length(A), j, pc_four, six) by PilotRangeDef, PilotCutDef;
             assert (fol_successor j, pc_add(j, fol_one)) &
@@ -396,6 +448,9 @@ definition
           assert (fol_successor i, pc_add(i, fol_one)) by PilotAddTrace, PcAddDef, PilotUnitStep;
           assert (pilot_tracks I, L, u, pc_add(i, fol_one), fol_zero, o, s, row)
             by PilotTracksDef, PilotCloseGroup;
+          assert (fol_natural pc_add(i, fol_one)) &
+            (pc_add(i, fol_one) in pc_length(L) or pc_add(i, fol_one) = pc_length(L))
+            by PilotGroupBounds;
           i := pc_add(i, fol_one);
         end;
         assert row <> fol_zero by PilotScanExit, PilotCloseScan, PilotTracksDef, PilotTargetDef;
@@ -413,7 +468,7 @@ definition
         by PilotActualLength, PilotTermPrefixDef;
       assert (lib_concat R, u, src_seq1(row), fol_one, next) by PilotActualConcat;
       assert (lib_nat_add u, fol_zero, u) & (fol_successor fol_zero, fol_one)
-        by PilotTraceZero, PilotTermPrefixDef, FolSequenceDef;
+        by PilotJoinInputs, PilotTraceZero, PilotTermPrefixDef, FolSequenceDef;
       assert (pilot_preserved R, u, next) & (fol_value next, u, row) &
         (ex m being set st (lib_nat_add u, fol_one, m) & (fol_sequence next, m)) by PilotJoin;
       assert for m being set st (lib_nat_add u, fol_one, m) holds (fol_successor u, m)
@@ -421,6 +476,13 @@ definition
       assert (fol_successor u, pc_add(u, fol_one)) & (fol_sequence next, pc_add(u, fol_one))
         by PilotAddTrace, PilotSuccessorUnique, PcAddDef, LibNatAddDef;
       assert (pilot_extension R, u, row, next, pc_add(u, fol_one)) by PilotJoin, PilotUpdate;
+      assert (fol_subset pc_add(u, fol_one), count) & u in pc_add(u, fol_one)
+        by PilotBoundStep, FolSequenceDef;
+      assert for i, y being set st (fol_value next, i, y) holds
+        (i in u & (fol_value R, i, y)) or (i = u & y = row) by PilotExtensionCases;
+      assert (pilot_term_prefix I, L, o, s, next, pc_add(u, fol_one))
+        by PilotTermPrefixDef, PilotExtensionCases, PilotScanDef, PilotSeenDef,
+          PilotSinglePositionDef, PilotTargetDef, PilotTracksDef, PilotCloseScan;
       R := next;
       u := pc_add(u, fol_one);
     end;

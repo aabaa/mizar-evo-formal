@@ -5,6 +5,8 @@ B=20bbfe211058f566ce0ee40ddfa3b0e6cc8e38ab
 echo "$B" > "$W/base.rev"
 mkdir "$W/base"
 git -C "${BASE:?set BASE to the Base repository}" archive "$B" | tar -xC "$W/base"
+# Save the exact template before appending the comparison dependency.
+cp Cargo.toml "$W/strict.toml"
 printf '\n[dependencies]\nbase = { path = "../base/foundation" }\n' >> Cargo.toml
 cargo generate-lockfile --offline
 (cd "$root" && cp --parents "$P"/{leaves,readings,positions,rows,tables,occurrences,spellings,scan,walk,columns,project,slots,append,complete,zero}.miz "$D/")
@@ -110,7 +112,7 @@ RS
 printf '[[bin]]\nname="selected"\npath="selected.rs"\n' >> "$W/probe/Cargo.toml"
 (cd "$W/probe" && cargo build --locked --offline --bin selected)
 mkdir -p "$W/strict/src"
-sed '/^\[dependencies\]/,$d' Cargo.toml > "$W/strict/Cargo.toml"
+cp "$W/strict.toml" "$W/strict/Cargo.toml"
 touch "$W/strict/src/lib.rs"
 (cd "$root" && cp --parents "$P"/{head,group,words,cursor,restricted,whole,positions,readings,leaves,rows,tables,occurrences,scan,walk,spellings,append,terms,reference,check}.miz "$W/strict/src/")
 (cd "$root/formal" && cp --parents fol/syntax.miz foundation/{integers,collections,data}.miz source/{syntax,parsing}.miz "$W/strict/src/")

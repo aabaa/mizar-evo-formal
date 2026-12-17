@@ -1,0 +1,244 @@
+:: #60. Result relations for PcLeftDef and PcRightDef, including the default.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§13.8.6, 14.4, 16.2–5.
+import formal.fol.syntax as FolSyntax, formal.source.syntax;
+
+definition
+  let z be set;
+  pred PilotPairedDef: pilot_paired(z) means ex a, b being set st z = fol_pair(a, b);
+end;
+
+definition
+  let z, l be set;
+  pred PilotLeftPartDef: pilot_left_part(z, l) means ex b being set st z = fol_pair(l, b);
+end;
+
+definition
+  let z, r be set;
+  pred PilotRightPartDef: pilot_right_part(z, r) means ex a being set st z = fol_pair(a, r);
+end;
+
+definition
+  let z, l be set;
+  pred PilotLeftDef: pilot_left(z, l) means
+    ((pilot_paired z) & (pilot_left_part z, l)) or (not (pilot_paired z) & l = fol_zero);
+end;
+
+definition
+  let z, r be set;
+  pred PilotRightDef: pilot_right(z, r) means
+    ((pilot_paired z) & (pilot_right_part z, r)) or (not (pilot_paired z) & r = fol_zero);
+end;
+
+:: Prove this condition separately for every fol_pair, in the Base comparison.
+definition
+  let z, x, y be set;
+  pred PilotCoordinatesDef: pilot_coordinates(z, x, y) means
+    (for l being set st (pilot_left_part z, l) holds l = x) &
+    (for r being set st (pilot_right_part z, r) holds r = y);
+end;
+
+theorem PilotProject:
+  for z, l, r, x, y being set st z = fol_pair(x, y) & (pilot_coordinates z, x, y) &
+    (pilot_left z, l) & (pilot_right z, r)
+  holds ex a, b being set st a = l & b = r & a = x & b = y
+proof
+  let z, l, r, x, y be set;
+  assume Data: z = fol_pair(x, y) & (pilot_coordinates z, x, y) &
+    (pilot_left z, l) & (pilot_right z, r);
+  Paired: (pilot_paired z)
+  proof
+    Pair: (ex a, b being set st z = fol_pair(a, b))
+    proof
+      take x, y;
+      thus thesis by Data;
+    end;
+    thus thesis by Pair, PilotPairedDef;
+  end;
+  Left: (pilot_left_part z, l)
+  proof
+    thus thesis by Paired, Data, PilotLeftDef;
+  end;
+  Right: (pilot_right_part z, r)
+  proof
+    thus thesis by Paired, Data, PilotRightDef;
+  end;
+  First: ((pilot_left_part z, l) & ((pilot_left_part z, l) implies l = x))
+  proof
+    thus thesis by Data, Left, PilotCoordinatesDef;
+  end;
+  Second: ((pilot_right_part z, r) & ((pilot_right_part z, r) implies r = y))
+  proof
+    thus thesis by Data, Right, PilotCoordinatesDef;
+  end;
+  take x, y;
+  thus thesis by First, Second;
+end;
+
+:: At each depth l and r are the actual projections of the incoming value.
+definition
+  let z, l, r be set;
+  pred PilotSplitDef: pilot_split(z, l, r) means (pilot_left z, l) & (pilot_right z, r);
+end;
+
+theorem PilotTokenProjection:
+  for z, span, r1, kind, word, s, k, B being set st
+    z = src_token(s, k, B) &
+    (pilot_coordinates fol_pair(s, fol_pair(k, B)), s, fol_pair(k, B)) &
+    (pilot_coordinates fol_pair(k, B), k, B) &
+    (pilot_split z, span, r1) &
+    (pilot_split r1, kind, word)
+  holds span = s & kind = k & word = B
+proof
+  let z, span, r1, kind, word, s, k, B be set;
+  assume Data: z = src_token(s, k, B) &
+    (pilot_coordinates fol_pair(s, fol_pair(k, B)), s, fol_pair(k, B)) &
+    (pilot_coordinates fol_pair(k, B), k, B) &
+    (pilot_split z, span, r1) &
+    (pilot_split r1, kind, word);
+  Start: (z = fol_pair(s, fol_pair(k, B)))
+  proof
+    thus thesis by Data, SrcTokenDef;
+  end;
+  Part1: (ex t being set st t = r1 & span = s & t = fol_pair(k, B))
+  proof
+    Step: (z = fol_pair(s, fol_pair(k, B)) & (pilot_coordinates z, s, fol_pair(k, B)) &
+      (pilot_left z, span) & (pilot_right z, r1) implies
+      ex a, b being set st a = span & b = r1 & a = s & b = fol_pair(k, B))
+    proof
+      thus thesis by PilotProject;
+    end;
+    Read: ((pilot_split z, span, r1) &
+      (pilot_coordinates fol_pair(s, fol_pair(k, B)), s, fol_pair(k, B)))
+    proof
+      thus thesis by Data;
+    end;
+    take r1;
+    thus thesis by Start, Read, Step, PilotSplitDef;
+  end;
+  Part2: (kind = k & word = B)
+  proof
+    Step: (r1 = fol_pair(k, B) & (pilot_coordinates r1, k, B) &
+      (pilot_left r1, kind) & (pilot_right r1, word) implies
+      ex a, b being set st a = kind & b = word & a = k & b = B)
+    proof
+      thus thesis by PilotProject;
+    end;
+    Read: ((pilot_split r1, kind, word) &
+      (pilot_coordinates fol_pair(k, B), k, B))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Part1, Read, Step, PilotSplitDef;
+  end;
+  thus thesis by Part1, Part2;
+end;
+
+theorem PilotNodeProjection:
+  for z, sort, r1, span, r2, tag, r3, anchors, r4, children, detail, q, s, k, A, C, d being set st
+    z = src_node(q, s, k, A, C, d) &
+    (pilot_coordinates fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))), q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))) &
+    (pilot_coordinates fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d)))), s, fol_pair(k, fol_pair(A, fol_pair(C, d)))) &
+    (pilot_coordinates fol_pair(k, fol_pair(A, fol_pair(C, d))), k, fol_pair(A, fol_pair(C, d))) &
+    (pilot_coordinates fol_pair(A, fol_pair(C, d)), A, fol_pair(C, d)) &
+    (pilot_coordinates fol_pair(C, d), C, d) &
+    (pilot_split z, sort, r1) &
+    (pilot_split r1, span, r2) &
+    (pilot_split r2, tag, r3) &
+    (pilot_split r3, anchors, r4) &
+    (pilot_split r4, children, detail)
+  holds sort = q & span = s & tag = k & anchors = A & children = C & detail = d
+proof
+  let z, sort, r1, span, r2, tag, r3, anchors, r4, children, detail, q, s, k, A, C, d be set;
+  assume Data: z = src_node(q, s, k, A, C, d) &
+    (pilot_coordinates fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))), q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))) &
+    (pilot_coordinates fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d)))), s, fol_pair(k, fol_pair(A, fol_pair(C, d)))) &
+    (pilot_coordinates fol_pair(k, fol_pair(A, fol_pair(C, d))), k, fol_pair(A, fol_pair(C, d))) &
+    (pilot_coordinates fol_pair(A, fol_pair(C, d)), A, fol_pair(C, d)) &
+    (pilot_coordinates fol_pair(C, d), C, d) &
+    (pilot_split z, sort, r1) &
+    (pilot_split r1, span, r2) &
+    (pilot_split r2, tag, r3) &
+    (pilot_split r3, anchors, r4) &
+    (pilot_split r4, children, detail);
+  Start: (z = fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))))
+  proof
+    thus thesis by Data, SrcNodeDef;
+  end;
+  Part1: (ex t being set st t = r1 & sort = q & t = fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d)))))
+  proof
+    Step: (z = fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))) & (pilot_coordinates z, q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))) &
+      (pilot_left z, sort) & (pilot_right z, r1) implies
+      ex a, b being set st a = sort & b = r1 & a = q & b = fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d)))))
+    proof
+      thus thesis by PilotProject;
+    end;
+    Read: ((pilot_split z, sort, r1) &
+      (pilot_coordinates fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))), q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))))
+    proof
+      thus thesis by Data;
+    end;
+    take r1;
+    thus thesis by Start, Read, Step, PilotSplitDef;
+  end;
+  Part2: (span = s & r2 = fol_pair(k, fol_pair(A, fol_pair(C, d))))
+  proof
+    Step: (r1 = fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d)))) & (pilot_coordinates r1, s, fol_pair(k, fol_pair(A, fol_pair(C, d)))) &
+      (pilot_left r1, span) & (pilot_right r1, r2) implies
+      ex a, b being set st a = span & b = r2 & a = s & b = fol_pair(k, fol_pair(A, fol_pair(C, d))))
+    proof
+      thus thesis by PilotProject;
+    end;
+    Read: ((pilot_split r1, span, r2) &
+      (pilot_coordinates fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d)))), s, fol_pair(k, fol_pair(A, fol_pair(C, d)))))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Part1, Read, Step, PilotSplitDef;
+  end;
+  Part3: (tag = k & r3 = fol_pair(A, fol_pair(C, d)))
+  proof
+    Step: (r2 = fol_pair(k, fol_pair(A, fol_pair(C, d))) & (pilot_coordinates r2, k, fol_pair(A, fol_pair(C, d))) &
+      (pilot_left r2, tag) & (pilot_right r2, r3) implies
+      ex a, b being set st a = tag & b = r3 & a = k & b = fol_pair(A, fol_pair(C, d)))
+    proof
+      thus thesis by PilotProject;
+    end;
+    Read: ((pilot_split r2, tag, r3) &
+      (pilot_coordinates fol_pair(k, fol_pair(A, fol_pair(C, d))), k, fol_pair(A, fol_pair(C, d))))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Part2, Read, Step, PilotSplitDef;
+  end;
+  Part4: (anchors = A & r4 = fol_pair(C, d))
+  proof
+    Step: (r3 = fol_pair(A, fol_pair(C, d)) & (pilot_coordinates r3, A, fol_pair(C, d)) &
+      (pilot_left r3, anchors) & (pilot_right r3, r4) implies
+      ex a, b being set st a = anchors & b = r4 & a = A & b = fol_pair(C, d))
+    proof
+      thus thesis by PilotProject;
+    end;
+    Read: ((pilot_split r3, anchors, r4) &
+      (pilot_coordinates fol_pair(A, fol_pair(C, d)), A, fol_pair(C, d)))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Part3, Read, Step, PilotSplitDef;
+  end;
+  Part5: (children = C & detail = d)
+  proof
+    Step: (r4 = fol_pair(C, d) & (pilot_coordinates r4, C, d) &
+      (pilot_left r4, children) & (pilot_right r4, detail) implies
+      ex a, b being set st a = children & b = detail & a = C & b = d)
+    proof
+      thus thesis by PilotProject;
+    end;
+    Read: ((pilot_split r4, children, detail) &
+      (pilot_coordinates fol_pair(C, d), C, d))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Part4, Read, Step, PilotSplitDef;
+  end;
+  thus thesis by Part1, Part2, Part3, Part4, Part5;
+end;

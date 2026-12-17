@@ -1,4 +1,9 @@
 # Sourced by imports.sh. Both packages have no Base dependency.
+# Retain #99 inputs, including the earlier statements of the tree and scan laws.
+repo=$root
+mkdir "$W/matches-source"
+git -C "$repo" archive 03abeaa40adf0ee11c1c74f845807ca0ec0f07fc formal "$P" | tar -xC "$W/matches-source"
+root="$W/matches-source"
 format=indexed
 for name in proof strict; do
   cp -r "$W/unit" "$W/$name"
@@ -79,22 +84,11 @@ probe together imported sample success 17b010577a3140abe8af85e3cad0e043b90c017e1
 sed -i '1i import .premise;' src/claimant.miz
 probe apart imported claimant checker.definition.citation 'loaded claimant'
 
-# Test reference resolution and the selected set entry on the same graph.
-sed '/    let refs =/,$d' "$root/$P/imports.rs" > "$W/probe/selected.rs"
-cat >> "$W/probe/selected.rs" <<'RS'
-    println!("loaded {name} {}", graph.imports().summaries().len());
-    println!("references {}", check_module_references(&graph)?.iter().count());
-    let (arena, origins) = mizar_checker::source_sequent::check_module_set_algorithm(&graph)?;
-    println!("typed {} {}", arena.len(), origins.len());
-    Ok(())
-}
-RS
-printf '[[bin]]\nname="selected"\npath="selected.rs"\n' >> "$W/probe/Cargo.toml"
-(cd "$W/probe" && cargo build --locked --offline --bin selected)
+source "$repo/$P/comparison/selected.sh"
 
 # The #98 strict package, byte-for-byte on the later comparison processor.
 mkdir "$W/history"
-git -C "$root" archive 3c171b3bf525c85c5eae1a1aba54f3d5e05abe41 formal "$P" | tar -xC "$W/history"
+git -C "$repo" archive 3c171b3bf525c85c5eae1a1aba54f3d5e05abe41 formal "$P" | tar -xC "$W/history"
 cp -r "$W/unit" "$W/previous"
 (cd "$W/history" && cp --parents "$P"/{head,group,words,cursor,restricted,whole,positions,readings,leaves,rows,tables,occurrences,scan,walk,spellings,append,terms,reference,check}.miz "$W/previous/src/")
 (cd "$W/history/formal" && cp --parents fol/syntax.miz foundation/{integers,collections,data}.miz source/{syntax,parsing}.miz "$W/previous/src/")
