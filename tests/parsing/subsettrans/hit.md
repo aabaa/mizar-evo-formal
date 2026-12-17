@@ -72,8 +72,11 @@ use open declarations.
 
 Putting the unchanged tests in a separate client importing syntax, rows
 and tables stops before collection at `checker.definition.citation`.
-The [citation check][citation] rejects theorem references across that
-module boundary. See [processor #30][handoff] for this and the separate
+At #158 the [import filter][filter] skips theorem aliases and the
+[module reader][mask] hides roots without an alias. Thus the [label
+lookup][lookup] can already fail before the [cross-module theorem
+guard][citation]. Both return the same diagnostic. The diagnostic alone
+does not locate the failing branch. See [processor #30][handoff] and the
 [Structure unfolding cases][fields]. This example needs no Structure.
 
 ## Minimum Algorithm input
@@ -189,7 +192,7 @@ pipeline and the [pending sequent](README.md#one-pending-sequent).
 
 ## Reproduction and record exception
 
-Use a Formal checkout containing #100, a processor checkout containing
+Use a Formal checkout containing #100 and the #101 merge, a processor checkout containing
 #158, Bash, GNU tools, Rust and Cargo 1.99.1 with offline dependencies.
 
 ```bash
@@ -198,9 +201,15 @@ bash -O nocasematch tests/parsing/subsettrans/proof-checks.sh --hit-158
 ```
 
 The processor and probes use the optimized dev profile above. The test
-packages use the default dev profile. The [recipe](comparison/hit.sh)
-retains inputs, streams and statuses under
-the printed scratch path. The author ran the stages separately on a fresh
+packages use the default dev profile. The [input recipe](comparison/hit-inputs.sh)
+restores the nine-file ordinary package and both strict inputs from
+#100 and #101 and checks the three listing hashes above. This keeps
+the collection cuts and singleton independent of later proofs.
+The [probe](comparison/hit.sh) saves streams and statuses under the
+printed scratch path. Some intermediate files are overwritten, including
+the unary assertions. Reconstruct these from the committed
+[edits](comparison/anchor.sh) and the original inputs.
+The author ran the stages separately on a fresh
 processor build and compared the assembled inputs and expectations with
 the retained evidence. Of 50 cases, 12 succeeded and 38 stopped at their
 expected diagnostics. The selected check entry and the later strict CLI
@@ -221,6 +230,9 @@ and Kernel, so common errors can escape detection.
 [handoff]: https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7805462299
 [fields]: https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7805309445
 [prior]: https://github.com/aabaa/mizar-evo/pull/158#issuecomment-7801987597
+[filter]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L3815-L3821
+[mask]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L3873-L3885
+[lookup]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L3111-L3124
 [citation]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L3136-L3138
 [shape]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L938-L976
 [statements]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L1395-L1416

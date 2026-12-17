@@ -1,8 +1,7 @@
 # Sourced by imports.sh. No Base modules or external providers.
 format=indexed
 mod=tests.parsing.subsettrans
-site="$root/$P"
-baseline=57ead5d2d1e9c0a4fbda84a817226716aeb96534
+source "$root/$P/comparison/hit-inputs.sh"
 source "$site/comparison/selected.sh"
 export PATH="$W/target/debug:$PATH" LC_ALL=C
 # Build the test packages with Cargo's default dev profile. The
@@ -26,30 +25,11 @@ cli() {
   fi
 }
 
-# Use original files and paths. Check that ordinary is unchanged from
-# #100, and that strict differs from it only in terms.miz.
-cp -r "$W/unit" "$W/ordinary"
-D="$W/ordinary/src"
-(cd "$root/formal" && cp --parents fol/syntax.miz foundation/{integers,collections,data}.miz source/{syntax,parsing}.miz "$D/")
-cp -r "$W/ordinary" "$W/strict"
-cp "$root/formal/foundation/collection_lemmas.miz" "$D/foundation/"
-(cd "$root" && cp --parents "$P"/{singleton,calls}.miz "$D/")
-(cd "$root" && cp --parents "$P"/{head,group,words,cursor,restricted,whole,terms,reference,check,leaves,readings,positions,rows,tables,occurrences,spellings,scan,walk,append,coverage,bytes,projections,reach}.miz "$W/strict/src/")
-cp -r "$W/strict" "$W/main"
-git -C "$root" show "$baseline:$P/terms.miz" > "$W/main/src/$P/terms.miz"
 for pack in ordinary main strict; do
   cd "$W/$pack"
-  if [[ $pack != strict ]]; then
-    for path in src/{fol,foundation,source,"$P"}/*.miz; do
-      rel=formal/${path#src/}
-      if [[ $path = src/tests/* ]]; then rel=${path#src/}; fi
-      git -C "$root" show "$baseline:$rel" | cmp - "$path"
-    done
-  fi
   export CARGO_TARGET_DIR="$W/$pack-target"
   reason='source.parsing: kernel.definition.existence'
   if [[ $pack = ordinary ]]; then reason='foundation.collection_lemmas: subset.source.unsupported_or_inconsistent'; fi
-  find . -type f -print0 | sort -z | xargs -0 sha256sum > "$W/$pack.files"
   for action in check verify build; do cli "$pack-$action" "$action" "$reason"; done
   sha256sum -c --quiet "$W/$pack.files"
 done
