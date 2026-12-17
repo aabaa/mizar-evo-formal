@@ -149,8 +149,10 @@ theorem PrefixInput:
   holds fol_graph(R, n) & fol_set_members(m) by FolSequenceDef, FolNaturalDef, FolTransitiveDef;
 MIZ
 sed '/^  holds fol_graph/s/fol_graph(R, n)/fol_graph(R, m)/' "$W/prefix" > "$W/short"
+# Preserve the old #121 intake test after moving the proved statement.
+git show 0fec839a4d9e8377b654b888cd735840de3d777a:"$L" > "$W/original-lemmas"
 for target in PlanSequencePrefix PlanAppendExistsUnique; do
-  { cat "$W/ops"; sed -n "/^open theorem $target:/,/^end;/p" "$L"; } > "$W/$target"
+  { cat "$W/ops"; sed -n "/^open theorem $target:/,/^end;/p" "$W/original-lemmas"; } > "$W/$target"
   grep -Fxq "open theorem $target:" "$W/$target"
 done
 
@@ -377,7 +379,7 @@ done
 } > "$W/libs"
 {
   cat "$W/libs"
-  sed '/^import /d; /^:: For a zero-length prefix/,$d' "$L"
+  sed '/^import /d; /^:: For a zero-length prefix/,$d' "$W/original-lemmas"
 } > "$W/reads"
 {
   cat "$W/libs"

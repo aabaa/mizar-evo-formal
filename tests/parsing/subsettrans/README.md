@@ -306,7 +306,7 @@ violate the caller's precondition. These are unexecuted expectations.
 ### Normal return across the two calls
 
 Under [O §20.4.1][contracts] both Algorithms require the same
-[`pilot_term_result`](terms.miz#L152-L170) on their actual return.
+[`pilot_term_result`](terms.miz#L166-L185) on their actual return.
 [The reference](reference.miz) fixes o = 0 and s = 1. Preserve both
 inputs and the guard serials even on refusal. The match bit is one
 iff the original pair matches. Both returned tables must pass their
@@ -333,10 +333,10 @@ on every input.
 ### From a scan to a table
 
 The following is a conditional argument for the [three loop
-invariants](terms.miz#L102-L118) and the two normal returns. It assumes the
+invariants](terms.miz#L114-L134) and the two normal returns. It assumes the
 FOL graph, pair, ordinal and arithmetic laws, correct token and child
 projections, distinct tags and the stated match and append contracts.
-The [five source lemmas](tables.miz) isolate individual steps.
+The [source lemmas](tables.miz) isolate individual steps.
 
 **Uniqueness.** Fix I, L, o and s. For each key in the common domain
 `PilotSlotTotal` gives a row in each proposed table. Non-Var rows are
@@ -347,7 +347,8 @@ is fixed, so [PilotBindingUnique](rows.miz) identifies the rows. For an
 arbitrary member of either graph, graph shape supplies a key and value.
 The row at that key in the other graph has that same value, hence contains
 the original pair. Extensionality finishes both inclusions. This reasoning
-does not assume a unique candidate.
+does not assume a unique candidate. For the final equality see the
+[extensionality control](finite-data.md#formal-prefix-witness).
 
 **Existence and the actual scan.** The stronger fact needed for execution
 is a single successful scan position per Var. In the strict patterns
@@ -359,34 +360,59 @@ coverage and byte correspondence these lists supply each Var with a
 single binding position and a recognized type leaf. The upper bound on
 j uses even group lengths. It need not hold for arbitrary anchor lists.
 
-At (i,j) the scan covers every earlier group and just the even positions
+[PilotSinglePositionDef](terms.miz#L44-L54) requires one pair (h,d)
+of group index and half-anchor index over the whole search. This
+invariant must be established on entry to each scan. The input, groups
+and use node are then fixed. The assertion makes no new demand on
+callers. At (i,j) the scan covers every earlier group and just the even positions
 below j in group i. At (0,0) no candidate has been seen. Each step adds
 at most the current position. On the matching step the earlier row must
 be zero. `PilotBindingExists` supplies a row, `PilotSelectedRow` identifies
 the constructed row for the actual serial branch and
 `PilotOpenRowNonzero` excludes the zero sentinel. The other steps keep
-the row. At the end of the group the covered positions coincide with
+the row. In [PilotFirstHit](tables.miz#L147-L184),
+H represents previously matched positions and x the current match.
+Coverage must show x is fresh. With uniqueness, any member of H
+would equal x, so the stored row is zero. The new hit set is {x}.
+At the end of the group the covered positions coincide with
 those at (i+1,0). A second successful position, even for an identical
 row, would cause early refusal. Row uniqueness alone cannot exclude it.
+
+[PilotNodeChoices and PilotNodeUnique](tables.miz#L118-L145) treat
+the non-Var and both type leaves together. For a Var, apply the
+relation at a common candidate. Arbitrary fields can stand in for the
+unused candidate at a non-Var. Establishing that a candidate exists
+and that the chosen row works at every candidate still needs the scan.
 
 Start the outer loop with the empty graph. Append the selected row or
 the non-Var zero, preserving all earlier rows. This constructs the prefix
 of length u+1. At exit the prefix predicate at the node count is exactly
-the table predicate. These induction steps still require proofs, including
-coverage of all nodes, token comparisons and the arithmetic and graph laws.
+the table predicate. [PilotAppendStep](tables.miz#L186-L195)
+uses a proposed append, sequence and occupied new key to exclude a
+different value there. Instantiation still needs the graph and domain
+of the result of `pc_concat`. The induction also requires coverage of all
+nodes, token comparisons and the arithmetic and graph laws.
 
-**Transfer to the caller.** Fix any valid pair. Apply `PilotRealized` first
-to the provider and then to the client. Here u is a valid table, a the
-actual normal return and A records validity at these two arguments only.
-A node index exists by the root requirement. The failure disjunct of
-`pilot_terms` would exclude u. Uniqueness identifies a with u and the
-nonempty domain excludes zero, so neither early table refusal can fire.
-If a nonzero table returns it must be valid. Hence if either side lacks
-a table the only possible normal return exposes neither. A failed pair
-match skips both calls. This uses `pilot_pair` to supply the original
-inputs, the match equivalence and both private preconditions. The
-[quantified result](terms.miz#L159-L170) still requires the full lift,
-including [graph extensionality](../../../formal/foundation/collection_lemmas.miz).
+**Transfer to the caller.** Fix the two original inputs and guard
+serials. Suppose A and B are sets containing exactly their respective
+valid tables. [PilotCall](tables.miz#L197-L254) assumes that every
+member of A is a sequence of the node count and any two members are
+equal. The domain contains a node by the root requirement. Each member
+rules out the private failure clause and hence equals the actual
+return. None can equal zero. For empty A, this universal conclusion
+is vacuous and the original private disjunction forces a zero return.
+
+[PilotBothCalls](tables.miz#L256-L270) takes this consequence at
+each reached call, together with validity of any nonzero return.
+A failed match skips both calls, a zero provider result skips the
+client and a zero client result suppresses both tables. Otherwise
+return the two actual tables. In every case the returned fields
+satisfy the joint disjunction and equal every valid pair on a match.
+The [full result](terms.miz#L169-L185) needs the link to the actual
+relations, including existence of these sets and
+[graph extensionality](../../../formal/foundation/collection_lemmas.miz).
+It also needs `pilot_pair` to supply the inputs, match equivalence and
+private preconditions, and the record constructors to preserve them.
 
 The [row laws](rows.miz) use pointwise truth sets for fixed inputs.
 Read x as a set index for a request, M as match truth, A and B as
@@ -468,8 +494,10 @@ python3 -m unittest discover -s tests/parsing/subsettrans -v
 
 For the [singleton caller](calls.miz), keep the imports and the contract
 in lines 1–23 of [singleton.miz](singleton.miz). Appending 0 gives length 1.
-Expect two raw zeros, `lib_some(fol_zero)` at 0 and `lib_none` at 1. Never
-call with 2. To replay the comparison probes from the repository root,
+Expect two raw zeros, `lib_some(fol_zero)` at 0 and `lib_none` at 1.
+The caller excludes 2. The [external observer](finite-data.md#selected-set-algorithm)
+passes 2 to the generated entry to check refusal before any read.
+To replay the comparison probes from the repository root,
 set `UPSTREAM` to the processor repository. The receipt probe needs the
 Vampire executable below at `.tools/provers/vampire-4.9/vampire` in that
 repository. Both scripts use private targets and print the retained directory.
