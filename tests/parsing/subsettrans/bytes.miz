@@ -1,0 +1,165 @@
+:: #60. Case-sensitive one-byte names and positions, O 22d63fd0673b9b00e589ef4c363f67ca350277ec
+:: §§13.8.6, 14.4, 16.2–5. The arguments are sets, without numeral coercions.
+import formal.fol.syntax as FolSyntax, formal.source.syntax;
+
+:: A row at index zero determines its byte. Only the first sequence
+:: needs a graph proof. The second is identified under the equality test.
+theorem PilotByteInjective:
+  for x, y being set st fol_zero in fol_one & (fol_sequence src_seq1(x), fol_one) &
+    src_seq1(x) = src_seq1(y)
+  holds ex b being set st b = x & b = y
+proof
+  let x, y be set;
+  assume Data: fol_zero in fol_one & (fol_sequence src_seq1(x), fol_one) &
+    src_seq1(x) = src_seq1(y);
+  Left: (fol_pair(fol_zero, x) in src_seq1(x))
+  proof
+    Row: (fol_pair(fol_zero, x) in {fol_pair(fol_zero, x)})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Row, SrcSeq1Def;
+  end;
+  Right: (fol_pair(fol_zero, y) in src_seq1(y))
+  proof
+    Row: (fol_pair(fol_zero, y) in {fol_pair(fol_zero, y)})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Row, SrcSeq1Def;
+  end;
+  Other: (fol_pair(fol_zero, y) in src_seq1(x))
+  proof
+    thus thesis by Right, Data;
+  end;
+  Pair: ((fol_value src_seq1(x), fol_zero, x) & (fol_value src_seq1(x), fol_zero, y))
+  proof
+    thus thesis by Left, Other, FolValueDef;
+  end;
+  take x;
+  thus thesis by Pair, Data, FolSequenceDef, FolGraphDef;
+end;
+
+:: X < Y < Z and X < Y < x use the same implication. In particular
+:: neither equality with X nor equality with Y can survive at the last slot.
+theorem PilotOrderedBytes:
+  for x, y, z being set st (fol_natural z) & x in y & y in z
+  holds ex b being set st b = z & x <> y & y <> b & x <> b
+proof
+  let x, y, z be set;
+  assume Order: (fol_natural z) & x in y & y in z;
+  Earlier: (x in z)
+  proof
+    thus thesis by Order, FolNaturalDef, FolTransitiveDef, FolSubsetDef;
+  end;
+  Strict: (not z in z)
+  proof
+    Back: (z in z implies not z in z)
+    proof
+      assume Cycle: z in z;
+      thus thesis by Cycle, Order, FolNaturalDef;
+    end;
+    thus thesis by Back;
+  end;
+  Distinct: (x = y implies not x in y)
+  proof
+    assume Same: x = y;
+    thus thesis by Order, Same, FolNaturalDef;
+  end;
+  First: (x = z implies not x in z)
+  proof
+    assume Same: x = z;
+    thus thesis by Strict, Same;
+  end;
+  Second: (y = z implies not y in z)
+  proof
+    assume Same: y = z;
+    thus thesis by Strict, Same;
+  end;
+  Initial: (x <> y & y in z)
+  proof
+    thus thesis by Order, Distinct;
+  end;
+  take z;
+  thus thesis by Earlier, Initial, First, Second;
+end;
+
+theorem PilotNameSeparation:
+  for x, y, z being set st (fol_successor x, y) & (fol_natural z) & y in z &
+    fol_zero in fol_one & (fol_sequence src_seq1(x), fol_one) & (fol_sequence src_seq1(y), fol_one)
+  holds ex w being set st w = src_seq1(z) & src_seq1(x) <> src_seq1(y) & src_seq1(x) <> w & src_seq1(y) <> w
+proof
+  let x, y, z be set;
+  assume Data: (fol_successor x, y) & (fol_natural z) & y in z &
+    fol_zero in fol_one & (fol_sequence src_seq1(x), fol_one) & (fol_sequence src_seq1(y), fol_one);
+  First: (x in y)
+  proof
+    Here: (x in y iff x in x or x = x)
+    proof
+      thus thesis by Data, FolSuccessorDef;
+    end;
+    thus thesis by Here;
+  end;
+  Different: (x <> y & x <> z & y <> z)
+  proof
+    Order: ((fol_natural z) & x in y & y in z)
+    proof
+      thus thesis by Data, First;
+    end;
+    Law: ((fol_natural z) & x in y & y in z implies
+      ex b being set st b = z & x <> y & y <> b & x <> b)
+    proof
+      thus thesis by PilotOrderedBytes;
+    end;
+    thus thesis by Order, Law;
+  end;
+  Slots: (fol_zero in fol_one & (fol_sequence src_seq1(x), fol_one) & (fol_sequence src_seq1(y), fol_one))
+  proof
+    thus thesis by Data;
+  end;
+  XY: (fol_zero in fol_one & (fol_sequence src_seq1(x), fol_one) &
+    src_seq1(x) = src_seq1(y) implies ex b being set st b = x & b = y)
+  proof
+    thus thesis by PilotByteInjective;
+  end;
+  XZ: (fol_zero in fol_one & (fol_sequence src_seq1(x), fol_one) &
+    src_seq1(x) = src_seq1(z) implies ex b being set st b = x & b = z)
+  proof
+    thus thesis by PilotByteInjective;
+  end;
+  YZ: (fol_zero in fol_one & (fol_sequence src_seq1(y), fol_one) &
+    src_seq1(y) = src_seq1(z) implies ex b being set st b = y & b = z)
+  proof
+    thus thesis by PilotByteInjective;
+  end;
+  AB: (x <> y)
+  proof
+    thus thesis by Different;
+  end;
+  AC: (x <> z)
+  proof
+    thus thesis by Different;
+  end;
+  BC: (y <> z)
+  proof
+    thus thesis by Different;
+  end;
+  Pair: (src_seq1(x) <> src_seq1(y) & src_seq1(x) <> src_seq1(z))
+  proof
+    X: (src_seq1(x) <> src_seq1(y))
+    proof
+      thus thesis by Slots, AB, XY;
+    end;
+    Z: (src_seq1(x) <> src_seq1(z))
+    proof
+      thus thesis by Slots, AC, XZ;
+    end;
+    thus thesis by X, Z;
+  end;
+  Last: (src_seq1(y) <> src_seq1(z))
+  proof
+    thus thesis by Slots, BC, YZ;
+  end;
+  take src_seq1(z);
+  thus thesis by Pair, Last;
+end;

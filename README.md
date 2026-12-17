@@ -693,11 +693,29 @@ The full match, scan and table construction have yet to run.
 local and linked checks on comparison processor #157. They connect actual
 read results to matched rows, constrain the possible anchor indices and
 relate measured lengths to the mathematical concatenation. Original
-closures remain **18** (14 in place, four separate). The pilot now has
-**91** checked helpers cumulatively. The [Algorithms](tests/parsing/subsettrans/terms.miz)
+closures remain **18** (14 in place, four separate). The pilot then had
+**91** checked helpers cumulatively. The [#99 Algorithms](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/terms.miz)
 directly cite **45** of them. All four entry graphs resolve, then stop at
 `algorithms.unsupported_source_types`. No helper application in the
 Algorithms, loop proof, return contract or strict execution is certified.
+
+#### Projection and coverage
+
+[Twenty-one more helpers](tests/parsing/subsettrans/projections.md) pass
+local and linked checks on comparison processor #157. **PilotTreeBounds
+now proves the missing set empty** given root inclusion, parent existence,
+strict order and closure under children. The new proofs project node and
+token fields, separate ordered one-byte names, bound child and operand
+indices and classify every row after a prefix extension. Two general
+inversion proofs use the separate Base #5 comparison. The strict graph
+retains the corresponding obligations.
+
+Original closures remain **18** (14 in place and four separate). Of **112**
+pilot helpers, the [Algorithms](tests/parsing/subsettrans/terms.miz) cite
+**62** directly. Four entry graphs resolve. Typing stops at
+`algorithms.unsupported_source_types`. No proof application, loop or
+normal-return contract is verified there. Derivation from the actual
+matches, arithmetic, complete scan and prefix preservation remain open.
 
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)

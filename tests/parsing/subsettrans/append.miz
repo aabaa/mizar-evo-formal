@@ -867,3 +867,80 @@ proof
   take k;
   thus thesis by Values, Steps, Middle;
 end;
+
+:: Actual results a, b, T of the two lengths and concatenation. Derive
+:: all three premises of PilotJoin at the old cursor, including offset 0.
+theorem PilotJoinInputs:
+  for R, n, x, T, a, b being set st
+    (fol_sequence R, n) & (fol_sequence src_seq1(x), fol_one) &
+    (pilot_exact R) & (pilot_exact src_seq1(x)) & (pilot_length R, a) &
+    (pilot_length src_seq1(x), b) & (pilot_concat R, a, src_seq1(x), b, T) &
+    (fol_successor fol_zero, fol_one) & (fol_sequence src_seq1(n), fol_one)
+  holds ex i, j being set st i = a & i = n & j = b & j = fol_one &
+    (lib_concat R, i, src_seq1(x), j, T) & (lib_nat_add i, fol_zero, i) & fol_zero in j
+proof
+  let R, n, x, T, a, b be set;
+  assume Input: (fol_sequence R, n) & (fol_sequence src_seq1(x), fol_one) &
+    (pilot_exact R) & (pilot_exact src_seq1(x)) & (pilot_length R, a) &
+    (pilot_length src_seq1(x), b) & (pilot_concat R, a, src_seq1(x), b, T) &
+    (fol_successor fol_zero, fol_one) & (fol_sequence src_seq1(n), fol_one);
+  Unit: (fol_zero in fol_one)
+  proof
+    Law: (fol_zero in fol_one iff fol_zero in fol_zero or fol_zero = fol_zero)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Law;
+  end;
+  Offset: (lib_nat_add n, fol_zero, n)
+  proof
+    Given: ((fol_natural n) & (fol_successor fol_zero, fol_one) & (fol_sequence src_seq1(n), fol_one))
+    proof
+      thus thesis by Input, FolSequenceDef;
+    end;
+    Law: ((fol_natural n) & (fol_successor fol_zero, fol_one) & (fol_sequence src_seq1(n), fol_one)
+      implies (lib_nat_add n, fol_zero, n))
+    proof
+      thus thesis by PilotTraceZero;
+    end;
+    thus thesis by Given, Law;
+  end;
+  Prefix: (a = n & (pilot_sequence R))
+  proof
+    Given: ((fol_sequence R, n) & (pilot_length R, a) & (pilot_exact R))
+    proof
+      thus thesis by Input;
+    end;
+    Law: ((fol_sequence R, n) & (pilot_length R, a) & (pilot_exact R) implies
+      ex i being set st i = a & i = n & (pilot_sequence R))
+    proof
+      thus thesis by PilotActualLength;
+    end;
+    thus thesis by Given, Law;
+  end;
+  Tail: (b = fol_one & (pilot_sequence src_seq1(x)))
+  proof
+    Given: ((fol_sequence src_seq1(x), fol_one) & (pilot_length src_seq1(x), b) &
+      (pilot_exact src_seq1(x)))
+    proof
+      thus thesis by Input;
+    end;
+    Law: ((fol_sequence src_seq1(x), fol_one) & (pilot_length src_seq1(x), b) &
+      (pilot_exact src_seq1(x)) implies ex j being set st j = b & j = fol_one &
+        (pilot_sequence src_seq1(x)))
+    proof
+      thus thesis by PilotActualLength;
+    end;
+    thus thesis by Given, Law;
+  end;
+  Join: (lib_concat R, n, src_seq1(x), fol_one, T)
+  proof
+    Actual: (pilot_concat R, a, src_seq1(x), b, T)
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Prefix, Tail, Actual, PilotConcatDef;
+  end;
+  take n, fol_one;
+  thus thesis by Prefix, Tail, Join, Offset, Unit;
+end;

@@ -1,0 +1,214 @@
+:: #60. Witnesses from SRC-01 and the two operand reads.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§14.4, 16.2–5.
+import formal.fol.syntax as FolSyntax, formal.source.syntax;
+import .leaves, .coverage, .append;
+
+:: The two parent clauses in the existential of SrcInputDef.
+definition
+  let N, count, last be set;
+  pred PilotParentLinksDef: pilot_parent_links(N, count, last) means
+    for i being set st i in last holds
+      (ex p being set st p in count & (src_child N, p, i)) &
+      (for p, r being set st p in count & r in count &
+        (src_child N, p, i) & (src_child N, r, i) holds p = r);
+end;
+
+theorem PilotParentExistence:
+  for N, count, last being set st (pilot_parent_links N, count, last)
+  holds (pilot_parents N, count, last)
+  by PilotParentLinksDef, PilotParentsDef;
+
+:: These are the complete child clauses, including order and multiplicity.
+definition
+  let N, p, s, k, C, c be set;
+  pred PilotChildLinksDef: pilot_child_links(N, p, s, k, C, c) means
+    (fol_sequence(C, c)) &
+    (for j, u being set st j in c & (fol_value(C, j, u)) holds
+      u in p & (ex us being set st (src_node_range(N, u, us)) & (src_inside(us, s)))) &
+    (for j, h, u being set st j in c & h in c &
+      (fol_value(C, j, u)) & (fol_value(C, h, u)) holds j = h) &
+    (for j, h, u, v, us, vs being set st j in h & h in c &
+      (fol_value(C, j, u)) & (fol_value(C, h, v)) &
+      (src_node_range(N, u, us)) & (src_node_range(N, v, vs)) holds
+        k = src_alternatives or (src_before(us, vs)));
+end;
+
+theorem PilotChildList:
+  for N, T, p, s, k, A, C being set st (src_links N, T, p, s, k, A, C)
+  holds ex c being set st (pilot_child_links N, p, s, k, C, c)
+  by SrcLinksDef, PilotChildLinksDef;
+
+:: Invert a stored pair before using a bounded loop or a bounded link.
+theorem PilotValueIndex:
+  for R, n, i, x being set st (fol_sequence R, n) & (pilot_exact R) & (fol_value R, i, x)
+  holds ex j being set st j = i & j in n
+proof
+  let R, n, i, x be set;
+  assume Data: (fol_sequence R, n) & (pilot_exact R) & (fol_value R, i, x);
+  Bound: ((fol_sequence R, n) & ((fol_sequence R, n) implies (pilot_no_extra R, n)))
+  proof
+    thus thesis by Data, PilotExactDef;
+  end;
+  Entry: (pilot_has_key R, i)
+  proof
+    Slot: (ex j being set st i = j & (ex y being set st (fol_value R, j, y)))
+    proof
+      Row: (ex y being set st (fol_value R, i, y))
+      proof
+        take x;
+        thus thesis by Data;
+      end;
+      take i;
+      thus thesis by Row;
+    end;
+    thus thesis by Slot, PilotHasKeyDef;
+  end;
+  NoExtra: (pilot_no_extra R, n)
+  proof
+    thus thesis by Bound;
+  end;
+  Law: ((pilot_has_key R, i) & ((pilot_has_key R, i) implies i in n))
+  proof
+    thus thesis by Entry, NoExtra, PilotNoExtraDef;
+  end;
+  take i;
+  thus thesis by Law;
+end;
+
+:: An arbitrary child witness from SrcChildDef. Its slot belongs to the
+:: very length that occurs in the order guard, even before a scan starts.
+theorem PilotChildOrder:
+  for N, p, s, k, C, c, j, u being set st
+    (pilot_child_links N, p, s, k, C, c) & (pilot_exact C) & (fol_value C, j, u)
+  holds ex i being set st i = j & i in c & u in p
+proof
+  let N, p, s, k, C, c, j, u be set;
+  assume Data: (pilot_child_links N, p, s, k, C, c) & (pilot_exact C) & (fol_value C, j, u);
+  Key: (j in c)
+  proof
+    Given: ((fol_sequence C, c) & (pilot_exact C) & (fol_value C, j, u))
+    proof
+      thus thesis by Data, PilotChildLinksDef;
+    end;
+    Index: ((fol_sequence C, c) & (pilot_exact C) & (fol_value C, j, u) implies
+      ex i being set st i = j & i in c)
+    proof
+      thus thesis by PilotValueIndex;
+    end;
+    thus thesis by Given, Index;
+  end;
+  Order: (j in c & (fol_value C, j, u) & (j in c & (fol_value C, j, u) implies
+    u in p & (ex us being set st (src_node_range N, u, us) & (src_inside us, s))))
+  proof
+    thus thesis by Key, Data, PilotChildLinksDef;
+  end;
+  take j;
+  thus thesis by Order;
+end;
+
+:: The nonzero post-cursor of the operand row excludes the failure
+:: alternative of pilot_take. Neither index is supplied by the caller.
+theorem PilotOperandIndices:
+  for N, T, n, m, u, p, q, span, C, b, w, B being set st
+    (fol_sequence N, n) & (pilot_exact N) & (fol_sequence T, m) & (pilot_exact T) &
+    (pilot_row_data N, u, p, q, src_term, span, src_var, src_seq1(b), C, fol_zero, fol_zero) &
+    ((src_token_at T, b, w, src_code, B) or q = fol_zero)
+  holds ex i, j being set st i = u & i in n & j = b & j in m & (src_token_at T, j, w, src_code, B)
+proof
+  let N, T, n, m, u, p, q, span, C, b, w, B be set;
+  assume Data: (fol_sequence N, n) & (pilot_exact N) & (fol_sequence T, m) & (pilot_exact T) &
+    (pilot_row_data N, u, p, q, src_term, span, src_var, src_seq1(b), C, fol_zero, fol_zero) &
+    ((src_token_at T, b, w, src_code, B) or q = fol_zero);
+  Match: ((pilot_row_data N, u, p, q, src_term, span, src_var, src_seq1(b), C, fol_zero, fol_zero) &
+    ((src_token_at T, b, w, src_code, B) or q = fol_zero))
+  proof
+    thus thesis by Data;
+  end;
+  Code: (src_token_at T, b, w, src_code, B)
+  proof
+    thus thesis by Match, PilotRowDataDef;
+  end;
+  Node: (u in n)
+  proof
+    Given: ((fol_sequence N, n) & (pilot_exact N) &
+      (fol_value N, u, src_node(src_term, span, src_var, src_seq1(b), C, fol_zero)))
+    proof
+      thus thesis by Data, PilotRowDataDef;
+    end;
+    Index: ((fol_sequence N, n) & (pilot_exact N) &
+      (fol_value N, u, src_node(src_term, span, src_var, src_seq1(b), C, fol_zero)) implies
+      ex i being set st i = u & i in n)
+    proof
+      thus thesis by PilotValueIndex;
+    end;
+    thus thesis by Given, Index;
+  end;
+  Token: (b in m)
+  proof
+    Given: ((fol_sequence T, m) & (pilot_exact T) & (fol_value T, b, src_token(w, src_code, B)))
+    proof
+      thus thesis by Data, Code, SrcTokenAtDef;
+    end;
+    Index: ((fol_sequence T, m) & (pilot_exact T) & (fol_value T, b, src_token(w, src_code, B)) implies
+      ex i being set st i = b & i in m)
+    proof
+      thus thesis by PilotValueIndex;
+    end;
+    thus thesis by Given, Index;
+  end;
+  take u, b;
+  thus thesis by Node, Token, Code;
+end;
+
+:: Preservation for any assertion about stored rows. In particular the
+:: old universal in PilotTermPrefixDef can be reused at the same (i,y).
+theorem PilotExtensionCases:
+  for R, n, x, T, m, i, y being set st (pilot_extension R, n, x, T, m) &
+    (pilot_exact T) & (fol_value T, i, y)
+  holds ex j being set st j = i & j in m &
+    ((j in n & (fol_value R, j, y)) or (j = n & y = x))
+proof
+  let R, n, x, T, m, i, y be set;
+  assume Data: (pilot_extension R, n, x, T, m) & (pilot_exact T) & (fol_value T, i, y);
+  Length: ((fol_sequence T, m) & (fol_successor n, m) & (fol_value T, n, x))
+  proof
+    thus thesis by Data, PilotExtensionDef;
+  end;
+  Index: (i in m)
+  proof
+    Law: ((fol_sequence T, m) & (pilot_exact T) & (fol_value T, i, y) implies
+      ex j being set st j = i & j in m)
+    proof
+      thus thesis by PilotValueIndex;
+    end;
+    Given: ((fol_sequence T, m) & (pilot_exact T) & (fol_value T, i, y))
+    proof
+      thus thesis by Data, Length;
+    end;
+    thus thesis by Given, Law;
+  end;
+  Choice: (i in m iff i in n or i = n)
+  proof
+    thus thesis by Length, FolSuccessorDef;
+  end;
+  Old: (i in n implies (fol_value R, i, y))
+  proof
+    assume Key: i in n;
+    Guard: (y in {i, y})
+    proof
+      thus thesis;
+    end;
+    Keep: (pilot_preserved R, n, T)
+    proof
+      thus thesis by Data, PilotExtensionDef;
+    end;
+    thus thesis by Key, Guard, Keep, Data, PilotPreservedDef;
+  end;
+  New: (i = n implies y = x)
+  proof
+    assume Key: i = n;
+    thus thesis by Length, Data, Index, Key, FolSequenceDef, FolGraphDef;
+  end;
+  take i;
+  thus thesis by Choice, Index, Old, New;
+end;

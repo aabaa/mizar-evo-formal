@@ -1,6 +1,6 @@
 :: #60. Actual name and spelling tests, without a Base dictionary.
 :: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§14.4, 16.2–5, 20.4–5.
-import formal.fol.syntax as FolSyntax, .leaves, .readings, .walk;
+import formal.fol.syntax as FolSyntax, .leaves, .readings, .walk, .scan;
 
 :: (i,j) is (1,0) for the provider, (0,4) for the client.
 theorem PilotReadPosition:
@@ -66,3 +66,45 @@ theorem PilotPositionTest:
     (pilot_position F, f, g, h, i, j, a, b)
   holds (B = F iff k = a & l = b)
   by PilotPositionDef;
+
+theorem PilotHalfUnique:
+  for d, r, e, four being set st fol_zero <> fol_two & four <> fol_zero & four <> fol_two &
+    (pilot_half d, e, four) & (pilot_half r, e, four)
+  holds d = r
+  by PilotHalfDef;
+
+:: A single spelling at two candidate slots. This does not assume distinct
+:: group IDs or distinct values in the table of result rows.
+theorem PilotPositionUnique:
+  for B, f, g, h, i, j, k, l, a, b, d, r, four being set st
+    f <> g & f <> h & g <> h & fol_zero <> fol_two &
+    (pilot_position B, f, g, h, i, j, k, l) & (pilot_position B, f, g, h, i, j, a, b) &
+    four <> fol_zero & four <> fol_two & (pilot_half d, l, four) & (pilot_half r, b, four)
+  holds ex u, v being set st u = k & u = a & v = d & v = r & l = b
+proof
+  let B, f, g, h, i, j, k, l, a, b, d, r, four be set;
+  assume Match: f <> g & f <> h & g <> h & fol_zero <> fol_two &
+    (pilot_position B, f, g, h, i, j, k, l) & (pilot_position B, f, g, h, i, j, a, b) &
+    four <> fol_zero & four <> fol_two & (pilot_half d, l, four) & (pilot_half r, b, four);
+  Same: (k = a & l = b)
+  proof
+    Inputs: (f <> g & f <> h & g <> h &
+      (pilot_position B, f, g, h, i, j, k, l) & (pilot_position B, f, g, h, i, j, a, b))
+    proof
+      thus thesis by Match;
+    end;
+    thus thesis by Inputs, PilotPositionDef;
+  end;
+  Slots: (fol_zero <> fol_two & four <> fol_zero & four <> fol_two &
+    (pilot_half d, l, four) & (pilot_half r, l, four))
+  proof
+    thus thesis by Match, Same;
+  end;
+  Unique: (fol_zero <> fol_two & four <> fol_zero & four <> fol_two &
+    (pilot_half d, l, four) & (pilot_half r, l, four) implies d = r)
+  proof
+    thus thesis by PilotHalfUnique;
+  end;
+  take k, d;
+  thus thesis by Same, Slots, Unique;
+end;

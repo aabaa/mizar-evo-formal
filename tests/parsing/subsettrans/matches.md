@@ -8,12 +8,16 @@ Use O §§13.8.6, 14.4 and 16.2–5 for the source proofs and
 [§§20.4–5](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md)
 for normal returns and loop obligations.
 
+This report describes [Formal #99](https://github.com/aabaa/mizar-evo-formal/pull/99).
+For the subsequent proof of emptiness and the current Algorithm checks,
+see [projection and tree coverage](projections.md).
+
 ## What was checked
 
 | Stage | Result on [processor #157](https://github.com/aabaa/mizar-evo/commit/9f9b38bd8c0107bef6d6e49e2d1592d290c6cd1c) |
 | --- | --- |
 | 1. Source proofs | 26 new helpers pass locally and through imports. [Cumulative counts](../../../README.md#match-premises-and-loop-boundaries) are 91 pilot helpers and 18 original statements (14 in place and [four separate](loops.md#moving-the-four-proofs)). No new original closure. |
-| 2. Algorithm references | Four of four entry graphs resolve. [terms.miz](terms.miz) directly cites 45 distinct helper theorems, including all 22 from [#98](loops.md), PilotBindingExists and 22 new ones. |
+| 2. Algorithm references | Four of four entry graphs resolve. [terms.miz](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/terms.miz) directly cites 45 distinct helper theorems, including all 22 from [#98](loops.md), PilotBindingExists and 22 new ones. |
 | 3. Proof application in an Algorithm | 0 of 45 established. All four graphs stop at the selected type check. |
 | 4. Verified loops and contracts | 0 of three loops and 0 of the two normal-return contracts in terms.miz. No loop verification conditions were discharged by the Algorithm checker. |
 | 5. Strict execution and independent R | 0 runs and 0 generated R. No typed strict executable, admitted operation bindings, authenticated input and environment, or lossless codec. The [older isolated projection](loops.md#isolated-execution) reads a field only. |
@@ -29,7 +33,7 @@ caller hypothesis.
 
 ## Reading the match
 
-The [two lists of paths](terms.miz#L28-L119) enumerate 17 provider roles
+The [two lists of paths](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/terms.miz#L28-L119) enumerate 17 provider roles
 and 20 client roles from the last node. They include both type leaves on
 the provider side and both the import path and citation on the client side.
 A set of roles can collapse equal keys. Its cardinality alone gives no
@@ -40,15 +44,15 @@ Let K be the set for the applicable match and M the node keys outside K.
 [SrcInputDef](../../../formal/source/syntax.miz#L563-L576) requires a
 parent for every key below the last. With the root in K, increasing
 child-to-parent indices and closure of K under child edges,
-[PilotTreeBounds](coverage.miz#L38-L176) proves both of the following.
+[PilotTreeBounds](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/coverage.miz#L38-L176) proves both of the following.
 
 * No member of M bounds all members of M from above. A missing child
   would have a strictly larger missing parent.
 * If M is nonempty it has both extremes, by the finite ordinal condition
   on the node count.
 
-These facts mathematically force M to be empty. The [explicit assertion](terms.miz#L248-L255)
-combining them still needs a machine proof. [PilotAllKeys](coverage.miz#L185-L210)
+These facts mathematically force M to be empty. The [explicit assertion](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/terms.miz#L248-L255)
+combining them still needs a machine proof. [PilotAllKeys](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/coverage.miz#L185-L210)
 starts from emptiness. It puts every Var key inside K. PilotProviderCover
 and PilotClientCover then reduce the domain guards to the tags inside K.
 The edge ordering needs [SrcLinksDef](../../../formal/source/syntax.miz#L513-L522)
@@ -58,7 +62,7 @@ The matcher has yet to supply all these facts mechanically.
 
 For either [operand](cursor.miz#L73-L95), pilot_single yields a row with
 a nonzero cursor. The failure alternative of pilot_take returns zero.
-The [new assertions](terms.miz#L262-L287) expose this disjunction and
+The [new assertions](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/terms.miz#L262-L287) expose this disjunction and
 the two result clauses for pc_get. [PilotGetRow](leaves.miz#L102-L155)
 uses presence and functionality at a valid key to identify the result
 even when the stored value is zero. [PilotOperandRead](leaves.miz#L159)
@@ -71,7 +75,7 @@ are still obligations at the use sites.
 ## Initialization, preservation and exit
 
 The following are source-level implications available at the
-[three loops](terms.miz#L303-L430). Each row needs its stated premises
+[three loops](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/terms.miz#L303-L430). Each row needs its stated premises
 at the actual program point.
 
 | Loop | Initialization | Preservation | Exit |
@@ -80,7 +84,7 @@ at the actual program point.
 | Groups i | PilotScanStart gives the zero cursor for a fixed target. Producing the target still requires a unique candidate and a nonzero binding. | PilotCloseGroup uses the stopped anchor guard, a successor of i and the same-group target bound to reset j to 0 without losing coverage. | PilotCloseScan uses the failed group guard, the range invariant and a target inside L to force its nonzero row. |
 | Nodes u | PilotFitsStart gives fit of the empty prefix to each proposed table. A universal fit may be vacuous. | PilotJoin and PilotUpdate need an actual singleton append, successor lengths and agreement at u for each valid table. They give the next fit. | PilotCloseTable uses the failed guard, the range invariant, fit and a full sequence to give equality. Validity of the returned prefix itself also needs a proof. |
 
-In [scan.miz](scan.miz#L207-L231) the allowed cuts are 0,2 for length 2,
+In [scan.miz](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/scan.miz#L207-L231) the allowed cuts are 0,2 for length 2,
 0,2,4 for length 4 and 0,2,4,6 for length 6. The last cut is the exit.
 The [group match](group.miz#L85-L110) includes the keyword before the
 anchors and the type token after them. Deriving the three anchor lengths
@@ -91,19 +95,19 @@ remain necessary.
 ### Actual lengths and increments
 
 [PcLengthDef and PcConcatDef](../../../formal/source/parsing.miz#L177-L198)
-have default cases. [The source proofs](append.miz#L339-L550) use their
+have default cases. [The source proofs](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/append.miz#L339-L550) use their
 disjunctions at proposed outputs. PilotMeasured rules out the default
 for a sequence, including the empty one. For each admitted sequence
 length, pilot_exact requires that every lookup key belongs to that
 length. PilotSequenceKeys supplies the reverse direction from graph
 totality. Extensionality now identifies both lengths with the same domain.
 PilotActualLength and PilotActualConcat give the two equalities and
-lib_concat at the specified lengths. At [the actual update](terms.miz#L406-L425)
+lib_concat at the specified lengths. At [the actual update](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/terms.miz#L406-L425)
 the prefix and singleton lengths must be u and 1. The strict package
 still needs the singleton graphs and key inversion for both sequences.
 No Base comparison proof is imported here.
 
-[PilotAddTrace](append.miz#L567-L574) takes the alternatives of
+[PilotAddTrace](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/append.miz#L567-L574) takes the alternatives of
 [PcAddDef](../../../formal/source/parsing.miz#L7-L12) at natural operands
 and obtains a mathematical sum and its trace. PilotTraceZero constructs
 the zero offset given the singleton graph. For +1, PilotUnitStep gives
@@ -120,7 +124,8 @@ to verify.
 
 ## Reproduction
 
-Use a Formal Git checkout containing the #98 merge
+Use a Formal Git checkout containing the #99 merge
+`03abeaa40adf0ee11c1c74f845807ca0ec0f07fc` and the #98 merge
 `3c171b3bf525c85c5eae1a1aba54f3d5e05abe41`, an absolute path to a
 processor Git checkout containing #157, Bash, GNU tools, Rust and Cargo
 1.99.1 and cached dependencies. From the Formal root run

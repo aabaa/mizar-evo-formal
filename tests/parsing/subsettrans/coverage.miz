@@ -23,9 +23,14 @@ definition
 end;
 
 definition
+  let x, y be set;
+  pred PilotAtMostDef: pilot_at_most(x, y) means x = y or x in y;
+end;
+
+definition
   let M, i be set;
   pred PilotTopDef: pilot_top(M, i) means
-    for x being set st x in M holds x = i or x in i;
+    for x being set st x in M holds (pilot_at_most x, i);
 end;
 
 definition
@@ -35,12 +40,45 @@ definition
     (ex b being set st b in M & (for x being set st x in M holds x = b or x in b));
 end;
 
+definition
+  let M be set;
+  pred PilotNoTopDef: pilot_no_top(M) means
+    for i being set st i in M holds not (pilot_top M, i);
+end;
+
+theorem PilotNoMissing:
+  for M being set st (pilot_no_top M) & (M <> fol_zero implies (pilot_extremes M))
+  holds ex S being set st S = M & S = fol_zero
+proof
+  let M be set;
+  assume Data: (pilot_no_top M) & (M <> fol_zero implies (pilot_extremes M));
+  Empty: (M <> fol_zero implies M = fol_zero)
+  proof
+    assume Nonempty: M <> fol_zero;
+    Both: (pilot_extremes M)
+    proof
+      thus thesis by Data, Nonempty;
+    end;
+    Upper: (ex b being set st b in M & (for x being set st x in M holds (pilot_at_most x, b)))
+    proof
+      thus thesis by Both, PilotExtremesDef, PilotAtMostDef;
+    end;
+    High: (ex b being set st b in M & (pilot_top M, b))
+    proof
+      thus thesis by Upper, PilotTopDef;
+    end;
+    thus thesis by High, Data, PilotNoTopDef;
+  end;
+  take M;
+  thus thesis by Empty;
+end;
+
 theorem PilotTreeBounds:
   for N, n, last, K, M being set st
     (fol_successor last, n) & last in K & M = pilot_missing(n, K) &
     (pilot_parents N, n, last) & (pilot_closed N, n, last, K)
-  holds ex S being set st S = M & (for i being set st i in S holds not (pilot_top S, i)) &
-    (S <> fol_zero implies (pilot_extremes S))
+  holds ex S being set st S = M & (pilot_no_top S) &
+    (S <> fol_zero implies (pilot_extremes S)) & S = fol_zero
 proof
   let N, n, last, K, M be set;
   assume Tree: (fol_successor last, n) & last in K & M = pilot_missing(n, K) &
@@ -115,7 +153,7 @@ proof
         assume Key: p in M;
         Before: (p = i or p in i)
         proof
-          thus thesis by Key, Top, PilotTopDef;
+          thus thesis by Key, Top, PilotTopDef, PilotAtMostDef;
         end;
         Loop: (not i in i)
         proof
@@ -171,8 +209,17 @@ proof
   proof
     thus thesis by Part, Finite, FolNaturalDef, PilotExtremesDef;
   end;
+  Bound: ((pilot_no_top M) & (M <> fol_zero implies (pilot_extremes M)))
+  proof
+    thus thesis by NoTop, Ends, PilotNoTopDef;
+  end;
+  Missing: ((pilot_no_top M) & (M <> fol_zero implies (pilot_extremes M)) implies
+    ex S being set st S = M & S = fol_zero)
+  proof
+    thus thesis by PilotNoMissing;
+  end;
   take M;
-  thus thesis by NoTop, Ends;
+  thus thesis by Bound, Missing;
 end;
 
 definition

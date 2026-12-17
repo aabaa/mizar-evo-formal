@@ -807,3 +807,275 @@ proof
   take i;
   thus thesis by Done, Exit, Last;
 end;
+
+:: At either unit-increment loop the new cursor cannot skip over a
+:: member of the length. Equality with the length remains a valid exit.
+theorem PilotBoundStep:
+  for n, i, m being set st (fol_natural n) & i in n & (fol_successor i, m)
+  holds ex b being set st b = m & (fol_natural b) & (fol_subset b, n) & i in b &
+    (for x being set st x in n holds x in b or i in x)
+proof
+  let n, i, m be set;
+  assume Data: (fol_natural n) & i in n & (fol_successor i, m);
+  Prior: (fol_subset i, n)
+  proof
+    thus thesis by Data, FolNaturalDef, FolTransitiveDef;
+  end;
+  Next: (fol_subset m, n)
+  proof
+    Part: (for x being object st x in m holds x in n)
+    proof
+      let x be object;
+      assume Key: x in m;
+      Step: (x in m iff x in i or x = i)
+      proof
+        thus thesis by Data, FolSuccessorDef;
+      end;
+      Old: (x in i implies x in n)
+      proof
+        thus thesis by Prior, FolSubsetDef;
+      end;
+      Last: (x = i implies x in n)
+      proof
+        assume Here: x = i;
+        thus thesis by Data, Here;
+      end;
+      thus thesis by Key, Step, Old, Last;
+    end;
+    thus thesis by Part, FolSubsetDef;
+  end;
+  Moved: (i in m)
+  proof
+    Step: (i in m iff i in i or i = i)
+    proof
+      thus thesis by Data, FolSuccessorDef;
+    end;
+    thus thesis by Step;
+  end;
+  Cover: (for x being set st x in n holds x in m or i in x)
+  proof
+    let x be set;
+    assume Key: x in n;
+    Step: (x in m iff x in i or x = i)
+    proof
+      thus thesis by Data, FolSuccessorDef;
+    end;
+    Order: (i in n & x in n & (i in n & x in n implies i in x or i = x or x in i))
+    proof
+      thus thesis by Data, Key, FolNaturalDef;
+    end;
+    thus thesis by Order, Step;
+  end;
+  take m;
+  thus thesis by Data, Next, Moved, Cover, FolSuccessorDef;
+end;
+
+:: For the one- and two-group lists, prove the stronger loop disjunction.
+theorem PilotGroupBounds:
+  for n, i, m being set st (fol_successor fol_zero, fol_one) &
+    (fol_successor fol_one, fol_two) & (n = fol_one or n = fol_two) &
+    i in n & (fol_successor i, m)
+  holds ex b being set st b = m & (fol_natural b) & (b in n or b = n)
+proof
+  let n, i, m be set;
+  assume Data: (fol_successor fol_zero, fol_one) & (fol_successor fol_one, fol_two) &
+    (n = fol_one or n = fol_two) & i in n & (fol_successor i, m);
+  One: (i in fol_one iff i in fol_zero or i = fol_zero)
+  proof
+    thus thesis by Data, FolSuccessorDef;
+  end;
+  Two: (i in fol_two iff i in fol_one or i = fol_one)
+  proof
+    thus thesis by Data, FolSuccessorDef;
+  end;
+  Short: (n = fol_one implies i = fol_zero)
+  proof
+    assume Size: n = fol_one;
+    thus thesis by Data, Size, One, FolZeroDef;
+  end;
+  Long: (n = fol_two implies i = fol_zero or i = fol_one)
+  proof
+    assume Size: n = fol_two;
+    Inside: (i in fol_two)
+    proof
+      thus thesis by Data, Size;
+    end;
+    thus thesis by Inside, One, Two, FolZeroDef;
+  end;
+  Visit: (i = fol_zero implies m = fol_one)
+  proof
+    assume Start: i = fol_zero;
+    Members: (for p being object holds p in m iff p in fol_one)
+    proof
+      let p be object;
+      A: (p in m iff p in i or p = i)
+      proof
+        thus thesis by Data, FolSuccessorDef;
+      end;
+      B: (p in fol_one iff p in fol_zero or p = fol_zero)
+      proof
+        thus thesis by Data, FolSuccessorDef;
+      end;
+      thus thesis by A, B, Start;
+    end;
+    thus thesis by Members;
+  end;
+  Stop: (i = fol_one implies m = fol_two)
+  proof
+    assume Final: i = fol_one;
+    Members: (for p being object holds p in m iff p in fol_two)
+    proof
+      let p be object;
+      A: (p in m iff p in i or p = i)
+      proof
+        thus thesis by Data, FolSuccessorDef;
+      end;
+      B: (p in fol_two iff p in fol_one or p = fol_one)
+      proof
+        thus thesis by Data, FolSuccessorDef;
+      end;
+      thus thesis by A, B, Final;
+    end;
+    thus thesis by Members;
+  end;
+  Middle: (fol_one in fol_two)
+  proof
+    Law: (fol_one in fol_two iff fol_one in fol_one or fol_one = fol_one)
+    proof
+      thus thesis by Data, FolSuccessorDef;
+    end;
+    thus thesis by Law;
+  end;
+  Early: (n = fol_one implies m = n)
+  proof
+    assume Size: n = fol_one;
+    thus thesis by Short, Size, Visit;
+  end;
+  Late: (n = fol_two implies m in n or m = n)
+  proof
+    assume Size: n = fol_two;
+    Continue: (m = fol_one implies m in n)
+    proof
+      assume Next: m = fol_one;
+      thus thesis by Next, Middle, Size;
+    end;
+    thus thesis by Long, Size, Visit, Stop, Continue;
+  end;
+  Length: (n = fol_one or n = fol_two)
+  proof
+    thus thesis by Data;
+  end;
+  Valid: (fol_natural m)
+  proof
+    thus thesis by Data, FolSuccessorDef;
+  end;
+  take m;
+  thus thesis by Valid, Length, Early, Late;
+end;
+
+:: The half index d used by PilotCandidateAtDef must be recovered too.
+:: four is the next even anchor after 2. This relation is a VC, not a
+:: restriction on which d the original candidate quantifier can choose.
+definition
+  let d, e, four be set;
+  pred PilotHalfDef: pilot_half(d, e, four) means
+    (d = fol_zero & e = fol_zero) or (d = fol_one & e = fol_two) or (d = fol_two & e = four);
+end;
+
+:: The exit cut has a half as well. It is not a position to read.
+definition
+  let n, j, four, six be set;
+  pred PilotCutHalfDef: pilot_cut_half(n, j, four, six) means
+    ex d being set st (fol_natural d) &
+    ((pilot_half d, j, four) or (j = six & d = fol_three)) &
+    (j in n implies (pilot_half d, j, four));
+end;
+
+theorem PilotCutHalf:
+  for n, j, four, five, six being set st (pilot_scale four, five, six) &
+    (pilot_size n, four, six) & (pilot_cut n, j, four, six)
+  holds (pilot_cut_half n, j, four, six)
+proof
+  let n, j, four, five, six be set;
+  assume Data: (pilot_scale four, five, six) &
+    (pilot_size n, four, six) & (pilot_cut n, j, four, six);
+  Choices: (j = fol_zero or j = fol_two or j = four or j = six)
+  proof
+    thus thesis by Data, PilotSizeDef, PilotCutDef, PilotLiveDef;
+  end;
+  Small: ((fol_natural fol_zero) & (fol_natural fol_one) &
+    (fol_natural fol_two) & (fol_natural fol_three))
+  proof
+    thus thesis by Data, PilotScaleDef, FolSuccessorDef;
+  end;
+  Live: (j in n implies j = fol_zero or j = fol_two or j = four)
+  proof
+    Bounds: ((pilot_scale four, five, six) & (pilot_size n, four, six) &
+      (pilot_cut n, j, four, six) implies ex x being set st x = j & (pilot_range n, x, four, six))
+    proof
+      thus thesis by PilotAnchorBounds;
+    end;
+    Range: (pilot_range n, j, four, six)
+    proof
+      thus thesis by Data, Bounds;
+    end;
+    Test: ((pilot_cut n, fol_zero, four, six) & (j in n implies j = fol_zero or j = fol_two or j = four))
+    proof
+      thus thesis by Range, PilotRangeDef;
+    end;
+    thus thesis by Test;
+  end;
+  Zero: (j = fol_zero implies (pilot_cut_half n, j, four, six))
+  proof
+    assume Here: j = fol_zero;
+    Witness: (ex d being set st (fol_natural d) &
+      ((pilot_half d, j, four) or (j = six & d = fol_three)) &
+      (j in n implies (pilot_half d, j, four)))
+    proof
+      take fol_zero;
+      thus thesis by Small, Here, PilotHalfDef;
+    end;
+    thus thesis by Witness, PilotCutHalfDef;
+  end;
+  Two: (j = fol_two implies (pilot_cut_half n, j, four, six))
+  proof
+    assume Here: j = fol_two;
+    Witness: (ex d being set st (fol_natural d) &
+      ((pilot_half d, j, four) or (j = six & d = fol_three)) &
+      (j in n implies (pilot_half d, j, four)))
+    proof
+      take fol_one;
+      thus thesis by Small, Here, PilotHalfDef;
+    end;
+    thus thesis by Witness, PilotCutHalfDef;
+  end;
+  Four: (j = four implies (pilot_cut_half n, j, four, six))
+  proof
+    assume Here: j = four;
+    Witness: (ex d being set st (fol_natural d) &
+      ((pilot_half d, j, four) or (j = six & d = fol_three)) &
+      (j in n implies (pilot_half d, j, four)))
+    proof
+      take fol_two;
+      thus thesis by Small, Here, PilotHalfDef;
+    end;
+    thus thesis by Witness, PilotCutHalfDef;
+  end;
+  Six: (not j in n & j = six implies (pilot_cut_half n, j, four, six))
+  proof
+    assume Here: not j in n & j = six;
+    Witness: (ex d being set st (fol_natural d) &
+      ((pilot_half d, j, four) or (j = six & d = fol_three)) &
+      (j in n implies (pilot_half d, j, four)))
+    proof
+      Natural: (fol_natural fol_three)
+      proof
+        thus thesis by Small;
+      end;
+      take fol_three;
+      thus thesis by Natural, Here;
+    end;
+    thus thesis by Witness, PilotCutHalfDef;
+  end;
+  thus thesis by Choices, Live, Zero, Two, Four, Six;
+end;

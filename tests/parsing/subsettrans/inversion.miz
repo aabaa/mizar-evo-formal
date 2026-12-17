@@ -1,0 +1,61 @@
+:: #60. Comparison client only. O 22d63fd0673b9b00e589ef4c363f67ca350277ec
+:: §§13.8.6, 14.4, 16.2–5. No Base import in the Algorithm graph.
+import base.relations, formal.fol.syntax as FolSyntax, .projections, .append, formal.source.syntax;
+
+theorem PilotCoordinates:
+  for z, x, y being set st z = fol_pair(x, y)
+  holds ex p being set st p = z & (pilot_coordinates p, x, y)
+proof
+  let z, x, y be set;
+  assume Code: z = fol_pair(x, y);
+  Equal: (z = ordered_pair(x, y))
+  proof
+    thus thesis by Code, OrderedPairDef, UnorderedPairDef, FolPairDef;
+  end;
+  Left: (for l being set st (pilot_left_part z, l) holds l = x)
+  proof
+    let l be set;
+    assume Part: (pilot_left_part z, l);
+    thus thesis by Part, Equal, PilotLeftPartDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+  end;
+  Right: (for r being set st (pilot_right_part z, r) holds r = y)
+  proof
+    let r be set;
+    assume Part: (pilot_right_part z, r);
+    thus thesis by Part, Equal, PilotRightPartDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+  end;
+  take z;
+  thus thesis by Left, Right, PilotCoordinatesDef;
+end;
+
+:: The graph has no rows outside its proposed domain. Use the key and
+:: value of the actual queried pair, even if both coordinates coincide.
+theorem PilotExactDomain:
+  for R being set holds (pilot_exact R)
+proof
+  let R be set;
+  Exact: (for n being set st (fol_sequence R, n) holds (pilot_no_extra R, n))
+  proof
+    let n be set;
+    assume Seq: (fol_sequence R, n);
+    Shape: (ex S being set st S = R & S = set_intersection(R, cartesian_product(n, graph_range(R))))
+    proof
+      take R;
+      thus thesis by Seq, FolSequenceDef, FolGraphDef, FolPairDef, OrderedPairDef, UnorderedPairDef,
+        SetIntersectionDef, CartesianProductDef, GraphRangeDef;
+    end;
+    Keys: (for p being object holds (pilot_has_key R, p) implies p in n)
+    proof
+      let p be object;
+      assume Present: (pilot_has_key R, p);
+      Cut: (pilot_has_key set_intersection(R, cartesian_product(n, graph_range(R))), p)
+      proof
+        thus thesis by Shape, Present, PilotHasKeyDef, FolValueDef;
+      end;
+      thus thesis by Cut, PilotHasKeyDef, FolValueDef, SetIntersectionDef,
+        CartesianProductDef, GraphRangeDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+    end;
+    thus thesis by Keys, PilotNoExtraDef;
+  end;
+  thus thesis by Exact, PilotExactDef;
+end;
