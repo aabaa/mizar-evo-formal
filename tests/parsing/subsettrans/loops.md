@@ -8,7 +8,7 @@ govern the set expressions, quantification and proofs.
 [O §§20.1.3, 20.4–5](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md)
 give ghost constants, normal returns and loop obligations.
 
-The [Algorithms](terms.miz) now cite **14 of the previous 55 helpers and
+At [Formal #98](https://github.com/aabaa/mizar-evo-formal/pull/98) the [Algorithms](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/terms.miz) cite **14 of the previous 55 helpers and
 eight of the ten additions** directly. The other two additions use Base
 in [zero.miz](zero.miz). The strict graph has no Base dependency. The
 [earlier projections](fields.md) remain useful for deriving premises.
@@ -16,11 +16,13 @@ The source checker validates individual theorems in the indicated modules.
 Resolving `by` in an Algorithm does not establish the assertion, prove an
 invariant, or transfer a theorem between packages.
 
+See [the subsequent checks](matches.md) for the new premises and the remaining gaps.
+
 ## What each step needs
 
 1. **Read the same fields as the matcher.** [pilot_row](cursor.miz#L53-L60)
    and [pilot_group_match](group.miz#L90-L110) expose their original
-   row and type clauses in [leaves.miz](leaves.miz).
+   row and type clauses in [leaves.miz](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/leaves.miz).
    `PilotSingleRead` uses the nonzero end cursor to rule out a failed token
    read and recovers the sole anchor at zero. Hence the same Var has the
    required spelling. [pilot_apply](cursor.miz#L97-L121) asserts this for
@@ -28,7 +30,7 @@ invariant, or transfer a theorem between packages.
    given in-domain read by graph functionality and the site test.
    Decoding a raw node through `pc_get`, its children, anchors and
    `pc_tag` remains necessary.
-2. **Cover all uses.** [The two paths](terms.miz#L27-L77) start at the
+2. **Cover all uses.** [The two paths](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/terms.miz#L27-L77) start at the
    last node. The provider follows the definition body to the condition
    and goal, with uses (x,X) and (x,Y). The client follows the conjunction
    and goal, with uses (X,Y), (Y,Z) and (X,Z). Each coordinate is an
@@ -42,16 +44,16 @@ invariant, or transfer a theorem between packages.
    actual spelling. `PilotPositionTest` proves byte equality iff both
    coordinates agree, given two positions, distinct spellings and disjoint
    coordinates. The first two are (0,0) and (0,2). The third is (1,0)
-   for the provider and (0,4) for the client. At [the call site](terms.miz#L209-L247)
+   for the provider and (0,4) for the client. At [the call site](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/terms.miz#L209-L247)
    the position of the binder read, the inequalities and the correspondence
-   with *every* candidate are obligations. [Candidacy](terms.miz#L80-L95)
+   with *every* candidate are obligations. [Candidacy](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/terms.miz#L80-L95)
    now uses the same [slot predicate](walk.miz#L8-L14) as the forward proof,
    passing the actual double of the name index. Its label is `PilotAtSlotDef`
    to distinguish it from the cursor's `PilotAtDef`.
-4. **Cross a hit once.** [pilot_tracks](terms.miz#L128-L148) retains a
+4. **Cross a hit once.** [pilot_tracks](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/terms.miz#L128-L148) retains a
    target (group h, even anchor e, nonzero binding w) and the cursor
    relation in both inner loops alongside `pilot_scan`. Before (h,e) the
-   row is zero. After it the row is w. [PilotCursorVisit](scan.miz#L107-L171)
+   row is zero. After it the row is w. [PilotCursorVisit](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/scan.miz#L107-L171)
    invokes `PilotScanStep` with two successive increments and exclusion
    of the skipped index. Given the exact test, a hit finds zero, a visit
    exists and every legal update establishes the next cursor. The actual
@@ -59,28 +61,28 @@ invariant, or transfer a theorem between packages.
    Target existence and uniqueness, the stride, the group bound at exit
    and reconciliation with the original scan are open. In particular,
    reaching the end of a group must cover all its possible even anchors.
-5. **Extend the node sequence.** The [outer loop](terms.miz#L200-L208)
+5. **Extend the node sequence.** The [outer loop](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/terms.miz#L200-L208)
    keeps the original prefix and adds fit to **each** valid table T.
-   This quantification can be vacuous. At [the update](terms.miz#L273-L286),
+   This quantification can be vacuous. At [the update](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/terms.miz#L273-L286),
    first prove that T admits the actual row. For `next = pc_concat(R,[row])`
    use [PcConcatDef](../../../formal/source/parsing.miz#L177-L198)
    with the two sequences and their actual lengths u and 1.
-   [PilotJoin](append.miz#L182-L274) starts at that successful
+   [PilotJoin](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/append.miz#L182-L274) starts at that successful
    `lib_concat` branch. Given u + 0 = u and 0 ∈ 1, it proves the
    old lookup equivalence, the new lookup at u and existence of a length
    m satisfying u + 1 = m. At a successor length with the sequence law
    it invokes `PilotAppendFits` to prove `lib_append` and the next fit.
-   [PilotUnitTrace](append.miz#L113-L178) identifies the first successor
+   [PilotUnitTrace](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/append.miz#L113-L178) identifies the first successor
    index and both payloads from the expanded first step and endpoints
    of an addition trace. [PilotSingleton and PilotZeroOffset](zero.miz)
    prove the singleton graph at arbitrary payload and supply u + 0 = u
    for natural u using [u]. Still open are admissibility of the raw
    functions, extracting the recurrence witnesses and identifying m with
    `pc_add(u,fol_one)` in the actual update.
-6. **Return.** [PilotFitsExit](append.miz#L276) turns a fit at full length
+6. **Return.** [PilotFitsExit](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/append.miz#L276) turns a fit at full length
    into equality with a sequence of that length. The private postcondition
    retains the original alternative and now requires agreement with every
-   valid table. [The caller](terms.miz#L322-L352) records the impossibility
+   valid table. [The caller](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/terms.miz#L322-L352) records the impossibility
    of a table on each zero path and both equalities on success. The
    prefix, a nonempty domain on a match, the two early returns in the
    scan, the structure fields and the public contract still need proofs.
@@ -110,7 +112,9 @@ statement identity and check availability of citations in that scope.
 ## Reproduction
 
 Use Bash, GNU tools, Rust and Cargo 1.99.1, cached dependencies and absolute
-paths to the processor and Base Git repositories. Run at the Formal root.
+paths to the processor and Base Git repositories. Run at the root of a
+Formal Git checkout containing `3c171b3bf525c85c5eae1a1aba54f3d5e05abe41`.
+The current launcher archives that tree for the proof and strict inputs.
 This comparison uses [processor #155](https://github.com/aabaa/mizar-evo/commit/b724ff5ff1be454122e6193d00296d4bbe84a3ac)
 and [Base #5](https://github.com/aabaa/mizar-evo-base/commit/20bbfe211058f566ce0ee40ddfa3b0e6cc8e38ab).
 The processor tree matches [the merge](https://github.com/aabaa/mizar-evo/commit/f69fca9922367d8674e92bc4eff21f370084e748).

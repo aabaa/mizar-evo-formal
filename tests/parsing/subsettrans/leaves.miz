@@ -96,3 +96,131 @@ proof
   take z;
   thus thesis by Bare, Named;
 end;
+
+:: PcGetDef at a proposed result z. Express conflicting rows by negating
+:: functionality. Missing and conflicting rows both return zero.
+definition
+  let R, i be set;
+  pred PilotHasDef: pilot_has(R, i) means ex v being set st (fol_value R, i, v);
+end;
+
+definition
+  let R, i be set;
+  pred PilotFunctionAtDef: pilot_function_at(R, i) means
+    (for v, w being set st (fol_value R, i, v) & (fol_value R, i, w) holds v = w);
+end;
+
+definition
+  let R, i, z be set;
+  pred PilotReturnsDef: pilot_returns(R, i, z) means
+    for v being set st (fol_value R, i, v) holds v = z;
+end;
+
+definition
+  let R, i, z be set;
+  pred PilotGetDef: pilot_get(R, i, z) means
+    ((pilot_has R, i) & (pilot_returns R, i, z)) or
+    ((not (pilot_has R, i) or not (pilot_function_at R, i)) & z = fol_zero);
+end;
+
+theorem PilotGetRow:
+  for R, n, i, x, z being set st (fol_sequence R, n) & i in n & (fol_value R, i, x) &
+    (pilot_get R, i, z)
+  holds ex y being set st y = z & y = x & (fol_value R, i, y)
+proof
+  let R, n, i, x, z be set;
+  assume Data: (fol_sequence R, n) & i in n & (fol_value R, i, x) & (pilot_get R, i, z);
+  Present: (pilot_has R, i)
+  proof
+    thus thesis by Data, PilotHasDef, FolSequenceDef, FolGraphDef;
+  end;
+  Safe: (pilot_function_at R, i)
+  proof
+    thus thesis by Data, PilotFunctionAtDef, FolSequenceDef, FolGraphDef;
+  end;
+  Read: ((pilot_get R, i, z) & (pilot_function_at R, i))
+  proof
+    thus thesis by Safe, Data;
+  end;
+  All: (pilot_returns R, i, z)
+  proof
+    thus thesis by Read, Present, PilotGetDef;
+  end;
+  Law: ((fol_value R, i, x) & ((fol_value R, i, x) implies x = z))
+  proof
+    thus thesis by All, Data, PilotReturnsDef;
+  end;
+  take x;
+  thus thesis by Law;
+end;
+
+:: Open either operand in PilotApplyMatchDef. The cursor is the result of
+:: pilot_take, so before inspecting the row the token may have failed.
+theorem PilotOperandRead:
+  for N, T, n, m, u, p, q, span, C, b, w, B, z, t being set st
+    (fol_sequence N, n) & u in n & (fol_sequence T, m) & b in m &
+    (pilot_row_data N, u, p, q, src_term, span, src_var, src_seq1(b), C, fol_zero, fol_zero) &
+    ((src_token_at T, b, w, src_code, B) or q = fol_zero) &
+    (pilot_get N, u, z) & (pilot_get T, b, t)
+  holds ex r, s being set st r = z & s = t &
+    r = src_node(src_term, span, src_var, src_seq1(b), C, fol_zero) &
+    s = src_token(w, src_code, B) & q <> fol_zero & (pilot_written N, T, u, B)
+proof
+  let N, T, n, m, u, p, q, span, C, b, w, B, z, t be set;
+  assume Input: (fol_sequence N, n) & u in n & (fol_sequence T, m) & b in m &
+    (pilot_row_data N, u, p, q, src_term, span, src_var, src_seq1(b), C, fol_zero, fol_zero) &
+    ((src_token_at T, b, w, src_code, B) or q = fol_zero) &
+    (pilot_get N, u, z) & (pilot_get T, b, t);
+  Row: ((pilot_row_data N, u, p, q, src_term, span, src_var, src_seq1(b), C, fol_zero, fol_zero) &
+    ((src_token_at T, b, w, src_code, B) or q = fol_zero))
+  proof
+    thus thesis by Input;
+  end;
+  Read: ((pilot_row_data N, u, p, q, src_term, span, src_var, src_seq1(b), C, fol_zero, fol_zero) &
+    ((src_token_at T, b, w, src_code, B) or q = fol_zero) implies
+      q <> fol_zero & (pilot_written N, T, u, B))
+  proof
+    thus thesis by PilotSingleRead;
+  end;
+  Word: (q <> fol_zero & (pilot_written N, T, u, B))
+  proof
+    thus thesis by Row, Read;
+  end;
+  Node: ((fol_sequence N, n) & u in n & (pilot_get N, u, z) &
+    (fol_value N, u, src_node(src_term, span, src_var, src_seq1(b), C, fol_zero)))
+  proof
+    thus thesis by Input, PilotRowDataDef;
+  end;
+  Actual: (src_token_at T, b, w, src_code, B)
+  proof
+    thus thesis by Row, Word;
+  end;
+  Token: ((fol_sequence T, m) & b in m & (pilot_get T, b, t) &
+    (fol_value T, b, src_token(w, src_code, B)))
+  proof
+    thus thesis by Input, Actual, SrcTokenAtDef;
+  end;
+  GetNode: ((fol_sequence N, n) & u in n &
+    (fol_value N, u, src_node(src_term, span, src_var, src_seq1(b), C, fol_zero)) &
+    (pilot_get N, u, z) implies ex y being set st y = z &
+    y = src_node(src_term, span, src_var, src_seq1(b), C, fol_zero) & (fol_value N, u, y))
+  proof
+    thus thesis by PilotGetRow;
+  end;
+  GetToken: ((fol_sequence T, m) & b in m & (fol_value T, b, src_token(w, src_code, B)) &
+    (pilot_get T, b, t) implies ex y being set st y = t &
+    y = src_token(w, src_code, B) & (fol_value T, b, y))
+  proof
+    thus thesis by PilotGetRow;
+  end;
+  Leaf: (z = src_node(src_term, span, src_var, src_seq1(b), C, fol_zero))
+  proof
+    thus thesis by Node, GetNode;
+  end;
+  Code: (t = src_token(w, src_code, B))
+  proof
+    thus thesis by Token, GetToken;
+  end;
+  take z, t;
+  thus thesis by Leaf, Code, Word;
+end;

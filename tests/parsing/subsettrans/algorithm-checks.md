@@ -21,7 +21,7 @@ Formal's own source files. No processor binding enters the Tracer.
 and cursor routines. The prefix and application paths call `pilot_group`
 and `pilot_head`. The six pilot files also use FOL syntax, SRC-01 syntax,
 P0 parsing relations and LIB-01 collections. Their transitive dependencies
-add LIB-01 integers and data. [The new term step](terms.miz) adds no
+add LIB-01 integers and data. [The new term step](https://github.com/aabaa/mizar-evo-formal/blob/a0c3d0d0a81ac7f8f942ee1a7cb5b3834b297f96/tests/parsing/subsettrans/terms.miz) adds no
 external dependency.
 
 - **O.** All seven local files parse individually. FOL syntax and then
@@ -34,7 +34,7 @@ external dependency.
 - **E.** All 13 files parse and pass local declaration collection.
   [E §12.2][roots] lets us stage a single scratch Cargo package named
   `formal`. For example, `formal/fol/syntax.miz` becomes `src/fol/syntax.miz`.
-  This package layout is a comparison assumption. [The import probe](imports.rs)
+  This package layout is a comparison assumption. [The import probe](https://github.com/aabaa/mizar-evo-formal/blob/a0c3d0d0a81ac7f8f942ee1a7cb5b3834b297f96/tests/parsing/subsettrans/imports.rs)
   asks [E's locked resolver][load] to load source from disk with no saved
   interfaces. It runs the [bounded reference check][references] only after
   a successful load.
@@ -58,7 +58,7 @@ external dependency.
 
 ## Local Algorithm checks
 
-[The local probe](types.rs) reuses [the syntax probe's](../../capabilities/parse.rs)
+[The local probe](https://github.com/aabaa/mizar-evo-formal/blob/a0c3d0d0a81ac7f8f942ee1a7cb5b3834b297f96/tests/parsing/subsettrans/types.rs) reuses [the syntax probe's](../../capabilities/parse.rs)
 direct lexical provider, refuses diagnostics or recovery, collects local
 symbols and prints the Algorithm names. On files with Algorithms it passes
 the original node indices, kinds, anchors and children to the processor's
@@ -81,7 +81,7 @@ The set control needs no imports, cursor operations or records to expose
 that limit. The same error on the unbound return supplies no evidence
 of a specific scope diagnostic. Core seed counts give no VC discharge credit.
 
-**Selector reproducer.** In [the replay](probe.sh), `Both` has
+**Selector reproducer.** In [the replay](https://github.com/aabaa/mizar-evo-formal/blob/a0c3d0d0a81ac7f8f942ee1a7cb5b3834b297f96/tests/parsing/subsettrans/probe.sh), `Both` has
 `field first_input -> Leaf;` and `field second_input -> Leaf;`.
 [O §5.2][fields] makes the identifiers before the arrows distinct selectors.
 O reports `DuplicateDeclaration Leaf` even with distinct names.
@@ -112,14 +112,18 @@ codec, normal return, proof or production validity result follow.
 
 ## Local replay
 
-From an archive of the PR head on Linux, with Bash, GNU tools, cached
-dependencies, Rust and Cargo 1.99.1 and all three revisions locally available, run
+For the recorded 54 cases use the exact [Formal #74 head](https://github.com/aabaa/mizar-evo-formal/commit/a0c3d0d0a81ac7f8f942ee1a7cb5b3834b297f96).
+Run from a Formal Git checkout on Linux with Bash, GNU tools, cached
+dependencies, Rust and Cargo 1.99.1 and the three processor revisions
+O, E and N available in the upstream Git repository.
 
 ```bash
-UPSTREAM=/path/to/mizar-evo bash tests/parsing/subsettrans/probe.sh
+work=$(mktemp -d)
+git archive a0c3d0d0a81ac7f8f942ee1a7cb5b3834b297f96 | tar -xC "$work"
+(cd "$work" && UPSTREAM=/path/to/mizar-evo bash tests/parsing/subsettrans/probe.sh)
 ```
 
-[The script](probe.sh) archives the three commits read-only, uses private
+[The script](https://github.com/aabaa/mizar-evo-formal/blob/a0c3d0d0a81ac7f8f942ee1a7cb5b3834b297f96/tests/parsing/subsettrans/probe.sh) archives the three commits read-only, uses private
 targets, seeds each probe lock from the matching archive, builds offline
 and repeats with locked dependencies. It prints its scratch directory.
 Keep the manifests, locks, inputs, binaries and per-case `.out`, `.err`
@@ -129,6 +133,19 @@ The two syntax invocations each include 19 files. The 38 single-file
 runs include zero-Algorithm declaration controls. The remaining 14 are
 six CLI attempts and eight import observations. Probe snapshot IDs are
 fixtures. Shared lexing and processor code can mask common errors.
+
+### Later launcher
+
+The [current probe.sh](probe.sh) requires a Formal Git checkout containing
+[`82b1a605`](https://github.com/aabaa/mizar-evo-formal/commit/82b1a6057670cb3a5f87285f550f2aabad5223db).
+It runs `git archive` for the #97 inputs. A standalone source export lacks
+that history. Run `UPSTREAM=/path/to/mizar-evo bash tests/parsing/subsettrans/probe.sh`
+from the checkout root for this variant. Its arrays add `rows.miz` to the
+seven pilot files. With six dependencies and six controls this schedules
+20 files per syntax invocation and 40 individual checks. The two syntax,
+40 individual, six CLI and eight import invocations total **56 planned**.
+The historical results above cover only the earlier 54.
+
 The [strict production pair](README.md#replay) has its own workspace
 and independent verification requirements.
 

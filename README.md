@@ -649,7 +649,7 @@ statements as the open drafts and use the public [Base #5 source](https://github
 in separate modules. [PlanPairInjective, PlanGraphLookup and PlanBoundaryDomain](formal/foundation/base_graph.miz)
 recover both coordinates, put lookup keys in the domain and identify
 the possible keys after a successor step.
-[PilotZeroGraph](tests/parsing/subsettrans/zero.miz) gives the empty
+[PilotZeroGraph](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/tests/parsing/subsettrans/zero.miz) gives the empty
 sequence and the exact singleton storing zero. Neither the entire collection
 lemma file nor the singleton Algorithm is certified by these proofs.
 The separate linked comparison count remains one.
@@ -676,7 +676,7 @@ identify the two keys 0 and 1 storing the same payload. The four separate
 proofs still have [open declarations](tests/parsing/subsettrans/loops.md#moving-the-four-proofs).
 
 [Ten more helpers](tests/parsing/subsettrans/loops.md) bring the cumulative
-pilot count to **65**. [The actual Algorithms](tests/parsing/subsettrans/terms.miz)
+pilot count to **65**. [The Algorithms at #98](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/terms.miz)
 cite 14 earlier and eight new helpers in assertions and invariants. The
 source proofs include a scan step from the actual spelling test under
 position and stride hypotheses, preservation and last lookup for a
@@ -686,6 +686,18 @@ All four strict entries resolve references. Typing still stops at
 returns remain open. A [minimal projection](tests/parsing/subsettrans/loops.md#isolated-execution)
 executes on the original nine-field declaration with synthetic field values.
 The full match, scan and table construction have yet to run.
+
+#### Match premises and loop boundaries
+
+[Twenty-six additional helpers](tests/parsing/subsettrans/matches.md) pass
+local and linked checks on comparison processor #157. They connect actual
+read results to matched rows, constrain the possible anchor indices and
+relate measured lengths to the mathematical concatenation. Original
+closures remain **18** (14 in place, four separate). The pilot now has
+**91** checked helpers cumulatively. The [Algorithms](tests/parsing/subsettrans/terms.miz)
+directly cite **45** of them. All four entry graphs resolve, then stop at
+`algorithms.unsupported_source_types`. No helper application in the
+Algorithms, loop proof, return contract or strict execution is certified.
 
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)

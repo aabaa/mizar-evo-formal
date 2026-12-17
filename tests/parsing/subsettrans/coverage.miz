@@ -1,0 +1,273 @@
+:: #60. Finite parent closure under SRC-01. O 22d63fd0673b9b00e589ef4c363f67ca350277ec
+:: §§13.8.6, 14.4, 16.2–5. K lists the matched nodes, including non-Var rows.
+import formal.fol.syntax as FolSyntax, formal.source.syntax, .readings, .spellings;
+
+definition
+  let n, K be set;
+  func PilotMissingDef: pilot_missing(n, K) -> set means
+    for x being object holds x in it iff x in n & not x in K;
+end;
+
+:: Parent existence is the first conjunct for each i below last in SrcInputDef.
+definition
+  let N, n, last be set;
+  pred PilotParentsDef: pilot_parents(N, n, last) means
+    for i being set st i in last holds ex p being set st p in n & (src_child N, p, i);
+end;
+
+definition
+  let N, n, last, K be set;
+  pred PilotClosedDef: pilot_closed(N, n, last, K) means
+    for i being set st i in last holds for p being set st p in n holds
+      (src_child N, p, i) implies i in p & (p in K implies i in K);
+end;
+
+definition
+  let M, i be set;
+  pred PilotTopDef: pilot_top(M, i) means
+    for x being set st x in M holds x = i or x in i;
+end;
+
+definition
+  let M be set;
+  pred PilotExtremesDef: pilot_extremes(M) means
+    (ex a being set st a in M & (for x being set st x in M holds a = x or a in x)) &
+    (ex b being set st b in M & (for x being set st x in M holds x = b or x in b));
+end;
+
+theorem PilotTreeBounds:
+  for N, n, last, K, M being set st
+    (fol_successor last, n) & last in K & M = pilot_missing(n, K) &
+    (pilot_parents N, n, last) & (pilot_closed N, n, last, K)
+  holds ex S being set st S = M & (for i being set st i in S holds not (pilot_top S, i)) &
+    (S <> fol_zero implies (pilot_extremes S))
+proof
+  let N, n, last, K, M be set;
+  assume Tree: (fol_successor last, n) & last in K & M = pilot_missing(n, K) &
+    (pilot_parents N, n, last) & (pilot_closed N, n, last, K);
+  Shape: ((fol_successor last, n) & last in K & M = pilot_missing(n, K))
+  proof
+    thus thesis by Tree;
+  end;
+  Below: (for i being set st i in M holds i in last)
+  proof
+    let i be set;
+    assume Out: i in M;
+    Outside: (i in n & not i in K)
+    proof
+      thus thesis by Shape, Out, PilotMissingDef;
+    end;
+    Same: (i = last implies i in K)
+    proof
+      assume Root: i = last;
+      thus thesis by Shape, Root;
+    end;
+    Index: (i in n iff i in last or i = last)
+    proof
+      thus thesis by Shape, FolSuccessorDef;
+    end;
+    thus thesis by Outside, Same, Index;
+  end;
+  Parent: (for i being set st i in M holds ex p being set st p in n & (src_child N, p, i))
+  proof
+    thus thesis by Below, Tree, PilotParentsDef;
+  end;
+  Edges: (pilot_closed N, n, last, K)
+  proof
+    thus thesis by Tree;
+  end;
+  Higher: (for i being set st i in M holds for p being set st p in n holds
+    (src_child N, p, i) implies p in M & i in p)
+  proof
+    let i be set;
+    assume Child: i in M;
+    let p be set;
+    assume Key: p in n;
+    assume Edge: (src_child N, p, i);
+    Low: (i in last)
+    proof
+      thus thesis by Child, Below;
+    end;
+    Outside: (not i in K)
+    proof
+      thus thesis by Shape, Child, PilotMissingDef;
+    end;
+    Order: (i in p & not p in K)
+    proof
+      thus thesis by Edges, PilotClosedDef, Key, Low, Edge, Outside;
+    end;
+    thus thesis by Shape, Key, Order, PilotMissingDef;
+  end;
+  Strict: (for i being set st i in M holds not i in i)
+  proof
+    thus thesis by Below, Shape, FolSuccessorDef, FolNaturalDef, FolTransitiveDef;
+  end;
+  NoTop: (for i being set st i in M holds not (pilot_top M, i))
+  proof
+    let i be set;
+    assume Child: i in M;
+    Absent: ((pilot_top M, i) implies not i in M)
+    proof
+      assume Top: (pilot_top M, i);
+      LimitAll: (for p being set st p in M holds not i in p)
+      proof
+        let p be set;
+        assume Key: p in M;
+        Before: (p = i or p in i)
+        proof
+          thus thesis by Key, Top, PilotTopDef;
+        end;
+        Loop: (not i in i)
+        proof
+          thus thesis by Child, Strict;
+        end;
+        Trans: (fol_transitive i)
+        proof
+          thus thesis by Child, Below, Shape, FolNaturalDef, FolSuccessorDef;
+        end;
+        Earlier: (p in i implies not i in p)
+        proof
+          assume Prior: p in i;
+          Back: (i in p implies i in i)
+          proof
+            thus thesis by Prior, Trans, FolTransitiveDef, FolSubsetDef;
+          end;
+          thus thesis by Back, Loop;
+        end;
+        Same: (p = i implies not i in p)
+        proof
+          assume Equal: p = i;
+          thus thesis by Equal, Loop;
+        end;
+        thus thesis by Before, Earlier, Same;
+      end;
+      NoEdge: (for p being set st p in n holds not (src_child N, p, i))
+      proof
+        let p be set;
+        assume Key: p in n;
+        Order: ((src_child N, p, i) implies p in M & i in p)
+        proof
+          thus thesis by Higher, Key, Child;
+        end;
+        Bounded: (p in M implies not i in p)
+        proof
+          thus thesis by LimitAll;
+        end;
+        thus thesis by Order, Bounded;
+      end;
+      thus thesis by Parent, NoEdge, Child;
+    end;
+    thus thesis by Child, Absent;
+  end;
+  Part: (fol_subset M, n)
+  proof
+    thus thesis by Shape, PilotMissingDef, FolSubsetDef;
+  end;
+  Finite: (fol_natural n)
+  proof
+    thus thesis by Shape, FolSuccessorDef;
+  end;
+  Ends: ((fol_subset M, n) & ((fol_subset M, n) & M <> fol_zero implies (pilot_extremes M)))
+  proof
+    thus thesis by Part, Finite, FolNaturalDef, PilotExtremesDef;
+  end;
+  take M;
+  thus thesis by NoTop, Ends;
+end;
+
+definition
+  let N, K, V be set;
+  pred PilotInsideDef: pilot_inside(N, K, V) means
+    for i being set st i in V holds i in K & (pilot_variable N, i);
+end;
+
+:: It suffices to inspect the Var tags inside K once the complement is empty.
+theorem PilotAllKeys:
+  for N, n, K, V being set st V = pilot_keys(N, n) & pilot_missing(n, K) = fol_zero
+  holds ex U being set st U = V & (pilot_inside N, K, U)
+proof
+  let N, n, K, V be set;
+  assume Complete: V = pilot_keys(N, n) & pilot_missing(n, K) = fol_zero;
+  Keys: (for i being set st i in V holds i in K & (pilot_variable N, i))
+  proof
+    let i be set;
+    assume Key: i in V;
+    Data: (i in n & (pilot_variable N, i))
+    proof
+      thus thesis by Complete, Key, PilotKeysDef;
+    end;
+    Empty: (not i in pilot_missing(n, K))
+    proof
+      Outside: (i in pilot_missing(n, K) implies i in fol_zero)
+      proof
+        thus thesis by Complete;
+      end;
+      thus thesis by Outside, FolZeroDef;
+    end;
+    thus thesis by Data, Empty, PilotMissingDef;
+  end;
+  take V;
+  thus thesis by Keys, PilotInsideDef;
+end;
+
+definition
+  let N, K, a, b, c, d be set;
+  pred PilotProviderTagsDef: pilot_provider_tags(N, K, a, b, c, d) means
+    for i being set st i in K holds (pilot_variable N, i) implies i = a or i = b or i = c or i = d;
+end;
+
+definition
+  let N, K, a, b, c, d, e, f be set;
+  pred PilotClientTagsDef: pilot_client_tags(N, K, a, b, c, d, e, f) means
+    for i being set st i in K holds (pilot_variable N, i) implies (pilot_client_use i, a, b, c, d, e, f);
+end;
+
+theorem PilotProviderCover:
+  for N, K, V, a, b, c, d being set st (pilot_inside N, K, V) &
+    (pilot_provider_tags N, K, a, b, c, d)
+  holds ex U being set st U = V & (pilot_provider_domain U, a, b, c, d)
+proof
+  let N, K, V, a, b, c, d be set;
+  assume Data: (pilot_inside N, K, V) & (pilot_provider_tags N, K, a, b, c, d);
+  Tags: (pilot_provider_tags N, K, a, b, c, d)
+  proof
+    thus thesis by Data;
+  end;
+  Bound: (for i being set st i in V holds i = a or i = b or i = c or i = d)
+  proof
+    let i be set;
+    assume Key: i in V;
+    Covered: (i in K & (pilot_variable N, i))
+    proof
+      thus thesis by Data, Key, PilotInsideDef;
+    end;
+    thus thesis by Covered, Tags, PilotProviderTagsDef;
+  end;
+  take V;
+  thus thesis by Bound, PilotProviderDomainDef;
+end;
+
+theorem PilotClientCover:
+  for N, K, V, a, b, c, d, e, f being set st (pilot_inside N, K, V) &
+    (pilot_client_tags N, K, a, b, c, d, e, f)
+  holds ex U being set st U = V & (pilot_client_domain U, a, b, c, d, e, f)
+proof
+  let N, K, V, a, b, c, d, e, f be set;
+  assume Data: (pilot_inside N, K, V) & (pilot_client_tags N, K, a, b, c, d, e, f);
+  Tags: (pilot_client_tags N, K, a, b, c, d, e, f)
+  proof
+    thus thesis by Data;
+  end;
+  Bound: (for i being set st i in V holds (pilot_client_use i, a, b, c, d, e, f))
+  proof
+    let i be set;
+    assume Key: i in V;
+    Covered: (i in K & (pilot_variable N, i))
+    proof
+      thus thesis by Data, Key, PilotInsideDef;
+    end;
+    thus thesis by Covered, Tags, PilotClientTagsDef;
+  end;
+  take V;
+  thus thesis by Bound, PilotClientDomainDef;
+end;
