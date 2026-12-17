@@ -3,9 +3,11 @@
 [Formal #60][issue] continues [#100](projections.md) on the strict importing
 pair at E `9a1ca42bbf29c1658fd166f067527a658d2b3b9e`. This comparison uses
 [processor #158][up] and the unchanged specification and processor pin
-[O][spec]. It leaves the Algorithm experiment on [#101][hit] separate.
+[O][spec]. The [#101 replay](hit.md#ordinary-and-strict-staging) uses
+the earlier nine-file ordinary package. This replay uses ten files,
+including the separate Algorithm module.
 
-| Stage | Result on this branch |
+| Stage | Result for the offsets replay |
 | --- | --- |
 | 1. Source proofs | 18 original statements, now all in place. Four new helpers bring the cumulative pilot count to 116. |
 | 2. Citations and references | The 62 direct Algorithm citations and four entry reference checks from #100 stand. These checks cover the entries with imports loaded. They do not independently check each dependency body. Two new mathematical clients resolve names but fail to cite imported theorems. |
@@ -59,7 +61,10 @@ sequence of length successor(b), starting at a and containing a successor
 step for every i in b. The last row at b stores the result.
 
 1. [PilotAddZero](singleton.miz#L206-L287) constructs the length-one trace
-   `[a]` for every natural a, including its length and zero index. Count
+   `[a]` for every natural a, including its length and zero index.
+   The natural branch establishes the disjunction. The premise excludes
+   the [nonnatural fallback](comparison/addition.miz#L10-L19), as
+   [corrected in #60](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7806878931). Count
    PilotSingleRow and this strengthened result under the existing
    PilotSingleton and PilotZeroOffset work from [#98](loops.md).
 2. [PilotMakeSuccessor](singleton.miz#L289-L500) constructs pilot_succ(n)
@@ -132,9 +137,12 @@ of an unconstrained result and of all missing or unproved obligations.
 A second boundary affects reuse. Restating PilotZeroGraph and
 PlanGraphLookup by their labels checks in one flattened sequence (229
 items). Each separate client resolves references (13 and 6 respectively)
-then stops at `checker.definition.citation`. The [citation check][citation]
-rejects theorem labels from another module. Reuse needs checked proof
-dependencies across modules. A successful name lookup cannot supply one.
+then stops at `checker.definition.citation`. The [import filter][filter]
+omits theorem aliases. The [module reader][mask] hides the corresponding
+roots, so the [initial label lookup][lookup] can already fail for these
+clients. The later [cross-module theorem guard][citation] returns the
+same diagnostic. The diagnostic alone cannot distinguish the paths.
+Reference resolution supplies no checked proof dependency.
 
 ## Reproduction and scope
 
@@ -148,8 +156,10 @@ CARGO_PROFILE_DEV_OPT_LEVEL=1 bash tests/parsing/subsettrans/proof-checks.sh --p
 
 The launcher archives processor `6a41df21970ca98c7549e5c134069dd03f91e567`
 (tree `a7b6faf6938ca1c59b02acd326bfe6d6a1c2f237`). It prints the scratch
-directory containing the packages, inputs, streams and exit statuses.
-The author used the same scratch build and probes in stages. An initial
+directory with the original packages, saved controls, streams and exit
+statuses. The [recipe](comparison/offsets.sh) overwrites the first-open
+prefix and reuses `src/sample.miz`. Reconstruct those inputs from the
+recorded cuts and edits. The author ran the original probes in stages. An initial
 scratch setup omitted the second dispatch argument while preparing the
 import probe. Preparation resumed there before checking the final inputs.
 The launcher passes both arguments. Earlier pair, collection and
@@ -188,8 +198,8 @@ its digest and reuses the recorded results without running that suite.
 | Ordinary, 10 .miz files including both the singleton and its client and the full collection | `foundation.collection_lemmas: subset.source.unsupported_or_inconsistent` | `9b8373ab4523055e53b2f8c87d987646f7adf7f2066498448f1ba1e6895402a7` |
 | Strict #100, 29 .miz files | `source.parsing: kernel.definition.existence` | `f40327ae781b9b71de9590e21d2650ed0f1dd1613d0baaba547e72cbc0361c1d` |
 
-Keep the #101 replay on its own nine-file ordinary input. The pin,
-processor, Base, verification policy and M1c/G3 criteria are unchanged.
+The pin, processor, Base, verification policy and M1c/G3 criteria
+are unchanged.
 Formal #60 and [Base #1](https://github.com/aabaa/mizar-evo-base/issues/1)
 remain open for owner review and independent audit.
 
@@ -204,5 +214,8 @@ remain open for owner review and independent audit.
 [up]: https://github.com/aabaa/mizar-evo/commit/6a41df21970ca98c7549e5c134069dd03f91e567
 [functor]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-kernel/src/checker.rs#L5854-L5898
 [construction]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-kernel/src/checker.rs#L6145-L6163
+[filter]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L3815-L3821
+[mask]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L3873-L3885
+[lookup]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L3111-L3124
 [citation]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L3135-L3138
 [handoff]: https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7805462299

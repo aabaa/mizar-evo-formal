@@ -13,7 +13,7 @@ at E `9a1ca42bbf29c1658fd166f067527a658d2b3b9e` and the unchanged
 [§16.5][proof] and [§§20.1.4, 20.2.1, 20.4.2–3][algorithm] for citations,
 assignment, branching and assertion obligations.
 
-| Stage | Result |
+| Stage | Result at [#101][merge101] |
 | --- | --- |
 | 1. Source proofs | Cumulative 112 pilot helpers and 18 original statements, 14 in place and [four separate](loops.md#moving-the-four-proofs). No new closure or pilot helper. The small test theorems below stay in comparison packages. |
 | 2. References | 62 distinct helpers in Algorithm `by` lists. All four entry modules pass reference checks against their loaded import graphs. This does not independently check every transitive dependency body. |
@@ -138,17 +138,17 @@ unchanged through the three commands. No Base dependency is present.
 
 | Input | First diagnostic after `cargo mizar: formal:` | Listing SHA-256 |
 | --- | --- | --- |
-| Ordinary #100 and current, 9 .miz | `foundation.collection_lemmas: subset.source.unsupported_or_inconsistent` | `f84bc8f9ec430cccfc32a55a90a5bb4d089fc98735bccf7d538ecd040a6ac304` |
+| Ordinary #100 and #101, 9 .miz | `foundation.collection_lemmas: subset.source.unsupported_or_inconsistent` | `f84bc8f9ec430cccfc32a55a90a5bb4d089fc98735bccf7d538ecd040a6ac304` |
 | Strict #100, 29 .miz | `source.parsing: kernel.definition.existence` | `f40327ae781b9b71de9590e21d2650ed0f1dd1613d0baaba547e72cbc0361c1d` |
-| Strict, changed only in terms.miz | `source.parsing: kernel.definition.existence` | `6cf24892c7f4a1d3f0a101c4c4287c0d7b73e620ada9c6ac8f3031feca485b3b` |
+| Strict #101, changed only in terms.miz | `source.parsing: kernel.definition.existence` | `6cf24892c7f4a1d3f0a101c4c4287c0d7b73e620ada9c6ac8f3031feca485b3b` |
 
 **Ordinary.** The prefix before PlanPairInjective checks with 100 items.
 Including the first open claim reproduces the source stop. Closing its
 unchanged statement with only FolPairDef collects 101 items then fails
-with `kernel.theorem.unproved`. Pair inversion, graph lookup, the successor
-boundary and the singleton still need [available proofs in their original
-files](loops.md#moving-the-four-proofs). The separate comparison entails
-no adoption of Base.
+with `kernel.theorem.unproved`. At #101 the four proofs were still
+[separate](loops.md#moving-the-four-proofs). The [ten-file replay](offsets.md)
+checks them in place and has a different first open claim. Neither
+comparison adopts Base.
 
 **Strict.** The [first 12 lines](../../../formal/source/parsing.miz#L1-L12)
 alone reach 191 items and fail on PcAddDef. Replacing addition with
@@ -202,9 +202,10 @@ bash -O nocasematch tests/parsing/subsettrans/proof-checks.sh --hit-158
 
 The processor and probes use the optimized dev profile above. The test
 packages use the default dev profile. The [input recipe](comparison/hit-inputs.sh)
-restores the nine-file ordinary package and both strict inputs from
-#100 and #101 and checks the three listing hashes above. This keeps
-the collection cuts and singleton independent of later proofs.
+restores the nine-file ordinary package, collection cuts and strict
+baseline from [#100][base]. The second strict input takes terms.miz
+from [#101][merge101], which also supplies the comparison controls.
+The recipe checks the bytes against #100 and all three listing hashes above.
 The [probe](comparison/hit.sh) saves streams and statuses under the
 printed scratch path. Some intermediate files are overwritten, including
 the unary assertions. Reconstruct these from the committed
@@ -221,6 +222,7 @@ was rerun for this record defect. These paths share the frontend, checker
 and Kernel, so common errors can escape detection.
 
 [owner]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7805469734
+[merge101]: https://github.com/aabaa/mizar-evo-formal/commit/1a3d1ea6e1b4de7579fa62bf04a8de0cc80dc9c0
 [base]: https://github.com/aabaa/mizar-evo-formal/commit/57ead5d2d1e9c0a4fbda84a817226716aeb96534
 [pair]: README.md#hand-expectations-for-the-coordinate-fixture
 [processor]: https://github.com/aabaa/mizar-evo/commit/6a41df21970ca98c7549e5c134069dd03f91e567

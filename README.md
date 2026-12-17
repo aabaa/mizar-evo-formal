@@ -534,7 +534,7 @@ were still open at #142. [The probes](tests/parsing/subsettrans/comparison/impor
 also isolate a definition existence failure at the first P0 operation
 `PcAddDef`.
 
-The [caller](tests/parsing/subsettrans/calls.miz), [reference](tests/parsing/subsettrans/reference.miz)
+The [caller](https://github.com/aabaa/mizar-evo-formal/blob/57ead5d2d1e9c0a4fbda84a817226716aeb96534/tests/parsing/subsettrans/calls.miz), [reference](tests/parsing/subsettrans/reference.miz)
 and [identity check](tests/parsing/subsettrans/check.miz) pass individual
 syntax at O and #142. Both local type checks stop at
 `algorithms.unsupported_source_types`. At #142 the package CLI requires
@@ -656,8 +656,10 @@ The cumulative pilot count reaches **116** with four new helpers.
 For natural a the proofs construct traces for a + 0, a + 1 and a + 2.
 The exact result condition for [the first call, 2 + 2](formal/source/parsing.miz#L7-L16)
 has a witness. Arbitrary right operands, unique results and admission
-of pc_add remain open. The strict input and 62 direct Algorithm citations
-are unchanged from #100. No strict execution or independent R has occurred.
+of pc_add remain open. The offsets replay keeps the strict #100 input.
+The [first matching row replay](tests/parsing/subsettrans/hit.md#ordinary-and-strict-staging)
+also tests #101's changes to terms.miz. Both cite 62 distinct helpers.
+No strict execution or independent R has occurred.
 
 #### Field projections and original statements
 
