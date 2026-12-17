@@ -1,8 +1,105 @@
 # First matching row in pilot_terms
 
+## First accepted application
+
+**1/62 on [processor Draft #160][candidate].** The release proof API
+accepted the [pre-write assertion at line 440](terms.miz#L427-L442)
+of the actual private Algorithm. It used the imported
+[PilotOpenRowNonzero](tables.miz#L64-L91) on the current bindings.
+[Full output](comparison/application-160.txt) · [Comparison probe](comparison/application.sh) ·
+[Previous stop on #158](#the-two-citations-in-pilot_terms).
+
+```mizar
+assert pilot_open_row(g, a, t, p) <> fol_zero by PilotOpenRowNonzero;
+```
+
+The [#101 merge][merge] supplies the unchanged 29-file strict input.
+The [input recipe](comparison/hit-inputs.sh) checks the listing digest
+`6cf24892c7f4a1d3f0a101c4c4287c0d7b73e620ada9c6ac8f3031feca485b3b`.
+The probe compares every source with the current checkout and selects
+the unique AssertStatement starting at byte 25515 of the terms entry.
+Its range ends at 25584, exclusive. It preserves the imports, private
+body, branches, loops and both contracts. No extracted theorem, edited
+Algorithm or reconstructed program state is submitted in its place.
+
+**Why this closes the assertion.** At [this point](terms.miz#L388-L441)
+g is the matched group, a the current anchor, t the first type child
+and p the serial after its conditional update. The [constructor](rows.miz#L6-L11)
+contains a member at key zero for *all* four set values. The proof
+therefore needs neither the spelling test nor an assignment or loop
+fact. This suffices in every reaching state under [O §20.4.2][assert].
+The following line assigns the row. Establishing its value afterwards
+requires a separate [state transition][context].
+
+The [checker][site-check] resolves the actual arguments, functors and
+single citation. Its candidate is
+`Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, [])))`.
+The bindings are g, a, t and p in that order. The linked table sequence
+identifies 190 as pilot_open_row and 0 as fol_zero. The original theorem
+is slot 201 of 214 at tables.miz bytes [2757,3902).
+The [Proof API][release] checks freshness and reconstructs the obligation.
+The [Kernel][replay] checks the producer sequence before [matching the
+whole goal][instance] against the universal theorem. The release policy
+checks the basis. Only after the API returns `Ok(())` does the probe print
+`release accepted`. This is an individual proof under that processor's
+guarded TG basis. The additional obligation is separate from ordinary
+control-flow VC generation. No proof artifact is issued or reused.
+
+| Evidence on #160 | Observation |
+| --- | --- |
+| Standalone and imported mathematics | Flattened tables checks 214 items. Linked tables checks 214. The separate AtWrite client now checks 215 with citation [201] at item 214. These counts overlap. |
+| Entry references | whole 504, terms 1038, reference 377, check 118. All four pass with loaded imports. Dependency bodies are outside this reference count. |
+| Actual proof | One of 62 directly cited helpers applied at its source site. [First six output lines](comparison/application-160.txt#L1-L6) give the result. |
+| Remaining stages | Selected typing of terms still stops. 0/3 loops, 0/2 return contracts, 0 strict executions, 0 independent R and 0 P ⇒ R decisions. |
+
+**Ten contrasts.** The [earlier citation](terms.miz#L375-L376), the
+[post-assignment assertion](terms.miz#L442), the #100 compound assertion
+and the same true assertion without its citation stop at
+`subset.source.unsupported_or_inconsistent`. The single-citation
+profile cannot check them. NoSuchRow fails name resolution.
+Marking the theorem open still resolves 1038 references and fails at
+`checker.definition.citation`.
+
+Three candidates reach `kernel.theorem.unproved`. Reversing the
+conclusion makes it false. Substituting PilotSlotTotal (slot 198)
+preserves the true goal but cites a different law. The same-length
+FolPairDef edit [below](#the-two-citations-in-pilot_terms) keeps the
+candidate unchanged but breaks its producer proof. Making that edit
+*after* loading the graph instead gives `proof.registration.stale`.
+
+### Reproducing the accepted site
+
+Use a processor checkout containing `5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97`
+(tree `c349f02460d2da7f728541f986c25c73b9a99527`), Formal history
+through the [#101 merge][merge], Rust and Cargo 1.99.1 and cached dependencies.
+This comparison leaves [O][spec] and E unchanged.
+
+```bash
+export UPSTREAM=/path/to/mizar-evo LC_ALL=C CARGO_PROFILE_DEV_OPT_LEVEL=1
+bash tests/parsing/subsettrans/proof-checks.sh --pilot-assertion-160
+```
+
+The author ran the stages separately. Of 21 probes, eight exited 0 and
+13 exited 1 as expected. The first three replay the unary set controls.
+Both assertions still stop at selected typing and the assertion-free
+identity passes. The transcript records the eleven site calls in order,
+each header followed by stdout then stderr. The script compares these
+bytes and retains each stream and status in scratch. The mathematical
+and reference probes use the same loader and local fixture snapshot.
+This comparison provides no independent build authentication or audit.
+Neither #160 nor this result changes the pin, M1c or G3 criteria.
+
+[candidate]: https://github.com/aabaa/mizar-evo/pull/160
+[site-check]: https://github.com/aabaa/mizar-evo/blob/5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97/crates/mizar-checker/src/source_sequent.rs#L3824-L3929
+[release]: https://github.com/aabaa/mizar-evo/blob/5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97/crates/mizar-proof/src/status.rs#L87-L139
+[replay]: https://github.com/aabaa/mizar-evo/blob/5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97/crates/mizar-kernel/src/checker.rs#L5348-L5356
+[instance]: https://github.com/aabaa/mizar-evo/blob/5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97/crates/mizar-kernel/src/checker.rs#L5704-L5721
+
+## Historical comparison on processor #158
+
 [Formal #60][owner] asks whether one of the 62 citations from
 [Formal #100][base] proves an obligation in the actual Algorithm.
-**The verifier still stops before application.** Two standalone proofs
+**This revision stopped before application.** Two standalone proofs
 pass for the same constructor, one on a provider example and one for
 the two continuing branches. The smallest Algorithm that hits the
 selected typing stop needs only one argument and a reflexive assertion.
@@ -240,7 +337,7 @@ and Kernel, so common errors can escape detection.
 
 ## The two citations in pilot_terms
 
-**0/62 applications.** In this [#60 follow-up][follow] the unchanged
+**0/62 applications on #158.** In this [#60 follow-up][follow] the unchanged
 [#101 merge][merge] supplies all 29 strict sources. Comparison processor
 [#158][processor] resolves two references to the same theorem. Neither
 selected nor staged typing reaches an assertion VC. The [handoff to

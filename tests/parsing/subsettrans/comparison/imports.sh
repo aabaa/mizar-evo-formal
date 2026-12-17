@@ -72,6 +72,11 @@ probe() {
   fi
 }
 
+if [[ $2 = --pilot-assertion-160 ]]; then
+  source "$root/$P/comparison/application.sh"
+  exit 0
+fi
+
 if [[ $2 = --pilot-openrow-158 ]]; then
   source "$root/$P/comparison/openrow.sh"
   exit 0

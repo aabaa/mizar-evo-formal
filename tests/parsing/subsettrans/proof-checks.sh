@@ -12,6 +12,7 @@ if (( $# )); then
     --before-146) V=dbb696ebc70e5e6a476bfe498b7f4bf9d1825029 ;;
     --after-146) V=fb024d60541ce2a05df1c086f65b3568c9264156 ;;
     --hit-158|--pilot-openrow-158) V=6a41df21970ca98c7549e5c134069dd03f91e567 ;;
+    --pilot-assertion-160) V=5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97 ;;
     --matches-157|--projections-157) V=9f9b38bd8c0107bef6d6e49e2d1592d290c6cd1c ;;
     --loops-155) V=b724ff5ff1be454122e6193d00296d4bbe84a3ac ;;
     --fields-154) V=b67a00b92663999a15f65fb713aa96cdb300ab8e ;;
@@ -72,6 +73,9 @@ done
 if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-* || ${1-} = --cuts-* || ${1-} = --tables-149 || ${1-} = --scan-149 || ${1-} = --inputs-153 || ${1-} = --fields-154 || ${1-} = --loops-155 || ${1-} = --matches-157 || ${1-} = --projections-157 || ${1-} = --hit-158 ]]; then
   echo 'mizar-kernel = { path = "../processor/crates/mizar-kernel" }' >> "$W/probe/Cargo.toml"
 fi
+if [[ ${1-} = --pilot-assertion-160 ]]; then
+  echo 'mizar-syntax = { path = "../processor/crates/mizar-syntax" }' >> "$W/probe/Cargo.toml"
+fi
 if [[ ${1-} = --pilot-openrow-158 ]]; then
   for dep in core vc; do
     echo "mizar-$dep = { path = \"../processor/crates/mizar-$dep\" }" >> "$W/probe/Cargo.toml"
@@ -100,7 +104,9 @@ touch "$W/unit/src/lib.rs"
 (cd "$W/unit"; cargo generate-lockfile --offline)
 
 if [[ ${1-} = --pilot-* || ${1-} = --loops-155 || ${1-} = --matches-157 || ${1-} = --projections-157 || ${1-} = --hit-158 ]]; then
-  (cd "$W/processor"; cargo build --offline --locked -p mizar-driver --bin cargo-mizar)
+  if [[ $1 != --pilot-assertion-160 ]]; then
+    (cd "$W/processor"; cargo build --offline --locked -p mizar-driver --bin cargo-mizar)
+  fi
   exec bash "$P/comparison/imports.sh" "$W" "$1"
 fi
 
