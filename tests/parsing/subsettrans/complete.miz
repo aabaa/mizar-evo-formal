@@ -1,0 +1,238 @@
+:: #60. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§14.4, 16.2–5, 20.4–5.
+import base.relations, formal.fol.syntax as FolSyntax, formal.source.syntax, .rows;
+import .columns, .spellings, .occurrences, .tables;
+
+:: The identity field alone makes every constructed binding nonempty.
+:: This discharges the three row guards of PilotThreeVisits at their uses.
+theorem PilotBindingNonempty:
+  for g, a, t, p being set holds pilot_open_row(g, a, t, p) <> fol_zero
+proof
+  let g, a, t, p be set;
+  Entry: (fol_pair(fol_zero, src_seq3(g, a, t)) in
+    {fol_pair(fol_zero, src_seq3(g, a, t)), fol_pair(fol_one, fol_free(a)),
+     fol_pair(fol_two, fol_atom(fol_predicate_symbol(p), src_seq1(fol_free(a))))})
+  proof
+    thus thesis;
+  end;
+  Triple: (fol_pair(fol_zero, src_seq3(g, a, t)) in
+    src_seq3(src_seq3(g, a, t), fol_free(a), fol_atom(fol_predicate_symbol(p), src_seq1(fol_free(a)))))
+  proof
+    thus thesis by Entry, SrcSeq3Def;
+  end;
+  Row: (fol_pair(fol_zero, src_seq3(g, a, t)) in pilot_open_row(g, a, t, p))
+  proof
+    thus thesis by Triple, PilotOpenRowDef;
+  end;
+  Empty: (pilot_open_row(g, a, t, p) = fol_zero implies
+    ex R being set st R = fol_zero & fol_pair(fol_zero, src_seq3(g, a, t)) in R)
+  proof
+    assume Same: pilot_open_row(g, a, t, p) = fol_zero;
+    take pilot_open_row(g, a, t, p);
+    thus thesis by Same, Row;
+  end;
+  thus thesis by Empty, FolZeroDef;
+end;
+
+:: X,Y,Z are the keys matching each respective visit. N is the non-Var
+:: class. Require a hit for a Var and check every hit, including the last.
+definition
+  let X, Y, Z, a, b, c, i, r be set;
+  pred PilotAllHitsDef: pilot_all_hits(X, Y, Z, a, b, c, i, r) means
+    (i in X or i in Y or i in Z) &
+    (i in X implies r = a) & (i in Y implies r = b) & (i in Z implies r = c);
+end;
+
+definition
+  let X, Y, Z, a, b, c, i, r be set;
+  pred PilotAnyHitDef: pilot_any_hit(X, Y, Z, a, b, c, i, r) means
+    (i in X & r = a) or (i in Y & r = b) or (i in Z & r = c);
+end;
+
+definition
+  let X, Y, Z, N, a, b, c, i, r be set;
+  pred PilotRequiredDef: pilot_required(X, Y, Z, N, a, b, c, i, r) means
+    (i in N & r = fol_zero) or
+    (not i in N & (pilot_all_hits X, Y, Z, a, b, c, i, r));
+end;
+
+:: The guard r in {i,r} is true for every r. The sequence guard
+:: excludes rows off the domain (PlanGraphLookup in base_graph.miz).
+definition
+  let R, n, X, Y, Z, N, a, b, c be set;
+  pred PilotCompleteDef: pilot_complete(R, n, X, Y, Z, N, a, b, c) means
+    (fol_sequence R, n) &
+    (for i being set st i in n holds for r being set st r in {i, r} holds
+      ((fol_value R, i, r) implies (pilot_required X, Y, Z, N, a, b, c, i, r)));
+end;
+
+theorem PilotCompleteIff:
+  for R, n, X, Y, Z, N, a, b, c being set st (pilot_partition n, X, Y, Z, N)
+  holds ex A being set st A = pilot_options(X, Y, Z, N, a, b, c) &
+    ((pilot_complete R, n, X, Y, Z, N, a, b, c) iff (pilot_fits R, A, n))
+proof
+  let R, n, X, Y, Z, N, a, b, c be set;
+  assume Keys: (pilot_partition n, X, Y, Z, N);
+  Exact: (for i being set st i in n holds for r being set st r in {i, r} holds
+    ((pilot_required X, Y, Z, N, a, b, c, i, r) iff
+      (fol_value pilot_options(X, Y, Z, N, a, b, c), i, r)))
+  proof
+    let i be set;
+    assume Key: i in n;
+    let r be set;
+    assume Guard: r in {i, r};
+    Disjoint: ((not i in X or not i in Y) & (not i in X or not i in Z) &
+      (not i in Y or not i in Z) & (i in N implies not i in X & not i in Y & not i in Z))
+    proof
+      thus thesis by Keys, Key, PilotPartitionDef;
+    end;
+    Single: ((not i in X or not i in Y) & (not i in X or not i in Z) & (not i in Y or not i in Z))
+    proof
+      thus thesis by Disjoint;
+    end;
+    Match: ((pilot_all_hits X, Y, Z, a, b, c, i, r) iff (pilot_any_hit X, Y, Z, a, b, c, i, r))
+    proof
+      thus thesis by Single, PilotAllHitsDef, PilotAnyHitDef;
+    end;
+    Hit: ((pilot_any_hit X, Y, Z, a, b, c, i, r) implies i in X or i in Y or i in Z)
+    proof
+      thus thesis by PilotAnyHitDef;
+    end;
+    Plain: ((pilot_any_hit X, Y, Z, a, b, c, i, r) implies not i in N)
+    proof
+      thus thesis by Disjoint, Hit;
+    end;
+    Lookup: ((fol_value pilot_options(X, Y, Z, N, a, b, c), i, r) iff
+      (pilot_any_hit X, Y, Z, a, b, c, i, r) or (i in N & r = fol_zero))
+    proof
+      thus thesis by PilotOptionsDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef,
+        FolPairDef, FolValueDef, PilotAnyHitDef;
+    end;
+    thus thesis by Lookup, Plain, Match, PilotRequiredDef;
+  end;
+  take pilot_options(X, Y, Z, N, a, b, c);
+  thus thesis by Exact, PilotCompleteDef, PilotFitsDef, PilotAllowedDef;
+end;
+
+:: The witness P can come from PilotConstruct. Build the entire family,
+:: including the converse for arbitrary T. The private normal-return
+:: disjunction cannot take its refusal branch with such a witness.
+definition
+  let A, n be set;
+  pred PilotExistsDef: pilot_exists(A, n) means
+    ex R being set st (pilot_fits R, A, n);
+end;
+
+definition
+  let r, A, n be set;
+  pred PilotPrivateResultDef: pilot_private_result(r, A, n) means
+    (pilot_fits r, A, n) or (r = fol_zero & not (pilot_exists A, n));
+end;
+
+theorem PilotAllTables:
+  for A, n, i, P, r being set st i in n & (pilot_functional A, n) & (pilot_fits P, A, n) &
+    (pilot_private_result r, A, n)
+  holds ex F being set st F = unordered_pair(P, P) & (pilot_family F, n) &
+    (for T being set holds (T in F iff (pilot_fits T, A, n))) & r in F & r <> fol_zero
+proof
+  let A, n, i, P, r be set;
+  assume Input: i in n & (pilot_functional A, n) & (pilot_fits P, A, n) &
+    (pilot_private_result r, A, n);
+  Some: (ex R being set st (pilot_fits R, A, n))
+  proof
+    take P;
+    thus thesis by Input;
+  end;
+  Valid: (pilot_fits r, A, n)
+  proof
+    Exists: (pilot_exists A, n)
+    proof
+      thus thesis by Some, PilotExistsDef;
+    end;
+    thus thesis by Input, Exists, PilotPrivateResultDef;
+  end;
+  Unique: (for T being set st T in {T} holds ((pilot_fits T, A, n) implies T = P))
+  proof
+    let T be set;
+    assume Guard: T in {T};
+    assume Other: (pilot_fits T, A, n);
+    Agree: (for k being set st k in n holds
+      for x, y being set st (fol_value T, k, x) & (fol_value P, k, y) holds x = y)
+    proof
+      let k be set;
+      assume Key: k in n;
+      let x, y be set;
+      assume Pair: (fol_value T, k, x) & (fol_value P, k, y);
+      Guards: (x in {k, x} & y in {k, y})
+      proof
+        thus thesis;
+      end;
+      Left: (fol_value A, k, x)
+      proof
+        Here: ((pilot_fits T, A, n) & k in n & (fol_value T, k, x) & x in {k, x})
+        proof
+          thus thesis by Other, Key, Pair, Guards;
+        end;
+        thus thesis by Here, PilotFitsDef, PilotAllowedDef;
+      end;
+      Right: (fol_value A, k, y)
+      proof
+        Witness: (pilot_fits P, A, n)
+        proof
+          thus thesis by Input;
+        end;
+        Here: ((pilot_fits P, A, n) & k in n & (fol_value P, k, y) & y in {k, y})
+        proof
+          thus thesis by Witness, Key, Pair, Guards;
+        end;
+        thus thesis by Here, PilotFitsDef, PilotAllowedDef;
+      end;
+      thus thesis by Input, Key, Left, Right, PilotFunctionalDef;
+    end;
+    Sequences: ((fol_sequence T, n) & (fol_sequence P, n))
+    proof
+      thus thesis by Other, Input, PilotFitsDef;
+    end;
+    Members: (for p being object holds (p in T iff p in P))
+    proof
+      let p be object;
+      thus thesis by Sequences, Agree, FolSequenceDef, FolGraphDef, FolValueDef;
+    end;
+    thus thesis by Members;
+  end;
+  Full: (for T being set holds (T in unordered_pair(P, P) iff (pilot_fits T, A, n)))
+  proof
+    let T be set;
+    Guard: (T in {T})
+    proof
+      thus thesis;
+    end;
+    Same: ((pilot_fits T, A, n) implies T = P)
+    proof
+      thus thesis by Unique, Guard;
+    end;
+    thus thesis by Same, Input, UnorderedPairDef;
+  end;
+  Family: (pilot_family unordered_pair(P, P), n)
+  proof
+    thus thesis by Input, UnorderedPairDef, PilotFitsDef, PilotFamilyDef;
+  end;
+  Returned: (r in unordered_pair(P, P))
+  proof
+    Guard: (r in {r})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Unique, Guard, Valid, UnorderedPairDef;
+  end;
+  Inhabited: (r <> fol_zero)
+  proof
+    Empty: (r = fol_zero implies not i in n)
+    proof
+      assume Refused: r = fol_zero;
+      thus thesis by Valid, Refused, PilotFitsDef, FolSequenceDef, FolGraphDef, FolValueDef, FolZeroDef;
+    end;
+    thus thesis by Input, Empty;
+  end;
+  take unordered_pair(P, P);
+  thus thesis by Full, Family, Returned, Inhabited;
+end;

@@ -1,0 +1,274 @@
+:: #60. Projections of SRC-01 fields, O 22d63fd0673b9b00e589ef4c363f67ca350277ec
+:: §§13.8.6, 14.4, 16.2–5. The observations here are unresolved syntax.
+import base.relations, formal.fol.syntax as FolSyntax, formal.source.syntax, .spellings;
+
+:: Separate all Var keys, independently of whether a Code read succeeds.
+definition
+  let N, u be set;
+  pred PilotVariableDef: pilot_variable(N, u) means
+    ex q, span, A, C, d being set st (fol_value N, u, src_node(q, span, src_var, A, C, d));
+end;
+
+definition
+  let N, n be set;
+  func PilotKeysDef: pilot_keys(N, n) -> set means
+    for p being object holds p in it iff p in n &
+      (ex u being set st u = p & (pilot_variable N, u));
+end;
+
+:: The original leaf, anchor zero and Code token must agree on the same b.
+definition
+  let N, T, u, B be set;
+  pred PilotWrittenDef: pilot_written(N, T, u, B) means
+    ex span, A, C, b, w being set st
+      (fol_value N, u, src_node(src_term, span, src_var, A, C, fol_zero)) &
+      (fol_value A, fol_zero, b) & (src_token_at T, b, w, src_code, B);
+end;
+
+definition
+  let V, N, T, B be set;
+  func PilotLettersDef: pilot_letters(V, N, T, B) -> set means
+    for p being object holds p in it iff p in V &
+      (ex u being set st u = p & (pilot_written N, T, u, B));
+end;
+
+:: No pre-existing spelling graph. Bound the range by the three binder
+:: spellings. The spelling classes must be disjoint for functionality.
+definition
+  let V, N, T, f, g, h be set;
+  func PilotDictionaryDef: pilot_dictionary(V, N, T, f, g, h) -> set means
+    for p being object holds p in it iff
+      p in cartesian_product(pilot_letters(V, N, T, f), unordered_pair(f, f)) or
+      p in cartesian_product(pilot_letters(V, N, T, g), unordered_pair(g, g)) or
+      p in cartesian_product(pilot_letters(V, N, T, h), unordered_pair(h, h));
+end;
+
+theorem PilotLeafRead:
+  for N, T, n, u, span, A, C, b, w, B being set st u in n &
+    (fol_value N, u, src_node(src_term, span, src_var, A, C, fol_zero)) &
+    (fol_value A, fol_zero, b) & (src_token_at T, b, w, src_code, B)
+  holds ex V being set st V = pilot_keys(N, n) & u in V & (pilot_written N, T, u, B)
+proof
+  let N, T, n, u, span, A, C, b, w, B be set;
+  assume Read: u in n &
+    (fol_value N, u, src_node(src_term, span, src_var, A, C, fol_zero)) &
+    (fol_value A, fol_zero, b) & (src_token_at T, b, w, src_code, B);
+  Var: (ex q, s, U, L, d being set st (fol_value N, u, src_node(q, s, src_var, U, L, d)))
+  proof
+    take src_term, span, A, C, fol_zero;
+    thus thesis by Read;
+  end;
+  Word: (ex s, U, L, a, v being set st
+    (fol_value N, u, src_node(src_term, s, src_var, U, L, fol_zero)) &
+    (fol_value U, fol_zero, a) & (src_token_at T, a, v, src_code, B))
+  proof
+    take span, A, C, b, w;
+    thus thesis by Read;
+  end;
+  take pilot_keys(N, n);
+  thus thesis by Var, Word, Read, PilotKeysDef, PilotVariableDef, PilotWrittenDef;
+end;
+
+:: Check selectors on the actual Structure. In particular, the dictionary
+:: uses the same token table as the variable occurrence, never a binder map.
+theorem PilotInputProjection:
+  for I being SrcInput holds for n, u, V, f, g, h, B being set st
+    (fol_sequence I.nodes, n) & V = pilot_keys(I.nodes, n) holds
+    (fol_natural n) & (fol_set_members V) & (u in V iff u in n & (pilot_variable I.nodes, u)) &
+    ((fol_value pilot_dictionary(V, I.nodes, I.tokens, f, g, h), u, B) iff
+      (u in V & (pilot_written I.nodes, I.tokens, u, f) & B = f) or
+      (u in V & (pilot_written I.nodes, I.tokens, u, g) & B = g) or
+      (u in V & (pilot_written I.nodes, I.tokens, u, h) & B = h))
+  by FolSequenceDef, FolGraphDef, FolSetMembersDef, PilotKeysDef, PilotDictionaryDef, PilotLettersDef,
+    CartesianProductDef, OrderedPairDef, UnorderedPairDef, FolPairDef, FolValueDef;
+
+definition
+  let V, N, T be set;
+  pred PilotUnambiguousDef: pilot_unambiguous(V, N, T) means
+    for i being set st i in V holds for x, y being set st
+      (pilot_written N, T, i, x) & (pilot_written N, T, i, y) holds x = y;
+end;
+
+definition
+  let V, N, T, f, g, h be set;
+  pred PilotReadingsDef: pilot_readings(V, N, T, f, g, h) means
+    (for i being set st i in V holds
+      (pilot_written N, T, i, f) or (pilot_written N, T, i, g) or (pilot_written N, T, i, h)) &
+    (pilot_unambiguous V, N, T);
+end;
+
+:: Use the hand allocation only here. The domain guards and original
+:: leaf reads are still obligations of the respective syntax matches.
+theorem PilotProviderReadings:
+  for V, N, T, f, g, h, u7, u8, u10, u11 being set st
+    (pilot_unambiguous V, N, T) &
+    (pilot_provider_domain V, u7, u8, u10, u11) &
+    (pilot_written N, T, u7, h) &
+    (pilot_written N, T, u8, f) &
+    (pilot_written N, T, u10, h) &
+    (pilot_written N, T, u11, g) holds
+    ex U being set st U = V & (pilot_readings U, N, T, f, g, h)
+proof
+  let V, N, T, f, g, h, u7, u8, u10, u11 be set;
+  assume Uses: (pilot_unambiguous V, N, T) &
+    (pilot_provider_domain V, u7, u8, u10, u11) &
+    (pilot_written N, T, u7, h) &
+    (pilot_written N, T, u8, f) &
+    (pilot_written N, T, u10, h) &
+    (pilot_written N, T, u11, g);
+  Every: (for i being set st i in V holds
+    (pilot_written N, T, i, f) or (pilot_written N, T, i, g) or (pilot_written N, T, i, h))
+  proof
+    let i be set;
+    assume Key: i in V;
+    Bound: (pilot_provider_domain V, u7, u8, u10, u11)
+    proof
+      thus thesis by Uses;
+    end;
+    Cases: (i = u7 or i = u8 or i = u10 or i = u11)
+    proof
+      thus thesis by Bound, Key, PilotProviderDomainDef;
+    end;
+    Rows: ((pilot_written N, T, u7, h) &
+      (pilot_written N, T, u8, f) & (pilot_written N, T, u10, h) & (pilot_written N, T, u11, g))
+    proof
+      thus thesis by Uses;
+    end;
+    thus thesis by Rows, Cases;
+  end;
+  take V;
+  thus thesis by Uses, Every, PilotReadingsDef;
+end;
+
+theorem PilotClientReadings:
+  for V, N, T, f, g, h, u5, u6, u8, u9, u12, u13 being set st
+    (pilot_unambiguous V, N, T) &
+    (pilot_client_domain V, u5, u6, u8, u9, u12, u13) &
+    (pilot_written N, T, u5, f) &
+    (pilot_written N, T, u6, g) &
+    (pilot_written N, T, u8, g) &
+    (pilot_written N, T, u9, h) &
+    (pilot_written N, T, u12, f) &
+    (pilot_written N, T, u13, h) holds
+    ex U being set st U = V & (pilot_readings U, N, T, f, g, h)
+proof
+  let V, N, T, f, g, h, u5, u6, u8, u9, u12, u13 be set;
+  assume Uses: (pilot_unambiguous V, N, T) &
+    (pilot_client_domain V, u5, u6, u8, u9, u12, u13) &
+    (pilot_written N, T, u5, f) &
+    (pilot_written N, T, u6, g) &
+    (pilot_written N, T, u8, g) &
+    (pilot_written N, T, u9, h) &
+    (pilot_written N, T, u12, f) &
+    (pilot_written N, T, u13, h);
+  Every: (for i being set st i in V holds
+    (pilot_written N, T, i, f) or (pilot_written N, T, i, g) or (pilot_written N, T, i, h))
+  proof
+    let i be set;
+    assume Key: i in V;
+    Bound: (pilot_client_domain V, u5, u6, u8, u9, u12, u13)
+    proof
+      thus thesis by Uses;
+    end;
+    Cases: (pilot_client_use i, u5, u6, u8, u9, u12, u13)
+    proof
+      thus thesis by Bound, Key, PilotClientDomainDef;
+    end;
+    Early: (i = u5 or i = u6 or i = u8 implies
+      (pilot_written N, T, i, f) or (pilot_written N, T, i, g) or (pilot_written N, T, i, h))
+    proof
+      assume Part: i = u5 or i = u6 or i = u8;
+      Rows: ((pilot_written N, T, u5, f) & (pilot_written N, T, u6, g) & (pilot_written N, T, u8, g))
+      proof
+        thus thesis by Uses;
+      end;
+      thus thesis by Part, Rows;
+    end;
+    Late: (i = u9 or i = u12 or i = u13 implies
+      (pilot_written N, T, i, f) or (pilot_written N, T, i, g) or (pilot_written N, T, i, h))
+    proof
+      assume Part: i = u9 or i = u12 or i = u13;
+      Rows: ((pilot_written N, T, u9, h) & (pilot_written N, T, u12, f) & (pilot_written N, T, u13, h))
+      proof
+        thus thesis by Uses;
+      end;
+      thus thesis by Part, Rows;
+    end;
+    thus thesis by Cases, Early, Late, PilotClientUseDef;
+  end;
+  take V;
+  thus thesis by Uses, Every, PilotReadingsDef;
+end;
+
+theorem PilotSpellingGraph:
+  for V, N, T, f, g, h being set st (fol_set_members V) & f <> g & f <> h & g <> h &
+    (pilot_readings V, N, T, f, g, h) holds
+    ex D being set st D = pilot_dictionary(V, N, T, f, g, h) & (pilot_words V, D, f, g, h)
+proof
+  let V, N, T, f, g, h be set;
+  assume Input: (fol_set_members V) & f <> g & f <> h & g <> h &
+    (pilot_readings V, N, T, f, g, h);
+  Reads: (for i being set st i in V holds
+    (fol_value pilot_dictionary(V, N, T, f, g, h), i, f) or
+    (fol_value pilot_dictionary(V, N, T, f, g, h), i, g) or
+    (fol_value pilot_dictionary(V, N, T, f, g, h), i, h))
+  proof
+    let i be set;
+    assume Key: i in V;
+    Cases: ((pilot_written N, T, i, f) or (pilot_written N, T, i, g) or (pilot_written N, T, i, h))
+    proof
+      thus thesis by Input, Key, PilotReadingsDef;
+    end;
+    First: ((pilot_written N, T, i, f) implies (fol_value pilot_dictionary(V, N, T, f, g, h), i, f))
+    proof
+      assume Spelling: (pilot_written N, T, i, f);
+      Pair: (fol_pair(i, f) in cartesian_product(pilot_letters(V, N, T, f), unordered_pair(f, f)))
+      proof
+        thus thesis by Key, Spelling, PilotLettersDef, CartesianProductDef,
+          OrderedPairDef, UnorderedPairDef, FolPairDef;
+      end;
+      thus thesis by Pair, PilotDictionaryDef, FolValueDef;
+    end;
+    Second: ((pilot_written N, T, i, g) implies (fol_value pilot_dictionary(V, N, T, f, g, h), i, g))
+    proof
+      assume Spelling: (pilot_written N, T, i, g);
+      Pair: (fol_pair(i, g) in cartesian_product(pilot_letters(V, N, T, g), unordered_pair(g, g)))
+      proof
+        thus thesis by Key, Spelling, PilotLettersDef, CartesianProductDef,
+          OrderedPairDef, UnorderedPairDef, FolPairDef;
+      end;
+      thus thesis by Pair, PilotDictionaryDef, FolValueDef;
+    end;
+    Third: ((pilot_written N, T, i, h) implies (fol_value pilot_dictionary(V, N, T, f, g, h), i, h))
+    proof
+      assume Spelling: (pilot_written N, T, i, h);
+      Pair: (fol_pair(i, h) in cartesian_product(pilot_letters(V, N, T, h), unordered_pair(h, h)))
+      proof
+        thus thesis by Key, Spelling, PilotLettersDef, CartesianProductDef,
+          OrderedPairDef, UnorderedPairDef, FolPairDef;
+      end;
+      thus thesis by Pair, PilotDictionaryDef, FolValueDef;
+    end;
+    thus thesis by Cases, First, Second, Third;
+  end;
+  Total: (for i being set st i in V holds
+    ex x being set st (fol_value pilot_dictionary(V, N, T, f, g, h), i, x))
+  proof
+    thus thesis by Reads, FolValueDef;
+  end;
+  Shape: (for p being object st p in pilot_dictionary(V, N, T, f, g, h) holds
+    ex i, x being set st i in V & p = fol_pair(i, x))
+  proof
+    thus thesis by Input, PilotDictionaryDef, PilotLettersDef, FolPairDef, CartesianProductDef,
+      OrderedPairDef, UnorderedPairDef;
+  end;
+  Unique: (for i being set st i in V holds for x, y being set st
+    (fol_value pilot_dictionary(V, N, T, f, g, h), i, x) &
+    (fol_value pilot_dictionary(V, N, T, f, g, h), i, y) holds x = y)
+  proof
+    thus thesis by Input, PilotReadingsDef, PilotUnambiguousDef, PilotDictionaryDef, PilotLettersDef, FolValueDef, FolPairDef,
+      CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+  take pilot_dictionary(V, N, T, f, g, h);
+  thus thesis by Input, Reads, Shape, Total, Unique, PilotWordsDef, FolGraphDef;
+end;

@@ -12,7 +12,7 @@ cat >> "$W/probe/imported.rs" <<'RS'
     let sequence = mizar_checker::source_sequent::check_imported_definitions(&graph)?;
     println!("collected {}", sequence.items().len());
 RS
-if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-* || $2 = --cuts-* || $2 = --tables-149 || $2 = --scan-149 || $2 = --inputs-153 ]]; then
+if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-* || $2 = --cuts-* || $2 = --tables-149 || $2 = --scan-149 || $2 = --inputs-153 || $2 = --fields-154 ]]; then
   # Check the exact sequence whose IDs we report. The policy facade
   # rebuilds it separately and returns only registration identities.
   cat >> "$W/probe/imported.rs" <<'RS'
@@ -50,7 +50,7 @@ done
 
 # Keep the complete authored modules. The short client removes only
 # unrelated fixtures and open claims after the target.
-if [[ $2 != --pilot-* && $2 != --cuts-* && $2 != --tables-149 && $2 != --scan-149 && $2 != --inputs-153 ]]; then cp -r formal "$D/"; fi
+if [[ $2 != --pilot-* && $2 != --cuts-* && $2 != --tables-149 && $2 != --scan-149 && $2 != --inputs-153 && $2 != --fields-154 ]]; then cp -r formal "$D/"; fi
 root=$PWD
 format=
 
@@ -71,6 +71,20 @@ probe() {
     { for line; do echo "$line"; done; } | cmp - "$W/$id.out"
   fi
 }
+
+if [[ $2 = --fields-154 ]]; then
+  source "$root/$P/comparison/fields.sh"
+  exit 0
+fi
+
+# The earlier processors require their original scan and extensionality
+# proofs. Keep their transcript checks and mutations on those exact inputs.
+if [[ $2 = --inputs-153 || $2 = --scan-149 ]]; then
+  old=0c58bb9a0abbaecb6578fff2390e4731e6d5ab42
+  mkdir "$W/history"
+  git -C "$root" archive "$old" formal "$P" | tar -xC "$W/history"
+  root="$W/history"
+fi
 
 if [[ $2 = --inputs-153 ]]; then
   source "$root/$P/comparison/inputs.sh"
@@ -324,7 +338,7 @@ if [[ $2 = --tables-149 ]]; then
   cp -r "$root/formal" src/
   mod=formal.foundation.examples
   probe full-maps imported "$mod" subset.source.unsupported_or_inconsistent "loaded $mod"
-  sed '/^open theorem /,$d' "$root/formal/foundation/examples.miz" > "$W/maps"
+  sed '/^theorem EmptySequence:/,$d' "$root/formal/foundation/examples.miz" > "$W/maps"
   for id in maps junk extra missing witness; do
     case "$id" in
       maps) edit='' ;;
@@ -699,7 +713,7 @@ CASES
     sed -n '8,27p;172,244p' src/formal/fol/syntax.miz
     sed -n '6,13p;38,46p' src/formal/foundation/collections.miz
     echo 'theorem EmptyReadGuard:'
-    sed -n '/^open theorem EmptySequence:/{n;p;}' src/formal/foundation/examples.miz
+    sed -n '/^theorem EmptySequence:/{n;p;}' src/formal/foundation/examples.miz
     echo '  iff fol_natural(fol_zero) by LibAtDef, FolSequenceDef, FolGraphDef, FolSetMembersDef, FolZeroDef;'
   } > "$W/guard"
   sed '/^  (fol_sequence/s/lib_none/lib_some(fol_zero)/' "$W/guard" > "$W/zerohit"

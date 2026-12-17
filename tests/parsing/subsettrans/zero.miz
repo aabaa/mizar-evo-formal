@@ -1,0 +1,168 @@
+:: #60. Comparison proof of PilotZeroGraph from singleton.miz.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§13.8.6, 14.4, 16.2–5.
+import base.relations, formal.fol.syntax as FolSyntax, formal.source.syntax;
+
+theorem PilotZeroGraph:
+  (fol_sequence fol_zero, fol_zero) &
+  (fol_sequence src_seq1(fol_zero), fol_one) &
+  (for i, x being set holds
+    ((fol_value src_seq1(fol_zero), i, x) iff i = fol_zero & x = fol_zero))
+proof
+  Bounds: (for A being set st fol_subset(A, fol_zero) & A <> fol_zero holds
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, fol_zero) & A <> fol_zero;
+    Empty: (ex B being set st B = A & B = fol_zero)
+    proof
+      take A;
+      thus thesis by Part, FolSubsetDef, FolZeroDef;
+    end;
+    thus thesis by Part, Empty;
+  end;
+  Zero: (fol_natural fol_zero)
+  proof
+    thus thesis by Bounds, FolZeroDef, FolNaturalDef, FolTransitiveDef, FolSetMembersDef;
+  end;
+  One: (fol_one = unordered_pair(fol_zero, fol_zero))
+  proof
+    thus thesis by FolOneDef, UnorderedPairDef;
+  end;
+  Keys: (for x being object st x in fol_one holds x = fol_zero)
+  proof
+    let x be object;
+    assume Key: x in fol_one;
+    Here: (x in unordered_pair(fol_zero, fol_zero))
+    proof
+      thus thesis by Key, One;
+    end;
+    thus thesis by Here, UnorderedPairDef;
+  end;
+  Member: (fol_zero in fol_one)
+  proof
+    InPair: (fol_zero in unordered_pair(fol_zero, fol_zero))
+    proof
+      thus thesis by UnorderedPairDef;
+    end;
+    thus thesis by One, InPair;
+  end;
+  Extremes: (for A being set st fol_subset(A, fol_one) & A <> fol_zero holds
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, fol_one) & A <> fol_zero;
+    Only: (for x being object st x in A holds x = fol_zero)
+    proof
+      thus thesis by Part, Keys, FolSubsetDef;
+    end;
+    Included: (fol_zero in A)
+    proof
+      Empty: (not fol_zero in A implies A = fol_zero)
+      proof
+        assume Missing: not fol_zero in A;
+        None: (for x being object st x in A holds x in fol_zero)
+        proof
+          thus thesis by Only, Missing, FolZeroDef;
+        end;
+        thus thesis by None, FolZeroDef;
+      end;
+      thus thesis by Part, Empty;
+    end;
+    Least: (ex a being set st a in A & (for x being set st x in A holds a = x or a in x))
+    proof
+      take fol_zero;
+      thus thesis by Included, Only;
+    end;
+    Greatest: (ex b being set st b in A & (for x being set st x in A holds x = b or x in b))
+    proof
+      take fol_zero;
+      thus thesis by Included, Only;
+    end;
+    thus thesis by Least, Greatest;
+  end;
+  Natural: (fol_natural fol_one)
+  proof
+    thus thesis by Keys, Extremes, FolZeroDef, FolNaturalDef, FolTransitiveDef,
+      FolSetMembersDef, FolSubsetDef;
+  end;
+  Pair: (src_seq1(fol_zero) = unordered_pair(fol_pair(fol_zero, fol_zero), fol_pair(fol_zero, fol_zero)))
+  proof
+    thus thesis by SrcSeq1Def, UnorderedPairDef;
+  end;
+  Values: (for i, x being set holds
+    ((fol_value src_seq1(fol_zero), i, x) iff i = fol_zero & x = fol_zero))
+  proof
+    let i, x be set;
+    Codes: ((fol_value src_seq1(fol_zero), i, x) iff ordered_pair(i, x) in src_seq1(fol_zero))
+    proof
+      thus thesis by FolValueDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+    end;
+    Test: (ordered_pair(i, x) in src_seq1(fol_zero) iff
+      ordered_pair(i, x) in unordered_pair(fol_pair(fol_zero, fol_zero), fol_pair(fol_zero, fol_zero)))
+    proof
+      thus thesis by Pair;
+    end;
+    Slot: (ordered_pair(i, x) in src_seq1(fol_zero) iff i = fol_zero & x = fol_zero)
+    proof
+      thus thesis by Test, OrderedPairDef, UnorderedPairDef, FolPairDef;
+    end;
+    thus thesis by Codes, Slot;
+  end;
+  Shape: (for p being object st p in src_seq1(fol_zero) holds
+    ex i, x being set st i in fol_one & p = fol_pair(i, x))
+  proof
+    let p be object;
+    assume Stored: p in src_seq1(fol_zero);
+    Entry: (p in unordered_pair(fol_pair(fol_zero, fol_zero), fol_pair(fol_zero, fol_zero)))
+    proof
+      thus thesis by Stored, Pair;
+    end;
+    take fol_zero, fol_zero;
+    thus thesis by Entry, Member, UnorderedPairDef;
+  end;
+  Total: (for i being set st i in fol_one holds ex x being set st
+    (fol_value src_seq1(fol_zero), i, x))
+  proof
+    let i be set;
+    assume Key: i in fol_one;
+    Index: (i = fol_zero)
+    proof
+      thus thesis by Key, Keys;
+    end;
+    Entry: (ordered_pair(i, fol_zero) in unordered_pair(fol_pair(fol_zero, fol_zero), fol_pair(fol_zero, fol_zero)))
+    proof
+      thus thesis by Index, OrderedPairDef, UnorderedPairDef, FolPairDef;
+    end;
+    Stored: (ordered_pair(i, fol_zero) in src_seq1(fol_zero))
+    proof
+      thus thesis by Entry, Pair;
+    end;
+    take fol_zero;
+    thus thesis by Stored, FolValueDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+  end;
+  Single: (for i being set st i in fol_one holds for x, y being set st
+    (fol_value src_seq1(fol_zero), i, x) & (fol_value src_seq1(fol_zero), i, y) holds x = y)
+  proof
+    let i be set;
+    assume Key: i in fol_one;
+    let x, y be set;
+    assume Stored: (fol_value src_seq1(fol_zero), i, x) & (fol_value src_seq1(fol_zero), i, y);
+    Codes: (ordered_pair(i, x) in src_seq1(fol_zero) & ordered_pair(i, y) in src_seq1(fol_zero))
+    proof
+      thus thesis by Stored, FolValueDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+    end;
+    Entries: (ordered_pair(i, x) in unordered_pair(fol_pair(fol_zero, fol_zero), fol_pair(fol_zero, fol_zero)) &
+      ordered_pair(i, y) in unordered_pair(fol_pair(fol_zero, fol_zero), fol_pair(fol_zero, fol_zero)))
+    proof
+      thus thesis by Codes, Pair;
+    end;
+    thus thesis by Entries, OrderedPairDef, UnorderedPairDef, FolPairDef;
+  end;
+  Graph: (fol_graph src_seq1(fol_zero), fol_one)
+  proof
+    thus thesis by Shape, Keys, Total, Single, FolGraphDef, FolSetMembersDef;
+  end;
+  thus thesis by Graph, Natural, Zero, Values, FolSequenceDef, FolGraphDef, FolSetMembersDef, FolZeroDef;
+end;

@@ -425,7 +425,13 @@ the loop invariants, tag separation, or the validity of the fixture tables.
 
 ### Checked steps for the three loops
 
-[scan.miz](scan.miz) and [occurrences.miz](occurrences.miz) prove eight
+For the revised proofs, see [field projections, scan and complete tables](fields.md).
+The following two sections describe the earlier proofs at their tested
+revisions. The historical `--scan-149` and `--inputs-153` commands read
+[the #96 tree](https://github.com/aabaa/mizar-evo-formal/tree/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42)
+from the local Git repository to preserve the original proofs and controls.
+
+[scan.miz](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/scan.miz) and [occurrences.miz](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/occurrences.miz) prove eight
 conditional laws and initial cases on [processor #149](finite-data.md#replaying-the-loop-proofs).
 They isolate the mathematical work for [O §20.5.1](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md#2051-loop-invariants-invariant).
 The Algorithms still need their own initialization, preservation, exit
@@ -530,7 +536,7 @@ rows l and m, and the final row r. A miss copies the row. A hit must
 find zero, even if two binders would write the same row.
 
 For each visit history and its position, `PilotProviderScan` and
-`PilotClientScan` prove [the cursor predicate](scan.miz) at **every**
+`PilotClientScan` prove [the cursor predicate](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/scan.miz) at **every**
 boundary below. The group transitions keep the stored row. The two
 theorems state the exact membership and inequality premises on the
 ordinals, including the parameters four and six.
@@ -561,13 +567,13 @@ any two rivals. This gives `pilot_pool A, A, n, o, s` and
 zero outside V. The graph, binder data and tag facts still have to be
 obtained from the matched inputs.
 
-For [PilotConstruct](occurrences.miz) use C = A, natural n and distinct
+For [PilotConstruct](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/occurrences.miz) use C = A, natural n and distinct
 object and notation tags. The application here explains how the checked
 statements fit together. A single checked derivation from the two
 Structures, including equivalence with all of `PilotTermPrefixDef` and
 the append properties, is still missing.
 
-**Whole tables.** [PilotSequenceExt](unique.miz) proves `pilot_ext` at
+**Whole tables.** [PilotSequenceExt](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/unique.miz) proves `pilot_ext` at
 every length and proves `pilot_family` for any set of tables fitting one
 functional A there. For a member p of either sequence, graph shape
 supplies its key. Totality on the other side supplies a value there.
@@ -616,7 +622,7 @@ make the theorem false.
 | [absent](comparison/inputs.sh#L82) | Removes the explicit `q in V` guard from [PilotThreeVisits](walk.miz#L64-L86) and its assumption. The retained read still forces membership. |
 | reset, client-end | Resetting to zero loses a provider parameter. Retaining m at the client exit loses the Z hit. |
 | arbitrary, no-left, no-right, off-key | Different singleton sequences can disagree. Without graph shape a side can include junk. Reversing the empty guard loses the pair equality. |
-| [free-table](comparison/inputs.sh#L91) | Replaces `pilot_tables(F,A,n)` with `pilot_tables(F,F,n)` in [Families and Inputs](unique.miz#L54-L75). The proof still tries to derive that each table fits A. |
+| [free-table](comparison/inputs.sh#L91) | Replaces `pilot_tables(F,A,n)` with `pilot_tables(F,F,n)` in [Families and Inputs](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/unique.miz#L54-L75). The proof still tries to derive that each table fits A. |
 | crossed, spare, tag-choice, stale, visit-key | Swapping the first row, losing N, freeing the object serial or offering the first binder for the second class breaks the lookup or the proof witness. Substituting g for h in the last class can discard the third hit. |
 
 For `absent` and `free-table`, the Kernel refusals concern only the
@@ -628,8 +634,8 @@ for the following reasons.
   puts `(q,B)` in D. Graph shape gives `(q,B) = (i,x)` for some i in V.
   Injectivity of the [Kuratowski pair](../../../formal/fol/syntax.miz#L24-L27)
   gives q = i, so q is in V even without the explicit guard.
-* In `free-table`, [every set in F](occurrences.miz#L169-L173) must be
-  a [sequence fitting F](occurrences.miz#L8-L18), so any such table has
+* In `free-table`, [every set in F](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/occurrences.miz#L169-L173) must be
+  a [sequence fitting F](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/occurrences.miz#L8-L18), so any such table has
   [natural length n](../../../formal/fol/syntax.miz#L219-L235). If n is
   positive, the table has a row `(0,x)`. Fitting F puts that pair in F,
   so it too must be a sequence. But `(0,x) = {{0},{0,x}}` contains

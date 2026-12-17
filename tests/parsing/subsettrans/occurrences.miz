@@ -158,27 +158,18 @@ definition
       for x, y being set st (fol_value R, i, x) & (fol_value T, i, y) holds x = y;
 end;
 
-:: Isolate the remaining extensionality obligation for sequences.
-definition
-  let n be set;
-  pred PilotExtDef: pilot_ext(n) means
-    for R, T being set st (fol_sequence R, n) & (fol_sequence T, n) &
-      (pilot_agree R, T, n) holds R = T;
-end;
-
 definition
   let F, A, n be set;
   pred PilotTablesDef: pilot_tables(F, A, n) means
     for R being set st R in F holds (pilot_fits R, A, n);
 end;
 
-:: Row agreement needs no extensionality. The second clause supplies
-:: the exact family condition of PilotCall under that additional law.
+:: Derive the family condition from valid sequences and row agreement.
 theorem PilotFitsFamily:
   for F, A, n being set st (pilot_functional A, n) & (pilot_tables F, A, n)
   holds ex B being set st B = F &
     (for R being set st R in B holds for T being set st T in B holds (pilot_agree R, T, n)) &
-    ((pilot_ext n) implies (pilot_family B, n))
+    (pilot_family B, n)
 proof
   let F, A, n be set;
   assume Given: (pilot_functional A, n) & (pilot_tables F, A, n);
@@ -232,9 +223,8 @@ proof
     end;
     thus thesis by Values, PilotAgreeDef;
   end;
-  Transfer: ((pilot_ext n) implies (pilot_family F, n))
+  Transfer: (pilot_family F, n)
   proof
-    assume Ext: (pilot_ext n);
     AllTables: (for R being set st R in F holds (fol_sequence R, n) &
       (for T being set st T in F holds R = T))
     proof
@@ -256,7 +246,12 @@ proof
         proof
           thus thesis by Pairwise, First, Second;
         end;
-        thus thesis by Ext, Valid, Other, Agreement, PilotExtDef;
+        Members: (for p being object holds (p in R iff p in T))
+        proof
+          let p be object;
+          thus thesis by Valid, Other, Agreement, PilotAgreeDef, FolSequenceDef, FolGraphDef, FolValueDef;
+        end;
+        thus thesis by Members;
       end;
       thus thesis by Valid, Same;
     end;
@@ -282,9 +277,27 @@ definition
 end;
 
 theorem PilotFitsStart:
-  for A being set st (fol_natural fol_zero) holds
-    (pilot_fits fol_zero, A, fol_zero)
-  by PilotFitsDef, FolSequenceDef, FolGraphDef, FolSetMembersDef, FolZeroDef;
+  for A being set holds (pilot_fits fol_zero, A, fol_zero)
+proof
+  Bounds: (for A being set st fol_subset(A, fol_zero) & A <> fol_zero holds
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, fol_zero) & A <> fol_zero;
+    Empty: (ex B being set st B = A & B = fol_zero)
+    proof
+      take A;
+      thus thesis by Part, FolSubsetDef, FolZeroDef;
+    end;
+    thus thesis by Part, Empty;
+  end;
+  Zero: (fol_natural fol_zero)
+  proof
+    thus thesis by Bounds, FolZeroDef, FolNaturalDef, FolTransitiveDef, FolSetMembersDef;
+  end;
+  thus thesis by Zero, PilotFitsDef, FolSequenceDef, FolGraphDef, FolSetMembersDef, FolZeroDef;
+end;
 
 theorem PilotFitsStep:
   for R, A, n, x, T, m being set st

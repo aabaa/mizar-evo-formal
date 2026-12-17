@@ -58,8 +58,8 @@ predicate parentheses in principle. Grammar and compatibility review remain
 pending. The [pinned parser rejected four revised files](formal/foundation/review.md).
 The constructor file passed syntax only, with unchecked imports. Core and
 library bindings, dependency and type checking, executable refinements,
-execution and MML correspondence remain open. Of 52 expectations, six
-have [both local and linked source proofs](#migration) and 46 remain open.
+execution and MML correspondence remain open. Of 52 expectations, eight
+have [both local and linked source proofs](#migration) and 44 remain open.
 
 The FOL examples below have no recorded semantic evaluation or proof.
 
@@ -299,8 +299,8 @@ altered bodies were rejected. Importing a computation stopped at
 [nine-case gate file](tests/parsing/subsettrans/gates.miz), including
 `[0,1]` with Space before Code, parse individually at the pin and #116.
 The gate type probe stops at `algorithms.unsupported_source_types` on
-both. Those runs did not reach linked typing or execution. All six
-derivations remain open.
+both. Those runs did not reach linked typing or execution. At #116 all six
+derivations were open.
 
 For #60, the original [seven foundation proof drafts](formal/foundation/collection_lemmas.miz)
 and [15 example arguments](formal/foundation/examples.miz) cover graphs,
@@ -334,24 +334,27 @@ The explicit `take i` block parsed but stopped before the kernel at
 `subset.source.unsupported_or_inconsistent`. The direct retry of
 `PlanSequencePrefix` with all three local FOL lemmas was unproved.
 
-**Eleven existing Formal targets have linked source proofs.** Seven passed on
+**Seventeen original statements have local and linked source proofs.**
+Thirteen use their original files. Four have separate proofs using the
+[Base #5 comparison](#field-projections-and-original-statements). Each
+statement counts once. Of the eleven through processor #149, seven passed on
 [processor #143](https://github.com/aabaa/mizar-evo/commit/ed81b37db0f9940f39bac594e9447489661e2da9).
 Three map examples and the sequence prefix pass on [processor #149](https://github.com/aabaa/mizar-evo/pull/149).
 Five of the first seven had already passed on
 [processor #140](https://github.com/aabaa/mizar-evo/commit/829b6604f4c747c5a181864d03923f2c3645eada).
 The [public import checks](tests/parsing/subsettrans/finite-data.md#linked-source-proofs)
-use the original module paths, complete dependency files and the entry
-prefix before its first open theorem. The Kernel checks the named rows
+for those eleven use the original module paths, complete dependency files
+and the entry prefix before its first open theorem. The Kernel checks the named rows
 and the release policy accepts the sequences. Local and linked counts
-overlap. Both full example files and the full collection lemma file
-still stop at intake. The probes neither consume nor issue reusable
+overlap. The full example and collection lemma files
+stopped at intake in those checks. The probes neither consume nor issue reusable
 theorem artifacts.
 
 | Existing targets | Local | Linked | Open |
 | --- | ---: | ---: | ---: |
-| Foundation (68) | 7 | 7 | 61 |
+| Foundation (68) | 12 | 12 | 56 |
 | SRC-01 (70) | 4 | 4 | 66 |
-| Pilot (6) | 0 | 0 | 6 |
+| Pilot (6) | 1 | 1 | 5 |
 | SAT encoding helpers (5) | 0 | 0 | 5 |
 | Comparison targets left open in #85 (2) | 2 | 1 | 0 |
 
@@ -384,7 +387,8 @@ FOL syntax. The binding and RUP soundness obligations remain separate.
 For [the initial empty read](tests/parsing/subsettrans/finite-data.md#empty-read),
 #140 checks a local equivalence between the entire `EmptySequence` goal
 and naturalness of zero. Direct citations for the unconditional goal
-and for A ⊆ ∅ implying A = ∅ remain unproved.
+and for A ⊆ ∅ implying A = ∅ failed there. The [later proof](#field-projections-and-original-statements)
+introduces the empty subset explicitly.
 
 The [local probes](tests/parsing/subsettrans/finite-data.md#absent-reads-and-slice-bounds)
 combine the required modules. The [six collection laws](formal/foundation/collection_lemmas.miz#L9-L59)
@@ -524,8 +528,8 @@ with complete public dependencies under the release policy. The same
 three proofs check locally. They establish the zero row given an append
 witness, the precise outside-domain option test and pointwise guard
 regrouping. No proof artifact was reused. Neither append correspondence
-nor option tag separation follows. The six original pilot statements
-remain open. [The probes](tests/parsing/subsettrans/comparison/imports.sh)
+nor option tag separation follows. All six original pilot statements
+were still open at #142. [The probes](tests/parsing/subsettrans/comparison/imports.sh)
 also isolate a definition existence failure at the first P0 operation
 `PcAddDef`.
 
@@ -571,7 +575,7 @@ existing targets and one linked comparison target.
 [Single-position coverage and the loop invariants](tests/parsing/subsettrans/README.md#from-a-scan-to-a-table)
 in the Algorithm remain drafts. Instantiating the following laws with
 the matched inputs, establishing the scan and arithmetic premises,
-proving extensionality and checking the full contracts remain open.
+proving extensionality and checking the full contracts were still open at #149.
 
 At [#149](https://github.com/aabaa/mizar-evo/commit/89d537e82c50c182686f9863d20bdd937382aa26)
 [eight more helpers](tests/parsing/subsettrans/README.md#checked-steps-for-the-three-loops)
@@ -629,14 +633,39 @@ for families fitting a functional relation now check without assuming
 `pilot_ext`. The [prefix proof](formal/foundation/base_prefix.miz)
 also checks against the unmodified [Base #5 candidate](https://github.com/aabaa/mizar-evo-base/pull/5).
 This repeats `PlanSequencePrefix`, one of the **11 existing linked targets**.
-The **one linked comparison** is [Restrict](tests/parsing/subsettrans/comparison/imports.sh#L91-L102).
+The **one linked comparison** is [Restrict](tests/parsing/subsettrans/comparison/imports.sh#L105-L116).
 The evidence for PairAgreement is local only. No additional original goal closed.
 
-Deriving the projections from the two matched Structures, excluding
-all other candidates, identifying the full table predicate, arithmetic,
-append and contract verification remain open. At #153 the strict
-package still stops at `fol.syntax: name.unsupported-signature` in
+At #153 the strict package still stops at `fol.syntax: name.unsupported-signature` in
 ordinary check and build. No independent R has run.
+
+#### Field projections and original statements
+
+At [processor #154](https://github.com/aabaa/mizar-evo/commit/b67a00b92663999a15f65fb713aa96cdb300ab8e)
+six more original statements pass the [local and linked proof checks](tests/parsing/subsettrans/fields.md).
+[EmptySequence and AbsentIsNone](formal/foundation/examples.miz#L171-L219)
+use the original Foundation examples prefix. The other four have the same
+statements as the open drafts and use the public [Base #5 source](https://github.com/aabaa/mizar-evo-base/commit/20bbfe211058f566ce0ee40ddfa3b0e6cc8e38ab)
+in separate modules. [PlanPairInjective, PlanGraphLookup and PlanBoundaryDomain](formal/foundation/base_graph.miz)
+recover both coordinates, put lookup keys in the domain and identify
+the possible keys after a successor step.
+[PilotZeroGraph](tests/parsing/subsettrans/zero.miz) gives the empty
+sequence and the exact singleton storing zero. Neither the entire collection
+lemma file nor the singleton Algorithm is certified by these proofs.
+The separate linked comparison count remains one.
+
+[Sixteen new helpers](tests/parsing/subsettrans/fields.md#proof-dependencies)
+bring the pilot helper count to **55**. They construct the spelling graph
+under explicit reading hypotheses, project a candidate from the original
+fields, bound the scan, characterize the entire table for a partition,
+and transfer a witnessed append and a private return. The existing
+initialization and family proofs no longer assume naturalness of zero or
+sequence extensionality. Derivation from the two match predicates,
+arithmetic, executable reads and concatenation, and verification of
+the actual loops and contracts remain open. The strict references for
+`whole` pass. Those for `terms`, `reference` and `check` stop at
+`checker.unsupported-application`. Ordinary package check and build stop
+on the local proof label `Rows` in `rows.miz`. See the [strict probes](tests/parsing/subsettrans/fields.md#strict-package).
 
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)
