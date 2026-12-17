@@ -146,11 +146,6 @@ done
 source "$root/$P/comparison/hit-inputs.sh"
 cp -r "$W/strict" "$W/use"
 cd "$W/use"
-for path in src/{fol,foundation,source,"$P"}/*.miz; do
-  rel=formal/${path#src/}
-  if [[ $path = src/tests/* ]]; then rel=${path#src/}; fi
-  cmp "$repo/$rel" "$path"
-done
 file="src/$P/terms.miz"
 tables="src/$P/tables.miz"
 loaded="loaded $mod.terms 26"

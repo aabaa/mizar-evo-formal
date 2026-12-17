@@ -745,7 +745,7 @@ matches, arithmetic, complete scan and prefix preservation remain open.
 #### First matching row
 
 On [comparison processor #158](https://github.com/aabaa/mizar-evo/commit/6a41df21970ca98c7549e5c134069dd03f91e567)
-the [actual scan](tests/parsing/subsettrans/terms.miz#L427-L448) cites
+the [actual scan](https://github.com/aabaa/mizar-evo-formal/blob/7bc6eb3b5851f590fccdcd10a5752328885b4116/tests/parsing/subsettrans/terms.miz#L427-L448) cites
 PilotOpenRowNonzero on the selected group, binder, child and serial.
 [Two standalone proofs](tests/parsing/subsettrans/hit.md) check the concrete
 provider row and the normal branch transition. The Algorithm still stops
@@ -761,7 +761,7 @@ reaches an open VC.
 
 **First application in an Algorithm, 1/62 on [comparison PR #160](https://github.com/aabaa/mizar-evo/pull/160).**
 The [release check](tests/parsing/subsettrans/hit.md#first-accepted-application)
-accepts the complete assertion at [the write site](tests/parsing/subsettrans/terms.miz#L440)
+accepts the complete assertion at [the write site](https://github.com/aabaa/mizar-evo-formal/blob/7bc6eb3b5851f590fccdcd10a5752328885b4116/tests/parsing/subsettrans/terms.miz#L440)
 by PilotOpenRowNonzero for every valuation of the four current set
 bindings. Reversing the goal, citing PilotSlotTotal or corrupting the
 producer proof fails in the Kernel. The [argument controls](tests/parsing/subsettrans/hit.md#argument-controls-after-102)
@@ -774,6 +774,24 @@ Ordinary package staging stops at the first open collection theorem.
 Strict staging stops at the existence obligation for pc_add. An isolated
 four-argument Algorithm and its caller build and return the binder on
 three hand inputs. Strict executions and independent R remain at **0**.
+
+#### Applying conditional results in pilot_terms
+
+On comparison #160, [four new assertions](tests/parsing/subsettrans/transfer.md)
+bring proof applications to **5/66**. The pre-write assertion still passes.
+The new equalities preserve candidate values under the scale, token split,
+write and serial-choice hypotheses. Three separate proofs use those
+equalities to recover the conclusions given the premises. Local and linked
+checks bring the cumulative count to **123 helpers** and **18 originals**
+in place. The Algorithms cite 66 helpers in 119 occurrences. All four
+entries pass reference checks.
+
+The [program controls](tests/parsing/subsettrans/comparison/transfer-160.txt#L260-L272)
+still pass the isolated equalities after a reset or exchanged serials.
+The processor has yet to prove the actual memberships, original quantified
+projection, limits, post-write nonzero and binding assertions. Loops remain
+**0/3**, normal-return contracts **0/2**, strict execution and independent
+R **0** each, and integrated P ⇒ R **0**. M1c and G3 remain open.
 
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)

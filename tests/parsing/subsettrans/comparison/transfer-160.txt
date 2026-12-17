@@ -1,0 +1,272 @@
+prewrite (0)
+tests.parsing.subsettrans.terms 26256..26325 assert pilot_open_row(g, a, t, p) <> fol_zero by PilotOpenRowNonzero;
+references Ok(1076)
+producer tests.parsing.subsettrans.tables 2757..3902 items 222 slot 201
+candidate Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, [])))
+release accepted
+cuts (0)
+tests.parsing.subsettrans.terms 18294..18384 assert pilot_scaled(four, five, six) = pilot_limited(four, five, six) by PilotCutTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.scan 34638..35178 items 94 slot 92
+candidate Eq(App(90, [Var(0), Var(1), Var(2)]), App(91, [Var(0), Var(1), Var(2)]))
+release accepted
+word (0)
+tests.parsing.subsettrans.terms 19918..20056 assert pilot_split_words(token, span, tail, kind, name) =
+          pilot_token_words(token, span, tail, kind, name) by PilotWordTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.projections 10546..12817 items 206 slot 204
+candidate Eq(App(200, [Var(0), Var(1), Var(2), Var(3), Var(4)]), App(203, [Var(0), Var(1), Var(2), Var(3), Var(4)]))
+release accepted
+write (0)
+tests.parsing.subsettrans.terms 26466..26555 assert pilot_writes(g, a, t, p, row) = pilot_hits(g, a, t, p, row) by PilotWriteTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.tables 10752..11228 items 222 slot 216
+candidate Eq(App(214, [Var(0), Var(1), Var(2), Var(3), Var(4)]), App(215, [Var(0), Var(1), Var(2), Var(3), Var(4)]))
+release accepted
+binding (0)
+tests.parsing.subsettrans.terms 26773..26908 assert pilot_chosen(g, a, t, tag, o, s, p, row) =
+                pilot_bound_rows(g, a, t, tag, o, s, p, row) by PilotBindingTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.tables 12097..12827 items 222 slot 220
+candidate Eq(App(218, [Var(0), Var(1), Var(2), Var(3), Var(4), Var(5), Var(6), Var(7)]), App(219, [Var(0), Var(1), Var(2), Var(3), Var(4), Var(5), Var(6), Var(7)]))
+release accepted
+coordinates (1)
+tests.parsing.subsettrans.terms 11258..11409 assert for x, y being set holds (pilot_coordinates fol_pair(x, y), x, y)
+      by PilotCoordinatesDef, PilotLeftPartDef, PilotRightPartDef, FolPairDef;
+references Ok(1076)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+split (1)
+tests.parsing.subsettrans.terms 11574..11780 assert for z being set holds (pilot_split z, pc_left(z), pc_right(z))
+      by PilotSplitDef, PilotLeftDef, PilotRightDef, PilotPairedDef, PilotLeftPartDef,
+        PilotRightPartDef, PcLeftDef, PcRightDef;
+references Ok(1076)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+projection (1)
+tests.parsing.subsettrans.terms 12017..12137 assert for z, s, k, B being set st z = src_token(s, k, B) holds
+      pc_right(pc_right(z)) = B by PilotTokenProjection;
+references Ok(1076)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+scale (1)
+tests.parsing.subsettrans.terms 18044..18189 assert (pilot_scale pc_four, five, six)
+      by PilotScaleDef, PcFourDef, PcAddDef, PilotAddTrace, PilotUnitStep, PilotTwoIndices, PilotTwoStep;
+references Ok(1076)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+scaled-member (1)
+tests.parsing.subsettrans.terms 18227..18289 assert six in pilot_scaled(four, five, six) by PilotScaledDef;
+references Ok(1076)
+collection checker.operand-type
+Error: "checker.operand-type"
+limits (1)
+tests.parsing.subsettrans.terms 18389..18437 assert (pilot_limits pc_four, six) by PilotCuts;
+references Ok(1076)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+split-member (1)
+tests.parsing.subsettrans.terms 19823..19909 assert name in pilot_split_words(token, span, tail, kind, name) by PilotSplitWordsDef;
+references Ok(1076)
+collection checker.operand-type
+Error: "checker.operand-type"
+consistent (1)
+tests.parsing.subsettrans.terms 20065..20125 assert (pilot_consistent token, name) by PilotTokenWordsDef;
+references Ok(1076)
+collection checker.definition.citation
+Error: "checker.definition.citation"
+tags (1)
+tests.parsing.subsettrans.terms 25798..25990 assert src_object <> src_notation &
+                (pc_tag(pc_get(I.nodes, t)) = src_object or pc_tag(pc_get(I.nodes, t)) = src_notation)
+                by PilotGroupMatchDef, PilotGroupTag;
+references Ok(1076)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+written-member (1)
+tests.parsing.subsettrans.terms 26389..26451 assert row in pilot_writes(g, a, t, p, row) by PilotWritesDef;
+references Ok(1076)
+collection checker.operand-type
+Error: "checker.operand-type"
+postwrite (1)
+tests.parsing.subsettrans.terms 26570..26593 assert row <> fol_zero;
+references Ok(1076)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+chosen-member (1)
+tests.parsing.subsettrans.terms 26669..26758 assert row in pilot_chosen(g, a, t, tag, o, s, p, row) by PilotChosenDef, PilotSerialDef;
+references Ok(1076)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+bound (1)
+tests.parsing.subsettrans.terms 26923..27044 assert (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, row)
+                by PilotSelectedRow, PilotGroupTag;
+references Ok(1076)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+cuts-uncited (1)
+tests.parsing.subsettrans.terms 18294..18364 assert pilot_scaled(four, five, six) = pilot_limited(four, five, six);
+references Ok(1075)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+cuts-argument (1)
+tests.parsing.subsettrans.terms 18294..18385 assert pilot_scaled(four, five, six) = pilot_limited(four, five, four) by PilotCutTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.scan 34638..35178 items 94 slot 92
+candidate Eq(App(90, [Var(0), Var(1), Var(2)]), App(91, [Var(0), Var(1), Var(0)]))
+Error: "kernel.theorem.unproved"
+cuts-false (1)
+tests.parsing.subsettrans.terms 18294..18385 assert pilot_scaled(four, five, six) <> pilot_limited(four, five, six) by PilotCutTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.scan 34638..35178 items 94 slot 92
+candidate Not(Eq(App(90, [Var(0), Var(1), Var(2)]), App(91, [Var(0), Var(1), Var(2)])))
+Error: "kernel.theorem.unproved"
+cuts-open (1)
+tests.parsing.subsettrans.terms 18294..18384 assert pilot_scaled(four, five, six) = pilot_limited(four, five, six) by PilotCutTransfer;
+references Ok(1076)
+collection checker.definition.citation
+Error: "checker.definition.citation"
+word-uncited (1)
+tests.parsing.subsettrans.terms 19918..20035 assert pilot_split_words(token, span, tail, kind, name) =
+          pilot_token_words(token, span, tail, kind, name);
+references Ok(1075)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+word-argument (1)
+tests.parsing.subsettrans.terms 19918..20056 assert pilot_split_words(token, span, tail, kind, name) =
+          pilot_token_words(token, span, tail, kind, kind) by PilotWordTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.projections 10546..12817 items 206 slot 204
+candidate Eq(App(200, [Var(0), Var(1), Var(2), Var(3), Var(4)]), App(203, [Var(0), Var(1), Var(2), Var(3), Var(3)]))
+Error: "kernel.theorem.unproved"
+word-false (1)
+tests.parsing.subsettrans.terms 19918..20057 assert pilot_split_words(token, span, tail, kind, name) <>
+          pilot_token_words(token, span, tail, kind, name) by PilotWordTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.projections 10546..12817 items 206 slot 204
+candidate Not(Eq(App(200, [Var(0), Var(1), Var(2), Var(3), Var(4)]), App(203, [Var(0), Var(1), Var(2), Var(3), Var(4)])))
+Error: "kernel.theorem.unproved"
+word-open (1)
+tests.parsing.subsettrans.terms 19918..20056 assert pilot_split_words(token, span, tail, kind, name) =
+          pilot_token_words(token, span, tail, kind, name) by PilotWordTransfer;
+references Ok(1076)
+collection checker.definition.citation
+Error: "checker.definition.citation"
+write-uncited (1)
+tests.parsing.subsettrans.terms 26466..26533 assert pilot_writes(g, a, t, p, row) = pilot_hits(g, a, t, p, row);
+references Ok(1075)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+write-argument (1)
+tests.parsing.subsettrans.terms 26466..26560 assert pilot_writes(g, a, t, p, row) = pilot_hits(g, a, t, p, previous) by PilotWriteTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.tables 10752..11228 items 222 slot 216
+candidate Eq(App(214, [Var(0), Var(1), Var(2), Var(3), Var(4)]), App(215, [Var(0), Var(1), Var(2), Var(3), Var(5)]))
+Error: "kernel.theorem.unproved"
+write-false (1)
+tests.parsing.subsettrans.terms 26466..26556 assert pilot_writes(g, a, t, p, row) <> pilot_hits(g, a, t, p, row) by PilotWriteTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.tables 10752..11228 items 222 slot 216
+candidate Not(Eq(App(214, [Var(0), Var(1), Var(2), Var(3), Var(4)]), App(215, [Var(0), Var(1), Var(2), Var(3), Var(4)])))
+Error: "kernel.theorem.unproved"
+write-open (1)
+tests.parsing.subsettrans.terms 26466..26555 assert pilot_writes(g, a, t, p, row) = pilot_hits(g, a, t, p, row) by PilotWriteTransfer;
+references Ok(1076)
+collection checker.definition.citation
+Error: "checker.definition.citation"
+binding-uncited (1)
+tests.parsing.subsettrans.terms 26773..26884 assert pilot_chosen(g, a, t, tag, o, s, p, row) =
+                pilot_bound_rows(g, a, t, tag, o, s, p, row);
+references Ok(1075)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+binding-argument (1)
+tests.parsing.subsettrans.terms 26773..26908 assert pilot_chosen(g, a, t, tag, o, s, p, row) =
+                pilot_bound_rows(g, a, t, tag, s, o, p, row) by PilotBindingTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.tables 12097..12827 items 222 slot 220
+candidate Eq(App(218, [Var(0), Var(1), Var(2), Var(3), Var(4), Var(5), Var(6), Var(7)]), App(219, [Var(0), Var(1), Var(2), Var(3), Var(5), Var(4), Var(6), Var(7)]))
+Error: "kernel.theorem.unproved"
+binding-false (1)
+tests.parsing.subsettrans.terms 26773..26909 assert pilot_chosen(g, a, t, tag, o, s, p, row) <>
+                pilot_bound_rows(g, a, t, tag, o, s, p, row) by PilotBindingTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.tables 12097..12827 items 222 slot 220
+candidate Not(Eq(App(218, [Var(0), Var(1), Var(2), Var(3), Var(4), Var(5), Var(6), Var(7)]), App(219, [Var(0), Var(1), Var(2), Var(3), Var(4), Var(5), Var(6), Var(7)])))
+Error: "kernel.theorem.unproved"
+binding-open (1)
+tests.parsing.subsettrans.terms 26773..26908 assert pilot_chosen(g, a, t, tag, o, s, p, row) =
+                pilot_bound_rows(g, a, t, tag, o, s, p, row) by PilotBindingTransfer;
+references Ok(1076)
+collection checker.definition.citation
+Error: "checker.definition.citation"
+cuts-law (1)
+tests.parsing.subsettrans.terms 18294..18384 assert pilot_scaled(four, five, six) = pilot_limited(four, five, six) by PilotCutTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.scan 34638..35165 items 94 slot 92
+candidate Eq(App(90, [Var(0), Var(1), Var(2)]), App(91, [Var(0), Var(1), Var(2)]))
+Error: "kernel.theorem.unproved"
+word-law (1)
+tests.parsing.subsettrans.terms 19918..20056 assert pilot_split_words(token, span, tail, kind, name) =
+          pilot_token_words(token, span, tail, kind, name) by PilotWordTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.projections 10546..12793 items 206 slot 204
+candidate Eq(App(200, [Var(0), Var(1), Var(2), Var(3), Var(4)]), App(203, [Var(0), Var(1), Var(2), Var(3), Var(4)]))
+Error: "kernel.theorem.unproved"
+write-law (1)
+tests.parsing.subsettrans.terms 26466..26555 assert pilot_writes(g, a, t, p, row) = pilot_hits(g, a, t, p, row) by PilotWriteTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.tables 10752..11205 items 222 slot 216
+candidate Eq(App(214, [Var(0), Var(1), Var(2), Var(3), Var(4)]), App(215, [Var(0), Var(1), Var(2), Var(3), Var(4)]))
+Error: "kernel.theorem.unproved"
+binding-law (1)
+tests.parsing.subsettrans.terms 26773..26908 assert pilot_chosen(g, a, t, tag, o, s, p, row) =
+                pilot_bound_rows(g, a, t, tag, o, s, p, row) by PilotBindingTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.tables 12097..12810 items 222 slot 220
+candidate Eq(App(218, [Var(0), Var(1), Var(2), Var(3), Var(4), Var(5), Var(6), Var(7)]), App(219, [Var(0), Var(1), Var(2), Var(3), Var(4), Var(5), Var(6), Var(7)]))
+Error: "kernel.theorem.unproved"
+prewrite-proof (1)
+tests.parsing.subsettrans.terms 26256..26325 assert pilot_open_row(g, a, t, p) <> fol_zero by PilotOpenRowNonzero;
+references Ok(1076)
+producer tests.parsing.subsettrans.tables 2757..3902 items 222 slot 201
+candidate Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, [])))
+Error: "kernel.theorem.unproved"
+no-scale (1)
+tests.parsing.subsettrans.terms 18294..18384 assert pilot_scaled(four, five, six) = pilot_limited(four, five, six) by PilotCutTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.scan 34638..35178 items 94 slot 92
+candidate Eq(App(90, [Var(0), Var(1), Var(2)]), App(91, [Var(0), Var(1), Var(2)]))
+Error: "kernel.theorem.unproved"
+no-inner (1)
+tests.parsing.subsettrans.terms 19918..20056 assert pilot_split_words(token, span, tail, kind, name) =
+          pilot_token_words(token, span, tail, kind, name) by PilotWordTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.projections 10546..12817 items 206 slot 204
+candidate Eq(App(200, [Var(0), Var(1), Var(2), Var(3), Var(4)]), App(203, [Var(0), Var(1), Var(2), Var(3), Var(4)]))
+Error: "kernel.theorem.unproved"
+reset (1)
+tests.parsing.subsettrans.terms 26466..26555 assert pilot_writes(g, a, t, p, row) = pilot_hits(g, a, t, p, row) by PilotWriteTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.tables 10752..11228 items 222 slot 216
+candidate Eq(App(214, [Var(0), Var(1), Var(2), Var(3), Var(4)]), App(215, [Var(0), Var(1), Var(2), Var(3), Var(4)]))
+Error: "kernel.theorem.unproved"
+swapped (1)
+tests.parsing.subsettrans.terms 26773..26908 assert pilot_chosen(g, a, t, tag, o, s, p, row) =
+                pilot_bound_rows(g, a, t, tag, o, s, p, row) by PilotBindingTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.tables 12097..12827 items 222 slot 220
+candidate Eq(App(218, [Var(0), Var(1), Var(2), Var(3), Var(4), Var(5), Var(6), Var(7)]), App(219, [Var(0), Var(1), Var(2), Var(3), Var(4), Var(5), Var(6), Var(7)]))
+Error: "kernel.theorem.unproved"
+reset-program (0)
+tests.parsing.subsettrans.terms 26466..26555 assert pilot_writes(g, a, t, p, row) = pilot_hits(g, a, t, p, row) by PilotWriteTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.tables 10752..11228 items 222 slot 216
+candidate Eq(App(214, [Var(0), Var(1), Var(2), Var(3), Var(4)]), App(215, [Var(0), Var(1), Var(2), Var(3), Var(4)]))
+release accepted
+swapped-program (0)
+tests.parsing.subsettrans.terms 26773..26908 assert pilot_chosen(g, a, t, tag, o, s, p, row) =
+                pilot_bound_rows(g, a, t, tag, o, s, p, row) by PilotBindingTransfer;
+references Ok(1076)
+producer tests.parsing.subsettrans.tables 12097..12827 items 222 slot 220
+candidate Eq(App(218, [Var(0), Var(1), Var(2), Var(3), Var(4), Var(5), Var(6), Var(7)]), App(219, [Var(0), Var(1), Var(2), Var(3), Var(4), Var(5), Var(6), Var(7)]))
+release accepted

@@ -38,3 +38,13 @@ f84bc8f9ec430cccfc32a55a90a5bb4d089fc98735bccf7d538ecd040a6ac304  ordinary.files
 f40327ae781b9b71de9590e21d2650ed0f1dd1613d0baaba547e72cbc0361c1d  main.files
 6cf24892c7f4a1d3f0a101c4c4287c0d7b73e620ada9c6ac8f3031feca485b3b  strict.files
 LISTS
+
+# Keep the #101–103 replays bound to the pre-transfer strict sources.
+(
+  cd "$W/strict"
+  for path in src/{fol,foundation,source,"$P"}/*.miz; do
+    rel=formal/${path#src/}
+    if [[ $path = src/tests/* ]]; then rel=${path#src/}; fi
+    git -C "$repo" show "7bc6eb3b5851f590fccdcd10a5752328885b4116:$rel" | cmp - "$path"
+  done
+)
