@@ -491,7 +491,7 @@ x ∈ {i,x} and y ∈ {y,i} admit all values, even when a coordinate repeats.
 ### From the two spelling inventories to tables
 
 Use the [hand coordinates](#hand-expectations-for-the-coordinate-fixture)
-and [the unrolled search in terms.miz](terms.miz#L114-L149).
+and [the search loops in terms.miz](terms.miz#L114-L149).
 The observations in [test_observation.py](test_observation.py) enumerate
 all Var keys, their direct anchors, the original byte slices, all group
 terminals (including commas and qualifiers) and type children. These
