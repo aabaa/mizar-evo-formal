@@ -45,8 +45,12 @@ run() {
 }
 
 # Keep the actual set-valued pilot, its imports, contract and caller.
-cp --parents "$P"/{singleton,calls}.miz "$W/formal/src/"
-(cd formal && cp --parents fol/syntax.miz foundation/{integers,collections,collection_lemmas,data}.miz \
+# The #151 slots and 23-line prefix belong to the original Algorithm module.
+mkdir "$W/history"
+git archive 57ead5d2d1e9c0a4fbda84a817226716aeb96534 formal "$P"/{singleton,calls}.miz |
+  tar -xC "$W/history"
+(cd "$W/history" && cp --parents "$P"/{singleton,calls}.miz "$W/formal/src/")
+(cd "$W/history/formal" && cp --parents fol/syntax.miz foundation/{integers,collections,collection_lemmas,data}.miz \
   source/{syntax,parsing}.miz "$W/formal/src/")
 cd "$W/formal"
 touch src/lib.rs

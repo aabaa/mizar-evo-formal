@@ -121,8 +121,8 @@ is present on disk. Its theorem proofs are outside that sequence.
 
 The original targets in [base_graph](../../../formal/foundation/base_graph.miz)
 and [zero](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/tests/parsing/subsettrans/zero.miz) can be compared from the line after the label up
-to, but excluding, `proof` with [collection_lemmas](../../../formal/foundation/collection_lemmas.miz)
-and [singleton](singleton.miz). Only the original statements count.
+to, but excluding, `proof` with [collection_lemmas](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/formal/foundation/collection_lemmas.miz)
+and [singleton](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/tests/parsing/subsettrans/singleton.miz). Only the original statements count.
 PilotZeroGraph counts as an original goal.
 
 ### Negative controls

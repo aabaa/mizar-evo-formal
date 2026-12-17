@@ -1,11 +1,13 @@
-# The nine-file ordinary package and the first-open cut belong to #101.
-# Later proofs move that cut and split singleton.miz across two modules.
+# Restore #100 for the nine-file package and its first-open cut.
+# Take the strict assertions and comparison controls from #101.
 repo=$root
 root="$W/history"
-mkdir "$root"
-git -C "$repo" archive 1a3d1ea6e1b4de7579fa62bf04a8de0cc80dc9c0 formal "$P" | tar -xC "$root"
-site="$root/$P"
 baseline=57ead5d2d1e9c0a4fbda84a817226716aeb96534
+hit=1a3d1ea6e1b4de7579fa62bf04a8de0cc80dc9c0
+mkdir "$root"
+git -C "$repo" archive "$baseline" formal "$P" | tar -xC "$root"
+git -C "$repo" archive "$hit" "$P/terms.miz" "$P/comparison" | tar -xC "$root"
+site="$root/$P"
 export LC_ALL=C
 
 # Use original files and paths. Check that ordinary is unchanged from
