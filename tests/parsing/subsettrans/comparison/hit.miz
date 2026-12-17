@@ -1,0 +1,35 @@
+:: #60. Test only, appended to a copy of tables.miz. O §§20.1.4, 20.2.1, 20.4.2.
+:: Hand allocation for provider X at use 8. The binder anchor is 4, not 41.
+theorem ProviderX:
+  pilot_open_row(fol_one, {fol_zero, fol_one, fol_two, fol_three}, fol_zero, fol_one) <> fol_zero
+  by PilotOpenRowNonzero;
+
+:: Normal continuations of the spelling test. On a hit the duplicate
+:: guard fell through. On a miss g, a, t and p are immaterial. Quantify
+:: over every selected serial so this also covers both tag branches.
+theorem FirstHit:
+  for g, a, t, p, name, spelling, previous, row being set st
+    (spelling = name & previous = fol_zero & row = pilot_open_row(g, a, t, p)) or
+    (spelling <> name & row = previous)
+  holds (row <> fol_zero iff spelling = name or previous <> fol_zero) &
+    (spelling = name implies previous = fol_zero & row <> fol_zero)
+proof
+  let g, a, t, p, name, spelling, previous, row be set;
+  assume Branch: (spelling = name & previous = fol_zero & row = pilot_open_row(g, a, t, p)) or
+    (spelling <> name & row = previous);
+  Hit: (spelling = name implies previous = fol_zero & row <> fol_zero)
+  proof
+    assume Match: spelling = name;
+    Assigned: (ex v being set st v = row & v <> fol_zero)
+    proof
+      New: (pilot_open_row(g, a, t, p) <> fol_zero)
+      proof
+        thus thesis by PilotOpenRowNonzero;
+      end;
+      take pilot_open_row(g, a, t, p);
+      thus thesis by Match, Branch, New;
+    end;
+    thus thesis by Branch, Match, Assigned;
+  end;
+  thus thesis by Branch, Hit;
+end;

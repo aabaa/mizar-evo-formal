@@ -9,16 +9,16 @@ Use O §§13.8.6, 14.4 and 16.2–5 for the source proofs and
 for normal returns and loop obligations.
 
 This report describes [Formal #99](https://github.com/aabaa/mizar-evo-formal/pull/99).
-For the subsequent proof of emptiness and the current Algorithm checks,
-see [projection and tree coverage](projections.md).
+See [projection and tree coverage](projections.md) for the subsequent proof
+of emptiness and [first matching row](hit.md) for the #158 checks.
 
 ## What was checked
 
 | Stage | Result on [processor #157](https://github.com/aabaa/mizar-evo/commit/9f9b38bd8c0107bef6d6e49e2d1592d290c6cd1c) |
 | --- | --- |
 | 1. Source proofs | 26 new helpers pass locally and through imports. [Cumulative counts](../../../README.md#match-premises-and-loop-boundaries) are 91 pilot helpers and 18 original statements (14 in place and [four separate](loops.md#moving-the-four-proofs)). No new original closure. |
-| 2. Algorithm references | Four of four entry graphs resolve. [terms.miz](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/terms.miz) directly cites 45 distinct helper theorems, including all 22 from [#98](loops.md), PilotBindingExists and 22 new ones. |
-| 3. Proof application in an Algorithm | 0 of 45 established. All four graphs stop at the selected type check. |
+| 2. Algorithm references | All four entry modules pass reference checks against their loaded import graphs. This does not check every transitive dependency body independently. [terms.miz](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/terms.miz) directly cites 45 distinct helper theorems, including all 22 from [#98](loops.md), PilotBindingExists and 22 new ones. |
+| 3. Proof application in an Algorithm | 0 of 45 established. All four entries stop at the selected type check. |
 | 4. Verified loops and contracts | 0 of three loops and 0 of the two normal-return contracts in terms.miz. No loop verification conditions were discharged by the Algorithm checker. |
 | 5. Strict execution and independent R | 0 runs and 0 generated R. No typed strict executable, admitted operation bindings, authenticated input and environment, or lossless codec. The [older isolated projection](loops.md#isolated-execution) reads a field only. |
 | 6. Integrated P ⇒ R | 0 decisions. A complete P conversion, independent R and a checked same-input join are still required. |

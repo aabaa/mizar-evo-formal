@@ -9,12 +9,16 @@ See §§13.8.6, 14.4 and [16.2–5](https://github.com/aabaa/mizar-evo/blob/22d6
 for sets, quantifiers and proofs, and [§§20.4–5](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md)
 for normal returns and invariants.
 
+This report records [Formal #100](https://github.com/aabaa/mizar-evo-formal/pull/100).
+The replay uses that merge for the original Algorithm inputs and reference
+counts. See [first matching row](hit.md) for the subsequent #158 checks.
+
 ## Evidence by stage
 
 | Stage | Observations on [comparison processor #157](https://github.com/aabaa/mizar-evo/commit/9f9b38bd8c0107bef6d6e49e2d1592d290c6cd1c) |
 | --- | --- |
 | 1. Source proofs | 21 new helpers pass locally and through imports, plus a stronger PilotTreeBounds. Cumulative 112 helpers and 18 original statements, 14 in place and [four separate](loops.md#moving-the-four-proofs). No additional original closure. |
-| 2. References from Algorithms | 4/4 entry graphs resolved. [terms.miz](terms.miz) directly cites 62 distinct helper theorems, the previous 45 plus 17. |
+| 2. References from Algorithms | All four entry modules passed reference checks against their loaded import graphs. [terms.miz](https://github.com/aabaa/mizar-evo-formal/blob/57ead5d2d1e9c0a4fbda84a817226716aeb96534/tests/parsing/subsettrans/terms.miz) directly cites 62 distinct helper theorems, the previous 45 plus 17. |
 | 3. Proof application in an Algorithm | 0/62 established. Selected typing stops at `algorithms.unsupported_source_types` before application. |
 | 4. Verified loops and contracts | 0/3 loops, 0/2 normal-return contracts in terms.miz. The new assertions and invariant are proof obligations. |
 | 5. Strict execution and independent R | 0 executions, 0 R. The strict graph cannot yet be typed. Executable operations, authenticated source and environment, and lossless transport remain open. |
@@ -51,7 +55,7 @@ sequence length, intersect R with the product of the proposed domain
 and the range. The graph law preserves R under this cut. A stored pair
 in the product has its actual key in the domain. This discharges the
 mathematical extra-key condition from [#99](matches.md#actual-lengths-and-increments)
-in that comparison. [Both obligations](terms.miz#L240-L255) remain explicit
+in that comparison. [Both obligations](https://github.com/aabaa/mizar-evo-formal/blob/57ead5d2d1e9c0a4fbda84a817226716aeb96534/tests/parsing/subsettrans/terms.miz#L240-L255) remain explicit
 in the strict package. Base adoption and general Algorithm proof application
 remain pending.
 
@@ -65,7 +69,7 @@ No nonemptiness or cardinality test on a fixed fixture is needed.
 parent clauses of SrcInputDef. PilotChildList extracts the complete child
 clauses of SrcLinksDef. PilotValueIndex inverts a stored pair using the
 exact domain. PilotChildOrder then obtains the slot bound and child below
-parent at every such witness. The [Algorithm](terms.miz#L255-L282) still
+parent at every such witness. The [Algorithm](https://github.com/aabaa/mizar-evo-formal/blob/57ead5d2d1e9c0a4fbda84a817226716aeb96534/tests/parsing/subsettrans/terms.miz#L255-L282) still
 has to recover the witnesses from SrcInput, identify child lists across
 all readings of a node, show closure of each path set and classify its tags.
 
@@ -81,15 +85,15 @@ in one and singleton sequence proofs for X and Y. The third name is
 lower-case x for the provider and Z for the client. Establishing the
 actual +1, +32 and +2 arithmetic, obtaining all the matched records and
 showing that every spelling witness equals the observed bytes at
-[the same Var key](terms.miz#L284-L327) remain open.
+[the same Var key](https://github.com/aabaa/mizar-evo-formal/blob/57ead5d2d1e9c0a4fbda84a817226716aeb96534/tests/parsing/subsettrans/terms.miz#L284-L327) remain open.
 
 ## Loop obligations
 
 | Cursor | Initialization, preservation and exit |
 | --- | --- |
-| [Anchors j](terms.miz#L398-L447) | [PilotCutHalf](scan.miz#L978) supplies a natural half-index for every cut, including 0 and the exit at 6. At a live cut the only pairs are (0,0), (1,2), (2,4). [PilotPositionUnique](positions.miz#L70) gives equality of the group and **half** indices for two candidates at positions of the same spelling with distinct binder names and distinct even offsets. It uses PilotHalfUnique. The match must still supply existence and these position and half-index facts for arbitrary candidates. Establish the double via pc_add, visit preservation and exit via the failed guard. |
-| [Groups i](terms.miz#L380-L457) | With successive ordinals 0,1,2 and list length 1 or 2, [PilotGroupBounds](scan.miz#L874) puts the successor of every active i in range or at exit. Derive the actual lengths and increments, start the unique target at zero, reset j without losing the scan relation, reconcile the two invariants and exclude duplicate and missing hits. |
-| [Nodes u](terms.miz#L459-L493) | The empty prefix is an explicit assertion. [PilotJoinInputs](append.miz#L873) supplies all three inputs of PilotJoin from the measured lengths, result clauses of pc_concat, two exact domains, singleton sequences and successor 0→1. [PilotExtensionCases](reach.miz#L165) classifies every pair in the extended graph as an old row or exactly the new last row, including zero. [PilotBoundStep](scan.miz#L813) gives a natural successor containing u and contained in the count. Prove the stronger cursor disjunction, the actual singleton and sum facts, admissibility of the selected row and the full prefix at exit. |
+| [Anchors j](https://github.com/aabaa/mizar-evo-formal/blob/57ead5d2d1e9c0a4fbda84a817226716aeb96534/tests/parsing/subsettrans/terms.miz#L398-L447) | [PilotCutHalf](scan.miz#L978) supplies a natural half-index for every cut, including 0 and the exit at 6. At a live cut the only pairs are (0,0), (1,2), (2,4). [PilotPositionUnique](positions.miz#L70) gives equality of the group and **half** indices for two candidates at positions of the same spelling with distinct binder names and distinct even offsets. It uses PilotHalfUnique. The match must still supply existence and these position and half-index facts for arbitrary candidates. Establish the double via pc_add, visit preservation and exit via the failed guard. |
+| [Groups i](https://github.com/aabaa/mizar-evo-formal/blob/57ead5d2d1e9c0a4fbda84a817226716aeb96534/tests/parsing/subsettrans/terms.miz#L380-L457) | With successive ordinals 0,1,2 and list length 1 or 2, [PilotGroupBounds](scan.miz#L874) puts the successor of every active i in range or at exit. Derive the actual lengths and increments, start the unique target at zero, reset j without losing the scan relation, reconcile the two invariants and exclude duplicate and missing hits. |
+| [Nodes u](https://github.com/aabaa/mizar-evo-formal/blob/57ead5d2d1e9c0a4fbda84a817226716aeb96534/tests/parsing/subsettrans/terms.miz#L459-L493) | The empty prefix is an explicit assertion. [PilotJoinInputs](append.miz#L873) supplies all three inputs of PilotJoin from the measured lengths, result clauses of pc_concat, two exact domains, singleton sequences and successor 0→1. [PilotExtensionCases](reach.miz#L165) classifies every pair in the extended graph as an old row or exactly the new last row, including zero. [PilotBoundStep](scan.miz#L813) gives a natural successor containing u and contained in the count. Prove the stronger cursor disjunction, the actual singleton and sum facts, admissibility of the selected row and the full prefix at exit. |
 
 These are reusable source implications. There was no generated Algorithm
 VC discharge. In particular, a subset bound alone does not supply a
@@ -180,7 +184,9 @@ addresses just the altered theorem's hypotheses.
 
 Five small processor cases appear above. The last ten cases use the
 strict graph. [Selected checks](comparison/selected.sh) resolve references
-and attempt typing on the same graph. All four exit 1 with the diagnostic
+in each entry module against its loaded import graph, then attempt typing
+on that entry. This does not independently validate every transitive
+dependency body. All four exit 1 with the diagnostic
 in stage 3. Ordinary `cargo mizar check` and `cargo mizar build` with
 `--offline --locked` stop at `formal: fol.syntax` with that diagnostic.
 Replacing each of PilotNoMissing, PilotCutHalf, PilotNodeProjection and
