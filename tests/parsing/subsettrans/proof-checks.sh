@@ -11,6 +11,7 @@ if (( $# )); then
   case "$1" in
     --before-146) V=dbb696ebc70e5e6a476bfe498b7f4bf9d1825029 ;;
     --after-146) V=fb024d60541ce2a05df1c086f65b3568c9264156 ;;
+    --fields-154) V=b67a00b92663999a15f65fb713aa96cdb300ab8e ;;
     --inputs-153) V=ba58aed1ff44629aced6eb8417f38b56e65bb909 ;;
     --cuts-149|--tables-149|--scan-149) V=89d537e82c50c182686f9863d20bdd937382aa26 ;;
     --pilot-148|--cuts-148) V=940592fbecdf64e32d0da1e902ffbf3db85f0ddf ;;
@@ -65,7 +66,7 @@ TOML
 for dep in build checker frontend proof resolve session; do
   echo "mizar-$dep = { path = \"../processor/crates/mizar-$dep\" }" >> "$W/probe/Cargo.toml"
 done
-if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-* || ${1-} = --cuts-* || ${1-} = --tables-149 || ${1-} = --scan-149 || ${1-} = --inputs-153 ]]; then
+if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-* || ${1-} = --cuts-* || ${1-} = --tables-149 || ${1-} = --scan-149 || ${1-} = --inputs-153 || ${1-} = --fields-154 ]]; then
   echo 'mizar-kernel = { path = "../processor/crates/mizar-kernel" }' >> "$W/probe/Cargo.toml"
 fi
 if [[ ${1-} = --pilot-148 ]]; then
@@ -96,7 +97,7 @@ if [[ ${1-} = --pilot-* ]]; then
 fi
 
 # The SRC-01 checks need neither Base fixtures nor any restriction attempt.
-if [[ ${1-} = --source-140 || ${1-} = --tables-149 || ${1-} = --scan-149 || ${1-} = --inputs-153 ]]; then
+if [[ ${1-} = --source-140 || ${1-} = --tables-149 || ${1-} = --scan-149 || ${1-} = --inputs-153 || ${1-} = --fields-154 ]]; then
   exec bash "$P/comparison/imports.sh" "$W" "$@"
 fi
 

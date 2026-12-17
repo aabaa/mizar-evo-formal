@@ -1,0 +1,88 @@
+:: #60. Base comparison for three collection_lemmas targets. As in base_prefix,
+:: import the five X-REL declarations without adding a package dependency.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§13.8.6, 14.4, 16.2–5.
+import base.relations, formal.fol.syntax;
+
+:: Transport membership in the singleton of the corresponding Base pair.
+:: Its membership law exposes the coordinates even on the diagonal.
+theorem PlanPairInjective:
+  for a, b, c, d being set st fol_pair(a, b) = fol_pair(c, d) holds a = c & b = d
+proof
+  let a, b, c, d be set;
+  assume Same: fol_pair(a, b) = fol_pair(c, d);
+  First: (fol_pair(a, b) in unordered_pair(ordered_pair(a, b), ordered_pair(a, b)))
+  proof
+    thus thesis by OrderedPairDef, UnorderedPairDef, FolPairDef;
+  end;
+  Other: (ex p being set st p = fol_pair(c, d) &
+    p in unordered_pair(ordered_pair(a, b), ordered_pair(a, b)))
+  proof
+    take fol_pair(c, d);
+    thus thesis by Same, First;
+  end;
+  thus thesis by Other, OrderedPairDef, UnorderedPairDef, FolPairDef;
+end;
+
+:: All graph members are in the product of the domain and the range.
+:: Transfer the queried pair to that product before projecting the key.
+theorem PlanGraphLookup:
+  for R, A, x, y, z being set st fol_graph(R, A) holds
+    (fol_value(R, x, y) implies x in A) &
+    ((fol_value(R, x, y) & fol_value(R, x, z)) implies y = z)
+proof
+  let R, A, x, y, z be set;
+  assume Graph: fol_graph(R, A);
+  Shape: (ex S being set st S = R & S = set_intersection(R, cartesian_product(A, graph_range(R))))
+  proof
+    take R;
+    thus thesis by Graph, FolGraphDef, FolPairDef, OrderedPairDef, UnorderedPairDef,
+      SetIntersectionDef, CartesianProductDef, GraphRangeDef;
+  end;
+  Domain: (fol_value(R, x, y) implies x in A)
+  proof
+    assume Row: fol_value(R, x, y);
+    Cut: (fol_pair(x, y) in set_intersection(R, cartesian_product(A, graph_range(R))))
+    proof
+      thus thesis by Row, Shape, FolValueDef;
+    end;
+    thus thesis by Cut, SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+  end;
+  Values: (fol_value(R, x, y) & fol_value(R, x, z) implies y = z)
+  proof
+    assume Both: fol_value(R, x, y) & fol_value(R, x, z);
+    Key: (x in A)
+    proof
+      thus thesis by Both, Domain;
+    end;
+    thus thesis by Graph, Both, Key, FolGraphDef;
+  end;
+  thus thesis by Domain, Values;
+end;
+
+:: Apply the same cut at the successor domain and specialize its membership law.
+theorem PlanBoundaryDomain:
+  for R, n, m, i, x being set st fol_successor(n, m) & fol_graph(R, m) &
+    fol_value(R, i, x) holds i in n or i = n
+proof
+  let R, n, m, i, x be set;
+  assume Boundary: fol_successor(n, m) & fol_graph(R, m) & fol_value(R, i, x);
+  Shape: (ex S being set st S = R & S = set_intersection(R, cartesian_product(m, graph_range(R))))
+  proof
+    take R;
+    thus thesis by Boundary, FolGraphDef, FolPairDef, OrderedPairDef, UnorderedPairDef,
+      SetIntersectionDef, CartesianProductDef, GraphRangeDef;
+  end;
+  Cut: (fol_pair(i, x) in set_intersection(R, cartesian_product(m, graph_range(R))))
+  proof
+    thus thesis by Boundary, Shape, FolValueDef;
+  end;
+  Domain: (i in m)
+  proof
+    thus thesis by Cut, SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef, FolPairDef;
+  end;
+  Step: (i in m iff i in n or i = n)
+  proof
+    thus thesis by Boundary, FolSuccessorDef;
+  end;
+  thus thesis by Domain, Step;
+end;

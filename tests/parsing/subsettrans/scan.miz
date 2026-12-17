@@ -28,7 +28,7 @@ theorem PilotScanStart:
 theorem PilotScanStep:
   for h, e, i, j, k, l, w, r being set st
     (pilot_cursor h, e, i, j, w, r) &
-    (e in k iff e in j or e = j) & (e in l iff e in k or e = k) &
+    (fol_successor j, k) & (fol_successor k, l) &
     (h = i implies e <> k) & not i in i & not j in j holds
     ex b being set st b = l &
     ((h = i & e = j) implies r = fol_zero & (pilot_cursor h, e, i, b, w, w)) &
@@ -36,7 +36,7 @@ theorem PilotScanStep:
 proof
   let h, e, i, j, k, l, w, r be set;
   assume Given: (pilot_cursor h, e, i, j, w, r) &
-    (e in k iff e in j or e = j) & (e in l iff e in k or e = k) &
+    (fol_successor j, k) & (fol_successor k, l) &
     (h = i implies e <> k) & not i in i & not j in j;
   Old: (pilot_cursor h, e, i, j, w, r)
   proof
@@ -44,11 +44,11 @@ proof
   end;
   First: (e in k iff e in j or e = j)
   proof
-    thus thesis by Given;
+    thus thesis by Given, FolSuccessorDef;
   end;
   Second: (e in l iff e in k or e = k)
   proof
-    thus thesis by Given;
+    thus thesis by Given, FolSuccessorDef;
   end;
   Odd: (h = i implies e <> k)
   proof
@@ -79,12 +79,12 @@ end;
 theorem PilotGroupStep:
   for h, e, i, j, m, w, r being set st
     (pilot_cursor h, e, i, j, w, r) &
-    (h in m iff h in i or h = i) & (h = i implies e in j) holds
+    (fol_successor i, m) & (h = i implies e in j) holds
     ex a being set st a = m & (pilot_cursor h, e, a, fol_zero, w, r)
 proof
   let h, e, i, j, m, w, r be set;
   assume Given: (pilot_cursor h, e, i, j, w, r) &
-    (h in m iff h in i or h = i) & (h = i implies e in j);
+    (fol_successor i, m) & (h = i implies e in j);
   Empty: (not e in fol_zero)
   proof
     thus thesis by FolZeroDef;
@@ -95,7 +95,7 @@ proof
   end;
   Next: (h in m iff h in i or h = i) & (h = i implies e in j)
   proof
-    thus thesis by Given;
+    thus thesis by Given, FolSuccessorDef;
   end;
   Same: ((pilot_covered h, e, m, fol_zero) iff (pilot_covered h, e, i, j))
   proof

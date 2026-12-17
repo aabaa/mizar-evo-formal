@@ -1,15 +1,14 @@
 :: #60. TR-03/04 for the strict pair. O 22d63fd0673b9b00e589ef4c363f67ca350277ec
 :: §§13.8.6, 14.4, 16.2–5, 20.4.1. See README.md for projection assumptions.
-import base.relations, formal.fol.syntax as FolSyntax, .tables, .occurrences;
+import formal.fol.syntax as FolSyntax, .tables, .occurrences;
 
-:: Graph shape on one side and totality on the other supply the
-:: respective values at i. Pair injectivity reduces the target pair
-:: equation to agreement of these values. The guard on p keeps y as
-:: a witness until the cut step, where emptiness discharges the guard.
-:: Both sequences therefore equal their intersection.
+:: A member of either sequence supplies a key. Totality on the other
+:: side gives a value there. Agreement identifies the two rows.
 
 theorem PilotSequenceExt:
-  for n being set holds ex m being set st m = n & (pilot_ext m) &
+  for n being set holds ex m being set st m = n &
+    (for R, T being set st (fol_sequence R, m) & (fol_sequence T, m) &
+      (pilot_agree R, T, m) holds R = T) &
     (for F, A being set st (pilot_functional A, m) & (pilot_tables F, A, m)
       holds (pilot_family F, m))
 proof
@@ -19,37 +18,12 @@ proof
   proof
     let R, T be set;
     assume Given: (fol_sequence R, n) & (fol_sequence T, n) & (pilot_agree R, T, n);
-    Forward: (for p being object st p in R holds
-      ex i being set st i in n & p in R &
-        (ex y being set st (fol_value T, i, y) &
-          (not p in fol_zero implies p = ordered_pair(i, y))))
+    Members: (for p being object holds (p in R iff p in T))
     proof
-      thus thesis by Given, PilotAgreeDef, FolSequenceDef, FolGraphDef, FolValueDef,
-        FolPairDef, OrderedPairDef, UnorderedPairDef;
+      let p be object;
+      thus thesis by Given, PilotAgreeDef, FolSequenceDef, FolGraphDef, FolValueDef;
     end;
-    CutR: (R = set_intersection(R, T))
-    proof
-      thus thesis by Forward, FolZeroDef, FolValueDef, FolPairDef, OrderedPairDef,
-        UnorderedPairDef, SetIntersectionDef;
-    end;
-    Backward: (for p being object st p in T holds
-      ex i being set st i in n & p in T &
-        (ex y being set st (fol_value R, i, y) &
-          (not p in fol_zero implies p = ordered_pair(i, y))))
-    proof
-      thus thesis by Given, PilotAgreeDef, FolSequenceDef, FolGraphDef, FolValueDef,
-        FolPairDef, OrderedPairDef, UnorderedPairDef;
-    end;
-    CutT: (T = set_intersection(R, T))
-    proof
-      thus thesis by Backward, FolZeroDef, FolValueDef, FolPairDef, OrderedPairDef,
-        UnorderedPairDef, SetIntersectionDef;
-    end;
-    Identity: (for X, Y being set st X = set_intersection(R, T) & Y = set_intersection(R, T) holds X = Y)
-    proof
-      thus thesis;
-    end;
-    thus thesis by CutR, CutT, Identity;
+    thus thesis by Members;
   end;
   :: Apply the law to any two family members using their rows in A.
   Families: (for F, A being set st (pilot_functional A, n) & (pilot_tables F, A, n)
@@ -122,5 +96,5 @@ proof
     thus thesis by Tables, PilotFamilyDef;
   end;
   take n;
-  thus thesis by Law, Families, PilotExtDef;
+  thus thesis by Law, Families;
 end;

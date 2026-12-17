@@ -1,0 +1,101 @@
+:: #60. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§14.4, 16.2–5, 20.4–5.
+import formal.fol.syntax as FolSyntax, formal.foundation.collections, .occurrences;
+
+definition
+  let R, n, T be set;
+  pred PilotPreservedDef: pilot_preserved(R, n, T) means
+    for i being set st i in n holds for y being set st y in {i, y} holds
+      ((fol_value T, i, y) iff (fol_value R, i, y));
+end;
+
+theorem PilotAppendFits:
+  for R, A, n, x, T, m being set st
+    (pilot_fits R, A, n) & (fol_value A, n, x) & (fol_successor n, m) &
+    (fol_sequence T, m) & (fol_value T, n, x) &
+    (pilot_preserved R, n, T)
+  holds ex U being set st U = T & (lib_append R, n, x, U) & (pilot_fits U, A, m)
+proof
+  let R, A, n, x, T, m be set;
+  assume Input: (pilot_fits R, A, n) & (fol_value A, n, x) & (fol_successor n, m) &
+    (fol_sequence T, m) & (fol_value T, n, x) &
+    (pilot_preserved R, n, T);
+  Copy: (pilot_preserved R, n, T)
+  proof
+    thus thesis by Input;
+  end;
+  Length: (n in m & (for i being set st i in m holds i in n or i = n))
+  proof
+    Present: (n in m iff n in n or n = n)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    Previous: (for i being set st i in m holds i in n or i = n)
+    proof
+      let i be set;
+      assume Entry: i in m;
+      Step: (i in m iff i in n or i = n)
+      proof
+        thus thesis by Input, FolSuccessorDef;
+      end;
+      thus thesis by Step, Entry;
+    end;
+    thus thesis by Present, Previous;
+  end;
+  Rows: (for i, y being set st i in n holds ((fol_value T, i, y) iff (fol_value R, i, y)))
+  proof
+    let i, y be set;
+    assume Key: i in n;
+    Guard: (y in {i, y})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Copy, Key, Guard, PilotPreservedDef;
+  end;
+  Size: (ex b being set st (fol_successor n, b) & (fol_sequence T, b))
+  proof
+    take m;
+    thus thesis by Input;
+  end;
+  Append: (lib_append R, n, x, T)
+  proof
+    thus thesis by Input, Rows, Size, PilotFitsDef, LibAppendDef;
+  end;
+  Old: (for i being set st i in n holds (pilot_allowed T, A, i))
+  proof
+    let i be set;
+    assume Key: i in n;
+    Values: (for y being set st y in {i, y} holds ((fol_value T, i, y) implies (fol_value A, i, y)))
+    proof
+      let y be set;
+      assume Guard: y in {i, y};
+      assume Present: (fol_value T, i, y);
+      Earlier: (fol_value R, i, y)
+      proof
+        thus thesis by Copy, Key, Guard, Present, PilotPreservedDef;
+      end;
+      Fit: (pilot_fits R, A, n)
+      proof
+        thus thesis by Input;
+      end;
+      thus thesis by Fit, Key, Guard, Earlier, PilotFitsDef, PilotAllowedDef;
+    end;
+    thus thesis by Values, PilotAllowedDef;
+  end;
+  Last: (pilot_allowed T, A, n)
+  proof
+    Values: (for y being set st y in {n, y} holds ((fol_value T, n, y) implies (fol_value A, n, y)))
+    proof
+      let y be set;
+      assume Guard: y in {n, y};
+      assume Slot: (fol_value T, n, y);
+      Equal: (y = x)
+      proof
+        thus thesis by Input, Slot, Length, FolSequenceDef, FolGraphDef;
+      end;
+      thus thesis by Input, Equal;
+    end;
+    thus thesis by Values, PilotAllowedDef;
+  end;
+  take T;
+  thus thesis by Input, Append, Length, Old, Last, PilotFitsDef;
+end;

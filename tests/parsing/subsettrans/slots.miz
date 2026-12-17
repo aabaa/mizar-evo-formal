@@ -1,0 +1,317 @@
+:: #60. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§14.4, 16.2–5, 20.4–5.
+import base.relations, formal.fol.syntax as FolSyntax, formal.source.syntax, .walk, .scan;
+
+:: An arbitrary candidate, with its witnesses still hidden. Identify
+:: the matched group, anchor, first child and type row in I.nodes.
+:: A second read of the token must recover its original Code record.
+theorem PilotInputCandidate:
+  for I being SrcInput holds
+    for n, m, u, span, children, g, t, p, s, A, C, D, K, H, J, U, k, e, d, a, x, v, F, z, b, q, r, leaf being set st
+      (fol_sequence I.nodes, n) & u in n & g in n & t in n &
+      (fol_value I.nodes, u, src_node(src_term, span, src_var, U, children, fol_zero)) &
+      (fol_value I.nodes, g, src_node(src_bindings, p, src_notation, A, C, D)) &
+      (fol_value I.nodes, t, src_node(src_type, s, K, H, fol_zero, J)) &
+      (fol_sequence C, fol_one) & fol_zero in fol_one & (fol_value C, fol_zero, t) &
+      (fol_sequence A, k) & e in k & (fol_value A, e, x) &
+      (fol_sequence I.tokens, m) & x in m & (src_token_at I.tokens, x, v, src_code, F) &
+      (pilot_at_slot I.tokens, A, U, d, e, a) &
+      (fol_value I.nodes, u, leaf) & (fol_value I.nodes, g, z) & (fol_value C, fol_zero, b) &
+      (fol_value I.nodes, t, q) & (fol_value I.tokens, x, r)
+    holds (fol_natural d) & a = x & b = t & r = src_token(v, src_code, F) &
+      leaf = src_node(src_term, span, src_var, U, children, fol_zero) &
+      z = src_node(src_bindings, p, src_notation, A, C, D) &
+      q = src_node(src_type, s, K, H, fol_zero, J)
+  by PilotAtDef, SrcTokenAtDef, FolSequenceDef, FolGraphDef;
+
+:: For arbitrary witnesses of PilotAtDef in walk, recover the two
+:: actual token indices. No inverse of pc_get is assumed.
+theorem PilotSlotWitness:
+  for A, U, k, l, e, x, y, a, b, T, v, w, B being set st
+    (fol_sequence A, k) & e in k & (fol_value A, e, x) &
+    (fol_sequence U, l) & fol_zero in l & (fol_value U, fol_zero, y) &
+    (fol_value A, e, a) & (fol_value U, fol_zero, b) &
+    (src_token_at T, a, v, src_code, B) & (src_token_at T, b, w, src_code, B)
+  holds ex r, s being set st r = a & r = x & s = b & s = y &
+    (src_token_at T, r, v, src_code, B) & (src_token_at T, s, w, src_code, B)
+proof
+  let A, U, k, l, e, x, y, a, b, T, v, w, B be set;
+  assume Read: (fol_sequence A, k) & e in k & (fol_value A, e, x) &
+    (fol_sequence U, l) & fol_zero in l & (fol_value U, fol_zero, y) &
+    (fol_value A, e, a) & (fol_value U, fol_zero, b) &
+    (src_token_at T, a, v, src_code, B) & (src_token_at T, b, w, src_code, B);
+  Group: (a = x)
+  proof
+    thus thesis by Read, FolSequenceDef, FolGraphDef;
+  end;
+  Leaf: (b = y)
+  proof
+    thus thesis by Read, FolSequenceDef, FolGraphDef;
+  end;
+  take a, b;
+  thus thesis by Group, Leaf, Read;
+end;
+
+:: Invert a Code read at either recovered index, including both nested
+:: coordinates of SrcTokenDef. The validity of each index is required.
+theorem PilotCodeUnique:
+  for T, m, i, v, w, B, F being set st (fol_sequence T, m) & i in m &
+    (src_token_at T, i, v, src_code, B) & (src_token_at T, i, w, src_code, F)
+  holds ex b being set st b = B & b = F & v = w
+proof
+  let T, m, i, v, w, B, F be set;
+  assume Input: (fol_sequence T, m) & i in m &
+    (src_token_at T, i, v, src_code, B) & (src_token_at T, i, w, src_code, F);
+  Same: (src_token(v, src_code, B) = src_token(w, src_code, F))
+  proof
+    thus thesis by Input, SrcTokenAtDef, FolSequenceDef, FolGraphDef;
+  end;
+  Encoded: (fol_pair(v, fol_pair(src_code, B)) in unordered_pair(ordered_pair(v, fol_pair(src_code, B)),
+    ordered_pair(v, fol_pair(src_code, B))))
+  proof
+    thus thesis by OrderedPairDef, UnorderedPairDef, FolPairDef;
+  end;
+  First: (src_token(v, src_code, B) in unordered_pair(ordered_pair(v, fol_pair(src_code, B)),
+    ordered_pair(v, fol_pair(src_code, B))))
+  proof
+    thus thesis by Encoded, SrcTokenDef;
+  end;
+  Other: (src_token(w, src_code, F) in unordered_pair(ordered_pair(v, fol_pair(src_code, B)),
+    ordered_pair(v, fol_pair(src_code, B))))
+  proof
+    thus thesis by First, Same;
+  end;
+  Pair: (fol_pair(w, fol_pair(src_code, F)) in unordered_pair(ordered_pair(v, fol_pair(src_code, B)),
+    ordered_pair(v, fol_pair(src_code, B))))
+  proof
+    thus thesis by Other, SrcTokenDef;
+  end;
+  Parts: (v = w & fol_pair(src_code, B) = fol_pair(src_code, F))
+  proof
+    thus thesis by Pair, OrderedPairDef, UnorderedPairDef, FolPairDef;
+  end;
+  Tag: (fol_pair(src_code, B) in unordered_pair(ordered_pair(src_code, B), ordered_pair(src_code, B)))
+  proof
+    thus thesis by OrderedPairDef, UnorderedPairDef, FolPairDef;
+  end;
+  Payload: (fol_pair(src_code, F) in unordered_pair(ordered_pair(src_code, B), ordered_pair(src_code, B)))
+  proof
+    thus thesis by Parts, Tag;
+  end;
+  take B;
+  thus thesis by Parts, Payload, OrderedPairDef, UnorderedPairDef, FolPairDef;
+end;
+
+:: The two matched group lists have no further rows.
+theorem PilotGroupLists:
+  for g, h, i, q being set holds
+    ((fol_value src_seq1(g), i, q) iff i = fol_zero & q = g) &
+    ((fol_value src_seq2(g, h), i, q) iff (i = fol_zero & q = g) or (i = fol_one & q = h))
+proof
+  let g, h, i, q be set;
+  Client: (ex L being set st L = src_seq1(g) & L = unordered_pair(fol_pair(fol_zero, g), fol_pair(fol_zero, g)))
+  proof
+    take src_seq1(g);
+    thus thesis by SrcSeq1Def, UnorderedPairDef;
+  end;
+  Provider: (src_seq2(g, h) = unordered_pair(fol_pair(fol_zero, g), fol_pair(fol_one, h)))
+  proof
+    thus thesis by SrcSeq2Def, UnorderedPairDef;
+  end;
+  One: (ordered_pair(i, q) in src_seq1(g) iff
+    ordered_pair(i, q) in unordered_pair(fol_pair(fol_zero, g), fol_pair(fol_zero, g)))
+  proof
+    thus thesis by Client;
+  end;
+  Two: (ordered_pair(i, q) in src_seq2(g, h) iff
+    ordered_pair(i, q) in unordered_pair(fol_pair(fol_zero, g), fol_pair(fol_one, h)))
+  proof
+    thus thesis by Provider;
+  end;
+  Single: ((fol_value src_seq1(g), i, q) iff i = fol_zero & q = g)
+  proof
+    Lookup: ((fol_value src_seq1(g), i, q) iff ordered_pair(i, q) in src_seq1(g))
+    proof
+      thus thesis by FolValueDef, FolPairDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Slot: (ordered_pair(i, q) in src_seq1(g) iff i = fol_zero & q = g)
+    proof
+      thus thesis by One, OrderedPairDef, UnorderedPairDef, FolPairDef;
+    end;
+    thus thesis by Lookup, Slot;
+  end;
+  Double: ((fol_value src_seq2(g, h), i, q) iff (i = fol_zero & q = g) or (i = fol_one & q = h))
+  proof
+    Lookup: ((fol_value src_seq2(g, h), i, q) iff ordered_pair(i, q) in src_seq2(g, h))
+    proof
+      thus thesis by FolValueDef, FolPairDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Slot: (ordered_pair(i, q) in src_seq2(g, h) iff (i = fol_zero & q = g) or (i = fol_one & q = h))
+    proof
+      thus thesis by Two, OrderedPairDef, UnorderedPairDef, FolPairDef;
+    end;
+    thus thesis by Lookup, Slot;
+  end;
+  thus thesis by Single, Double;
+end;
+
+:: For a doubled index e the arithmetic layer must exclude the odd
+:: slots. Specialize the six successor laws at this arbitrary e.
+theorem PilotEvenBounds:
+  for e, four, five, six being set st
+    (fol_successor fol_zero, fol_one) & (fol_successor fol_one, fol_two) &
+    (fol_successor fol_two, fol_three) & (fol_successor fol_three, four) &
+    (fol_successor four, five) & (fol_successor five, six) &
+    e <> fol_one & e <> fol_three & e <> five
+  holds ex j being set st j = e & (j in fol_two iff j = fol_zero) &
+    (j in four iff j = fol_zero or j = fol_two) &
+    (j in six iff j = fol_zero or j = fol_two or j = four)
+proof
+  let e, four, five, six be set;
+  assume Steps: (fol_successor fol_zero, fol_one) & (fol_successor fol_one, fol_two) &
+    (fol_successor fol_two, fol_three) & (fol_successor fol_three, four) &
+    (fol_successor four, five) & (fol_successor five, six) &
+    e <> fol_one & e <> fol_three & e <> five;
+  First: ((e in fol_one iff e in fol_zero or e = fol_zero) &
+    (e in fol_two iff e in fol_one or e = fol_one))
+  proof
+    thus thesis by Steps, FolSuccessorDef;
+  end;
+  Second: ((e in fol_three iff e in fol_two or e = fol_two) &
+    (e in four iff e in fol_three or e = fol_three))
+  proof
+    thus thesis by Steps, FolSuccessorDef;
+  end;
+  Last: ((e in five iff e in four or e = four) & (e in six iff e in five or e = five))
+  proof
+    thus thesis by Steps, FolSuccessorDef;
+  end;
+  Two: (e in fol_two iff e = fol_zero)
+  proof
+    Skip: (e <> fol_one)
+    proof
+      thus thesis by Steps;
+    end;
+    thus thesis by First, Skip, FolZeroDef;
+  end;
+  Four: (e in four iff e = fol_zero or e = fol_two)
+  proof
+    Skip: (e <> fol_three)
+    proof
+      thus thesis by Steps;
+    end;
+    thus thesis by Second, Skip, Two;
+  end;
+  Six: (e in six iff e = fol_zero or e = fol_two or e = four)
+  proof
+    Skip: (e <> five)
+    proof
+      thus thesis by Steps;
+    end;
+    Extend: (e in six iff e in four or e = four)
+    proof
+      thus thesis by Last, Skip;
+    end;
+    thus thesis by Extend, Four;
+  end;
+  take e;
+  thus thesis by Two, Four, Six;
+end;
+
+:: The third coordinate (i,j) is (1,0) or (0,4). Supply the spelling
+:: at each of the three legal slots, and exclude every other slot.
+theorem PilotVisitDomain:
+  for f, g, h, i, j, u, e being set holds
+    ((ex B being set st (pilot_position B, f, g, h, i, j, u, e)) iff
+      (u = fol_zero & (e = fol_zero or e = fol_two)) or (u = i & e = j))
+proof
+  let f, g, h, i, j, u, e be set;
+  First: (u = fol_zero & e = fol_zero implies
+    ex B being set st (pilot_position B, f, g, h, i, j, u, e))
+  proof
+    assume Here: u = fol_zero & e = fol_zero;
+    take f;
+    thus thesis by Here, PilotPositionDef;
+  end;
+  Second: (u = fol_zero & e = fol_two implies
+    ex B being set st (pilot_position B, f, g, h, i, j, u, e))
+  proof
+    assume Here: u = fol_zero & e = fol_two;
+    take g;
+    thus thesis by Here, PilotPositionDef;
+  end;
+  Third: (u = i & e = j implies ex B being set st (pilot_position B, f, g, h, i, j, u, e))
+  proof
+    assume Here: u = i & e = j;
+    take h;
+    thus thesis by Here, PilotPositionDef;
+  end;
+  thus thesis by First, Second, Third, PilotPositionDef;
+end;
+
+definition
+  let B, f, g, h, i, j, k, l be set;
+  pred PilotPriorDef: pilot_prior(B, f, g, h, i, j, k, l) means
+    ex x, y being set st (pilot_position B, f, g, h, i, j, x, y) & (pilot_covered x, y, k, l);
+end;
+
+:: Collapse the scan at an arbitrary boundary. Agreement is required
+:: for every earlier match, even if two writes would produce the same row.
+theorem PilotSeenExactly:
+  for B, f, g, h, i, j, u, e, k, l, w, r being set st f <> g & f <> h & g <> h &
+    (pilot_position B, f, g, h, i, j, u, e) & w <> fol_zero
+  holds ex a, b being set st a = u & b = e &
+      (for x, y being set st (pilot_position B, f, g, h, i, j, x, y) holds x = a & y = b) &
+      ((pilot_cursor a, b, k, l, w, r) iff
+        ((r <> fol_zero iff (pilot_prior B, f, g, h, i, j, k, l)) &
+          ((pilot_prior B, f, g, h, i, j, k, l) implies r = w))) &
+      (for x, y being set st (pilot_position B, f, g, h, i, j, x, y) &
+        (pilot_covered x, y, k, l) & (pilot_cursor a, b, k, l, w, r) holds r = w)
+proof
+  let B, f, g, h, i, j, u, e, k, l, w, r be set;
+  assume Input: f <> g & f <> h & g <> h &
+    (pilot_position B, f, g, h, i, j, u, e) & w <> fol_zero;
+  Only: (for x, y being set st (pilot_position B, f, g, h, i, j, x, y) holds x = u & y = e)
+  proof
+    thus thesis by Input, PilotPositionDef;
+  end;
+  Seen: ((pilot_covered u, e, k, l) iff (pilot_prior B, f, g, h, i, j, k, l))
+  proof
+    Forward: ((pilot_covered u, e, k, l) implies (pilot_prior B, f, g, h, i, j, k, l))
+    proof
+      assume Past: (pilot_covered u, e, k, l);
+      Witness: (ex x, y being set st (pilot_position B, f, g, h, i, j, x, y) &
+        (pilot_covered x, y, k, l))
+      proof
+        take u, e;
+        thus thesis by Past, Input;
+      end;
+      thus thesis by Witness, PilotPriorDef;
+    end;
+    Back: ((pilot_prior B, f, g, h, i, j, k, l) implies (pilot_covered u, e, k, l))
+    proof
+      thus thesis by Input, PilotPriorDef, PilotPositionDef;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  All: (for x, y being set st (pilot_position B, f, g, h, i, j, x, y) &
+    (pilot_covered x, y, k, l) & (pilot_cursor u, e, k, l, w, r) holds r = w)
+  proof
+    thus thesis by Input, PilotPositionDef, PilotCursorDef;
+  end;
+  Nonzero: (w <> fol_zero)
+  proof
+    thus thesis by Input;
+  end;
+  Match: ((pilot_cursor u, e, k, l, w, r) iff
+    ((r <> fol_zero iff (pilot_prior B, f, g, h, i, j, k, l)) &
+      ((pilot_prior B, f, g, h, i, j, k, l) implies r = w)))
+  proof
+    Written: (r = w implies r <> fol_zero)
+    proof
+      thus thesis by Nonzero;
+    end;
+    thus thesis by Seen, Written, PilotCursorDef;
+  end;
+  take u, e;
+  thus thesis by Only, Match, All;
+end;

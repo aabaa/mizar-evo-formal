@@ -168,13 +168,54 @@ proof
   thus thesis by Member, Empty;
 end;
 
-open theorem EmptySequence:
+theorem EmptySequence:
   (fol_sequence(fol_zero, fol_zero)) & (lib_at(fol_zero, fol_zero, fol_zero, lib_none))
 proof
-  Zero: fol_natural(fol_zero) by FolZeroDef, FolNaturalDef, FolTransitiveDef,
-    FolSetMembersDef, FolSubsetDef;
-  Graph: fol_graph(fol_zero, fol_zero) by FolZeroDef, FolGraphDef, FolSetMembersDef;
-  thus thesis by Zero, Graph, FolSequenceDef, LibAtDef, FolZeroDef;
+  Bounds: (for A being set st fol_subset(A, fol_zero) & A <> fol_zero holds
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, fol_zero) & A <> fol_zero;
+    Empty: (ex B being set st B = A & B = fol_zero)
+    proof
+      take A;
+      thus thesis by Part, FolSubsetDef, FolZeroDef;
+    end;
+    thus thesis by Part, Empty;
+  end;
+  Zero: (fol_natural fol_zero)
+  proof
+    thus thesis by Bounds, FolZeroDef, FolNaturalDef, FolTransitiveDef, FolSetMembersDef;
+  end;
+  thus thesis by Zero, FolZeroDef, FolSequenceDef, FolGraphDef, FolSetMembersDef, LibAtDef;
+end;
+
+:: The empty sequence also enumerates the empty map domain.
+theorem AbsentIsNone:
+  (lib_lookup(fol_zero, fol_zero, fol_one, lib_none))
+proof
+  Bounds: (for A being set st fol_subset(A, fol_zero) & A <> fol_zero holds
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, fol_zero) & A <> fol_zero;
+    Empty: (A = fol_zero)
+    proof
+      thus thesis by Part, FolSubsetDef, FolZeroDef;
+    end;
+    thus thesis by Part, Empty;
+  end;
+  Witness: (ex R, n being set st fol_sequence(R, n) &
+    (for y being set holds (y in fol_zero iff ex i being set st i in n & fol_value(R, i, y))))
+  proof
+    take fol_zero, fol_zero;
+    thus thesis by Bounds, FolNaturalDef, FolTransitiveDef, FolSetMembersDef, FolZeroDef,
+      FolSequenceDef, FolGraphDef;
+  end;
+  thus thesis by Witness, LibLookupDef, LibMapDef, FolFiniteDef, FolGraphDef,
+    FolSetMembersDef, FolZeroDef;
 end;
 
 open theorem AppendAndAt:
@@ -297,19 +338,6 @@ proof
   thus lib_lookup(lib_singleton_sequence(fol_zero), {fol_zero}, fol_zero, lib_some(fol_zero))
     by Graph, Finite, Rows, LibMapDef, LibLookupDef;
   thus thesis by LibSomeDef, LibNoneDef, PlanPairInjective, FolZeroDef, FolOneDef;
-end;
-
-open theorem AbsentIsNone:
-  (lib_lookup(fol_zero, fol_zero, fol_one, lib_none))
-proof
-  EmptyGraph: fol_graph(fol_zero, fol_zero) by FolZeroDef, FolGraphDef, FolSetMembersDef;
-  Zero: fol_natural(fol_zero) by FolZeroDef, FolNaturalDef, FolTransitiveDef,
-    FolSetMembersDef, FolSubsetDef;
-  Empty: fol_sequence(fol_zero, fol_zero) by EmptyGraph, Zero, FolSequenceDef;
-  Finite: fol_finite(fol_zero) by Empty, FolZeroDef, FolFiniteDef, FolSetMembersDef;
-  consider r being set such that ResultAtOne: lib_lookup(fol_zero, fol_zero, fol_one, r)
-    by EmptyGraph, Finite, LibMapDef, PlanLookupExistsUnique;
-  thus thesis by ResultAtOne, FolZeroDef, LibLookupDef;
 end;
 
 open theorem PutOverwrites:
