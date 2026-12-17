@@ -6,14 +6,21 @@ source "$repo/$P/comparison/site-check.sh"
 original=$W/matched
 cp -r "$W/current" "$original"
 cd "$original"
-cp "$repo/$P"/{terms,tables,binding}.miz "src/$P/"
+# Preserve the signed #106 inputs and assertion offsets.
+base106=58de8b751b66fa52e276261871373667543d0661
+git -C "$repo" archive "$base106" "$P"/{terms,tables,binding}.miz | tar -xC src
 for path in src/{fol,foundation,source,"$P"}/*.miz; do
   rel=formal/${path#src/}
   if [[ $path = src/tests/* ]]; then rel=${path#src/}; fi
-  cmp "$repo/$rel" "$path"
+  git -C "$repo" show "$base106:$rel" | cmp - "$path"
 done
 find . -type f -print0 | sort -z | xargs -0 sha256sum > "$W/matched.files"
 (cd "$W" && echo '7d880c5f1b53591eb7f781f4817b2408ed1b596ec158b1f543dbe1d07a0aea7d  matched.files' | sha256sum -c -)
+
+if [[ $2 = --pilot-groups ]]; then
+  source "$repo/$P/comparison/groups.sh"
+  return
+fi
 
 probe whole refs "$mod.whole" success 0876a2d7ee3ac141c3ac1fc2b0a3b8303cda1cb1d815844ee4d95e7eaaedcca6
 probe terms selected "$mod.terms" algorithms.unsupported_source_types "loaded $mod.terms 27" 'references 1132'

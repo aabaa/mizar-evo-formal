@@ -20,7 +20,9 @@ git -C "$root" archive "$base" "$P"/{head,group,words,cursor,restricted,whole,te
 (cd "$W" && echo 'f40327ae781b9b71de9590e21d2650ed0f1dd1613d0baaba547e72cbc0361c1d  strict100.files' | sha256sum -c -)
 
 cp "$root/formal/foundation/collection_lemmas.miz" "$pair"
-(cd "$root" && cp --parents "$P"/{singleton,read,calls}.miz "$W/offset-package/src/")
+# The later strict group proofs add imports to singleton.
+git -C "$root" archive 58de8b751b66fa52e276261871373667543d0661 "$P"/{singleton,read,calls}.miz |
+  tar -xC "$W/offset-package/src"
 git -C "$root" show "$base":formal/foundation/collection_lemmas.miz > "$W/old-collection"
 git -C "$root" show "$base":"$P/singleton.miz" > "$W/old-singleton"
 for name in PlanPairInjective PlanGraphLookup PlanBoundaryDomain PilotZeroGraph; do
