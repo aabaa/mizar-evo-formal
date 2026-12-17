@@ -91,6 +91,11 @@ if [[ $2 = --matches-157 ]]; then
   exit 0
 fi
 
+if [[ $2 = --pilot-offsets-158 ]]; then
+  source "$root/$P/comparison/offsets.sh"
+  exit 0
+fi
+
 if [[ $2 = --loops-155 ]]; then
   mkdir "$W/history"
   git -C "$root" archive 3c171b3bf525c85c5eae1a1aba54f3d5e05abe41 formal "$P" | tar -xC "$W/history"
@@ -397,7 +402,9 @@ if [[ $2 = --tables-149 ]]; then
   mod=formal.foundation.collection_lemmas
   path=formal/foundation/collection_lemmas.miz
   probe full-prefix imported "$mod" subset.source.unsupported_or_inconsistent "loaded $mod"
-  sed '/^open theorem /,$d' "$root/$path" > "$W/prefix"
+  # Use the #149 entry boundary, before the three in-place proofs.
+  git -C "$root" show 57ead5d2d1e9c0a4fbda84a817226716aeb96534:"$path" |
+    sed '/^open theorem /,$d' > "$W/prefix"
   git -C "$root" show 0fec839a4d9e8377b654b888cd735840de3d777a:"$path" |
     sed -n '/^open theorem PlanSequencePrefix:/,/^proof$/{s/^open //;p;}' > "$W/statement"
   test -s "$W/statement"

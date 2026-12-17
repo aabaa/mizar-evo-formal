@@ -112,40 +112,104 @@ proof
     FolSetMembersDef, FolSubsetDef, FolValueDef, LibPrefixRowsDef;
 end;
 
-open theorem PlanPairInjective:
+:: A proof-local presentation of the Kuratowski code at object arguments.
+:: Transport membership of an actual fol_pair through the singleton of its
+:: code. This also covers a = b, where the code has only one element.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+theorem PlanPairInjective:
   for a, b, c, d being set st fol_pair(a, b) = fol_pair(c, d) holds a = c & b = d
 proof
   let a, b, c, d be set;
-  assume EqualPairs: fol_pair(a, b) = fol_pair(c, d);
-  :: Both possible members on the right contain c.
-  Singleton: {a} = {c} or {a} = {c, d} by EqualPairs, FolPairDef;
-  First: a = c by Singleton;
-  :: Use both inclusions. If b = a the first inclusion alone loses d.
-  Forward: {a, b} = {c} or {a, b} = {c, d} by EqualPairs, FolPairDef;
-  Backward: {c, d} = {a} or {c, d} = {a, b} by EqualPairs, FolPairDef;
-  LeftValue: b = c or b = d by Forward;
-  RightValue: d = a or d = b by Backward;
-  thus a = c by First;
-  thus b = d by First, LeftValue, RightValue;
+  assume Same: fol_pair(a, b) = fol_pair(c, d);
+  First: (fol_pair(a, b) in lib_members(lib_code(a, b), lib_code(a, b)))
+  proof
+    thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Other: (ex p being set st p = fol_pair(c, d) &
+    p in lib_members(lib_code(a, b), lib_code(a, b)))
+  proof
+    take fol_pair(c, d);
+    thus thesis by Same, First;
+  end;
+  thus thesis by Other, LibCodeDef, LibMembersDef, FolPairDef;
 end;
 
-open theorem PlanGraphLookup:
+:: Separate the rows whose first coordinates are in A. The shape clause
+:: proves that this cut contains every member of the original graph.
+definition
+  let R, A be set;
+  private func LibRowsDef: lib_rows(R, A) -> set means
+    for p being object holds p in it iff p in R &
+      (ex k, v being set st k in A & p = fol_pair(k, v));
+end;
+
+theorem PlanGraphLookup:
   for R, A, x, y, z being set st fol_graph(R, A) holds
     (fol_value(R, x, y) implies x in A) &
     ((fol_value(R, x, y) & fol_value(R, x, z)) implies y = z)
 proof
   let R, A, x, y, z be set;
   assume Graph: fol_graph(R, A);
-  Domain: fol_value(R, x, y) implies x in A
+  Shape: (ex T being set st T = R & T = lib_rows(R, A))
   proof
-    assume Entry: fol_value(R, x, y);
-    consider k, v being set such that
-      Row: k in A & fol_pair(x, y) = fol_pair(k, v)
-      by Graph, Entry, FolValueDef, FolGraphDef;
-    thus thesis by Row, PlanPairInjective;
+    take R;
+    thus thesis by Graph, FolGraphDef, LibRowsDef;
   end;
-  thus fol_value(R, x, y) implies x in A by Domain;
-  thus thesis by Domain, Graph, FolGraphDef;
+  Domain: (fol_value(R, x, y) implies x in A)
+  proof
+    assume Row: fol_value(R, x, y);
+    Stored: (lib_code(x, y) in lib_rows(R, A))
+    proof
+      thus thesis by Shape, Row, FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    thus thesis by Stored, FolPairDef, LibCodeDef, LibMembersDef, LibRowsDef;
+  end;
+  Values: (fol_value(R, x, y) & fol_value(R, x, z) implies y = z)
+  proof
+    assume Both: fol_value(R, x, y) & fol_value(R, x, z);
+    Key: (x in A)
+    proof
+      thus thesis by Both, Domain;
+    end;
+    thus thesis by Graph, Both, Key, FolGraphDef;
+  end;
+  thus thesis by Domain, Values;
+end;
+
+:: Event maps use n, boundary maps use its successor, including boundary n.
+theorem PlanBoundaryDomain:
+  for R, n, m, i, x being set st fol_successor(n, m) & fol_graph(R, m) &
+    fol_value(R, i, x) holds i in n or i = n
+proof
+  let R, n, m, i, x be set;
+  assume Boundary: fol_successor(n, m) & fol_graph(R, m) & fol_value(R, i, x);
+  Lookup: (fol_graph(R, m) implies
+    (fol_value(R, i, x) implies i in m) &
+    ((fol_value(R, i, x) & fol_value(R, i, x)) implies x = x))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Domain: (ex k being set st k = i & k in m)
+  proof
+    take i;
+    thus thesis by Boundary, Lookup;
+  end;
+  Step: (i in m iff i in n or i = n)
+  proof
+    thus thesis by Boundary, FolSuccessorDef;
+  end;
+  thus thesis by Domain, Step;
 end;
 
 open theorem PlanGraphExtensional:
@@ -178,17 +242,6 @@ proof
     thus thesis by Row, Same, AtKey, FolValueDef;
   end;
   thus thesis by Forward, Backward;
-end;
-
-:: Event maps use n, boundary maps use its successor, including boundary n.
-open theorem PlanBoundaryDomain:
-  for R, n, m, i, x being set st fol_successor(n, m) & fol_graph(R, m) &
-    fol_value(R, i, x) holds i in n or i = n
-proof
-  let R, n, m, i, x be set;
-  assume Boundary: fol_successor(n, m) & fol_graph(R, m) & fol_value(R, i, x);
-  InDomain: i in m by Boundary, PlanGraphLookup;
-  thus thesis by Boundary, InDomain, FolSuccessorDef;
 end;
 
 open theorem PlanAppendExistsUnique:

@@ -109,9 +109,13 @@ for relations and `FolSignature` and check the original judgments against
 linked dependencies once the Base editions are reconciled. Keep X-STD's [append and lookup proofs](https://github.com/aabaa/mizar-evo/blob/02794a0874988c0421722a3125519c95a45e33f2/doc/design/mizar-core/en/tracer_computability.md#subsettrans-pilot-recheck)
 separate from the Rust representation example.
 
-For the [singleton](../tests/parsing/subsettrans/singleton.miz) `[] ++ [0]`,
-the traces `[0]` and `[0,1]` witness the offset
-and length. In any trace for 0 + 0 the two reads at 0 agree. For 0 + 1,
+The [collection prefix and singleton proofs](../tests/parsing/subsettrans/offsets.md)
+now cover pair inversion, lookup, the successor boundary and PilotZeroGraph.
+For [the read after append](../tests/parsing/subsettrans/read.miz) `[] ++ [0]`,
+PilotAddZero and PilotAddOffsets construct traces for the offset and length.
+For arbitrary b, extend the trace using PilotPush, transport each earlier
+step and prove the new one at b using PilotMakeSuccessor. Induction and
+uniqueness still need proofs. In any trace for 0 + 0 the two reads at 0 agree. For 0 + 1,
 the required successor step from 0 fixes the value at 1. Thus every
 candidate result has domain {0} and the append witness's only row.
 `PlanGraphExtensional` identifies the graphs. This argument avoids citing

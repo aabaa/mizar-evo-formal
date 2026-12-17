@@ -260,7 +260,8 @@ One test passed. It exercised distinct stages under development policy.
   checker][e5] requires a [direct identity][profile] here. The literal
   goal exercises import only. No [E5][computation] or refinement proof.
 
-The [Formal draft](singleton.miz) uses the actual `pilot_terms` update.
+The [original Formal draft][producer100] uses the actual `pilot_terms`
+update. The Algorithm now lives in [read.miz](read.miz#L1-L24).
 The proof plan uses [foundation lemmas](../../../formal/foundation/collection_lemmas.miz)
 to invert the singleton graph, relate concat to append, then identify
 the unique `lib_at` result from the tag and raw lookup.
@@ -282,7 +283,7 @@ modules import the same `base.boolean`. The Rust client includes the
 ordinary generated library and prints both exports at each Boolean
 input. Only the Mizar code performs the write, lookup and call. No
 third index fits this representation. In the set-valued case the
-contract excludes 2, and [the caller](calls.miz) checks this separately.
+contract excludes 2, and [the caller][caller100] checks this separately.
 
 Returning the raw bit conflates the two results. Testing the updated
 length reverses them. Storing true instead of false reaches the failure
@@ -294,6 +295,9 @@ does not test enforcement at an importing call site.
 Compare the inputs, generated Rust, observed stdout, status files and
 refusal diagnostics individually. Successful Cargo stderr may contain
 different scratch paths and build times. See the [#93 clarification](https://github.com/aabaa/mizar-evo-formal/pull/93#issuecomment-7791235400).
+
+[producer100]: https://github.com/aabaa/mizar-evo-formal/blob/57ead5d2d1e9c0a4fbda84a817226716aeb96534/tests/parsing/subsettrans/singleton.miz
+[caller100]: https://github.com/aabaa/mizar-evo-formal/blob/57ead5d2d1e9c0a4fbda84a817226716aeb96534/tests/parsing/subsettrans/calls.miz
 
 ### Selected set Algorithm
 
@@ -314,9 +318,11 @@ sed -n '/^cat >.*host.rs.*<<.RS.$/,/^RS$/p' "$TMPDIR/pr151.md" | sed '1d;$d' > "
 flock /tmp/mizar-full-test.lock bash tests/parsing/subsettrans/comparison/public.sh --set-151
 ```
 
-Keep the [producer](singleton.miz), [caller](calls.miz), imports and
-contract intact. Repeat with lines 1–23 of the producer, ending before
-the proofs. Test ordinary check and build separately. On each linked
+Use the [producer][producer100] and [caller][caller100] archived
+from #100 by [the replay](comparison/public.sh#L47-L54). Keep the imports
+and contract intact. Repeat with [lines 1–23](https://github.com/aabaa/mizar-evo-formal/blob/57ead5d2d1e9c0a4fbda84a817226716aeb96534/tests/parsing/subsettrans/singleton.miz#L1-L23)
+of that producer, ending before the proofs. Test ordinary check and build
+separately. On each linked
 graph record the reference result before invoking the selected entry.
 The whole-file reference check includes proof labels. Its failure at
 A1 is independent of typing the selected Algorithm. Compare both Core
@@ -447,7 +453,7 @@ The [kernel rule][ordered] recognizes a
 specific ordered-pair construction. The checked comparison supplies no
 proof of Formal's injectivity statement. None of the failures establishes
 a counterexample. These isolated checks do not prove the five foundation
-targets, the seven example judgments or the [singleton derivations](singleton.miz).
+targets, the seven example judgments or the [singleton derivations][producer100].
 
 ### Prefix and append controls
 

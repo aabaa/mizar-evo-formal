@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # #60 only. Run from the Formal root with UPSTREAM pointing to mizar-evo.
-# Check local and linked source with the processor. Keep each input, stream and status.
+# Check local and linked source. Scripts reconstruct scratch inputs and log probe results.
 set -euo pipefail
 shopt -u nocasematch
 P=tests/parsing/subsettrans
@@ -18,6 +18,7 @@ if (( $# )); then
     --inputs-153) V=ba58aed1ff44629aced6eb8417f38b56e65bb909 ;;
     --cuts-149|--tables-149|--scan-149) V=89d537e82c50c182686f9863d20bdd937382aa26 ;;
     --pilot-148|--cuts-148) V=940592fbecdf64e32d0da1e902ffbf3db85f0ddf ;;
+    --pilot-offsets-158) V=6a41df21970ca98c7549e5c134069dd03f91e567 ;;
     --pilot-142) V=b2822ce17258d2315341b6d0eb8f153459c94768 ;;
     --source-140|--proofs-140) V=829b6604f4c747c5a181864d03923f2c3645eada ;;
     --source-143)
@@ -119,8 +120,9 @@ L=formal/foundation/collection_lemmas.miz
 # comparison with Base's constructor under the original set guards.
 sed -n '24,27p' "$F" > "$W/pair"
 sed -n '27,37p' "$W/processor/tests/fixtures/x-data/foundation/src/relations.miz" > "$W/base"
-{ cat "$W/pair"; sed -n '/^open theorem PlanPairInjective:/,/^end;/p' "$L"; } > "$W/body"
-sed -n '/^open theorem PlanPairInjective:/,+1p' "$L" | sed 's/^open //;s/b = d$/b = d by FolPairDef;/' > "$W/law"
+git show 57ead5d2d1e9c0a4fbda84a817226716aeb96534:"$L" > "$W/old-pair-file"
+{ cat "$W/pair"; sed -n '/^open theorem PlanPairInjective:/,/^end;/p' "$W/old-pair-file"; } > "$W/body"
+sed -n '/^open theorem PlanPairInjective:/,+1p' "$W/old-pair-file" | sed 's/^open //;s/b = d$/b = d by FolPairDef;/' > "$W/law"
 cat "$W/pair" "$W/law" > "$W/direct"
 { cat "$W/base"; sed 's/fol_pair/ordered_pair/g;s/by FolPairDef;/by OrderedPairDef, UnorderedPairDef;/' "$W/law"; } > "$W/ordered"
 sed 's/, UnorderedPairDef;$/;/' "$W/ordered" > "$W/uncited"
