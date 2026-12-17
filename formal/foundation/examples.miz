@@ -116,6 +116,58 @@ proof
   thus thesis by Included, Zero, Other, Choice, LibPositiveDef;
 end;
 
+:: For an empty domain the row-shape clause rules out every member,
+:: including junk. Start by testing the particular member of each graph.
+theorem JunkMapInvalid:
+  not (lib_map({fol_zero}, fol_zero))
+proof
+  Empty: (lib_map({fol_zero}, fol_zero) implies not fol_zero in {fol_zero})
+  proof
+    assume Map: lib_map({fol_zero}, fol_zero);
+    thus thesis by Map, LibMapDef, FolGraphDef, FolZeroDef;
+  end;
+  Member: (ex s being set st s = {fol_zero} & fol_zero in s)
+  proof
+    take {fol_zero};
+    thus thesis;
+  end;
+  thus thesis by Member, Empty;
+end;
+
+theorem ExtraMapEntryInvalid:
+  not (lib_map(lib_singleton_sequence(fol_one), fol_zero))
+proof
+  Empty: (lib_map(lib_singleton_sequence(fol_one), fol_zero) implies
+    not fol_pair(fol_zero, fol_one) in lib_singleton_sequence(fol_one))
+  proof
+    assume Map: lib_map(lib_singleton_sequence(fol_one), fol_zero);
+    thus thesis by Map, LibMapDef, FolGraphDef, FolZeroDef;
+  end;
+  Member: (ex s being set st s = lib_singleton_sequence(fol_one) & fol_pair(fol_zero, fol_one) in s)
+  proof
+    take {fol_pair(fol_zero, fol_one)};
+    thus thesis by LibSingletonSequenceDef;
+  end;
+  thus thesis by Member, Empty;
+end;
+
+:: Conversely, totality of the empty graph would exclude the sole key.
+theorem MissingMapEntryInvalid:
+  not (lib_map(fol_zero, {fol_zero}))
+proof
+  Empty: (lib_map(fol_zero, {fol_zero}) implies not fol_zero in {fol_zero})
+  proof
+    assume Map: lib_map(fol_zero, {fol_zero});
+    thus thesis by Map, LibMapDef, FolGraphDef, FolValueDef, FolZeroDef;
+  end;
+  Member: (ex s being set st s = {fol_zero} & fol_zero in s)
+  proof
+    take {fol_zero};
+    thus thesis;
+  end;
+  thus thesis by Member, Empty;
+end;
+
 open theorem EmptySequence:
   (fol_sequence(fol_zero, fol_zero)) & (lib_at(fol_zero, fol_zero, fol_zero, lib_none))
 proof
@@ -225,29 +277,6 @@ proof
     by FolValueDef;
   Distinct: fol_one <> fol_two by FolZeroDef, FolOneDef, FolTwoDef;
   thus thesis by Rows, Distinct, LibMapDef, PlanGraphLookup;
-end;
-
-open theorem JunkMapInvalid:
-  not (lib_map({fol_zero}, fol_zero))
-proof
-  :: A check confined to keys in the empty domain would miss the junk.
-  NoKey: not (ex x being set st x in fol_zero) by FolZeroDef;
-  thus thesis by NoKey, LibMapDef, FolGraphDef;
-end;
-
-open theorem ExtraMapEntryInvalid:
-  not (lib_map(lib_singleton_sequence(fol_one), fol_zero))
-proof
-  Row: fol_value(lib_singleton_sequence(fol_one), fol_zero, fol_one)
-    by LibSingletonSequenceDef, FolValueDef;
-  thus thesis by Row, FolZeroDef, LibMapDef, PlanGraphLookup;
-end;
-
-open theorem MissingMapEntryInvalid:
-  not (lib_map(fol_zero, {fol_zero}))
-proof
-  NoRow: not (ex y being set st fol_value(fol_zero, fol_zero, y)) by FolZeroDef, FolValueDef;
-  thus thesis by NoRow, LibMapDef, FolGraphDef;
 end;
 
 open theorem PresentEmptyIsSome:

@@ -26,12 +26,39 @@ end;
 :: Compare original token bytes, keeping the binding token distinct from u.
 definition
   let I be SrcInput;
-  let u, g, a be set;
-  pred PilotCandidateDef: pilot_candidate(I, u, g, a) means
-    ex j, b, v, w, B being set st (fol_natural j) &
+  let u, g, a, j be set;
+  pred PilotCandidateAtDef: pilot_candidate_at(I, u, g, a, j) means
+    ex b, v, w, B being set st (fol_natural j) &
       (fol_value pc_anchors(pc_get(I.nodes, g)), pc_add(j, j), a) &
       (fol_value pc_anchors(pc_get(I.nodes, u)), fol_zero, b) &
       (src_token_at I.tokens, a, v, src_code, B) & (src_token_at I.tokens, b, w, src_code, B);
+end;
+
+definition
+  let I be SrcInput;
+  let u, g, a be set;
+  pred PilotCandidateDef: pilot_candidate(I, u, g, a) means
+    ex j being set st (pilot_candidate_at I, u, g, a, j);
+end;
+
+:: Before testing anchor j of group i, count complete earlier groups and
+:: exactly the earlier even anchors of this group. At a group boundary j=0.
+definition
+  let I be SrcInput;
+  let L, u, i, j, g, a be set;
+  pred PilotSeenDef: pilot_seen(I, L, u, i, j, g, a) means
+    ex h, d being set st (fol_value L, h, g) &
+      (h in i or (h = i & pc_add(d, d) in j)) & (pilot_candidate_at I, u, g, a, d);
+end;
+
+definition
+  let I be SrcInput;
+  let L, u, i, j, o, s, r be set;
+  pred PilotScanDef: pilot_scan(I, L, u, i, j, o, s, r) means
+    (r <> fol_zero iff ex g, a being set st (pilot_seen I, L, u, i, j, g, a)) &
+    (for g, a being set st (pilot_seen I, L, u, i, j, g, a) holds
+      ex t being set st t = pilot_child(I, g, fol_zero) &
+        (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, r));
 end;
 
 :: One table slot per original node. o and s are distinct caller-supplied
@@ -39,9 +66,9 @@ end;
 :: candidates must give the same binder identity. Non-Var slots stay empty.
 definition
   let I be SrcInput;
-  let L, o, s, R be set;
-  pred PilotTermTableDef: pilot_term_table(I, L, o, s, R) means
-    (fol_sequence R, pc_length(I.nodes)) &
+  let L, o, s, R, n be set;
+  pred PilotTermPrefixDef: pilot_term_prefix(I, L, o, s, R, n) means
+    (fol_sequence R, n) &
     (for u, r being set st (fol_value R, u, r) holds
       (pc_tag(pc_get(I.nodes, u)) <> src_var & r = fol_zero) or
       (pc_tag(pc_get(I.nodes, u)) = src_var &
@@ -49,6 +76,13 @@ definition
         (for i, g, a being set st (fol_value L, i, g) & (pilot_candidate I, u, g, a) holds
           ex t being set st t = pilot_child(I, g, fol_zero) &
             (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, r))));
+end;
+
+definition
+  let I be SrcInput;
+  let L, o, s, R be set;
+  pred PilotTermTableDef: pilot_term_table(I, L, o, s, R) means
+    (pilot_term_prefix I, L, o, s, R, pc_length(I.nodes));
 end;
 
 :: Internal to pilot_reference_terms. The matched groups have distinct IDs
@@ -66,7 +100,8 @@ definition
     var R := fol_zero;
     var u := fol_zero;
     while u in pc_length(I.nodes) do
-      invariant (fol_sequence R, u);
+      invariant (pilot_term_prefix I, L, o, s, R, u) &
+        (u in pc_length(I.nodes) or u = pc_length(I.nodes));
       var row := fol_zero;
       const z := pc_get(I.nodes, u);
       if pc_tag(z) = src_var do
@@ -74,12 +109,15 @@ definition
         const name := pc_right(pc_right(pc_get(I.tokens, b)));
         var i := fol_zero;
         while i in pc_length(L) do
-          invariant (fol_natural i);
+          invariant (fol_natural i) & (i in pc_length(L) or i = pc_length(L)) &
+            (pilot_scan I, L, u, i, fol_zero, o, s, row);
           const g := pc_get(L, i);
           const A := pc_anchors(pc_get(I.nodes, g));
           var j := fol_zero;
           while j in pc_length(A) do
-            invariant (fol_natural j);
+            invariant (fol_natural j) & (j in pc_length(A) or j = pc_length(A)) &
+              (ex d being set st (fol_natural d) & j = pc_add(d, d)) &
+              (pilot_scan I, L, u, i, j, o, s, row);
             const a := pc_get(A, j);
             if pc_right(pc_right(pc_get(I.tokens, a))) = name do
               if row <> fol_zero do return fol_zero; end;

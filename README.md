@@ -58,8 +58,8 @@ predicate parentheses in principle. Grammar and compatibility review remain
 pending. The [pinned parser rejected four revised files](formal/foundation/review.md).
 The constructor file passed syntax only, with unchecked imports. Core and
 library bindings, dependency and type checking, executable refinements,
-execution and MML correspondence remain open. Of 52 expectations, three
-have [both local and linked source proofs](#migration) and 49 remain open.
+execution and MML correspondence remain open. Of 52 expectations, six
+have [both local and linked source proofs](#migration) and 46 remain open.
 
 The FOL examples below have no recorded semantic evaluation or proof.
 
@@ -333,9 +333,10 @@ The explicit `take i` block parsed but stopped before the kernel at
 `subset.source.unsupported_or_inconsistent`. The direct retry of
 `PlanSequencePrefix` with all three local FOL lemmas was unproved.
 
-**Seven existing Formal targets have linked source proofs** on
+**Ten existing Formal targets have linked source proofs.** Seven passed on
 [processor #143](https://github.com/aabaa/mizar-evo/commit/ed81b37db0f9940f39bac594e9447489661e2da9).
-Five had already passed on
+Three more pass on [processor #149](https://github.com/aabaa/mizar-evo/pull/149).
+Five of the first seven had already passed on
 [processor #140](https://github.com/aabaa/mizar-evo/commit/829b6604f4c747c5a181864d03923f2c3645eada).
 The [public import checks](tests/parsing/subsettrans/finite-data.md#linked-source-proofs)
 use the original module paths, complete dependency files and the entry
@@ -347,7 +348,7 @@ theorem artifacts.
 
 | Existing targets | Local | Linked | Open |
 | --- | ---: | ---: | ---: |
-| Foundation (68) | 3 | 3 | 65 |
+| Foundation (68) | 6 | 6 | 62 |
 | SRC-01 (70) | 4 | 4 | 66 |
 | Pilot (6) | 0 | 0 | 6 |
 | SAT encoding helpers (5) | 0 | 0 | 5 |
@@ -429,8 +430,17 @@ Some(0), Ok(0) and Err(1) against their carriers. The second proves
 integer membership for both representations of each natural, including
 the zero case. [Witness and carrier controls](tests/parsing/subsettrans/finite-data.md#option-result-and-natural-integers)
 cover both proofs. [Minimal upstream examples](tests/parsing/subsettrans/finite-data.md#minimal-upstream-cases-for-quantified-premises)
-isolate unproved uses of quantified premises. Option tag separation,
+isolate uses of quantified premises that were unproved there. Option tag separation,
 the singleton read, integer arithmetic and MML correspondence remain open.
+
+At #149 the [three map examples](formal/foundation/examples.miz#L119-L169)
+pass locally and through imports (116 items). The unused import of
+collection lemmas contributes no row. The empty domain rules out
+both a junk element and an extra pair. Totality rules out an empty graph
+on a singleton domain. The [controls](tests/parsing/subsettrans/comparison/imports.sh)
+remove the offending element or missing key, admit the extra pair's key
+or swap coordinates of the proof witness. Each fails in the Kernel.
+The complete file still stops at source intake.
 
 In a [separate search](tests/parsing/subsettrans/finite-data.md#direct-attempts-on-the-foundation-statements)
 all 68 foundation statements reached `kernel.theorem.unproved` at #121
@@ -444,18 +454,26 @@ At #140 [PairAgreement and BaseRestrict](tests/parsing/subsettrans/finite-data.m
 check locally. Only PairAgreement closes an existing comparison target.
 The new Base law restricts arbitrary R to keys in m with object coordinates.
 Replacing the Base pair in the membership test by the equal Formal pair
-reaches `kernel.theorem.unproved` there. After [processor #146](https://github.com/aabaa/mizar-evo/pull/146),
-the same witness proves [Restrict](tests/parsing/subsettrans/comparison/witnesses.miz#L147-L158)
+reaches `kernel.theorem.unproved` there. The [paired replay](tests/parsing/subsettrans/finite-data.md#restriction-and-pair-membership)
+across [processor #146](https://github.com/aabaa/mizar-evo/pull/146) changes
+from unproved to checked on identical input. The same witness proves [Restrict](tests/parsing/subsettrans/comparison/witnesses.miz#L147-L158)
 locally at #148, including in the combined 65-item comparison.
 The one linked comparison result in the table uses a scratch 2026
 manifest for the unchanged X-DATA sources. Restrict alone and the
 retained-row equivalence each pass with 84 items through public imports.
 The original 2025 dependency fails to load. Even with the 2026 manifest,
 the complete witness file stops at intake. No proof artifact is reused.
-PlanSequencePrefix remains open with the same cut. The new [LibPrefixAtZero](formal/foundation/collection_lemmas.miz#L61-L72)
+At #148 the graph and combined prefix goal remain unproved. At #149
+both pass under the same comparison manifest, with the full 84-item
+sequence also checked locally for the combined goal. This is a comparison
+proof of the original `PlanSequencePrefix` statement using X-DATA.
+The [Formal declaration](formal/foundation/collection_lemmas.miz#L153)
+remains open. [Base #4](https://github.com/aabaa/mizar-evo-base/tree/e8b18b28620e8864d9b3e2708c38e61d24ae0771/foundation/src)
+publishes no `base.relations` module. The real-package control stops
+at `path.UnknownModule`. [LibPrefixAtZero](formal/foundation/collection_lemmas.miz#L61-L72)
 checks locally and through public imports. It uses the original
 naturalness guard and handles the empty prefix even when R is nonempty.
-The strict nonempty case still needs a linked construction and graph proof.
+The strict nonempty case still needs a construction in the Formal dependency graph.
 General addition, concatenation and admission of `pc_concat` remain open.
 
 The [instance and countermodel drafts](formal/fol/sat_evidence_lemmas.miz#L12-L62)
@@ -528,6 +546,27 @@ or equivalences, the nonempty singleton and a stored row. The actual
 Algorithms pass individual syntax at O and #148. Table existence,
 tag separation, full uniqueness, linked Algorithm typing, contract
 verification and executable refinement remain open.
+
+At #149 [five more pilot helpers](tests/parsing/subsettrans/tables.miz)
+pass both locally and through imports (203 items). They give total and
+functional lookup in a proposed sequence, a witness for each recognized
+tag, agreement of the constructed row with every binding at a fixed
+candidate, separation from zero and a conditional normal-return step.
+This brings the helper count to **14** (3 + 6 + 5), separate from the
+ten existing targets and the linked comparison target. The [new loop
+invariants and conditional derivation](tests/parsing/subsettrans/README.md#from-a-scan-to-a-table)
+are drafts. Candidate coverage, table construction and extensionality,
+preservation of the invariants and both complete contracts remain open.
+
+With [processor #150](https://github.com/aabaa/mizar-evo/commit/14fcd9f1ddd8d9832c33ca3fcf0e16eb9764b6d2),
+the [public Boolean caller](tests/parsing/subsettrans/comparison/caller.miz)
+and the original one-slot comparison both execute after ordinary
+`cargo mizar check` and `build` using Base #4. Both return true at 0
+and false at 1. The [replay](tests/parsing/subsettrans/comparison/public.sh)
+observes the presence bit. It supplies no set-valued option or proof
+of the representation. The set-valued singleton and caller stop at
+interface loading, and their prefix run stops at the `fol.syntax`
+signature check. No execution of `pilot_read_after_append` or `pilot_pair`.
 
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)
