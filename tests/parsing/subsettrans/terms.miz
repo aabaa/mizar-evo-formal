@@ -435,11 +435,15 @@ definition
                 by PilotGroupMatchDef, PilotGroupTag;
               var p := s;
               if pc_tag(pc_get(I.nodes, t)) = src_object do p := o; end;
+              :: Instantiate the row theorem at the selected serial before
+              :: the write. Neither tag separation nor uniqueness is needed.
+              assert pilot_open_row(g, a, t, p) <> fol_zero by PilotOpenRowNonzero;
               row := pilot_open_row(g, a, t, p);
-              assert row <> fol_zero &
-                (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, row)
-                by PilotOpenRowNonzero, PilotSelectedRow, PilotGroupTag;
+              assert row <> fol_zero;
+              assert (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, row)
+                by PilotSelectedRow, PilotGroupTag;
             end;
+            assert (row <> fol_zero iff spelling = name or previous <> fol_zero);
             assert for h, e, w being set st (pilot_target I, L, u, o, s, h, e, w) holds
               (pilot_visit name, spelling, w, previous, row) by PilotVisitDef, PilotBindingUnique;
             j := pc_add(j, fol_two);
