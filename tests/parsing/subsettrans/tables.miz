@@ -268,3 +268,104 @@ theorem PilotBothCalls:
   holds
     ((m = fol_one & p in A & q in B) or (p = fol_zero & q = fol_zero)) &
     (for u, v being set st m = fol_one & u in A & v in B holds p = u & q = v);
+
+:: r is the post-state value. The old row need not be nonzero.
+definition
+  let g, a, t, p, r be set;
+  func PilotWritesDef: pilot_writes(g, a, t, p, r) -> set means
+    for x being object holds x in it iff x = r & r = pilot_open_row(g, a, t, p);
+end;
+
+definition
+  let g, a, t, p, r be set;
+  func PilotHitsDef: pilot_hits(g, a, t, p, r) -> set means
+    for x being object holds x in it iff x in pilot_writes(g, a, t, p, r) & r <> fol_zero;
+end;
+
+theorem PilotWriteTransfer:
+  for g, a, t, p, r being set holds pilot_writes(g, a, t, p, r) = pilot_hits(g, a, t, p, r)
+proof
+  let g, a, t, p, r be set;
+  Nonempty: (pilot_open_row(g, a, t, p) <> fol_zero)
+  proof
+    thus thesis by PilotOpenRowNonzero;
+  end;
+  PostWrite: (ex v being set st v = r & (v = pilot_open_row(g, a, t, p) implies v <> fol_zero))
+  proof
+    take r;
+    thus thesis by Nonempty;
+  end;
+  thus thesis by PostWrite, PilotWritesDef, PilotHitsDef;
+end;
+
+:: Compare the assignment with the independent binding relation in both
+:: directions. Share the tag and the normal join of the two serial choices.
+definition
+  let k, o, s, p be set;
+  pred PilotSerialDef: pilot_serial(k, o, s, p) means
+    src_object <> src_notation & (k = src_object or k = src_notation) &
+    ((k = src_object & p = o) or (k <> src_object & p = s));
+end;
+
+definition
+  let g, a, t, k, o, s, p, r be set;
+  func PilotChosenDef: pilot_chosen(g, a, t, k, o, s, p, r) -> set means
+    for x being object holds x in it iff
+      x in pilot_writes(g, a, t, p, r) & (pilot_serial k, o, s, p);
+end;
+
+definition
+  let g, a, t, k, o, s, p, r be set;
+  func PilotBoundRowsDef: pilot_bound_rows(g, a, t, k, o, s, p, r) -> set means
+    for x being object holds x in it iff x = r & (pilot_serial k, o, s, p) &
+      (pilot_binding g, a, t, k, o, s, r);
+end;
+
+theorem PilotBindingTransfer:
+  for g, a, t, k, o, s, p, r being set holds
+    pilot_chosen(g, a, t, k, o, s, p, r) = pilot_bound_rows(g, a, t, k, o, s, p, r)
+proof
+  let g, a, t, k, o, s, p, r be set;
+  SameBinding: ((pilot_serial k, o, s, p) implies
+    ((pilot_binding g, a, t, k, o, s, r) iff r = pilot_open_row(g, a, t, p)))
+  proof
+    assume Branch: (pilot_serial k, o, s, p);
+    Serial: (ex q being set st q = p & src_object <> src_notation &
+      ((k = src_object & q = o) or (k = src_notation & q = s)))
+    proof
+      take p;
+      thus thesis by Branch, PilotSerialDef;
+    end;
+    thus thesis by Serial, PilotBindingDef;
+  end;
+  thus thesis by SameBinding, PilotWritesDef, PilotChosenDef, PilotBoundRowsDef;
+end;
+
+:: The successful write, with the RHS evaluated in the pre-state. The
+:: incoming value of row is absent from both the RHS and the hypotheses.
+theorem PilotWrittenBinding:
+  for g, a, t, k, o, s, p, r being set st (pilot_serial k, o, s, p) &
+    r = pilot_open_row(g, a, t, p) holds r <> fol_zero & (pilot_binding g, a, t, k, o, s, r)
+proof
+  let g, a, t, k, o, s, p, r be set;
+  assume Write: (pilot_serial k, o, s, p) & r = pilot_open_row(g, a, t, p);
+  Nonempty: (pilot_writes(g, a, t, p, r) = pilot_hits(g, a, t, p, r))
+  proof
+    thus thesis by PilotWriteTransfer;
+  end;
+  Bound: (pilot_chosen(g, a, t, k, o, s, p, r) = pilot_bound_rows(g, a, t, k, o, s, p, r))
+  proof
+    thus thesis by PilotBindingTransfer;
+  end;
+  Present: (ex v being set st v = r & v in pilot_writes(g, a, t, p, r) &
+    v in pilot_chosen(g, a, t, k, o, s, p, r))
+  proof
+    take r;
+    thus thesis by Write, PilotWritesDef, PilotChosenDef;
+  end;
+  Kept: (r in pilot_hits(g, a, t, p, r) & r in pilot_bound_rows(g, a, t, k, o, s, p, r))
+  proof
+    thus thesis by Present, Nonempty, Bound;
+  end;
+  thus thesis by Kept, PilotHitsDef, PilotBoundRowsDef;
+end;

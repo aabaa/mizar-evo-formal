@@ -242,3 +242,124 @@ proof
   end;
   thus thesis by Part1, Part2, Part3, Part4, Part5;
 end;
+
+:: Keep both reads of the same intermediate pair. A projected word must
+:: agree with every token decomposition satisfying the coordinate laws.
+definition
+  let z, span, r, kind, word be set;
+  func PilotSplitWordsDef: pilot_split_words(z, span, r, kind, word) -> set means
+    for x being object holds x in it iff x = word &
+      (pilot_split z, span, r) & (pilot_split r, kind, word);
+end;
+
+definition
+  let z, word, s, k, B be set;
+  pred PilotPayloadDef: pilot_payload(z, word, s, k, B) means
+    (z = src_token(s, k, B) &
+      (pilot_coordinates fol_pair(s, fol_pair(k, B)), s, fol_pair(k, B)) &
+      (pilot_coordinates fol_pair(k, B), k, B) implies word = B);
+end;
+
+definition
+  let z, word be set;
+  pred PilotConsistentDef: pilot_consistent(z, word) means
+    for s, k, B being set holds (pilot_payload z, word, s, k, B);
+end;
+
+definition
+  let z, span, r, kind, word be set;
+  func PilotTokenWordsDef: pilot_token_words(z, span, r, kind, word) -> set means
+    for x being object holds x in it iff x in pilot_split_words(z, span, r, kind, word) &
+      (pilot_consistent z, word);
+end;
+
+theorem PilotWordTransfer:
+  for z, span, r, kind, word being set holds
+    pilot_split_words(z, span, r, kind, word) = pilot_token_words(z, span, r, kind, word)
+proof
+  let z, span, r, kind, word be set;
+  Valid: ((pilot_split z, span, r) & (pilot_split r, kind, word) implies (pilot_consistent z, word))
+  proof
+    assume Both: (pilot_split z, span, r) & (pilot_split r, kind, word);
+    AllPayloads: (for s, k, B being set holds (pilot_payload z, word, s, k, B))
+    proof
+      let s, k, B be set;
+      Read: (z = src_token(s, k, B) &
+        (pilot_coordinates fol_pair(s, fol_pair(k, B)), s, fol_pair(k, B)) &
+        (pilot_coordinates fol_pair(k, B), k, B) implies word = B)
+      proof
+        assume Token: z = src_token(s, k, B) &
+          (pilot_coordinates fol_pair(s, fol_pair(k, B)), s, fol_pair(k, B)) &
+          (pilot_coordinates fol_pair(k, B), k, B);
+        Outer: (ex u being set st u = span & u = s)
+        proof
+          Pair: (z = fol_pair(s, fol_pair(k, B)))
+          proof
+            thus thesis by Token, SrcTokenDef;
+          end;
+          First: ((pilot_split z, span, r) &
+            (pilot_coordinates fol_pair(s, fol_pair(k, B)), s, fol_pair(k, B)))
+          proof
+            thus thesis by Both, Token;
+          end;
+          Step: (z = fol_pair(s, fol_pair(k, B)) & (pilot_coordinates z, s, fol_pair(k, B)) &
+            (pilot_left z, span) & (pilot_right z, r) implies
+            ex a, b being set st a = span & b = r & a = s & b = fol_pair(k, B))
+          proof
+            thus thesis by PilotProject;
+          end;
+          take span;
+          thus thesis by Pair, First, Step, PilotSplitDef;
+        end;
+        Fields: (z = src_token(s, k, B) &
+          (pilot_coordinates fol_pair(s, fol_pair(k, B)), s, fol_pair(k, B)) &
+          (pilot_coordinates fol_pair(k, B), k, B) &
+          (pilot_split z, span, r) & (pilot_split r, kind, word) implies
+          span = s & kind = k & word = B)
+        proof
+          thus thesis by PilotTokenProjection;
+        end;
+        thus thesis by Outer, Both, Token, Fields;
+      end;
+      thus thesis by Read, PilotPayloadDef;
+    end;
+    thus thesis by AllPayloads, PilotConsistentDef;
+  end;
+  thus thesis by Valid, PilotSplitWordsDef, PilotTokenWordsDef;
+end;
+
+:: Instantiate the quantified clause for one supplied decomposition.
+theorem PilotReadPayload:
+  for z, span, r, kind, word, s, k, B being set st z = src_token(s, k, B) &
+    (pilot_coordinates fol_pair(s, fol_pair(k, B)), s, fol_pair(k, B)) &
+    (pilot_coordinates fol_pair(k, B), k, B) &
+    (pilot_split z, span, r) & (pilot_split r, kind, word) holds word = B
+proof
+  let z, span, r, kind, word, s, k, B be set;
+  assume Token: z = src_token(s, k, B) &
+    (pilot_coordinates fol_pair(s, fol_pair(k, B)), s, fol_pair(k, B)) &
+    (pilot_coordinates fol_pair(k, B), k, B) &
+    (pilot_split z, span, r) & (pilot_split r, kind, word);
+  Same: (pilot_split_words(z, span, r, kind, word) = pilot_token_words(z, span, r, kind, word))
+  proof
+    thus thesis by PilotWordTransfer;
+  end;
+  Present: (ex w being set st w = word & w in pilot_split_words(z, span, r, kind, word))
+  proof
+    take word;
+    thus thesis by Token, PilotSplitWordsDef;
+  end;
+  Kept: (word in pilot_token_words(z, span, r, kind, word))
+  proof
+    thus thesis by Present, Same;
+  end;
+  Law: (for a, b, c being set holds (pilot_payload z, word, a, b, c))
+  proof
+    thus thesis by Kept, PilotTokenWordsDef, PilotConsistentDef;
+  end;
+  AtToken: (pilot_payload z, word, s, k, B)
+  proof
+    thus thesis by Law;
+  end;
+  thus thesis by Token, AtToken, PilotPayloadDef;
+end;

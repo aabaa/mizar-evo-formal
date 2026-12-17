@@ -331,6 +331,9 @@ definition
       (fol_successor fol_two, fol_three);
     assert (pilot_scale pc_four, five, six)
       by PilotScaleDef, PcFourDef, PcAddDef, PilotAddTrace, PilotUnitStep, PilotTwoIndices, PilotTwoStep;
+    ghost const four := pc_four;
+    assert six in pilot_scaled(four, five, six) by PilotScaledDef;
+    assert pilot_scaled(four, five, six) = pilot_limited(four, five, six) by PilotCutTransfer;
     assert (pilot_limits pc_four, six) by PilotCuts;
     assert (fol_sequence fol_zero, fol_zero) by PilotFitsStart, PilotFitsDef;
     assert (pilot_term_prefix I, L, o, s, fol_zero, fol_zero)
@@ -351,6 +354,14 @@ definition
       if pc_tag(z) = src_var do
         const b := pc_get(pc_anchors(z), fol_zero);
         const name := pc_right(pc_right(pc_get(I.tokens, b)));
+        ghost const token := pc_get(I.tokens, b);
+        ghost const span := pc_left(pc_get(I.tokens, b));
+        ghost const tail := pc_right(pc_get(I.tokens, b));
+        ghost const kind := pc_left(pc_right(pc_get(I.tokens, b)));
+        assert name in pilot_split_words(token, span, tail, kind, name) by PilotSplitWordsDef;
+        assert pilot_split_words(token, span, tail, kind, name) =
+          pilot_token_words(token, span, tail, kind, name) by PilotWordTransfer;
+        assert (pilot_consistent token, name) by PilotTokenWordsDef;
         assert (pilot_get pc_anchors(z), fol_zero, b) & (pilot_get I.tokens, b, pc_get(I.tokens, b))
           by PcGetDef, PilotGetDef, PilotHasDef, PilotFunctionAtDef, PilotReturnsDef;
         assert (fol_value pc_anchors(z), fol_zero, b) &
@@ -439,7 +450,13 @@ definition
               :: the write. Neither tag separation nor uniqueness is needed.
               assert pilot_open_row(g, a, t, p) <> fol_zero by PilotOpenRowNonzero;
               row := pilot_open_row(g, a, t, p);
+              assert row in pilot_writes(g, a, t, p, row) by PilotWritesDef;
+              assert pilot_writes(g, a, t, p, row) = pilot_hits(g, a, t, p, row) by PilotWriteTransfer;
               assert row <> fol_zero;
+              ghost const tag := pc_tag(pc_get(I.nodes, t));
+              assert row in pilot_chosen(g, a, t, tag, o, s, p, row) by PilotChosenDef, PilotSerialDef;
+              assert pilot_chosen(g, a, t, tag, o, s, p, row) =
+                pilot_bound_rows(g, a, t, tag, o, s, p, row) by PilotBindingTransfer;
               assert (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, row)
                 by PilotSelectedRow, PilotGroupTag;
             end;

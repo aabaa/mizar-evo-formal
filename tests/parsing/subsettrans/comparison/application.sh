@@ -3,11 +3,6 @@ mod=tests.parsing.subsettrans
 source "$root/$P/comparison/selected.sh"
 source "$root/$P/comparison/hit-inputs.sh"
 cd "$W/strict"
-for path in src/{fol,foundation,source,"$P"}/*.miz; do
-  rel=formal/${path#src/}
-  if [[ $path = src/tests/* ]]; then rel=${path#src/}; fi
-  cmp "$repo/$rel" "$path"
-done
 
 # Use the same loader as the reference probe. Select the complete assertion
 # by byte position, never by a search for the theorem name.
@@ -75,6 +70,11 @@ cat >> "$W/probe/application.rs" <<'RS'
 RS
 printf '[[bin]]\nname="application"\npath="application.rs"\n' >> "$W/probe/Cargo.toml"
 (cd "$W/probe" && cargo build --locked --offline --bin application)
+
+if [[ $2 = --pilot-transfer-160 ]]; then
+  source "$repo/$P/comparison/transfer.sh"
+  return
+fi
 
 # Unary #101 controls first. These check the selected typing path.
 unsupported=algorithms.unsupported_source_types

@@ -3,7 +3,7 @@
 ## First accepted application
 
 **1/62 on [processor Draft #160][candidate].** The release proof API
-accepted the [pre-write assertion at line 440](terms.miz#L427-L442)
+accepted the [pre-write assertion at line 440](https://github.com/aabaa/mizar-evo-formal/blob/7bc6eb3b5851f590fccdcd10a5752328885b4116/tests/parsing/subsettrans/terms.miz#L427-L442)
 of the actual private Algorithm. It used the imported
 [PilotOpenRowNonzero](tables.miz#L64-L91) on the current bindings.
 [Full output](comparison/application-160.txt) · [Comparison probe](comparison/application.sh) ·
@@ -19,13 +19,13 @@ The recipe starts with #100 and takes terms.miz from #101. The
 [nine- and ten-file ordinary packages](offsets.md#what-moved) stay separate.
 The [input recipe](comparison/hit-inputs.sh) checks the listing digest
 `6cf24892c7f4a1d3f0a101c4c4287c0d7b73e620ada9c6ac8f3031feca485b3b`.
-The probe compares every source with the current checkout and selects
+The probe compares every source with the #103 merge and selects
 the unique AssertStatement starting at byte 25515 of the terms entry.
 Its range ends at 25584, exclusive. It preserves the imports, private
 body, branches, loops and both contracts. No extracted theorem, edited
 Algorithm or reconstructed program state is submitted in its place.
 
-**Why this closes the assertion.** At [this point](terms.miz#L388-L441)
+**Why this closes the assertion.** At [this point](https://github.com/aabaa/mizar-evo-formal/blob/7bc6eb3b5851f590fccdcd10a5752328885b4116/tests/parsing/subsettrans/terms.miz#L388-L441)
 g is the matched group, a the current anchor, t the first type child
 and p the serial after its conditional update. The [constructor](rows.miz#L6-L11)
 contains a member at key zero for *all* four set values. The proof
@@ -60,8 +60,8 @@ control-flow VC generation. No proof artifact is issued or reused.
 | 5. Strict execution and independent R | 0 executions and 0 R. Admission of pc_add and the strict build remain blocked. |
 | 6. Integrated P ⇒ R | 0 decisions. Complete P adaptation, coverage, alignment and the authenticated same-input join remain open. |
 
-**Ten contrasts.** The [earlier citation](terms.miz#L375-L376), the
-[post-assignment assertion](terms.miz#L442), the #100 compound assertion
+**Ten contrasts.** The [earlier citation](https://github.com/aabaa/mizar-evo-formal/blob/7bc6eb3b5851f590fccdcd10a5752328885b4116/tests/parsing/subsettrans/terms.miz#L375-L376), the
+[post-assignment assertion](https://github.com/aabaa/mizar-evo-formal/blob/7bc6eb3b5851f590fccdcd10a5752328885b4116/tests/parsing/subsettrans/terms.miz#L442), the #100 compound assertion
 and the same true assertion without its citation stop at
 `subset.source.unsupported_or_inconsistent`. The single-citation
 profile cannot check them. NoSuchRow fails name resolution.
@@ -79,7 +79,7 @@ candidate unchanged but breaks its producer proof. Making that edit
 
 The [separate transcript](comparison/arguments-160.txt) uses scratch copies
 at the same assertion offset. Omitting p fails with `checker.arity`.
-Passing [I of type SrcInput](terms.miz#L227-L230) for p fails with
+Passing [I of type SrcInput](https://github.com/aabaa/mizar-evo-formal/blob/7bc6eb3b5851f590fccdcd10a5752328885b4116/tests/parsing/subsettrans/terms.miz#L227-L230) for p fails with
 `checker.operand-type`. Neither produces a candidate.
 
 Any permutation of four set values still makes the row nonempty.
@@ -96,7 +96,7 @@ p and g is available. Neither scratch call earns application credit.
 
 Use a processor checkout containing `5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97`
 (tree `c349f02460d2da7f728541f986c25c73b9a99527`), Formal history
-through the [#101 merge][merge], Rust and Cargo 1.99.1 and cached dependencies.
+through the [#103 merge](https://github.com/aabaa/mizar-evo-formal/commit/7bc6eb3b5851f590fccdcd10a5752328885b4116), Rust and Cargo 1.99.1 and cached dependencies.
 This comparison leaves [O][spec] and E unchanged.
 
 ```bash
@@ -150,8 +150,8 @@ assignment, branching and assertion obligations.
 
 ## Obligation and negative controls
 
-The [precondition](terms.miz#L227-L236) identifies L from the provider
-or client match. In the [scan](terms.miz#L382-L448), g is the group at
+The [precondition](https://github.com/aabaa/mizar-evo-formal/blob/7bc6eb3b5851f590fccdcd10a5752328885b4116/tests/parsing/subsettrans/terms.miz#L227-L236) identifies L from the provider
+or client match. In the [scan](https://github.com/aabaa/mizar-evo-formal/blob/7bc6eb3b5851f590fccdcd10a5752328885b4116/tests/parsing/subsettrans/terms.miz#L382-L448), g is the group at
 i in L, A its anchors and a the binder at j in A. The token at a gives
 spelling. On equality with the use name, the duplicate guard returns
 early for a nonzero row. The continuing path reads child t at 0 and
@@ -166,9 +166,9 @@ assert row <> fol_zero;
 [Theorem](tables.miz#L64-L91) and [constructor](rows.miz#L6-L11)
 require only set arguments. The outer triple contains the pair at key
 zero even when a is zero. Thus no premise about tag separation, cursor
-arithmetic or unique binding is needed at [the citation](terms.miz#L440).
+arithmetic or unique binding is needed at [the citation](https://github.com/aabaa/mizar-evo-formal/blob/7bc6eb3b5851f590fccdcd10a5752328885b4116/tests/parsing/subsettrans/terms.miz#L440).
 The post-state equality carries nonemptiness through assignment.
-On a miss the saved value `previous` survives. The [join](terms.miz#L446)
+On a miss the saved value `previous` survives. The [join](https://github.com/aabaa/mizar-evo-formal/blob/7bc6eb3b5851f590fccdcd10a5752328885b4116/tests/parsing/subsettrans/terms.miz#L446)
 asserts `row <> fol_zero iff spelling = name or previous <> fol_zero`.
 This change preserves the executable statements, eight invariants and
 both contracts. Correct binding, exclusion of early returns, unique
@@ -380,12 +380,12 @@ pre-state context and admits the fact only after proof. See also the
 | Source in the strict package | Half-open byte range | Role |
 | --- | --- | --- |
 | [tables.miz](tables.miz#L64-L91) | [2757,3902) | Declaration of PilotOpenRowNonzero |
-| [terms.miz](terms.miz#L375-L376) | [21262,21281) | One of five citations for an existential target |
-| [terms.miz](terms.miz#L427-L442) | [25564,25583) | Sole citation in the assertion [25515,25584), before the write |
+| [terms.miz](https://github.com/aabaa/mizar-evo-formal/blob/7bc6eb3b5851f590fccdcd10a5752328885b4116/tests/parsing/subsettrans/terms.miz#L375-L376) | [21262,21281) | One of five citations for an existential target |
+| [terms.miz](https://github.com/aabaa/mizar-evo-formal/blob/7bc6eb3b5851f590fccdcd10a5752328885b4116/tests/parsing/subsettrans/terms.miz#L427-L442) | [25564,25583) | Sole citation in the assertion [25515,25584), before the write |
 
 The [probe](comparison/openrow.sh) reads both original declaration
 ranges through the processor's resolver. It checks all strict files
-against the checkout. The [inputs above](#obligation-and-negative-controls)
+against the #103 merge. The [inputs above](#obligation-and-negative-controls)
 give the substitution. At the write, g, a and t are the current group,
 anchor and type child. The mutable p has the value after the tag test.
 The theorem holds for either choice of p. It requires only the four set

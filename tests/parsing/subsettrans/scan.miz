@@ -1079,3 +1079,57 @@ proof
   end;
   thus thesis by Choices, Live, Zero, Two, Four, Six;
 end;
+
+:: Preserve the possible exit under exactly the six successor premises.
+definition
+  let four, five, six be set;
+  func PilotScaledDef: pilot_scaled(four, five, six) -> set means
+    for x being object holds x in it iff x = six & (pilot_scale four, five, six);
+end;
+
+definition
+  let four, five, six be set;
+  func PilotLimitedDef: pilot_limited(four, five, six) -> set means
+    for x being object holds x in it iff
+      x in pilot_scaled(four, five, six) & (pilot_limits four, six);
+end;
+
+theorem PilotCutTransfer:
+  for four, five, six being set holds
+    pilot_scaled(four, five, six) = pilot_limited(four, five, six)
+proof
+  let four, five, six be set;
+  Witness: ((pilot_scale four, five, six) implies
+    ex n being set st n = six & (pilot_limits four, n))
+  proof
+    thus thesis by PilotCuts;
+  end;
+  Limits: (ex n being set st n = six & ((pilot_scale four, five, six) implies (pilot_limits four, n)))
+  proof
+    take six;
+    thus thesis by Witness;
+  end;
+  thus thesis by Limits, PilotScaledDef, PilotLimitedDef;
+end;
+
+:: Recover the predicate from the equality only after exhibiting a member.
+theorem PilotScaledLimits:
+  for four, five, six being set st (pilot_scale four, five, six) holds (pilot_limits four, six)
+proof
+  let four, five, six be set;
+  assume Steps: (pilot_scale four, five, six);
+  Same: (pilot_scaled(four, five, six) = pilot_limited(four, five, six))
+  proof
+    thus thesis by PilotCutTransfer;
+  end;
+  Present: (ex n being set st n = six & n in pilot_scaled(four, five, six))
+  proof
+    take six;
+    thus thesis by Steps, PilotScaledDef;
+  end;
+  Kept: (six in pilot_limited(four, five, six))
+  proof
+    thus thesis by Present, Same;
+  end;
+  thus thesis by Kept, PilotLimitedDef;
+end;
