@@ -517,7 +517,10 @@ looked up in D.
 
 **Visits.** [PilotMatchedBytes](walk.miz) supplies the candidate at
 the projected group slot when the two Code token reads have equal
-bytes. At a call the anchor graphs A and U must come from the group and
+bytes. Keep the module qualification for `PilotAtDef` when connecting
+the [slot predicate `pilot_at_slot` in walk](walk.miz#L10) and the
+[function `pilot_at` in cursor](cursor.miz#L32).
+At a call the anchor graphs A and U must come from the group and
 use, T must be the token graph and e must be `pc_add(d,d)`. The converse
 requires identifying both anchors and both spellings for an arbitrary
 candidate. `PilotThreeVisits` takes a read of D at a key of V and three
@@ -605,14 +608,36 @@ count followed by `kernel.theorem.unproved` and exit 1. Removing a
 citation or damaging a witness tests the submitted proof. It need not
 make the theorem false.
 
-| Edits | Reason for refusal |
+| Edits | What the edits test |
 | --- | --- |
 | no-range, no-product, no-intersection, no-pair, no-unordered, wrong-cut | Check each of the five citations. Using n instead of m retains the old row when n = 1 and m = 0. |
 | provider-word, client-word, foreign-use, ambiguity | Repeating the earlier read leaves a later use unconstrained. A further key could have a fourth spelling. Equal g and h would let a key occur in two classes. |
-| wrong-anchor, absent, duplicate, empty-last | The use anchor graph need not contain a group slot. D need not cover an off-domain read with one of the three names. Repeating f on the third visit hits twice for f and misses h. A zero third row loses a last hit. |
+| wrong-anchor, duplicate, empty-last | The use anchor graph need not contain a group slot. Repeating f on the third visit hits twice for f and misses h. A zero third row loses a last hit. |
+| [absent](comparison/inputs.sh#L82) | Removes the explicit `q in V` guard from [PilotThreeVisits](walk.miz#L64-L86) and its assumption. The retained read still forces membership. |
 | reset, client-end | Resetting to zero loses a provider parameter. Retaining m at the client exit loses the Z hit. |
-| arbitrary, no-left, no-right, off-key, free-table | Different singleton sequences can disagree. Without graph shape a side can include junk. Reversing the empty guard loses the pair equality. F may contain unrelated pairs as well as its tables, so fitting F does not imply fitting A. |
+| arbitrary, no-left, no-right, off-key | Different singleton sequences can disagree. Without graph shape a side can include junk. Reversing the empty guard loses the pair equality. |
+| [free-table](comparison/inputs.sh#L91) | Replaces `pilot_tables(F,A,n)` with `pilot_tables(F,F,n)` in [Families and Inputs](unique.miz#L54-L75). The proof still tries to derive that each table fits A. |
 | crossed, spare, tag-choice, stale, visit-key | Swapping the first row, losing N, freeing the object serial or offering the first binder for the second class breaks the lookup or the proof witness. Substituting g for h in the last class can discard the third hit. |
+
+For `absent` and `free-table`, the Kernel refusals concern only the
+edited proof attempts. The retained premises rule out counterexamples
+for the following reasons.
+
+* In `absent`, [`pilot_words(V,D,f,g,h)`](spellings.miz#L22-L28) gives
+  `fol_graph(D,V)`. The retained [`fol_value(D,q,B)`](../../../formal/fol/syntax.miz#L213-L229)
+  puts `(q,B)` in D. Graph shape gives `(q,B) = (i,x)` for some i in V.
+  Injectivity of the [Kuratowski pair](../../../formal/fol/syntax.miz#L24-L27)
+  gives q = i, so q is in V even without the explicit guard.
+* In `free-table`, [every set in F](occurrences.miz#L169-L173) must be
+  a [sequence fitting F](occurrences.miz#L8-L18), so any such table has
+  [natural length n](../../../formal/fol/syntax.miz#L219-L235). If n is
+  positive, the table has a row `(0,x)`. Fitting F puts that pair in F,
+  so it too must be a sequence. But `(0,x) = {{0},{0,x}}` contains
+  `{0}`, whose only member is empty.
+  Every member of a Kuratowski pair is nonempty, so `{0}` cannot be a
+  pair. Thus graph shape rules out any table in F at positive length.
+  At length zero every sequence is empty and all agree. If F is empty
+  or has no set members, [family agreement](tables.miz#L199-L204) is vacuous.
 
 ## One pending sequent
 

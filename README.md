@@ -628,8 +628,9 @@ pool and common-choice premises. Sequence extensionality and uniqueness
 for families fitting a functional relation now check without assuming
 `pilot_ext`. The [prefix proof](formal/foundation/base_prefix.miz)
 also checks against the unmodified [Base #5 candidate](https://github.com/aabaa/mizar-evo-base/pull/5).
-This repeats one of the eleven existing linked targets. Their count
-and the separate PairAgreement count are unchanged. No additional original goal closed.
+This repeats `PlanSequencePrefix`, one of the **11 existing linked targets**.
+The **one linked comparison** is [Restrict](tests/parsing/subsettrans/comparison/imports.sh#L91-L102).
+The evidence for PairAgreement is local only. No additional original goal closed.
 
 Deriving the projections from the two matched Structures, excluding
 all other candidates, identifying the full table predicate, arithmetic,
