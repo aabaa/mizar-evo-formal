@@ -1,0 +1,30 @@
+:: #60, O §20.13.3. Append after ArmsDef in the comparison package.
+:: Fix one target w and the stride from j via k to l on a spelling hit.
+definition
+  let g, a, t, tag, o, s, u, v, previous, h, e, i, j, k, l, w, name, spelling be set;
+  algorithm pick_row(g, a, t, tag, o, s, u, v, previous, h, e, i, j, k, l, w, name, spelling) -> set
+    requires (arms g, a, t, tag, o, s, u, v) &
+      (pilot_cursor h, e, i, j, w, previous) & (pilot_stride h, e, i, j, k, l) &
+      (name = spelling iff h = i & e = j) & name = spelling & (pilot_binding g, a, t, tag, o, s, w)
+  do
+    var row := previous;
+    assert w = pilot_open_row(g, a, t, o) by ArmsDef, PilotBindingDef;
+    assert h = i & e = j;
+    assert (pilot_cursor h, e, i, j, w, row) & (pilot_stride h, e, i, j, k, l);
+    assert (pilot_cross h, e, i, j, l, w, row) by PilotScanStep;
+    assert row = fol_zero by PilotCrossDef;
+    var p := s;
+    p := o;
+    assert pilot_open_row(g, a, t, p) <> fol_zero by PilotOpenRowNonzero;
+    row := u;
+    assert row = pilot_open_row(g, a, t, p) by ArmsDef;
+    assert row <> fol_zero;
+    assert (pilot_binding g, a, t, tag, o, s, row) by ArmsDef, PilotBindingDef;
+    assert row = w;
+    assert (row <> fol_zero iff spelling = name or previous <> fol_zero);
+    assert (pilot_visit name, spelling, w, previous, row) by PilotVisitDef;
+    assert (pilot_cursor h, e, i, l, w, w) by PilotCrossDef;
+    assert (pilot_cursor h, e, i, l, w, row);
+    return row;
+  end;
+end;

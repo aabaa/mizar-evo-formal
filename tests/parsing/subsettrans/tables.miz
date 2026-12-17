@@ -369,3 +369,40 @@ proof
   end;
   thus thesis by Kept, PilotHitsDef, PilotBoundRowsDef;
 end;
+
+:: At the join, retain the value of p even before classifying the tag.
+:: The default branch also covers tags outside the two permitted kinds.
+definition
+  let k, o, s be set;
+  func PilotSelectionDef: pilot_selection(k, o, s) -> set means
+    for x being object holds x in it iff
+      (k = src_object & x = o) or (k <> src_object & x = s);
+end;
+
+:: The selection and the write are separate program checkpoints.
+:: Classification still requires evidence from the matched group.
+theorem PilotSelectionBinding:
+  for g, a, t, k, o, s, p, r being set st
+    (k = src_object or k = src_notation) &
+    p in pilot_selection(k, o, s) & r in pilot_writes(g, a, t, p, r)
+  holds (pilot_binding g, a, t, k, o, s, r)
+proof
+  let g, a, t, k, o, s, p, r be set;
+  assume Input: (k = src_object or k = src_notation) &
+    p in pilot_selection(k, o, s) & r in pilot_writes(g, a, t, p, r);
+  Selected: ((k = src_object & p = o) or (k <> src_object & p = s))
+  proof
+    thus thesis by Input, PilotSelectionDef;
+  end;
+  Written: (r = pilot_open_row(g, a, t, p))
+  proof
+    thus thesis by Input, PilotWritesDef;
+  end;
+  Serial: (ex q being set st q = p &
+    ((k = src_object & q = o) or (k = src_notation & q = s)))
+  proof
+    take p;
+    thus thesis by Input, Selected;
+  end;
+  thus thesis by Serial, Written, PilotBindingDef;
+end;

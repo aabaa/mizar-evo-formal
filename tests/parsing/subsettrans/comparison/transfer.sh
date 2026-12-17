@@ -1,16 +1,7 @@
 # #60. Same processor, snapshot, source-site selection and release API as #103.
 # Keep all unchanged sources and replace the four extensions in the strict graph.
 format=indexed
-cp -r "$W/strict" "$W/current"
-cd "$W/current"
-cp "$repo/$P"/{scan,projections,tables,terms}.miz "src/$P/"
-for path in src/{fol,foundation,source,"$P"}/*.miz; do
-  rel=formal/${path#src/}
-  if [[ $path = src/tests/* ]]; then rel=${path#src/}; fi
-  cmp "$repo/$rel" "$path"
-done
-find . -type f -print0 | sort -z | xargs -0 sha256sum > "$W/current.files"
-(cd "$W" && echo '5010470793fbfca6b0f71e2e8be7e34a02d299f488471816b3fe75ae1806915c  current.files' | sha256sum -c -)
+source "$repo/$P/comparison/transfer-inputs.sh"
 
 probe whole refs "$mod.whole" success 0876a2d7ee3ac141c3ac1fc2b0a3b8303cda1cb1d815844ee4d95e7eaaedcca6
 probe terms selected "$mod.terms" algorithms.unsupported_source_types "loaded $mod.terms 26" 'references 1076'
@@ -34,27 +25,9 @@ projections feabe22edb35e54efac39b0727f3b14cdb44b05a0a6054a6e246fed9d9b6bc7c efb
 tables 7e0fe3968cb346844fb2629af8b3669670b3ea66833e541abd1e0b3b6e917da4 14465c44ea845a936213de5ad38d5b07add4a8d6520c898803a003a773ca46a9
 HASHES
 
-# Never infer a proof from resolution, successful collection or a failure
-# at a different stage. Compare the complete transcript at the end too.
-site_check() {
-  local id=$1 at=$2 expected=$3 rc=0
-  "$W/target/debug/application" "$mod.terms" "$at" > "$W/$id.out" 2> "$W/$id.err" || rc=$?
-  echo "$rc" > "$W/$id.status"
-  {
-    echo "$id ($rc)"
-    cat "$W/$id.out" "$W/$id.err"
-  } | tee -a "$W/transfer.txt"
-  if [[ $expected = success ]]; then
-    [[ $rc = 0 && ! -s $W/$id.err ]]
-    grep -Fxq 'release accepted' "$W/$id.out"
-  else
-    [[ $rc = 1 ]]
-    printf 'Error: "%s"\n' "$expected" | cmp - "$W/$id.err"
-  fi
-}
-
-unsupported=subset.source.unsupported_or_inconsistent
-unproved=kernel.theorem.unproved
+original=$W/current
+log=transfer
+source "$repo/$P/comparison/site-check.sh"
 site_check prewrite 26256 success
 site_check cuts 18294 success
 site_check word 19918 success
@@ -82,14 +55,6 @@ sha256sum -c --quiet "$W/current.files"
 # Change one file at a time. Each call starts with a fresh resolver.
 cp -r "$W/current" "$W/controls"
 cd "$W/controls"
-change() {
-  local file="src/$P/$4.miz"
-  sed "$5" "$W/current/$file" > "$file"
-  if cmp -s "$W/current/$file" "$file"; then echo "unchanged $1" >&2; exit 1; fi
-  site_check "$1" "$2" "$3"
-  cp "$W/current/$file" "$file"
-}
-
 while read -r id at module label left right edit; do
   change "$id-uncited" "$at" "$unsupported" terms "s/ by $label;/;/"
   change "$id-argument" "$at" "$unproved" terms "/$right(/$edit"

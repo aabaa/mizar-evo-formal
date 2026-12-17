@@ -1,0 +1,23 @@
+:: #60, O §20.13.3. No write on a miss. Project the second conjunct
+:: of PilotCrossDef before applying it in the larger assertion context.
+import formal.fol.syntax, formal.tests.parsing.subsettrans.scan;
+theorem KeepCursor:
+  for h, e, i, j, l, w, r being set st (pilot_cross h, e, i, j, l, w, r) & (h <> i or e <> j)
+    holds (pilot_cursor h, e, i, l, w, r) by PilotCrossDef;
+definition
+  let previous, h, e, i, j, k, l, w, name, spelling be set;
+  algorithm keep_row(previous, h, e, i, j, k, l, w, name, spelling) -> set
+    requires (pilot_cursor h, e, i, j, w, previous) & (pilot_stride h, e, i, j, k, l) &
+      (name = spelling iff h = i & e = j) & name <> spelling
+  do
+    var row := previous;
+    assert h <> i or e <> j;
+    assert (pilot_cursor h, e, i, j, w, row) & (pilot_stride h, e, i, j, k, l);
+    assert (pilot_cross h, e, i, j, l, w, row) by PilotScanStep;
+    assert (row <> fol_zero iff spelling = name or previous <> fol_zero);
+    assert (pilot_visit name, spelling, w, previous, row) by PilotVisitDef;
+    assert (pilot_cross h, e, i, j, l, w, row) & (h <> i or e <> j);
+    assert (pilot_cursor h, e, i, l, w, row) by KeepCursor;
+    return row;
+  end;
+end;

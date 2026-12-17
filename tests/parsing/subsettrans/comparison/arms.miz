@@ -1,0 +1,25 @@
+:: #60, O §20.13.3. Specialize the object path after the tag test.
+:: u and v are supplied constructor values. The notation path skips p := o.
+import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.tests.parsing.subsettrans.rows, formal.tests.parsing.subsettrans.tables;
+definition
+  let g, a, t, tag, o, s, u, v be set;
+  pred ArmsDef: arms(g, a, t, tag, o, s, u, v) means
+    tag = src_object & src_object <> src_notation &
+    u = pilot_open_row(g, a, t, o) & v = pilot_open_row(g, a, t, s);
+end;
+definition
+  let g, a, t, tag, o, s, u, v, previous be set;
+  algorithm pick_row(g, a, t, tag, o, s, u, v, previous) -> set
+    requires (arms g, a, t, tag, o, s, u, v)
+  do
+    var row := previous;
+    var p := s;
+    p := o;
+    assert pilot_open_row(g, a, t, p) <> fol_zero by PilotOpenRowNonzero;
+    row := u;
+    assert row = pilot_open_row(g, a, t, p) by ArmsDef;
+    assert row <> fol_zero;
+    assert (pilot_binding g, a, t, tag, o, s, row) by ArmsDef, PilotBindingDef;
+    return row;
+  end;
+end;

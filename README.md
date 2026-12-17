@@ -793,6 +793,29 @@ projection, limits, post-write nonzero and binding assertions. Loops remain
 **0/3**, normal-return contracts **0/2**, strict execution and independent
 R **0** each, and integrated P ⇒ R **0**. M1c and G3 remain open.
 
+#### Across the assignment in pilot_terms
+
+The [comparison proof](tests/parsing/subsettrans/assignment.md) closes
+**one of the four original assertions**, `assert row <> fol_zero;`,
+at the [actual write](tests/parsing/subsettrans/terms.miz#L447-L462).
+The processor checks the prior theorem instance and the value assigned
+to row. Resetting row to zero fails. Two independent checks establish
+the selected serial on both branch exits and the written row's
+membership. Swapping serials breaks the selection proof while preserving
+nonzero. The tag classification, final binding, projection and limits
+remain open.
+
+[PilotSelectionBinding](tests/parsing/subsettrans/tables.miz#L385-L408)
+checks locally and through imports given an allowed tag and the two
+memberships. This brings cumulative helpers to **124**. The Algorithms
+still cite **66** helpers in **119** occurrences, with **5/66** accepted
+applications. The new uncited conclusion and the two definition uses
+count separately. [Extracted comparisons on #161](tests/parsing/subsettrans/state.md)
+check one cursor step under explicit hypotheses. Ordinary strict verification
+stops at a definition existence obligation. Loops remain **0/3**, contracts
+**0/2**, strict execution, independent R and integrated P ⇒ R **0** each.
+The pin is unchanged. M1c and G3 stay open.
+
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)
 checked production inputs separately. Independent source and environment

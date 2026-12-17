@@ -1,0 +1,22 @@
+:: #60, O §§20.4.1–2, 20.13.3. The caller supplies the old value and
+:: the evaluated constructor. Neither nonzero nor membership is assumed.
+import formal.fol.syntax, formal.tests.parsing.subsettrans.rows, formal.tests.parsing.subsettrans.tables;
+definition
+  let g, a, t, p, previous, rhs be set;
+  pred GivenDef: given_row(g, a, t, p, previous, rhs) means
+    previous = fol_zero & rhs = pilot_open_row(g, a, t, p);
+end;
+definition
+  let g, a, t, p, previous, rhs be set;
+  algorithm anchor(g, a, t, p, previous, rhs) -> set
+    requires (given_row g, a, t, p, previous, rhs)
+  do
+    var row := previous;
+    assert row = fol_zero by GivenDef;
+    assert rhs = pilot_open_row(g, a, t, p) by GivenDef;
+    assert pilot_open_row(g, a, t, p) <> fol_zero by PilotOpenRowNonzero;
+    row := rhs;
+    assert row <> fol_zero;
+    return row;
+  end;
+end;
