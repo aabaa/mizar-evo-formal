@@ -2,7 +2,7 @@
 :: Strict pair 9a1ca42bbf29c1658fd166f067527a658d2b3b9e, EN A.12, 14.4.4, 14.8.
 import formal.fol.syntax as FolSyntax, formal.foundation.collections;
 import formal.source.syntax, formal.source.parsing;
-import .head;
+import .head, .leaves;
 
 :: ASCII spellings in the three written prefixes. X = 88, comma = 44.
 definition
@@ -95,8 +95,7 @@ definition
       (fol_value I.nodes, g, src_node(src_bindings, src_span(I.source_id, pc_add(b, pc_four), h),
         src_notation, A, src_seq1(t), pc_get(W, fol_zero))) &
       (src_token_range I.tokens, v, s) &
-      ((site = fol_one & (fol_value I.nodes, t, src_node(src_type, s, src_object, src_seq1(v), fol_zero, fol_zero))) or
-       (site <> fol_one & (fol_value I.nodes, t, src_node(src_type, s, src_notation, src_seq1(v), fol_zero, pilot_set)))) &
+      (pilot_type_data I.nodes, t, s, v, site, pilot_set) &
       U = pc_concat(src_seq1(a), pc_concat(A, src_seq1(v))) &
       (fol_sequence U, pc_length(W)) & (pc_endpoints I, src_span(I.source_id, b, h), U) &
       (for j being set st j in pc_length(W) holds

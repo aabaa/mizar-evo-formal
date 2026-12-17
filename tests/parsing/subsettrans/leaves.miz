@@ -1,0 +1,98 @@
+:: #60. Common clauses of the two application and three group matches.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§14.4, 16.2–5, 20.4.
+import formal.fol.syntax as FolSyntax, formal.source.syntax;
+
+:: Keep the cursor tests with the exact node, independently of its slot.
+definition
+  let N, n, p, q, sort, span, tag, A, children, detail, arity be set;
+  pred PilotRowDataDef: pilot_row_data(N, n, p, q, sort, span, tag, A, children, detail, arity) means
+    p <> fol_zero & q <> fol_zero &
+    (fol_sequence children, arity) &
+      (fol_value N, n, src_node(sort, span, tag, A, children, detail));
+end;
+
+:: The set spelling S is supplied by the group production.
+definition
+  let N, t, s, v, site, S be set;
+  pred PilotTypeDataDef: pilot_type_data(N, t, s, v, site, S) means
+    (site = fol_one & (fol_value N, t, src_node(src_type, s, src_object, src_seq1(v), fol_zero, fol_zero))) or
+    (site <> fol_one & (fol_value N, t, src_node(src_type, s, src_notation, src_seq1(v), fol_zero, S)));
+end;
+
+:: The original leaf, anchor zero and Code token must agree on the same b.
+definition
+  let N, T, u, B be set;
+  pred PilotWrittenDef: pilot_written(N, T, u, B) means
+    ex span, A, C, b, w being set st
+      (fol_value N, u, src_node(src_term, span, src_var, A, C, fol_zero)) &
+      (fol_value A, fol_zero, b) & (src_token_at T, b, w, src_code, B);
+end;
+
+:: Apply to either pilot_single in PilotApplyMatchDef. Before the
+:: nonzero check, pilot_take allows a failed read and a zero cursor.
+theorem PilotSingleRead:
+  for N, T, u, p, q, span, L, b, w, B being set st
+    (pilot_row_data N, u, p, q, src_term, span, src_var, src_seq1(b), L, fol_zero, fol_zero) &
+    ((src_token_at T, b, w, src_code, B) or q = fol_zero)
+  holds q <> fol_zero & (pilot_written N, T, u, B)
+proof
+  let N, T, u, p, q, span, L, b, w, B be set;
+  assume Match: (pilot_row_data N, u, p, q, src_term, span, src_var, src_seq1(b), L, fol_zero, fol_zero) &
+    ((src_token_at T, b, w, src_code, B) or q = fol_zero);
+  Token: (q <> fol_zero & (src_token_at T, b, w, src_code, B))
+  proof
+    thus thesis by Match, PilotRowDataDef;
+  end;
+  Anchor: (fol_value src_seq1(b), fol_zero, b)
+  proof
+    Entry: (fol_pair(fol_zero, b) in {fol_pair(fol_zero, b)})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Entry, SrcSeq1Def, FolValueDef;
+  end;
+  Word: (pilot_written N, T, u, B)
+  proof
+    Witness: (ex v, A, C, a, s being set st
+      (fol_value N, u, src_node(src_term, v, src_var, A, C, fol_zero)) &
+      (fol_value A, fol_zero, a) & (src_token_at T, a, s, src_code, B))
+    proof
+      take span, src_seq1(b), L, b, w;
+      thus thesis by Match, Token, Anchor, PilotRowDataDef;
+    end;
+    thus thesis by Witness, PilotWrittenDef;
+  end;
+  thus thesis by Token, Word;
+end;
+
+theorem PilotGroupTag:
+  for N, n, t, s, v, site, S, z being set st
+    (fol_sequence N, n) & t in n & (pilot_type_data N, t, s, v, site, S) & (fol_value N, t, z)
+  holds ex y being set st y = z &
+    (site = fol_one implies y = src_node(src_type, s, src_object, src_seq1(v), fol_zero, fol_zero)) &
+    (site <> fol_one implies y = src_node(src_type, s, src_notation, src_seq1(v), fol_zero, S))
+proof
+  let N, n, t, s, v, site, S, z be set;
+  assume TypeRow: (fol_sequence N, n) & t in n & (pilot_type_data N, t, s, v, site, S) &
+    (fol_value N, t, z);
+  Bare: (site = fol_one implies z = src_node(src_type, s, src_object, src_seq1(v), fol_zero, fol_zero))
+  proof
+    assume Inner: site = fol_one;
+    Entry: (fol_value N, t, src_node(src_type, s, src_object, src_seq1(v), fol_zero, fol_zero))
+    proof
+      thus thesis by TypeRow, Inner, PilotTypeDataDef;
+    end;
+    thus thesis by TypeRow, Entry, FolSequenceDef, FolGraphDef;
+  end;
+  Named: (site <> fol_one implies z = src_node(src_type, s, src_notation, src_seq1(v), fol_zero, S))
+  proof
+    assume Outer: site <> fol_one;
+    Entry: (fol_value N, t, src_node(src_type, s, src_notation, src_seq1(v), fol_zero, S))
+    proof
+      thus thesis by TypeRow, Outer, PilotTypeDataDef;
+    end;
+    thus thesis by TypeRow, Entry, FolSequenceDef, FolGraphDef;
+  end;
+  take z;
+  thus thesis by Bare, Named;
+end;

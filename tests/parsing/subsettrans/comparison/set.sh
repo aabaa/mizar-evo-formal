@@ -116,7 +116,9 @@ cp "$W/full" "src/$P/singleton.miz"
   mkdir -p "$W/tracer/src"
   cp Cargo.toml Cargo.lock "$W/tracer/"
   touch "$W/tracer/src/lib.rs"
-  (cd "$root" && cp --parents "$P"/{head,group,words,cursor,restricted,whole,rows,terms,reference,check}.miz "$W/tracer/src/")
+  # Preserve the historical strict closure and its exact import counts.
+  git -C "$root" archive 82b1a6057670cb3a5f87285f550f2aabad5223db \
+    "$P"/{head,group,words,cursor,restricted,whole,rows,terms,reference,check}.miz | tar -xC "$W/tracer/src"
   (cd "$root/formal" && cp --parents fol/syntax.miz foundation/{integers,collections,data}.miz \
     source/{syntax,parsing}.miz "$W/tracer/src/")
   cd "$W/tracer"

@@ -306,7 +306,7 @@ violate the caller's precondition. These are unexecuted expectations.
 ### Normal return across the two calls
 
 Under [O §20.4.1][contracts] both Algorithms require the same
-[`pilot_term_result`](terms.miz#L166-L185) on their actual return.
+[`pilot_term_result`](terms.miz#L302-L318) on their actual return.
 [The reference](reference.miz) fixes o = 0 and s = 1. Preserve both
 inputs and the guard serials even on refusal. The match bit is one
 iff the original pair matches. Both returned tables must pass their
@@ -332,8 +332,12 @@ on every input.
 
 ### From a scan to a table
 
+[Current source checks and obligations](loops.md) trace the match paths,
+the row at each iteration, the call to `pc_concat` and both returns.
+The two inner loops now track a target alongside the original scan.
+
 The following is a conditional argument for the [three loop
-invariants](terms.miz#L114-L134) and the two normal returns. It assumes the
+invariants](terms.miz#L202-L235) and the two normal returns. It assumes the
 FOL graph, pair, ordinal and arithmetic laws, correct token and child
 projections, distinct tags and the stated match and append contracts.
 The [source lemmas](tables.miz) isolate individual steps.
@@ -341,7 +345,7 @@ The [source lemmas](tables.miz) isolate individual steps.
 **Uniqueness.** Fix I, L, o and s. For each key in the common domain
 `PilotSlotTotal` gives a row in each proposed table. Non-Var rows are
 zero. At a Var, take any candidate from the first table. Neither membership
-in L nor [candidacy](terms.miz#L25-L42) depends on the proposed table.
+in L nor [candidacy](terms.miz#L80-L95) depends on the proposed table.
 Instantiate both universal clauses with that same candidate. The type child
 is fixed, so [PilotBindingUnique](rows.miz) identifies the rows. For an
 arbitrary member of either graph, graph shape supplies a key and value.
@@ -360,7 +364,7 @@ coverage and byte correspondence these lists supply each Var with a
 single binding position and a recognized type leaf. The upper bound on
 j uses even group lengths. It need not hold for arbitrary anchor lists.
 
-[PilotSinglePositionDef](terms.miz#L44-L54) requires one pair (h,d)
+[PilotSinglePositionDef](terms.miz#L97-L107) requires one pair (h,d)
 of group index and half-anchor index over the whole search. This
 invariant must be established on entry to each scan. The input, groups
 and use node are then fixed. The assertion makes no new demand on
@@ -408,7 +412,7 @@ A failed match skips both calls, a zero provider result skips the
 client and a zero client result suppresses both tables. Otherwise
 return the two actual tables. In every case the returned fields
 satisfy the joint disjunction and equal every valid pair on a match.
-The [full result](terms.miz#L169-L185) needs the link to the actual
+The [full result](terms.miz#L306-L318) needs the link to the actual
 relations, including existence of these sets and
 [graph extensionality](../../../formal/foundation/collection_lemmas.miz).
 It also needs `pilot_pair` to supply the inputs, match equivalence and
@@ -425,7 +429,7 @@ the loop invariants, tag separation, or the validity of the fixture tables.
 
 ### Checked steps for the three loops
 
-For the revised proofs, see [field projections, scan and complete tables](fields.md).
+For later work, see [field projections](fields.md) and [the actual loop obligations](loops.md).
 The following two sections describe the earlier proofs at their tested
 revisions. The historical `--scan-149` and `--inputs-153` commands read
 [the #96 tree](https://github.com/aabaa/mizar-evo-formal/tree/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42)
@@ -462,7 +466,7 @@ bounds and traversal of the finite lists remains open.
 **Node table.** Fix a single unit, group list and guard serials. A is a
 set relation of admissible (node, row) pairs. C is a candidate pool.
 The intended A uses the entire right side of the row condition in
-[PilotTermPrefixDef](terms.miz), including every candidate at a Var.
+[PilotTermPrefixDef](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/terms.miz), including every candidate at a Var.
 C may contain extra entries. For instance one could include zero and
 all rows constructed from the visible groups at each key. The actual
 sets and both links to the input still have to be supplied. The guards
@@ -497,7 +501,7 @@ x ∈ {i,x} and y ∈ {y,i} admit all values, even when a coordinate repeats.
 ### From the two spelling inventories to tables
 
 Use the [hand coordinates](#hand-expectations-for-the-coordinate-fixture)
-and [the search loops in terms.miz](terms.miz#L114-L149).
+and [the search loops in terms.miz](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/terms.miz#L114-L149).
 The observations in [test_observation.py](test_observation.py) enumerate
 all Var keys, their direct anchors, the original byte slices, all group
 terminals (including commas and qualifiers) and type children. These
@@ -521,11 +525,11 @@ functionality to partition n into the three spelling classes X, Y, Z and
 the remaining keys N. Each class is bounded by n. No binding has to be
 looked up in D.
 
-**Visits.** [PilotMatchedBytes](walk.miz) supplies the candidate at
+**Visits.** [PilotMatchedBytes](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/walk.miz) supplies the candidate at
 the projected group slot when the two Code token reads have equal
 bytes. Keep the module qualification for `PilotAtDef` when connecting
-the [slot predicate `pilot_at_slot` in walk](walk.miz#L10) and the
-[function `pilot_at` in cursor](cursor.miz#L32).
+the [slot predicate `pilot_at_slot` in walk](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/walk.miz#L10) and the
+[function `pilot_at` in cursor](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/cursor.miz#L32).
 At a call the anchor graphs A and U must come from the group and
 use, T must be the token graph and e must be `pc_add(d,d)`. The converse
 requires identifying both anchors and both spellings for an arbitrary
@@ -553,7 +557,7 @@ history is a relation on three visits. Loop execution, termination and
 refinement of the actual reads, byte tests, tag selection and updates
 remain open.
 
-**Construction.** [PilotOptionsAt](columns.miz) gives the exact lookup
+**Construction.** [PilotOptionsAt](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/columns.miz) gives the exact lookup
 in the union of four products. Pair X, Y and Z with the singleton of
 their respective binding row, and N with the singleton of zero.
 `PilotInputRows` constructs that relation A from a partition and the
@@ -619,7 +623,7 @@ make the theorem false.
 | no-range, no-product, no-intersection, no-pair, no-unordered, wrong-cut | Check each of the five citations. Using n instead of m retains the old row when n = 1 and m = 0. |
 | provider-word, client-word, foreign-use, ambiguity | Repeating the earlier read leaves a later use unconstrained. A further key could have a fourth spelling. Equal g and h would let a key occur in two classes. |
 | wrong-anchor, duplicate, empty-last | The use anchor graph need not contain a group slot. Repeating f on the third visit hits twice for f and misses h. A zero third row loses a last hit. |
-| [absent](comparison/inputs.sh#L82) | Removes the explicit `q in V` guard from [PilotThreeVisits](walk.miz#L64-L86) and its assumption. The retained read still forces membership. |
+| [absent](comparison/inputs.sh#L82) | Removes the explicit `q in V` guard from [PilotThreeVisits](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/walk.miz#L64-L86) and its assumption. The retained read still forces membership. |
 | reset, client-end | Resetting to zero loses a provider parameter. Retaining m at the client exit loses the Z hit. |
 | arbitrary, no-left, no-right, off-key | Different singleton sequences can disagree. Without graph shape a side can include junk. Reversing the empty guard loses the pair equality. |
 | [free-table](comparison/inputs.sh#L91) | Replaces `pilot_tables(F,A,n)` with `pilot_tables(F,F,n)` in [Families and Inputs](https://github.com/aabaa/mizar-evo-formal/blob/0c58bb9a0abbaecb6578fff2390e4731e6d5ab42/tests/parsing/subsettrans/unique.miz#L54-L75). The proof still tries to derive that each table fits A. |

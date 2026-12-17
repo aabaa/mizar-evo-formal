@@ -2,7 +2,7 @@
 :: O 22d63fd0673b9b00e589ef4c363f67ca350277ec, E 9a1ca42bbf29c1658fd166f067527a658d2b3b9e.
 import formal.fol.syntax as FolSyntax;
 import formal.source.syntax, formal.source.parsing;
-import .head, .group, .words;
+import .head, .group, .words, .leaves;
 
 :: Both complete traversals require clean input before reading any rows.
 definition
@@ -54,10 +54,9 @@ definition
   let I be SrcInput;
   let n, p, G, q, sort, tag, detail, A, arity be set;
   pred PilotRowDef: pilot_row(I, n, p, G, q, sort, tag, detail, A, arity) means
-    p <> fol_zero & q <> fol_zero &
-    (ex children being set st (fol_sequence children, arity) &
-      (fol_value I.nodes, n, src_node(sort, src_span(I.source_id, pilot_start(p, G), pc_left(q)),
-        tag, A, children, detail)));
+    ex children being set st
+      (pilot_row_data I.nodes, n, p, q, sort,
+        src_span(I.source_id, pilot_start(p, G), pc_left(q)), tag, A, children, detail, arity);
 end;
 definition
   let I be SrcInput;
@@ -114,6 +113,9 @@ definition
     if not (pilot_single I, C, right_id, h, q, src_term, src_var) do return fol_zero; end;
     if not (pilot_row I, n, p, pilot_space, q, src_formula, src_notation, H, src_seq1(a), fol_two)
       do return fol_zero; end;
+    assert (pilot_written I.nodes, I.tokens, left_id, L) &
+      (pilot_written I.nodes, I.tokens, right_id, R)
+      by PilotSingleRead, PilotSingleDef, PilotRowDef, PilotTakeDef, PilotTokenDef;
     return q;
   end;
 end;

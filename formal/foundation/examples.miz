@@ -218,6 +218,66 @@ proof
     FolSetMembersDef, FolZeroDef;
 end;
 
+:: Equal payloads do not identify positions. Instantiate the uniqueness
+:: clause of the enumeration at the two actual stored rows.
+theorem RepeatedEnumerationInvalid:
+  not (lib_enumerates({fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)},
+    fol_two, {fol_one}))
+proof
+  Rows: (ex R being set st R = {fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)} &
+    (fol_value R, fol_zero, fol_one) & (fol_value R, fol_one, fol_one))
+  proof
+    take {fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)};
+    thus thesis by FolValueDef;
+  end;
+  Keys: (fol_zero in fol_two & fol_one in fol_two)
+  proof
+    Both: (fol_zero in {fol_zero, fol_one} & fol_one in {fol_zero, fol_one})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Both, FolTwoDef;
+  end;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    Here: (fol_zero in {fol_zero})
+    proof
+      thus thesis;
+    end;
+    Member: (fol_zero in fol_one)
+    proof
+      thus thesis by Here, FolOneDef;
+    end;
+    Empty: (fol_zero = fol_one implies ex A being set st A = fol_zero & fol_zero in A)
+    proof
+      assume Same: fol_zero = fol_one;
+      take fol_one;
+      thus thesis by Same, Member;
+    end;
+    thus thesis by Empty, FolZeroDef;
+  end;
+  Collision: ((lib_enumerates {fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)},
+    fol_two, {fol_one}) implies fol_zero = fol_one)
+  proof
+    assume Valid: (lib_enumerates {fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)},
+      fol_two, {fol_one});
+    Entries: ((fol_value {fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)}, fol_zero, fol_one) &
+      (fol_value {fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)}, fol_one, fol_one))
+    proof
+      thus thesis by Rows;
+    end;
+    Rule: (fol_zero in fol_two & (fol_zero in fol_two & fol_one in fol_two &
+      (fol_value {fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)}, fol_zero, fol_one) &
+      (fol_value {fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)}, fol_one, fol_one)
+      implies fol_zero = fol_one))
+    proof
+      thus thesis by Valid, Keys, LibEnumeratesDef;
+    end;
+    thus thesis by Entries, Keys, Rule;
+  end;
+  thus thesis by Collision, Distinct;
+end;
+
 open theorem AppendAndAt:
   (lib_append(fol_zero, fol_zero, fol_one, lib_singleton_sequence(fol_one))) &
   (lib_at(lib_singleton_sequence(fol_one), fol_one, fol_zero, lib_some(fol_one)))
@@ -272,17 +332,6 @@ proof
     ex i being set st i in fol_one & fol_value(S, i, y)))
     by Length, Row, FolOneDef, FolSequenceDef, PlanGraphLookup;
   thus thesis by Length, Range, LibEnumeratesDef, FolSetMembersDef, FolOneDef;
-end;
-
-open theorem RepeatedEnumerationInvalid:
-  not (lib_enumerates({fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)},
-    fol_two, {fol_one}))
-proof
-  set S = {fol_pair(fol_zero, fol_one), fol_pair(fol_one, fol_one)};
-  Rows: fol_value(S, fol_zero, fol_one) & fol_value(S, fol_one, fol_one) by FolValueDef;
-  Keys: fol_zero in fol_two & fol_one in fol_two & fol_zero <> fol_one
-    by FolZeroDef, FolOneDef, FolTwoDef;
-  thus thesis by Rows, Keys, LibEnumeratesDef;
 end;
 
 open theorem ReplacePreservesLength:

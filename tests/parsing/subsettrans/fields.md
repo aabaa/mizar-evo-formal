@@ -6,8 +6,9 @@ at E `9a1ca42bbf29c1658fd166f067527a658d2b3b9e`.
 [O](https://github.com/aabaa/mizar-evo/tree/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en)
 §§13.8.6, 14.4 and 16.2–5 govern set expressions, quantifiers and proofs.
 [O §§20.4–5](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md)
-give the contract and invariant obligations. See [current status](../../../README.md#field-projections-and-original-statements)
-for counts and execution limits. No production binding or generated FOL
+give the contract and invariant obligations. See [the earlier report](../../../README.md#field-projections-and-original-statements)
+for the #154 counts and execution limits. See [the #155 update](loops.md)
+for the current Algorithms. No production binding or generated FOL
 enters these predicates.
 
 ## Proof dependencies
@@ -17,7 +18,7 @@ source proofs. The probe checks each submitted proof with its definitions.
 It does not import earlier theorem receipts. A single proof starting at
 `pilot_ready` and the two match predicates remains open.
 
-1. **Read the Structure.** [PilotInputProjection](project.miz) takes
+1. **Read the Structure.** [PilotInputProjection](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/tests/parsing/subsettrans/project.miz) takes
    `fol_sequence(I.nodes,n)` from the [input conditions](../../../formal/source/syntax.miz#L548-L578).
    It derives natural length, set membership of the Var keys V and the
    exact dictionary lookup using **I.nodes and I.tokens**. A missing
@@ -30,12 +31,12 @@ It does not import earlier theorem receipts. A single proof starting at
    PilotSpellingGraph constructs D as a union of three products.
    Every value is one of the three binder spellings. With distinct
    names and unambiguous leaf reads this proves `pilot_words`, the premise
-   of [PilotClassify](spellings.miz) and [PilotThreeVisits](walk.miz).
+   of [PilotClassify](spellings.miz) and [PilotThreeVisits](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/tests/parsing/subsettrans/walk.miz).
    Reading unambiguity, the listed leaves, the exclusion of extra Vars
    and binder byte inequalities still need derivation from the matches.
-   The fixed indices name hand coordinates. The [Algorithm](terms.miz)
+   The fixed indices name hand coordinates. The [Algorithm](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/tests/parsing/subsettrans/terms.miz)
    reads actual edges.
-3. **Recover an arbitrary candidate.** [PilotInputCandidate](slots.miz)
+3. **Recover an arbitrary candidate.** [PilotInputCandidate](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/tests/parsing/subsettrans/slots.miz)
    uses `pilot_at_slot(I.tokens,A,U,d,e,a)` with the actual group, leaf
    and type records. The node sequences, in-domain reads and the first
    child force the records and the anchor a, including for an arbitrary
@@ -43,7 +44,7 @@ It does not import earlier theorem receipts. A single proof starting at
    indices for arbitrary expanded witnesses. Apply PilotCodeUnique at
    each in-domain token. Equality of the token rows forces equal spans
    and equal byte sequences by two pair projections. Thus a candidate
-   has the observed binder and use spellings. [PilotMatchedBytes](walk.miz)
+   has the observed binder and use spellings. [PilotMatchedBytes](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/tests/parsing/subsettrans/walk.miz)
    gives the forward direction. This argument still needs the projection
    of `pc_get`, `pc_anchors`, `pilot_child` and `pc_add(d,d)` at the call site.
 4. **Exhaust the positions.** PilotGroupLists inverts both actual list
@@ -63,17 +64,17 @@ It does not import earlier theorem receipts. A single proof starting at
 5. **Check the whole table.** Use X, Y, Z from PilotClassify for the three
    matches and N for the remaining keys. Here N denotes the non-Var
    class. For each hit use the corresponding row from
-   [PilotInputRows](columns.miz). Under the partition, PilotCompleteIff
+   [PilotInputRows](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/tests/parsing/subsettrans/columns.miz). Under the partition, PilotCompleteIff
    proves, for every proposed sequence R, that requiring a hit and
    agreement with **all** hits at each Var, and zero elsewhere, is
    equivalent to `pilot_fits(R,pilot_options(...),n)`. The extra guard
    r ∈ {i,r} holds for every r. Off-domain pairs are impossible by
    PlanGraphLookup. This is the projected form of
-   [PilotTermPrefixDef](terms.miz#L76-L98). Equivalence with the
+   [PilotTermPrefixDef](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/tests/parsing/subsettrans/terms.miz#L76-L98). Equivalence with the
    original quantifiers over decoded groups and tokens still depends on
    the preceding links and correct type tags.
 6. **Append and return.** [PilotFitsStart](occurrences.miz) proves
-   initialization without a naturalness premise. [PilotAppendFits](append.miz)
+   initialization without a naturalness premise. [PilotAppendFits](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/tests/parsing/subsettrans/append.miz)
    requires a successor, a sequence of that length, the new row at n
    admitted by A, and exact old-key preservation. Its guarded preservation
    formula gives both directions of the old lookup law in
@@ -88,7 +89,7 @@ It does not import earlier theorem receipts. A single proof starting at
    the actual private postcondition. Neither `pc_concat(R,src_seq1(x))`
    nor the two Structure-valued returns have been verified.
 
-[Scan](scan.miz) now uses FolSuccessorDef directly. [PilotFitsFamily](occurrences.miz)
+[Scan](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/tests/parsing/subsettrans/scan.miz) now uses FolSuccessorDef directly. [PilotFitsFamily](occurrences.miz)
 and [PilotSequenceExt](unique.miz) use membership equivalence and TG
 extensionality directly. This removes the conditional `pilot_ext` clause
 left in PilotFitsFamily and the intersection proof of the already
@@ -119,7 +120,7 @@ and the examples prefix. The complete imported collection lemma file
 is present on disk. Its theorem proofs are outside that sequence.
 
 The original targets in [base_graph](../../../formal/foundation/base_graph.miz)
-and [zero](zero.miz) can be compared from the line after the label up
+and [zero](https://github.com/aabaa/mizar-evo-formal/blob/82b1a6057670cb3a5f87285f550f2aabad5223db/tests/parsing/subsettrans/zero.miz) can be compared from the line after the label up
 to, but excluding, `proof` with [collection_lemmas](../../../formal/foundation/collection_lemmas.miz)
 and [singleton](singleton.miz). Only the original statements count.
 PilotZeroGraph counts as an original goal.
@@ -154,7 +155,8 @@ which need not include a whole matched input.
 | phantom | The only key is 0, which witnesses a lookup missing from the edited right side. |
 
 Nine edits change only proof steps and leave the statements intact.
-`wrong-enumerator` supplies a nonempty graph on the empty domain.
+`wrong-enumerator` supplies the nonempty set `fol_one` as an invalid
+sequence witness at length zero.
 `wrong-shape` uses key 1 for the singleton. `lost-range`, `no-successor`,
 `no-agreement`, `no-extrema`, `no-graph`, `no-token` and `lost-identity`
 omit facts or definition citations used to derive the cut, successor
@@ -165,7 +167,9 @@ instances, extensionality, naturalness, token coordinates or row membership.
 Use the same archived processor in a separate comparison, with no Base
 dependency in the input package. The following is a reconstruction from
 the Formal root using the directory printed above as W. The author used
-a separate build of the same probes. Keep the strict source files intact.
+a separate build of the same probes. For the commands below, start from
+the [#97 source tree](https://github.com/aabaa/mizar-evo-formal/tree/82b1a6057670cb3a5f87285f550f2aabad5223db)
+used by `--fields-154`. Keep the strict source files intact.
 
 ```bash
 P=tests/parsing/subsettrans

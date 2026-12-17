@@ -50,6 +50,10 @@ EOF
   cargo build --offline --locked --manifest-path "$M"
 done
 unset CARGO_TARGET_DIR
+# Replay the original per-file inputs before the loop proof imports changed.
+mkdir "$W/history"
+git archive 82b1a6057670cb3a5f87285f550f2aabad5223db formal "$P" tests/capabilities | tar -xC "$W/history"
+cd "$W/history"
 F=(formal/fol/syntax.miz formal/foundation/{integers,collections,data}.miz formal/source/{syntax,parsing}.miz)
 A=("$P"/{head,group,words,cursor,restricted,whole,rows,terms}.miz)
 mkdir -p "$W"/{input,pkg}/src

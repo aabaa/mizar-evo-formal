@@ -7,7 +7,7 @@ import formal.fol.syntax as FolSyntax, formal.source.syntax, .scan, .spellings;
 
 definition
   let T, A, U, d, e, a be set;
-  pred PilotAtDef: pilot_at_slot(T, A, U, d, e, a) means
+  pred PilotAtSlotDef: pilot_at_slot(T, A, U, d, e, a) means
     ex b, v, w, B being set st (fol_natural d) &
       (fol_value A, e, a) & (fol_value U, fol_zero, b) &
       (src_token_at T, a, v, src_code, B) & (src_token_at T, b, w, src_code, B);
@@ -30,19 +30,10 @@ proof
     thus thesis by Read;
   end;
   take a;
-  thus thesis by Witness, PilotAtDef;
+  thus thesis by Witness, PilotAtSlotDef;
 end;
 
-:: A visit has no successor on a second hit. l and m retain the two
-:: intermediate rows. The last comparison must leave a nonzero result.
-:: Coordinates are group and even anchor, with (i,j) for the third test.
-
-definition
-  let B, f, a, r, q be set;
-  pred PilotVisitDef: pilot_visit(B, f, a, r, q) means
-    (B = f & r = fol_zero & q = a) or (B <> f & q = r);
-end;
-
+:: A walk chains three single visits from scan.miz in source order.
 definition
   let B, f, g, h, a, b, c, l, m, r be set;
   pred PilotWalkDef: pilot_walk(B, f, g, h, a, b, c, l, m, r) means

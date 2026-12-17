@@ -12,7 +12,7 @@ cat >> "$W/probe/imported.rs" <<'RS'
     let sequence = mizar_checker::source_sequent::check_imported_definitions(&graph)?;
     println!("collected {}", sequence.items().len());
 RS
-if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-* || $2 = --cuts-* || $2 = --tables-149 || $2 = --scan-149 || $2 = --inputs-153 || $2 = --fields-154 ]]; then
+if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-* || $2 = --cuts-* || $2 = --tables-149 || $2 = --scan-149 || $2 = --inputs-153 || $2 = --fields-154 || $2 = --loops-155 ]]; then
   # Check the exact sequence whose IDs we report. The policy facade
   # rebuilds it separately and returns only registration identities.
   cat >> "$W/probe/imported.rs" <<'RS'
@@ -50,7 +50,7 @@ done
 
 # Keep the complete authored modules. The short client removes only
 # unrelated fixtures and open claims after the target.
-if [[ $2 != --pilot-* && $2 != --cuts-* && $2 != --tables-149 && $2 != --scan-149 && $2 != --inputs-153 && $2 != --fields-154 ]]; then cp -r formal "$D/"; fi
+if [[ $2 != --pilot-* && $2 != --cuts-* && $2 != --tables-149 && $2 != --scan-149 && $2 != --inputs-153 && $2 != --fields-154 && $2 != --loops-155 ]]; then cp -r formal "$D/"; fi
 root=$PWD
 format=
 
@@ -71,6 +71,18 @@ probe() {
     { for line; do echo "$line"; done; } | cmp - "$W/$id.out"
   fi
 }
+
+if [[ $2 = --loops-155 ]]; then
+  source "$root/$P/comparison/loops.sh"
+  exit 0
+fi
+
+# Those transcripts predate the new imports, contracts and proof blocks.
+if [[ $2 = --fields-154 || $2 = --pilot-* ]]; then
+  mkdir "$W/history"
+  git -C "$root" archive 82b1a6057670cb3a5f87285f550f2aabad5223db formal "$P" | tar -xC "$W/history"
+  root="$W/history"
+fi
 
 if [[ $2 = --fields-154 ]]; then
   source "$root/$P/comparison/fields.sh"
