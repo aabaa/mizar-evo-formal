@@ -13,7 +13,10 @@ of the actual private Algorithm. It used the imported
 assert pilot_open_row(g, a, t, p) <> fol_zero by PilotOpenRowNonzero;
 ```
 
-The [#101 merge][merge] supplies the unchanged 29-file strict input.
+The 29 strict sources still match the [#101 merge][merge] after
+[#102](https://github.com/aabaa/mizar-evo-formal/commit/679a5281410df118d25fdc6bf7abb80722f3d1a0).
+The recipe starts with #100 and takes terms.miz from #101. The
+[nine- and ten-file ordinary packages](offsets.md#what-moved) stay separate.
 The [input recipe](comparison/hit-inputs.sh) checks the listing digest
 `6cf24892c7f4a1d3f0a101c4c4287c0d7b73e620ada9c6ac8f3031feca485b3b`.
 The probe compares every source with the current checkout and selects
@@ -39,18 +42,23 @@ identifies 190 as pilot_open_row and 0 as fol_zero. The original theorem
 is slot 201 of 214 at tables.miz bytes [2757,3902).
 The [Proof API][release] checks freshness and reconstructs the obligation.
 The [Kernel][replay] checks the producer sequence before [matching the
-whole goal][instance] against the universal theorem. The release policy
-checks the basis. Only after the API returns `Ok(())` does the probe print
+whole goal][instance] against the universal theorem. In the indexed
+linked output, `steps 201` cites [SrcSeq3Def](../../../formal/source/syntax.miz#L275-L279)
+at 157, PilotOpenRowDef at 190 and [FolZeroDef](../../../formal/fol/syntax.miz#L8-L10)
+at 0. The intermediate implication uses the local Entry and Same facts.
+The release policy checks the basis. Only after the API returns `Ok(())` does the probe print
 `release accepted`. This is an individual proof under that processor's
 guarded TG basis. The additional obligation is separate from ordinary
 control-flow VC generation. No proof artifact is issued or reused.
 
-| Evidence on #160 | Observation |
+| Stage after #102 | Evidence for the strict application on #160 |
 | --- | --- |
-| Standalone and imported mathematics | Flattened tables checks 214 items. Linked tables checks 214. The separate AtWrite client now checks 215 with citation [201] at item 214. These counts overlap. |
-| Entry references | whole 504, terms 1038, reference 377, check 118. All four pass with loaded imports. Dependency bodies are outside this reference count. |
-| Actual proof | One of 62 directly cited helpers applied at its source site. [First six output lines](comparison/application-160.txt#L1-L6) give the result. |
-| Remaining stages | Selected typing of terms still stops. 0/3 loops, 0/2 return contracts, 0 strict executions, 0 independent R and 0 P ⇒ R decisions. |
+| 1. Source proofs | [#102](offsets.md) brings the cumulative count to 116 helpers and all 18 originals in place. No increment here. On #160 local and linked tables each check 214 items. AtWrite checks 215 with item 214 citing 201. These checks overlap. |
+| 2. Entry references | 62 distinct helpers in 115 citation occurrences. All four entries pass with imports loaded (whole 504, terms 1038, reference 377, check 118). This does not certify every dependency body. |
+| 3. Actual application | [1/62](comparison/application-160.txt#L1-L6) at the pre-write site. Selected typing of terms still stops. #158 stays at 0/62. |
+| 4. Loops and normal returns | 0/3 loops and 0/2 contracts. The write and subsequent assertion remain open. |
+| 5. Strict execution and independent R | 0 executions and 0 R. Admission of pc_add and the strict build remain blocked. |
+| 6. Integrated P ⇒ R | 0 decisions. Complete P adaptation, coverage, alignment and the authenticated same-input join remain open. |
 
 **Ten contrasts.** The [earlier citation](terms.miz#L375-L376), the
 [post-assignment assertion](terms.miz#L442), the #100 compound assertion
@@ -67,6 +75,23 @@ FolPairDef edit [below](#the-two-citations-in-pilot_terms) keeps the
 candidate unchanged but breaks its producer proof. Making that edit
 *after* loading the graph instead gives `proof.registration.stale`.
 
+### Argument controls after #102
+
+The [separate transcript](comparison/arguments-160.txt) uses scratch copies
+at the same assertion offset. Omitting p fails with `checker.arity`.
+Passing [I of type SrcInput](terms.miz#L227-L230) for p fails with
+`checker.operand-type`. Neither produces a candidate.
+
+Any permutation of four set values still makes the row nonempty.
+The source comparison fixes the actual order. To test [simultaneous
+substitution][specialize], the probe appends a proved specialization
+RepeatedGroup to the scratch tables module. It requires the first and
+fourth arguments to be the same. With this citation, (g,a,t,g) passes
+and the candidate repeats Var(0). Changing only the fourth argument to p
+produces Var(3) and `kernel.theorem.unproved`. Both calls resolve 1038
+references and select the same theorem at 214 of 215. No equality of
+p and g is available. Neither scratch call earns application credit.
+
 ### Reproducing the accepted site
 
 Use a processor checkout containing `5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97`
@@ -79,12 +104,15 @@ export UPSTREAM=/path/to/mizar-evo LC_ALL=C CARGO_PROFILE_DEV_OPT_LEVEL=1
 bash tests/parsing/subsettrans/proof-checks.sh --pilot-assertion-160
 ```
 
-The author ran the stages separately. Of 21 probes, eight exited 0 and
+The author ran the stages separately. Of the original 21 probes, eight exited 0 and
 13 exited 1 as expected. The first three replay the unary set controls.
 Both assertions still stop at selected typing and the assertion-free
 identity passes. The transcript records the eleven site calls in order,
 each header followed by stdout then stderr. The script compares these
-bytes and retains each stream and status in scratch. The mathematical
+bytes and retains each stream and status in scratch. After #102 the
+focused regression checked the unchanged site and linked producer
+against those outputs and added the four argument controls (one exit 0,
+three expected exits 1). The command above includes both sets. The mathematical
 and reference probes use the same loader and local fixture snapshot.
 This comparison provides no independent build authentication or audit.
 Neither #160 nor this result changes the pin, M1c or G3 criteria.
@@ -92,8 +120,9 @@ Neither #160 nor this result changes the pin, M1c or G3 criteria.
 [candidate]: https://github.com/aabaa/mizar-evo/pull/160
 [site-check]: https://github.com/aabaa/mizar-evo/blob/5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97/crates/mizar-checker/src/source_sequent.rs#L3824-L3929
 [release]: https://github.com/aabaa/mizar-evo/blob/5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97/crates/mizar-proof/src/status.rs#L87-L139
-[replay]: https://github.com/aabaa/mizar-evo/blob/5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97/crates/mizar-kernel/src/checker.rs#L5348-L5356
+[replay]: https://github.com/aabaa/mizar-evo/blob/5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97/crates/mizar-kernel/src/checker.rs#L5332-L5356
 [instance]: https://github.com/aabaa/mizar-evo/blob/5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97/crates/mizar-kernel/src/checker.rs#L5704-L5721
+[specialize]: https://github.com/aabaa/mizar-evo/blob/5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97/crates/mizar-kernel/src/checker.rs#L6280-L6312
 
 ## Historical comparison on processor #158
 
@@ -449,4 +478,4 @@ remain at zero. M1c and G3 remain open.
 [equal]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/type_checker.rs#L2473-L2500
 [failure]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-vc/src/discharge.rs#L22-L167
 [staged]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L982-L1023
-[parameters]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L1077-L1117
+[parameters]: https://github.com/aabaa/mizar-evo/blob/6a41df21970ca98c7549e5c134069dd03f91e567/crates/mizar-checker/src/source_sequent.rs#L1074-L1117

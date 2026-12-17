@@ -764,7 +764,9 @@ The [release check](tests/parsing/subsettrans/hit.md#first-accepted-application)
 accepts the complete assertion at [the write site](tests/parsing/subsettrans/terms.miz#L440)
 by PilotOpenRowNonzero for every valuation of the four current set
 bindings. Reversing the goal, citing PilotSlotTotal or corrupting the
-producer proof fails in the Kernel. Selected typing of the whole entry
+producer proof fails in the Kernel. The [argument controls](tests/parsing/subsettrans/hit.md#argument-controls-after-102)
+also distinguish a repeated binding from a fresh one in a scratch
+specialization. Selected typing of the whole entry
 still stops. The post-assignment assertion remains open, as do the three
 loops and both normal-return contracts. The processor pin is unchanged.
 

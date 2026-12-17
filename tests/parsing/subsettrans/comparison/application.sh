@@ -91,16 +91,16 @@ cd "$W/strict"
 probe terms selected "$mod.terms" "$unsupported" "loaded $mod.terms 26" 'references 1038'
 
 # Save complete streams. Returning from the checker alone is insufficient.
-# The one success must come from the release API on the unchanged entry.
+# Only the unchanged entry can earn application credit.
 run_site() {
-  local id=$1 offset=$2 rc=0
+  local id=$1 offset=$2 log=${3:-application} rc=0
   "$W/target/debug/application" "$mod.terms" "$offset" > "$W/$id.out" 2> "$W/$id.err" || rc=$?
   echo "$rc" > "$W/$id.status"
   {
     echo "$id ($rc)"
     cat "$W/$id.out" "$W/$id.err"
-  } | tee -a "$W/application.txt"
-  if [[ $id = applied ]]; then
+  } | tee -a "$W/$log.txt"
+  if [[ $id = applied || $id = repeated ]]; then
     [[ $rc = 0 && ! -s $W/$id.err ]]
     grep -Fxq 'release accepted' "$W/$id.out"
   else
@@ -141,6 +141,29 @@ run_site unproved 25515
 cp "$W/strict/$s" "$s"
 sha256sum -c --quiet "$W/strict.files"
 cmp "$W/application.txt" "$repo/$P/comparison/application-160.txt"
+
+# Argument controls in the scratch graph only. Swapping two set variables
+# would still instantiate the original theorem. Require a repeated argument
+# in a proved specialization, then vary only the fourth actual.
+sed '/by PilotOpenRowNonzero;/s/, p)/)/' "$W/strict/$t" > "$t"
+run_site arity 25515 arguments
+sed '/by PilotOpenRowNonzero;/s/, p)/, I)/' "$W/strict/$t" > "$t"
+run_site domain 25515 arguments
+cat >> "$s" <<'MIZ'
+
+theorem RepeatedGroup:
+  for g, a, t being set holds pilot_open_row(g, a, t, g) <> fol_zero
+  by PilotOpenRowNonzero;
+MIZ
+sed 's/by PilotOpenRowNonzero;/by RepeatedGroup;/' "$W/strict/$t" > "$W/distinct.miz"
+sed '/by RepeatedGroup;/s/, p)/, g)/' "$W/distinct.miz" > "$t"
+run_site repeated 25515 arguments
+cp "$W/distinct.miz" "$t"
+run_site distinct 25515 arguments
+cp "$W/strict/$t" "$t"
+cp "$W/strict/$s" "$s"
+sha256sum -c --quiet "$W/strict.files"
+cmp "$W/arguments.txt" "$repo/$P/comparison/arguments-160.txt"
 
 # Separate reference and mathematical controls. Keep the same four entry
 # modules and compare the exact AtWrite client from the #158 probe.
