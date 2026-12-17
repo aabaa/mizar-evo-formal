@@ -826,7 +826,7 @@ immutable tag equality. With distinct recognized tags, exchanging the
 serials preserves nonzero and binds exactly when the constructed rows
 coincide. This brings the cumulative helper count to **128**.
 
-In [pilot_terms](tests/parsing/subsettrans/terms.miz#L443-L486) the first
+In [the #106 pilot_terms](https://github.com/aabaa/mizar-evo-formal/blob/58de8b751b66fa52e276261871373667543d0661/tests/parsing/subsettrans/terms.miz#L443-L486) the first
 new goal, recovering the group match at g, stops at collection. The tag
 equality and original binding predicate also stop there. The same five
 applications pass among **68** cited helpers. Both memberships still pass
@@ -834,6 +834,23 @@ separately. Only post-write nonzero closes among the **four** original
 assertions. Projection and limits remain open. Loops **0/3**, normal
 returns **0/2**, strict execution, independent R and integrated P ⇒ R
 **0** each. No repin or processor adoption. M1c and G3 remain unmet.
+
+#### From the group list to the type read
+
+On the same local comparison, [three further proofs](tests/parsing/subsettrans/groups.md)
+identify the guarded lookup for the client and both provider positions,
+recover a stored node and classify the type read given its field projection.
+The strict graph also proves the two earlier Base comparison statements
+about pair coordinates and exact domains using Formal definitions.
+The cumulative count is **131 helpers** and **18 originals** in place.
+
+The [actual prefix and hit](tests/parsing/subsettrans/terms.miz#L398-L521)
+still stop at collection. **5/74** helper applications, two individual
+memberships and **1/4** original assertions pass. After reassigning p
+both individual memberships still pass at their respective sites.
+[Rechecking the selection](tests/parsing/subsettrans/comparison/groups.txt#L350-L361)
+after that write fails in the Kernel. Binding awaits processor collection
+support. Projection, limits, the three loops and both contracts remain open.
 
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)

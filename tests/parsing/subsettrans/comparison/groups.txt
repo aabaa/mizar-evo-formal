@@ -1,0 +1,414 @@
+coordinates (1)
+tests.parsing.subsettrans.terms 11204..11303 assert for x, y being set holds (pilot_coordinates fol_pair(x, y), x, y)
+      by PilotCoordinates;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+exact (1)
+tests.parsing.subsettrans.terms 11308..11373 assert for S being set holds (pilot_exact S) by PilotExactDomain;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+split (1)
+tests.parsing.subsettrans.terms 11378..11584 assert for z being set holds (pilot_split z, pc_left(z), pc_right(z))
+      by PilotSplitDef, PilotLeftDef, PilotRightDef, PilotPairedDef, PilotLeftPartDef,
+        PilotRightPartDef, PcLeftDef, PcRightDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+node-projection (1)
+tests.parsing.subsettrans.terms 11589..11816 assert for z, q, s, k, A, C0, d being set st z = src_node(q, s, k, A, C0, d) holds
+      pc_tag(z) = k & pc_anchors(z) = A & pc_children(z) = C0
+      by PilotProject, PilotNodeProjection, PcTagDef, PcAnchorsDef, PcChildrenDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+projection (1)
+tests.parsing.subsettrans.terms 11821..11941 assert for z, s, k, B being set st z = src_token(s, k, B) holds
+      pc_right(pc_right(z)) = B by PilotTokenProjection;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+scale (1)
+tests.parsing.subsettrans.terms 17848..17993 assert (pilot_scale pc_four, five, six)
+      by PilotScaleDef, PcFourDef, PcAddDef, PilotAddTrace, PilotUnitStep, PilotTwoIndices, PilotTwoStep;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+scaled-member (1)
+tests.parsing.subsettrans.terms 18031..18093 assert six in pilot_scaled(four, five, six) by PilotScaledDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+cut (0)
+tests.parsing.subsettrans.terms 18098..18188 assert pilot_scaled(four, five, six) = pilot_limited(four, five, six) by PilotCutTransfer;
+references Ok(1209)
+producer tests.parsing.subsettrans.scan 34638..35178 items 94 slot 92
+candidate Eq(App(90, [Var(0), Var(1), Var(2)]), App(91, [Var(0), Var(1), Var(2)]))
+release accepted
+limits (1)
+tests.parsing.subsettrans.terms 18193..18241 assert (pilot_limits pc_four, six) by PilotCuts;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+split-member (1)
+tests.parsing.subsettrans.terms 19627..19713 assert name in pilot_split_words(token, span, tail, kind, name) by PilotSplitWordsDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+word (0)
+tests.parsing.subsettrans.terms 19722..19860 assert pilot_split_words(token, span, tail, kind, name) =
+          pilot_token_words(token, span, tail, kind, name) by PilotWordTransfer;
+references Ok(1209)
+producer tests.parsing.subsettrans.projections 10546..12817 items 206 slot 204
+candidate Eq(App(200, [Var(0), Var(1), Var(2), Var(3), Var(4)]), App(203, [Var(0), Var(1), Var(2), Var(3), Var(4)]))
+release accepted
+length (1)
+tests.parsing.subsettrans.terms 22605..22670 assert (fol_sequence L, pc_length(L)) by PcLengthDef, FolZeroDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+lookup (1)
+tests.parsing.subsettrans.terms 22681..22795 assert (pilot_get L, i, g)
+            by PcGetDef, PilotGetDef, PilotHasDef, PilotFunctionAtDef, PilotReturnsDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+value (1)
+tests.parsing.subsettrans.terms 22806..22851 assert (fol_value L, i, g) by PilotGroupRead;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+client (1)
+tests.parsing.subsettrans.terms 22945..23398 assert (pilot_client_match I, C) & L = pilot_client_groups(I) implies
+            ex item, body, r, q being set st
+              item = pilot_child(I, last, fol_one) & body = pilot_child(I, item, fol_one) &
+              i = fol_zero & g = pilot_child(I, body, fol_zero) &
+              (pilot_prefix_match I, C, body, r, pilot_lead(fol_two), fol_two, q)
+            by PilotClientGroupsDef, PilotClientMatchDef, PilotRestrictedMatchDef, PilotGroupRead;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+provider (1)
+tests.parsing.subsettrans.terms 23409..23921 assert (pilot_provider_match I, C) & L = pilot_provider_groups(I) implies
+            ex block, params, decl, body being set st
+              block = pilot_child(I, last, fol_zero) & params = pilot_child(I, block, fol_zero) &
+              decl = pilot_child(I, block, fol_one) & body = pilot_child(I, decl, fol_two) &
+              ((i = fol_zero & g = pilot_child(I, params, fol_zero)) or
+               (i = fol_one & g = pilot_child(I, body, fol_zero)))
+            by PilotProviderGroupsDef, PilotGroupRead;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+outer (1)
+tests.parsing.subsettrans.terms 23932..24239 assert (pilot_provider_match I, C) & L = pilot_provider_groups(I) & i = fol_zero implies
+            ex params, d, q being set st g = pilot_child(I, params, fol_zero) &
+              (pilot_prefix_match I, C, params, d, pilot_indent, fol_zero, q)
+            by PilotProviderMatchDef, FolZeroDef, FolOneDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+inner (1)
+tests.parsing.subsettrans.terms 24250..24581 assert (pilot_provider_match I, C) & L = pilot_provider_groups(I) & i = fol_one implies
+            ex body, r, q being set st g = pilot_child(I, body, fol_zero) &
+              (pilot_prefix_match I, C, body, r, pilot_lead(fol_one), fol_one, q)
+            by PilotProviderMatchDef, PilotRestrictedMatchDef, FolZeroDef, FolOneDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+prefix (1)
+tests.parsing.subsettrans.terms 24681..25113 assert ex parent, p0, gap, site, q, stop being set st
+            g = pilot_child(I, parent, fol_zero) & (pilot_prefix_match I, C, parent, p0, gap, site, q) &
+            ((i = fol_zero & (site = fol_zero or site = fol_two)) or (i = fol_one & site = fol_one)) &
+            (pilot_group_match I, I.source_bytes, C, pilot_start(p0, gap), pc_right(p0),
+              pilot_at(C, p0), g, site, stop)
+            by PilotPrefixMatchDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+group (1)
+tests.parsing.subsettrans.terms 28048..28239 assert ex start, index, keyword, site, stop being set st
+                (pilot_group_match I, I.source_bytes, C, start, index, keyword, g, site, stop)
+                by PilotPrefixMatchDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+group-read (1)
+tests.parsing.subsettrans.terms 28254..28395 assert (pilot_get I.nodes, g, pc_get(I.nodes, g))
+                by PcGetDef, PilotGetDef, PilotHasDef, PilotFunctionAtDef, PilotReturnsDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+group-row (1)
+tests.parsing.subsettrans.terms 28410..28717 assert ex bounds, anchors, w, detail, range, v, site being set st
+                pc_get(I.nodes, g) = src_node(src_bindings, bounds, src_notation, anchors, src_seq1(w), detail) &
+                (pilot_type_data I.nodes, w, range, v, site, pilot_set)
+                by PilotGroupMatchDef, PilotStoredNode;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+child-list (1)
+tests.parsing.subsettrans.terms 28732..28954 assert ex w, range, v, site being set st pilot_children(I, g) = src_seq1(w) &
+                (pilot_type_data I.nodes, w, range, v, site, pilot_set)
+                by PilotChildrenDef, PilotNodeProjection, PcChildrenDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+child-read (1)
+tests.parsing.subsettrans.terms 28969..29225 assert (fol_sequence pilot_children(I, g), fol_one) &
+                (pilot_get pilot_children(I, g), fol_zero, t)
+                by PilotSingleRow, PilotChildDef, PcGetDef, PilotGetDef, PilotHasDef,
+                  PilotFunctionAtDef, PilotReturnsDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+matched-child (1)
+tests.parsing.subsettrans.terms 29240..29371 assert ex range, v, site being set st (pilot_type_data I.nodes, t, range, v, site, pilot_set)
+                by PilotMatchedChild;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+type-get (1)
+tests.parsing.subsettrans.terms 29386..29527 assert (pilot_get I.nodes, t, pc_get(I.nodes, t))
+                by PcGetDef, PilotGetDef, PilotHasDef, PilotFunctionAtDef, PilotReturnsDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+type-read (1)
+tests.parsing.subsettrans.terms 29542..29624 assert (pilot_type_read I.nodes, count, t, pc_get(I.nodes, t)) by PilotTypeLookup;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+type-projection (1)
+tests.parsing.subsettrans.terms 29639..29809 assert for range, v being set holds (pilot_type_projection pc_get(I.nodes, t),
+                range, v, pilot_set, pc_tag(pc_get(I.nodes, t))) by PilotTypeProjectionDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+site-tag (1)
+tests.parsing.subsettrans.terms 29824..30129 assert for range, v, site being set st (pilot_type_data I.nodes, t, range, v, site, pilot_set)
+                holds (site = fol_one implies pc_tag(pc_get(I.nodes, t)) = src_object) &
+                  (site <> fol_one implies pc_tag(pc_get(I.nodes, t)) = src_notation)
+                by PilotTypeLookup;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+classification (1)
+tests.parsing.subsettrans.terms 30144..30271 assert pc_tag(pc_get(I.nodes, t)) = src_object or pc_tag(pc_get(I.nodes, t)) = src_notation
+                by PilotMatchedTag;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+alias (1)
+tests.parsing.subsettrans.terms 30341..30381 assert tag = pc_tag(pc_get(I.nodes, t));
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+selection (0)
+tests.parsing.subsettrans.terms 30472..30532 assert p in pilot_selection(tag, o, s) by PilotSelectionDef;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 14148..14311 items 224 slot 222
+candidate And(Implies(Eq(Var(2), App(117, [])), Member(Var(1), App(222, [Var(2), Var(1), Var(0)]))), Implies(Not(Eq(Var(2), App(117, []))), Member(Var(0), App(222, [Var(2), Var(1), Var(0)]))))
+release accepted
+prewrite (0)
+tests.parsing.subsettrans.terms 30699..30768 assert pilot_open_row(g, a, t, p) <> fol_zero by PilotOpenRowNonzero;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 2757..3902 items 224 slot 201
+candidate Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, [])))
+release accepted
+write-member (0)
+tests.parsing.subsettrans.terms 30832..30894 assert row in pilot_writes(g, a, t, p, row) by PilotWritesDef;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 10407..10549 items 224 slot 214
+candidate Member(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(214, [Var(0), Var(1), Var(2), Var(3), App(190, [Var(0), Var(1), Var(2), Var(3)])]))
+release accepted
+write-equality (0)
+tests.parsing.subsettrans.terms 30909..30998 assert pilot_writes(g, a, t, p, row) = pilot_hits(g, a, t, p, row) by PilotWriteTransfer;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 10752..11228 items 224 slot 216
+candidate Eq(App(214, [Var(0), Var(1), Var(2), Var(3), Var(4)]), App(215, [Var(0), Var(1), Var(2), Var(3), Var(4)]))
+release accepted
+postwrite (0)
+tests.parsing.subsettrans.terms 31013..31036 assert row <> fol_zero;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 2757..3902 items 224 slot 201
+candidate And(Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, []))), Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, []))))
+release accepted
+separation (1)
+tests.parsing.subsettrans.terms 31127..31161 assert src_object <> src_notation;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+chosen (1)
+tests.parsing.subsettrans.terms 31176..31265 assert row in pilot_chosen(g, a, t, tag, o, s, p, row) by PilotChosenDef, PilotSerialDef;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+binding-equality (0)
+tests.parsing.subsettrans.terms 31280..31415 assert pilot_chosen(g, a, t, tag, o, s, p, row) =
+                pilot_bound_rows(g, a, t, tag, o, s, p, row) by PilotBindingTransfer;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 12097..12827 items 224 slot 220
+candidate Eq(App(218, [Var(0), Var(1), Var(2), Var(3), Var(4), Var(5), Var(6), Var(7)]), App(219, [Var(0), Var(1), Var(2), Var(3), Var(4), Var(5), Var(6), Var(7)]))
+release accepted
+binding (1)
+tests.parsing.subsettrans.terms 31430..31539 assert (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, row)
+                by PilotMatchedBinding;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+reset-member (1)
+tests.parsing.subsettrans.terms 30832..30894 assert row in pilot_writes(g, a, t, p, row) by PilotWritesDef;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 10407..10549 items 224 slot 214
+candidate Member(App(0, []), App(214, [Var(0), Var(1), Var(2), Var(3), App(0, [])]))
+Error: "kernel.theorem.unproved"
+reset-post (1)
+tests.parsing.subsettrans.terms 31013..31036 assert row <> fol_zero;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 2757..3902 items 224 slot 201
+candidate And(Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, []))), Not(Eq(App(0, []), App(0, []))))
+Error: "kernel.theorem.unproved"
+reset-binding (1)
+tests.parsing.subsettrans.terms 31430..31539 assert (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, row)
+                by PilotMatchedBinding;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+swapped-selection (1)
+tests.parsing.subsettrans.terms 30472..30532 assert p in pilot_selection(tag, o, s) by PilotSelectionDef;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 14148..14311 items 224 slot 222
+candidate And(Implies(Eq(Var(2), App(117, [])), Member(Var(1), App(222, [Var(2), Var(0), Var(1)]))), Implies(Not(Eq(Var(2), App(117, []))), Member(Var(0), App(222, [Var(2), Var(0), Var(1)]))))
+Error: "kernel.theorem.unproved"
+reversed-selection (0)
+tests.parsing.subsettrans.terms 30472..30532 assert p in pilot_selection(tag, s, o) by PilotSelectionDef;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 14148..14311 items 224 slot 222
+candidate And(Implies(Eq(Var(2), App(117, [])), Member(Var(1), App(222, [Var(2), Var(1), Var(0)]))), Implies(Not(Eq(Var(2), App(117, []))), Member(Var(0), App(222, [Var(2), Var(1), Var(0)]))))
+release accepted
+swapped-member (0)
+tests.parsing.subsettrans.terms 30832..30894 assert row in pilot_writes(g, a, t, p, row) by PilotWritesDef;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 10407..10549 items 224 slot 214
+candidate Member(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(214, [Var(0), Var(1), Var(2), Var(3), App(190, [Var(0), Var(1), Var(2), Var(3)])]))
+release accepted
+swapped-post (0)
+tests.parsing.subsettrans.terms 31013..31036 assert row <> fol_zero;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 2757..3902 items 224 slot 201
+candidate And(Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, []))), Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, []))))
+release accepted
+swapped-binding (1)
+tests.parsing.subsettrans.terms 31430..31539 assert (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, row)
+                by PilotMatchedBinding;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+other-tag-selection (0)
+tests.parsing.subsettrans.terms 30472..30532 assert p in pilot_selection(tag, o, s) by PilotSelectionDef;
+references Ok(1208)
+producer tests.parsing.subsettrans.tables 14148..14311 items 224 slot 222
+candidate And(Implies(Eq(Var(2), App(117, [])), Member(Var(1), App(222, [Var(2), Var(1), Var(0)]))), Implies(Not(Eq(Var(2), App(117, []))), Member(Var(0), App(222, [Var(2), Var(1), Var(0)]))))
+release accepted
+direct (1)
+tests.parsing.subsettrans.terms 31430..31541 assert (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, row)
+                by PilotSelectionBinding;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+flat-binding (1)
+tests.parsing.subsettrans.terms 31430..31518 assert (pilot_binding g, a, t, tag, o, s, row)
+                by PilotSelectionBinding;
+references Ok(1207)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+later-selection (0)
+tests.parsing.subsettrans.terms 30472..30532 assert p in pilot_selection(tag, o, s) by PilotSelectionDef;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 14148..14311 items 224 slot 222
+candidate And(Implies(Eq(Var(2), App(117, [])), Member(Var(1), App(222, [Var(2), Var(1), Var(0)]))), Implies(Not(Eq(Var(2), App(117, []))), Member(Var(0), App(222, [Var(2), Var(1), Var(0)]))))
+release accepted
+later-member (0)
+tests.parsing.subsettrans.terms 30832..30894 assert row in pilot_writes(g, a, t, p, row) by PilotWritesDef;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 10407..10549 items 224 slot 214
+candidate Member(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(214, [Var(0), Var(1), Var(2), Var(3), App(190, [Var(0), Var(1), Var(2), Var(3)])]))
+release accepted
+later-post (0)
+tests.parsing.subsettrans.terms 31013..31036 assert row <> fol_zero;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 2757..3902 items 224 slot 201
+candidate And(Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, []))), Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, []))))
+release accepted
+later-binding (1)
+tests.parsing.subsettrans.terms 31430..31539 assert (pilot_binding g, a, t, pc_tag(pc_get(I.nodes, t)), o, s, row)
+                by PilotMatchedBinding;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+at-join (0)
+tests.parsing.subsettrans.terms 30622..30682 assert p in pilot_selection(tag, o, s) by PilotSelectionDef;
+references Ok(1212)
+producer tests.parsing.subsettrans.tables 14148..14311 items 224 slot 222
+candidate And(Implies(Eq(Var(2), App(117, [])), Member(Var(1), App(222, [Var(2), Var(1), Var(0)]))), Implies(Not(Eq(Var(2), App(117, []))), Member(Var(0), App(222, [Var(2), Var(1), Var(0)]))))
+release accepted
+after-overwrite (1)
+tests.parsing.subsettrans.terms 30622..30682 assert p in pilot_selection(tag, o, s) by PilotSelectionDef;
+references Ok(1212)
+producer tests.parsing.subsettrans.tables 14148..14311 items 224 slot 222
+candidate Member(Var(0), App(222, [Var(1), Var(2), Var(0)]))
+Error: "kernel.theorem.unproved"
+false-prior (1)
+tests.parsing.subsettrans.terms 30699..30768 assert pilot_open_row(g, a, t, p) =  fol_zero by PilotOpenRowNonzero;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 2757..3902 items 224 slot 201
+candidate Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, []))
+Error: "kernel.theorem.unproved"
+false-transfer (1)
+tests.parsing.subsettrans.terms 31013..31036 assert row =  fol_zero;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 2757..3902 items 224 slot 201
+candidate And(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, [])), Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, [])))
+Error: "kernel.theorem.unproved"
+intervening-write (1)
+tests.parsing.subsettrans.terms 31021..31044 assert row <> fol_zero;
+references Ok(1209)
+collection subset.source.unsupported_or_inconsistent
+Error: "subset.source.unsupported_or_inconsistent"
+stale (1)
+tests.parsing.subsettrans.terms 31013..31036 assert row <> fol_zero;
+references Ok(1208)
+producer tests.parsing.subsettrans.tables 2757..3902 items 224 slot 201
+candidate And(Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, []))), Not(Eq(Var(4), App(0, []))))
+Error: "kernel.theorem.unproved"
+old-zero (1)
+tests.parsing.subsettrans.terms 31013..31035 assert row = fol_zero;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 2757..3902 items 224 slot 201
+candidate And(Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, []))), Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, [])))
+Error: "kernel.theorem.unproved"
+old-argument (0)
+tests.parsing.subsettrans.terms 31017..31040 assert row <> fol_zero;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 2757..3902 items 224 slot 201
+candidate And(Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, []))), Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, []))))
+release accepted
+new-argument (1)
+tests.parsing.subsettrans.terms 30836..30900 assert row in pilot_writes(g, a, t, row, row) by PilotWritesDef;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 10407..10549 items 224 slot 214
+candidate Member(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(214, [Var(0), Var(1), Var(2), App(190, [Var(0), Var(1), Var(2), Var(3)]), App(190, [Var(0), Var(1), Var(2), Var(3)])]))
+Error: "kernel.theorem.unproved"
+wrong-member (1)
+tests.parsing.subsettrans.terms 30832..30894 assert row in pilot_writes(g, a, t, p, tag) by PilotWritesDef;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 10407..10549 items 224 slot 214
+candidate Member(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(214, [Var(0), Var(1), Var(2), Var(3), Var(4)]))
+Error: "kernel.theorem.unproved"
+independent-post (0)
+tests.parsing.subsettrans.terms 31013..31036 assert row <> fol_zero;
+references Ok(1209)
+producer tests.parsing.subsettrans.tables 2757..3902 items 224 slot 201
+candidate And(Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, []))), Not(Eq(App(190, [Var(0), Var(1), Var(2), Var(3)]), App(0, []))))
+release accepted

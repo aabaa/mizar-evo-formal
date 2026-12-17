@@ -4,6 +4,7 @@
 :: The caller and the open append and read obligations use read.miz.
 
 import formal.fol.syntax as FolSyntax, formal.foundation.integers, formal.source.syntax;
+import .leaves, .projections, .append;
 
 :: Use object membership to unpack the singleton and the two coordinates
 :: of a stored Kuratowski pair, including the diagonal at zero.
@@ -1104,4 +1105,131 @@ proof
   end;
   take pilot_succ(pilot_succ(fol_two));
   thus thesis by Actual, PilotSumDef;
+end;
+
+:: At a guarded index, the default arm of PcGetDef cannot be used.
+:: The two provider groups may even coincide. The index fixes the site.
+theorem PilotGroupRead:
+  for L, n, i, g, client, outer, inner being set st
+    (fol_sequence L, n) & i in n & (pilot_get L, i, g)
+  holds (fol_value L, i, g) &
+    (L = src_seq1(client) implies i = fol_zero & g = client) &
+    (L = src_seq2(outer, inner) implies (i = fol_zero & g = outer) or (i = fol_one & g = inner))
+proof
+  let L, n, i, g, client, outer, inner be set;
+  assume Data: (fol_sequence L, n) & i in n & (pilot_get L, i, g);
+  Present: (pilot_has L, i)
+  proof
+    thus thesis by Data, PilotHasDef, FolSequenceDef, FolGraphDef;
+  end;
+  Safe: (pilot_function_at L, i)
+  proof
+    thus thesis by Data, PilotFunctionAtDef, FolSequenceDef, FolGraphDef;
+  end;
+  Read: (pilot_returns L, i, g)
+  proof
+    thus thesis by Data, Present, Safe, PilotGetDef;
+  end;
+  Rows: (for x, y being set st (fol_value L, i, x) & (pilot_returns L, i, y) holds x = y)
+  proof
+    let x, y be set;
+    assume Row: (fol_value L, i, x) & (pilot_returns L, i, y);
+    Law: ((fol_value L, i, x) & ((fol_value L, i, x) implies x = y))
+    proof
+      thus thesis by Row, PilotReturnsDef;
+    end;
+    thus thesis by Row, Law;
+  end;
+  Value: (ex z being set st z = g & (fol_value L, i, z))
+  proof
+    take g;
+    thus thesis by Read, Rows, Present, PilotHasDef, FolValueDef;
+  end;
+  Pair: (pilot_code(i, g) in L)
+  proof
+    thus thesis by Value, FolValueDef, PilotCodeDef, PilotMembersDef, FolPairDef;
+  end;
+  Client: (L = src_seq1(client) implies i = fol_zero & g = client)
+  proof
+    assume List: L = src_seq1(client);
+    One: (src_seq1(client) = pilot_members(fol_pair(fol_zero, client), fol_pair(fol_zero, client)))
+    proof
+      thus thesis by SrcSeq1Def, PilotMembersDef;
+    end;
+    Stored: (pilot_code(i, g) in pilot_members(fol_pair(fol_zero, client), fol_pair(fol_zero, client)))
+    proof
+      thus thesis by Pair, List, One;
+    end;
+    thus thesis by Stored, PilotCodeDef, PilotMembersDef, FolPairDef;
+  end;
+  Provider: (L = src_seq2(outer, inner) implies (i = fol_zero & g = outer) or (i = fol_one & g = inner))
+  proof
+    assume List: L = src_seq2(outer, inner);
+    Two: (src_seq2(outer, inner) = pilot_members(fol_pair(fol_zero, outer), fol_pair(fol_one, inner)))
+    proof
+      thus thesis by SrcSeq2Def, PilotMembersDef;
+    end;
+    Stored: (pilot_code(i, g) in pilot_members(fol_pair(fol_zero, outer), fol_pair(fol_one, inner)))
+    proof
+      thus thesis by Pair, List, Two;
+    end;
+    thus thesis by Stored, PilotCodeDef, PilotMembersDef, FolPairDef;
+  end;
+  thus thesis by Value, Client, Provider;
+end;
+
+:: The two inversion statements from the Base comparison, here using
+:: only the same pair code and row restriction as the singleton proofs.
+theorem PilotCoordinates:
+  for z, x, y being set st z = fol_pair(x, y)
+  holds ex p being set st p = z & (pilot_coordinates p, x, y)
+proof
+  let z, x, y be set;
+  assume Code: z = fol_pair(x, y);
+  Equal: (z = pilot_code(x, y))
+  proof
+    thus thesis by Code, PilotCodeDef, PilotMembersDef, FolPairDef;
+  end;
+  Left: (for l being set st (pilot_left_part z, l) holds l = x)
+  proof
+    let l be set;
+    assume Part: (pilot_left_part z, l);
+    thus thesis by Part, Equal, PilotLeftPartDef, PilotCodeDef, PilotMembersDef, FolPairDef;
+  end;
+  Right: (for r being set st (pilot_right_part z, r) holds r = y)
+  proof
+    let r be set;
+    assume Part: (pilot_right_part z, r);
+    thus thesis by Part, Equal, PilotRightPartDef, PilotCodeDef, PilotMembersDef, FolPairDef;
+  end;
+  take z;
+  thus thesis by Left, Right, PilotCoordinatesDef;
+end;
+
+theorem PilotExactDomain:
+  for R being set holds (pilot_exact R)
+proof
+  let R be set;
+  Exact: (for n being set st (fol_sequence R, n) holds (pilot_no_extra R, n))
+  proof
+    let n be set;
+    assume Seq: (fol_sequence R, n);
+    Shape: (ex S being set st S = R & S = pilot_rows(R, n))
+    proof
+      take R;
+      thus thesis by Seq, FolSequenceDef, FolGraphDef, PilotRowsDef, FolValueDef;
+    end;
+    Keys: (for p being object holds (pilot_has_key R, p) implies p in n)
+    proof
+      let p be object;
+      assume Present: (pilot_has_key R, p);
+      Cut: (ex x being set st pilot_code(p, x) in pilot_rows(R, n))
+      proof
+        thus thesis by Shape, Present, PilotHasKeyDef, FolValueDef, FolPairDef, PilotCodeDef, PilotMembersDef;
+      end;
+      thus thesis by Cut, FolValueDef, PilotRowsDef, PilotCodeDef, PilotMembersDef, FolPairDef;
+    end;
+    thus thesis by Keys, PilotNoExtraDef;
+  end;
+  thus thesis by Exact, PilotExactDef;
 end;

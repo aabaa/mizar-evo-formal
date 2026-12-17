@@ -1,6 +1,6 @@
 :: #60. The type child at a hit in pilot_terms.
 :: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§14.4, 16.2–5, 20.13.3.
-import formal.fol.syntax as FolSyntax, formal.source.syntax, .leaves, .rows, .tables;
+import formal.fol.syntax as FolSyntax, formal.source.syntax, .leaves, .rows, .tables, .append, .reach;
 
 :: w comes from the group match. t is the value read from its child
 :: list C by PilotChildDef. The projection of C is a separate obligation.
@@ -172,4 +172,92 @@ proof
     thus thesis by PilotOpenRowNonzero;
   end;
   thus thesis by Input, Choice, Written, Nonzero, PilotBindingDef;
+end;
+
+:: Recover the index and the actual read from a stored node row.
+theorem PilotStoredNode:
+  for N, n, t, x, z being set st (fol_sequence N, n) & (pilot_exact N) &
+    (fol_value N, t, x) & (pilot_get N, t, z)
+  holds ex r being set st r = z & r = x & (pilot_type_read N, n, t, r)
+proof
+  let N, n, t, x, z be set;
+  assume Input: (fol_sequence N, n) & (pilot_exact N) & (fol_value N, t, x) & (pilot_get N, t, z);
+  Bound: ((fol_sequence N, n) & (pilot_exact N) & (fol_value N, t, x)
+    implies ex j being set st j = t & j in n)
+  proof
+    thus thesis by PilotValueIndex;
+  end;
+  Lookup: ((fol_sequence N, n) & t in n & (fol_value N, t, x) & (pilot_get N, t, z)
+    implies ex y being set st y = z & y = x & (fol_value N, t, y))
+  proof
+    thus thesis by PilotGetRow;
+  end;
+  Entry: ((fol_sequence N, n) & t in n & (fol_value N, t, x) & (pilot_get N, t, z))
+  proof
+    thus thesis by Input, Bound;
+  end;
+  take x;
+  thus thesis by Entry, Lookup, PilotTypeReadDef;
+end;
+
+:: The type witness supplies the actual row for either kind of site.
+:: Only the tag conclusion needs the projection at the returned row.
+theorem PilotTypeLookup:
+  for N, n, t, b, v, site, S, z, k being set st
+    (fol_sequence N, n) & (pilot_exact N) & (pilot_type_data N, t, b, v, site, S) & (pilot_get N, t, z)
+  holds ex r being set st r = z & (pilot_type_read N, n, t, r) &
+    ((pilot_type_projection r, b, v, S, k) implies
+      (site = fol_one implies k = src_object) & (site <> fol_one implies k = src_notation))
+proof
+  let N, n, t, b, v, site, S, z, k be set;
+  assume Input: (fol_sequence N, n) & (pilot_exact N) & (pilot_type_data N, t, b, v, site, S) &
+    (pilot_get N, t, z);
+  Inner: (site = fol_one implies (pilot_type_read N, n, t, z) &
+    ((pilot_type_projection z, b, v, S, k) implies k = src_object))
+  proof
+    assume At: site = fol_one;
+    Entry: ((fol_sequence N, n) & (pilot_exact N) &
+      (fol_value N, t, src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero)) & (pilot_get N, t, z))
+    proof
+      thus thesis by Input, At, PilotTypeDataDef;
+    end;
+    Lookup: ((fol_sequence N, n) & (pilot_exact N) &
+      (fol_value N, t, src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero)) & (pilot_get N, t, z)
+      implies ex r being set st r = z & r = src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero) &
+        (pilot_type_read N, n, t, r))
+    proof
+      thus thesis by PilotStoredNode;
+    end;
+    Row: (z = src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero) &
+      (pilot_type_read N, n, t, z))
+    proof
+      thus thesis by Entry, Lookup;
+    end;
+    thus thesis by Row, PilotTypeProjectionDef;
+  end;
+  Outer: (site <> fol_one implies (pilot_type_read N, n, t, z) &
+    ((pilot_type_projection z, b, v, S, k) implies k = src_notation))
+  proof
+    assume At: site <> fol_one;
+    Entry: ((fol_sequence N, n) & (pilot_exact N) &
+      (fol_value N, t, src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S)) & (pilot_get N, t, z))
+    proof
+      thus thesis by Input, At, PilotTypeDataDef;
+    end;
+    Lookup: ((fol_sequence N, n) & (pilot_exact N) &
+      (fol_value N, t, src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S)) & (pilot_get N, t, z)
+      implies ex r being set st r = z & r = src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S) &
+        (pilot_type_read N, n, t, r))
+    proof
+      thus thesis by PilotStoredNode;
+    end;
+    Row: (z = src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S) &
+      (pilot_type_read N, n, t, z))
+    proof
+      thus thesis by Entry, Lookup;
+    end;
+    thus thesis by Row, PilotTypeProjectionDef;
+  end;
+  take z;
+  thus thesis by Inner, Outer;
 end;

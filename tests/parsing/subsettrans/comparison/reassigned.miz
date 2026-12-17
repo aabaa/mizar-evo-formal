@@ -1,0 +1,12 @@
+:: #60. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§14.4, 16.5, 20.1.4.
+:: On the object arm p = o at selection. After p := s the write reads q = s.
+import formal.source.syntax, .rows, .tables;
+
+theorem Reassigned:
+  for g, a, t, o, s, p, q, r being set st src_object <> src_notation &
+    pilot_open_row(g, a, t, o) <> pilot_open_row(g, a, t, s) &
+    p = o & q = s & r = pilot_open_row(g, a, t, q)
+  holds p in pilot_selection(src_object, o, s) &
+    r in pilot_writes(g, a, t, q, r) &
+    not (pilot_binding g, a, t, src_object, o, s, r)
+  by PilotSelectionDef, PilotWritesDef, PilotBindingDef;
