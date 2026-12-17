@@ -566,12 +566,30 @@ check locally and linked at #149 (214 items). They give row witnesses and
 uniqueness at a common candidate, the first-hit test and the occupied
 append step. For fixed sets of valid tables the last two prove the
 quantified transfer through both calls, including the early returns.
-This gives **20 pilot helpers** (3 + 6 + 5 + 6), separate from the eleven
+This gave 20 pilot helpers (3 + 6 + 5 + 6), separate from the eleven
 existing targets and one linked comparison target.
 [Single-position coverage and the loop invariants](tests/parsing/subsettrans/README.md#from-a-scan-to-a-table)
-are drafts. Family uniqueness is assumed. Constructing the families
-from the actual inputs, proving table existence and extensional equality,
-preserving the invariants and verifying the complete contracts remain open.
+in the Algorithm remain drafts. Instantiating the following laws with
+the matched inputs, establishing the scan and arithmetic premises,
+proving extensionality and checking the full contracts remain open.
+
+At [#149](https://github.com/aabaa/mizar-evo/commit/89d537e82c50c182686f9863d20bdd937382aa26)
+[eight more helpers](tests/parsing/subsettrans/README.md#checked-steps-for-the-three-loops)
+check locally and through full imports. The [scan](tests/parsing/subsettrans/scan.miz)
+tracks one matching position across each anchor step, group advance
+and exit. The [table construction](tests/parsing/subsettrans/occurrences.miz)
+uses local row availability and a common choice at each key. It derives
+functionality and builds a sequence. All tables fitting that relation
+agree row by row. The step to family equality assumes sequence
+extensionality. Prefix initialization requires naturalness of zero and
+preservation requires the specified append facts. This brings the
+pilot helper count to **28**, separate from 11 existing linked targets
+and one linked comparison target. No additional original goal closed.
+
+The [five-definition comparison](tests/parsing/subsettrans/finite-data.md#five-base-declarations-for-the-prefix)
+uses a scratch copy of Base #4 with the preserved X-REL definitions.
+The prefix client passes with 66 items. The unmodified official package
+still lacks the module. No dependency or processor pin changed.
 
 With [processor #150](https://github.com/aabaa/mizar-evo/commit/14fcd9f1ddd8d9832c33ca3fcf0e16eb9764b6d2),
 the [public Boolean caller](tests/parsing/subsettrans/comparison/caller.miz)
@@ -596,7 +614,9 @@ Using the raw value as the key fails the missing-row check.
 This establishes no admitted execution, representation proof or
 postcondition verification. The [caller](https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7791225896)
 resolves 33 references but fails selected typing. Neither the caller
-nor `pilot_pair` has executed.
+nor `pilot_pair` has executed. The [strict package check](tests/parsing/subsettrans/finite-data.md#what-the-external-providers-supply)
+loads the four entries through `pilot_check` on #151. All four selected
+checks refuse the source types before execution.
 
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)

@@ -12,7 +12,7 @@ cat >> "$W/probe/imported.rs" <<'RS'
     let sequence = mizar_checker::source_sequent::check_imported_definitions(&graph)?;
     println!("collected {}", sequence.items().len());
 RS
-if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-* || $2 = --cuts-* || $2 = --tables-149 ]]; then
+if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-* || $2 = --cuts-* || $2 = --tables-149 || $2 = --scan-149 ]]; then
   # Check the exact sequence whose IDs we report. The policy facade
   # rebuilds it separately and returns only registration identities.
   cat >> "$W/probe/imported.rs" <<'RS'
@@ -50,7 +50,7 @@ done
 
 # Keep the complete authored modules. The short client removes only
 # unrelated fixtures and open claims after the target.
-if [[ $2 != --pilot-* && $2 != --cuts-* && $2 != --tables-149 ]]; then cp -r formal "$D/"; fi
+if [[ $2 != --pilot-* && $2 != --cuts-* && $2 != --tables-149 && $2 != --scan-149 ]]; then cp -r formal "$D/"; fi
 root=$PWD
 format=
 
@@ -171,6 +171,88 @@ MIZ
   sed 's/evo_foundation.relations/base.relations/' "$D/cut.miz" > src/cut.miz
   cargo generate-lockfile --offline
   probe official-cut imported cut 'load: path.UnknownModule'
+
+  # The complete prefix client changes only the package name. Isolate
+  # module resolution with the same theorem and a known Base import.
+  sed 's/evo_foundation.relations/base.relations/' "$D/prefix.miz" > src/prefix.miz
+  probe official-prefix imported prefix 'load: path.UnknownModule'
+  printf 'import base.relations;\ntheorem Refl: for x being set holds x = x;\n' > src/test.miz
+  cp src/test.miz "$W/official-module.miz"
+  probe official-module imported test 'load: path.UnknownModule'
+  sed -i 's/base.relations/base.subset/' src/test.miz
+  probe official-subset imported test success 08092b440911e2f64d8376ae78db78d652ba7908fe2891c574fe1cb9597ea7f3
+
+  # Comparison only. In a separate copy keep Base #4's package identity
+  # and manifests. Take five definitions verbatim from the preserved X-REL.
+  cp -r "$W/official" "$W/minimal"
+  sed -i 's/official/minimal/' Cargo.toml
+  git -C "$BASE" show 92133a5f69dbb8c5c1ccfcdd359ab6754eb3d04c:foundation/src/relations.miz > "$W/preserved"
+  cmp "$W/preserved" "$W/relations"
+  sed -n '15,16p;21,25p;27,44p;68,69p;73,76p' "$W/preserved" > "$W/minimal/foundation/src/relations.miz"
+  (cd "$W" && echo '2ccec4aa046dedb0b3b47b67d0a38837c4a8694687466b7fef136a72fc0031ae  minimal/foundation/src/relations.miz' | sha256sum -c -)
+  cargo generate-lockfile --offline
+  probe scratch-prefix imported prefix success b19d386d118d151b89ff6c07fe960c6569f90240112b4165cca80e395b710325
+  for name in GraphRangeDef CartesianProductDef SetIntersectionDef OrderedPairDef UnorderedPairDef; do
+    sed "s/$name, *//;s/, $name;/;/" src/prefix.miz > src/lost.miz
+    if grep -Fq "$name" src/lost.miz; then exit 1; fi
+    cp src/lost.miz "$W/omit-$name.miz"
+    probe "omit-$name" imported lost kernel.theorem.unproved 'loaded lost' 'collected 66'
+  done
+  exit 0
+fi
+
+if [[ $2 = --scan-149 ]]; then
+  format=indexed
+  (cd "$root" && cp --parents "$P"/{rows,tables,scan,occurrences}.miz "$D/")
+  (cd "$root/formal" && cp --parents fol/syntax.miz foundation/{integers,collections,data}.miz \
+    source/syntax.miz "$D/")
+  for entry in scan occurrences; do
+    mod="tests.parsing.subsettrans.$entry"
+    path="$P/$entry.miz"
+    if [[ $entry = scan ]]; then
+      count=66
+      probe scan imported "$mod" success 9ebeb1aea6fc94443bc0aac3b4afaefe53eef7e71168c20bf971a95c2d2645d4
+      sed '/^import /d' src/fol/syntax.miz "src/$path" > src/sample.miz
+      probe local-scan direct sample success 29c2daf882b4745d84f7e2450869e6d6e869ffe1c09ecc14266488d46f91ac4f
+      cases=(initial skip repeat overwrite group outside sentinel)
+    else
+      count=231
+      probe occurrences imported "$mod" success fd81205ef0a330a4635cf826e3d22f788d64925d9ffbffd19ac4d783dec4ee55
+      sed '/^import /d' src/fol/syntax.miz src/foundation/{integers,collections,data}.miz \
+        src/source/syntax.miz "src/$P"/{rows,tables,occurrences}.miz > src/sample.miz
+      probe local-occurrences direct sample success 95be15965c0ea4bb76e0356aec5d701d2c7b6a6ccaa264732047bba2b17bad4e
+      cases=(missing-pair tag rival junk disagree arbitrary-family ext empty-domain copy stored admitted longer)
+    fi
+    for id in "${cases[@]}"; do
+      case "$id" in
+        initial) edit='/^theorem PilotScanStart:/,/^  by /s/w, fol_zero)/w, w)/' ;;
+        skip) edit='/^theorem PilotScanStep:/,/^end;/s/(h = i implies e <> k) \& //g' ;;
+        repeat) edit='/^theorem PilotScanStep:/,/^end;/s/ \& not j in j//g' ;;
+        overwrite) edit='s/i, b, w, r))/i, b, w, w))/' ;;
+        group) edit='/^theorem PilotGroupStep:/,/^end;/s/ \& (h = i implies e in j)//g' ;;
+        outside) edit='s/ \& h in n \& w <>/ \& w <>/' ;;
+        sentinel) edit='s/ \& w <> fol_zero$//' ;;
+        missing-pair) edit='/^  pred PilotPoolDef:/,/^end;/s/ \& (fol_value A, i, fol_zero)//' ;;
+        tag) edit='/^theorem PilotConstruct:/,/^end;/s/src_object <> src_notation \& //g' ;;
+        rival) edit='/^  pred PilotSharedDef:/,/^end;/s/o, s, y);/o, s, x);/' ;;
+        junk) edit='s/iff p in C \& p in A \&/iff p in C or p in A \&/' ;;
+        disagree) edit='/^  pred PilotAgreeDef:/,/^end;/s/holds x = y;/holds x <> y;/' ;;
+        arbitrary-family) edit='/^  pred PilotTablesDef:/,/^end;/s/(pilot_fits R, A, n)/(fol_sequence R, n)/' ;;
+        ext) edit='/^theorem PilotFitsFamily:/,/^proof$/s/((pilot_ext n) implies (pilot_family B, n))/(pilot_family B, n)/' ;;
+        empty-domain) edit='/^theorem PilotFitsStart:/,/^  by /s/ st (fol_natural fol_zero)//' ;;
+        copy) edit='/^  pred PilotCopyDef:/,/^end;/s/pilot_allowed T, R/pilot_allowed T, T/' ;;
+        stored) edit='/^theorem PilotFitsStep:/,$s/ \& (fol_value T, n, x) \&/ \&/g' ;;
+        admitted) edit='/^theorem PilotFitsStep:/,$s/ \& (fol_value A, n, x) \&/ \&/g' ;;
+        longer) edit='/^  pred PilotNextDef:/,/^end;/s/i in n or i = n/i in m or i = n/' ;;
+        *) exit 2 ;;
+      esac
+      sed "$edit" "$root/$path" > "$W/$id.miz"
+      if cmp -s "$W/$id.miz" "$root/$path"; then echo "unchanged $id" >&2; exit 1; fi
+      cp "$W/$id.miz" "src/$path"
+      probe "$id" imported "$mod" kernel.theorem.unproved "loaded $mod" "collected $count"
+    done
+    cp "$root/$path" "src/$path"
+  done
   exit 0
 fi
 

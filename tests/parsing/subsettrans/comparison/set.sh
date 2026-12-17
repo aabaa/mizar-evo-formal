@@ -108,3 +108,31 @@ tail -n +5 "$W/raw-key.out" | cmp - "$W/full-run/slots"
   grep -Fq 'assertion `left == right` failed' "$W/raw-run.err"
 )
 cp "$W/full" "src/$P/singleton.miz"
+
+# Independent R would need the strict importing pair and every layer
+# up to pilot_reference. Try the checker entry separately on the same
+# sources. Never substitute a preselected production row for a failed run.
+(
+  mkdir -p "$W/tracer/src"
+  cp Cargo.toml Cargo.lock "$W/tracer/"
+  touch "$W/tracer/src/lib.rs"
+  (cd "$root" && cp --parents "$P"/{head,group,words,cursor,restricted,whole,rows,terms,reference,check}.miz "$W/tracer/src/")
+  (cd "$root/formal" && cp --parents fol/syntax.miz foundation/{integers,collections,data}.miz \
+    source/{syntax,parsing}.miz "$W/tracer/src/")
+  cd "$W/tracer"
+  for entry in whole terms reference check; do
+    case "$entry" in
+      whole) count=11 ;;
+      terms) count=13 ;;
+      reference) count=14 ;;
+      check) count=15 ;;
+    esac
+    run "strict-$entry" fail linked "$mod.$entry" "$PWD"
+    printf 'loaded %s.%s %s\nreferences Err("name.unsupported-signature")\n' "$mod" "$entry" "$count" |
+      cmp - "$W/strict-$entry.out"
+    echo 'Error: "algorithms.unsupported_source_types"' | cmp - "$W/strict-$entry.err"
+  done
+  for command in check build; do
+    run "tracer-$command" 'formal: fol.syntax: name.unsupported-signature' cargo mizar "$command" --locked --offline
+  done
+)

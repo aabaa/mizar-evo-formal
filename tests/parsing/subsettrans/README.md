@@ -345,7 +345,7 @@ in L nor [candidacy](terms.miz#L25-L42) depends on the proposed table.
 Instantiate both universal clauses with that same candidate. The type child
 is fixed, so [PilotBindingUnique](rows.miz) identifies the rows. For an
 arbitrary member of either graph, graph shape supplies a key and value.
-The row at that key in the other graph has that same value, hence contains
+The row at that key in the other graph has that same value. That graph therefore contains
 the original pair. Extensionality finishes both inclusions. This reasoning
 does not assume a unique candidate. For the final equality see the
 [extensionality control](finite-data.md#formal-prefix-witness).
@@ -422,6 +422,71 @@ the Algorithm's candidate lists. Only the indicated memberships matter.
 No set of all inputs or conversion of a Structure to a set is assumed.
 The laws require separate instantiation. They do not check execution,
 the loop invariants, tag separation, or the validity of the fixture tables.
+
+### Checked steps for the three loops
+
+[scan.miz](scan.miz) and [occurrences.miz](occurrences.miz) prove eight
+conditional laws and initial cases on [processor #149](finite-data.md#replaying-the-loop-proofs).
+They isolate the mathematical work for [O §20.5.1](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md#2051-loop-invariants-invariant).
+The Algorithms still need their own initialization, preservation, exit
+and normal-return checks with the actual language operations.
+
+**Search.** For each Var fix its single position (h,d), its anchor
+e = d+d and the nonzero row w. At the head (i,j), the projection of
+`pilot_seen` onto this position is h ∈ i or (h = i and e ∈ j).
+`pilot_cursor` requires w exactly on the covered side and zero elsewhere.
+Under single-position coverage, functional lookup and binding uniqueness,
+this suffices for both parts of `pilot_scan`. The identification of
+the position and w is still an input obligation.
+
+| Checked step | Inputs and conclusion |
+| --- | --- |
+| PilotScanStart | At (0,0) the stored zero works for every position. |
+| PilotScanStep | Use the successor membership equivalences at e for j → k → l and exclude the skipped odd slot k in the matching group. Irreflexivity at i and j rules out a prior hit at the current position. A hit stores w. A miss preserves the old value. Both establish the cursor condition at (i,l). |
+| PilotGroupStep | At the end of a matching group require e below its anchor count. The successor law at h makes the covered side identical after advancing i and resetting j. |
+| PilotScanExit | At the group count n, h ∈ n forces w, ruling out an empty return for nonzero w. |
+
+For example take the client's Y at anchor 2 in group 0. The cursor
+at (0,2) still carries zero, at (0,4) carries w and at (1,0) keeps w.
+For a provider parameter hit the later inner group must also preserve w.
+These are hand instances. Establishing byte comparison iff the current
+position matches, even lengths, the successor instances for `pc_add`,
+bounds and traversal of the finite lists remains open.
+
+**Node table.** Fix a single unit, group list and guard serials. A is a
+set relation of admissible (node, row) pairs. C is a candidate pool.
+The intended A uses the entire right side of the row condition in
+[PilotTermPrefixDef](terms.miz), including every candidate at a Var.
+C may contain extra entries. For instance one could include zero and
+all rows constructed from the visible groups at each key. The actual
+sets and both links to the input still have to be supplied. The guards
+x ∈ {i,x} and y ∈ {y,i} admit all values, even when a coordinate repeats.
+
+* **PilotConstruct.** Assume n natural, distinct type tags, availability
+  in C and A of a zero or recognized binding at each key, and a common
+  choice for each pair of admissible values there. The latter can use
+  any one actual candidate since both values must work for all of them.
+  For non-Var rows it uses the zero branch. The quantified witnesses do
+  not authenticate those tags or candidates. The proof derives functionality
+  of A on n and separates the admissible in-domain pairs inside C.
+  It supplies both coordinates for graph shape and a value at every key.
+  This constructs a sequence contained in C without assuming a table
+  already exists. It still assumes local availability, including the
+  membership of each offered row in A.
+* **PilotFitsFamily.** For any family F of sequences that fit A, use
+  functionality of A at each key. Every two sequences agree at every key.
+  This part does not use `pilot_ext`. With the additional sequence
+  extensionality law the proof yields the [PilotCall](tables.miz) family
+  condition. The law needs the graph-shape and totality argument above
+  and TG extensionality. F may be empty or incomplete. The caller still
+  needs F to represent **all** valid tables on the actual input.
+* **PilotFitsStart and PilotFitsStep.** Given naturalness of zero the
+  empty sequence fits every A. For the step require a sequence T of the
+  new length m, with the old length n in m and every key of m old or n.
+  Require each old-key row of T in R and the new row at n in both T and
+  A. The old invariant then transfers. Functionality of T forces every
+  value at n to equal the admitted one. The step applies to zero rows
+  too. It needs those facts from the actual append and length update.
 
 ## One pending sequent
 
@@ -515,6 +580,7 @@ caller with the whole producer and the same 23-line entry as above.
 The Boolean observer reads the two generated exports. It cannot check
 all option payloads or generate the independent translation.
 
+For the new scan and occurrence laws use the [loop proof replay](finite-data.md#replaying-the-loop-proofs).
 For the [table lemmas](tables.miz) remove the index guard on an empty
 sequence, allow an unrelated type tag, swap distinct group and anchor
 IDs or select the object serial for a notation with distinct serials.
