@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # #60 only. Run from the Formal root with UPSTREAM pointing to mizar-evo.
-# Check local and linked source with the processor. Save streams and statuses. The recipes reconstruct temporary inputs.
+# Check local and linked source. Scripts reconstruct scratch inputs and log probe results.
 set -euo pipefail
 shopt -u nocasematch
 P=tests/parsing/subsettrans
