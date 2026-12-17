@@ -681,9 +681,9 @@ cite 14 earlier and eight new helpers in assertions and invariants. The
 source proofs include a scan step from the actual spelling test under
 position and stride hypotheses, preservation and last lookup for a
 successful singleton concatenation, and equality at a complete table.
-All four strict entries resolve references. Typing still stops at
-`algorithms.unsupported_source_types`. The three loop proofs and normal
-returns remain open. A [minimal projection](tests/parsing/subsettrans/loops.md#isolated-execution)
+Reference checks pass for all four entries against their loaded imports.
+Typing still stops at `algorithms.unsupported_source_types`. The three
+loop proofs and normal returns remain open. A [minimal projection](tests/parsing/subsettrans/loops.md#isolated-execution)
 executes on the original nine-field declaration with synthetic field values.
 The full match, scan and table construction have yet to run.
 
@@ -695,7 +695,8 @@ read results to matched rows, constrain the possible anchor indices and
 relate measured lengths to the mathematical concatenation. Original
 closures remain **18** (14 in place, four separate). The pilot then had
 **91** checked helpers cumulatively. The [#99 Algorithms](https://github.com/aabaa/mizar-evo-formal/blob/03abeaa40adf0ee11c1c74f845807ca0ec0f07fc/tests/parsing/subsettrans/terms.miz)
-directly cite **45** of them. All four entry graphs resolve, then stop at
+directly cite **45** of them. All four entries pass reference checks
+against their loaded imports. Selected typing stops at
 `algorithms.unsupported_source_types`. No helper application in the
 Algorithms, loop proof, return contract or strict execution is certified.
 
@@ -711,11 +712,29 @@ inversion proofs use the separate Base #5 comparison. The strict graph
 retains the corresponding obligations.
 
 Original closures remain **18** (14 in place and four separate). Of **112**
-pilot helpers, the [Algorithms](tests/parsing/subsettrans/terms.miz) cite
-**62** directly. Four entry graphs resolve. Typing stops at
+pilot helpers, the [#100 Algorithms](https://github.com/aabaa/mizar-evo-formal/blob/57ead5d2d1e9c0a4fbda84a817226716aeb96534/tests/parsing/subsettrans/terms.miz) cite
+**62** directly. All four entry modules pass reference checks against their
+loaded import graphs. This probe does not independently check every
+transitive dependency body. Selected typing stops at
 `algorithms.unsupported_source_types`. No proof application, loop or
 normal-return contract is verified there. Derivation from the actual
 matches, arithmetic, complete scan and prefix preservation remain open.
+
+#### First matching row
+
+On [comparison processor #158](https://github.com/aabaa/mizar-evo/commit/6a41df21970ca98c7549e5c134069dd03f91e567)
+the [actual scan](tests/parsing/subsettrans/terms.miz#L427-L448) cites
+PilotOpenRowNonzero on the selected group, binder, child and serial.
+[Two standalone proofs](tests/parsing/subsettrans/hit.md) check the concrete
+provider row and the normal branch transition. The Algorithm still stops
+before proof application. Even an isolated `assert x = x;` stops selected
+typing. The four entries pass reference checks as above. Counts remain
+**0/62** applications, **0/3** loops and **0/2** return contracts.
+
+Ordinary package staging stops at the first open collection theorem.
+Strict staging stops at the existence obligation for pc_add. An isolated
+four-argument Algorithm and its caller build and return the binder on
+three hand inputs. Strict executions and independent R remain at **0**.
 
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)

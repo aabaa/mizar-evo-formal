@@ -8,7 +8,8 @@ The [P0 rules](../../../formal/source/parsing.md) and the Formal pin
 `22d63fd0673b9b00e589ef4c363f67ca350277ec` (O) stay unchanged.
 See [Algorithm checks and blockers](algorithm-checks.md) for the original
 probes, [finite data for the pilot](finite-data.md) for library reuse and
-the later processor comparison, and [Migration](../../../README.md#migration)
+the later processor comparison, [first matching row](hit.md) for the
+#158 checks and minimal reproductions, and [Migration](../../../README.md#migration)
 for current progress and outstanding obligations.
 
 ## Independent expectations
@@ -306,7 +307,7 @@ violate the caller's precondition. These are unexecuted expectations.
 ### Normal return across the two calls
 
 Under [O §20.4.1][contracts] both Algorithms require the same
-[`pilot_term_result`](terms.miz#L508-L524) on their actual return.
+[`pilot_term_result`](terms.miz#L512-L528) on their actual return.
 [The reference](reference.miz) fixes o = 0 and s = 1. Preserve both
 inputs and the guard serials even on refusal. The match bit is one
 iff the original pair matches. Both returned tables must pass their
@@ -415,7 +416,7 @@ A failed match skips both calls, a zero provider result skips the
 client and a zero client result suppresses both tables. Otherwise
 return the two actual tables. In every case the returned fields
 satisfy the joint disjunction and equal every valid pair on a match.
-The [full result](terms.miz#L512-L524) needs the link to the actual
+The [full result](terms.miz#L516-L528) needs the link to the actual
 relations, including existence of these sets and
 [graph extensionality](../../../formal/foundation/collection_lemmas.miz).
 It also needs `pilot_pair` to supply the inputs, match equivalence and

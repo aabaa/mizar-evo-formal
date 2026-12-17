@@ -1,0 +1,72 @@
+:: #60. Comparison only. Append to a copy of append.miz, without importing
+:: pc_add or using PlanNaturalAddition. Name the two alternatives of PcAddDef.
+definition
+  let a, b, c be set;
+  pred OutcomeDef: outcome(a, b, c) means
+    (fol_natural(a) & fol_natural(b) & lib_nat_add(a, b, c)) or
+    ((not fol_natural(a) or not fol_natural(b)) & c = fol_zero);
+end;
+
+theorem Fallback:
+  for a, b being set st not fol_natural(a) or not fol_natural(b)
+  holds ex r being set st r = fol_zero & (outcome a, b, r) &
+    (for x being set st (outcome a, b, x) holds x = r)
+proof
+  let a, b be set;
+  assume Outside: not fol_natural(a) or not fol_natural(b);
+  take fol_zero;
+  thus thesis by Outside, OutcomeDef;
+end;
+
+theorem AtZero:
+  for a being set st (fol_natural a) & (fol_successor fol_zero, fol_one) &
+    (fol_sequence src_seq1(a), fol_one)
+  holds ex r being set st r = a & (outcome a, fol_zero, r)
+proof
+  let a be set;
+  assume Data: (fol_natural a) & (fol_successor fol_zero, fol_one) &
+    (fol_sequence src_seq1(a), fol_one);
+  Nat: (fol_natural fol_zero)
+  proof
+    thus thesis by Data, FolSuccessorDef;
+  end;
+  Law: ((fol_natural a) & (fol_successor fol_zero, fol_one) &
+    (fol_sequence src_seq1(a), fol_one) implies (lib_nat_add a, fol_zero, a))
+  proof
+    thus thesis by PilotTraceZero;
+  end;
+  Present: (outcome a, fol_zero, a)
+  proof
+    thus thesis by Data, Nat, Law, OutcomeDef;
+  end;
+  take a;
+  thus thesis by Present;
+end;
+
+:: Replace addition by returning the first input. Both cases have unique
+:: witnesses. The equivalent functional means still needs admission.
+definition
+  let a, b, c be set;
+  pred BranchDef: branch(a, b, c) means
+    (fol_natural(a) & fol_natural(b) & c = a) or
+    ((not fol_natural(a) or not fol_natural(b)) & c = fol_zero);
+end;
+theorem BothNatural:
+  for a, b being set st fol_natural(a) & fol_natural(b)
+  holds ex r being set st (branch a, b, r) & (for x being set st (branch a, b, x) holds x = r)
+proof
+  let a, b be set;
+  assume Nat: fol_natural(a) & fol_natural(b);
+  take a;
+  thus thesis by Nat, BranchDef;
+end;
+
+theorem Outside:
+  for a, b being set st not fol_natural(a) or not fol_natural(b)
+  holds ex r being set st (branch a, b, r) & (for x being set st (branch a, b, x) holds x = r)
+proof
+  let a, b be set;
+  assume Bad: not fol_natural(a) or not fol_natural(b);
+  take fol_zero;
+  thus thesis by Bad, BranchDef;
+end;

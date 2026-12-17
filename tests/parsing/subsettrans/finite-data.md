@@ -3,7 +3,7 @@
 [Formal #60][owner] · [processor #30][handoff] · 2026-12-17
 
 **Start with an empty sequence and append one zero.** That is what
-[`pilot_terms`](terms.miz#L227-L494) does for row 0 in the coordinate
+[`pilot_terms`](terms.miz#L227-L498) does for row 0 in the coordinate
 fixture. Reading it back tests whether a library client can distinguish
 a stored empty value from a missing row.
 
@@ -54,7 +54,7 @@ executable binding for these drafts at the inspected revisions.
 | [`src_seq1/2/3`][rows], `pc_concat`, [words](words.miz), anchor lists and tables | [`lib_concat`][collections] gives length n+m, keeps the left prefix of length n and puts right entry j at n+j. `src_slice` and `finite_slice` translate index j to lo+j on [lo,hi), including empty slices. | Empty sequence, append one value preserving the old prefix, length and indexed reads suffice. Derive literals and concat by ordered append, check slices in place. Keep duplicates. [Bytes][bytes] are naturals below 256, with exact conversion. No text normalization or UTF-8 indexing. |
 | `pc_left/right`, `pc_tag/anchors/children`, [spans, tokens, nodes][rows], [FOL terms][terms] | `fol_pair(x,y)` is the Kuratowski pair. Relate both Base pair spellings under their guards. Spans, tokens and nodes are right-nested products. A three-entry sequence is an indexed graph, unlike a nested triple. | Construct and project products. Compare corresponding tags, lengths, bytes and fields recursively at the required types. Establish equality iff the interpreted values agree. Address or hash equality cannot replace this. |
 | [`pilot_group`](group.miz#L116-L176) and [`pilot_head`](head.miz#L25-L48) | [LIB-01][results] tags Ok/Err with **2/3**. [X-DATA][sums] uses **0/1**. Both carry a payload. | Match the variant and convert explicitly to the Formal tag and cursor or error index. Passing through Base Ok would fail the caller's tag-2 test. [`lib_make_ok/err`][wrappers] only wrap draft functors. |
-| [`SrcInput`][input], [`PilotPairResult`](whole.miz#L198-L206), [`PilotTermResult`](terms.miz#L496-L503) | Under [O §3.4][types] Structures cannot be put into set pairs. Retain named typed fields and [constructors][constructor]. | Construct and read nested records, including two distinct fields of the same type. Under [U §5][storage] justify normalization preserving every required field and ID. No mutable field update or whole-record equality primitive is needed in these bodies. |
+| [`SrcInput`][input], [`PilotPairResult`](whole.miz#L198-L206), [`PilotTermResult`](terms.miz#L500-L507) | Under [O §3.4][types] Structures cannot be put into set pairs. Retain named typed fields and [constructors][constructor]. | Construct and read nested records, including two distinct fields of the same type. Under [U §5][storage] justify normalization preserving every required field and ID. No mutable field update or whole-record equality primitive is needed in these bodies. |
 
 **Represent the actual fields.** The draft uses `set` even for heterogeneous
 sequences. U's standard targets include nonnegative `rug::Integer` for Nat,
@@ -120,7 +120,7 @@ step of two over binder anchors.
    and whole-unit finish. Compare actual bytes, anchors and both cursors.
    A failed take stays failed. The `*_match` relations specify the verdict,
    without requiring a second traversal to decide their existential clauses.
-4. **Build both tables.** [`pilot_reference_terms`](terms.miz#L526-L558)
+4. **Build both tables.** [`pilot_reference_terms`](terms.miz#L530-L562)
    requires distinct natural guard serials. It calls `pilot_pair` itself.
    Only its own `matched = fol_one` permits `pilot_terms` on those returned
    inputs. For each Var scan visible groups at even anchor positions for
