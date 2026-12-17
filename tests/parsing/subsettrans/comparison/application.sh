@@ -1,4 +1,4 @@
-# #60. Processor #160 comparison only. Preserve the exact #101 strict graph.
+# #60. Use the #160 source-site API. Preserve the exact #101 strict graph.
 mod=tests.parsing.subsettrans
 source "$root/$P/comparison/selected.sh"
 source "$root/$P/comparison/hit-inputs.sh"
@@ -70,6 +70,11 @@ cat >> "$W/probe/application.rs" <<'RS'
 RS
 printf '[[bin]]\nname="application"\npath="application.rs"\n' >> "$W/probe/Cargo.toml"
 (cd "$W/probe" && cargo build --locked --offline --bin application)
+
+if [[ $2 = --pilot-assignment ]]; then
+  source "$repo/$P/comparison/assignment.sh"
+  return
+fi
 
 if [[ $2 = --pilot-transfer-160 ]]; then
   source "$repo/$P/comparison/transfer.sh"

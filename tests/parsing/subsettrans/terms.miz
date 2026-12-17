@@ -444,8 +444,10 @@ definition
               assert src_object <> src_notation &
                 (pc_tag(pc_get(I.nodes, t)) = src_object or pc_tag(pc_get(I.nodes, t)) = src_notation)
                 by PilotGroupMatchDef, PilotGroupTag;
+              const tag := pc_tag(pc_get(I.nodes, t));
               var p := s;
-              if pc_tag(pc_get(I.nodes, t)) = src_object do p := o; end;
+              if tag = src_object do p := o; end;
+              assert p in pilot_selection(tag, o, s) by PilotSelectionDef;
               :: Instantiate the row theorem at the selected serial before
               :: the write. Neither tag separation nor uniqueness is needed.
               assert pilot_open_row(g, a, t, p) <> fol_zero by PilotOpenRowNonzero;
@@ -453,7 +455,6 @@ definition
               assert row in pilot_writes(g, a, t, p, row) by PilotWritesDef;
               assert pilot_writes(g, a, t, p, row) = pilot_hits(g, a, t, p, row) by PilotWriteTransfer;
               assert row <> fol_zero;
-              ghost const tag := pc_tag(pc_get(I.nodes, t));
               assert row in pilot_chosen(g, a, t, tag, o, s, p, row) by PilotChosenDef, PilotSerialDef;
               assert pilot_chosen(g, a, t, tag, o, s, p, row) =
                 pilot_bound_rows(g, a, t, tag, o, s, p, row) by PilotBindingTransfer;

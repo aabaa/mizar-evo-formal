@@ -1,0 +1,15 @@
+:: #60, O §20.13.3. Hand substitution at the assignment. No write here.
+import formal.fol.syntax, formal.tests.parsing.subsettrans.rows, formal.tests.parsing.subsettrans.tables;
+definition
+  let g, a, t, p be set;
+  algorithm anchor(g, a, t, p) -> set
+    ensures result = a
+  do
+    assert pilot_open_row(g, a, t, p) in pilot_writes(g, a, t, p, pilot_open_row(g, a, t, p)) by PilotWritesDef;
+    assert pilot_writes(g, a, t, p, pilot_open_row(g, a, t, p)) =
+      pilot_hits(g, a, t, p, pilot_open_row(g, a, t, p)) by PilotWriteTransfer;
+    assert pilot_open_row(g, a, t, p) in pilot_hits(g, a, t, p, pilot_open_row(g, a, t, p));
+    assert pilot_open_row(g, a, t, p) <> fol_zero by PilotHitsDef;
+    return a;
+  end;
+end;

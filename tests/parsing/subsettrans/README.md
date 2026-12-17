@@ -338,8 +338,11 @@ tree coverage and cursor bounds. The [addition witnesses and four in-place
 proofs](offsets.md) bring the cumulative helper count to 116. The
 Algorithms then cited 62 distinct helpers. The [first application](hit.md)
 and [four new conditional results](transfer.md) bring direct applications
-to 5/66 on comparison #160, with 123 cumulative helpers. The program
-premises and loop proofs remain open. See the
+to 5/66 on comparison #160, with 123 cumulative helpers.
+The [assignment proof](assignment.md) closes the original post-write
+nonzero assertion and checks the serial choice and write memberships.
+The [extracted examples](state.md) isolate the two hits and a miss.
+Tag classification, binding in the Algorithm and loop proofs remain open. See the
 [earlier path and concatenation checks](matches.md) and the
 [addition of a target alongside the scan](loops.md).
 
