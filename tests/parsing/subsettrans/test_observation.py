@@ -418,6 +418,29 @@ class SubsetTrans(unittest.TestCase):
                 self.assertEqual(terminals, list(range(len(code))))
                 self.assertEqual(rows, expected)
 
+                # Source projections for spellings.miz and walk.miz. Check all
+                # Var anchors and the complete direct terminals in each group.
+                # Keep the use and declaration inventories separate.
+                def at(anchor):
+                    _, word, (lo, hi) = chunks[anchor]
+                    self.assertEqual(source[lo:hi], word.encode("ascii"))
+                    return source[lo:hi]
+
+                uses = [(u, a, at(a)) for u, (tag, _, _, anchors, _) in enumerate(rows)
+                        if tag == "Var" for a in anchors]
+                groups = [(u, [at(a) for a in anchors], children)
+                          for u, (tag, _, _, anchors, children) in enumerate(rows)
+                          if tag in {"ParameterGroup", "QuantifierGroup"}]
+                if role == "definition":
+                    self.assertEqual(uses, [(7, 37, b"x"), (8, 41, b"X"),
+                                            (10, 45, b"x"), (11, 49, b"Y")])
+                    self.assertEqual(groups, [(1, [b"X", b",", b"Y", b"be"], [0]),
+                                              (6, [b"x", b"being"], [5])])
+                else:
+                    self.assertEqual(uses, [(5, 28, b"X"), (6, 32, b"Y"), (8, 36, b"Y"),
+                                            (9, 40, b"Z"), (12, 44, b"X"), (13, 48, b"Z")])
+                    self.assertEqual(groups, [(4, [b"X", b",", b"Y", b",", b"Z", b"being"], [3])])
+
     def test_group_fixture_coordinates(self):
         # Read back the three parent slots from the very trees compared above.
         definition = self.check_unit("definition", DEFINITION, D_STARTS, D_TREE)[1]

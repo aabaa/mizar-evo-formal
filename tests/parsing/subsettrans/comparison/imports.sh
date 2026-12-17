@@ -12,7 +12,7 @@ cat >> "$W/probe/imported.rs" <<'RS'
     let sequence = mizar_checker::source_sequent::check_imported_definitions(&graph)?;
     println!("collected {}", sequence.items().len());
 RS
-if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-* || $2 = --cuts-* || $2 = --tables-149 || $2 = --scan-149 ]]; then
+if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-* || $2 = --cuts-* || $2 = --tables-149 || $2 = --scan-149 || $2 = --inputs-153 ]]; then
   # Check the exact sequence whose IDs we report. The policy facade
   # rebuilds it separately and returns only registration identities.
   cat >> "$W/probe/imported.rs" <<'RS'
@@ -50,7 +50,7 @@ done
 
 # Keep the complete authored modules. The short client removes only
 # unrelated fixtures and open claims after the target.
-if [[ $2 != --pilot-* && $2 != --cuts-* && $2 != --tables-149 && $2 != --scan-149 ]]; then cp -r formal "$D/"; fi
+if [[ $2 != --pilot-* && $2 != --cuts-* && $2 != --tables-149 && $2 != --scan-149 && $2 != --inputs-153 ]]; then cp -r formal "$D/"; fi
 root=$PWD
 format=
 
@@ -71,6 +71,11 @@ probe() {
     { for line; do echo "$line"; done; } | cmp - "$W/$id.out"
   fi
 }
+
+if [[ $2 = --inputs-153 ]]; then
+  source "$root/$P/comparison/inputs.sh"
+  exit 0
+fi
 
 if [[ $2 = --cuts-* ]]; then
   # The provider must be inside this scratch workspace for the snapshot

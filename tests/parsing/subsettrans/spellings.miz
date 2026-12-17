@@ -1,0 +1,225 @@
+:: #60. TR-03/04 for the strict pair. O 22d63fd0673b9b00e589ef4c363f67ca350277ec
+:: §§13.8.6, 14.4, 16.2–5, 20.4.1. See README.md for projection assumptions.
+import formal.fol.syntax as FolSyntax;
+
+:: V is the set of Var keys. D reads the token spelling at each use,
+:: before name resolution. The first two spellings are X and Y. The
+:: third is lowercase x for the provider, Z for the client.
+
+definition
+  let n, V, D, B be set;
+  func PilotUsesDef: pilot_uses(n, V, D, B) -> set means
+    for p being object holds p in it iff p in n & p in V &
+      (ex i being set st i = p & (fol_value D, i, B));
+end;
+
+definition
+  let n, V be set;
+  func PilotPlainDef: pilot_plain(n, V) -> set means
+    for p being object holds p in it iff p in n & not p in V;
+end;
+
+definition
+  let V, D, f, g, h be set;
+  pred PilotWordsDef: pilot_words(V, D, f, g, h) means
+    (fol_graph D, V) & f <> g & f <> h & g <> h &
+    (for i being set st i in V holds
+      (fol_value D, i, f) or (fol_value D, i, g) or (fol_value D, i, h));
+end;
+
+:: u7 denotes the key at row 7 in the independent postorder fixture, etc.
+:: The domain guards exclude additional uses. Each listed key has its
+:: original spelling. The proof does not require the keys to be numerals.
+
+definition
+  let V, u7, u8, u10, u11 be set;
+  pred PilotProviderDomainDef: pilot_provider_domain(V, u7, u8, u10, u11) means
+    for i being set st i in V holds i = u7 or i = u8 or i = u10 or i = u11;
+end;
+
+theorem PilotProviderWords:
+  for V, D, f, g, h, u7, u8, u10, u11 being set st
+    (fol_graph D, V) & f <> g & f <> h & g <> h &
+    (pilot_provider_domain V, u7, u8, u10, u11) &
+    (fol_value D, u7, h) &
+    (fol_value D, u8, f) &
+    (fol_value D, u10, h) &
+    (fol_value D, u11, g) holds
+    ex S being set st S = D & (pilot_words V, S, f, g, h)
+proof
+  let V, D, f, g, h, u7, u8, u10, u11 be set;
+  assume Uses: (fol_graph D, V) & f <> g & f <> h & g <> h &
+    (pilot_provider_domain V, u7, u8, u10, u11) &
+    (fol_value D, u7, h) &
+    (fol_value D, u8, f) &
+    (fol_value D, u10, h) &
+    (fol_value D, u11, g);
+  Every: (for i being set st i in V holds
+    (fol_value D, i, f) or (fol_value D, i, g) or (fol_value D, i, h))
+  proof
+    let i be set;
+    assume Key: i in V;
+    Bound: (pilot_provider_domain V, u7, u8, u10, u11)
+    proof
+      thus thesis by Uses;
+    end;
+    Cases: (i = u7 or i = u8 or i = u10 or i = u11)
+    proof
+      thus thesis by Bound, Key, PilotProviderDomainDef;
+    end;
+    Rows: ((fol_value D, u7, h) &
+      (fol_value D, u8, f) & (fol_value D, u10, h) & (fol_value D, u11, g))
+    proof
+      thus thesis by Uses;
+    end;
+    thus thesis by Rows, Cases;
+  end;
+  take D;
+  thus thesis by Uses, Every, PilotWordsDef;
+end;
+
+definition
+  let i, u5, u6, u8, u9, u12, u13 be set;
+  pred PilotClientUseDef: pilot_client_use(i, u5, u6, u8, u9, u12, u13) means
+    i = u5 or i = u6 or i = u8 or i = u9 or i = u12 or i = u13;
+end;
+
+definition
+  let V, u5, u6, u8, u9, u12, u13 be set;
+  pred PilotClientDomainDef: pilot_client_domain(V, u5, u6, u8, u9, u12, u13) means
+    for i being set st i in V holds (pilot_client_use i, u5, u6, u8, u9, u12, u13);
+end;
+
+theorem PilotClientWords:
+  for V, D, f, g, h, u5, u6, u8, u9, u12, u13 being set st
+    (fol_graph D, V) & f <> g & f <> h & g <> h &
+    (pilot_client_domain V, u5, u6, u8, u9, u12, u13) &
+    (fol_value D, u5, f) &
+    (fol_value D, u6, g) &
+    (fol_value D, u8, g) &
+    (fol_value D, u9, h) &
+    (fol_value D, u12, f) &
+    (fol_value D, u13, h) holds
+    ex S being set st S = D & (pilot_words V, S, f, g, h)
+proof
+  let V, D, f, g, h, u5, u6, u8, u9, u12, u13 be set;
+  assume Uses: (fol_graph D, V) & f <> g & f <> h & g <> h &
+    (pilot_client_domain V, u5, u6, u8, u9, u12, u13) &
+    (fol_value D, u5, f) &
+    (fol_value D, u6, g) &
+    (fol_value D, u8, g) &
+    (fol_value D, u9, h) &
+    (fol_value D, u12, f) &
+    (fol_value D, u13, h);
+  Every: (for i being set st i in V holds
+    (fol_value D, i, f) or (fol_value D, i, g) or (fol_value D, i, h))
+  proof
+    let i be set;
+    assume Key: i in V;
+    Bound: (pilot_client_domain V, u5, u6, u8, u9, u12, u13)
+    proof
+      thus thesis by Uses;
+    end;
+    Cases: (pilot_client_use i, u5, u6, u8, u9, u12, u13)
+    proof
+      thus thesis by Bound, Key, PilotClientDomainDef;
+    end;
+    Early: (i = u5 or i = u6 or i = u8 implies
+      (fol_value D, i, f) or (fol_value D, i, g) or (fol_value D, i, h))
+    proof
+      assume Part: i = u5 or i = u6 or i = u8;
+      Rows: ((fol_value D, u5, f) & (fol_value D, u6, g) & (fol_value D, u8, g))
+      proof
+        thus thesis by Uses;
+      end;
+      thus thesis by Part, Rows;
+    end;
+    Late: (i = u9 or i = u12 or i = u13 implies
+      (fol_value D, i, f) or (fol_value D, i, g) or (fol_value D, i, h))
+    proof
+      assume Part: i = u9 or i = u12 or i = u13;
+      Rows: ((fol_value D, u9, h) & (fol_value D, u12, f) & (fol_value D, u13, h))
+      proof
+        thus thesis by Uses;
+      end;
+      thus thesis by Part, Rows;
+    end;
+    thus thesis by Cases, Early, Late, PilotClientUseDef;
+  end;
+  take D;
+  thus thesis by Uses, Every, PilotWordsDef;
+end;
+
+definition
+  let n, X, Y, Z, N be set;
+  pred PilotPartitionDef: pilot_partition(n, X, Y, Z, N) means
+    for i being set st i in n holds
+      (i in X & not i in Y & not i in Z & not i in N) or
+      (i in Y & not i in X & not i in Z & not i in N) or
+      (i in Z & not i in X & not i in Y & not i in N) or
+      (i in N & not i in X & not i in Y & not i in Z);
+end;
+
+theorem PilotClassify:
+  for n, V, D, f, g, h being set st (pilot_words V, D, f, g, h) holds
+    ex X, Y, Z, N being set st
+      X = pilot_uses(n, V, D, f) & Y = pilot_uses(n, V, D, g) &
+      Z = pilot_uses(n, V, D, h) & N = pilot_plain(n, V) &
+      (pilot_partition n, X, Y, Z, N)
+proof
+  let n, V, D, f, g, h be set;
+  assume Names: (pilot_words V, D, f, g, h);
+  Classified: (for i being set st i in n holds
+    (i in V & (fol_value D, i, f) & not (fol_value D, i, g) & not (fol_value D, i, h)) or
+    (i in V & (fol_value D, i, g) & not (fol_value D, i, f) & not (fol_value D, i, h)) or
+    (i in V & (fol_value D, i, h) & not (fol_value D, i, f) & not (fol_value D, i, g)) or
+    not i in V)
+  proof
+    let i be set;
+    assume Node: i in n;
+    Known: (i in V implies (fol_value D, i, f) or (fol_value D, i, g) or (fol_value D, i, h))
+    proof
+      thus thesis by Names, PilotWordsDef;
+    end;
+    XY: (i in V & (fol_value D, i, f) & (fol_value D, i, g) implies f = g)
+    proof
+      thus thesis by Names, PilotWordsDef, FolGraphDef;
+    end;
+    XZ: (i in V & (fol_value D, i, f) & (fol_value D, i, h) implies f = h)
+    proof
+      thus thesis by Names, PilotWordsDef, FolGraphDef;
+    end;
+    YZ: (i in V & (fol_value D, i, g) & (fol_value D, i, h) implies g = h)
+    proof
+      thus thesis by Names, PilotWordsDef, FolGraphDef;
+    end;
+    Apart: (f <> g & f <> h & g <> h)
+    proof
+      thus thesis by Names, PilotWordsDef;
+    end;
+    Pair: (i in V implies
+      (not (fol_value D, i, f) or not (fol_value D, i, g)) &
+      (not (fol_value D, i, f) or not (fol_value D, i, h)))
+    proof
+      Different: (f <> g & f <> h)
+      proof
+        thus thesis by Apart;
+      end;
+      thus thesis by XY, XZ, Different;
+    end;
+    Exclusive: (i in V implies
+      (not (fol_value D, i, f) or not (fol_value D, i, g)) &
+      (not (fol_value D, i, f) or not (fol_value D, i, h)) &
+      (not (fol_value D, i, g) or not (fol_value D, i, h)))
+    proof
+      Last: (g <> h)
+      proof
+        thus thesis by Apart;
+      end;
+      thus thesis by Pair, YZ, Last;
+    end;
+    thus thesis by Known, Exclusive;
+  end;
+  take pilot_uses(n, V, D, f), pilot_uses(n, V, D, g), pilot_uses(n, V, D, h), pilot_plain(n, V);
+  thus thesis by Classified, PilotPartitionDef, PilotUsesDef, PilotPlainDef;
+end;

@@ -488,6 +488,157 @@ x ∈ {i,x} and y ∈ {y,i} admit all values, even when a coordinate repeats.
   value at n to equal the admitted one. The step applies to zero rows
   too. It needs those facts from the actual append and length update.
 
+### From the two spelling inventories to tables
+
+Use the [hand coordinates](#hand-expectations-for-the-coordinate-fixture)
+and [the search loops in terms.miz](terms.miz#L114-L149).
+The observations in [test_observation.py](test_observation.py) enumerate
+all Var keys, their direct anchors, the original byte slices, all group
+terminals (including commas and qualifiers) and type children. These
+checks inspect unresolved syntax only. The following proofs take
+projections as mathematical inputs. They still need a derivation from
+`pilot_provider_match` and `pilot_client_match` on a `SrcInput`.
+
+**Spelling and coverage.** Let V be the Var keys and D a graph on V
+reading the spelling of each use. Choose distinct byte sequences f, g, h
+for the three binders in visit order. In both units f and g are X and Y.
+
+| Unit | h | Keys and values of D | Group and even anchor visited |
+| --- | --- | --- | --- |
+| Provider | x | 7 ↦ h, 8 ↦ f, 10 ↦ h, 11 ↦ g | (0,0), (0,2), (1,0) |
+| Client | Z | 5 ↦ f, 6 ↦ g, 8 ↦ g, 9 ↦ h, 12 ↦ f, 13 ↦ h | (0,0), (0,2), (0,4) |
+
+[The two domain guards](spellings.miz) exclude additional uses. From the
+listed reads and graph assumptions, `PilotProviderWords` and
+`PilotClientWords` cover every key in V. `PilotClassify` uses
+functionality to partition n into the three spelling classes X, Y, Z and
+the remaining keys N. Each class is bounded by n. No binding has to be
+looked up in D.
+
+**Visits.** [PilotMatchedBytes](walk.miz) supplies the candidate at
+the projected group slot when the two Code token reads have equal
+bytes. Keep the module qualification for `PilotAtDef` when connecting
+the [slot predicate `pilot_at_slot` in walk](walk.miz#L10) and the
+[function `pilot_at` in cursor](cursor.miz#L32).
+At a call the anchor graphs A and U must come from the group and
+use, T must be the token graph and e must be `pc_add(d,d)`. The converse
+requires identifying both anchors and both spellings for an arbitrary
+candidate. `PilotThreeVisits` takes a read of D at a key of V and three
+nonzero proposed rows. It derives which spelling matches and proves
+existence and uniqueness of the visited position, both intermediate
+rows l and m, and the final row r. A miss copies the row. A hit must
+find zero, even if two binders would write the same row.
+
+For each visit history and its position, `PilotProviderScan` and
+`PilotClientScan` prove [the cursor predicate](scan.miz) at **every**
+boundary below. The group transitions keep the stored row. The two
+theorems state the exact membership and inequality premises on the
+ordinals, including the parameters four and six.
+
+| Unit | (group, anchor) ↦ stored row |
+| --- | --- |
+| Provider | (0,0) ↦ 0, (0,2) ↦ l, (0,4) ↦ m, (1,0) ↦ m, (1,2) ↦ r, (2,0) ↦ r |
+| Client | (0,0) ↦ 0, (0,2) ↦ l, (0,4) ↦ m, (0,6) ↦ r, (1,0) ↦ r |
+
+The remaining link to `pilot_single_position` must show that the group
+list and anchor lengths give exactly these slots, that doubling and the
+two increments reach them, and that there are no other candidates. The
+history is a relation on three visits. Loop execution, termination and
+refinement of the actual reads, byte tests, tag selection and updates
+remain open.
+
+**Construction.** [PilotOptionsAt](columns.miz) gives the exact lookup
+in the union of four products. Pair X, Y and Z with the singleton of
+their respective binding row, and N with the singleton of zero.
+`PilotInputRows` constructs that relation A from a partition and the
+binder coordinates. The first two rows share a group and a set type
+child. The third uses its own coordinates with the guard serial selected
+by its type tag. Require a non-Var tag for the unused fields of the zero
+witness. At every key the proof supplies a row and a common choice for
+any two rivals. This gives `pilot_pool A, A, n, o, s` and
+`pilot_common A, n, o, s` with no pre-existing table or candidate pool.
+`PilotScanRow` places the result of the walk at this same key of A, or
+zero outside V. The graph, binder data and tag facts still have to be
+obtained from the matched inputs.
+
+For [PilotConstruct](occurrences.miz) use C = A, natural n and distinct
+object and notation tags. The application here explains how the checked
+statements fit together. A single checked derivation from the two
+Structures, including equivalence with all of `PilotTermPrefixDef` and
+the append properties, is still missing.
+
+**Whole tables.** [PilotSequenceExt](unique.miz) proves `pilot_ext` at
+every length and proves `pilot_family` for any set of tables fitting one
+functional A there. For a member p of either sequence, graph shape
+supplies its key. Totality on the other side supplies a value there.
+Agreement identifies the rows. Keeping the pair equation under
+`not p in fol_zero` retains its witness until the proof uses emptiness.
+Both sequences equal their intersection, hence each other. This handles
+empty sequences too. A family may be empty or incomplete. Identifying
+the family of **all** valid tables on each actual input is separate.
+
+#### Reproduce the input proofs
+
+Set `UPSTREAM` and `BASE` to absolute Git repository paths containing
+[processor #153](https://github.com/aabaa/mizar-evo/commit/ba58aed1ff44629aced6eb8417f38b56e65bb909),
+[Base #4](https://github.com/aabaa/mizar-evo-base/commit/e8b18b28620e8864d9b3e2708c38e61d24ae0771)
+and the [Base #5 candidate](https://github.com/aabaa/mizar-evo-base/commit/20bbfe211058f566ce0ee40ddfa3b0e6cc8e38ab).
+From the Formal root with the offline Cargo dependencies available run
+
+```sh
+P=tests/parsing/subsettrans
+python3 -m unittest discover -s "$P" -v
+bash -O nocasematch "$P/proof-checks.sh" --inputs-153
+```
+
+[inputs.sh](comparison/inputs.sh) archives each Base revision unchanged
+under the scratch workspace. The [prefix client](../../../formal/foundation/base_prefix.miz)
+uses the statement in [collection_lemmas](../../../formal/foundation/collection_lemmas.miz)
+and restricts R with m × range(R). This includes rows whose values lie
+outside m. The client against #4 must stop at `load: path.UnknownModule`.
+The comparison against #5 uses its public module and no manifest edits
+in Base. This does not change the dependency pin or admit the packet.
+
+Check local and imported sequences separately. Require exit zero and
+empty stderr for each positive, with 66, 70, 216, 237 and 267 items for
+the prefix, spellings, walk, uniqueness and columns respectively. The
+script records both streams and status in the printed directory. For
+each edit below require successful loading and collection at the same
+count followed by `kernel.theorem.unproved` and exit 1. Removing a
+citation or damaging a witness tests the submitted proof. It need not
+make the theorem false.
+
+| Edits | What the edits test |
+| --- | --- |
+| no-range, no-product, no-intersection, no-pair, no-unordered, wrong-cut | Check each of the five citations. Using n instead of m retains the old row when n = 1 and m = 0. |
+| provider-word, client-word, foreign-use, ambiguity | Repeating the earlier read leaves a later use unconstrained. A further key could have a fourth spelling. Equal g and h would let a key occur in two classes. |
+| wrong-anchor, duplicate, empty-last | The use anchor graph need not contain a group slot. Repeating f on the third visit hits twice for f and misses h. A zero third row loses a last hit. |
+| [absent](comparison/inputs.sh#L82) | Removes the explicit `q in V` guard from [PilotThreeVisits](walk.miz#L64-L86) and its assumption. The retained read still forces membership. |
+| reset, client-end | Resetting to zero loses a provider parameter. Retaining m at the client exit loses the Z hit. |
+| arbitrary, no-left, no-right, off-key | Different singleton sequences can disagree. Without graph shape a side can include junk. Reversing the empty guard loses the pair equality. |
+| [free-table](comparison/inputs.sh#L91) | Replaces `pilot_tables(F,A,n)` with `pilot_tables(F,F,n)` in [Families and Inputs](unique.miz#L54-L75). The proof still tries to derive that each table fits A. |
+| crossed, spare, tag-choice, stale, visit-key | Swapping the first row, losing N, freeing the object serial or offering the first binder for the second class breaks the lookup or the proof witness. Substituting g for h in the last class can discard the third hit. |
+
+For `absent` and `free-table`, the Kernel refusals concern only the
+edited proof attempts. The retained premises rule out counterexamples
+for the following reasons.
+
+* In `absent`, [`pilot_words(V,D,f,g,h)`](spellings.miz#L22-L28) gives
+  `fol_graph(D,V)`. The retained [`fol_value(D,q,B)`](../../../formal/fol/syntax.miz#L213-L229)
+  puts `(q,B)` in D. Graph shape gives `(q,B) = (i,x)` for some i in V.
+  Injectivity of the [Kuratowski pair](../../../formal/fol/syntax.miz#L24-L27)
+  gives q = i, so q is in V even without the explicit guard.
+* In `free-table`, [every set in F](occurrences.miz#L169-L173) must be
+  a [sequence fitting F](occurrences.miz#L8-L18), so any such table has
+  [natural length n](../../../formal/fol/syntax.miz#L219-L235). If n is
+  positive, the table has a row `(0,x)`. Fitting F puts that pair in F,
+  so it too must be a sequence. But `(0,x) = {{0},{0,x}}` contains
+  `{0}`, whose only member is empty.
+  Every member of a Kuratowski pair is nonempty, so `{0}` cannot be a
+  pair. Thus graph shape rules out any table in F at positive length.
+  At length zero every sequence is empty and all agree. If F is empty
+  or has no set members, [family agreement](tables.miz#L199-L204) is vacuous.
+
 ## One pending sequent
 
 [The #60 handoff](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7773295401)
