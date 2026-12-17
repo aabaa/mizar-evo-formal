@@ -753,6 +753,23 @@ before proof application. Even an isolated `assert x = x;` stops selected
 typing. The four entries pass reference checks as above. Counts remain
 **0/62** applications, **0/3** loops and **0/2** return contracts.
 
+At #158 the [two citation sites](tests/parsing/subsettrans/hit.md#the-two-citations-in-pilot_terms)
+resolve to the same declaration. Replacing one justification in the
+producer preserves both source ranges and all 1038 references, but the
+Kernel rejects the changed proof. A separate unary object example
+reaches an open VC.
+
+**First application in an Algorithm, 1/62 on [comparison PR #160](https://github.com/aabaa/mizar-evo/pull/160).**
+The [release check](tests/parsing/subsettrans/hit.md#first-accepted-application)
+accepts the complete assertion at [the write site](tests/parsing/subsettrans/terms.miz#L440)
+by PilotOpenRowNonzero for every valuation of the four current set
+bindings. Reversing the goal, citing PilotSlotTotal or corrupting the
+producer proof fails in the Kernel. The [argument controls](tests/parsing/subsettrans/hit.md#argument-controls-after-102)
+also distinguish a repeated binding from a fresh one in a scratch
+specialization. Selected typing of the whole entry
+still stops. The post-assignment assertion remains open, as do the three
+loops and both normal-return contracts. The processor pin is unchanged.
+
 Ordinary package staging stops at the first open collection theorem.
 Strict staging stops at the existence obligation for pc_add. An isolated
 four-argument Algorithm and its caller build and return the binder on
