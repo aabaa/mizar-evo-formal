@@ -295,7 +295,7 @@ At processor #116 a separate [one-slot Boolean example](tests/parsing/subsettran
 passed bounded postcondition and total-return checks. The processor runtime
 returned present at index 0 and absent at 1 after appending zero. Six
 altered bodies were rejected. Importing a computation stopped at
-`e5.profile`. The [singleton](tests/parsing/subsettrans/singleton.miz) and
+`e5.profile`. The [original singleton](https://github.com/aabaa/mizar-evo-formal/blob/57ead5d2d1e9c0a4fbda84a817226716aeb96534/tests/parsing/subsettrans/singleton.miz) and
 [nine-case gate file](tests/parsing/subsettrans/gates.miz), including
 `[0,1]` with Space before Code, parse individually at the pin and #116.
 The gate type probe stops at `algorithms.unsupported_source_types` on
@@ -335,9 +335,10 @@ The explicit `take i` block parsed but stopped before the kernel at
 `PlanSequencePrefix` with all three local FOL lemmas was unproved.
 
 **Eighteen original statements have local and linked source proofs.**
-Fourteen use their original files. Four have separate proofs using the
-[Base #5 comparison](#field-projections-and-original-statements). Each
-statement counts once. Of the eleven through processor #149, seven passed on
+All eighteen now have proofs in their original files. The [last four](tests/parsing/subsettrans/offsets.md)
+use the closed collection prefix and the full mathematical singleton
+module on comparison processor #158. Their [Base #5 comparison](#field-projections-and-original-statements)
+proofs remain historical evidence. Each statement counts once. Of the eleven through processor #149, seven passed on
 [processor #143](https://github.com/aabaa/mizar-evo/commit/ed81b37db0f9940f39bac594e9447489661e2da9).
 Three map examples and the sequence prefix pass on [processor #149](https://github.com/aabaa/mizar-evo/pull/149).
 Five of the first seven had already passed on
@@ -639,6 +640,25 @@ The evidence for PairAgreement is local only. No additional original goal closed
 At #153 the strict package still stops at `fol.syntax: name.unsupported-signature` in
 ordinary check and build. No independent R has run.
 
+#### In-place proofs and addition witnesses
+
+[Comparison #158](tests/parsing/subsettrans/offsets.md) checks
+PlanPairInjective, PlanGraphLookup and PlanBoundaryDomain in
+[collection_lemmas](formal/foundation/collection_lemmas.miz#L115-L214).
+The first open item is now PlanGraphExtensional.
+[PilotZeroGraph](tests/parsing/subsettrans/singleton.miz#L190-L195)
+and the addition proofs check through the end of that module.
+The [Algorithm and its remaining obligations](tests/parsing/subsettrans/read.miz)
+have a separate import prelude. Imported theorem citations still fail
+in the mathematical client.
+
+The cumulative pilot count reaches **116** with four new helpers.
+For natural a the proofs construct traces for a + 0, a + 1 and a + 2.
+The exact result condition for [the first call, 2 + 2](formal/source/parsing.miz#L7-L16)
+has a witness. Arbitrary right operands, unique results and admission
+of pc_add remain open. The strict input and 62 direct Algorithm citations
+are unchanged from #100. No strict execution or independent R has occurred.
+
 #### Field projections and original statements
 
 At [processor #154](https://github.com/aabaa/mizar-evo/commit/b67a00b92663999a15f65fb713aa96cdb300ab8e)
@@ -673,7 +693,7 @@ At [processor #155](https://github.com/aabaa/mizar-evo/commit/b724ff5ff1be454122
 [RepeatedEnumerationInvalid](formal/foundation/examples.miz#L221-L279) passes
 local and linked checks in its original file prefix. Injectivity would
 identify the two keys 0 and 1 storing the same payload. The four separate
-proofs still have [open declarations](tests/parsing/subsettrans/loops.md#moving-the-four-proofs).
+proofs still had [open declarations at #155](tests/parsing/subsettrans/loops.md#moving-the-four-proofs).
 
 [Ten more helpers](tests/parsing/subsettrans/loops.md) bring the cumulative
 pilot count to **65**. [The Algorithms at #98](https://github.com/aabaa/mizar-evo-formal/blob/3c171b3bf525c85c5eae1a1aba54f3d5e05abe41/tests/parsing/subsettrans/terms.miz)
@@ -699,7 +719,7 @@ directly cite **45** of them. All four entry graphs resolve, then stop at
 `algorithms.unsupported_source_types`. No helper application in the
 Algorithms, loop proof, return contract or strict execution is certified.
 
-#### Projection and coverage
+#### Projection and coverage at #100
 
 [Twenty-one more helpers](tests/parsing/subsettrans/projections.md) pass
 local and linked checks on comparison processor #157. **PilotTreeBounds

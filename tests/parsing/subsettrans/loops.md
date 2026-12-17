@@ -90,8 +90,9 @@ See [the subsequent checks](matches.md) for the new premises and the remaining g
 
 ## Moving the four proofs
 
-The [collection](../../../formal/foundation/collection_lemmas.miz) and
-[singleton](singleton.miz) declarations remain open. Their four statements
+At #155 the [collection](../../../formal/foundation/collection_lemmas.miz) and
+[singleton](singleton.miz) declarations remained open. See [the #158 results](offsets.md)
+for their subsequent proofs in place and the remaining import boundary. Their four statements
 match the [comparison](../../../formal/foundation/base_graph.miz) and
 [zero](zero.miz) statements byte for byte. Count each once. Either prove
 the needed set laws in Formal with its current dependencies or wait for

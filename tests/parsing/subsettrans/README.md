@@ -332,9 +332,10 @@ on every input.
 
 ### From a scan to a table
 
-[Current proofs and reproduction](projections.md) cover record decoding,
-one-byte names, tree coverage and cursor bounds. The source checks cover
-112 helpers cumulatively, with 62 distinct direct citations. The checker
+[Projection proofs](projections.md) cover record decoding, one-byte names,
+tree coverage and cursor bounds. The [addition witnesses and four in-place
+proofs](offsets.md) bring the cumulative helper count to 116. The
+Algorithms still cite 62 distinct helpers directly. The checker
 still stops before applying these proofs in the Algorithms. See the
 [earlier path and concatenation checks](matches.md) and the
 [addition of a target alongside the scan](loops.md).
@@ -721,8 +722,10 @@ From the Formal root, run the observation tests with Python 3.12.
 python3 -m unittest discover -s tests/parsing/subsettrans -v
 ```
 
-For the [singleton caller](calls.miz), keep the imports and the contract
-in lines 1–23 of [singleton.miz](singleton.miz). Appending 0 gives length 1.
+The [singleton caller](calls.miz) now imports the [Algorithm](read.miz#L1-L25).
+Its [graph proof](singleton.miz#L190-L195) uses only mathematical imports.
+The historical probes use the original 23-line Algorithm prefix.
+Appending 0 gives length 1.
 Expect two raw zeros, `lib_some(fol_zero)` at 0 and `lib_none` at 1.
 The caller excludes 2. The [external observer](finite-data.md#selected-set-algorithm)
 passes 2 to the generated entry to check refusal before any read.
