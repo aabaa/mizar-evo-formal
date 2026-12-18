@@ -1,0 +1,1462 @@
+:: #60. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§10.3.2–3, 16.2–6.
+:: pc-concat.sh rechecks the arithmetic and length proofs in this scope.
+:: Neither implicit functor is available here.
+
+:: AddExtend proves readiness, hiding the endpoint. Keep the endpoint
+:: visible here to relate the next output key to the current length.
+theorem ConcatTraceStep:
+  for D, a, h, i, c being set st pilot_trace(D, i, a, h, c) &
+    fol_natural(a) & fol_natural(c) holds lib_nat_add(a, i, pilot_succ(c))
+proof
+  let D, a, h, i, c be set;
+  assume Run: pilot_trace(D, i, a, h, c) & fol_natural(a) & fol_natural(c);
+  Length: (fol_successor(h, i) & fol_natural(i) & fol_sequence(D, i))
+  proof
+    thus thesis by Run, PilotTraceDef, FolSuccessorDef;
+  end;
+  Next: (fol_successor(i, pilot_succ(i)))
+  proof
+    Law: (fol_natural(i) implies ex m being set st m = pilot_succ(i) & fol_successor(i, m))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    thus thesis by Length, Law;
+  end;
+  Step: (fol_successor(c, pilot_succ(c)) & fol_natural(pilot_succ(c)))
+  proof
+    Law: (fol_natural(c) implies ex m being set st m = pilot_succ(c) & fol_successor(c, m))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    Succ: (fol_successor(c, pilot_succ(c)))
+    proof
+      thus thesis by Run, Law;
+    end;
+    thus thesis by Succ, FolSuccessorDef;
+  end;
+  Push: (fol_sequence(D, i) & fol_successor(i, pilot_succ(i)) implies
+    fol_sequence(pilot_push(D, i, pilot_succ(c)), pilot_succ(i)) &
+    fol_value(pilot_push(D, i, pilot_succ(c)), i, pilot_succ(c)) &
+    (for j, x being set st fol_value(D, j, x) holds fol_value(pilot_push(D, i, pilot_succ(c)), j, x)))
+  proof
+    thus thesis by PilotPush;
+  end;
+  Graph: (fol_sequence(pilot_push(D, i, pilot_succ(c)), pilot_succ(i)) &
+    fol_value(pilot_push(D, i, pilot_succ(c)), i, pilot_succ(c)))
+  proof
+    Before: (fol_sequence(D, i))
+    proof
+      thus thesis by Length;
+    end;
+    thus thesis by Push, Next, Before;
+  end;
+  Last: (pilot_recurrence(pilot_push(D, i, pilot_succ(c)), h))
+  proof
+    Witness: (ex j, x, y being set st fol_successor(h, j) &
+      fol_value(pilot_push(D, i, pilot_succ(c)), h, x) &
+      fol_value(pilot_push(D, i, pilot_succ(c)), j, y) & fol_successor(x, y))
+    proof
+      take i, c, pilot_succ(c);
+      thus thesis by Length, Step, Run, Graph, PilotTraceDef, FolValueDef, PilotPushDef;
+    end;
+    thus thesis by Witness, PilotRecurrenceDef;
+  end;
+  All: (for j being set st j in i holds pilot_recurrence(pilot_push(D, i, pilot_succ(c)), j))
+  proof
+    let j be set;
+    assume Index: j in i;
+    Split: (j in i iff j in h or j = h)
+    proof
+      thus thesis by Length, FolSuccessorDef;
+    end;
+    Old: (j in h implies pilot_recurrence(pilot_push(D, i, pilot_succ(c)), j))
+    proof
+      assume Before: j in h;
+      Linked: (pilot_recurrence(D, j))
+      proof
+        thus thesis by Before, Run, PilotTraceDef;
+      end;
+      Copy: (pilot_recurrence(D, j) implies pilot_recurrence(pilot_push(D, i, pilot_succ(c)), j))
+      proof
+        thus thesis by AddKeepStep;
+      end;
+      thus thesis by Linked, Copy;
+    end;
+    New: (j = h implies pilot_recurrence(pilot_push(D, i, pilot_succ(c)), j))
+    proof
+      thus thesis by Last;
+    end;
+    thus thesis by Index, Split, Old, New;
+  end;
+  Extended: (ex E, n being set st pilot_trace(E, n, a, i, pilot_succ(c)))
+  proof
+    take pilot_push(D, i, pilot_succ(c)), pilot_succ(i);
+    thus thesis by Next, Graph, Run, All, PilotTraceDef, FolValueDef, PilotPushDef;
+  end;
+  thus thesis by Extended, Run, Length, Step, LibNatAddDef, PilotTraceDef, PilotRecurrenceDef;
+end;
+
+theorem ConcatSumStep:
+  for a, h, c being set st lib_nat_add(a, h, c) holds lib_nat_add(a, pilot_succ(h), pilot_succ(c))
+proof
+  let a, h, c be set;
+  assume Sum: lib_nat_add(a, h, c);
+  Naturals: (fol_natural(a) & fol_natural(c))
+  proof
+    thus thesis by Sum, LibNatAddDef;
+  end;
+  Data: (add_evidence(a, h, c))
+  proof
+    Law: (lib_nat_add(a, h, c) implies add_evidence(a, h, c))
+    proof
+      thus thesis by AddEvidence;
+    end;
+    thus thesis by Law, Sum;
+  end;
+  Extend: (for D being set st D in pilot_members(a, D) holds
+    for i being set st i in pilot_members(D, i) holds
+    pilot_trace(D, i, a, h, c) implies lib_nat_add(a, pilot_succ(h), pilot_succ(c)))
+  proof
+    let D be set;
+    assume Graph: D in pilot_members(a, D);
+    let i be set;
+    assume Bound: i in pilot_members(D, i);
+    assume Trace: pilot_trace(D, i, a, h, c);
+    Next: (pilot_trace(D, i, a, h, c) & fol_natural(a) & fol_natural(c) implies
+      lib_nat_add(a, i, pilot_succ(c)))
+    proof
+      thus thesis by ConcatTraceStep;
+    end;
+    Same: (i = pilot_succ(h))
+    proof
+      Law: (fol_successor(h, i) implies i = pilot_succ(h))
+      proof
+        thus thesis by AddCanonical;
+      end;
+      thus thesis by Trace, Law, PilotTraceDef;
+    end;
+    Result: (ex r being set st r = pilot_succ(c) & lib_nat_add(a, i, r))
+    proof
+      take pilot_succ(c);
+      thus thesis by Next, Trace, Naturals;
+    end;
+    thus thesis by Result, Same;
+  end;
+  thus thesis by Data, Extend, AddEvidenceDef;
+end;
+
+:: Every output position belongs to one of the two ranges. Retain
+:: the right index as a witness, even when the stored value is zero.
+definition
+  let n, i, k be set;
+  private pred ConcatOffsetDef: concat_offset(n, i, k) means
+    ex j being set st j in i & lib_nat_add(n, j, k);
+end;
+
+definition
+  let n, i, c be set;
+  private pred ConcatCoverDef: concat_cover(n, i, c) means
+    for k being set st k in c holds k in n or concat_offset(n, i, k);
+end;
+
+theorem ConcatCoverStep:
+  for n, i, c being set st concat_cover(n, i, c) & lib_nat_add(n, i, c)
+  holds concat_cover(n, pilot_succ(i), pilot_succ(c))
+proof
+  let n, i, c be set;
+  assume Data: concat_cover(n, i, c) & lib_nat_add(n, i, c);
+  All: (for k being set st k in pilot_succ(c) holds k in n or concat_offset(n, pilot_succ(i), k))
+  proof
+    let k be set;
+    assume Key: k in pilot_succ(c);
+    Earlier: (k in c implies k in n or concat_offset(n, i, k))
+    proof
+      thus thesis by Data, ConcatCoverDef;
+    end;
+    Keep: (concat_offset(n, i, k) implies concat_offset(n, pilot_succ(i), k))
+    proof
+      assume Old: concat_offset(n, i, k);
+      Lift: (for j being set st j in i holds lib_nat_add(n, j, k) implies concat_offset(n, pilot_succ(i), k))
+      proof
+        let j be set;
+        assume Before: j in i;
+        assume Sum: lib_nat_add(n, j, k);
+        Witness: (ex x being set st x in pilot_succ(i) & lib_nat_add(n, x, k))
+        proof
+          take j;
+          thus thesis by Before, Sum, PilotSuccDef;
+        end;
+        thus thesis by Witness, ConcatOffsetDef;
+      end;
+      thus thesis by Old, Lift, ConcatOffsetDef;
+    end;
+    Last: (k = c implies concat_offset(n, pilot_succ(i), k))
+    proof
+      assume New: k = c;
+      Witness: (ex j being set st j in pilot_succ(i) & lib_nat_add(n, j, k))
+      proof
+        take i;
+        thus thesis by Data, New, PilotSuccDef;
+      end;
+      thus thesis by Witness, ConcatOffsetDef;
+    end;
+    thus thesis by Key, Earlier, Keep, Last, PilotSuccDef;
+  end;
+  thus thesis by All, ConcatCoverDef;
+end;
+
+:: Preserve both directions of each lookup and keep the positions
+:: strictly below c so that the next push cannot overwrite them.
+definition
+  let A, n, U, c be set;
+  private pred ConcatLeftDef: concat_left(A, n, U, c) means
+    for k, x being set st k in n holds
+      k in c & (fol_value(U, k, x) iff fol_value(A, k, x));
+end;
+
+definition
+  let n, B, i, U, c be set;
+  private pred ConcatRightDef: concat_right(n, B, i, U, c) means
+    for j, k, x being set st j in i & lib_nat_add(n, j, k) holds
+      k in c & (fol_value(U, k, x) iff fol_value(B, j, x));
+end;
+
+definition
+  let A, n, B, i, U, c be set;
+  private pred ConcatStageDef: concat_stage(A, n, B, i, U, c) means
+    lib_nat_add(n, i, c) & fol_sequence(U, c) & concat_cover(n, i, c) &
+    concat_left(A, n, U, c) & concat_right(n, B, i, U, c);
+end;
+
+definition
+  let A, n, B, i be set;
+  private pred ConcatReadyDef: concat_ready(A, n, B, i) means
+    ex U, c being set st U in pilot_members(A, U) & c in pilot_members(U, c) &
+      concat_stage(A, n, B, i, U, c);
+end;
+
+theorem ConcatStart:
+  for A, n, B being set st fol_sequence(A, n) holds concat_ready(A, n, B, fol_zero)
+proof
+  let A, n, B be set;
+  assume Seq: fol_sequence(A, n);
+  Law: (fol_natural(n) implies lib_nat_add(n, fol_zero, n) & fol_zero in fol_one &
+    fol_successor(fol_zero, fol_one) & pilot_sum(n, fol_zero, n))
+  proof
+    thus thesis by PilotAddZero;
+  end;
+  Sum: (lib_nat_add(n, fol_zero, n))
+  proof
+    thus thesis by Seq, Law, FolSequenceDef;
+  end;
+  Base: (ex U, c being set st U in pilot_members(A, U) & c in pilot_members(U, c) &
+    concat_stage(A, n, B, fol_zero, U, c))
+  proof
+    take A, n;
+    thus thesis by Seq, Sum, ConcatStageDef, ConcatLeftDef, ConcatRightDef,
+      ConcatCoverDef, PilotMembersDef, FolZeroDef;
+  end;
+  thus thesis by Base, ConcatReadyDef;
+end;
+
+theorem ConcatPush:
+  for A, n, B, m, i, U, c, t being set st fol_sequence(B, m) & i in m &
+    fol_value(B, i, t) & concat_stage(A, n, B, i, U, c)
+  holds concat_ready(A, n, B, pilot_succ(i))
+proof
+  let A, n, B, m, i, U, c, t be set;
+  assume Data: fol_sequence(B, m) & i in m & fol_value(B, i, t) & concat_stage(A, n, B, i, U, c);
+  Old: (lib_nat_add(n, i, c) & fol_sequence(U, c) & concat_cover(n, i, c) &
+    concat_left(A, n, U, c) & concat_right(n, B, i, U, c))
+  proof
+    thus thesis by Data, ConcatStageDef;
+  end;
+  Sum: (lib_nat_add(n, pilot_succ(i), pilot_succ(c)))
+  proof
+    Step: (lib_nat_add(n, i, c) implies lib_nat_add(n, pilot_succ(i), pilot_succ(c)))
+    proof
+      thus thesis by ConcatSumStep;
+    end;
+    thus thesis by Old, Step;
+  end;
+  Cover: (concat_cover(n, pilot_succ(i), pilot_succ(c)))
+  proof
+    Step: (concat_cover(n, i, c) & lib_nat_add(n, i, c) implies
+      concat_cover(n, pilot_succ(i), pilot_succ(c)))
+    proof
+      thus thesis by ConcatCoverStep;
+    end;
+    thus thesis by Old, Step;
+  end;
+  Next: (fol_successor(c, pilot_succ(c)))
+  proof
+    Law: (fol_natural(c) implies ex d being set st d = pilot_succ(c) & fol_successor(c, d))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    Natural: (fol_natural(c))
+    proof
+      thus thesis by Old, FolSequenceDef;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  New: (fol_sequence(pilot_push(U, c, t), pilot_succ(c)) & fol_value(pilot_push(U, c, t), c, t))
+  proof
+    Push: (fol_sequence(U, c) & fol_successor(c, pilot_succ(c)) implies
+      fol_sequence(pilot_push(U, c, t), pilot_succ(c)) & fol_value(pilot_push(U, c, t), c, t) &
+      (for k, x being set st fol_value(U, k, x) holds fol_value(pilot_push(U, c, t), k, x)))
+    proof
+      thus thesis by PilotPush;
+    end;
+    Before: (fol_sequence(U, c))
+    proof
+      thus thesis by Old;
+    end;
+    thus thesis by Push, Next, Before;
+  end;
+  Keep: (for k, x being set st k in c holds
+    k in pilot_succ(c) & (fol_value(pilot_push(U, c, t), k, x) iff fol_value(U, k, x)))
+  proof
+    let k, x be set;
+    assume Key: k in c;
+    Fresh: (k <> c)
+    proof
+      Strict: (not k in k)
+      proof
+        thus thesis by Key, Old, FolSequenceDef, FolNaturalDef;
+      end;
+      Cycle: (k = c implies k in k)
+      proof
+        thus thesis by Key;
+      end;
+      thus thesis by Strict, Cycle;
+    end;
+    thus thesis by Key, Fresh, PilotSuccDef, FolValueDef, PilotPushDef,
+      FolPairDef, PilotCodeDef, PilotMembersDef;
+  end;
+  Left: (for k, x being set st k in n holds
+    k in pilot_succ(c) & (fol_value(pilot_push(U, c, t), k, x) iff fol_value(A, k, x)))
+  proof
+    let k, x be set;
+    assume Key: k in n;
+    Before: (k in n & (k in n implies k in c & (fol_value(U, k, x) iff fol_value(A, k, x))))
+    proof
+      thus thesis by Key, Old, ConcatLeftDef;
+    end;
+    Retain: (k in c implies
+      k in pilot_succ(c) & (fol_value(pilot_push(U, c, t), k, x) iff fol_value(U, k, x)))
+    proof
+      thus thesis by Keep;
+    end;
+    thus thesis by Key, Before, Retain;
+  end;
+  Last: (for x being set holds fol_value(pilot_push(U, c, t), c, x) iff fol_value(B, i, x))
+  proof
+    let x be set;
+    Top: (c in pilot_succ(c))
+    proof
+      thus thesis by PilotSuccDef;
+    end;
+    Stored: (fol_value(pilot_push(U, c, t), c, x) implies x = t)
+    proof
+      assume Hit: fol_value(pilot_push(U, c, t), c, x);
+      thus thesis by New, Top, Hit, FolSequenceDef, FolGraphDef;
+    end;
+    Read: (fol_value(B, i, x) implies x = t)
+    proof
+      assume Hit: fol_value(B, i, x);
+      thus thesis by Data, Hit, FolSequenceDef, FolGraphDef;
+    end;
+    Both: (x = t implies fol_value(pilot_push(U, c, t), c, x) & fol_value(B, i, x))
+    proof
+      thus thesis by Data, New;
+    end;
+    thus thesis by Stored, Read, Both;
+  end;
+  Right: (for j, k, x being set st j in pilot_succ(i) & lib_nat_add(n, j, k) holds
+    k in pilot_succ(c) & (fol_value(pilot_push(U, c, t), k, x) iff fol_value(B, j, x)))
+  proof
+    let j, k, x be set;
+    assume Key: j in pilot_succ(i) & lib_nat_add(n, j, k);
+    Before: (lib_nat_add(n, j, k) & (j in i & lib_nat_add(n, j, k) implies
+      k in c & (fol_value(U, k, x) iff fol_value(B, j, x))))
+    proof
+      thus thesis by Key, Old, ConcatRightDef;
+    end;
+    Retain: (k in c implies
+      k in pilot_succ(c) & (fol_value(pilot_push(U, c, t), k, x) iff fol_value(U, k, x)))
+    proof
+      thus thesis by Keep;
+    end;
+    EndKey: (j = i implies k = c)
+    proof
+      assume Equal: j = i;
+      Unique: (lib_nat_add(n, i, k) & lib_nat_add(n, i, c) implies k = c)
+      proof
+        thus thesis by AddUniqueness;
+      end;
+      Sums: (lib_nat_add(n, i, k) & lib_nat_add(n, i, c))
+      proof
+        thus thesis by Key, Old, Equal;
+      end;
+      thus thesis by Sums, Unique;
+    end;
+    EndRow: (j = i & k = c implies
+      k in pilot_succ(c) & (fol_value(pilot_push(U, c, t), k, x) iff fol_value(B, j, x)))
+    proof
+      assume Same: j = i & k = c;
+      Row: (fol_value(pilot_push(U, c, t), c, x) iff fol_value(B, i, x))
+      proof
+        thus thesis by Last;
+      end;
+      thus thesis by Row, Same, PilotSuccDef;
+    end;
+    Earlier: (j in i implies
+      k in pilot_succ(c) & (fol_value(pilot_push(U, c, t), k, x) iff fol_value(B, j, x)))
+    proof
+      assume Prior: j in i;
+      InRange: (k in c & (fol_value(U, k, x) iff fol_value(B, j, x)))
+      proof
+        thus thesis by Prior, Before;
+      end;
+      thus thesis by InRange, Retain;
+    end;
+    Current: (j = i implies
+      k in pilot_succ(c) & (fol_value(pilot_push(U, c, t), k, x) iff fol_value(B, j, x)))
+    proof
+      thus thesis by EndKey, EndRow;
+    end;
+    Split: (j in i or j = i)
+    proof
+      thus thesis by Key, PilotSuccDef;
+    end;
+    thus thesis by Split, Earlier, Current;
+  end;
+  Result: (ex V, d being set st V in pilot_members(A, V) & d in pilot_members(V, d) &
+    concat_stage(A, n, B, pilot_succ(i), V, d))
+  proof
+    take pilot_push(U, c, t), pilot_succ(c);
+    thus thesis by New, Sum, Cover, Left, Right, PilotMembersDef, ConcatStageDef,
+      ConcatLeftDef, ConcatRightDef;
+  end;
+  thus thesis by Result, ConcatReadyDef;
+end;
+
+theorem ConcatAdvance:
+  for A, n, B, m, i being set st fol_sequence(B, m) & i in m & concat_ready(A, n, B, i)
+  holds concat_ready(A, n, B, pilot_succ(i))
+proof
+  let A, n, B, m, i be set;
+  assume Input: fol_sequence(B, m) & i in m & concat_ready(A, n, B, i);
+  Row: (ex t being set st t in pilot_members(i, t) & fol_value(B, i, t))
+  proof
+    thus thesis by Input, FolSequenceDef, FolGraphDef, PilotMembersDef;
+  end;
+  Use: (for t being set st t in pilot_members(i, t) holds fol_value(B, i, t) implies
+    concat_ready(A, n, B, pilot_succ(i)))
+  proof
+    let t be set;
+    assume Value: t in pilot_members(i, t);
+    assume Read: fol_value(B, i, t);
+    Extend: (for U being set st U in pilot_members(A, U) holds
+      for c being set st c in pilot_members(U, c) holds
+        concat_stage(A, n, B, i, U, c) implies concat_ready(A, n, B, pilot_succ(i)))
+    proof
+      let U be set;
+      assume Graph: U in pilot_members(A, U);
+      let c be set;
+      assume Length: c in pilot_members(U, c);
+      assume Stage: concat_stage(A, n, B, i, U, c);
+      Push: (fol_sequence(B, m) & i in m & fol_value(B, i, t) & concat_stage(A, n, B, i, U, c)
+        implies concat_ready(A, n, B, pilot_succ(i)))
+      proof
+        thus thesis by ConcatPush;
+      end;
+      Next: (ex j being set st j = pilot_succ(i) & concat_ready(A, n, B, j))
+      proof
+        take pilot_succ(i);
+        thus thesis by Input, Read, Stage, Push;
+      end;
+      thus thesis by Next;
+    end;
+    Ready: (concat_ready(A, n, B, i))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Ready, Extend, ConcatReadyDef;
+  end;
+  thus thesis by Row, Use;
+end;
+
+:: Separate the failed prefix lengths in S(m). A predecessor h of
+:: a failure lies in m, so B has a value at exactly the required key.
+definition
+  let A, n, B, d be set;
+  private func ConcatMissingDef: concat_missing(A, n, B, d) -> set means
+    for p being object holds p in it iff p in d &
+      (ex i being set st p = i & not concat_ready(A, n, B, i));
+end;
+
+theorem ConcatConstruct:
+  for A, n, B, m being set st fol_sequence(A, n) & fol_sequence(B, m)
+  holds concat_ready(A, n, B, m)
+proof
+  let A, n, B, m be set;
+  assume Inputs: fol_sequence(A, n) & fol_sequence(B, m);
+  Length: (fol_natural(pilot_succ(m)) & m in pilot_succ(m))
+  proof
+    Law: (fol_natural(m) implies ex d being set st d = pilot_succ(m) & fol_successor(m, d))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    Next: (fol_successor(m, pilot_succ(m)))
+    proof
+      thus thesis by Law, Inputs, FolSequenceDef;
+    end;
+    thus thesis by Next, FolSuccessorDef, PilotSuccDef;
+  end;
+  Base: (concat_ready(A, n, B, fol_zero))
+  proof
+    Init: (fol_sequence(A, n) implies concat_ready(A, n, B, fol_zero))
+    proof
+      thus thesis by ConcatStart;
+    end;
+    thus thesis by Init, Inputs;
+  end;
+  Complete: (for d, M being set st fol_natural(d) & d = pilot_succ(m) & M = concat_missing(A, n, B, d)
+    holds ex E being set st E = M & E = fol_zero)
+  proof
+    let d, M be set;
+    assume Cut: fol_natural(d) & d = pilot_succ(m) & M = concat_missing(A, n, B, d);
+    Part: (fol_subset(M, d) & not fol_zero in M)
+    proof
+      thus thesis by Cut, Base, ConcatMissingDef, FolSubsetDef;
+    end;
+    Descent: (for i being set st i in M holds for h being set st h in i holds
+      add_top(i, h) implies h in M)
+    proof
+      let i be set;
+      assume Failed: i in M;
+      let h be set;
+      assume Prior: h in i;
+      assume Top: add_top(i, h);
+      Missing: (i in d & not concat_ready(A, n, B, i))
+      proof
+        thus thesis by Failed, Cut, ConcatMissingDef;
+      end;
+      Natural: (fol_natural(i) & fol_subset(i, d) & not i in i)
+      proof
+        Law: (fol_natural(d) & i in d implies
+          ex k being set st k = i & fol_natural(k) & fol_subset(k, d) & not k in k)
+        proof
+          thus thesis by AddMember;
+        end;
+        Key: (i in d)
+        proof
+          thus thesis by Missing;
+        end;
+        thus thesis by Key, Cut, Law;
+      end;
+      Same: (i = pilot_succ(h))
+      proof
+        Prev: (fol_natural(i) & h in i & add_top(i, h) implies
+          ex k being set st k = i & k = pilot_succ(h) & fol_natural(h))
+        proof
+          thus thesis by AddPredecessor;
+        end;
+        Nat: (fol_natural(i))
+        proof
+          thus thesis by Natural;
+        end;
+        thus thesis by Prev, Nat, Prior, Top;
+      end;
+      Key: (h in d)
+      proof
+        thus thesis by Natural, Prior, FolSubsetDef;
+      end;
+      Limit: (h in m)
+      proof
+        Split: (i in m or i = m)
+        proof
+          thus thesis by Cut, Missing, PilotSuccDef;
+        end;
+        Below: (i in m implies h in m)
+        proof
+          assume Inside: i in m;
+          thus thesis by Prior, Inside, Inputs, FolSequenceDef, FolNaturalDef, FolTransitiveDef, FolSubsetDef;
+        end;
+        AtEnd: (i = m implies h in m)
+        proof
+          thus thesis by Prior;
+        end;
+        thus thesis by Split, Below, AtEnd;
+      end;
+      Step: (concat_ready(A, n, B, h) implies concat_ready(A, n, B, pilot_succ(h)))
+      proof
+        Law: (fol_sequence(B, m) & h in m & concat_ready(A, n, B, h) implies
+          concat_ready(A, n, B, pilot_succ(h)))
+        proof
+          thus thesis by ConcatAdvance;
+        end;
+        thus thesis by Law, Inputs, Limit;
+      end;
+      thus thesis by Cut, Key, Missing, Same, Step, ConcatMissingDef;
+    end;
+    Down: (add_descent(M))
+    proof
+      thus thesis by Descent, AddDescentDef;
+    end;
+    Law: (fol_natural(d) & fol_subset(M, d) & not fol_zero in M & add_descent(M)
+      implies ex E being set st E = M & E = fol_zero)
+    proof
+      thus thesis by AddInduction;
+    end;
+    take M;
+    thus thesis by Law, Cut, Part, Down;
+  end;
+  Apply: (fol_natural(pilot_succ(m)) & pilot_succ(m) = pilot_succ(m) &
+    concat_missing(A, n, B, pilot_succ(m)) = concat_missing(A, n, B, pilot_succ(m)) implies
+    ex E being set st E = concat_missing(A, n, B, pilot_succ(m)) & E = fol_zero)
+  proof
+    thus thesis by Complete;
+  end;
+  Empty: (concat_missing(A, n, B, pilot_succ(m)) = fol_zero)
+  proof
+    thus thesis by Apply, Length;
+  end;
+  Absent: (not m in concat_missing(A, n, B, pilot_succ(m)))
+  proof
+    Impossible: (m in concat_missing(A, n, B, pilot_succ(m)) implies m in fol_zero)
+    proof
+      thus thesis by Empty;
+    end;
+    thus thesis by Impossible, FolZeroDef;
+  end;
+  thus thesis by Length, Absent, ConcatMissingDef;
+end;
+
+:: Forget the construction invariant only after producing all three
+:: clauses of LibConcatDef, with no prefix or offset restriction added.
+theorem ConcatRealize:
+  for A, n, B, m, U, c being set st fol_sequence(A, n) & fol_sequence(B, m) &
+    concat_stage(A, n, B, m, U, c) holds lib_concat(A, n, B, m, U)
+proof
+  let A, n, B, m, U, c be set;
+  assume Data: fol_sequence(A, n) & fol_sequence(B, m) & concat_stage(A, n, B, m, U, c);
+  Total: (ex d being set st lib_nat_add(n, m, d) & fol_sequence(U, d))
+  proof
+    take c;
+    thus thesis by Data, ConcatStageDef;
+  end;
+  Left: (for k, x being set st k in n holds fol_value(U, k, x) iff fol_value(A, k, x))
+  proof
+    let k, x be set;
+    assume Key: k in n;
+    Law: (k in n & (k in n implies k in c & (fol_value(U, k, x) iff fol_value(A, k, x))))
+    proof
+      thus thesis by Data, Key, ConcatStageDef, ConcatLeftDef;
+    end;
+    thus thesis by Law;
+  end;
+  Right: (for j, k, x being set st j in m & lib_nat_add(n, j, k) holds
+    fol_value(U, k, x) iff fol_value(B, j, x))
+  proof
+    let j, k, x be set;
+    assume Key: j in m & lib_nat_add(n, j, k);
+    Law: (j in m & lib_nat_add(n, j, k) & (j in m & lib_nat_add(n, j, k) implies
+      k in c & (fol_value(U, k, x) iff fol_value(B, j, x))))
+    proof
+      thus thesis by Data, Key, ConcatStageDef, ConcatRightDef;
+    end;
+    thus thesis by Law;
+  end;
+  thus thesis by Data, Total, Left, Right, LibConcatDef;
+end;
+
+:: The exact PcLengthDef condition, for an arbitrary set result.
+definition
+  let S, n be set;
+  private pred ConcatLengthDef: concat_length(S, n) means
+    (pc_sequence(S) & fol_sequence(S, n)) or (not pc_sequence(S) & n = fol_zero);
+end;
+
+theorem ConcatLength:
+  for A, n, B, m, U, c being set st lib_concat(A, n, B, m, U)
+  holds pc_sequence(U) & (concat_length(U, c) iff lib_nat_add(n, m, c))
+proof
+  let A, n, B, m, U, c be set;
+  assume Joined: lib_concat(A, n, B, m, U);
+  Witness: (ex d being set st d in pilot_members(U, d) & lib_nat_add(n, m, d) & fol_sequence(U, d))
+  proof
+    thus thesis by Joined, LibConcatDef, PilotMembersDef;
+  end;
+  Read: (for d being set st d in pilot_members(U, d) holds lib_nat_add(n, m, d) & fol_sequence(U, d)
+    implies pc_sequence(U) & (concat_length(U, c) iff lib_nat_add(n, m, c)))
+  proof
+    let d be set;
+    assume Bound: d in pilot_members(U, d);
+    assume Data: lib_nat_add(n, m, d) & fol_sequence(U, d);
+    Exists: (ex k being set st fol_sequence(U, k))
+    proof
+      take d;
+      thus thesis by Data;
+    end;
+    Present: (pc_sequence(U) & concat_length(U, d))
+    proof
+      Seq: (pc_sequence(U))
+      proof
+        thus thesis by Exists, PcSequenceDef;
+      end;
+      thus thesis by Seq, Data, ConcatLengthDef;
+    end;
+    Measured: (concat_length(U, c) implies lib_nat_add(n, m, c))
+    proof
+      assume Result: concat_length(U, c);
+      Unique: (((pc_sequence(U) & fol_sequence(U, c)) or (not pc_sequence(U) & c = fol_zero)) &
+        ((pc_sequence(U) & fol_sequence(U, d)) or (not pc_sequence(U) & d = fol_zero)) implies c = d)
+      proof
+        thus thesis by PcLengthUniqueness;
+      end;
+      Same: (c = d)
+      proof
+        thus thesis by Result, Present, Unique, ConcatLengthDef;
+      end;
+      thus thesis by Same, Data;
+    end;
+    Sum: (lib_nat_add(n, m, c) implies concat_length(U, c))
+    proof
+      assume Value: lib_nat_add(n, m, c);
+      Unique: (lib_nat_add(n, m, c) & lib_nat_add(n, m, d) implies c = d)
+      proof
+        thus thesis by AddUniqueness;
+      end;
+      Same: (c = d)
+      proof
+        thus thesis by Value, Data, Unique;
+      end;
+      thus thesis by Same, Present;
+    end;
+    thus thesis by Present, Measured, Sum;
+  end;
+  thus thesis by Witness, Read;
+end;
+
+:: Compare arbitrary candidates, not just two runs of ConcatPush.
+theorem ConcatMatch:
+  for A, n, B, m, U, V, k, x being set st lib_concat(A, n, B, m, U) &
+    lib_concat(A, n, B, m, V) & (k in n or concat_offset(n, m, k))
+  holds fol_value(U, k, x) iff fol_value(V, k, x)
+proof
+  let A, n, B, m, U, V, k, x be set;
+  assume Data: lib_concat(A, n, B, m, U) & lib_concat(A, n, B, m, V) &
+    (k in n or concat_offset(n, m, k));
+  Left: (k in n implies (fol_value(U, k, x) iff fol_value(V, k, x)))
+  proof
+    assume Key: k in n;
+    Rows: ((k in n implies (fol_value(U, k, x) iff fol_value(A, k, x))) &
+      (k in n implies (fol_value(V, k, x) iff fol_value(A, k, x))))
+    proof
+      thus thesis by Data, LibConcatDef;
+    end;
+    thus thesis by Key, Rows;
+  end;
+  Right: (concat_offset(n, m, k) implies (fol_value(U, k, x) iff fol_value(V, k, x)))
+  proof
+    assume Offset: concat_offset(n, m, k);
+    Use: (for j being set st j in m holds lib_nat_add(n, j, k) implies
+      (fol_value(U, k, x) iff fol_value(V, k, x)))
+    proof
+      let j be set;
+      assume Key: j in m;
+      assume Sum: lib_nat_add(n, j, k);
+      Rows: ((j in m & lib_nat_add(n, j, k) implies (fol_value(U, k, x) iff fol_value(B, j, x))) &
+        (j in m & lib_nat_add(n, j, k) implies (fol_value(V, k, x) iff fol_value(B, j, x))))
+      proof
+        thus thesis by Data, LibConcatDef;
+      end;
+      thus thesis by Key, Sum, Rows;
+    end;
+    thus thesis by Offset, Use, ConcatOffsetDef;
+  end;
+  Cases: (ex i being set st i = k & (i in n or concat_offset(n, m, i)))
+  proof
+    take k;
+    thus thesis by Data;
+  end;
+  thus thesis by Cases, Left, Right;
+end;
+
+theorem ConcatCoveredUnique:
+  for A, n, B, m, U, V, c being set st lib_concat(A, n, B, m, U) &
+    lib_concat(A, n, B, m, V) & lib_nat_add(n, m, c) & concat_cover(n, m, c)
+  holds U = V
+proof
+  let A, n, B, m, U, V, c be set;
+  assume Data: lib_concat(A, n, B, m, U) & lib_concat(A, n, B, m, V) &
+    lib_nat_add(n, m, c) & concat_cover(n, m, c);
+  First: (lib_concat(A, n, B, m, U) implies
+    pc_sequence(U) & (concat_length(U, c) iff lib_nat_add(n, m, c)))
+  proof
+    thus thesis by ConcatLength;
+  end;
+  Second: (lib_concat(A, n, B, m, V) implies
+    pc_sequence(V) & (concat_length(V, c) iff lib_nat_add(n, m, c)))
+  proof
+    thus thesis by ConcatLength;
+  end;
+  Domain: (fol_sequence(U, c) & fol_sequence(V, c))
+  proof
+    Left: (pc_sequence(U) & concat_length(U, c))
+    proof
+      thus thesis by Data, First;
+    end;
+    Right: (pc_sequence(V) & concat_length(V, c))
+    proof
+      thus thesis by Data, Second;
+    end;
+    thus thesis by Left, Right, ConcatLengthDef;
+  end;
+  Agree: (for k being set st k in c holds
+    for x, y being set st fol_value(U, k, x) & fol_value(V, k, y) holds x = y)
+  proof
+    let k be set;
+    assume Key: k in c;
+    let x, y be set;
+    assume Rows: fol_value(U, k, x) & fol_value(V, k, y);
+    Range: (k in n or concat_offset(n, m, k))
+    proof
+      thus thesis by Data, Key, ConcatCoverDef;
+    end;
+    Law: (lib_concat(A, n, B, m, U) & lib_concat(A, n, B, m, V) &
+      (k in n or concat_offset(n, m, k)) implies (fol_value(U, k, x) iff fol_value(V, k, x)))
+    proof
+      thus thesis by ConcatMatch;
+    end;
+    Copy: (fol_value(V, k, x))
+    proof
+      Both: (lib_concat(A, n, B, m, U) & lib_concat(A, n, B, m, V))
+      proof
+        thus thesis by Data;
+      end;
+      Same: (fol_value(U, k, x) iff fol_value(V, k, x))
+      proof
+        thus thesis by Both, Range, Law;
+      end;
+      thus thesis by Rows, Same;
+    end;
+    thus thesis by Rows, Copy, Domain, Key, FolSequenceDef, FolGraphDef;
+  end;
+  Members: (for p being object holds p in U iff p in V)
+  proof
+    let p be object;
+    thus thesis by Domain, Agree, FolSequenceDef, FolGraphDef, FolValueDef;
+  end;
+  Same: (ex T being set st T = U & T = V)
+  proof
+    take U;
+    thus thesis by Members;
+  end;
+  thus thesis by Same;
+end;
+
+definition
+  let A, n, B, m be set;
+  private pred ConcatSolvedDef: concat_solved(A, n, B, m) means
+    (ex U being set st lib_concat(A, n, B, m, U)) &
+    (for U, V being set st lib_concat(A, n, B, m, U) & lib_concat(A, n, B, m, V) holds U = V);
+end;
+
+theorem ConcatSolve:
+  for A, n, B, m being set st fol_sequence(A, n) & fol_sequence(B, m)
+  holds concat_solved(A, n, B, m)
+proof
+  let A, n, B, m be set;
+  assume Inputs: fol_sequence(A, n) & fol_sequence(B, m);
+  Ready: (concat_ready(A, n, B, m))
+  proof
+    Law: (fol_sequence(A, n) & fol_sequence(B, m) implies concat_ready(A, n, B, m))
+    proof
+      thus thesis by ConcatConstruct;
+    end;
+    thus thesis by Inputs, Law;
+  end;
+  Use: (for T being set st T in pilot_members(A, T) holds
+    for c being set st c in pilot_members(T, c) holds
+      concat_stage(A, n, B, m, T, c) implies concat_solved(A, n, B, m))
+  proof
+    let T be set;
+    assume Graph: T in pilot_members(A, T);
+    let c be set;
+    assume Length: c in pilot_members(T, c);
+    assume Stage: concat_stage(A, n, B, m, T, c);
+    Exists: (ex U being set st lib_concat(A, n, B, m, U))
+    proof
+      Law: (fol_sequence(A, n) & fol_sequence(B, m) & concat_stage(A, n, B, m, T, c)
+        implies lib_concat(A, n, B, m, T))
+      proof
+        thus thesis by ConcatRealize;
+      end;
+      take T;
+      thus thesis by Inputs, Stage, Law;
+    end;
+    Unique: (for U, V being set st lib_concat(A, n, B, m, U) & lib_concat(A, n, B, m, V)
+      holds U = V)
+    proof
+      let U, V be set;
+      assume Pair: lib_concat(A, n, B, m, U) & lib_concat(A, n, B, m, V);
+      Cover: (lib_nat_add(n, m, c) & concat_cover(n, m, c))
+      proof
+        thus thesis by Stage, ConcatStageDef;
+      end;
+      Law: (lib_concat(A, n, B, m, U) & lib_concat(A, n, B, m, V) &
+        lib_nat_add(n, m, c) & concat_cover(n, m, c) implies U = V)
+      proof
+        thus thesis by ConcatCoveredUnique;
+      end;
+      thus thesis by Pair, Cover, Law;
+    end;
+    thus thesis by Exists, Unique, ConcatSolvedDef;
+  end;
+  thus thesis by Ready, Use, ConcatReadyDef;
+end;
+
+:: Same statement as PlanConcatExistsUnique, checked in this fragment.
+theorem ConcatExistsUnique:
+  for R, n, T, m being set st fol_sequence(R, n) & fol_sequence(T, m) holds
+    (ex U being set st lib_concat(R, n, T, m, U)) &
+    (for U, W being set st lib_concat(R, n, T, m, U) & lib_concat(R, n, T, m, W) holds U = W)
+proof
+  let R, n, T, m be set;
+  assume Inputs: fol_sequence(R, n) & fol_sequence(T, m);
+  Law: (fol_sequence(R, n) & fol_sequence(T, m) implies concat_solved(R, n, T, m))
+  proof
+    thus thesis by ConcatSolve;
+  end;
+  Result: (ex i being set st i = m & concat_solved(R, n, T, i))
+  proof
+    take m;
+    thus thesis by Inputs, Law;
+  end;
+  thus thesis by Result, ConcatSolvedDef;
+end;
+
+:: The body of PcConcatDef with the two measured lengths left free.
+definition
+  let A, n, B, m, U be set;
+  private pred ConcatResultDef: concat_result(A, n, B, m, U) means
+    (pc_sequence(A) & pc_sequence(B) & lib_concat(A, n, B, m, U)) or
+    ((not pc_sequence(A) or not pc_sequence(B)) & U = fol_zero);
+end;
+
+theorem ConcatDefault:
+  for A, n, B, m being set st not pc_sequence(A) or not pc_sequence(B)
+  holds ex U being set st U = fol_zero & concat_result(A, n, B, m, U) &
+    (for V being set st concat_result(A, n, B, m, V) holds V = U)
+proof
+  let A, n, B, m be set;
+  assume Outside: not pc_sequence(A) or not pc_sequence(B);
+  take fol_zero;
+  thus thesis by Outside, ConcatResultDef;
+end;
+
+definition
+  let A, n, B, m be set;
+  private pred ConcatTotalDef: concat_total(A, n, B, m) means
+    ex U being set st concat_result(A, n, B, m, U);
+end;
+
+theorem ConcatTotal:
+  for A, n, B, m being set st concat_length(A, n) & concat_length(B, m)
+  holds concat_total(A, n, B, m)
+proof
+  let A, n, B, m be set;
+  assume Measured: concat_length(A, n) & concat_length(B, m);
+  Valid: (pc_sequence(A) & pc_sequence(B) implies concat_total(A, n, B, m))
+  proof
+    assume Both: pc_sequence(A) & pc_sequence(B);
+    Inputs: (fol_sequence(A, n) & fol_sequence(B, m))
+    proof
+      thus thesis by Both, Measured, ConcatLengthDef;
+    end;
+    Law: (fol_sequence(A, n) & fol_sequence(B, m) implies concat_solved(A, n, B, m))
+    proof
+      thus thesis by ConcatSolve;
+    end;
+    Solved: (concat_solved(A, n, B, m))
+    proof
+      thus thesis by Inputs, Law;
+    end;
+    Witness: (ex U being set st U in pilot_members(A, U) & lib_concat(A, n, B, m, U))
+    proof
+      thus thesis by Solved, ConcatSolvedDef, PilotMembersDef;
+    end;
+    Transfer: (for U being set st U in pilot_members(A, U) holds
+      lib_concat(A, n, B, m, U) implies concat_total(A, n, B, m))
+    proof
+      let U be set;
+      assume Bound: U in pilot_members(A, U);
+      assume Joined: lib_concat(A, n, B, m, U);
+      Result: (ex T being set st concat_result(A, n, B, m, T))
+      proof
+        take U;
+        thus thesis by Both, Joined, ConcatResultDef;
+      end;
+      thus thesis by Result, ConcatTotalDef;
+    end;
+    thus thesis by Witness, Transfer;
+  end;
+  Outside: ((not pc_sequence(A) or not pc_sequence(B)) implies concat_total(A, n, B, m))
+  proof
+    assume Bad: not pc_sequence(A) or not pc_sequence(B);
+    Result: (ex U being set st concat_result(A, n, B, m, U))
+    proof
+      take fol_zero;
+      thus thesis by Bad, ConcatResultDef;
+    end;
+    thus thesis by Result, ConcatTotalDef;
+  end;
+  thus thesis by Valid, Outside;
+end;
+
+theorem ConcatUnique:
+  for A, n, B, m, U, V being set st concat_result(A, n, B, m, U) & concat_result(A, n, B, m, V)
+  holds U = V
+proof
+  let A, n, B, m, U, V be set;
+  assume Results: concat_result(A, n, B, m, U) & concat_result(A, n, B, m, V);
+  Valid: (pc_sequence(A) & pc_sequence(B) implies U = V)
+  proof
+    assume Both: pc_sequence(A) & pc_sequence(B);
+    Pair: (lib_concat(A, n, B, m, U) & lib_concat(A, n, B, m, V))
+    proof
+      thus thesis by Results, Both, ConcatResultDef;
+    end;
+    Inputs: (fol_sequence(A, n) & fol_sequence(B, m))
+    proof
+      thus thesis by Pair, LibConcatDef;
+    end;
+    Law: (fol_sequence(A, n) & fol_sequence(B, m) implies concat_solved(A, n, B, m))
+    proof
+      thus thesis by ConcatSolve;
+    end;
+    Solved: (concat_solved(A, n, B, m))
+    proof
+      thus thesis by Inputs, Law;
+    end;
+    thus thesis by Pair, Solved, ConcatSolvedDef;
+  end;
+  Outside: ((not pc_sequence(A) or not pc_sequence(B)) implies U = V)
+  proof
+    assume Bad: not pc_sequence(A) or not pc_sequence(B);
+    Zero: (ex Z being set st Z = fol_zero & U = Z & V = Z)
+    proof
+      take fol_zero;
+      thus thesis by Results, Bad, ConcatResultDef;
+    end;
+    thus thesis by Zero;
+  end;
+  thus thesis by Valid, Outside;
+end;
+
+:: Separate old-signature goals for any two genuine length witnesses.
+theorem PcConcatExistence:
+  for A, n, B, m being set st concat_length(A, n) & concat_length(B, m) holds
+    ex U being set st
+      (pc_sequence(A) & pc_sequence(B) & lib_concat(A, n, B, m, U)) or
+      ((not pc_sequence(A) or not pc_sequence(B)) & U = fol_zero)
+proof
+  let A, n, B, m be set;
+  assume Data: concat_length(A, n) & concat_length(B, m);
+  Law: (concat_length(A, n) & concat_length(B, m) implies concat_total(A, n, B, m))
+  proof
+    thus thesis by ConcatTotal;
+  end;
+  Total: (ex i being set st i = m & concat_total(A, n, B, i))
+  proof
+    take m;
+    thus thesis by Law, Data;
+  end;
+  thus thesis by Total, ConcatTotalDef, ConcatResultDef;
+end;
+
+theorem PcConcatUniqueness:
+  for A, n, B, m, U, V being set st
+    ((pc_sequence(A) & pc_sequence(B) & lib_concat(A, n, B, m, U)) or
+      ((not pc_sequence(A) or not pc_sequence(B)) & U = fol_zero)) &
+    ((pc_sequence(A) & pc_sequence(B) & lib_concat(A, n, B, m, V)) or
+      ((not pc_sequence(A) or not pc_sequence(B)) & V = fol_zero))
+  holds U = V
+proof
+  let A, n, B, m, U, V be set;
+  assume Results:
+    ((pc_sequence(A) & pc_sequence(B) & lib_concat(A, n, B, m, U)) or
+      ((not pc_sequence(A) or not pc_sequence(B)) & U = fol_zero)) &
+    ((pc_sequence(A) & pc_sequence(B) & lib_concat(A, n, B, m, V)) or
+      ((not pc_sequence(A) or not pc_sequence(B)) & V = fol_zero));
+  Pair: (ex T being set st T = U & concat_result(A, n, B, m, T) & concat_result(A, n, B, m, V))
+  proof
+    take U;
+    thus thesis by Results, ConcatResultDef;
+  end;
+  Law: (concat_result(A, n, B, m, U) & concat_result(A, n, B, m, V) implies U = V)
+  proof
+    thus thesis by ConcatUnique;
+  end;
+  thus thesis by Pair, Law;
+end;
+
+:: Regroup the whole universal before specializing. Its body is exactly
+:: the length existential from #113, including the nonsequence case.
+theorem ConcatLengthTotal:
+  for S being set holds length_total(S)
+proof
+  let S be set;
+  All: (for T being set holds ex n being set st
+    (pc_sequence(T) & fol_sequence(T, n)) or (not pc_sequence(T) & n = fol_zero))
+  proof
+    thus thesis by PcLengthExistence;
+  end;
+  Every: (ex R being set st R = S & (for T being set holds length_total(T)))
+  proof
+    take S;
+    thus thesis by All, LengthTotalDef;
+  end;
+  thus thesis by Every;
+end;
+
+:: Eliminate both length parameters. Two candidates may now obtain
+:: their measurements independently.
+definition
+  let A, B, U be set;
+  private pred ConcatRelDef: concat_rel(A, B, U) means
+    ex n, m being set st concat_length(A, n) & concat_length(B, m) & concat_result(A, n, B, m, U);
+end;
+
+definition
+  let A, B be set;
+  private pred ConcatExistsDef: concat_exists(A, B) means ex U being set st concat_rel(A, B, U);
+end;
+
+theorem ConcatLift:
+  for A, n, B, m being set st concat_length(A, n) & concat_length(B, m) holds concat_exists(A, B)
+proof
+  let A, n, B, m be set;
+  assume Data: concat_length(A, n) & concat_length(B, m);
+  Law: (concat_length(A, n) & concat_length(B, m) implies concat_total(A, n, B, m))
+  proof
+    thus thesis by ConcatTotal;
+  end;
+  Total: (concat_total(A, n, B, m))
+  proof
+    thus thesis by Data, Law;
+  end;
+  Witness: (ex U being set st U in pilot_members(A, U) & concat_result(A, n, B, m, U))
+  proof
+    thus thesis by Total, ConcatTotalDef, PilotMembersDef;
+  end;
+  Lift: (for U being set st U in pilot_members(A, U) holds
+    concat_result(A, n, B, m, U) implies concat_exists(A, B))
+  proof
+    let U be set;
+    assume Member: U in pilot_members(A, U);
+    assume Result: concat_result(A, n, B, m, U);
+    Lengths: (ex i, j being set st concat_length(A, i) & concat_length(B, j) & concat_result(A, i, B, j, U))
+    proof
+      take n, m;
+      thus thesis by Data, Result;
+    end;
+    Exists: (ex T being set st concat_rel(A, B, T))
+    proof
+      take U;
+      thus thesis by Lengths, ConcatRelDef;
+    end;
+    thus thesis by Exists, ConcatExistsDef;
+  end;
+  thus thesis by Witness, Lift;
+end;
+
+theorem PcConcatRelExistence:
+  for A, B being set holds ex U being set st concat_rel(A, B, U)
+proof
+  let A, B be set;
+  Left: (length_total(A))
+  proof
+    thus thesis by ConcatLengthTotal;
+  end;
+  Right: (length_total(B))
+  proof
+    thus thesis by ConcatLengthTotal;
+  end;
+  First: (ex n being set st n in pilot_members(A, n) & concat_length(A, n))
+  proof
+    thus thesis by Left, LengthTotalDef, ConcatLengthDef, PilotMembersDef;
+  end;
+  Second: (ex m being set st m in pilot_members(B, m) & concat_length(B, m))
+  proof
+    thus thesis by Right, LengthTotalDef, ConcatLengthDef, PilotMembersDef;
+  end;
+  Use: (for n being set st n in pilot_members(A, n) holds concat_length(A, n) implies concat_exists(A, B))
+  proof
+    let n be set;
+    assume Bound: n in pilot_members(A, n);
+    assume Length: concat_length(A, n);
+    Apply: (for m being set st m in pilot_members(B, m) holds concat_length(B, m) implies concat_exists(A, B))
+    proof
+      let m be set;
+      assume Index: m in pilot_members(B, m);
+      assume Other: concat_length(B, m);
+      Law: (concat_length(A, n) & concat_length(B, m) implies concat_exists(A, B))
+      proof
+        thus thesis by ConcatLift;
+      end;
+      thus thesis by Length, Other, Law;
+    end;
+    thus thesis by Second, Apply;
+  end;
+  Result: (ex T being set st T = B & concat_exists(A, T))
+  proof
+    take B;
+    thus thesis by First, Use;
+  end;
+  thus thesis by Result, ConcatExistsDef;
+end;
+
+theorem ConcatAlign:
+  for A, n, B, m, V being set st concat_length(A, n) & concat_length(B, m) & concat_rel(A, B, V)
+  holds concat_result(A, n, B, m, V)
+proof
+  let A, n, B, m, V be set;
+  assume Data: concat_length(A, n) & concat_length(B, m) & concat_rel(A, B, V);
+  Witness: (ex i, j being set st i in pilot_members(A, i) & j in pilot_members(B, j) &
+    concat_length(A, i) & concat_length(B, j) & concat_result(A, i, B, j, V))
+  proof
+    thus thesis by Data, ConcatRelDef, PilotMembersDef;
+  end;
+  Use: (for i being set st i in pilot_members(A, i) holds
+    for j being set st j in pilot_members(B, j) holds
+    concat_length(A, i) & concat_length(B, j) & concat_result(A, i, B, j, V)
+      implies concat_result(A, n, B, m, V))
+  proof
+    let i be set;
+    assume First: i in pilot_members(A, i);
+    let j be set;
+    assume Second: j in pilot_members(B, j);
+    assume Other: concat_length(A, i) & concat_length(B, j) & concat_result(A, i, B, j, V);
+    Left: (n = i)
+    proof
+      Pair: (concat_length(A, n) & concat_length(A, i))
+      proof
+        thus thesis by Data, Other;
+      end;
+      Law: (((pc_sequence(A) & fol_sequence(A, n)) or (not pc_sequence(A) & n = fol_zero)) &
+        ((pc_sequence(A) & fol_sequence(A, i)) or (not pc_sequence(A) & i = fol_zero)) implies n = i)
+      proof
+        thus thesis by PcLengthUniqueness;
+      end;
+      thus thesis by Pair, Law, ConcatLengthDef;
+    end;
+    Right: (m = j)
+    proof
+      Pair: (concat_length(B, m) & concat_length(B, j))
+      proof
+        thus thesis by Data, Other;
+      end;
+      Law: (((pc_sequence(B) & fol_sequence(B, m)) or (not pc_sequence(B) & m = fol_zero)) &
+        ((pc_sequence(B) & fol_sequence(B, j)) or (not pc_sequence(B) & j = fol_zero)) implies m = j)
+      proof
+        thus thesis by PcLengthUniqueness;
+      end;
+      thus thesis by Pair, Law, ConcatLengthDef;
+    end;
+    Aligned: (ex a, b being set st a = n & b = m & concat_result(A, a, B, b, V))
+    proof
+      take i, j;
+      thus thesis by Other, Left, Right;
+    end;
+    thus thesis by Aligned;
+  end;
+  thus thesis by Witness, Use;
+end;
+
+theorem PcConcatRelUniqueness:
+  for A, B, U, V being set st concat_rel(A, B, U) & concat_rel(A, B, V) holds U = V
+proof
+  let A, B, U, V be set;
+  assume Results: concat_rel(A, B, U) & concat_rel(A, B, V);
+  Witness: (ex n, m being set st n in pilot_members(A, n) & m in pilot_members(B, m) &
+    concat_length(A, n) & concat_length(B, m) & concat_result(A, n, B, m, U))
+  proof
+    thus thesis by Results, ConcatRelDef, PilotMembersDef;
+  end;
+  Use: (for n being set st n in pilot_members(A, n) holds
+    for m being set st m in pilot_members(B, m) holds
+    concat_length(A, n) & concat_length(B, m) & concat_result(A, n, B, m, U) implies U = V)
+  proof
+    let n be set;
+    assume First: n in pilot_members(A, n);
+    let m be set;
+    assume Second: m in pilot_members(B, m);
+    assume Data: concat_length(A, n) & concat_length(B, m) & concat_result(A, n, B, m, U);
+    Aligned: (concat_result(A, n, B, m, V))
+    proof
+      Law: (concat_length(A, n) & concat_length(B, m) & concat_rel(A, B, V)
+        implies concat_result(A, n, B, m, V))
+      proof
+        thus thesis by ConcatAlign;
+      end;
+      thus thesis by Law, Results, Data;
+    end;
+    Same: (concat_result(A, n, B, m, U) & concat_result(A, n, B, m, V) implies U = V)
+    proof
+      thus thesis by ConcatUnique;
+    end;
+    Equal: (ex T being set st T = U & T = V)
+    proof
+      take U;
+      thus thesis by Same, Data, Aligned;
+    end;
+    thus thesis by Equal;
+  end;
+  thus thesis by Witness, Use;
+end;
+
+:: On the default branch the output is itself the empty sequence.
+:: The sum law is restricted to actual sequences, even though every
+:: input has a (possibly defaulted) length.
+theorem ConcatEmptyLength:
+  for c being set holds pc_sequence(fol_zero) & (concat_length(fol_zero, c) iff c = fol_zero)
+proof
+  let c be set;
+  Empty: (pc_sequence(fol_zero) & fol_sequence(fol_zero, fol_zero) & not pc_sequence({fol_zero}))
+  proof
+    thus thesis by PcLengthZeroCases;
+  end;
+  Zero: (ex d being set st d = fol_zero & concat_length(fol_zero, d))
+  proof
+    take fol_zero;
+    thus thesis by Empty, ConcatLengthDef;
+  end;
+  Only: (concat_length(fol_zero, c) implies c = fol_zero)
+  proof
+    assume Length: concat_length(fol_zero, c);
+    Law: (((pc_sequence(fol_zero) & fol_sequence(fol_zero, c)) or
+      (not pc_sequence(fol_zero) & c = fol_zero)) &
+      ((pc_sequence(fol_zero) & fol_sequence(fol_zero, fol_zero)) or
+      (not pc_sequence(fol_zero) & fol_zero = fol_zero)) implies c = fol_zero)
+    proof
+      thus thesis by PcLengthUniqueness;
+    end;
+    thus thesis by Law, Empty, Length, ConcatLengthDef;
+  end;
+  Converse: (c = fol_zero implies concat_length(fol_zero, c))
+  proof
+    thus thesis by Zero;
+  end;
+  thus thesis by Empty, Only, Converse;
+end;
+
+theorem PcConcatLength:
+  for A, n, B, m, U, c being set st concat_length(A, n) & concat_length(B, m) & concat_rel(A, B, U)
+  holds pc_sequence(U) & (concat_length(U, c) iff
+    (pc_sequence(A) & pc_sequence(B) & lib_nat_add(n, m, c)) or
+    ((not pc_sequence(A) or not pc_sequence(B)) & c = fol_zero))
+proof
+  let A, n, B, m, U, c be set;
+  assume Data: concat_length(A, n) & concat_length(B, m) & concat_rel(A, B, U);
+  Result: (concat_result(A, n, B, m, U))
+  proof
+    Law: (concat_length(A, n) & concat_length(B, m) & concat_rel(A, B, U)
+      implies concat_result(A, n, B, m, U))
+    proof
+      thus thesis by ConcatAlign;
+    end;
+    thus thesis by Data, Law;
+  end;
+  Sum: (pc_sequence(A) & pc_sequence(B) implies
+    pc_sequence(U) & (concat_length(U, c) iff lib_nat_add(n, m, c)))
+  proof
+    assume Both: pc_sequence(A) & pc_sequence(B);
+    Joined: (lib_concat(A, n, B, m, U))
+    proof
+      thus thesis by Both, Result, ConcatResultDef;
+    end;
+    Law: (lib_concat(A, n, B, m, U) implies
+      pc_sequence(U) & (concat_length(U, c) iff lib_nat_add(n, m, c)))
+    proof
+      thus thesis by ConcatLength;
+    end;
+    thus thesis by Joined, Law;
+  end;
+  Outside: ((not pc_sequence(A) or not pc_sequence(B)) implies
+    pc_sequence(U) & (concat_length(U, c) iff c = fol_zero))
+  proof
+    assume Bad: not pc_sequence(A) or not pc_sequence(B);
+    Default: (ex T being set st T = U & T = fol_zero)
+    proof
+      take U;
+      thus thesis by Result, Bad, ConcatResultDef;
+    end;
+    Empty: (pc_sequence(fol_zero) & (concat_length(fol_zero, c) iff c = fol_zero))
+    proof
+      thus thesis by ConcatEmptyLength;
+    end;
+    thus thesis by Default, Empty;
+  end;
+  Sequence: (pc_sequence(U))
+  proof
+    Left: (pc_sequence(A) & pc_sequence(B) implies pc_sequence(U))
+    proof
+      thus thesis by Sum;
+    end;
+    Right: ((not pc_sequence(A) or not pc_sequence(B)) implies pc_sequence(U))
+    proof
+      thus thesis by Outside;
+    end;
+    thus thesis by Left, Right;
+  end;
+  Inside: (pc_sequence(A) & pc_sequence(B) implies (concat_length(U, c) iff lib_nat_add(n, m, c)))
+  proof
+    thus thesis by Sum;
+  end;
+  Fallback: ((not pc_sequence(A) or not pc_sequence(B)) implies (concat_length(U, c) iff c = fol_zero))
+  proof
+    thus thesis by Outside;
+  end;
+  thus thesis by Sequence, Inside, Fallback;
+end;
+
+:: The empty graph is a sequence. A singleton containing the empty
+:: set has a malformed row. Exercise each mixed case and both failures.
+theorem PcConcatDefaults:
+  concat_rel({fol_zero}, fol_zero, fol_zero) &
+  concat_rel(fol_zero, {fol_zero}, fol_zero) &
+  concat_rel({fol_zero}, {fol_zero}, fol_zero)
+proof
+  Empty: (pc_sequence(fol_zero) & fol_sequence(fol_zero, fol_zero) & not pc_sequence({fol_zero}))
+  proof
+    thus thesis by PcLengthZeroCases;
+  end;
+  Lengths: (concat_length(fol_zero, fol_zero) & concat_length({fol_zero}, fol_zero))
+  proof
+    thus thesis by Empty, ConcatLengthDef;
+  end;
+  Left: (ex n, m being set st concat_length({fol_zero}, n) & concat_length(fol_zero, m) &
+    concat_result({fol_zero}, n, fol_zero, m, fol_zero))
+  proof
+    take fol_zero, fol_zero;
+    thus thesis by Empty, Lengths, ConcatResultDef;
+  end;
+  Right: (ex n, m being set st concat_length(fol_zero, n) & concat_length({fol_zero}, m) &
+    concat_result(fol_zero, n, {fol_zero}, m, fol_zero))
+  proof
+    take fol_zero, fol_zero;
+    thus thesis by Empty, Lengths, ConcatResultDef;
+  end;
+  Both: (ex n, m being set st concat_length({fol_zero}, n) & concat_length({fol_zero}, m) &
+    concat_result({fol_zero}, n, {fol_zero}, m, fol_zero))
+  proof
+    take fol_zero, fol_zero;
+    thus thesis by Empty, Lengths, ConcatResultDef;
+  end;
+  thus thesis by Left, Right, Both, ConcatRelDef;
+end;
