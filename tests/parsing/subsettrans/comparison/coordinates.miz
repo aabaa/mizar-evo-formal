@@ -1,0 +1,278 @@
+:: #60. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§10.3.2–3, 16.6.1.
+:: The result predicates from projections.miz use only fol_pair and fol_zero.
+:: PilotPairFields in singleton.miz proves the converse for each coordinate.
+
+theorem PcPairResults:
+  for z, u, v being set st z = fol_pair(u, v) holds pilot_left(z, u) & pilot_right(z, v)
+proof
+  let z, u, v be set;
+  assume Pair: z = fol_pair(u, v);
+  Both: (ex a, b being set st z = fol_pair(a, b))
+  proof
+    take u, v;
+    thus thesis by Pair;
+  end;
+  Left: (ex b being set st z = fol_pair(u, b))
+  proof
+    take v;
+    thus thesis by Pair;
+  end;
+  Right: (ex a being set st z = fol_pair(a, v))
+  proof
+    take u;
+    thus thesis by Pair;
+  end;
+  Present: (pilot_paired(z))
+  proof
+    thus thesis by Both, PilotPairedDef;
+  end;
+  First: (pilot_left_part(z, u))
+  proof
+    thus thesis by Left, PilotLeftPartDef;
+  end;
+  Second: (pilot_right_part(z, v))
+  proof
+    thus thesis by Right, PilotRightPartDef;
+  end;
+  thus thesis by Present, First, Second, PilotLeftDef, PilotRightDef;
+end;
+
+theorem PcNonPairResults:
+  for z, x being set st not pilot_paired(z) holds
+    (pilot_left(z, x) iff x = fol_zero) & (pilot_right(z, x) iff x = fol_zero)
+  by PilotLeftDef, PilotRightDef;
+
+definition
+  let z be set;
+  private pred PcTotalDef: pc_total(z) means
+    (ex x being set st pilot_left(z, x)) & (ex y being set st pilot_right(z, y));
+end;
+
+:: Each membership guard follows from PilotMembersDef for arbitrary sets.
+:: They let the proof use both witnesses of the same pair.
+theorem PcTotal:
+  for z being set holds pc_total(z)
+proof
+  let z be set;
+  Inside: (pilot_paired(z) implies pc_total(z))
+  proof
+    assume Paired: pilot_paired(z);
+    Codes: (ex u, v being set st u in pilot_members(z, u) & v in pilot_members(u, v) &
+      z = fol_pair(u, v))
+    proof
+      thus thesis by Paired, PilotPairedDef, PilotMembersDef;
+    end;
+    Supply: (for u being set st u in pilot_members(z, u) holds
+      for v being set st v in pilot_members(u, v) holds z = fol_pair(u, v) implies pc_total(z))
+    proof
+      let u be set;
+      assume First: u in pilot_members(z, u);
+      let v be set;
+      assume Second: v in pilot_members(u, v);
+      assume Pair: z = fol_pair(u, v);
+      Law: (z = fol_pair(u, v) implies pilot_left(z, u) & pilot_right(z, v))
+      proof
+        thus thesis by PcPairResults;
+      end;
+      Left: (ex x being set st pilot_left(z, x))
+      proof
+        take u;
+        thus thesis by Pair, Law;
+      end;
+      Right: (ex y being set st pilot_right(z, y))
+      proof
+        take v;
+        thus thesis by Pair, Law;
+      end;
+      thus thesis by Left, Right, PcTotalDef;
+    end;
+    thus thesis by Codes, Supply;
+  end;
+  Outside: (not pilot_paired(z) implies pc_total(z))
+  proof
+    assume Missing: not pilot_paired(z);
+    Law: (not pilot_paired(z) implies
+      (pilot_left(z, fol_zero) iff fol_zero = fol_zero) &
+      (pilot_right(z, fol_zero) iff fol_zero = fol_zero))
+    proof
+      thus thesis by PcNonPairResults;
+    end;
+    Left: (ex x being set st pilot_left(z, x))
+    proof
+      take fol_zero;
+      thus thesis by Law, Missing;
+    end;
+    Right: (ex y being set st pilot_right(z, y))
+    proof
+      take fol_zero;
+      thus thesis by Law, Missing;
+    end;
+    thus thesis by Left, Right, PcTotalDef;
+  end;
+  thus thesis by Inside, Outside;
+end;
+
+definition
+  let z, x, y be set;
+  private pred PcAgreeDef: pc_agree(z, x, y) means
+    (pilot_left(z, x) & pilot_left(z, y) implies x = y) &
+    (pilot_right(z, x) & pilot_right(z, y) implies x = y);
+end;
+
+:: Apply the two separate implications in PilotPairFields to each
+:: candidate. No common witness for the unobserved coordinate is assumed.
+theorem PcAgreement:
+  for z, x, y being set holds pc_agree(z, x, y)
+proof
+  let z, x, y be set;
+  Inside: (pilot_paired(z) implies pc_agree(z, x, y))
+  proof
+    assume Paired: pilot_paired(z);
+    Codes: (ex u, v being set st u in pilot_members(z, u) & v in pilot_members(u, v) &
+      z = fol_pair(u, v))
+    proof
+      thus thesis by Paired, PilotPairedDef, PilotMembersDef;
+    end;
+    Compare: (for u being set st u in pilot_members(z, u) holds
+      for v being set st v in pilot_members(u, v) holds z = fol_pair(u, v) implies pc_agree(z, x, y))
+    proof
+      let u be set;
+      assume First: u in pilot_members(z, u);
+      let v be set;
+      assume Second: v in pilot_members(u, v);
+      assume Pair: z = fol_pair(u, v);
+      One: (z = fol_pair(u, v) implies
+        (pilot_left(z, x) implies x = u) & (pilot_right(z, x) implies x = v))
+      proof
+        thus thesis by PilotPairFields;
+      end;
+      Two: (z = fol_pair(u, v) implies
+        (pilot_left(z, y) implies y = u) & (pilot_right(z, y) implies y = v))
+      proof
+        thus thesis by PilotPairFields;
+      end;
+      Left: (pilot_left(z, x) & pilot_left(z, y) implies x = y)
+      proof
+        assume Read: pilot_left(z, x) & pilot_left(z, y);
+        X: (x = u)
+        proof
+          thus thesis by Pair, One, Read;
+        end;
+        Y: (y = u)
+        proof
+          thus thesis by Pair, Two, Read;
+        end;
+        Common: (ex t being set st x = t & y = t)
+        proof
+          take u;
+          thus thesis by X, Y;
+        end;
+        thus thesis by Common;
+      end;
+      Right: (pilot_right(z, x) & pilot_right(z, y) implies x = y)
+      proof
+        assume Read: pilot_right(z, x) & pilot_right(z, y);
+        X: (x = v)
+        proof
+          thus thesis by Pair, One, Read;
+        end;
+        Y: (y = v)
+        proof
+          thus thesis by Pair, Two, Read;
+        end;
+        Common: (ex t being set st x = t & y = t)
+        proof
+          take v;
+          thus thesis by X, Y;
+        end;
+        thus thesis by Common;
+      end;
+      thus thesis by Left, Right, PcAgreeDef;
+    end;
+    thus thesis by Codes, Compare;
+  end;
+  Outside: (not pilot_paired(z) implies pc_agree(z, x, y))
+  proof
+    assume Missing: not pilot_paired(z);
+    thus thesis by Missing, PcAgreeDef, PilotLeftDef, PilotRightDef;
+  end;
+  thus thesis by Inside, Outside;
+end;
+
+:: The two conjuncts are the existence and uniqueness goals of O §16.6.1.
+:: Keep their quantifiers together when expanding the result predicates.
+theorem PcLeftObligations:
+  for z being set holds
+    (ex x being set st
+      ((ex a, b being set st z = fol_pair(a, b)) &
+        ex b being set st z = fol_pair(x, b)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+    (for x, y being set st
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex b being set st z = fol_pair(x, b)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex b being set st z = fol_pair(y, b)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & y = fol_zero))
+    holds x = y)
+proof
+  let z be set;
+  Total: (pc_total(z))
+  proof
+    thus thesis by PcTotal;
+  end;
+  Law: (for x, y being set st pilot_left(z, x) & pilot_left(z, y) holds x = y)
+  proof
+    let x, y be set;
+    assume Read: pilot_left(z, x) & pilot_left(z, y);
+    Agree: (pc_agree(z, x, y))
+    proof
+      thus thesis by PcAgreement;
+    end;
+    Common: (ex t being set st t = x & t = y)
+    proof
+      take x;
+      thus thesis by Read, Agree, PcAgreeDef;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Total, PcTotalDef, Law, PilotLeftDef, PilotPairedDef, PilotLeftPartDef;
+end;
+
+theorem PcRightObligations:
+  for z being set holds
+    (ex x being set st
+      ((ex a, b being set st z = fol_pair(a, b)) &
+        ex a being set st z = fol_pair(a, x)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+    (for x, y being set st
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex a being set st z = fol_pair(a, x)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex a being set st z = fol_pair(a, y)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & y = fol_zero))
+    holds x = y)
+proof
+  let z be set;
+  Total: (pc_total(z))
+  proof
+    thus thesis by PcTotal;
+  end;
+  Law: (for x, y being set st pilot_right(z, x) & pilot_right(z, y) holds x = y)
+  proof
+    let x, y be set;
+    assume Read: pilot_right(z, x) & pilot_right(z, y);
+    Agree: (pc_agree(z, x, y))
+    proof
+      thus thesis by PcAgreement;
+    end;
+    Common: (ex t being set st t = x & t = y)
+    proof
+      take x;
+      thus thesis by Read, Agree, PcAgreeDef;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Total, PcTotalDef, Law, PilotRightDef, PilotPairedDef, PilotRightPartDef;
+end;
