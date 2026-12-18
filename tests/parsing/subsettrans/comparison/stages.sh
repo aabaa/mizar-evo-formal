@@ -43,6 +43,8 @@ select_site() {
   if [[ $2 = nested || $2 = original ]]; then at=32207; fi
   sha256sum "$terms" >> "$out/inputs"
   observe "$1-$2" application tests.parsing.subsettrans.terms "$at"
+  grep -q '^references Ok(' "$out/$1-$2.out"
+  grep -q '^candidate ' "$out/$1-$2.out"
 }
 
 # In source order replace earlier implicit bodies with constant zero.
@@ -59,10 +61,16 @@ stage() {
   ' "$base/$parser" > "$parser"
 }
 names=(Add Left Right Get Length GetLastIndex Concat)
+positions=(190 210 211 212 214 215 216)
 for i in "${!names[@]}"; do
   name=${names[i]}
+  # Keep the current body and the entire suffix at each selected site.
+  # At i=0 these are the original packages (only nested changes a citation).
+  stage "$i" 0
+  if ((i == 0)); then cmp "$base/$parser" "$parser"; fi
+  sha256sum "$parser" >> "$out/inputs"
+  for site in "${sites[@]}"; do select_site "body-$name" "$site"; done
   if [[ $2 = 106 ]]; then
-    stage "$i" 0
     line=$(grep -n "^  func Pc${name}Def:" "$parser" | cut -d: -f1)
     cp "$parser" "$out/full"
     if ((i)); then
@@ -73,6 +81,28 @@ for i in "${!names[@]}"; do
     fi
     sed "/^  func Pc${name}Def:/,/^end;$/ { /^end;$/q; }" "$out/full" > "$parser"
     observe "through-$name" imported source.parsing indexed
+    grep -Fxq "collected ${positions[i]}" "$out/before-$name.out"
+    grep -Fxq "collected $((positions[i]+1))" "$out/through-$name.out"
+    grep -Fxq 0 "$out/before-$name.status"
+
+    # Remove pc_add and unrelated parsing declarations altogether.
+    # Length uses only PcSequenceDef here. The last two still need
+    # pc_length, so keep its diagnostic zero body from this stage.
+    if ((i)); then
+      {
+        head -n 5 "$out/full"
+        case $name in
+          Length) sed -n '177,180p' "$out/full" ;;
+          GetLastIndex|Concat) sed -n '177,185p' "$out/full" ;;
+        esac
+      } > "$parser"
+      if [[ $name = Length || $name = GetLastIndex ]]; then
+        observe "reduced-before-$name" imported source.parsing indexed
+      fi
+      sed -n "$((line-2)),/^end;$/p" "$base/$parser" >> "$parser"
+      sha256sum "$parser" >> "$out/inputs"
+      observe "reduced-$name" imported source.parsing indexed
+    fi
   fi
   stage "$i" "$((i+1))"
   sha256sum "$parser" >> "$out/inputs"
@@ -157,7 +187,7 @@ fi
 # Compare complete quantified laws with instances at the live bindings.
 # With all variables bound, even p, these are only restatements.
 if [[ $2 = 108 ]]; then
-  for test in group detached lookup inner outer mixed match live-p live-o partial current read actual; do
+  for test in group detached lookup inner outer no-tag no-selection no-write mixed match live-p live-o partial current read actual; do
     case $test in
       group|detached) range=207,213; cite=PilotGroupChild ;;
       match|live-p|live-o|partial) range=109,113; cite=PilotMatchedBinding ;;
@@ -169,6 +199,9 @@ if [[ $2 = 108 ]]; then
       detached) sed -i 's/pilot_type_data N, w,/pilot_type_data N, g,/' "$out/goal" ;;
       inner) sed -i 's/site = fol_one implies k = src_object/site = fol_one implies k = src_notation/' "$out/goal" ;;
       outer) sed -i 's/site <> fol_one implies k = src_notation/site <> fol_one implies k = src_object/' "$out/goal" ;;
+      no-tag) sed -i 's/tag = k/tag = tag/' "$out/goal" ;;
+      no-selection) sed -i 's/p in pilot_selection(tag, o, s)/p = p/' "$out/goal" ;;
+      no-write) sed -i 's/r in pilot_writes(g, a, t, p, r)/r = r/' "$out/goal" ;;
       mixed) sed -i 's/t, p, r)/t, s, r)/' "$out/goal" ;;
       live-p) sed -i '1s/, p, r/, r/' "$out/goal" ;;
       live-o) sed -i '1s/tag, o, s/tag, s/' "$out/goal" ;;
