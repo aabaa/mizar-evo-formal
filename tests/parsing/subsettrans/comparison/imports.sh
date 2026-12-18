@@ -2,6 +2,35 @@
 # Called by proof-checks.sh in the fresh comparison build.
 set -euo pipefail
 shopt -u nocasematch
+
+# Only --source-143 expands to a third argument in proof-checks.sh.
+[[ $# = 2 || ( $# = 3 && $2 = --source-140 && $3 = --values ) ]] || exit 2
+[[ -n $1 ]] || exit 2
+case "$2" in
+  --imports|--imports-131) suite=imports ;;
+  --proofs-140|--source-140) suite=source ;;
+  --pilot-142|--pilot-148) suite=pilot ;;
+  --cuts-148|--cuts-149) suite=cuts ;;
+  --tables-149) suite=tables ;;
+  --scan-149) suite=scan ;;
+  --inputs-153) suite=inputs ;;
+  --fields-154) suite=fields ;;
+  --loops-155) suite=loops ;;
+  --matches-157) suite=matches.sh ;;
+  --projections-157) suite=projections ;;
+  --hit-158) suite=hit.sh ;;
+  --pilot-openrow-158) suite=openrow.sh ;;
+  --pilot-offsets-158) suite=offsets.sh ;;
+  --pilot-assertion-160|--pilot-transfer-160|--pilot-assignment|\
+  --pilot-binding|--pilot-groups|--pilot-classification|--pilot-nat-add) suite=application.sh ;;
+  --pilot-coordinates) suite=coordinates.sh ;;
+  --pilot-pc-length) suite=pc-length.sh ;;
+  --pilot-pc-get) suite=pc-get ;;
+  --pilot-pc-get-last-index) suite=pc-get-last-index.sh ;;
+  --pilot-pc-concat) suite=pc-concat.sh ;;
+  *) exit 2 ;;
+esac
+
 W=$1
 P=tests/parsing/subsettrans
 D="$W/unit/src"
@@ -12,7 +41,7 @@ cat >> "$W/probe/imported.rs" <<'RS'
     let sequence = mizar_checker::source_sequent::check_imported_definitions(&graph)?;
     println!("collected {}", sequence.items().len());
 RS
-if [[ $2 = --proofs-140 || $2 = --source-140 || $2 = --pilot-* || $2 = --cuts-* || $2 = --tables-149 || $2 = --scan-149 || $2 = --inputs-153 || $2 = --fields-154 || $2 = --loops-155 || $2 = --matches-157 || $2 = --projections-157 || $2 = --hit-158 ]]; then
+if [[ $suite != imports ]]; then
   # Check the exact sequence whose IDs we report. The policy facade
   # rebuilds it separately and returns only registration identities.
   cat >> "$W/probe/imported.rs" <<'RS'
@@ -48,13 +77,13 @@ for bin in refs imported; do
 done
 (cd "$W/probe" && cargo build --locked --offline --bin imported --bin refs)
 
-if [[ $2 = --pilot-pc-get ]]; then
+if [[ $suite = pc-get ]]; then
   exec bash "$P/comparison/pc-get.sh" "$W"
 fi
 
 # Keep the complete authored modules. The short client removes only
 # unrelated fixtures and open claims after the target.
-if [[ $2 != --pilot-* && $2 != --cuts-* && $2 != --tables-149 && $2 != --scan-149 && $2 != --inputs-153 && $2 != --fields-154 && $2 != --loops-155 && $2 != --matches-157 && $2 != --projections-157 && $2 != --hit-158 ]]; then cp -r formal "$D/"; fi
+if [[ $suite = imports || $suite = source ]]; then cp -r formal "$D/"; fi
 root=$PWD
 format=
 
@@ -76,42 +105,13 @@ probe() {
   fi
 }
 
-if [[ $2 = --pilot-pc-concat ]]; then
-  source "$root/$P/comparison/pc-concat.sh"
+# The selector above names scripts that run directly in the unit package.
+if [[ $suite = *.sh ]]; then
+  source "$root/$P/comparison/$suite"
   exit 0
 fi
 
-if [[ $2 = --pilot-assertion-160 || $2 = --pilot-transfer-160 || $2 = --pilot-assignment || $2 = --pilot-binding || $2 = --pilot-groups || $2 = --pilot-classification || $2 = --pilot-nat-add ]]; then
-  source "$root/$P/comparison/application.sh"
-  exit 0
-fi
-
-if [[ $2 = --pilot-coordinates ]]; then
-  source "$root/$P/comparison/coordinates.sh"
-  exit 0
-fi
-
-if [[ $2 = --pilot-pc-length ]]; then
-  source "$root/$P/comparison/pc-length.sh"
-  exit 0
-fi
-
-if [[ $2 = --pilot-pc-get-last-index ]]; then
-  source "$root/$P/comparison/pc-get-last-index.sh"
-  exit 0
-fi
-
-if [[ $2 = --pilot-openrow-158 ]]; then
-  source "$root/$P/comparison/openrow.sh"
-  exit 0
-fi
-
-if [[ $2 = --hit-158 ]]; then
-  source "$root/$P/comparison/hit.sh"
-  exit 0
-fi
-
-if [[ $2 = --projections-157 ]]; then
+if [[ $suite = projections ]]; then
   # Replay the original checkpoint and reference count on #100.
   mkdir "$W/history"
   git -C "$root" archive 57ead5d2d1e9c0a4fbda84a817226716aeb96534 formal "$P" | tar -xC "$W/history"
@@ -120,17 +120,7 @@ if [[ $2 = --projections-157 ]]; then
   exit 0
 fi
 
-if [[ $2 = --matches-157 ]]; then
-  source "$root/$P/comparison/matches.sh"
-  exit 0
-fi
-
-if [[ $2 = --pilot-offsets-158 ]]; then
-  source "$root/$P/comparison/offsets.sh"
-  exit 0
-fi
-
-if [[ $2 = --loops-155 ]]; then
+if [[ $suite = loops ]]; then
   mkdir "$W/history"
   git -C "$root" archive 3c171b3bf525c85c5eae1a1aba54f3d5e05abe41 formal "$P" | tar -xC "$W/history"
   replay="$root/$P/comparison/loops.sh"
@@ -140,32 +130,32 @@ if [[ $2 = --loops-155 ]]; then
 fi
 
 # Those transcripts predate the new imports, contracts and proof blocks.
-if [[ $2 = --fields-154 || $2 = --pilot-* ]]; then
+if [[ $suite = fields || $suite = pilot ]]; then
   mkdir "$W/history"
   git -C "$root" archive 82b1a6057670cb3a5f87285f550f2aabad5223db formal "$P" | tar -xC "$W/history"
   root="$W/history"
 fi
 
-if [[ $2 = --fields-154 ]]; then
+if [[ $suite = fields ]]; then
   source "$root/$P/comparison/fields.sh"
   exit 0
 fi
 
 # The earlier processors require their original scan and extensionality
 # proofs. Keep their transcript checks and mutations on those exact inputs.
-if [[ $2 = --inputs-153 || $2 = --scan-149 ]]; then
+if [[ $suite = inputs || $suite = scan ]]; then
   old=0c58bb9a0abbaecb6578fff2390e4731e6d5ab42
   mkdir "$W/history"
   git -C "$root" archive "$old" formal "$P" | tar -xC "$W/history"
   root="$W/history"
 fi
 
-if [[ $2 = --inputs-153 ]]; then
+if [[ $suite = inputs ]]; then
   source "$root/$P/comparison/inputs.sh"
   exit 0
 fi
 
-if [[ $2 = --cuts-* ]]; then
+if [[ $suite = cuts ]]; then
   # The provider must be inside this scratch workspace for the snapshot
   # recheck. Keep its original sources and compare both manifest editions.
   format=indexed
@@ -294,7 +284,7 @@ MIZ
   exit 0
 fi
 
-if [[ $2 = --scan-149 ]]; then
+if [[ $suite = scan ]]; then
   format=indexed
   (cd "$root" && cp --parents "$P"/{rows,tables,scan,occurrences}.miz "$D/")
   (cd "$root/formal" && cp --parents fol/syntax.miz foundation/{integers,collections,data}.miz \
@@ -349,7 +339,7 @@ if [[ $2 = --scan-149 ]]; then
   exit 0
 fi
 
-if [[ $2 = --tables-149 ]]; then
+if [[ $suite = tables ]]; then
   format=indexed
   # Same paths and dependency closure as the #148 pilot.
   (cd "$root" && cp --parents "$P"/{rows,tables}.miz "$D/")
@@ -466,7 +456,7 @@ if [[ $2 = --tables-149 ]]; then
   exit 0
 fi
 
-if [[ $2 = --pilot-* ]]; then
+if [[ $suite = pilot ]]; then
   format=indexed
   # As in probe.sh, formal is the package name. Relative test modules
   # keep their authored paths. Only the actual dependencies enter src/.
@@ -631,7 +621,7 @@ CASES
   exit 0
 fi
 
-if [[ $2 = --proofs-140 || $2 = --source-140 ]]; then
+if [[ $suite = source ]]; then
   format=indexed
   # Use the original paths, imports and full dependencies. Restore each
   # file before testing another entry. Save every client under its case ID.
