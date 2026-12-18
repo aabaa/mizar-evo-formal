@@ -8,19 +8,28 @@ out=$(mktemp -d)
 echo "$out"
 cp -r "$W/unit" "$out/input"
 cd "$out/input"
-cat > src/laws.miz <<'MIZ'
+cat > "$out/laws.miz" <<'MIZ'
 definition let x, y be set; pred SameDef: same(x, y) means x = y; end;
 theorem AllSame: for x, y being set st x = y holds (same x, y) by SameDef;
 MIZ
-for variant in full live false broken; do
+for variant in full live false broken bridge; do
+  cp "$out/laws.miz" src/laws.miz
+  refs=(SameDef AllSame 'SameDef, AllSame' 'AllSame, SameDef')
   case $variant in
     full) goal='for x, y being set st x = y holds (same x, y)' ;;
     live) goal='for x being set st x = t holds (same x, t)' ;;
     false) goal='for x being set holds (same x, t)' ;;
     broken) sed -i 's/st x = y/st x <> y/' src/laws.miz
             goal='for x, y being set st x = y holds (same x, y)' ;;
+    # SameDef gives x = y from same(x,y). TwinDef then gives twin(x,y).
+    # Drop each citation separately and try both orders.
+    bridge)
+      sed -i '/^theorem /d' src/laws.miz
+      echo 'definition let x, y be set; pred TwinDef: twin(x, y) means x = y; end;' >> src/laws.miz
+      goal='for x, y being set st (same x, y) holds (twin x, y)'
+      refs=(SameDef TwinDef 'SameDef, TwinDef' 'TwinDef, SameDef') ;;
   esac
-  for ref in SameDef AllSame 'SameDef, AllSame' 'AllSame, SameDef'; do
+  for ref in "${refs[@]}"; do
     id="$variant-${ref//, /-}"
     cat > src/point.miz <<MIZ
 import formal.laws;
