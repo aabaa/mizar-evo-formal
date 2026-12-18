@@ -873,9 +873,13 @@ combining the facts at the hit still stop at collection. The
 [focused replay](tests/parsing/subsettrans/comparison/classification.sh)
 uses `bash tests/parsing/subsettrans/proof-checks.sh --pilot-classification`
 with [the #107 environment](tests/parsing/subsettrans/groups.md#reproduction).
-Five of the 73 helpers cited in pilot_terms apply (124 citations). Two memberships pass separately. Only post-write nonzero
-closes among the four original assertions. Flat, nested and original
-binding await processor support. Rechecking selection after overwriting
+Five helper applications pass in `pilot_terms`, which cites 72 distinct
+helpers 120 times. Across all of [terms.miz](tests/parsing/subsettrans/terms.miz),
+73 distinct helpers are cited 124 times. [The caller](tests/parsing/subsettrans/terms.miz#L631-L640)
+cites PilotStored and PilotSlotTotal twice each. Two memberships pass
+separately. Only post-write nonzero closes among the four original
+assertions. Flat, nested and original binding await processor support.
+Rechecking selection after overwriting
 p with either serial fails in the Kernel. Loops **0/3**, normal returns
 **0/2**, strict execution, independent R and integrated P ⇒ R **0** each.
 
