@@ -3387,11 +3387,226 @@ definition
   existence by PcLengthExistence;
   uniqueness by PcLengthUniqueness;
 end;
+
+:: A nonempty sequence has positive length and a unique predecessor.
+theorem LastPositive:
+  for S, n being set st fol_sequence(S, n) & S <> fol_zero
+  holds fol_natural(n) & n <> fol_zero
+proof
+  let S, n be set;
+  assume Data: fol_sequence(S, n) & S <> fol_zero;
+  Empty: (n = fol_zero implies S = fol_zero)
+  proof
+    assume Zero: n = fol_zero;
+    Graph: (fol_sequence(S, fol_zero))
+    proof
+      thus thesis by Data, Zero;
+    end;
+    Same: (ex R being set st R = S & R = fol_zero)
+    proof
+      take S;
+      thus thesis by Graph, FolSequenceDef, FolGraphDef, FolZeroDef;
+    end;
+    thus thesis by Same;
+  end;
+  thus thesis by Data, Empty, FolSequenceDef;
+end;
+
+theorem LastPredecessorUnique:
+  for n, x, y being set st fol_successor(x, n) & fol_successor(y, n)
+  holds ex z being set st z = x & z = y
+proof
+  let n, x, y be set;
+  assume Steps: fol_successor(x, n) & fol_successor(y, n);
+  Keys: (fol_natural(n) & x in n & y in n)
+  proof
+    thus thesis by Steps, FolSuccessorDef;
+  end;
+  Strict: (fol_transitive(x) & not x in x)
+  proof
+    thus thesis by Keys, FolNaturalDef;
+  end;
+  Left: (x in n iff x in y or x = y)
+  proof
+    thus thesis by Steps, FolSuccessorDef;
+  end;
+  Right: (y in n iff y in x or y = x)
+  proof
+    thus thesis by Steps, FolSuccessorDef;
+  end;
+  Cycle: (x in y & y in x implies x in x)
+  proof
+    assume Edges: x in y & y in x;
+    Sub: (fol_subset(y, x))
+    proof
+      thus thesis by Edges, Strict, FolTransitiveDef;
+    end;
+    thus thesis by Edges, Sub, FolSubsetDef;
+  end;
+  Back: (x <> y implies x in y & y in x)
+  proof
+    thus thesis by Keys, Left, Right;
+  end;
+  take x;
+  thus thesis by Strict, Cycle, Back;
+end;
+
+definition
+  let S, n, x be set;
+  private pred LastResultDef: last_result(S, n, x) means
+    (pc_sequence(S) & S <> fol_zero & fol_successor(x, n)) or
+    ((not pc_sequence(S) or S = fol_zero) & x = fol_zero);
+end;
+
+definition
+  let S, n be set;
+  private pred LastTotalDef: last_total(S, n) means
+    ex x being set st last_result(S, n, x);
+end;
+
+theorem LastNonempty:
+  for S, n being set st pc_sequence(S) & S <> fol_zero & fol_sequence(S, n)
+  holds last_total(S, n)
+proof
+  let S, n be set;
+  assume Data: pc_sequence(S) & S <> fol_zero & fol_sequence(S, n);
+  Positive: (fol_sequence(S, n) & S <> fol_zero implies fol_natural(n) & n <> fol_zero)
+  proof
+    thus thesis by LastPositive;
+  end;
+  Nat: (fol_natural(n) & n <> fol_zero & fol_subset(n, n))
+  proof
+    thus thesis by Data, Positive, FolSubsetDef;
+  end;
+  Bounds: (fol_natural(n) & (for A being set st fol_subset(A, n) & A <> fol_zero holds add_ends(A)))
+  proof
+    thus thesis by Nat, FolNaturalDef, AddEndsDef;
+  end;
+  Ends: (add_ends(n))
+  proof
+    Law: (fol_natural(n) & (fol_subset(n, n) & n <> fol_zero implies add_ends(n)))
+    proof
+      thus thesis by Bounds;
+    end;
+    thus thesis by Nat, Law;
+  end;
+  Maximal: (ex h being set st h in n & (for x being set st x in n holds add_le(x, h)))
+  proof
+    thus thesis by Ends, AddEndsDef, AddLeDef;
+  end;
+  Top: (ex h being set st h in n & add_top(n, h))
+  proof
+    thus thesis by Maximal, AddTopDef;
+  end;
+  Use: (for h being set st h in n holds add_top(n, h) implies last_total(S, n))
+  proof
+    let h be set;
+    assume Key: h in n;
+    assume Greatest: add_top(n, h);
+    Law: (fol_natural(n) & h in n & add_top(n, h) implies
+      ex k being set st k = n & k = pc_support_succ(h) & fol_natural(h))
+    proof
+      thus thesis by AddPredecessor;
+    end;
+    Natural: (fol_natural(n))
+    proof
+      thus thesis by Nat;
+    end;
+    Shape: (n = pc_support_succ(h) & fol_natural(h))
+    proof
+      thus thesis by Natural, Key, Greatest, Law;
+    end;
+    Step: (fol_successor(h, n))
+    proof
+      thus thesis by Shape, Natural, FolSuccessorDef, PcSupportSuccDef;
+    end;
+    Result: (ex x being set st last_result(S, n, x))
+    proof
+      take h;
+      thus thesis by Data, Step, LastResultDef;
+    end;
+    thus thesis by Result, LastTotalDef;
+  end;
+  thus thesis by Top, Use;
+end;
+
+theorem LastAtLength:
+  for S, n being set st
+    (pc_sequence(S) & fol_sequence(S, n)) or (not pc_sequence(S) & n = fol_zero)
+  holds last_total(S, n)
+proof
+  let S, n be set;
+  assume Length: (pc_sequence(S) & fol_sequence(S, n)) or (not pc_sequence(S) & n = fol_zero);
+  Active: (pc_sequence(S) & S <> fol_zero & fol_sequence(S, n) implies last_total(S, n))
+  proof
+    thus thesis by LastNonempty;
+  end;
+  Default: (not pc_sequence(S) or S = fol_zero implies last_total(S, n))
+  proof
+    assume Outside: not pc_sequence(S) or S = fol_zero;
+    Result: (ex x being set st last_result(S, n, x))
+    proof
+      take fol_zero;
+      thus thesis by Outside, LastResultDef;
+    end;
+    thus thesis by Result, LastTotalDef;
+  end;
+  thus thesis by Length, Active, Default;
+end;
+
+theorem PcGetLastIndexAtLengthExistence:
+  for S being set holds ex x being set st
+    (pc_sequence(S) & S <> fol_zero & fol_successor(x, pc_length(S))) or
+    ((not pc_sequence(S) or S = fol_zero) & x = fol_zero)
+proof
+  let S be set;
+  Law: ((pc_sequence(S) & fol_sequence(S, pc_length(S))) or
+    (not pc_sequence(S) & pc_length(S) = fol_zero) implies last_total(S, pc_length(S)))
+  proof
+    thus thesis by LastAtLength;
+  end;
+  Total: (ex n being set st n = pc_length(S) & last_total(S, n))
+  proof
+    take pc_length(S);
+    thus thesis by Law, PcLengthDef;
+  end;
+  thus thesis by Total, LastTotalDef, LastResultDef;
+end;
+
+theorem PcGetLastIndexAtLengthUniqueness:
+  for S, x, y being set st
+    ((pc_sequence(S) & S <> fol_zero & fol_successor(x, pc_length(S))) or
+      ((not pc_sequence(S) or S = fol_zero) & x = fol_zero)) &
+    ((pc_sequence(S) & S <> fol_zero & fol_successor(y, pc_length(S))) or
+      ((not pc_sequence(S) or S = fol_zero) & y = fol_zero))
+  holds x = y
+proof
+  let S, x, y be set;
+  assume Data:
+    ((pc_sequence(S) & S <> fol_zero & fol_successor(x, pc_length(S))) or
+      ((not pc_sequence(S) or S = fol_zero) & x = fol_zero)) &
+    ((pc_sequence(S) & S <> fol_zero & fol_successor(y, pc_length(S))) or
+      ((not pc_sequence(S) or S = fol_zero) & y = fol_zero));
+  Unique: (fol_successor(x, pc_length(S)) & fol_successor(y, pc_length(S)) implies
+    ex z being set st z = x & z = y)
+  proof
+    thus thesis by LastPredecessorUnique;
+  end;
+  Common: (ex z being set st z = x & z = y)
+  proof
+    take x;
+    thus thesis by Data, Unique;
+  end;
+  thus thesis by Common;
+end;
+
 definition
   let S be set;
   func PcGetLastIndexDef: pc_get_last_index(S) -> set means
     (pc_sequence(S) & S <> fol_zero & fol_successor(it, pc_length(S))) or
     ((not pc_sequence(S) or S = fol_zero) & it = fol_zero);
+  existence by PcGetLastIndexAtLengthExistence;
+  uniqueness by PcGetLastIndexAtLengthUniqueness;
 end;
 
 definition

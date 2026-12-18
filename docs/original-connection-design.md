@@ -440,3 +440,15 @@ bare GetLastIndex cut stops at existence (333 collected).
 All 17 final cases per path matched, including the false constant
 length for arbitrary sequence graphs, unguarded graph, wrong default,
 wrong witness, four citation mutations and broken dependency.
+
+### S4. Last index at the admitted length
+
+The two #119 bridge theorems reuse LastAtLength and predecessor
+uniqueness. Both paths checked 339/340/341 items through E/U/admission.
+The full law, successor for every nonempty sequence, and zero for either
+empty input or a nonsequence each passed at 342. Removing the guard
+would demand a predecessor of zero. This, replacing the measured length
+by zero, changing the fallback and corrupting the dependency stopped
+at the theorem. The four citation controls stopped at E or U. The
+next 342-item cut stops at bare PcConcatDef existence. All 15 cases
+per path matched.

@@ -132,6 +132,8 @@ U = "kernel.definition.uniqueness"
 T = "kernel.theorem.unproved"
 original, groups = identity()
 proofs = {
+    "PcGetLastIndex": ("take pc_length(S);", "take fol_zero;",
+                       "fol_successor(pc_get_last_index(S), pc_length(S))"),
     "PcLength": ("take n;", "take fol_zero;", "fol_sequence(S, pc_length(S))"),
     "PcLeft": ("take z;", "take fol_zero;", "ex b being set st z = fol_pair(pc_left(z), b)"),
     "PcRight": ("take z;", "take fol_zero;", "ex a being set st z = fol_pair(a, pc_right(z))"),
@@ -223,7 +225,7 @@ def declaration(name):
             yield "next", admit + original[match.end()+1:groups["PcLengthDef"][0].end()] + "\n", E
         return
     yield "full", admit + use, "pass", name + "Use:"
-    yield "wrong-default", admit + change(use, "= fol_zero", "= fol_one"), T
+    yield "wrong-default", admit + change(use, "= fol_zero)\n", "= fol_one)\n"), T
     if name == "PcLength":
         check = admit + """theorem PcLengthActual:
   for S, n being set st fol_sequence(S, n) holds pc_length(S) = n
@@ -261,6 +263,16 @@ end;
         yield "empty-junk", check, "pass", "PcLengthZeroCases:"
         yield "wrong-length", change(check, "holds pc_length(S) = n", "holds pc_length(S) = fol_zero"), T
         yield "next", admit + original[match.end()+1:groups["PcGetLastIndexDef"][0].end()] + "\n", E
+    if name == "PcGetLastIndex":
+        yield "active", admit + """theorem PcGetLastIndexActive:
+  for S being set st pc_sequence(S) & S <> fol_zero
+  holds fol_successor(pc_get_last_index(S), pc_length(S)) by PcGetLastIndexDef;
+""", "pass", "PcGetLastIndexActive:"
+        yield "default", admit + """theorem PcGetLastIndexDefault:
+  for S being set st not pc_sequence(S) or S = fol_zero
+  holds pc_get_last_index(S) = fol_zero by PcGetLastIndexDef;
+""", "pass", "PcGetLastIndexDefault:"
+        yield "next", admit + original[match.end()+1:groups["PcConcatDef"][0].end()] + "\n", E
     if name == "PcAdd":
         through = source.index("\nend;", source.index("func PcEnvironmentDef:")) + 6
         yield "environment", source[:through], "pass", "pc_environment:"
@@ -284,3 +296,4 @@ run_stage("PcAdd", declaration("PcAdd"))
 for target in ("PcLeft", "PcRight", "PcGet"):
     run_stage(target, declaration(target))
 run_stage("PcLength", declaration("PcLength"))
+run_stage("PcGetLastIndex", declaration("PcGetLastIndex"))
