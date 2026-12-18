@@ -1,0 +1,323 @@
+:: #60. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§10.3.2–3, 16.2–6.
+:: pc-get.sh supplies PilotMembersDef and PilotHasDef from the pilot.
+:: Keep the explicit conflict witnesses of parsing.miz, even for arbitrary
+:: sets R with no graph or sequence hypothesis.
+
+:: Fold equality until the result and the quantified row are in the
+:: same formula. The last step unfolds this predicate in all three copies.
+definition
+  let v, z be set;
+  private pred GetEqualDef: get_equal(v, z) means v = z;
+end;
+
+definition
+  let R, k, z be set;
+  private pred GetReturnsDef: get_returns(R, k, z) means
+    for v being set st fol_value(R, k, v) holds get_equal(v, z);
+end;
+
+definition
+  let R, k be set;
+  private pred GetConflictDef: get_conflict(R, k) means
+    ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w;
+end;
+
+definition
+  let R, k, z be set;
+  private pred GetResultDef: get_result(R, k, z) means
+    (pilot_has(R, k) & get_returns(R, k, z)) or
+    ((not pilot_has(R, k) or get_conflict(R, k)) & z = fol_zero);
+end;
+
+definition
+  let R, k, a be set;
+  private pred GetExactDef: get_exact(R, k, a) means
+    get_result(R, k, a) & (for x being set st get_result(R, k, x) holds x = a);
+end;
+
+theorem GetAt:
+  for R, k, a, x being set st fol_value(R, k, a) & get_returns(R, k, x)
+  holds ex z being set st z = a & z = x
+proof
+  let R, k, a, x be set;
+  assume Data: fol_value(R, k, a) & get_returns(R, k, x);
+  AtRow: (fol_value(R, k, a) & (fol_value(R, k, a) implies a = x))
+  proof
+    thus thesis by Data, GetReturnsDef, GetEqualDef;
+  end;
+  take a;
+  thus thesis by AtRow;
+end;
+
+:: Any stored value works if two distinct ones cannot be exhibited.
+:: This includes a stored zero.
+theorem GetSingle:
+  for R, k, a being set st fol_value(R, k, a) & not get_conflict(R, k)
+  holds get_exact(R, k, a)
+proof
+  let R, k, a be set;
+  assume Row: fol_value(R, k, a) & not get_conflict(R, k);
+  Present: (ex v being set st fol_value(R, k, v))
+  proof
+    take a;
+    thus thesis by Row;
+  end;
+  Has: (pilot_has(R, k))
+  proof
+    thus thesis by Present, PilotHasDef;
+  end;
+  Same: (for v being set st fol_value(R, k, v) holds v = a)
+  proof
+    let v be set;
+    assume Other: fol_value(R, k, v);
+    Clash: (v <> a implies get_conflict(R, k))
+    proof
+      assume Different: v <> a;
+      Two: (ex u, w being set st fol_value(R, k, u) & fol_value(R, k, w) & u <> w)
+      proof
+        take v, a;
+        thus thesis by Other, Row, Different;
+      end;
+      thus thesis by Two, GetConflictDef;
+    end;
+    thus thesis by Clash, Row;
+  end;
+  Returns: (get_returns(R, k, a))
+  proof
+    thus thesis by Same, GetReturnsDef, GetEqualDef;
+  end;
+  Result: (get_result(R, k, a))
+  proof
+    thus thesis by Has, Returns, GetResultDef;
+  end;
+  Only: (for x being set st get_result(R, k, x) holds x = a)
+  proof
+    let x be set;
+    assume Candidate: get_result(R, k, x);
+    All: (get_returns(R, k, x))
+    proof
+      thus thesis by Candidate, Has, Row, GetResultDef;
+    end;
+    AtRow: (fol_value(R, k, a) & get_returns(R, k, x) implies
+      ex z being set st z = a & z = x)
+    proof
+      thus thesis by GetAt;
+    end;
+    thus thesis by AtRow, Row, All;
+  end;
+  thus thesis by Result, Only, GetExactDef;
+end;
+
+theorem GetMissing:
+  for R, k being set st not pilot_has(R, k)
+  holds get_exact(R, k, fol_zero)
+  by GetExactDef, GetResultDef;
+
+:: The membership guards used to open witnesses hold for every set.
+:: Two distinct rows exclude the first arm even if one stores zero.
+theorem GetConflicting:
+  for R, k being set st get_conflict(R, k)
+  holds get_exact(R, k, fol_zero)
+proof
+  let R, k be set;
+  assume Clash: get_conflict(R, k);
+  Zero: (ex z being set st z = fol_zero & get_result(R, k, z))
+  proof
+    take fol_zero;
+    thus thesis by Clash, GetResultDef;
+  end;
+  Two: (ex v, w being set st v in pilot_members(k, v) & w in pilot_members(k, w) &
+    fol_value(R, k, v) & fol_value(R, k, w) & v <> w)
+  proof
+    thus thesis by Clash, GetConflictDef, PilotMembersDef;
+  end;
+  Only: (for x being set st get_result(R, k, x) holds x = fol_zero)
+  proof
+    let x be set;
+    assume Candidate: get_result(R, k, x);
+    Exclude: (get_returns(R, k, x) implies fol_zero <> fol_zero)
+    proof
+      assume All: get_returns(R, k, x);
+      Agree: (for v being set st v in pilot_members(k, v) holds
+        for w being set st w in pilot_members(k, w) holds
+        fol_value(R, k, v) & fol_value(R, k, w) implies v = w)
+      proof
+        let v be set;
+        assume First: v in pilot_members(k, v);
+        let w be set;
+        assume Second: w in pilot_members(k, w);
+        assume Rows: fol_value(R, k, v) & fol_value(R, k, w);
+        Left: (fol_value(R, k, v) & get_returns(R, k, x) implies
+          ex z being set st z = v & z = x)
+        proof
+          thus thesis by GetAt;
+        end;
+        Right: (fol_value(R, k, w) & get_returns(R, k, x) implies
+          ex z being set st z = w & z = x)
+        proof
+          thus thesis by GetAt;
+        end;
+        Equal: (v = x & w = x)
+        proof
+          thus thesis by All, Rows, Left, Right;
+        end;
+        thus thesis by Equal;
+      end;
+      thus thesis by Two, Agree;
+    end;
+    thus thesis by Candidate, Exclude, GetResultDef;
+  end;
+  thus thesis by Zero, Only, GetExactDef;
+end;
+
+definition
+  let R, k be set;
+  private pred GetSolvedDef: get_solved(R, k) means
+    (ex z being set st get_result(R, k, z)) &
+    (for x, y being set st get_result(R, k, x) & get_result(R, k, y) holds x = y);
+end;
+
+theorem GetCompare:
+  for R, k, x, a being set st get_result(R, k, x) & get_exact(R, k, a)
+  holds ex z being set st z = x & z = a
+proof
+  let R, k, x, a be set;
+  assume Data: get_result(R, k, x) & get_exact(R, k, a);
+  AtRow: (get_result(R, k, x) & (get_result(R, k, x) implies x = a))
+  proof
+    thus thesis by Data, GetExactDef;
+  end;
+  take x;
+  thus thesis by AtRow;
+end;
+
+theorem GetSolvedAt:
+  for R, k, a being set st get_exact(R, k, a)
+  holds get_solved(R, k)
+proof
+  let R, k, a be set;
+  assume Answer: get_exact(R, k, a);
+  Exists: (ex z being set st get_result(R, k, z))
+  proof
+    take a;
+    thus thesis by Answer, GetExactDef;
+  end;
+  Unique: (for x, y being set st get_result(R, k, x) & get_result(R, k, y) holds x = y)
+  proof
+    let x, y be set;
+    assume Both: get_result(R, k, x) & get_result(R, k, y);
+    Left: (get_result(R, k, x) & get_exact(R, k, a) implies
+      ex z being set st z = x & z = a)
+    proof
+      thus thesis by GetCompare;
+    end;
+    Right: (get_result(R, k, y) & get_exact(R, k, a) implies
+      ex z being set st z = y & z = a)
+    proof
+      thus thesis by GetCompare;
+    end;
+    Equal: (x = a & y = a)
+    proof
+      thus thesis by Both, Answer, Left, Right;
+    end;
+    thus thesis by Equal;
+  end;
+  thus thesis by Exists, Unique, GetSolvedDef;
+end;
+
+theorem GetCases:
+  for R, k being set holds get_solved(R, k)
+proof
+  let R, k be set;
+  Single: (pilot_has(R, k) & not get_conflict(R, k) implies get_solved(R, k))
+  proof
+    assume Input: pilot_has(R, k) & not get_conflict(R, k);
+    Row: (ex a being set st a in pilot_members(k, a) & fol_value(R, k, a))
+    proof
+      thus thesis by Input, PilotHasDef, PilotMembersDef;
+    end;
+    Use: (for a being set st a in pilot_members(k, a) holds fol_value(R, k, a) implies get_solved(R, k))
+    proof
+      let a be set;
+      assume Key: a in pilot_members(k, a);
+      assume Value: fol_value(R, k, a);
+      One: (fol_value(R, k, a) & not get_conflict(R, k) implies get_exact(R, k, a))
+      proof
+        thus thesis by GetSingle;
+      end;
+      Apply: (get_exact(R, k, a) implies get_solved(R, k))
+      proof
+        thus thesis by GetSolvedAt;
+      end;
+      thus thesis by Input, Value, One, Apply;
+    end;
+    thus thesis by Row, Use;
+  end;
+  Missing: (not pilot_has(R, k) implies get_exact(R, k, fol_zero))
+  proof
+    thus thesis by GetMissing;
+  end;
+  Conflicting: (get_conflict(R, k) implies get_exact(R, k, fol_zero))
+  proof
+    thus thesis by GetConflicting;
+  end;
+  Default: (not pilot_has(R, k) or get_conflict(R, k) implies get_solved(R, k))
+  proof
+    assume Bad: not pilot_has(R, k) or get_conflict(R, k);
+    Answer: (ex a being set st a = fol_zero & get_exact(R, k, a))
+    proof
+      take fol_zero;
+      thus thesis by Missing, Conflicting, Bad;
+    end;
+    Apply: (get_exact(R, k, fol_zero) implies get_solved(R, k))
+    proof
+      thus thesis by GetSolvedAt;
+    end;
+    thus thesis by Answer, Apply;
+  end;
+  thus thesis by Single, Default;
+end;
+
+:: Both obligations expand the original disjunction with set results.
+theorem PcGetObligations:
+  for R, k being set holds
+    (ex z being set st
+      ((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = z)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & z = fol_zero)) &
+    (for x, y being set st
+      (((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = x)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & x = fol_zero)) &
+      (((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = y)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & y = fol_zero))
+    holds x = y)
+proof
+  let R, k be set;
+  Solved: (get_solved(R, k))
+  proof
+    thus thesis by GetCases;
+  end;
+  AtKey: (ex i being set st i = k & get_solved(R, i))
+  proof
+    take k;
+    thus thesis by Solved;
+  end;
+  Expanded: ((ex z being set st
+    (pilot_has(R, k) & (for v being set st fol_value(R, k, v) holds get_equal(v, z))) or
+    ((not pilot_has(R, k) or get_conflict(R, k)) & z = fol_zero)) &
+    (for x, y being set st
+      ((pilot_has(R, k) & (for v being set st fol_value(R, k, v) holds get_equal(v, x))) or
+        ((not pilot_has(R, k) or get_conflict(R, k)) & x = fol_zero)) &
+      ((pilot_has(R, k) & (for v being set st fol_value(R, k, v) holds get_equal(v, y))) or
+        ((not pilot_has(R, k) or get_conflict(R, k)) & y = fol_zero))
+    holds x = y))
+  proof
+    thus thesis by AtKey, GetSolvedDef, GetResultDef, GetReturnsDef;
+  end;
+  thus thesis by Expanded, PilotHasDef, GetEqualDef, GetConflictDef;
+end;

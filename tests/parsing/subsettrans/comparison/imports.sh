@@ -48,6 +48,10 @@ for bin in refs imported; do
 done
 (cd "$W/probe" && cargo build --locked --offline --bin imported --bin refs)
 
+if [[ $2 = --pilot-pc-get ]]; then
+  exec bash "$P/comparison/pc-get.sh" "$W"
+fi
+
 # Keep the complete authored modules. The short client removes only
 # unrelated fixtures and open claims after the target.
 if [[ $2 != --pilot-* && $2 != --cuts-* && $2 != --tables-149 && $2 != --scan-149 && $2 != --inputs-153 && $2 != --fields-154 && $2 != --loops-155 && $2 != --matches-157 && $2 != --projections-157 && $2 != --hit-158 ]]; then cp -r formal "$D/"; fi
