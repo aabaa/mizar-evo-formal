@@ -1,0 +1,230 @@
+:: #60. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§10.3.2–3, 16.2–6.
+:: pc-length.sh supplies the original PcSequenceDef and rechecks the
+:: domain and singleton proofs before these pre-declaration obligations.
+
+:: Every object in the length ordinal is a key by graph totality.
+:: The row shape and pair code exclude any further keys.
+theorem PcSequenceKeys:
+  for S, n being set st fol_sequence(S, n) holds ex a being set st a = n & pilot_keys_of(S, a)
+proof
+  let S, n be set;
+  assume Seq: fol_sequence(S, n);
+  Exact: (pilot_exact(S))
+  proof
+    thus thesis by PilotExactDomain;
+  end;
+  Domain: (pilot_exact(S) & (fol_sequence(S, n) implies pilot_no_extra(S, n)))
+  proof
+    thus thesis by Exact, PilotExactDef;
+  end;
+  Keys: (fol_sequence(S, n) & pilot_no_extra(S, n) implies
+    ex a being set st a = n & pilot_keys_of(S, a))
+  proof
+    thus thesis by PilotSequenceKeys;
+  end;
+  take n;
+  thus thesis by Seq, Domain, Keys;
+end;
+
+theorem PcSequenceLengthUnique:
+  for S, n, m being set st fol_sequence(S, n) & fol_sequence(S, m)
+  holds n = m
+proof
+  let S, n, m be set;
+  assume Data: fol_sequence(S, n) & fol_sequence(S, m);
+  Left: (fol_sequence(S, n) implies ex a being set st a = n & pilot_keys_of(S, a))
+  proof
+    thus thesis by PcSequenceKeys;
+  end;
+  Right: (fol_sequence(S, m) implies ex a being set st a = m & pilot_keys_of(S, a))
+  proof
+    thus thesis by PcSequenceKeys;
+  end;
+  Same: (pilot_keys_of(S, n) & pilot_keys_of(S, m) implies
+    ex a being set st a = n & a = m)
+  proof
+    thus thesis by PilotLengthUnique;
+  end;
+  Both: (ex a being set st a = n & pilot_keys_of(S, a) & pilot_keys_of(S, m))
+  proof
+    take n;
+    thus thesis by Data, Left, Right;
+  end;
+  thus thesis by Both, Same;
+end;
+
+:: Name the existential while combining the cases. Both obligations
+:: below state the original disjunction for arbitrary set results.
+definition
+  let S be set;
+  private pred LengthTotalDef: length_total(S) means ex n being set st
+    (pc_sequence(S) & fol_sequence(S, n)) or (not pc_sequence(S) & n = fol_zero);
+end;
+
+theorem PcLengthExistence:
+  for S being set holds ex n being set st
+    (pc_sequence(S) & fol_sequence(S, n)) or (not pc_sequence(S) & n = fol_zero)
+proof
+  let S be set;
+  Present: (pc_sequence(S) implies length_total(S))
+  proof
+    assume Seq: pc_sequence(S);
+    :: The extra membership holds for every n. It lets Lift use the
+    :: very witness obtained from PcSequenceDef.
+    Witness: (ex n being set st n in pilot_members(S, n) & fol_sequence(S, n))
+    proof
+      thus thesis by Seq, PcSequenceDef, PilotMembersDef;
+    end;
+    Lift: (for n being set st n in pilot_members(S, n) holds
+      fol_sequence(S, n) implies length_total(S))
+    proof
+      let n be set;
+      assume Member: n in pilot_members(S, n);
+      assume Length: fol_sequence(S, n);
+      Result: (ex r being set st
+        (pc_sequence(S) & fol_sequence(S, r)) or (not pc_sequence(S) & r = fol_zero))
+      proof
+        take n;
+        thus thesis by Seq, Length;
+      end;
+      thus thesis by Result, LengthTotalDef;
+    end;
+    thus thesis by Witness, Lift;
+  end;
+  Outside: (not pc_sequence(S) implies length_total(S))
+  proof
+    assume Bad: not pc_sequence(S);
+    Default: (ex r being set st
+      (pc_sequence(S) & fol_sequence(S, r)) or (not pc_sequence(S) & r = fol_zero))
+    proof
+      take fol_zero;
+      thus thesis by Bad;
+    end;
+    thus thesis by Default, LengthTotalDef;
+  end;
+  Total: (length_total(S))
+  proof
+    thus thesis by Present, Outside;
+  end;
+  thus thesis by Total, LengthTotalDef;
+end;
+
+theorem PcLengthUniqueness:
+  for S, x, y being set st
+    ((pc_sequence(S) & fol_sequence(S, x)) or (not pc_sequence(S) & x = fol_zero)) &
+    ((pc_sequence(S) & fol_sequence(S, y)) or (not pc_sequence(S) & y = fol_zero))
+  holds x = y
+proof
+  let S, x, y be set;
+  assume Results:
+    ((pc_sequence(S) & fol_sequence(S, x)) or (not pc_sequence(S) & x = fol_zero)) &
+    ((pc_sequence(S) & fol_sequence(S, y)) or (not pc_sequence(S) & y = fol_zero));
+  Same: (fol_sequence(S, x) & fol_sequence(S, y) implies x = y)
+  proof
+    thus thesis by PcSequenceLengthUnique;
+  end;
+  Outside: (not pc_sequence(S) implies x = y)
+  proof
+    assume Bad: not pc_sequence(S);
+    Zero: (ex r being set st r = fol_zero & x = r & y = r)
+    proof
+      take fol_zero;
+      thus thesis by Results, Bad;
+    end;
+    thus thesis by Zero;
+  end;
+  thus thesis by Results, Same, Outside;
+end;
+
+:: The pair at key k contains {k}, so an empty row cannot occur.
+theorem PcSequenceRowsNonempty:
+  for S, n being set st fol_sequence(S, n) holds not fol_zero in S
+proof
+  let S, n be set;
+  assume Seq: fol_sequence(S, n);
+  Shape: (ex R being set st R = S & R = pilot_rows(S, n))
+  proof
+    take S;
+    thus thesis by Seq, FolSequenceDef, FolGraphDef, PilotRowsDef, FolValueDef;
+  end;
+  Nonempty: (for k being set st k in n holds
+    for v being set st v in {k, v} holds fol_zero = fol_pair(k, v) implies fol_zero <> fol_zero)
+  proof
+    let k be set;
+    assume Key: k in n;
+    let v be set;
+    assume Value: v in {k, v};
+    Row: (ex r being set st r = fol_pair(k, v) & {k} in r)
+    proof
+      take {{k}, {k, v}};
+      thus thesis by FolPairDef;
+    end;
+    Empty: (fol_zero = fol_pair(k, v) implies ex r being set st r = fol_zero & {k} in r)
+    proof
+      assume Same: fol_zero = fol_pair(k, v);
+      take fol_pair(k, v);
+      thus thesis by Same, Row;
+    end;
+    thus thesis by Empty, FolZeroDef;
+  end;
+  Impossible: (fol_zero in S implies fol_zero <> fol_zero)
+  proof
+    assume Hit: fol_zero in S;
+    Junk: (ex k being set st k in n & fol_zero in S &
+      (ex v being set st fol_value(S, k, v) & v in {k, v} & fol_zero = fol_pair(k, v)))
+    proof
+      Stored: (fol_zero in pilot_rows(S, n))
+      proof
+        thus thesis by Hit, Shape;
+      end;
+      thus thesis by Stored, PilotRowsDef;
+    end;
+    thus thesis by Junk, Nonempty;
+  end;
+  thus thesis by Impossible;
+end;
+
+:: Zero is the length of the empty graph. The set containing just
+:: the empty set has no length because its sole element is not a pair.
+theorem PcLengthZeroCases:
+  pc_sequence(fol_zero) & fol_sequence(fol_zero, fol_zero) & not pc_sequence({fol_zero})
+proof
+  Empty: (fol_sequence(fol_zero, fol_zero) &
+    fol_sequence(src_seq1(fol_zero), fol_one) &
+    (for i, x being set holds (fol_value(src_seq1(fol_zero), i, x) iff i = fol_zero & x = fol_zero)))
+  proof
+    thus thesis by PilotSingleRow;
+  end;
+  Present: (ex n being set st fol_sequence(fol_zero, n))
+  proof
+    take fol_zero;
+    thus thesis by Empty;
+  end;
+  Member: (ex S being set st S = {fol_zero} & fol_zero in S)
+  proof
+    take {fol_zero};
+    thus thesis;
+  end;
+  Impossible: (pc_sequence({fol_zero}) implies fol_zero <> fol_zero)
+  proof
+    assume Seq: pc_sequence({fol_zero});
+    Witness: (ex n being set st n in pilot_members(fol_zero, n) & fol_sequence({fol_zero}, n))
+    proof
+      thus thesis by Seq, PcSequenceDef, PilotMembersDef;
+    end;
+    Exclude: (for n being set st n in pilot_members(fol_zero, n) holds
+      fol_sequence({fol_zero}, n) implies fol_zero <> fol_zero)
+    proof
+      let n be set;
+      assume Length: n in pilot_members(fol_zero, n);
+      assume Graph: fol_sequence({fol_zero}, n);
+      Law: (fol_sequence({fol_zero}, n) implies not fol_zero in {fol_zero})
+      proof
+        thus thesis by PcSequenceRowsNonempty;
+      end;
+      thus thesis by Graph, Member, Law;
+    end;
+    thus thesis by Witness, Exclude;
+  end;
+  thus thesis by Empty, Present, PcSequenceDef, Impossible;
+end;

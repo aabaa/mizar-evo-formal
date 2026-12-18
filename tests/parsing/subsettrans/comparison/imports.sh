@@ -77,6 +77,11 @@ if [[ $2 = --pilot-assertion-160 || $2 = --pilot-transfer-160 || $2 = --pilot-as
   exit 0
 fi
 
+if [[ $2 = --pilot-pc-length ]]; then
+  source "$root/$P/comparison/pc-length.sh"
+  exit 0
+fi
+
 if [[ $2 = --pilot-openrow-158 ]]; then
   source "$root/$P/comparison/openrow.sh"
   exit 0
