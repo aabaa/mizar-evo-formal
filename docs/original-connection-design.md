@@ -424,3 +424,19 @@ fails for a non-pair or conflicting key. Witness, dependency and four
 clause controls stop as in S1. The next cut retains PcSequenceDef and
 stops at bare PcLengthDef existence (320 collected). Total 17 + 17 + 19
 cases on each path.
+
+### S3. Actual length
+
+On each path, E/U/admission checked 330/331/332 items. The full law,
+the equality to n for every fol_sequence(S,n), and zero for every
+nonsequence each checked at 333. A named PcSequenceLengthUnique
+instance closes the equality. The scratch #113 examples check through
+335, establishing the empty graph at length zero and rejecting
+{fol_zero} as a sequence. These are separate facts and universal uses.
+An additional direct ground conjunction of the two output equalities
+was unproved locally. A scratch block for that conjunction stopped
+at intake. Neither supplies positive or negative credit. The next
+bare GetLastIndex cut stops at existence (333 collected).
+All 17 final cases per path matched, including the false constant
+length for arbitrary sequence graphs, unguarded graph, wrong default,
+wrong witness, four citation mutations and broken dependency.

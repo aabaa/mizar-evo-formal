@@ -3144,10 +3144,248 @@ definition
   let S be set;
   pred PcSequenceDef: pc_sequence(S) means ex n being set st fol_sequence(S, n);
 end;
+
+:: Recover the exact domain of every sequence before comparing lengths.
+definition
+  let R be set;
+  let p be object;
+  private pred PcSupportHasKeyDef: pc_support_has_key(R, p) means
+    ex i being set st p = i & (ex x being set st (fol_value R, i, x));
+end;
+
+definition
+  let R, n be set;
+  private pred PcSupportKeysOfDef: pc_support_keys_of(R, n) means
+    for p being object holds p in n iff (pc_support_has_key R, p);
+end;
+
+theorem PcSupportLengthUnique:
+  for R, n, m being set st (pc_support_keys_of R, n) & (pc_support_keys_of R, m)
+  holds ex a being set st a = n & a = m
+proof
+  let R, n, m be set;
+  assume Input: (pc_support_keys_of R, n) & (pc_support_keys_of R, m);
+  Same: (for p being object holds p in n iff p in m)
+  proof
+    let p be object;
+    Left: (p in n iff (pc_support_has_key R, p))
+    proof
+      thus thesis by Input, PcSupportKeysOfDef;
+    end;
+    Right: (p in m iff (pc_support_has_key R, p))
+    proof
+      thus thesis by Input, PcSupportKeysOfDef;
+    end;
+    thus thesis by Left, Right;
+  end;
+  take n;
+  thus thesis by Same;
+end;
+
+definition
+  let R, n be set;
+  private pred PcSupportNoExtraDef: pc_support_no_extra(R, n) means
+    for p being object holds (pc_support_has_key R, p) implies p in n;
+end;
+
+theorem PcSupportSequenceKeys:
+  for R, n being set st (fol_sequence R, n) & (pc_support_no_extra R, n)
+  holds ex a being set st a = n & (pc_support_keys_of R, a)
+proof
+  let R, n be set;
+  assume Data: (fol_sequence R, n) & (pc_support_no_extra R, n);
+  Keys: (for p being object holds p in n iff (pc_support_has_key R, p))
+  proof
+    let p be object;
+    Left: (p in n implies (pc_support_has_key R, p))
+    proof
+      assume InRange: p in n;
+      thus thesis by Data, InRange, PcSupportHasKeyDef, FolSequenceDef, FolGraphDef, FolSetMembersDef;
+    end;
+    Right: ((pc_support_has_key R, p) implies p in n)
+    proof
+      Law: ((pc_support_no_extra R, n) & ((pc_support_has_key R, p) implies p in n))
+      proof
+        thus thesis by Data, PcSupportNoExtraDef;
+      end;
+      thus thesis by Law;
+    end;
+    thus thesis by Left, Right;
+  end;
+  take n;
+  thus thesis by Keys, PcSupportKeysOfDef;
+end;
+
+definition
+  let R be set;
+  private pred PcSupportExactDef: pc_support_exact(R) means
+    for n being set st (fol_sequence R, n) holds (pc_support_no_extra R, n);
+end;
+
+theorem PcSupportExactDomain:
+  for R being set holds (pc_support_exact R)
+proof
+  let R be set;
+  Exact: (for n being set st (fol_sequence R, n) holds (pc_support_no_extra R, n))
+  proof
+    let n be set;
+    assume Seq: (fol_sequence R, n);
+    Shape: (ex S being set st S = R & S = pc_support_rows(R, n))
+    proof
+      take R;
+      thus thesis by Seq, FolSequenceDef, FolGraphDef, PcSupportRowsDef, FolValueDef;
+    end;
+    Keys: (for p being object holds (pc_support_has_key R, p) implies p in n)
+    proof
+      let p be object;
+      assume Present: (pc_support_has_key R, p);
+      Cut: (ex x being set st pc_support_code(p, x) in pc_support_rows(R, n))
+      proof
+        thus thesis by Shape, Present, PcSupportHasKeyDef, FolValueDef, FolPairDef, PcSupportCodeDef, PcSupportMembersDef;
+      end;
+      thus thesis by Cut, FolValueDef, PcSupportRowsDef, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+    end;
+    thus thesis by Keys, PcSupportNoExtraDef;
+  end;
+  thus thesis by Exact, PcSupportExactDef;
+end;
+
+theorem PcSequenceKeys:
+  for S, n being set st fol_sequence(S, n) holds ex a being set st a = n & pc_support_keys_of(S, a)
+proof
+  let S, n be set;
+  assume Seq: fol_sequence(S, n);
+  Exact: (pc_support_exact(S))
+  proof
+    thus thesis by PcSupportExactDomain;
+  end;
+  Domain: (pc_support_exact(S) & (fol_sequence(S, n) implies pc_support_no_extra(S, n)))
+  proof
+    thus thesis by Exact, PcSupportExactDef;
+  end;
+  Keys: (fol_sequence(S, n) & pc_support_no_extra(S, n) implies
+    ex a being set st a = n & pc_support_keys_of(S, a))
+  proof
+    thus thesis by PcSupportSequenceKeys;
+  end;
+  take n;
+  thus thesis by Seq, Domain, Keys;
+end;
+
+theorem PcSequenceLengthUnique:
+  for S, n, m being set st fol_sequence(S, n) & fol_sequence(S, m)
+  holds n = m
+proof
+  let S, n, m be set;
+  assume Data: fol_sequence(S, n) & fol_sequence(S, m);
+  Left: (fol_sequence(S, n) implies ex a being set st a = n & pc_support_keys_of(S, a))
+  proof
+    thus thesis by PcSequenceKeys;
+  end;
+  Right: (fol_sequence(S, m) implies ex a being set st a = m & pc_support_keys_of(S, a))
+  proof
+    thus thesis by PcSequenceKeys;
+  end;
+  Same: (pc_support_keys_of(S, n) & pc_support_keys_of(S, m) implies
+    ex a being set st a = n & a = m)
+  proof
+    thus thesis by PcSupportLengthUnique;
+  end;
+  Both: (ex a being set st a = n & pc_support_keys_of(S, a) & pc_support_keys_of(S, m))
+  proof
+    take n;
+    thus thesis by Data, Left, Right;
+  end;
+  thus thesis by Both, Same;
+end;
+
+definition
+  let S be set;
+  private pred LengthTotalDef: length_total(S) means ex n being set st
+    (pc_sequence(S) & fol_sequence(S, n)) or (not pc_sequence(S) & n = fol_zero);
+end;
+
+theorem PcLengthExistence:
+  for S being set holds ex n being set st
+    (pc_sequence(S) & fol_sequence(S, n)) or (not pc_sequence(S) & n = fol_zero)
+proof
+  let S be set;
+  Present: (pc_sequence(S) implies length_total(S))
+  proof
+    assume Seq: pc_sequence(S);
+    :: The extra membership holds for every n. It lets Lift use the
+    :: very witness obtained from PcSequenceDef.
+    Witness: (ex n being set st n in pc_support_members(S, n) & fol_sequence(S, n))
+    proof
+      thus thesis by Seq, PcSequenceDef, PcSupportMembersDef;
+    end;
+    Lift: (for n being set st n in pc_support_members(S, n) holds
+      fol_sequence(S, n) implies length_total(S))
+    proof
+      let n be set;
+      assume Member: n in pc_support_members(S, n);
+      assume Length: fol_sequence(S, n);
+      Result: (ex r being set st
+        (pc_sequence(S) & fol_sequence(S, r)) or (not pc_sequence(S) & r = fol_zero))
+      proof
+        take n;
+        thus thesis by Seq, Length;
+      end;
+      thus thesis by Result, LengthTotalDef;
+    end;
+    thus thesis by Witness, Lift;
+  end;
+  Outside: (not pc_sequence(S) implies length_total(S))
+  proof
+    assume Bad: not pc_sequence(S);
+    Default: (ex r being set st
+      (pc_sequence(S) & fol_sequence(S, r)) or (not pc_sequence(S) & r = fol_zero))
+    proof
+      take fol_zero;
+      thus thesis by Bad;
+    end;
+    thus thesis by Default, LengthTotalDef;
+  end;
+  Total: (length_total(S))
+  proof
+    thus thesis by Present, Outside;
+  end;
+  thus thesis by Total, LengthTotalDef;
+end;
+
+theorem PcLengthUniqueness:
+  for S, x, y being set st
+    ((pc_sequence(S) & fol_sequence(S, x)) or (not pc_sequence(S) & x = fol_zero)) &
+    ((pc_sequence(S) & fol_sequence(S, y)) or (not pc_sequence(S) & y = fol_zero))
+  holds x = y
+proof
+  let S, x, y be set;
+  assume Results:
+    ((pc_sequence(S) & fol_sequence(S, x)) or (not pc_sequence(S) & x = fol_zero)) &
+    ((pc_sequence(S) & fol_sequence(S, y)) or (not pc_sequence(S) & y = fol_zero));
+  Same: (fol_sequence(S, x) & fol_sequence(S, y) implies x = y)
+  proof
+    thus thesis by PcSequenceLengthUnique;
+  end;
+  Outside: (not pc_sequence(S) implies x = y)
+  proof
+    assume Bad: not pc_sequence(S);
+    Zero: (ex r being set st r = fol_zero & x = r & y = r)
+    proof
+      take fol_zero;
+      thus thesis by Results, Bad;
+    end;
+    thus thesis by Zero;
+  end;
+  thus thesis by Results, Same, Outside;
+end;
+
 definition
   let S be set;
   func PcLengthDef: pc_length(S) -> set means
     (pc_sequence(S) & fol_sequence(S, it)) or (not pc_sequence(S) & it = fol_zero);
+  existence by PcLengthExistence;
+  uniqueness by PcLengthUniqueness;
 end;
 definition
   let S be set;

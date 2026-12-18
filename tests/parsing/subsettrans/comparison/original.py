@@ -132,6 +132,7 @@ U = "kernel.definition.uniqueness"
 T = "kernel.theorem.unproved"
 original, groups = identity()
 proofs = {
+    "PcLength": ("take n;", "take fol_zero;", "fol_sequence(S, pc_length(S))"),
     "PcLeft": ("take z;", "take fol_zero;", "ex b being set st z = fol_pair(pc_left(z), b)"),
     "PcRight": ("take z;", "take fol_zero;", "ex a being set st z = fol_pair(a, pc_right(z))"),
     "PcGet": ("take k;", "take fol_zero;", "for v being set st fol_value(R, k, v) holds v = pc_get(R, k)"),
@@ -223,6 +224,43 @@ def declaration(name):
         return
     yield "full", admit + use, "pass", name + "Use:"
     yield "wrong-default", admit + change(use, "= fol_zero", "= fol_one"), T
+    if name == "PcLength":
+        check = admit + """theorem PcLengthActual:
+  for S, n being set st fol_sequence(S, n) holds pc_length(S) = n
+proof
+  let S, n be set;
+  assume Seq: fol_sequence(S, n);
+  Witness: (ex m being set st fol_sequence(S, m))
+  proof
+    take n;
+    thus thesis by Seq;
+  end;
+  Present: (pc_sequence(S))
+  proof
+    thus thesis by Witness, PcSequenceDef;
+  end;
+  Measured: (fol_sequence(S, pc_length(S)))
+  proof
+    thus thesis by Present, PcLengthDef;
+  end;
+  Law: (fol_sequence(S, pc_length(S)) & fol_sequence(S, n) implies pc_length(S) = n)
+  proof
+    thus thesis by PcSequenceLengthUnique;
+  end;
+  thus thesis by Measured, Seq, Law;
+end;
+"""
+        yield "actual", check, "pass", "PcLengthActual:"
+        yield "nonsequence", admit + """theorem PcLengthDefault:
+  for S being set st not pc_sequence(S) holds pc_length(S) = fol_zero by PcLengthDef;
+""", "pass", "PcLengthDefault:"
+        # Carry #113's empty graph and junk set examples only in the client.
+        examples = historical(BASE, P / "comparison/pc_length.miz")
+        check += examples[examples.index("theorem PcSequenceRowsNonempty:"):].replace(
+            "Pilot", "PcSupport").replace("pilot_", "pc_support_")
+        yield "empty-junk", check, "pass", "PcLengthZeroCases:"
+        yield "wrong-length", change(check, "holds pc_length(S) = n", "holds pc_length(S) = fol_zero"), T
+        yield "next", admit + original[match.end()+1:groups["PcGetLastIndexDef"][0].end()] + "\n", E
     if name == "PcAdd":
         through = source.index("\nend;", source.index("func PcEnvironmentDef:")) + 6
         yield "environment", source[:through], "pass", "pc_environment:"
@@ -245,3 +283,4 @@ run_stage("S0", [("first", original[:groups["PcAddDef"][0].end()] + "\n", E),
 run_stage("PcAdd", declaration("PcAdd"))
 for target in ("PcLeft", "PcRight", "PcGet"):
     run_stage(target, declaration(target))
+run_stage("PcLength", declaration("PcLength"))
