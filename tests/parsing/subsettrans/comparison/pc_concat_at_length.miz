@@ -1,0 +1,39 @@
+:: #60. Admission-dependent draft, separate from pc_concat.miz.
+:: pc-concat.sh inserts the actual PcLengthDef before this fragment
+:: and appends the unchanged PcConcatDef only after both goals.
+theorem PcConcatAtLengthExistence:
+  for A, B being set holds
+    ex U being set st
+      (pc_sequence(A) & pc_sequence(B) & lib_concat(A, pc_length(A), B, pc_length(B), U)) or
+      ((not pc_sequence(A) or not pc_sequence(B)) & U = fol_zero)
+proof
+  let A, B be set;
+  Left: (concat_length(A, pc_length(A)))
+  proof
+    thus thesis by PcLengthDef, ConcatLengthDef;
+  end;
+  Right: (concat_length(B, pc_length(B)))
+  proof
+    thus thesis by PcLengthDef, ConcatLengthDef;
+  end;
+  Law: (concat_length(A, pc_length(A)) & concat_length(B, pc_length(B)) implies
+    concat_total(A, pc_length(A), B, pc_length(B)))
+  proof
+    thus thesis by ConcatTotal;
+  end;
+  Total: (ex i being set st i = pc_length(B) & concat_total(A, pc_length(A), B, i))
+  proof
+    take pc_length(B);
+    thus thesis by Law, Left, Right;
+  end;
+  thus thesis by Total, ConcatTotalDef, ConcatResultDef;
+end;
+
+theorem PcConcatAtLengthUniqueness:
+  for A, B, U, V being set st
+    ((pc_sequence(A) & pc_sequence(B) & lib_concat(A, pc_length(A), B, pc_length(B), U)) or
+      ((not pc_sequence(A) or not pc_sequence(B)) & U = fol_zero)) &
+    ((pc_sequence(A) & pc_sequence(B) & lib_concat(A, pc_length(A), B, pc_length(B), V)) or
+      ((not pc_sequence(A) or not pc_sequence(B)) & V = fol_zero))
+  holds U = V
+  by PcConcatUniqueness;
