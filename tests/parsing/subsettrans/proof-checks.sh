@@ -16,6 +16,7 @@ if (( $# )); then
     --pilot-state-161) V=3af16bcb1a99a5fed3f28bb3d42f574998504b82 ;;
     --pilot-assignment) V=3d4e7fbf96e37901f706a7129a08789c91f7b883 ;;
     --pilot-binding|--pilot-groups|--pilot-classification) V=09c54809c52571c1300f9ac5ce12dcfe92014306 ;;
+    --pilot-nat-add) V=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4 ;;
     --matches-157|--projections-157) V=9f9b38bd8c0107bef6d6e49e2d1592d290c6cd1c ;;
     --loops-155) V=b724ff5ff1be454122e6193d00296d4bbe84a3ac ;;
     --fields-154) V=b67a00b92663999a15f65fb713aa96cdb300ab8e ;;
@@ -77,7 +78,7 @@ done
 if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-* || ${1-} = --cuts-* || ${1-} = --tables-149 || ${1-} = --scan-149 || ${1-} = --inputs-153 || ${1-} = --fields-154 || ${1-} = --loops-155 || ${1-} = --matches-157 || ${1-} = --projections-157 || ${1-} = --hit-158 ]]; then
   echo 'mizar-kernel = { path = "../processor/crates/mizar-kernel" }' >> "$W/probe/Cargo.toml"
 fi
-if [[ ${1-} = --pilot-*-160 || ${1-} = --pilot-assignment || ${1-} = --pilot-binding || ${1-} = --pilot-groups || ${1-} = --pilot-classification ]]; then
+if [[ ${1-} = --pilot-*-160 || ${1-} = --pilot-assignment || ${1-} = --pilot-binding || ${1-} = --pilot-groups || ${1-} = --pilot-classification || ${1-} = --pilot-nat-add ]]; then
   echo 'mizar-syntax = { path = "../processor/crates/mizar-syntax" }' >> "$W/probe/Cargo.toml"
 fi
 if [[ ${1-} = --pilot-state-161 ]]; then
@@ -111,7 +112,7 @@ touch "$W/unit/src/lib.rs"
 (cd "$W/unit"; cargo generate-lockfile --offline)
 
 if [[ ${1-} = --pilot-* || ${1-} = --loops-155 || ${1-} = --matches-157 || ${1-} = --projections-157 || ${1-} = --hit-158 ]]; then
-  if [[ $1 != --pilot-*-160 ]]; then
+  if [[ $1 != --pilot-*-160 && $1 != --pilot-nat-add ]]; then
     (cd "$W/processor"; cargo build --offline --locked -p mizar-driver --bin cargo-mizar)
   fi
   if [[ $1 = --pilot-state-161 ]]; then

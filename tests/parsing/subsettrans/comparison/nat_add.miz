@@ -1,0 +1,1371 @@
+:: #60, D4. Old-signature fragment for the strict importing pilot.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§10.3.2–3, 16.2–6.
+:: nat-add.sh places only the cited arithmetic and graph prerequisites
+:: ahead of this fragment. Its last two statements expand the full body
+:: with set results, before the functor or any subsequent declaration.
+
+:: Bounded induction on the finite ordinals of FolNaturalDef.
+definition
+  let x, h be set;
+  private pred AddLeDef: add_le(x, h) means x = h or x in h;
+end;
+
+definition
+  let A, h be set;
+  private pred AddTopDef: add_top(A, h) means
+    for x being set st x in A holds add_le(x, h);
+end;
+
+definition
+  let M, i be set;
+  private pred AddBottomDef: add_bottom(M, i) means
+    for x being set st x in M holds add_le(i, x);
+end;
+
+definition
+  let A be set;
+  private pred AddEndsDef: add_ends(A) means
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b));
+end;
+
+theorem AddMember:
+  for n, i being set st fol_natural(n) & i in n holds
+    ex k being set st k = i & fol_natural(k) & fol_subset(k, n) & not k in k
+proof
+  let n, i be set;
+  assume Input: fol_natural(n) & i in n;
+  Below: (fol_transitive(i) & fol_subset(i, n) & not i in i)
+  proof
+    thus thesis by Input, FolNaturalDef, FolTransitiveDef;
+  end;
+  Strict: (for x being set st x in i holds fol_transitive(x) & not x in x)
+  proof
+    thus thesis by Input, Below, FolNaturalDef, FolSubsetDef;
+  end;
+  Order: (for x, y being set st x in i & y in i holds x in y or x = y or y in x)
+  proof
+    let x, y be set;
+    assume Keys: x in i & y in i;
+    Old: (x in n & y in n)
+    proof
+      thus thesis by Below, Keys, FolSubsetDef;
+    end;
+    Law: (fol_natural(n) & (x in n & y in n implies x in y or x = y or y in x))
+    proof
+      thus thesis by Input, FolNaturalDef;
+    end;
+    thus thesis by Law, Old;
+  end;
+  Ends: (for A being set st fol_subset(A, i) & A <> fol_zero holds add_ends(A))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, i) & A <> fol_zero;
+    Old: (fol_subset(A, n))
+    proof
+      thus thesis by Part, Below, FolSubsetDef;
+    end;
+    Extrema: (fol_natural(n) & (for B being set st fol_subset(B, n) & B <> fol_zero holds add_ends(B)))
+    proof
+      thus thesis by Input, FolNaturalDef, AddEndsDef;
+    end;
+    Law: (fol_subset(A, n) & (fol_subset(A, n) & A <> fol_zero implies add_ends(A)))
+    proof
+      thus thesis by Old, Extrema;
+    end;
+    thus thesis by Law, Part;
+  end;
+  take i;
+  thus thesis by Below, Strict, Order, Ends, FolNaturalDef, AddEndsDef;
+end;
+
+:: Membership in the ordinal and maximality suffice to reconstruct S(h).
+theorem AddPredecessor:
+  for i, h being set st fol_natural(i) & h in i & add_top(i, h)
+  holds ex k being set st k = i & k = pilot_succ(h) & fol_natural(h)
+proof
+  let i, h be set;
+  assume Data: fol_natural(i) & h in i & add_top(i, h);
+  Member: (fol_natural(i) & h in i implies
+    ex k being set st k = h & fol_natural(k) & fol_subset(k, i) & not k in k)
+  proof
+    thus thesis by AddMember;
+  end;
+  Old: (fol_natural(h) & fol_subset(h, i))
+  proof
+    thus thesis by Member, Data;
+  end;
+  Same: (for x being object holds x in i iff x in pilot_succ(h))
+  proof
+    let x be object;
+    Upper: (x in i implies x = h or x in h)
+    proof
+      thus thesis by Data, AddTopDef, AddLeDef, FolNaturalDef, FolTransitiveDef, FolSetMembersDef;
+    end;
+    Lower: (x in h implies x in i)
+    proof
+      thus thesis by Old, FolSubsetDef;
+    end;
+    thus thesis by Data, Upper, Lower, PilotSuccDef;
+  end;
+  take i;
+  thus thesis by Same, Old;
+end;
+
+:: A nonzero counterexample passes failure to its greatest member.
+definition
+  let M be set;
+  private pred AddDescentDef: add_descent(M) means
+    for i being set st i in M holds for h being set st h in i holds
+      add_top(i, h) implies h in M;
+end;
+
+theorem AddInduction:
+  for n, M being set st fol_natural(n) & fol_subset(M, n) &
+    not fol_zero in M & add_descent(M)
+  holds ex A being set st A = M & A = fol_zero
+proof
+  let n, M be set;
+  assume Data: fol_natural(n) & fol_subset(M, n) & not fol_zero in M & add_descent(M);
+  Down: (add_descent(M))
+  proof
+    thus thesis by Data;
+  end;
+  Bounds: (for A being set st fol_subset(A, n) & A <> fol_zero holds add_ends(A))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, n) & A <> fol_zero;
+    Both: (fol_natural(n) & (for B being set st fol_subset(B, n) & B <> fol_zero holds add_ends(B)))
+    proof
+      thus thesis by Data, FolNaturalDef, AddEndsDef;
+    end;
+    Law: (fol_natural(n) & (fol_subset(A, n) & A <> fol_zero implies add_ends(A)))
+    proof
+      thus thesis by Both;
+    end;
+    thus thesis by Law, Part;
+  end;
+  NoLeast: (for i being set st i in M holds not add_bottom(M, i))
+  proof
+    let i be set;
+    assume Failure: i in M;
+    Key: (i in n)
+    proof
+      thus thesis by Data, Failure, FolSubsetDef;
+    end;
+    Strict: (not i in i & fol_subset(i, n))
+    proof
+      thus thesis by Key, Data, FolNaturalDef, FolTransitiveDef;
+    end;
+    Positive: (i <> fol_zero)
+    proof
+      Same: (i = fol_zero implies fol_zero in M)
+      proof
+        thus thesis by Failure;
+      end;
+      thus thesis by Same, Data;
+    end;
+    Last: (ex h being set st h in i & (for x being set st x in i holds x = h or x in h))
+    proof
+      Law: (fol_subset(i, n) & i <> fol_zero implies add_ends(i))
+      proof
+        thus thesis by Bounds;
+      end;
+      Ends: (add_ends(i))
+      proof
+        thus thesis by Law, Positive, Strict;
+      end;
+      thus thesis by Ends, AddEndsDef;
+    end;
+    Maximal: (ex h being set st h in i & (for x being set st x in i holds add_le(x, h)))
+    proof
+      thus thesis by Last, AddLeDef;
+    end;
+    Top: (ex h being set st h in i & add_top(i, h))
+    proof
+      thus thesis by Maximal, AddTopDef;
+    end;
+    Earlier: (add_bottom(M, i) implies not i in M)
+    proof
+      assume Least: add_bottom(M, i);
+      Below: (for h being set st h in i holds not add_top(i, h))
+      proof
+        let h be set;
+        assume Prior: h in i;
+        Pass: (add_top(i, h) implies h in M)
+        proof
+          thus thesis by Down, Failure, Prior, AddDescentDef;
+        end;
+        Limit: (h in M implies i = h or i in h)
+        proof
+          thus thesis by Least, AddBottomDef, AddLeDef;
+        end;
+        Same: (i = h implies i in i)
+        proof
+          thus thesis by Prior;
+        end;
+        Cycle: (i in h implies i in i)
+        proof
+          thus thesis by Prior, Key, Data, FolNaturalDef, FolTransitiveDef, FolSubsetDef;
+        end;
+        Fresh: (not i in i)
+        proof
+          thus thesis by Strict;
+        end;
+        thus thesis by Pass, Limit, Same, Cycle, Fresh;
+      end;
+      thus thesis by Below, Top;
+    end;
+    thus thesis by Earlier, Failure;
+  end;
+  Empty: (M <> fol_zero implies M = fol_zero)
+  proof
+    assume Nonempty: M <> fol_zero;
+    Law: (fol_subset(M, n) & M <> fol_zero implies add_ends(M))
+    proof
+      thus thesis by Bounds;
+    end;
+    Part: (fol_subset(M, n))
+    proof
+      thus thesis by Data;
+    end;
+    Ends: (add_ends(M))
+    proof
+      thus thesis by Part, Nonempty, Law;
+    end;
+    First: (ex i being set st i in M & (for x being set st x in M holds i = x or i in x))
+    proof
+      thus thesis by Ends, AddEndsDef;
+    end;
+    Minimal: (ex i being set st i in M & (for x being set st x in M holds add_le(i, x)))
+    proof
+      thus thesis by First, AddLeDef;
+    end;
+    Bottom: (ex i being set st i in M & add_bottom(M, i))
+    proof
+      thus thesis by Minimal, AddBottomDef;
+    end;
+    thus thesis by Bottom, NoLeast;
+  end;
+  take M;
+  thus thesis by Empty;
+end;
+
+:: Unpack the three existential witnesses together. Membership in {i,j},
+:: {j,x} and {x,y} follows from pairing and supplies explicit set bounds
+:: for the three successive specializations. It imposes no choice of row.
+definition
+  let D, i, j, x, y be set;
+  private pred AddRowDef: add_row(D, i, j, x, y) means
+    fol_successor(i, j) & fol_value(D, i, x) & fol_value(D, j, y) & fol_successor(x, y);
+end;
+
+definition
+  let D, i be set;
+  private pred AddStepDef: add_step(D, i) means
+    ex j, x, y being set st j in pilot_members(i, j) & x in pilot_members(j, x) &
+      y in pilot_members(x, y) & add_row(D, i, j, x, y);
+end;
+
+theorem AddUnpack:
+  for D, i being set st pilot_recurrence(D, i) holds add_step(D, i)
+  by PilotRecurrenceDef, AddStepDef, PilotMembersDef, AddRowDef;
+
+theorem AddKeepStep:
+  for D, i, n, t being set st pilot_recurrence(D, i)
+  holds pilot_recurrence(pilot_push(D, n, t), i)
+proof
+  let D, i, n, t be set;
+  assume Old: pilot_recurrence(D, i);
+  Law: (pilot_recurrence(D, i) implies add_step(D, i))
+  proof
+    thus thesis by AddUnpack;
+  end;
+  Rows: (add_step(D, i))
+  proof
+    thus thesis by Law, Old;
+  end;
+  Copy: (for j being set st j in pilot_members(i, j) holds
+    for x being set st x in pilot_members(j, x) holds
+    for y being set st y in pilot_members(x, y) holds
+      add_row(D, i, j, x, y) implies pilot_recurrence(pilot_push(D, n, t), i))
+  proof
+    let j be set;
+    assume Index: j in pilot_members(i, j);
+    let x be set;
+    assume Before: x in pilot_members(j, x);
+    let y be set;
+    assume After: y in pilot_members(x, y);
+    assume Row: add_row(D, i, j, x, y);
+    Step: (ex k, u, v being set st fol_successor(i, k) & fol_value(pilot_push(D, n, t), i, u) &
+      fol_value(pilot_push(D, n, t), k, v) & fol_successor(u, v))
+    proof
+      take j, x, y;
+      thus thesis by Row, AddRowDef, PilotPushDef, FolValueDef;
+    end;
+    thus thesis by Step, PilotRecurrenceDef;
+  end;
+  thus thesis by Rows, Copy, AddStepDef;
+end;
+
+:: The invariant includes both endpoint rows, a graph on exactly S(b)
+:: and every transition below b. Keep the graph and endpoint together.
+definition
+  let a, b be set;
+  private pred AddReadyDef: add_ready(a, b) means
+    ex D, c being set st D in pilot_members(fol_zero, D) & c in pilot_members(D, c) &
+      pilot_trace(D, pilot_succ(b), a, b, c) & fol_natural(c);
+end;
+
+definition
+  let a, b be set;
+  private pred AddExistsDef: add_exists(a, b) means
+    ex c being set st lib_nat_add(a, b, c);
+end;
+
+theorem AddStart:
+  for a being set st fol_natural(a) holds add_ready(a, fol_zero)
+proof
+  let a be set;
+  assume Nat: fol_natural(a);
+  Law: (fol_natural(a) implies lib_nat_add(a, fol_zero, a) & fol_zero in fol_one &
+    fol_successor(fol_zero, fol_one) & pilot_sum(a, fol_zero, a))
+  proof
+    thus thesis by PilotAddZero;
+  end;
+  First: (fol_successor(fol_zero, fol_one))
+  proof
+    thus thesis by Nat, Law;
+  end;
+  Same: (fol_one = pilot_succ(fol_zero))
+  proof
+    thus thesis by First, FolSuccessorDef, PilotSuccDef;
+  end;
+  Graphs: (fol_sequence(fol_zero, fol_zero) & fol_sequence(src_seq1(a), fol_one) &
+    (for i, x being set holds (fol_value(src_seq1(a), i, x) iff i = fol_zero & x = a)))
+  proof
+    thus thesis by PilotSingleRow;
+  end;
+  Start: (fol_value(src_seq1(a), fol_zero, a))
+  proof
+    Row: (fol_pair(fol_zero, a) in {fol_pair(fol_zero, a)})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Row, SrcSeq1Def, FolValueDef;
+  end;
+  Trace: (pilot_trace(src_seq1(a), fol_one, a, fol_zero, a))
+  proof
+    thus thesis by First, Graphs, Start, PilotTraceDef, FolZeroDef;
+  end;
+  Change: (for m, n being set st m = n & pilot_trace(src_seq1(a), m, a, fol_zero, a)
+    holds pilot_trace(src_seq1(a), n, a, fol_zero, a))
+  proof
+    let m, n be set;
+    assume Equal: m = n & pilot_trace(src_seq1(a), m, a, fol_zero, a);
+    thus thesis by Equal;
+  end;
+  Transfer: (fol_one = pilot_succ(fol_zero) & pilot_trace(src_seq1(a), fol_one, a, fol_zero, a)
+    implies pilot_trace(src_seq1(a), pilot_succ(fol_zero), a, fol_zero, a))
+  proof
+    thus thesis by Change;
+  end;
+  Ready: (ex D, c being set st D in pilot_members(fol_zero, D) & c in pilot_members(D, c) &
+    pilot_trace(D, pilot_succ(fol_zero), a, fol_zero, c) & fol_natural(c))
+  proof
+    take src_seq1(a), a;
+    thus thesis by Nat, Trace, Same, Transfer, PilotMembersDef;
+  end;
+  thus thesis by Ready, AddReadyDef;
+end;
+
+:: Append (n,S(c)) at n = S(k). At indices below k use the old
+:: witnesses unchanged. Only k uses the newly appended pair.
+theorem AddExtend:
+  for a, k, n, D, c being set st pilot_trace(D, n, a, k, c) & fol_natural(c)
+  holds add_ready(a, n)
+proof
+  let a, k, n, D, c be set;
+  assume Run: pilot_trace(D, n, a, k, c) & fol_natural(c);
+  Length: (fol_successor(k, n) & fol_natural(n) & fol_sequence(D, n))
+  proof
+    thus thesis by Run, PilotTraceDef, FolSuccessorDef;
+  end;
+  Next: (fol_successor(n, pilot_succ(n)))
+  proof
+    Law: (fol_natural(n) implies ex m being set st m = pilot_succ(n) & fol_successor(n, m))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    thus thesis by Length, Law;
+  end;
+  Step: (fol_successor(c, pilot_succ(c)))
+  proof
+    Law: (fol_natural(c) implies ex m being set st m = pilot_succ(c) & fol_successor(c, m))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    thus thesis by Run, Law;
+  end;
+  Push: (fol_sequence(D, n) & fol_successor(n, pilot_succ(n)) implies
+    fol_sequence(pilot_push(D, n, pilot_succ(c)), pilot_succ(n)) &
+    fol_value(pilot_push(D, n, pilot_succ(c)), n, pilot_succ(c)) &
+    (for i, x being set st fol_value(D, i, x) holds fol_value(pilot_push(D, n, pilot_succ(c)), i, x)))
+  proof
+    thus thesis by PilotPush;
+  end;
+  Graph: (fol_sequence(pilot_push(D, n, pilot_succ(c)), pilot_succ(n)) &
+    fol_value(pilot_push(D, n, pilot_succ(c)), n, pilot_succ(c)))
+  proof
+    Before: (fol_sequence(D, n))
+    proof
+      thus thesis by Length;
+    end;
+    thus thesis by Push, Next, Before;
+  end;
+  Kept: (fol_value(pilot_push(D, n, pilot_succ(c)), fol_zero, a) &
+    fol_value(pilot_push(D, n, pilot_succ(c)), k, c))
+  proof
+    thus thesis by Run, PilotTraceDef, FolValueDef, PilotPushDef;
+  end;
+  Last: (pilot_recurrence(pilot_push(D, n, pilot_succ(c)), k))
+  proof
+    Witness: (ex j, x, y being set st fol_successor(k, j) &
+      fol_value(pilot_push(D, n, pilot_succ(c)), k, x) &
+      fol_value(pilot_push(D, n, pilot_succ(c)), j, y) & fol_successor(x, y))
+    proof
+      take n, c, pilot_succ(c);
+      thus thesis by Length, Step, Kept, Graph;
+    end;
+    thus thesis by Witness, PilotRecurrenceDef;
+  end;
+  All: (for i being set st i in n holds pilot_recurrence(pilot_push(D, n, pilot_succ(c)), i))
+  proof
+    let i be set;
+    assume Index: i in n;
+    Split: (i in n iff i in k or i = k)
+    proof
+      thus thesis by Length, FolSuccessorDef;
+    end;
+    Old: (i in k implies pilot_recurrence(pilot_push(D, n, pilot_succ(c)), i))
+    proof
+      assume Before: i in k;
+      Linked: (pilot_recurrence(D, i))
+      proof
+        thus thesis by Before, Run, PilotTraceDef;
+      end;
+      Copy: (pilot_recurrence(D, i) implies pilot_recurrence(pilot_push(D, n, pilot_succ(c)), i))
+      proof
+        thus thesis by AddKeepStep;
+      end;
+      thus thesis by Linked, Copy;
+    end;
+    New: (i = k implies pilot_recurrence(pilot_push(D, n, pilot_succ(c)), i))
+    proof
+      thus thesis by Last;
+    end;
+    thus thesis by Index, Split, Old, New;
+  end;
+  Value: (fol_natural(pilot_succ(c)))
+  proof
+    thus thesis by Step, FolSuccessorDef;
+  end;
+  Ready: (ex E, t being set st E in pilot_members(fol_zero, E) & t in pilot_members(E, t) &
+    pilot_trace(E, pilot_succ(n), a, n, t) & fol_natural(t))
+  proof
+    take pilot_push(D, n, pilot_succ(c)), pilot_succ(c);
+    thus thesis by Value, Next, Graph, Kept, All, PilotTraceDef, PilotMembersDef;
+  end;
+  thus thesis by Ready, AddReadyDef;
+end;
+
+theorem AddAdvance:
+  for a, k being set st add_ready(a, k) holds add_ready(a, pilot_succ(k))
+proof
+  let a, k be set;
+  assume Ready: add_ready(a, k);
+  Extend: (for D being set st D in pilot_members(fol_zero, D) holds
+    for c being set st c in pilot_members(D, c) holds
+      pilot_trace(D, pilot_succ(k), a, k, c) & fol_natural(c) implies add_ready(a, pilot_succ(k)))
+  proof
+    let D be set;
+    assume Graph: D in pilot_members(fol_zero, D);
+    let c be set;
+    assume Value: c in pilot_members(D, c);
+    thus thesis by AddExtend;
+  end;
+  Apply: (ex i being set st i = k & add_ready(a, pilot_succ(i)))
+  proof
+    take k;
+    thus thesis by Ready, Extend, AddReadyDef;
+  end;
+  thus thesis by Apply;
+end;
+
+theorem AddResult:
+  for a, b being set st fol_natural(a) & fol_natural(b) & add_ready(a, b)
+  holds add_exists(a, b)
+proof
+  let a, b be set;
+  assume Input: fol_natural(a) & fol_natural(b) & add_ready(a, b);
+  Active: (add_ready(a, b))
+  proof
+    thus thesis by Input;
+  end;
+  Result: (for D being set st D in pilot_members(fol_zero, D) holds
+    for c being set st c in pilot_members(D, c) holds
+    pilot_trace(D, pilot_succ(b), a, b, c) & fol_natural(c) implies add_exists(a, b))
+  proof
+    let D be set;
+    assume Graph: D in pilot_members(fol_zero, D);
+    let c be set;
+    assume Value: c in pilot_members(D, c);
+    assume Data: pilot_trace(D, pilot_succ(b), a, b, c) & fol_natural(c);
+    Witness: (ex T, n being set st pilot_trace(T, n, a, b, c))
+    proof
+      take D, pilot_succ(b);
+      thus thesis by Data;
+    end;
+    Total: (ex x being set st lib_nat_add(a, b, x))
+    proof
+      take c;
+      thus thesis by Witness, Data, Input, LibNatAddDef, PilotTraceDef, PilotRecurrenceDef;
+    end;
+    thus thesis by Total, AddExistsDef;
+  end;
+  thus thesis by Active, Result, AddReadyDef;
+end;
+
+definition
+  let a, n be set;
+  private func AddMissingDef: add_missing(a, n) -> set means
+    for p being object holds p in it iff p in n &
+      (ex i being set st p = i & not add_ready(a, i));
+end;
+
+:: Separate failures in S(b). For a least failure i, its predecessor
+:: h would also have to fail, since AddAdvance constructs the next trace.
+theorem AddConstruct:
+  for a, b being set st fol_natural(a) & fol_natural(b)
+  holds add_ready(a, b)
+proof
+  let a, b be set;
+  assume Inputs: fol_natural(a) & fol_natural(b);
+  Length: (fol_natural(pilot_succ(b)) & b in pilot_succ(b))
+  proof
+    Law: (fol_natural(b) implies ex n being set st n = pilot_succ(b) & fol_successor(b, n))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    Next: (fol_successor(b, pilot_succ(b)))
+    proof
+      thus thesis by Law, Inputs;
+    end;
+    thus thesis by Next, FolSuccessorDef, PilotSuccDef;
+  end;
+  Base: (add_ready(a, fol_zero))
+  proof
+    Init: (fol_natural(a) implies add_ready(a, fol_zero))
+    proof
+      thus thesis by AddStart;
+    end;
+    thus thesis by Init, Inputs;
+  end;
+  Complete: (for n, M being set st fol_natural(n) & M = add_missing(a, n)
+    holds ex A being set st A = M & A = fol_zero)
+  proof
+    let n, M be set;
+    assume Cut: fol_natural(n) & M = add_missing(a, n);
+    Part: (fol_subset(M, n) & not fol_zero in M)
+    proof
+      thus thesis by Cut, Base, AddMissingDef, FolSubsetDef;
+    end;
+    Descent: (for i being set st i in M holds for h being set st h in i holds
+      add_top(i, h) implies h in M)
+    proof
+      let i be set;
+      assume Failed: i in M;
+      let h be set;
+      assume Prior: h in i;
+      assume Top: add_top(i, h);
+      Missing: (i in n & not add_ready(a, i))
+      proof
+        thus thesis by Failed, Cut, AddMissingDef;
+      end;
+      Natural: (fol_natural(i) & fol_subset(i, n))
+      proof
+        Law: (fol_natural(n) & i in n implies
+          ex k being set st k = i & fol_natural(k) & fol_subset(k, n) & not k in k)
+        proof
+          thus thesis by AddMember;
+        end;
+        Key: (i in n)
+        proof
+          thus thesis by Missing;
+        end;
+        thus thesis by Key, Cut, Law;
+      end;
+      Same: (i = pilot_succ(h))
+      proof
+        Prev: (fol_natural(i) & h in i & add_top(i, h) implies
+          ex k being set st k = i & k = pilot_succ(h) & fol_natural(h))
+        proof
+          thus thesis by AddPredecessor;
+        end;
+        Nat: (fol_natural(i))
+        proof
+          thus thesis by Natural;
+        end;
+        thus thesis by Prev, Nat, Prior, Top;
+      end;
+      Step: (add_ready(a, h) implies add_ready(a, pilot_succ(h)))
+      proof
+        thus thesis by AddAdvance;
+      end;
+      Key: (h in n)
+      proof
+        thus thesis by Natural, Prior, FolSubsetDef;
+      end;
+      thus thesis by Cut, Key, Missing, Same, Step, AddMissingDef;
+    end;
+    Down: (add_descent(M))
+    proof
+      thus thesis by Descent, AddDescentDef;
+    end;
+    Law: (fol_natural(n) & fol_subset(M, n) & not fol_zero in M & add_descent(M)
+      implies ex A being set st A = M & A = fol_zero)
+    proof
+      thus thesis by AddInduction;
+    end;
+    take M;
+    thus thesis by Law, Cut, Part, Down;
+  end;
+  Apply: (fol_natural(pilot_succ(b)) &
+    add_missing(a, pilot_succ(b)) = add_missing(a, pilot_succ(b)) implies
+    ex A being set st A = add_missing(a, pilot_succ(b)) & A = fol_zero)
+  proof
+    thus thesis by Complete;
+  end;
+  Empty: (add_missing(a, pilot_succ(b)) = fol_zero)
+  proof
+    thus thesis by Apply, Length;
+  end;
+  Absent: (not b in add_missing(a, pilot_succ(b)))
+  proof
+    Impossible: (b in add_missing(a, pilot_succ(b)) implies b in fol_zero)
+    proof
+      thus thesis by Empty;
+    end;
+    thus thesis by Impossible, FolZeroDef;
+  end;
+  thus thesis by Length, Absent, AddMissingDef;
+end;
+
+theorem AddNatTotal:
+  for a, b being set st fol_natural(a) & fol_natural(b)
+  holds add_exists(a, b)
+proof
+  let a, b be set;
+  assume Inputs: fol_natural(a) & fol_natural(b);
+  Construct: (fol_natural(a) & fol_natural(b) implies add_ready(a, b))
+  proof
+    thus thesis by AddConstruct;
+  end;
+  Ready: (add_ready(a, b))
+  proof
+    thus thesis by Inputs, Construct;
+  end;
+  Result: (fol_natural(a) & fol_natural(b) & add_ready(a, b) implies
+    add_exists(a, b))
+  proof
+    thus thesis by AddResult;
+  end;
+  Witness: (ex i being set st i = b & add_exists(a, i))
+  proof
+    take b;
+    thus thesis by Inputs, Ready, Result;
+  end;
+  thus thesis by Witness;
+end;
+
+theorem AddExistence:
+  for a, b being set st fol_natural(a) & fol_natural(b) holds ex c being set st lib_nat_add(a, b, c)
+proof
+  let a, b be set;
+  assume Inputs: fol_natural(a) & fol_natural(b);
+  Law: (fol_natural(a) & fol_natural(b) implies add_exists(a, b))
+  proof
+    thus thesis by AddNatTotal;
+  end;
+  Total: (ex i being set st i = b & add_exists(a, i))
+  proof
+    take b;
+    thus thesis by Inputs, Law;
+  end;
+  thus thesis by Total, AddExistsDef;
+end;
+
+:: Canonicalize a supplied successor without using the pending addition.
+theorem AddCanonical:
+  for i, j being set st fol_successor(i, j) holds j = pilot_succ(i)
+proof
+  let i, j be set;
+  assume Step: fol_successor(i, j);
+  Law: (fol_natural(i) implies ex m being set st m = pilot_succ(i) & fol_successor(i, m))
+  proof
+    thus thesis by PilotMakeSuccessor;
+  end;
+  Nat: (fol_natural(i))
+  proof
+    thus thesis by Step, FolSuccessorDef;
+  end;
+  Made: (ex m being set st m = pilot_succ(i) & fol_successor(i, m))
+  proof
+    take pilot_succ(i);
+    thus thesis by Law, Nat;
+  end;
+  Unique: (fol_successor(i, j) & fol_successor(i, pilot_succ(i)) implies
+    ex m being set st m = j & m = pilot_succ(i))
+  proof
+    thus thesis by PilotSuccessorUnique;
+  end;
+  thus thesis by Unique, Made, Step;
+end;
+
+:: Functionality fixes the input of an arbitrary recurrence witness.
+:: Successor uniqueness fixes its next key and output independently.
+theorem AddNextValue:
+  for D, n, i, v being set st fol_sequence(D, n) & i in n &
+    fol_value(D, i, v) & pilot_recurrence(D, i)
+  holds fol_value(D, pilot_succ(i), pilot_succ(v))
+proof
+  let D, n, i, v be set;
+  assume Data: fol_sequence(D, n) & i in n & fol_value(D, i, v) & pilot_recurrence(D, i);
+  Step: (add_step(D, i))
+  proof
+    Law: (pilot_recurrence(D, i) implies add_step(D, i))
+    proof
+      thus thesis by AddUnpack;
+    end;
+    thus thesis by Data, Law;
+  end;
+  Read: (for j being set st j in pilot_members(i, j) holds
+    for x being set st x in pilot_members(j, x) holds
+    for y being set st y in pilot_members(x, y) holds
+      add_row(D, i, j, x, y) implies fol_value(D, pilot_succ(i), pilot_succ(v)))
+  proof
+    let j be set;
+    assume Index: j in pilot_members(i, j);
+    let x be set;
+    assume Before: x in pilot_members(j, x);
+    let y be set;
+    assume After: y in pilot_members(x, y);
+    assume Row: add_row(D, i, j, x, y);
+    Source: (x = v)
+    proof
+      thus thesis by Row, Data, AddRowDef, FolSequenceDef, FolGraphDef;
+    end;
+    Target: (j = pilot_succ(i) & y = pilot_succ(v))
+    proof
+      Position: (fol_successor(i, j) implies j = pilot_succ(i))
+      proof
+        thus thesis by AddCanonical;
+      end;
+      Payload: (fol_successor(v, y) implies y = pilot_succ(v))
+      proof
+        thus thesis by AddCanonical;
+      end;
+      thus thesis by Row, Position, Payload, Source, AddRowDef;
+    end;
+    Stored: (ex r being set st r = y & fol_value(D, j, r))
+    proof
+      take y;
+      thus thesis by Row, AddRowDef;
+    end;
+    thus thesis by Stored, Target;
+  end;
+  thus thesis by Step, Read, AddStepDef;
+end;
+
+:: The traces are independent. Only the value at the current key is shared.
+definition
+  let D, E, i be set;
+  private pred AddAgreeDef: add_agree(D, E, i) means
+    ex v being set st v in pilot_members(i, v) & fol_value(D, i, v) & fol_value(E, i, v);
+end;
+
+definition
+  let D, b be set;
+  private pred AddRunDef: add_run(D, b) means
+    fol_sequence(D, pilot_succ(b)) &
+    (for i being set st i in b holds pilot_recurrence(D, i));
+end;
+
+theorem AddRead:
+  for D, b, i, v being set st add_run(D, b) & i in b & fol_value(D, i, v)
+  holds fol_value(D, pilot_succ(i), pilot_succ(v))
+proof
+  let D, b, i, v be set;
+  assume Input: add_run(D, b) & i in b & fol_value(D, i, v);
+  Available: (fol_sequence(D, pilot_succ(b)) & i in pilot_succ(b) &
+    fol_value(D, i, v) & pilot_recurrence(D, i))
+  proof
+    thus thesis by Input, AddRunDef, PilotSuccDef;
+  end;
+  Rule: (fol_sequence(D, pilot_succ(b)) & i in pilot_succ(b) &
+    fol_value(D, i, v) & pilot_recurrence(D, i) implies
+    fol_value(D, pilot_succ(i), pilot_succ(v)))
+  proof
+    thus thesis by AddNextValue;
+  end;
+  Next: (ex y being set st y = pilot_succ(v) & fol_value(D, pilot_succ(i), y))
+  proof
+    take pilot_succ(v);
+    thus thesis by Available, Rule;
+  end;
+  thus thesis by Next;
+end;
+
+theorem AddAgreeStep:
+  for D, E, b, i being set st add_run(D, b) & add_run(E, b) & i in b & add_agree(D, E, i)
+  holds add_agree(D, E, pilot_succ(i))
+proof
+  let D, E, b, i be set;
+  assume Data: add_run(D, b) & add_run(E, b) & i in b & add_agree(D, E, i);
+  Common: (add_agree(D, E, i))
+  proof
+    thus thesis by Data;
+  end;
+  Both: (for v being set st v in pilot_members(i, v) holds
+    fol_value(D, i, v) & fol_value(E, i, v) implies add_agree(D, E, pilot_succ(i)))
+  proof
+    let v be set;
+    assume Key: v in pilot_members(i, v);
+    assume Values: fol_value(D, i, v) & fol_value(E, i, v);
+    Inputs: (add_run(D, b) & add_run(E, b) & i in b)
+    proof
+      thus thesis by Data;
+    end;
+    Left: (add_run(D, b) & i in b & fol_value(D, i, v) implies
+      fol_value(D, pilot_succ(i), pilot_succ(v)))
+    proof
+      thus thesis by AddRead;
+    end;
+    Right: (add_run(E, b) & i in b & fol_value(E, i, v) implies
+      fol_value(E, pilot_succ(i), pilot_succ(v)))
+    proof
+      thus thesis by AddRead;
+    end;
+    First: (fol_value(D, pilot_succ(i), pilot_succ(v)))
+    proof
+      thus thesis by Inputs, Values, Left;
+    end;
+    Second: (fol_value(E, pilot_succ(i), pilot_succ(v)))
+    proof
+      thus thesis by Inputs, Values, Right;
+    end;
+    Next: (ex y being set st y in pilot_members(pilot_succ(i), y) &
+      fol_value(D, pilot_succ(i), y) & fol_value(E, pilot_succ(i), y))
+    proof
+      take pilot_succ(v);
+      thus thesis by First, Second, PilotMembersDef;
+    end;
+    thus thesis by Next, AddAgreeDef;
+  end;
+  thus thesis by Common, Both, AddAgreeDef;
+end;
+
+definition
+  let D, E, n be set;
+  private func AddMismatchDef: add_mismatch(D, E, n) -> set means
+    for p being object holds p in it iff p in n &
+      (ex i being set st p = i & not add_agree(D, E, i));
+end;
+
+:: Separate disagreements on S(b). A predecessor h of i belongs to b
+:: both when i = b and when i is strictly below b. Thus both recurrences
+:: apply at h. When b is zero the common initial row already suffices.
+theorem AddAgreeLast:
+  for D, E, b being set st add_run(D, b) & add_run(E, b) &
+    add_agree(D, E, fol_zero) holds add_agree(D, E, b)
+proof
+  let D, E, b be set;
+  assume Data: add_run(D, b) & add_run(E, b) & add_agree(D, E, fol_zero);
+  Length: (fol_natural(pilot_succ(b)) & b in pilot_succ(b))
+  proof
+    thus thesis by Data, AddRunDef, FolSequenceDef, PilotSuccDef;
+  end;
+  Complete: (for n, M being set st fol_natural(n) & n = pilot_succ(b) &
+    M = add_mismatch(D, E, n) holds ex A being set st A = M & A = fol_zero)
+  proof
+    let n, M be set;
+    assume Cut: fol_natural(n) & n = pilot_succ(b) & M = add_mismatch(D, E, n);
+    Part: (fol_subset(M, n) & not fol_zero in M)
+    proof
+      thus thesis by Cut, Data, AddMismatchDef, FolSubsetDef;
+    end;
+    Descent: (for i being set st i in M holds for h being set st h in i holds
+      add_top(i, h) implies h in M)
+    proof
+      let i be set;
+      assume Failed: i in M;
+      let h be set;
+      assume Prior: h in i;
+      assume Top: add_top(i, h);
+      Missing: (i in n & not add_agree(D, E, i))
+      proof
+        thus thesis by Failed, Cut, AddMismatchDef;
+      end;
+      Natural: (fol_natural(i) & fol_subset(i, n))
+      proof
+        Law: (fol_natural(n) & i in n implies
+          ex k being set st k = i & fol_natural(k) & fol_subset(k, n) & not k in k)
+        proof
+          thus thesis by AddMember;
+        end;
+        Here: (fol_natural(n) & i in n)
+        proof
+          thus thesis by Missing, Cut;
+        end;
+        thus thesis by Here, Law;
+      end;
+      Same: (i = pilot_succ(h))
+      proof
+        Prev: (fol_natural(i) & h in i & add_top(i, h) implies
+          ex k being set st k = i & k = pilot_succ(h) & fol_natural(h))
+        proof
+          thus thesis by AddPredecessor;
+        end;
+        Nat: (fol_natural(i))
+        proof
+          thus thesis by Natural;
+        end;
+        thus thesis by Prev, Nat, Prior, Top;
+      end;
+      Key: (h in n)
+      proof
+        thus thesis by Natural, Prior, FolSubsetDef;
+      end;
+      Before: (h in b)
+      proof
+        Cases: (i in b or i = b)
+        proof
+          thus thesis by Missing, Cut, PilotSuccDef;
+        end;
+        Inside: (i in b implies h in b)
+        proof
+          assume Earlier: i in b;
+          Nat: (fol_natural(b))
+          proof
+            Member: (fol_natural(pilot_succ(b)) & b in pilot_succ(b) implies
+              ex k being set st k = b & fol_natural(k) &
+                fol_subset(k, pilot_succ(b)) & not k in k)
+            proof
+              thus thesis by AddMember;
+            end;
+            thus thesis by Length, Member;
+          end;
+          thus thesis by Earlier, Nat, Prior, FolNaturalDef, FolTransitiveDef, FolSubsetDef;
+        end;
+        End: (i = b implies h in b)
+        proof
+          thus thesis by Prior;
+        end;
+        thus thesis by Cases, Inside, End;
+      end;
+      Step: (add_agree(D, E, h) implies add_agree(D, E, pilot_succ(h)))
+      proof
+        Law: (add_run(D, b) & add_run(E, b) & h in b & add_agree(D, E, h)
+          implies add_agree(D, E, pilot_succ(h)))
+        proof
+          thus thesis by AddAgreeStep;
+        end;
+        thus thesis by Data, Before, Law;
+      end;
+      thus thesis by Cut, Key, Missing, Same, Step, AddMismatchDef;
+    end;
+    Down: (add_descent(M))
+    proof
+      thus thesis by Descent, AddDescentDef;
+    end;
+    Law: (fol_natural(n) & fol_subset(M, n) & not fol_zero in M & add_descent(M)
+      implies ex A being set st A = M & A = fol_zero)
+    proof
+      thus thesis by AddInduction;
+    end;
+    Nat: (fol_natural(n))
+    proof
+      thus thesis by Cut;
+    end;
+    take M;
+    thus thesis by Law, Nat, Part, Down;
+  end;
+  Apply: (fol_natural(pilot_succ(b)) & pilot_succ(b) = pilot_succ(b) &
+    add_mismatch(D, E, pilot_succ(b)) = add_mismatch(D, E, pilot_succ(b)) implies
+    ex A being set st A = add_mismatch(D, E, pilot_succ(b)) & A = fol_zero)
+  proof
+    thus thesis by Complete;
+  end;
+  Empty: (add_mismatch(D, E, pilot_succ(b)) = fol_zero)
+  proof
+    thus thesis by Apply, Length;
+  end;
+  Absent: (not b in add_mismatch(D, E, pilot_succ(b)))
+  proof
+    Impossible: (b in add_mismatch(D, E, pilot_succ(b)) implies b in fol_zero)
+    proof
+      thus thesis by Empty;
+    end;
+    thus thesis by Impossible, FolZeroDef;
+  end;
+  thus thesis by Length, Absent, AddMismatchDef;
+end;
+
+theorem AddEndpoints:
+  for D, E, a, b, x, y being set st
+    pilot_trace(D, pilot_succ(b), a, b, x) & pilot_trace(E, pilot_succ(b), a, b, y)
+  holds x = y
+proof
+  let D, E, a, b, x, y be set;
+  assume Traces: pilot_trace(D, pilot_succ(b), a, b, x) & pilot_trace(E, pilot_succ(b), a, b, y);
+  Runs: (add_run(D, b) & add_run(E, b))
+  proof
+    thus thesis by Traces, PilotTraceDef, AddRunDef;
+  end;
+  Start: (add_agree(D, E, fol_zero))
+  proof
+    First: (ex v being set st v in pilot_members(fol_zero, v) &
+      fol_value(D, fol_zero, v) & fol_value(E, fol_zero, v))
+    proof
+      take a;
+      thus thesis by Traces, PilotTraceDef, PilotMembersDef;
+    end;
+    thus thesis by First, AddAgreeDef;
+  end;
+  Last: (add_agree(D, E, b))
+  proof
+    Law: (add_run(D, b) & add_run(E, b) & add_agree(D, E, fol_zero) implies add_agree(D, E, b))
+    proof
+      thus thesis by AddAgreeLast;
+    end;
+    thus thesis by Runs, Start, Law;
+  end;
+  Key: (b in pilot_succ(b))
+  proof
+    thus thesis by PilotSuccDef;
+  end;
+  Equal: (for v being set st v in pilot_members(b, v) holds
+    fol_value(D, b, v) & fol_value(E, b, v) implies x = y)
+  proof
+    let v be set;
+    assume Candidate: v in pilot_members(b, v);
+    assume Common: fol_value(D, b, v) & fol_value(E, b, v);
+    Left: (x = v)
+    proof
+      thus thesis by Common, Traces, Key, PilotTraceDef, FolSequenceDef, FolGraphDef;
+    end;
+    Right: (y = v)
+    proof
+      thus thesis by Common, Traces, Key, PilotTraceDef, FolSequenceDef, FolGraphDef;
+    end;
+    thus thesis by Left, Right;
+  end;
+  thus thesis by Last, Equal, AddAgreeDef;
+end;
+
+:: Do not identify D with E. Canonicalize just the two lengths.
+theorem AddTwoTraces:
+  for a, b, D, n, x, E, m, y being set st pilot_trace(D, n, a, b, x) & pilot_trace(E, m, a, b, y)
+  holds x = y
+proof
+  let a, b, D, n, x, E, m, y be set;
+  assume Both: pilot_trace(D, n, a, b, x) & pilot_trace(E, m, a, b, y);
+  Lengths: (fol_successor(b, n) & fol_successor(b, m))
+  proof
+    thus thesis by Both, PilotTraceDef;
+  end;
+  Left: (fol_successor(b, n) implies n = pilot_succ(b))
+  proof
+    thus thesis by AddCanonical;
+  end;
+  Right: (fol_successor(b, m) implies m = pilot_succ(b))
+  proof
+    thus thesis by AddCanonical;
+  end;
+  Same: (ex k being set st k = pilot_succ(b) & n = k & m = k)
+  proof
+    take pilot_succ(b);
+    thus thesis by Left, Right, Lengths;
+  end;
+  Law: (pilot_trace(D, pilot_succ(b), a, b, x) & pilot_trace(E, pilot_succ(b), a, b, y) implies x = y)
+  proof
+    thus thesis by AddEndpoints;
+  end;
+  thus thesis by Law, Both, Same;
+end;
+
+:: Retain the existential graph and its own length from each addition.
+definition
+  let a, b, c be set;
+  private pred AddEvidenceDef: add_evidence(a, b, c) means
+    ex D, n being set st D in pilot_members(a, D) & n in pilot_members(D, n) &
+      pilot_trace(D, n, a, b, c);
+end;
+
+theorem AddEvidence:
+  for a, b, c being set st lib_nat_add(a, b, c) holds add_evidence(a, b, c)
+  by LibNatAddDef, AddEvidenceDef, PilotMembersDef, PilotTraceDef, PilotRecurrenceDef;
+
+theorem AddCompare:
+  for a, b, D, n, x, y being set st pilot_trace(D, n, a, b, x) & lib_nat_add(a, b, y)
+  holds x = y
+proof
+  let a, b, D, n, x, y be set;
+  assume Data: pilot_trace(D, n, a, b, x) & lib_nat_add(a, b, y);
+  Other: (add_evidence(a, b, y))
+  proof
+    Law: (lib_nat_add(a, b, y) implies add_evidence(a, b, y))
+    proof
+      thus thesis by AddEvidence;
+    end;
+    thus thesis by Law, Data;
+  end;
+  Compare: (for E being set st E in pilot_members(a, E) holds
+    for m being set st m in pilot_members(E, m) holds pilot_trace(E, m, a, b, y) implies x = y)
+  proof
+    let E be set;
+    assume Graph: E in pilot_members(a, E);
+    let m be set;
+    assume Length: m in pilot_members(E, m);
+    assume Trace: pilot_trace(E, m, a, b, y);
+    Law: (pilot_trace(D, n, a, b, x) & pilot_trace(E, m, a, b, y) implies x = y)
+    proof
+      thus thesis by AddTwoTraces;
+    end;
+    Both: (ex v being set st v = x & v = y)
+    proof
+      take x;
+      thus thesis by Law, Data, Trace;
+    end;
+    thus thesis by Both;
+  end;
+  thus thesis by Other, Compare, AddEvidenceDef;
+end;
+
+theorem AddUniqueness:
+  for a, b, x, y being set st lib_nat_add(a, b, x) & lib_nat_add(a, b, y) holds x = y
+proof
+  let a, b, x, y be set;
+  assume Sums: lib_nat_add(a, b, x) & lib_nat_add(a, b, y);
+  First: (add_evidence(a, b, x))
+  proof
+    Law: (lib_nat_add(a, b, x) implies add_evidence(a, b, x))
+    proof
+      thus thesis by AddEvidence;
+    end;
+    thus thesis by Law, Sums;
+  end;
+  Compare: (for D being set st D in pilot_members(a, D) holds
+    for n being set st n in pilot_members(D, n) holds pilot_trace(D, n, a, b, x) implies x = y)
+  proof
+    let D be set;
+    assume Graph: D in pilot_members(a, D);
+    let n be set;
+    assume Length: n in pilot_members(D, n);
+    assume Trace: pilot_trace(D, n, a, b, x);
+    Law: (pilot_trace(D, n, a, b, x) & lib_nat_add(a, b, y) implies x = y)
+    proof
+      thus thesis by AddCompare;
+    end;
+    Both: (ex v being set st v = x & v = y)
+    proof
+      take x;
+      thus thesis by Law, Sums, Trace;
+    end;
+    thus thesis by Both;
+  end;
+  thus thesis by First, Compare, AddEvidenceDef;
+end;
+
+theorem AddAtZero:
+  for a, x being set st fol_natural(a) & lib_nat_add(a, fol_zero, x) holds x = a
+proof
+  let a, x be set;
+  assume Data: fol_natural(a) & lib_nat_add(a, fol_zero, x);
+  Law: (fol_natural(a) implies lib_nat_add(a, fol_zero, a) & fol_zero in fol_one &
+    fol_successor(fol_zero, fol_one) & pilot_sum(a, fol_zero, a))
+  proof
+    thus thesis by PilotAddZero;
+  end;
+  Base: (ex v being set st v = a & lib_nat_add(a, fol_zero, v))
+  proof
+    take a;
+    thus thesis by Data, Law;
+  end;
+  Same: (lib_nat_add(a, fol_zero, x) & lib_nat_add(a, fol_zero, a) implies x = a)
+  proof
+    thus thesis by AddUniqueness;
+  end;
+  thus thesis by Base, Data, Same;
+end;
+
+:: Joint arithmetic statement in the old signature, before either branch.
+theorem AddNaturalAddition:
+  for n, m being set st fol_natural(n) & fol_natural(m) holds
+    (ex k being set st lib_nat_add(n, m, k)) &
+    (for k, j being set st lib_nat_add(n, m, k) & lib_nat_add(n, m, j) holds k = j)
+proof
+  let n, m be set;
+  assume Inputs: fol_natural(n) & fol_natural(m);
+  Law: (fol_natural(n) & fol_natural(m) implies add_exists(n, m))
+  proof
+    thus thesis by AddNatTotal;
+  end;
+  Total: (ex i being set st i = m & add_exists(n, i))
+  proof
+    take m;
+    thus thesis by Law, Inputs;
+  end;
+  Unique: (for k, j being set st lib_nat_add(n, m, k) & lib_nat_add(n, m, j) holds k = j)
+  proof
+    let k, j be set;
+    thus thesis by AddUniqueness;
+  end;
+  thus thesis by Total, Unique, AddExistsDef;
+end;
+
+:: PilotSumDef is the entire disjunction in PcAddDef with c for it.
+theorem AddBranches:
+  for a, b being set holds
+    ((fol_natural(a) & fol_natural(b)) or (not fol_natural(a) or not fol_natural(b))) &
+    not ((fol_natural(a) & fol_natural(b)) & (not fol_natural(a) or not fol_natural(b)));
+
+definition
+  let a, b be set;
+  private pred AddTotalDef: add_total(a, b) means ex c being set st pilot_sum(a, b, c);
+end;
+
+theorem AddFallback:
+  for a, b being set st not fol_natural(a) or not fol_natural(b)
+  holds ex r being set st r = fol_zero & pilot_sum(a, b, r) &
+    (for x being set st pilot_sum(a, b, x) holds x = r)
+proof
+  let a, b be set;
+  assume Outside: not fol_natural(a) or not fol_natural(b);
+  take fol_zero;
+  thus thesis by Outside, PilotSumDef;
+end;
+
+theorem AddNaturalOutcome:
+  for a, b being set st fol_natural(a) & fol_natural(b) holds add_total(a, b)
+proof
+  let a, b be set;
+  assume Inputs: fol_natural(a) & fol_natural(b);
+  Law: (fol_natural(a) & fol_natural(b) implies add_exists(a, b))
+  proof
+    thus thesis by AddNatTotal;
+  end;
+  Present: (add_exists(a, b))
+  proof
+    thus thesis by Law, Inputs;
+  end;
+  Result: (ex c being set st c in pilot_members(a, c) & lib_nat_add(a, b, c))
+  proof
+    thus thesis by Present, AddExistsDef, PilotMembersDef;
+  end;
+  Transfer: (for c being set st c in pilot_members(a, c) holds lib_nat_add(a, b, c) implies add_total(a, b))
+  proof
+    let c be set;
+    assume Value: c in pilot_members(a, c);
+    assume Sum: lib_nat_add(a, b, c);
+    Outcome: (ex r being set st pilot_sum(a, b, r))
+    proof
+      take c;
+      thus thesis by Inputs, Sum, PilotSumDef;
+    end;
+    thus thesis by Outcome, AddTotalDef;
+  end;
+  thus thesis by Result, Transfer;
+end;
+
+theorem PcAddExistence:
+  for a, b being set holds ex c being set st
+    (fol_natural(a) & fol_natural(b) & lib_nat_add(a, b, c)) or
+    ((not fol_natural(a) or not fol_natural(b)) & c = fol_zero)
+proof
+  let a, b be set;
+  Cases: (((fol_natural(a) & fol_natural(b)) or (not fol_natural(a) or not fol_natural(b))) &
+    not ((fol_natural(a) & fol_natural(b)) & (not fol_natural(a) or not fol_natural(b))))
+  proof
+    thus thesis by AddBranches;
+  end;
+  Natural: (fol_natural(a) & fol_natural(b) implies add_total(a, b))
+  proof
+    thus thesis by AddNaturalOutcome;
+  end;
+  Outside: ((not fol_natural(a) or not fol_natural(b)) implies add_total(a, b))
+  proof
+    assume Bad: not fol_natural(a) or not fol_natural(b);
+    Fallback: ((not fol_natural(a) or not fol_natural(b)) implies
+      ex r being set st r = fol_zero & pilot_sum(a, b, r) &
+        (for x being set st pilot_sum(a, b, x) holds x = r))
+    proof
+      thus thesis by AddFallback;
+    end;
+    Witness: (ex c being set st pilot_sum(a, b, c))
+    proof
+      take fol_zero;
+      thus thesis by Fallback, Bad;
+    end;
+    thus thesis by Witness, AddTotalDef;
+  end;
+  Total: (add_total(a, b))
+  proof
+    thus thesis by Cases, Natural, Outside;
+  end;
+  thus thesis by Total, AddTotalDef, PilotSumDef;
+end;
+
+theorem PcAddUniqueness:
+  for a, b, x, y being set st
+    ((fol_natural(a) & fol_natural(b) & lib_nat_add(a, b, x)) or
+      ((not fol_natural(a) or not fol_natural(b)) & x = fol_zero)) &
+    ((fol_natural(a) & fol_natural(b) & lib_nat_add(a, b, y)) or
+      ((not fol_natural(a) or not fol_natural(b)) & y = fol_zero))
+  holds x = y
+proof
+  let a, b, x, y be set;
+  assume Outcomes:
+    ((fol_natural(a) & fol_natural(b) & lib_nat_add(a, b, x)) or
+      ((not fol_natural(a) or not fol_natural(b)) & x = fol_zero)) &
+    ((fol_natural(a) & fol_natural(b) & lib_nat_add(a, b, y)) or
+      ((not fol_natural(a) or not fol_natural(b)) & y = fol_zero));
+  Pair: (pilot_sum(a, b, x) & pilot_sum(a, b, y))
+  proof
+    thus thesis by Outcomes, PilotSumDef;
+  end;
+  Natural: (fol_natural(a) & fol_natural(b) implies x = y)
+  proof
+    assume Inputs: fol_natural(a) & fol_natural(b);
+    Sums: (lib_nat_add(a, b, x) & lib_nat_add(a, b, y))
+    proof
+      thus thesis by Inputs, Pair, PilotSumDef;
+    end;
+    Same: (lib_nat_add(a, b, x) & lib_nat_add(a, b, y) implies x = y)
+    proof
+      thus thesis by AddUniqueness;
+    end;
+    thus thesis by Sums, Same;
+  end;
+  Outside: ((not fol_natural(a) or not fol_natural(b)) implies x = y)
+  proof
+    assume Bad: not fol_natural(a) or not fol_natural(b);
+    Zero: (ex r being set st r = fol_zero & x = r & y = r)
+    proof
+      take fol_zero;
+      thus thesis by Pair, Bad, PilotSumDef;
+    end;
+    thus thesis by Zero;
+  end;
+  thus thesis by Natural, Outside;
+end;

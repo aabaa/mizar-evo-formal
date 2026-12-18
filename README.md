@@ -890,6 +890,22 @@ authentication, finite decisions, admitted representations, lossless
 codec, complete P adaptation, actual R generation, P ⇒ R and the
 same-input join remain open. The pin is unchanged. M1c and G3 remain open.
 
+#### Natural addition before PcAddDef
+
+On [comparison processor 555ad256](https://github.com/aabaa/mizar-evo/commit/555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4),
+the [D4 proof](tests/parsing/subsettrans/addition.md) constructs a trace
+for every natural pair and proves equal endpoints for independently
+supplied traces. It proves existence and uniqueness for the complete
+two-branch formula of PcAddDef, including the zero fallback. The 77-item
+local and 254-item linked inputs both check. The proofs are in a separate
+pre-declaration fragment. The open collection file remains unchanged.
+
+The original definition still stops at `kernel.definition.existence`.
+Citing the two proofs in explicit correctness clauses stops at intake.
+Admission awaits [D3](https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7827560770).
+Original assertions remain **1/4**. There is no increase in pilot helper,
+original, loop, return, execution, R or P ⇒ R counts. The pin is unchanged.
+
 ## License
 
 [MIT](LICENSE) for original project material; third-party material retains its own license and attribution.

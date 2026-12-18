@@ -72,7 +72,7 @@ probe() {
   fi
 }
 
-if [[ $2 = --pilot-assertion-160 || $2 = --pilot-transfer-160 || $2 = --pilot-assignment || $2 = --pilot-binding || $2 = --pilot-groups || $2 = --pilot-classification ]]; then
+if [[ $2 = --pilot-assertion-160 || $2 = --pilot-transfer-160 || $2 = --pilot-assignment || $2 = --pilot-binding || $2 = --pilot-groups || $2 = --pilot-classification || $2 = --pilot-nat-add ]]; then
   source "$root/$P/comparison/application.sh"
   exit 0
 fi
