@@ -1,0 +1,95 @@
+:: #60 R3. O §§10.6, 16.6.1. Keep both result guards under the same binders.
+definition
+  let R, k be set;
+  private pred PcGetUniqueDef: pc_get_unique(R, k) means
+    for x, y being set st
+      (((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = x)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & x = fol_zero)) &
+      (((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = y)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & y = fol_zero))
+    holds x = y;
+end;
+
+definition
+  let R, k be set;
+  private pred PcGetSolvedDef: pc_get_solved(R, k) means
+    (ex z being set st
+      ((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = z)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & z = fol_zero)) &
+    pc_get_unique(R, k);
+end;
+
+theorem PcGetSolved:
+  for R, k being set holds pc_get_solved(R, k)
+proof
+  :: Cite the entire closed formula before specializing either conjunct.
+  Closed: (for R, k being set holds
+    (ex z being set st
+      ((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = z)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & z = fol_zero)) &
+    (for x, y being set st
+      (((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = x)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & x = fol_zero)) &
+      (((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = y)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & y = fol_zero))
+    holds x = y))
+  proof
+    thus thesis by PcGetObligations;
+  end;
+  let R, k be set;
+  :: Carry the input alongside the same law with both conjuncts folded.
+  All: (ex t being set st t = k & (for A, i being set holds pc_get_solved(A, i)))
+  proof
+    take k;
+    thus thesis by Closed, PcGetSolvedDef, PcGetUniqueDef;
+  end;
+  thus thesis by All;
+end;
+
+theorem PcGetExistence:
+  for R, k being set holds ex x being set st
+    ((ex v being set st fol_value(R, k, v)) &
+      (for v being set st fol_value(R, k, v) holds v = x)) or
+    ((not (ex v being set st fol_value(R, k, v)) or
+      ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & x = fol_zero)
+proof
+  let R, k be set;
+  Here: (pc_get_solved(R, k))
+  proof
+    thus thesis by PcGetSolved;
+  end;
+  At: (ex t being set st t = k & pc_get_solved(R, t))
+  proof
+    take k;
+    thus thesis by Here;
+  end;
+  thus thesis by At, PcGetSolvedDef;
+end;
+
+theorem PcGetUniqueness:
+  for R, k being set holds pc_get_unique(R, k)
+proof
+  let R, k be set;
+  Here: (pc_get_solved(R, k))
+  proof
+    thus thesis by PcGetSolved;
+  end;
+  At: (ex t being set st t = k & pc_get_solved(R, t))
+  proof
+    take k;
+    thus thesis by Here;
+  end;
+  thus thesis by At, PcGetSolvedDef;
+end;

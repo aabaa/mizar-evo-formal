@@ -6,13 +6,13 @@ imports=tests/parsing/subsettrans/comparison/imports.sh
 bash -n "$launcher"
 bash -n "$imports"
 
-mktemp() { return 77; }
-cp() { return 77; }
+mktemp() { echo "$V $route" >&2; return 77; }
+cp() { echo "$suite" >&2; return 77; }
 export -f mktemp cp
 expect() {
   local expected=$1 status=0
   shift
-  bash -O nocasematch "$@" || status=$?
+  dispatch=$(bash -O nocasematch "$@" 2>&1) || status=$?
   if [[ $status != "$expected" ]]; then
     printf 'Expected %s, got %s for' "$expected" "$status" >&2
     printf ' %q' "$@" >&2
@@ -22,17 +22,30 @@ expect() {
 }
 
 expect 77 "$launcher"
+[[ $dispatch = '63555d9fd9a39f7dda52fc7112894867665a5e64 legacy' ]]
+expect 77 "$launcher" --before-146
+[[ $dispatch = 'dbb696ebc70e5e6a476bfe498b7f4bf9d1825029 legacy' ]]
 expect 77 "$imports" work --source-140 --values
 expect 77 "$imports" work --pilot-148
 expect 77 "$imports" work --imports
-for mode in nat-add coordinates pc-length pc-get pc-get-last-index pc-concat; do
+for mode in nat-add coordinates pc-length pc-get pc-get-last-index pc-concat individual-lemmas; do
+  revision=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4
+  expected_suite=$mode.sh
+  case "$mode" in
+    individual-lemmas) revision=cfa83548dc72d28801ecbad4877794fb18fc4a76 ;;
+    nat-add) expected_suite=application.sh ;;
+    pc-get) expected_suite=pc-get ;;
+  esac
   expect 77 "$launcher" "--pilot-$mode"
+  [[ $dispatch = "$revision imports" ]]
   expect 77 "$imports" work "--pilot-$mode"
+  [[ $dispatch = "$expected_suite" ]]
   expect 2 "$launcher" "--pilot-$mode" extra
   expect 2 "$imports" work "--pilot-$mode" extra
 done
 
 for mode in '' --unknown --pilot-unknown --pilot-pc-get-last --pilot-PC-GET \
+            --pilot-individual-lemma --pilot-Individual-lemmas \
             '--pilot-*' --pilot-unknown-160 --cuts-150 --imports-132; do
   expect 2 "$launcher" "$mode"
   expect 2 "$imports" work "$mode"
