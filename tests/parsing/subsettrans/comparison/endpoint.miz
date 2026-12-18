@@ -1,0 +1,38 @@
+:: O 22d63fd0 §10.3.2. A single addition trace has only one last value.
+:: LibNatAddDef does not identify the two traces of separate witnesses.
+theorem Endpoint:
+  for D, n, b, c, d being set st (fol_successor b, n) & (fol_sequence D, n) &
+    (fol_value D, b, c) & (fol_value D, b, d) holds c = d
+proof
+  let D, n, b, c, d be set;
+  assume Data: (fol_successor b, n) & (fol_sequence D, n) &
+    (fol_value D, b, c) & (fol_value D, b, d);
+  Key: (ex i being set st i = b & i in n)
+  proof
+    Law: (b in n iff b in b or b = b)
+    proof
+      thus thesis by Data, FolSuccessorDef;
+    end;
+    take b;
+    thus thesis by Law;
+  end;
+  thus thesis by Data, Key, FolSequenceDef, FolGraphDef;
+end;
+
+:: OutcomeDef is PcAddDef with a proposed result, before introduction.
+:: Transport a natural witness and a pointwise uniqueness implication.
+:: Neither premise supplies an unconditional law for arbitrary traces.
+theorem LiftWitness:
+  for a, b, c being set st (fol_natural a) & (fol_natural b) & (lib_nat_add a, b, c)
+  holds ex r being set st r = c & (outcome a, b, r)
+proof
+  let a, b, c be set;
+  assume Data: (fol_natural a) & (fol_natural b) & (lib_nat_add a, b, c);
+  take c;
+  thus thesis by Data, OutcomeDef;
+end;
+
+theorem LiftEquality:
+  for a, b, c, d being set st (fol_natural a) & (fol_natural b) &
+    ((lib_nat_add a, b, c) & (lib_nat_add a, b, d) implies c = d) &
+    (outcome a, b, c) & (outcome a, b, d) holds c = d by OutcomeDef;

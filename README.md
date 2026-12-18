@@ -883,6 +883,16 @@ Rechecking selection after overwriting
 p with either serial fails in the Kernel. Loops **0/3**, normal returns
 **0/2**, strict execution, independent R and integrated P ⇒ R **0** each.
 
+On the [merged processor #163](https://github.com/aabaa/mizar-evo/commit/555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4)
+the [#60 comparison](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7826522651)
+reaches the binding goal with a flat tag. The goal remains unproved.
+Nested and original binding stop at `PcAddDef` before the goal.
+The [declaration cuts](tests/parsing/subsettrans/comparison/stages.sh)
+and [two-module citation tests](tests/parsing/subsettrans/comparison/citations.sh)
+use scratch inputs. The [endpoint proof](tests/parsing/subsettrans/comparison/endpoint.miz)
+compares two values in one sequence. Existence and agreement across
+arbitrary addition traces remain open. Original assertions stay at **1/4**.
+
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)
 checked production inputs separately. Independent source and environment
