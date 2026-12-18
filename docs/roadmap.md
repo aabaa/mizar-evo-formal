@@ -68,6 +68,11 @@ requires only the features its actual sources and prerequisites use. The
 [M1c scheduling proposal](migration-assurance.md#m1c-scheduling-proposal)
 does not change existing dependencies or release gates. See [migration status](../README.md#migration).
 
+[Owner R7's original-source connection design](original-connection-design.md)
+proposes placement, dependency order, frozen-input custody, processor adoption
+conditions and acceptance/rollback for PcAddDef, PcLengthDef and PcConcatDef.
+It authorizes no source integration or pin change; those await owner decisions.
+
 ## First local dispatch
 
 Historical bootstrap instructions for #2 follow.
