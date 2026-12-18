@@ -852,6 +852,33 @@ both individual memberships still pass at their respective sites.
 after that write fails in the Kernel. Binding awaits processor collection
 support. Projection, limits, the three loops and both contracts remain open.
 
+#### From a selected group to a classified type
+
+On [the same comparison processor](tests/parsing/subsettrans/groups.md#reproduction),
+[PilotGroupRead](tests/parsing/subsettrans/singleton.miz#L1110-L1228)
+now rules out a failed length under the guard. Given the prefix rows,
+it carries the group and type data together to the selected child at
+client site 2 or provider site 0 or 1. The new predicate
+`pilot_group_data` keeps the shared type witness in this step.
+[PilotGroupChild and PilotTypeLookup](tests/parsing/subsettrans/binding.miz#L204)
+use the [individual selector results](tests/parsing/subsettrans/singleton.miz#L1285)
+to recover the child and classify its tag. The latter proof also derives
+binding given the tag equality and both memberships at one value of p.
+Three new helpers bring the total to **134**. The two revised proofs
+count once. The historical count stays at **18** originals in place.
+
+In [pilot_terms](tests/parsing/subsettrans/terms.miz#L390-L530), extracting
+the actual prefixes, establishing the read and selector results and
+combining the facts at the hit still stop at collection. The
+[focused replay](tests/parsing/subsettrans/comparison/classification.sh)
+uses `bash tests/parsing/subsettrans/proof-checks.sh --pilot-classification`
+with [the #107 environment](tests/parsing/subsettrans/groups.md#reproduction).
+Five of the 73 helpers cited in pilot_terms apply (124 citations). Two memberships pass separately. Only post-write nonzero
+closes among the four original assertions. Flat, nested and original
+binding await processor support. Rechecking selection after overwriting
+p with either serial fails in the Kernel. Loops **0/3**, normal returns
+**0/2**, strict execution, independent R and integrated P ⇒ R **0** each.
+
 The [pending sequent and comparison](tests/parsing/subsettrans/README.md#one-pending-sequent)
 are drafts. The [#88 receipt replay](tests/parsing/subsettrans/comparison/receipt.sh)
 checked production inputs separately. Independent source and environment

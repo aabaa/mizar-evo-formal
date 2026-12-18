@@ -3,14 +3,20 @@ log=groups
 original=$W/groups
 cp -r "$W/matched" "$original"
 cd "$original"
-cp "$repo/$P"/{terms,binding,singleton}.miz "src/$P/"
+base107=28eeb8c20c666a2ede8099c2ada5d26ded3ab613
+git -C "$repo" archive "$base107" "$P"/{terms,binding,singleton}.miz | tar -xC src
 for path in src/{fol,foundation,source,"$P"}/*.miz; do
   rel=formal/${path#src/}
   if [[ $path = src/tests/* ]]; then rel=${path#src/}; fi
-  cmp "$repo/$rel" "$path"
+  git -C "$repo" show "$base107:$rel" | cmp - "$path"
 done
 find . -type f -print0 | sort -z | xargs -0 sha256sum > "$W/groups.files"
 (cd "$W" && echo 'df853b9ad9406be12a6d002decc6f2f8680a3869fe84c6f5f23264cee48d5e98  groups.files' | sha256sum -c -)
+
+if [[ $2 = --pilot-classification ]]; then
+  source "$repo/$P/comparison/classification.sh"
+  return
+fi
 
 probe terms selected "$mod.terms" algorithms.unsupported_source_types "loaded $mod.terms 28" 'references 1209'
 probe whole refs "$mod.whole" success 0876a2d7ee3ac141c3ac1fc2b0a3b8303cda1cb1d815844ee4d95e7eaaedcca6
