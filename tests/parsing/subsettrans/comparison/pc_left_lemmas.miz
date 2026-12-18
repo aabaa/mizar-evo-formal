@@ -1,0 +1,88 @@
+:: #60 R3. O §§10.6, 16.6.1. Keep both result guards under the same binders.
+definition
+  let z be set;
+  private pred PcLeftUniqueDef: pc_left_unique(z) means
+    for x, y being set st
+      (((ex a, b being set st z = fol_pair(a, b)) &
+        ex b being set st z = fol_pair(x, b)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+      (((ex a, b being set st z = fol_pair(a, b)) &
+        ex b being set st z = fol_pair(y, b)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & y = fol_zero))
+    holds x = y;
+end;
+
+definition
+  let z be set;
+  private pred PcLeftSolvedDef: pc_left_solved(z) means
+    (ex x being set st
+      ((ex a, b being set st z = fol_pair(a, b)) &
+        ex b being set st z = fol_pair(x, b)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+    pc_left_unique(z);
+end;
+
+theorem PcLeftSolved:
+  for z being set holds pc_left_solved(z)
+proof
+  :: Cite the entire closed formula before specializing either conjunct.
+  Closed: (for z being set holds
+    (ex x being set st
+      ((ex a, b being set st z = fol_pair(a, b)) &
+        ex b being set st z = fol_pair(x, b)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+    (for x, y being set st
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex b being set st z = fol_pair(x, b)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex b being set st z = fol_pair(y, b)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & y = fol_zero))
+    holds x = y))
+  proof
+    thus thesis by PcLeftObligations;
+  end;
+  let z be set;
+  :: Carry the input alongside the same law with both conjuncts folded.
+  All: (ex t being set st t = z & (for s being set holds pc_left_solved(s)))
+  proof
+    take z;
+    thus thesis by Closed, PcLeftSolvedDef, PcLeftUniqueDef;
+  end;
+  thus thesis by All;
+end;
+
+theorem PcLeftExistence:
+  for z being set holds ex x being set st
+    ((ex a, b being set st z = fol_pair(a, b)) &
+      ex b being set st z = fol_pair(x, b)) or
+    (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)
+proof
+  let z be set;
+  Here: (pc_left_solved(z))
+  proof
+    thus thesis by PcLeftSolved;
+  end;
+  At: (ex t being set st t = z & pc_left_solved(t))
+  proof
+    take z;
+    thus thesis by Here;
+  end;
+  thus thesis by At, PcLeftSolvedDef;
+end;
+
+theorem PcLeftUniqueness:
+  for z being set holds pc_left_unique(z)
+proof
+  let z be set;
+  Here: (pc_left_solved(z))
+  proof
+    thus thesis by PcLeftSolved;
+  end;
+  At: (ex t being set st t = z & pc_left_solved(t))
+  proof
+    take z;
+    thus thesis by Here;
+  end;
+  thus thesis by At, PcLeftSolvedDef;
+end;
