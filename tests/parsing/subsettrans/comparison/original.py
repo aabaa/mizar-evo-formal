@@ -132,6 +132,8 @@ U = "kernel.definition.uniqueness"
 T = "kernel.theorem.unproved"
 original, groups = identity()
 proofs = {
+    "PcConcat": ("take pc_length(B);", "take pc_length(A);",
+                 "lib_concat(A, pc_length(A), B, pc_length(B), pc_concat(A, B))"),
     "PcGetLastIndex": ("take pc_length(S);", "take fol_zero;",
                        "fol_successor(pc_get_last_index(S), pc_length(S))"),
     "PcLength": ("take n;", "take fol_zero;", "fol_sequence(S, pc_length(S))"),
@@ -273,6 +275,25 @@ end;
   holds pc_get_last_index(S) = fol_zero by PcGetLastIndexDef;
 """, "pass", "PcGetLastIndexDefault:"
         yield "next", admit + original[match.end()+1:groups["PcConcatDef"][0].end()] + "\n", E
+    if name == "PcConcat":
+        valid = "pc_sequence(A) & pc_sequence(B)"
+        bound = "pc_concat(A, B) = fol_zero"
+        for tag, guard, goal in [
+            ("valid", valid, unguarded),
+            ("left-empty", valid + " & A = fol_zero", unguarded),
+            ("right-empty", valid + " & B = fol_zero", unguarded),
+            ("nonempty", valid + " & A <> fol_zero & B <> fol_zero", unguarded),
+            ("bad-left", "not pc_sequence(A)", bound),
+            ("bad-right", "not pc_sequence(B)", bound),
+            ("bad-both", "not pc_sequence(A) & not pc_sequence(B)", bound),
+        ]:
+            claim = f"theorem PcConcatUse:\n  for A, B being set st {guard}\n  holds {goal}"
+            yield tag, admit + claim + cite, "pass", "PcConcatUse:"
+        yield "copy-left", change(admit, "by New, Sum, Cover, Left, Right,",
+                                 "by New, Sum, Cover, Right,"), T
+        yield "copy-right", change(admit, "by New, Sum, Cover, Left, Right,",
+                                  "by New, Sum, Cover, Left,"), T
+        yield "wrong-offset", change(admit, "take i, c, pc_support_succ(c);", "take i, c, c;"), T
     if name == "PcAdd":
         through = source.index("\nend;", source.index("func PcEnvironmentDef:")) + 6
         yield "environment", source[:through], "pass", "pc_environment:"
@@ -297,3 +318,4 @@ for target in ("PcLeft", "PcRight", "PcGet"):
     run_stage(target, declaration(target))
 run_stage("PcLength", declaration("PcLength"))
 run_stage("PcGetLastIndex", declaration("PcGetLastIndex"))
+run_stage("PcConcat", declaration("PcConcat"))

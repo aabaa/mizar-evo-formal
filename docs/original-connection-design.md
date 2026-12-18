@@ -452,3 +452,18 @@ by zero, changing the fallback and corrupting the dependency stopped
 at the theorem. The four citation controls stopped at E or U. The
 next 342-item cut stops at bare PcConcatDef existence. All 15 cases
 per path matched.
+
+### S5. Concatenation
+
+Both paths passed the two bridge proofs and PcConcatDef at 368,
+369 and 370 items. The full law and seven separate uses checked at
+371. These instantiate LibConcatDef at both actual lengths for valid
+sequences, including an empty left or right operand and two nonempty
+operands. Invalid left, right and both force zero. LibConcatDef includes
+the sum length, left rows and right rows at the offset. These are
+relational properties, without an executable representation claim.
+Omitting either copy premise or using the old offset as its own
+successor stops at the theorem. So do the exchanged length witness,
+damaged dependency, unguarded use and changed fallback. Citation
+controls stop at the respective obligations. All 22 cases per path
+matched.
