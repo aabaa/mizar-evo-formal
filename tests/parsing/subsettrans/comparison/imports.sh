@@ -81,6 +81,11 @@ if [[ $2 = --pilot-assertion-160 || $2 = --pilot-transfer-160 || $2 = --pilot-as
   exit 0
 fi
 
+if [[ $2 = --pilot-coordinates ]]; then
+  source "$root/$P/comparison/coordinates.sh"
+  exit 0
+fi
+
 if [[ $2 = --pilot-pc-length ]]; then
   source "$root/$P/comparison/pc-length.sh"
   exit 0
