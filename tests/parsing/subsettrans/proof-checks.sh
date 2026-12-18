@@ -6,29 +6,44 @@ shopt -u nocasematch
 P=tests/parsing/subsettrans
 # Comparison only. INIT-02/v1 remains at 22d63fd0.
 V=63555d9fd9a39f7dda52fc7112894867665a5e64
+# Select the early handoff together with the processor. The default and
+# older comparisons continue below with their own local fixtures.
+route=legacy
 if (( $# )); then
   [[ $# = 1 ]] || exit 2
   case "$1" in
     --before-146) V=dbb696ebc70e5e6a476bfe498b7f4bf9d1825029 ;;
     --after-146) V=fb024d60541ce2a05df1c086f65b3568c9264156 ;;
-    --hit-158|--pilot-openrow-158) V=6a41df21970ca98c7549e5c134069dd03f91e567 ;;
-    --pilot-assertion-160|--pilot-transfer-160) V=5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97 ;;
-    --pilot-state-161) V=3af16bcb1a99a5fed3f28bb3d42f574998504b82 ;;
-    --pilot-assignment) V=3d4e7fbf96e37901f706a7129a08789c91f7b883 ;;
-    --pilot-pc-get|--pilot-pc-get-last-index|--pilot-pc-concat) V=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4 ;;
-    --pilot-binding|--pilot-groups|--pilot-classification) V=09c54809c52571c1300f9ac5ce12dcfe92014306 ;;
-    --pilot-nat-add|--pilot-pc-length|--pilot-coordinates) V=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4 ;;
-    --matches-157|--projections-157) V=9f9b38bd8c0107bef6d6e49e2d1592d290c6cd1c ;;
-    --loops-155) V=b724ff5ff1be454122e6193d00296d4bbe84a3ac ;;
-    --fields-154) V=b67a00b92663999a15f65fb713aa96cdb300ab8e ;;
-    --inputs-153) V=ba58aed1ff44629aced6eb8417f38b56e65bb909 ;;
-    --cuts-149|--tables-149|--scan-149) V=89d537e82c50c182686f9863d20bdd937382aa26 ;;
-    --pilot-148|--cuts-148) V=940592fbecdf64e32d0da1e902ffbf3db85f0ddf ;;
-    --pilot-offsets-158) V=6a41df21970ca98c7549e5c134069dd03f91e567 ;;
-    --pilot-142) V=b2822ce17258d2315341b6d0eb8f153459c94768 ;;
-    --source-140|--proofs-140) V=829b6604f4c747c5a181864d03923f2c3645eada ;;
+    --hit-158|--pilot-openrow-158|--pilot-offsets-158) V=6a41df21970ca98c7549e5c134069dd03f91e567; route=driver ;;
+    --pilot-assertion-160|--pilot-transfer-160) V=5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97; route=imports ;;
+    --pilot-state-161) V=3af16bcb1a99a5fed3f28bb3d42f574998504b82; route=state ;;
+    --pilot-assignment) V=3d4e7fbf96e37901f706a7129a08789c91f7b883; route=driver ;;
+    --pilot-binding|--pilot-groups|--pilot-classification) V=09c54809c52571c1300f9ac5ce12dcfe92014306; route=driver ;;
+    --pilot-nat-add|--pilot-coordinates|--pilot-pc-length|\
+    --pilot-pc-get|--pilot-pc-get-last-index|--pilot-pc-concat)
+      V=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4
+      route=imports
+      ;;
+    --matches-157|--projections-157) V=9f9b38bd8c0107bef6d6e49e2d1592d290c6cd1c; route=driver ;;
+    --loops-155) V=b724ff5ff1be454122e6193d00296d4bbe84a3ac; route=driver ;;
+    --fields-154) V=b67a00b92663999a15f65fb713aa96cdb300ab8e; route=imports ;;
+    --inputs-153) V=ba58aed1ff44629aced6eb8417f38b56e65bb909; route=imports ;;
+    --cuts-149|--tables-149|--scan-149)
+      V=89d537e82c50c182686f9863d20bdd937382aa26
+      if [[ $1 != --cuts-149 ]]; then route=imports; fi
+      ;;
+    --pilot-148|--cuts-148)
+      V=940592fbecdf64e32d0da1e902ffbf3db85f0ddf
+      if [[ $1 = --pilot-148 ]]; then route=driver; fi
+      ;;
+    --pilot-142) V=b2822ce17258d2315341b6d0eb8f153459c94768; route=driver ;;
+    --source-140|--proofs-140)
+      V=829b6604f4c747c5a181864d03923f2c3645eada
+      if [[ $1 = --source-140 ]]; then route=imports; fi
+      ;;
     --source-143)
       V=ed81b37db0f9940f39bac594e9447489661e2da9
+      route=imports
       # Run the entire #140 source suite plus the value cases on one
       # processor. Record the actual revision independently of suite names.
       set -- --source-140 --values
@@ -76,13 +91,13 @@ TOML
 for dep in build checker frontend proof resolve session; do
   echo "mizar-$dep = { path = \"../processor/crates/mizar-$dep\" }" >> "$W/probe/Cargo.toml"
 done
-if [[ ${1-} = --source-140 || ${1-} = --proofs-140 || ${1-} = --pilot-* || ${1-} = --cuts-* || ${1-} = --tables-149 || ${1-} = --scan-149 || ${1-} = --inputs-153 || ${1-} = --fields-154 || ${1-} = --loops-155 || ${1-} = --matches-157 || ${1-} = --projections-157 || ${1-} = --hit-158 ]]; then
+if [[ $route != legacy || ${1-} = --proofs-140 || ${1-} = --cuts-* ]]; then
   echo 'mizar-kernel = { path = "../processor/crates/mizar-kernel" }' >> "$W/probe/Cargo.toml"
 fi
 if [[ ${1-} = --pilot-*-160 || ${1-} = --pilot-assignment || ${1-} = --pilot-binding || ${1-} = --pilot-groups || ${1-} = --pilot-classification || ${1-} = --pilot-nat-add ]]; then
   echo 'mizar-syntax = { path = "../processor/crates/mizar-syntax" }' >> "$W/probe/Cargo.toml"
 fi
-if [[ ${1-} = --pilot-state-161 ]]; then
+if [[ $route = state ]]; then
   echo 'mizar-core = { path = "../processor/crates/mizar-core" }' >> "$W/probe/Cargo.toml"
 fi
 if [[ ${1-} = --pilot-openrow-158 ]]; then
@@ -112,23 +127,14 @@ TOML
 touch "$W/unit/src/lib.rs"
 (cd "$W/unit"; cargo generate-lockfile --offline)
 
-if [[ ${1-} = --pilot-pc-get || ${1-} = --pilot-pc-get-last-index || ${1-} = --pilot-pc-concat ]]; then
-  exec bash "$P/comparison/imports.sh" "$W" "$1"
+if [[ $route = driver || $route = state ]]; then
+  (cd "$W/processor"; cargo build --offline --locked -p mizar-driver --bin cargo-mizar)
 fi
-
-if [[ ${1-} = --pilot-* || ${1-} = --loops-155 || ${1-} = --matches-157 || ${1-} = --projections-157 || ${1-} = --hit-158 ]]; then
-  if [[ $1 != --pilot-*-160 && $1 != --pilot-nat-add && $1 != --pilot-pc-length && $1 != --pilot-coordinates ]]; then
-    (cd "$W/processor"; cargo build --offline --locked -p mizar-driver --bin cargo-mizar)
-  fi
-  if [[ $1 = --pilot-state-161 ]]; then
-    source "$P/comparison/state.sh"
-    exit 0
-  fi
-  exec bash "$P/comparison/imports.sh" "$W" "$1"
+if [[ $route = state ]]; then
+  source "$P/comparison/state.sh"
+  exit 0
 fi
-
-# The SRC-01 checks need neither Base fixtures nor any restriction attempt.
-if [[ ${1-} = --source-140 || ${1-} = --tables-149 || ${1-} = --scan-149 || ${1-} = --inputs-153 || ${1-} = --fields-154 ]]; then
+if [[ $route != legacy ]]; then
   exec bash "$P/comparison/imports.sh" "$W" "$@"
 fi
 
