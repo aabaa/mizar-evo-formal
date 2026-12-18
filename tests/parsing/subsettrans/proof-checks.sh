@@ -15,9 +15,9 @@ if (( $# )); then
     --pilot-assertion-160|--pilot-transfer-160) V=5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97 ;;
     --pilot-state-161) V=3af16bcb1a99a5fed3f28bb3d42f574998504b82 ;;
     --pilot-assignment) V=3d4e7fbf96e37901f706a7129a08789c91f7b883 ;;
-    --pilot-pc-get|--pilot-pc-concat) V=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4 ;;
+    --pilot-pc-get|--pilot-pc-get-last-index|--pilot-pc-concat) V=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4 ;;
     --pilot-binding|--pilot-groups|--pilot-classification) V=09c54809c52571c1300f9ac5ce12dcfe92014306 ;;
-    --pilot-nat-add|--pilot-pc-length) V=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4 ;;
+    --pilot-nat-add|--pilot-pc-length|--pilot-coordinates) V=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4 ;;
     --matches-157|--projections-157) V=9f9b38bd8c0107bef6d6e49e2d1592d290c6cd1c ;;
     --loops-155) V=b724ff5ff1be454122e6193d00296d4bbe84a3ac ;;
     --fields-154) V=b67a00b92663999a15f65fb713aa96cdb300ab8e ;;
@@ -112,12 +112,12 @@ TOML
 touch "$W/unit/src/lib.rs"
 (cd "$W/unit"; cargo generate-lockfile --offline)
 
-if [[ ${1-} = --pilot-pc-get || ${1-} = --pilot-pc-concat ]]; then
+if [[ ${1-} = --pilot-pc-get || ${1-} = --pilot-pc-get-last-index || ${1-} = --pilot-pc-concat ]]; then
   exec bash "$P/comparison/imports.sh" "$W" "$1"
 fi
 
 if [[ ${1-} = --pilot-* || ${1-} = --loops-155 || ${1-} = --matches-157 || ${1-} = --projections-157 || ${1-} = --hit-158 ]]; then
-  if [[ $1 != --pilot-*-160 && $1 != --pilot-nat-add && $1 != --pilot-pc-length ]]; then
+  if [[ $1 != --pilot-*-160 && $1 != --pilot-nat-add && $1 != --pilot-pc-length && $1 != --pilot-coordinates ]]; then
     (cd "$W/processor"; cargo build --offline --locked -p mizar-driver --bin cargo-mizar)
   fi
   if [[ $1 = --pilot-state-161 ]]; then
