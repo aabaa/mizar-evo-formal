@@ -28,11 +28,12 @@ expect 77 "$launcher" --before-146
 expect 77 "$imports" work --source-140 --values
 expect 77 "$imports" work --pilot-148
 expect 77 "$imports" work --imports
-for mode in nat-add coordinates pc-length pc-get pc-get-last-index pc-concat individual-lemmas; do
+for mode in nat-add coordinates pc-length pc-get pc-get-last-index pc-concat \
+            individual-lemmas pc-get-last-index-at-length; do
   revision=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4
   expected_suite=$mode.sh
   case "$mode" in
-    individual-lemmas) revision=cfa83548dc72d28801ecbad4877794fb18fc4a76 ;;
+    individual-lemmas|pc-get-last-index-at-length) revision=cfa83548dc72d28801ecbad4877794fb18fc4a76 ;;
     nat-add) expected_suite=application.sh ;;
     pc-get) expected_suite=pc-get ;;
   esac
@@ -45,7 +46,7 @@ for mode in nat-add coordinates pc-length pc-get pc-get-last-index pc-concat ind
 done
 
 for mode in '' --unknown --pilot-unknown --pilot-pc-get-last --pilot-PC-GET \
-            --pilot-individual-lemma --pilot-Individual-lemmas \
+            --pilot-individual-lemma --pilot-Individual-lemmas --pilot-pc-get-last-index-at \
             '--pilot-*' --pilot-unknown-160 --cuts-150 --imports-132; do
   expect 2 "$launcher" "$mode"
   expect 2 "$imports" work "$mode"

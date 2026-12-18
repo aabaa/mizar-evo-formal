@@ -1,0 +1,46 @@
+:: #60 R4. O §§10.3.2–3, 16.6.1. After PcLengthDef, before PcGetLastIndexDef.
+theorem PcGetLastIndexAtLengthExistence:
+  for S being set holds ex x being set st
+    (pc_sequence(S) & S <> fol_zero & fol_successor(x, pc_length(S))) or
+    ((not pc_sequence(S) or S = fol_zero) & x = fol_zero)
+proof
+  let S be set;
+  Law: ((pc_sequence(S) & fol_sequence(S, pc_length(S))) or
+    (not pc_sequence(S) & pc_length(S) = fol_zero) implies last_total(S, pc_length(S)))
+  proof
+    thus thesis by LastAtLength;
+  end;
+  Total: (ex n being set st n = pc_length(S) & last_total(S, n))
+  proof
+    take pc_length(S);
+    thus thesis by Law, PcLengthDef;
+  end;
+  thus thesis by Total, LastTotalDef, LastResultDef;
+end;
+
+theorem PcGetLastIndexAtLengthUniqueness:
+  for S, x, y being set st
+    ((pc_sequence(S) & S <> fol_zero & fol_successor(x, pc_length(S))) or
+      ((not pc_sequence(S) or S = fol_zero) & x = fol_zero)) &
+    ((pc_sequence(S) & S <> fol_zero & fol_successor(y, pc_length(S))) or
+      ((not pc_sequence(S) or S = fol_zero) & y = fol_zero))
+  holds x = y
+proof
+  let S, x, y be set;
+  assume Data:
+    ((pc_sequence(S) & S <> fol_zero & fol_successor(x, pc_length(S))) or
+      ((not pc_sequence(S) or S = fol_zero) & x = fol_zero)) &
+    ((pc_sequence(S) & S <> fol_zero & fol_successor(y, pc_length(S))) or
+      ((not pc_sequence(S) or S = fol_zero) & y = fol_zero));
+  Unique: (fol_successor(x, pc_length(S)) & fol_successor(y, pc_length(S)) implies
+    ex z being set st z = x & z = y)
+  proof
+    thus thesis by LastPredecessorUnique;
+  end;
+  Common: (ex z being set st z = x & z = y)
+  proof
+    take x;
+    thus thesis by Data, Unique;
+  end;
+  thus thesis by Common;
+end;

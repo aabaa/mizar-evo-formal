@@ -28,6 +28,7 @@ case "$2" in
   --pilot-pc-length) suite=pc-length.sh ;;
   --pilot-pc-get) suite=pc-get ;;
   --pilot-pc-get-last-index) suite=pc-get-last-index.sh ;;
+  --pilot-pc-get-last-index-at-length) suite=pc-get-last-index-at-length.sh ;;
   --pilot-pc-concat) suite=pc-concat.sh ;;
   *) exit 2 ;;
 esac

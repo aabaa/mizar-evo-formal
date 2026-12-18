@@ -19,7 +19,10 @@ if (( $# )); then
     --pilot-state-161) V=3af16bcb1a99a5fed3f28bb3d42f574998504b82; route=state ;;
     --pilot-assignment) V=3d4e7fbf96e37901f706a7129a08789c91f7b883; route=driver ;;
     --pilot-binding|--pilot-groups|--pilot-classification) V=09c54809c52571c1300f9ac5ce12dcfe92014306; route=driver ;;
-    --pilot-individual-lemmas) V=cfa83548dc72d28801ecbad4877794fb18fc4a76; route=imports ;;
+    --pilot-individual-lemmas|--pilot-pc-get-last-index-at-length)
+      V=cfa83548dc72d28801ecbad4877794fb18fc4a76
+      route=imports
+      ;;
     --pilot-nat-add|--pilot-coordinates|--pilot-pc-length|\
     --pilot-pc-get|--pilot-pc-get-last-index|--pilot-pc-concat)
       V=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4
