@@ -17,7 +17,7 @@ done
 find . -type f -print0 | sort -z | xargs -0 sha256sum > "$W/matched.files"
 (cd "$W" && echo '7d880c5f1b53591eb7f781f4817b2408ed1b596ec158b1f543dbe1d07a0aea7d  matched.files' | sha256sum -c -)
 
-if [[ $2 = --pilot-groups ]]; then
+if [[ $2 = --pilot-groups || $2 = --pilot-classification ]]; then
   source "$repo/$P/comparison/groups.sh"
   return
 fi

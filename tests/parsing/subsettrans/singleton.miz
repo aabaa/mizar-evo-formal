@@ -1107,17 +1107,43 @@ proof
   thus thesis by Actual, PilotSumDef;
 end;
 
+:: What the prefix must supply at a particular child. Keep the site
+:: and the type witness inside the same group, including on a repeated ID.
+definition
+  let N, g, site, S be set;
+  pred PilotGroupDataDef: pilot_group_data(N, g, site, S) means
+    ex b, A, w, d, s, v being set st
+      (fol_value N, g, src_node(src_bindings, b, src_notation, A, src_seq1(w), d)) &
+      (pilot_type_data N, w, s, v, site, S);
+end;
+
 :: At a guarded index, the default arm of PcGetDef cannot be used.
 :: The two provider groups may even coincide. The index fixes the site.
 theorem PilotGroupRead:
-  for L, n, i, g, client, outer, inner being set st
-    (fol_sequence L, n) & i in n & (pilot_get L, i, g)
-  holds (fol_value L, i, g) &
+  for L, n, i, g, client, outer, inner, N, S being set st
+    i in n & ((fol_sequence L, n) or n = fol_zero) & (pilot_get L, i, g)
+  holds (fol_sequence L, n) & (fol_value L, i, g) &
     (L = src_seq1(client) implies i = fol_zero & g = client) &
-    (L = src_seq2(outer, inner) implies (i = fol_zero & g = outer) or (i = fol_one & g = inner))
+    (L = src_seq2(outer, inner) implies (i = fol_zero & g = outer) or (i = fol_one & g = inner)) &
+    (L = src_seq1(client) & (pilot_group_data N, client, fol_two, S) implies
+      i = fol_zero & (pilot_group_data N, g, fol_two, S)) &
+    (L = src_seq2(outer, inner) & (pilot_group_data N, outer, fol_zero, S) &
+      (pilot_group_data N, inner, fol_one, S) implies
+      (i = fol_zero & (pilot_group_data N, g, fol_zero, S)) or
+      (i = fol_one & (pilot_group_data N, g, fol_one, S)))
 proof
-  let L, n, i, g, client, outer, inner be set;
-  assume Data: (fol_sequence L, n) & i in n & (pilot_get L, i, g);
+  let L, n, i, g, client, outer, inner, N, S be set;
+  assume Guard: i in n & ((fol_sequence L, n) or n = fol_zero) & (pilot_get L, i, g);
+  Failed: (n = fol_zero implies ex D being set st D = fol_zero & i in D)
+  proof
+    assume Zero: n = fol_zero;
+    take n;
+    thus thesis by Guard, Zero;
+  end;
+  Data: ((fol_sequence L, n) & i in n & (pilot_get L, i, g))
+  proof
+    thus thesis by Guard, Failed, FolZeroDef;
+  end;
   Present: (pilot_has L, i)
   proof
     thus thesis by Data, PilotHasDef, FolSequenceDef, FolGraphDef;
@@ -1175,7 +1201,30 @@ proof
     end;
     thus thesis by Stored, PilotCodeDef, PilotMembersDef, FolPairDef;
   end;
-  thus thesis by Value, Client, Provider;
+  AtClient: (L = src_seq1(client) & (pilot_group_data N, client, fol_two, S) implies
+    i = fol_zero & (pilot_group_data N, g, fol_two, S))
+  proof
+    assume Match: L = src_seq1(client) & (pilot_group_data N, client, fol_two, S);
+    Hit: (i = fol_zero & g = client)
+    proof
+      thus thesis by Client, Match;
+    end;
+    thus thesis by Hit, Match;
+  end;
+  AtProvider: (L = src_seq2(outer, inner) & (pilot_group_data N, outer, fol_zero, S) &
+    (pilot_group_data N, inner, fol_one, S) implies
+    (i = fol_zero & (pilot_group_data N, g, fol_zero, S)) or
+    (i = fol_one & (pilot_group_data N, g, fol_one, S)))
+  proof
+    assume Match: L = src_seq2(outer, inner) & (pilot_group_data N, outer, fol_zero, S) &
+      (pilot_group_data N, inner, fol_one, S);
+    Hit: ((i = fol_zero & g = outer) or (i = fol_one & g = inner))
+    proof
+      thus thesis by Provider, Match;
+    end;
+    thus thesis by Hit, Match;
+  end;
+  thus thesis by Data, Value, Client, Provider, AtClient, AtProvider;
 end;
 
 :: The two inversion statements from the Base comparison, here using
@@ -1232,4 +1281,120 @@ proof
     thus thesis by Keys, PilotNoExtraDef;
   end;
   thus thesis by Exact, PilotExactDef;
+end;
+
+:: A single selector call needs only its own result clause. Both
+:: defaults are excluded by the displayed pair.
+theorem PilotPairFields:
+  for z, x, y, l, r being set st z = fol_pair(x, y)
+  holds ((pilot_left z, l) implies l = x) & ((pilot_right z, r) implies r = y)
+proof
+  let z, x, y, l, r be set;
+  assume Pair: z = fol_pair(x, y);
+  Witness: (ex u, v being set st z = fol_pair(u, v))
+  proof
+    take x, y;
+    thus thesis by Pair;
+  end;
+  Present: (pilot_paired z)
+  proof
+    thus thesis by Witness, PilotPairedDef;
+  end;
+  Code: (z = pilot_code(x, y))
+  proof
+    thus thesis by Pair, PilotCodeDef, PilotMembersDef, FolPairDef;
+  end;
+  Left: ((pilot_left z, l) implies l = x)
+  proof
+    assume Read: (pilot_left z, l);
+    Part: (pilot_left_part z, l)
+    proof
+      thus thesis by Read, Present, PilotLeftDef;
+    end;
+    thus thesis by Part, Code, PilotLeftPartDef, PilotCodeDef, PilotMembersDef, FolPairDef;
+  end;
+  Right: ((pilot_right z, r) implies r = y)
+  proof
+    assume Read: (pilot_right z, r);
+    Part: (pilot_right_part z, r)
+    proof
+      thus thesis by Read, Present, PilotRightDef;
+    end;
+    thus thesis by Part, Code, PilotRightPartDef, PilotCodeDef, PilotMembersDef, FolPairDef;
+  end;
+  thus thesis by Left, Right;
+end;
+
+:: PcTagDef and PcChildrenDef share two right projections. Each
+:: conclusion needs just the remaining calls along its own path.
+theorem PilotNodeFields:
+  for z, r1, r2, r3, r4, tag, children, q, s, k, A, C, d being set st z = src_node(q, s, k, A, C, d) &
+    (pilot_right z, r1) & (pilot_right r1, r2)
+  holds ((pilot_left r2, tag) implies tag = k) &
+    ((pilot_right r2, r3) & (pilot_right r3, r4) & (pilot_left r4, children) implies children = C)
+proof
+  let z, r1, r2, r3, r4, tag, children, q, s, k, A, C, d be set;
+  assume Read: z = src_node(q, s, k, A, C, d) &
+    (pilot_right z, r1) & (pilot_right r1, r2);
+  Start: (ex x being set st x = z & x = fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))))
+  proof
+    take z;
+    thus thesis by Read, SrcNodeDef;
+  end;
+  Part1: (r1 = fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d)))))
+  proof
+    Law: (z = fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))) implies
+      ((pilot_left z, q) implies q = q) & ((pilot_right z, r1) implies r1 = fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))))
+    proof
+      thus thesis by PilotPairFields;
+    end;
+    thus thesis by Start, Law, Read;
+  end;
+  Part2: (r2 = fol_pair(k, fol_pair(A, fol_pair(C, d))))
+  proof
+    Law: (r1 = fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d)))) implies
+      ((pilot_left r1, s) implies s = s) & ((pilot_right r1, r2) implies r2 = fol_pair(k, fol_pair(A, fol_pair(C, d)))))
+    proof
+      thus thesis by PilotPairFields;
+    end;
+    thus thesis by Part1, Law, Read;
+  end;
+  Tag: ((pilot_left r2, tag) implies tag = k)
+  proof
+    Law: (r2 = fol_pair(k, fol_pair(A, fol_pair(C, d))) implies
+      ((pilot_left r2, tag) implies tag = k) & ((pilot_right r2, r3) implies r3 = fol_pair(A, fol_pair(C, d))))
+    proof
+      thus thesis by PilotPairFields;
+    end;
+    thus thesis by Part2, Law;
+  end;
+  Children: ((pilot_right r2, r3) & (pilot_right r3, r4) & (pilot_left r4, children) implies children = C)
+  proof
+    assume Rest: (pilot_right r2, r3) & (pilot_right r3, r4) & (pilot_left r4, children);
+    Part3: (r3 = fol_pair(A, fol_pair(C, d)))
+    proof
+      Law: (r2 = fol_pair(k, fol_pair(A, fol_pair(C, d))) implies
+        ((pilot_left r2, tag) implies tag = k) & ((pilot_right r2, r3) implies r3 = fol_pair(A, fol_pair(C, d))))
+      proof
+        thus thesis by PilotPairFields;
+      end;
+      thus thesis by Part2, Law, Rest;
+    end;
+    Part4: (r4 = fol_pair(C, d))
+    proof
+      Law: (r3 = fol_pair(A, fol_pair(C, d)) implies
+        ((pilot_left r3, A) implies A = A) & ((pilot_right r3, r4) implies r4 = fol_pair(C, d)))
+      proof
+        thus thesis by PilotPairFields;
+      end;
+      thus thesis by Part3, Law, Rest;
+    end;
+    Law: (r4 = fol_pair(C, d) implies
+      ((pilot_left r4, children) implies children = C) & ((pilot_right r4, d) implies d = d))
+    proof
+      thus thesis by PilotPairFields;
+    end;
+    thus thesis by Part4, Law, Rest;
+  end;
+  thus thesis by Tag, Children;
 end;

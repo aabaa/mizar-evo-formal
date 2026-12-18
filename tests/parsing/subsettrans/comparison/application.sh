@@ -71,7 +71,7 @@ RS
 printf '[[bin]]\nname="application"\npath="application.rs"\n' >> "$W/probe/Cargo.toml"
 (cd "$W/probe" && cargo build --locked --offline --bin application)
 
-if [[ $2 = --pilot-binding || $2 = --pilot-groups ]]; then
+if [[ $2 = --pilot-binding || $2 = --pilot-groups || $2 = --pilot-classification ]]; then
   source "$repo/$P/comparison/binding.sh"
   return
 fi

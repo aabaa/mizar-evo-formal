@@ -1,6 +1,7 @@
 :: #60. The type child at a hit in pilot_terms.
 :: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§14.4, 16.2–5, 20.13.3.
 import formal.fol.syntax as FolSyntax, formal.source.syntax, .leaves, .rows, .tables, .append, .reach;
+import .projections, .singleton;
 
 :: w comes from the group match. t is the value read from its child
 :: list C by PilotChildDef. The projection of C is a separate obligation.
@@ -200,18 +201,141 @@ proof
   thus thesis by Entry, Lookup, PilotTypeReadDef;
 end;
 
-:: The type witness supplies the actual row for either kind of site.
-:: Only the tag conclusion needs the projection at the returned row.
-theorem PilotTypeLookup:
-  for N, n, t, b, v, site, S, z, k being set st
-    (fol_sequence N, n) & (pilot_exact N) & (pilot_type_data N, t, b, v, site, S) & (pilot_get N, t, z)
-  holds ex r being set st r = z & (pilot_type_read N, n, t, r) &
-    ((pilot_type_projection r, b, v, S, k) implies
-      (site = fol_one implies k = src_object) & (site <> fol_one implies k = src_notation))
+:: Open PilotGroupDataDef at the selected site. z is the group read,
+:: C the projected children and t the value returned at zero.
+theorem PilotGroupChild:
+  for N, n, g, b, A, w, d, s, v, site, S, z, r1, r2, r3, r4, C, t being set st
+    (fol_sequence N, n) & (pilot_get N, g, z) &
+    (fol_value N, g, src_node(src_bindings, b, src_notation, A, src_seq1(w), d)) &
+    (pilot_type_data N, w, s, v, site, S) &
+    (pilot_right z, r1) & (pilot_right r1, r2) & (pilot_right r2, r3) &
+    (pilot_right r3, r4) & (pilot_left r4, C) & (pilot_get C, fol_zero, t)
+  holds C = src_seq1(w) & t = w & (pilot_type_data N, t, s, v, site, S)
 proof
-  let N, n, t, b, v, site, S, z, k be set;
-  assume Input: (fol_sequence N, n) & (pilot_exact N) & (pilot_type_data N, t, b, v, site, S) &
-    (pilot_get N, t, z);
+  let N, n, g, b, A, w, d, s, v, site, S, z, r1, r2, r3, r4, C, t be set;
+  assume Input: (fol_sequence N, n) & (pilot_get N, g, z) &
+    (fol_value N, g, src_node(src_bindings, b, src_notation, A, src_seq1(w), d)) &
+    (pilot_type_data N, w, s, v, site, S) &
+    (pilot_right z, r1) & (pilot_right r1, r2) & (pilot_right r2, r3) &
+    (pilot_right r3, r4) & (pilot_left r4, C) & (pilot_get C, fol_zero, t);
+  Row: (z = src_node(src_bindings, b, src_notation, A, src_seq1(w), d))
+  proof
+    Exact: (pilot_exact N)
+    proof
+      thus thesis by PilotExactDomain;
+    end;
+    Stored: ((fol_sequence N, n) & (pilot_exact N) &
+      (fol_value N, g, src_node(src_bindings, b, src_notation, A, src_seq1(w), d)) & (pilot_get N, g, z)
+      implies ex u being set st u = z & u = src_node(src_bindings, b, src_notation, A, src_seq1(w), d) &
+        (pilot_type_read N, n, g, u))
+    proof
+      thus thesis by PilotStoredNode;
+    end;
+    Entry: ((fol_sequence N, n) & (pilot_exact N) &
+      (fol_value N, g, src_node(src_bindings, b, src_notation, A, src_seq1(w), d)) & (pilot_get N, g, z))
+    proof
+      thus thesis by Input, Exact;
+    end;
+    thus thesis by Entry, Stored;
+  end;
+  List: (C = src_seq1(w))
+  proof
+    Field: (z = src_node(src_bindings, b, src_notation, A, src_seq1(w), d) &
+      (pilot_right z, r1) & (pilot_right r1, r2) implies
+      ((pilot_left r2, src_notation) implies src_notation = src_notation) &
+      ((pilot_right r2, r3) & (pilot_right r3, r4) & (pilot_left r4, C) implies C = src_seq1(w)))
+    proof
+      thus thesis by PilotNodeFields;
+    end;
+    Calls: ((pilot_right z, r1) & (pilot_right r1, r2) & (pilot_right r2, r3) &
+      (pilot_right r3, r4) & (pilot_left r4, C))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Row, Calls, Field;
+  end;
+  One: ((fol_sequence fol_zero, fol_zero) & (fol_sequence src_seq1(w), fol_one) &
+    (for i, x being set holds ((fol_value src_seq1(w), i, x) iff i = fol_zero & x = w)))
+  proof
+    thus thesis by PilotSingleRow;
+  end;
+  Child: ((pilot_type_data N, w, s, v, site, S) & C = src_seq1(w) &
+    (fol_sequence C, fol_one) & (pilot_get C, fol_zero, t) implies
+    t = w & (pilot_type_data N, t, s, v, site, S))
+  proof
+    thus thesis by PilotMatchedChild;
+  end;
+  Matched: (ex u being set st u = C & u = src_seq1(w) & (fol_sequence u, fol_one) &
+    (pilot_type_data N, w, s, v, site, S) & (pilot_get u, fol_zero, t))
+  proof
+    take C;
+    thus thesis by List, One, Input;
+  end;
+  thus thesis by Matched, Child;
+end;
+
+:: The two right calls and the left call in PcTagDef are all on the
+:: matched read. No type projection, tag alternative or exact domain is
+:: assumed. The last implication uses a single version of p.
+theorem PilotTypeLookup:
+  for N, n, t, b, v, site, S, z, x, y, k, tag, g, a, o, s, p, r being set st
+    (fol_sequence N, n) & (pilot_type_data N, t, b, v, site, S) & (pilot_get N, t, z) &
+    (pilot_right z, x) & (pilot_right x, y) & (pilot_left y, k)
+  holds (pilot_type_read N, n, t, z) & (pilot_type_projection z, b, v, S, k) &
+    (site = fol_one implies k = src_object) & (site <> fol_one implies k = src_notation) &
+    (tag = k & p in pilot_selection(tag, o, s) & r in pilot_writes(g, a, t, p, r) implies
+      (pilot_binding g, a, t, k, o, s, r))
+proof
+  let N, n, t, b, v, site, S, z, x, y, k, tag, g, a, o, s, p, r be set;
+  assume Input: (fol_sequence N, n) & (pilot_type_data N, t, b, v, site, S) & (pilot_get N, t, z) &
+    (pilot_right z, x) & (pilot_right x, y) & (pilot_left y, k);
+  Calls: ((pilot_right z, x) & (pilot_right x, y) & (pilot_left y, k))
+  proof
+    thus thesis by Input;
+  end;
+  Bare: (z = src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero) implies k = src_object)
+  proof
+    Field: (z = src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero) &
+      (pilot_right z, x) & (pilot_right x, y) implies
+      ((pilot_left y, k) implies k = src_object) &
+      ((pilot_right y, fol_pair(src_seq1(v), fol_pair(fol_zero, fol_zero))) &
+       (pilot_right fol_pair(src_seq1(v), fol_pair(fol_zero, fol_zero)), fol_pair(fol_zero, fol_zero)) &
+       (pilot_left fol_pair(fol_zero, fol_zero), fol_zero) implies fol_zero = fol_zero))
+    proof
+      thus thesis by PilotNodeFields;
+    end;
+    thus thesis by Calls, Field;
+  end;
+  Named: (z = src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S) implies k = src_notation)
+  proof
+    Field: (z = src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S) &
+      (pilot_right z, x) & (pilot_right x, y) implies
+      ((pilot_left y, k) implies k = src_notation) &
+      ((pilot_right y, fol_pair(src_seq1(v), fol_pair(fol_zero, S))) &
+       (pilot_right fol_pair(src_seq1(v), fol_pair(fol_zero, S)), fol_pair(fol_zero, S)) &
+       (pilot_left fol_pair(fol_zero, S), fol_zero) implies fol_zero = fol_zero))
+    proof
+      thus thesis by PilotNodeFields;
+    end;
+    thus thesis by Calls, Field;
+  end;
+  Projection: (pilot_type_projection z, b, v, S, k)
+  proof
+    thus thesis by Bare, Named, PilotTypeProjectionDef;
+  end;
+  Source: ((fol_sequence N, n) & (pilot_type_data N, t, b, v, site, S) & (pilot_get N, t, z))
+  proof
+    thus thesis by Input;
+  end;
+  Exact: (pilot_exact N)
+  proof
+    thus thesis by PilotExactDomain;
+  end;
+  Data: ((fol_sequence N, n) & (pilot_exact N) & (pilot_type_data N, t, b, v, site, S) &
+    (pilot_get N, t, z))
+  proof
+    thus thesis by Exact, Source;
+  end;
   Inner: (site = fol_one implies (pilot_type_read N, n, t, z) &
     ((pilot_type_projection z, b, v, S, k) implies k = src_object))
   proof
@@ -219,12 +343,12 @@ proof
     Entry: ((fol_sequence N, n) & (pilot_exact N) &
       (fol_value N, t, src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero)) & (pilot_get N, t, z))
     proof
-      thus thesis by Input, At, PilotTypeDataDef;
+      thus thesis by Data, At, PilotTypeDataDef;
     end;
     Lookup: ((fol_sequence N, n) & (pilot_exact N) &
       (fol_value N, t, src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero)) & (pilot_get N, t, z)
-      implies ex r being set st r = z & r = src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero) &
-        (pilot_type_read N, n, t, r))
+      implies ex u being set st u = z & u = src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero) &
+        (pilot_type_read N, n, t, u))
     proof
       thus thesis by PilotStoredNode;
     end;
@@ -242,12 +366,12 @@ proof
     Entry: ((fol_sequence N, n) & (pilot_exact N) &
       (fol_value N, t, src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S)) & (pilot_get N, t, z))
     proof
-      thus thesis by Input, At, PilotTypeDataDef;
+      thus thesis by Data, At, PilotTypeDataDef;
     end;
     Lookup: ((fol_sequence N, n) & (pilot_exact N) &
       (fol_value N, t, src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S)) & (pilot_get N, t, z)
-      implies ex r being set st r = z & r = src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S) &
-        (pilot_type_read N, n, t, r))
+      implies ex u being set st u = z & u = src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S) &
+        (pilot_type_read N, n, t, u))
     proof
       thus thesis by PilotStoredNode;
     end;
@@ -258,6 +382,32 @@ proof
     end;
     thus thesis by Row, PilotTypeProjectionDef;
   end;
-  take z;
-  thus thesis by Inner, Outer;
+  Read: (ex u being set st u = z & (pilot_type_read N, n, t, u))
+  proof
+    take z;
+    thus thesis by Inner, Outer;
+  end;
+  Classified: ((site = fol_one implies k = src_object) & (site <> fol_one implies k = src_notation))
+  proof
+    thus thesis by Inner, Outer, Projection;
+  end;
+  Bound: (tag = k & p in pilot_selection(tag, o, s) & r in pilot_writes(g, a, t, p, r) implies
+    (pilot_binding g, a, t, k, o, s, r))
+  proof
+    assume Write: tag = k & p in pilot_selection(tag, o, s) & r in pilot_writes(g, a, t, p, r);
+    Facts: ((pilot_type_data N, t, b, v, site, S) & (pilot_type_read N, n, t, z) &
+      (pilot_type_projection z, b, v, S, k))
+    proof
+      thus thesis by Source, Read, Projection;
+    end;
+    Apply: ((pilot_type_data N, t, b, v, site, S) & (pilot_type_read N, n, t, z) &
+      (pilot_type_projection z, b, v, S, k) & tag = k &
+      p in pilot_selection(tag, o, s) & r in pilot_writes(g, a, t, p, r) implies
+      (pilot_binding g, a, t, k, o, s, r))
+    proof
+      thus thesis by PilotMatchedBinding;
+    end;
+    thus thesis by Facts, Write, Apply;
+  end;
+  thus thesis by Read, Projection, Classified, Bound;
 end;

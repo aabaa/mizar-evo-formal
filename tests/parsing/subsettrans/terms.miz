@@ -247,7 +247,7 @@ definition
         PilotRightPartDef, PcLeftDef, PcRightDef;
     assert for z, q, s, k, A, C0, d being set st z = src_node(q, s, k, A, C0, d) holds
       pc_tag(z) = k & pc_anchors(z) = A & pc_children(z) = C0
-      by PilotProject, PilotNodeProjection, PcTagDef, PcAnchorsDef, PcChildrenDef;
+      by PilotProject, PilotNodeProjection, PilotNodeFields, PcTagDef, PcAnchorsDef, PcChildrenDef;
     assert for z, s, k, B being set st z = src_token(s, k, B) holds
       pc_right(pc_right(z)) = B by PilotTokenProjection;
     assert (fol_sequence I.nodes, count) & (fol_successor last, count) &
@@ -387,6 +387,28 @@ definition
           (pilot_target I, L, u, o, s, h, e, w) holds
           (pilot_position name, pilot_first, pilot_second, H, k, l, h, e)
           by PilotTargetDef;
+        :: Open both parent productions before choosing an index. Each
+        :: prefix supplies a group row and the type of that very child.
+        assert (pilot_client_match I, C) & L = pilot_client_groups(I) implies
+          ex item, body, client, r, q being set st
+            item = pilot_child(I, last, fol_one) & body = pilot_child(I, item, fol_one) &
+            client = pilot_child(I, body, fol_zero) & L = src_seq1(client) &
+            (pilot_prefix_match I, C, body, r, pilot_lead(fol_two), fol_two, q) &
+            (pilot_group_data I.nodes, client, fol_two, pilot_set)
+          by PilotClientGroupsDef, PilotClientMatchDef, PilotRestrictedMatchDef,
+            PilotPrefixMatchDef, PilotGroupMatchDef, PilotGroupDataDef;
+        assert (pilot_provider_match I, C) & L = pilot_provider_groups(I) implies
+          ex block, params, decl, body, outer, inner, d, q, r, u0 being set st
+            block = pilot_child(I, last, fol_zero) & params = pilot_child(I, block, fol_zero) &
+            decl = pilot_child(I, block, fol_one) & body = pilot_child(I, decl, fol_two) &
+            outer = pilot_child(I, params, fol_zero) & inner = pilot_child(I, body, fol_zero) &
+            L = src_seq2(outer, inner) &
+            (pilot_prefix_match I, C, params, d, pilot_indent, fol_zero, q) &
+            (pilot_prefix_match I, C, body, r, pilot_lead(fol_one), fol_one, u0) &
+            (pilot_group_data I.nodes, outer, fol_zero, pilot_set) &
+            (pilot_group_data I.nodes, inner, fol_one, pilot_set)
+          by PilotProviderGroupsDef, PilotProviderMatchDef, PilotRestrictedMatchDef,
+            PilotPrefixMatchDef, PilotGroupMatchDef, PilotGroupDataDef;
         var i := fol_zero;
         while i in pc_length(L) do
           invariant (fol_natural i) & (i in pc_length(L) or i = pc_length(L)) &
@@ -396,39 +418,29 @@ definition
             by PilotScanStart, PilotGroupStep;
           const g := pc_get(L, i);
           const A := pc_anchors(pc_get(I.nodes, g));
-          :: A failed length result is zero and cannot satisfy the loop guard.
-          assert (fol_sequence L, pc_length(L)) by PcLengthDef, FolZeroDef;
+          assert (fol_sequence L, pc_length(L)) or pc_length(L) = fol_zero by PcLengthDef;
           assert (pilot_get L, i, g)
             by PcGetDef, PilotGetDef, PilotHasDef, PilotFunctionAtDef, PilotReturnsDef;
-          assert (fol_value L, i, g) by PilotGroupRead;
-          :: Recover the parent and its actual prefix before scanning the anchors.
+          assert (fol_sequence L, pc_length(L)) & (fol_value L, i, g) by PilotGroupRead;
           assert (pilot_client_match I, C) & L = pilot_client_groups(I) implies
-            ex item, body, r, q being set st
-              item = pilot_child(I, last, fol_one) & body = pilot_child(I, item, fol_one) &
-              i = fol_zero & g = pilot_child(I, body, fol_zero) &
-              (pilot_prefix_match I, C, body, r, pilot_lead(fol_two), fol_two, q)
-            by PilotClientGroupsDef, PilotClientMatchDef, PilotRestrictedMatchDef, PilotGroupRead;
+            i = fol_zero & (pilot_group_data I.nodes, g, fol_two, pilot_set) &
+            (ex body, r, q being set st g = pilot_child(I, body, fol_zero) &
+              (pilot_prefix_match I, C, body, r, pilot_lead(fol_two), fol_two, q))
+            by PilotGroupRead;
           assert (pilot_provider_match I, C) & L = pilot_provider_groups(I) implies
-            ex block, params, decl, body being set st
-              block = pilot_child(I, last, fol_zero) & params = pilot_child(I, block, fol_zero) &
-              decl = pilot_child(I, block, fol_one) & body = pilot_child(I, decl, fol_two) &
-              ((i = fol_zero & g = pilot_child(I, params, fol_zero)) or
-               (i = fol_one & g = pilot_child(I, body, fol_zero)))
-            by PilotProviderGroupsDef, PilotGroupRead;
-          assert (pilot_provider_match I, C) & L = pilot_provider_groups(I) & i = fol_zero implies
-            ex params, d, q being set st g = pilot_child(I, params, fol_zero) &
-              (pilot_prefix_match I, C, params, d, pilot_indent, fol_zero, q)
-            by PilotProviderMatchDef, FolZeroDef, FolOneDef;
-          assert (pilot_provider_match I, C) & L = pilot_provider_groups(I) & i = fol_one implies
-            ex body, r, q being set st g = pilot_child(I, body, fol_zero) &
-              (pilot_prefix_match I, C, body, r, pilot_lead(fol_one), fol_one, q)
-            by PilotProviderMatchDef, PilotRestrictedMatchDef, FolZeroDef, FolOneDef;
+            (i = fol_zero & (pilot_group_data I.nodes, g, fol_zero, pilot_set) &
+              (ex params, d, q being set st g = pilot_child(I, params, fol_zero) &
+                (pilot_prefix_match I, C, params, d, pilot_indent, fol_zero, q))) or
+            (i = fol_one & (pilot_group_data I.nodes, g, fol_one, pilot_set) &
+              (ex body, r, q being set st g = pilot_child(I, body, fol_zero) &
+                (pilot_prefix_match I, C, body, r, pilot_lead(fol_one), fol_one, q)))
+            by PilotGroupRead;
           :: pilot_at(C, p0) is the prefix keyword, independent of any binder read at j.
           assert ex parent, p0, gap, site, q, stop being set st
             g = pilot_child(I, parent, fol_zero) & (pilot_prefix_match I, C, parent, p0, gap, site, q) &
             ((i = fol_zero & (site = fol_zero or site = fol_two)) or (i = fol_one & site = fol_one)) &
             (pilot_group_match I, I.source_bytes, C, pilot_start(p0, gap), pc_right(p0),
-              pilot_at(C, p0), g, site, stop)
+              pilot_at(C, p0), g, site, stop) & (pilot_group_data I.nodes, g, site, pilot_set)
             by PilotPrefixMatchDef;
           assert (pilot_size pc_length(A), pc_four, six) by PilotGroupMatchDef, PilotGroupWordsDef,
             PilotSizeDef, PcConcatDef, PcLengthDef, LibConcatDef;
@@ -472,32 +484,29 @@ definition
               const t := pilot_child(I, g, fol_zero);
               :: The inner loop changes neither i nor g. Retain the prefix witness.
               assert ex start, index, keyword, site, stop being set st
-                (pilot_group_match I, I.source_bytes, C, start, index, keyword, g, site, stop)
-                by PilotPrefixMatchDef;
+                (pilot_group_match I, I.source_bytes, C, start, index, keyword, g, site, stop) &
+                (pilot_group_data I.nodes, g, site, pilot_set)
+                by PilotPrefixMatchDef, PilotGroupMatchDef, PilotGroupDataDef;
               assert (pilot_get I.nodes, g, pc_get(I.nodes, g))
                 by PcGetDef, PilotGetDef, PilotHasDef, PilotFunctionAtDef, PilotReturnsDef;
-              assert ex bounds, anchors, w, detail, range, v, site being set st
-                pc_get(I.nodes, g) = src_node(src_bindings, bounds, src_notation, anchors, src_seq1(w), detail) &
-                (pilot_type_data I.nodes, w, range, v, site, pilot_set)
-                by PilotGroupMatchDef, PilotStoredNode;
-              assert ex w, range, v, site being set st pilot_children(I, g) = src_seq1(w) &
-                (pilot_type_data I.nodes, w, range, v, site, pilot_set)
-                by PilotChildrenDef, PilotNodeProjection, PcChildrenDef;
-              assert (fol_sequence pilot_children(I, g), fol_one) &
-                (pilot_get pilot_children(I, g), fol_zero, t)
-                by PilotSingleRow, PilotChildDef, PcGetDef, PilotGetDef, PilotHasDef,
-                  PilotFunctionAtDef, PilotReturnsDef;
+              assert for h being set holds (pilot_right h, pc_right(h)) & (pilot_left h, pc_left(h))
+                by PilotSplitDef;
+              assert (pilot_get pilot_children(I, g), fol_zero, t)
+                by PilotChildDef, PcGetDef, PilotGetDef, PilotHasDef, PilotFunctionAtDef, PilotReturnsDef;
+              assert for site being set st (pilot_group_data I.nodes, g, site, pilot_set) holds
+                ex range, v being set st pilot_children(I, g) = src_seq1(t) &
+                  (pilot_type_data I.nodes, t, range, v, site, pilot_set)
+                by PilotGroupDataDef, PilotGroupChild, PilotChildrenDef, PcChildrenDef;
               assert ex range, v, site being set st (pilot_type_data I.nodes, t, range, v, site, pilot_set)
-                by PilotMatchedChild;
+                by PilotGroupDataDef;
               assert (pilot_get I.nodes, t, pc_get(I.nodes, t))
                 by PcGetDef, PilotGetDef, PilotHasDef, PilotFunctionAtDef, PilotReturnsDef;
-              assert (pilot_type_read I.nodes, count, t, pc_get(I.nodes, t)) by PilotTypeLookup;
-              assert for range, v being set holds (pilot_type_projection pc_get(I.nodes, t),
-                range, v, pilot_set, pc_tag(pc_get(I.nodes, t))) by PilotTypeProjectionDef;
               assert for range, v, site being set st (pilot_type_data I.nodes, t, range, v, site, pilot_set)
-                holds (site = fol_one implies pc_tag(pc_get(I.nodes, t)) = src_object) &
+                holds (pilot_type_read I.nodes, count, t, pc_get(I.nodes, t)) &
+                  (pilot_type_projection pc_get(I.nodes, t), range, v, pilot_set, pc_tag(pc_get(I.nodes, t))) &
+                  (site = fol_one implies pc_tag(pc_get(I.nodes, t)) = src_object) &
                   (site <> fol_one implies pc_tag(pc_get(I.nodes, t)) = src_notation)
-                by PilotTypeLookup;
+                by PilotTypeLookup, PcTagDef;
               assert pc_tag(pc_get(I.nodes, t)) = src_object or pc_tag(pc_get(I.nodes, t)) = src_notation
                 by PilotMatchedTag;
               const tag := pc_tag(pc_get(I.nodes, t));
