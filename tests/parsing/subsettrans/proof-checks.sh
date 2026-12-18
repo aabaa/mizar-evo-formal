@@ -15,7 +15,7 @@ if (( $# )); then
     --pilot-assertion-160|--pilot-transfer-160) V=5c68c4f1630e08b0b08ab0d1ddb53c30b79a3e97 ;;
     --pilot-state-161) V=3af16bcb1a99a5fed3f28bb3d42f574998504b82 ;;
     --pilot-assignment) V=3d4e7fbf96e37901f706a7129a08789c91f7b883 ;;
-    --pilot-pc-get) V=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4 ;;
+    --pilot-pc-get|--pilot-pc-get-last-index) V=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4 ;;
     --pilot-binding|--pilot-groups|--pilot-classification) V=09c54809c52571c1300f9ac5ce12dcfe92014306 ;;
     --pilot-nat-add|--pilot-pc-length|--pilot-coordinates) V=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4 ;;
     --matches-157|--projections-157) V=9f9b38bd8c0107bef6d6e49e2d1592d290c6cd1c ;;
@@ -112,7 +112,7 @@ TOML
 touch "$W/unit/src/lib.rs"
 (cd "$W/unit"; cargo generate-lockfile --offline)
 
-if [[ ${1-} = --pilot-pc-get ]]; then
+if [[ ${1-} = --pilot-pc-get || ${1-} = --pilot-pc-get-last-index ]]; then
   exec bash "$P/comparison/imports.sh" "$W" "$1"
 fi
 

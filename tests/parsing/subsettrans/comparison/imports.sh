@@ -91,6 +91,11 @@ if [[ $2 = --pilot-pc-length ]]; then
   exit 0
 fi
 
+if [[ $2 = --pilot-pc-get-last-index ]]; then
+  source "$root/$P/comparison/pc-get-last-index.sh"
+  exit 0
+fi
+
 if [[ $2 = --pilot-openrow-158 ]]; then
   source "$root/$P/comparison/openrow.sh"
   exit 0
