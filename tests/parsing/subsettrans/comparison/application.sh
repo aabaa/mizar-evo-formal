@@ -71,6 +71,10 @@ RS
 printf '[[bin]]\nname="application"\npath="application.rs"\n' >> "$W/probe/Cargo.toml"
 (cd "$W/probe" && cargo build --locked --offline --bin application)
 
+if [[ $2 = --pilot-original ]]; then
+  cd "$repo"
+  exec python3 "$P/comparison/original-clients.py" "$W"
+fi
 if [[ $2 = --pilot-nat-add ]]; then
   cd "$repo"
   exec bash "$P/comparison/nat-add.sh" "$W"

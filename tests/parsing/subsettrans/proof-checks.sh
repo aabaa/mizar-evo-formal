@@ -143,7 +143,7 @@ if [[ ${1-} != --pilot-original ]]; then
   git show ee847da5223de616b3cf008236d0e5589ee7c085:formal/source/parsing.miz > "$W/baseline/formal/source/parsing.miz"
   cd "$W/baseline"
 fi
-if [[ $route = driver || $route = state ]]; then
+if [[ $route = driver || $route = state || ${1-} = --pilot-original ]]; then
   (cd "$W/processor"; cargo build --offline --locked -p mizar-driver --bin cargo-mizar)
 fi
 if [[ $route = state ]]; then

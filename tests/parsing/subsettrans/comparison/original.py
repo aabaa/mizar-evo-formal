@@ -119,6 +119,8 @@ def probe(out, case, text, want, last="", damage=False):
             assert "\nkernel 1 " in stdout and "\nregistration views 0\n" in stdout
             assert [int(i) for i in re.findall(r"^(\d+) \S+ contribution=", stdout, re.M)] == list(range(n))
             assert stdout.splitlines()[-1].startswith(f"{n-1} {module} ")
+        if route == "linked" and case in ("full", "split"):
+            assert stdout.splitlines()[-1].endswith(f" [{n-2}]")
         assert "name=" + last in stdout.splitlines()[-1], stdout.splitlines()[-1]
 
 
@@ -165,6 +167,7 @@ def clauses(name, op, args):
 def restore():
     """Remove only the exact mapped insertions. No normalization of original bytes."""
     s = source
+    assert set(groups) == {name + "Def" for name in proofs}
     for name in proofs:
         match, blocks = groups[name + "Def"]
         _, e, u = clauses(name, match[1], match[2])
@@ -313,9 +316,7 @@ def run_stage(stage, cases):
 restore()
 run_stage("S0", [("first", original[:groups["PcAddDef"][0].end()] + "\n", E),
                  ("frozen", original, E)])
-run_stage("PcAdd", declaration("PcAdd"))
-for target in ("PcLeft", "PcRight", "PcGet"):
+for label in groups:
+    target = label.removesuffix("Def")
     run_stage(target, declaration(target))
-run_stage("PcLength", declaration("PcLength"))
-run_stage("PcGetLastIndex", declaration("PcGetLastIndex"))
-run_stage("PcConcat", declaration("PcConcat"))
+run_stage("S6", [("whole", source, "pass", "pc_certificate (")])

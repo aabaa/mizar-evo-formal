@@ -467,3 +467,122 @@ successor stops at the theorem. So do the exchanged length witness,
 damaged dependency, unguarded use and changed fallback. Citation
 controls stop at the respective obligations. All 22 cases per path
 matched.
+
+### S6. Promotion stopped at an unexpected assertion release
+
+[Stop report in #60](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7849800601).
+All measurements below use the S5 mathematical source, SHA-256
+`52e3411d5ee5ca74653477a9a099469b2637a6c62a126fdcdf843ff7f8464076`.
+The integrated entry through PcCertificateDef passed locally and linked
+at **388** items. Separate imported checks of fol.syntax, foundation.integers,
+foundation.collections, foundation.data and source.syntax passed at
+60, 73, 91, 104 and 190 items. Prefix counts overlap.
+The 45 original declaration labels and exact bytes from each definition
+through the line before its closing end map in order. For example PcAddDef
+starts at byte 360 → 66697 and PcCertificateDef at 17107 → 164829.
+Removing only mapped support blocks, their headings and proof clauses
+restores the entire frozen file.
+
+#### Import paths and the 18 existing theorems
+
+| Complete entry | References | Selected Algorithm check | Imported definition probe |
+| --- | ---: | --- | --- |
+| terms | 1245 | unsupported source types | intake |
+| read | 319 | typed 54 19 | intake |
+| reference | 377 | unsupported source types | intake |
+| check | 118 | unsupported source types | intake |
+
+All four module reference checks passed. The selected failures are
+`algorithms.unsupported_source_types`. Intake means
+`subset.source.unsupported_or_inconsistent` before the Kernel.
+Ordinary locked offline verify of the integrated #108 package first
+stops at tests.parsing.subsettrans.head with unsupported source types.
+The independent read closure first stops at foundation.collection_lemmas
+at intake. A trial combining both roots stopped earlier at
+`expected one Mizar source closure`. Only the separate packages locate
+the two blockers. No whole-entry verification follows from selected typing.
+
+The local check reached and accepted **18/18** at their historical entry
+prefixes. Linked checking with complete dependency bodies reached and
+accepted **9/18**. For the other nine the open collection import stops
+intake before any theorem verdict. A separate scratch check cuts that
+dependency immediately before PlanGraphExtensional and passes all nine.
+This leaves the historical project counts unchanged.
+
+| Entry | Historical targets | Local items | Linked items |
+| --- | ---: | ---: | --- |
+| foundation.collection_lemmas before the first open theorem | 4 | 106 | 106 |
+| foundation.examples before the first open theorem | 9 | 119 | intake with full import, 134 with dependency cut |
+| source.examples before the first open theorem | 4 | 198 | 198 |
+| complete singleton | 1 | 325 | 325 |
+
+#### Selected assertions and controls
+
+The [paired results](../tests/parsing/subsettrans/comparison/original-sites.tsv)
+record #183 measurements. Restore the three original graph manifests
+from #106, #107 and #108 separately. For each integration graph change
+only the parsing source. Historical edits apply to their own terms.miz.
+The key is the module, pilot_terms declaration, complete assertion bytes
+and occurrence within that declaration. The frozen and integrated
+consumer offsets coincide. Preserve the [D3 results][d3] and the original
+constructor expectations separately. This run uses the base constructors
+and probe source. It does not reproduce D3's mixed launcher.
+
+| Generation | All attempts including mutations | Frozen passes | Integrated passes | Integrated unchanged sites |
+| --- | ---: | ---: | ---: | ---: |
+| #106 | 38 | 16 | 17 | 9/21 |
+| #107 | 66 | 19 | 20 | 10/40 |
+| #108 | 72 | 20 | 21 | 9/36 |
+
+Both lanes have the same 59 collection stops (49 subset, six Algorithm
+source types, four operand type). The 31 frozen theorem failures persist.
+Of 31 existence stops, 28 now reach `kernel.theorem.unproved` and
+three pass. All three are the immutable tag equality, one per generation,
+anticipated from the [#110 reduction](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7827386104).
+For #108 the actual alias uses the same child at 31118. Claiming object
+unconditionally or damaging PilotOpenRowNonzero fails in the Kernel.
+Reversing the alias stops at intake, with no Kernel sensitivity credit.
+The 176 include controls for a reassigned or swapped serial, missing
+selection or write, and overwritten rows.
+
+On the actual #108 entry, all four tracked assertions were selected.
+Projection (11838), limits (18210) and PilotMatchedBinding (32207)
+reach the theorem diagnostic. Post-write nonzero (31790) passes.
+Flat and nested binding attempts also fail at the theorem. These are
+selected probes. The three loops and two normal-return contracts in
+terms.miz were **unreached** on the whole-program path (0/3 and 0/2).
+
+The file contains 115 assertions including the caller. The extra survey
+outside the 36 unmodified #108 sites returned 12 observations before
+cancellation. Of these, seven stopped at subset intake, one at operand
+type and two at theorem failure. PilotExactDomain was expected to pass.
+**PilotChildList at [12247,12424) also passed**, outside the predicted
+set. The [exact output](../tests/parsing/subsettrans/comparison/original-stop.txt)
+identifies reach [1516,1711), 321 items, slot 316. The source theorem
+takes N and T where the assertion uses I.nodes and I.tokens. This looks
+like a legitimate specialization. The unanticipated release alone
+establishes no processor defect and has no same-site frozen comparison.
+The remaining 67 assertions were not tested. No promotion pending review.
+
+#### Author reproduction
+
+Linux x86_64, Rust and Cargo 1.99.1, Python 3.12. The author ran the
+launcher build sections, reused that scratch build and ran the cases
+by stage, with two jobs for initial setup and four for the optimized
+build, six workers for site probes. Use the launcher above with
+`CARGO_PROFILE_DEV_OPT_LEVEL=2`. The final dispatch assembles those
+steps, checks the historical package hashes and writes per-case files
+and TSVs under the printed directory. In clients, source.tsv records
+declaration relocation, sites.tsv records paired inputs and stream
+hashes, and commands.tsv lists probe arguments. For the minimal stop,
+use the resulting target/debug/application in the integrated package
+with arguments `tests.parsing.subsettrans.terms 12247`. Expected observed
+exit 0 with empty stderr, stdout SHA-256
+`97bab58042782c3089f44e4a1f89142b0d74d6c7575a8e1af52d7fb6616ea291`.
+
+The final survey runs serially through the stop and exits nonzero.
+Seven higher-offset probes already in flight in the author run are
+listed separately at the end of the paired results. The final assembled
+launcher was syntax and dispatch tested only after the stop. No further
+processor checks, independent audit, signed receipt, adoption, execution
+of the pilot, R generation, P ⇒ R validation, M1c or G3 claim.

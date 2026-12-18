@@ -81,7 +81,8 @@ done
 (cd "$W/probe" && cargo build --locked --offline --bin imported --bin refs)
 
 if [[ $suite = original ]]; then
-  exec python3 "$P/comparison/original.py" "$W"
+  python3 "$P/comparison/original.py" "$W"
+  suite=application.sh
 fi
 if [[ $suite = pc-get ]]; then
   exec bash "$P/comparison/pc-get.sh" "$W"

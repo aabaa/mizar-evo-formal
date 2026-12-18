@@ -5,6 +5,7 @@ launcher=tests/parsing/subsettrans/proof-checks.sh
 imports=tests/parsing/subsettrans/comparison/imports.sh
 bash -n "$launcher"
 bash -n "$imports"
+bash -n tests/parsing/subsettrans/comparison/application.sh
 
 mktemp() { echo "$V $route" >&2; return 77; }
 cp() { echo "$suite" >&2; return 77; }
@@ -57,6 +58,7 @@ expect 2 "$imports"
 expect 2 "$imports" work
 expect 2 "$imports" '' --imports
 expect 2 "$imports" work --source-143
+expect 2 "$imports" '' --pilot-original
 expect 2 "$imports" work --pilot-state-161
 expect 2 "$imports" work --proofs-140 --values
 expect 2 "$imports" work --source-140 ''
