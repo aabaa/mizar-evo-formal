@@ -400,3 +400,27 @@ proof, unguarded sum and changed application default each stopped at
 `kernel.theorem.unproved`. The first two stop before admission.
 The latter claims fail for nonnatural input. A bare declaration failure
 does not test its uses.
+
+### S2. Coordinates and lookup
+
+Counts on each path (local and linked independently) are checked
+prefixes. The successful use is a zero-or-result disjunction.
+
+| Target | E | Predicate U | Law + UniqueDef admission | Use | Linked citation |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| PcLeft | 288 | 289 | 290 | 291 | 289 |
+| PcRight | 295 | 296 | 297 | 298 | 296 |
+| PcGet | 316 | 317 | 318 | 319 | 317 |
+
+Each direct opaque U citation still stops at uniqueness. After admission
+the full #121 application and the seven separate positive attempts
+(pair active/default for each coordinate, functional/missing/conflicting
+lookup) reach `kernel.theorem.unproved`. Compare the single appended
+theorem in `split` against `full`, `active`, `default` and Get's
+`conflict`. The disjunction alone permits always returning zero.
+No sensitivity credit from a failed positive. Omitting the split citation
+or reversing its zero test stops at the theorem. The unguarded result
+fails for a non-pair or conflicting key. Witness, dependency and four
+clause controls stop as in S1. The next cut retains PcSequenceDef and
+stops at bare PcLengthDef existence (320 collected). Total 17 + 17 + 19
+cases on each path.

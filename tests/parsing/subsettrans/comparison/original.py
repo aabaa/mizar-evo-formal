@@ -132,6 +132,9 @@ U = "kernel.definition.uniqueness"
 T = "kernel.theorem.unproved"
 original, groups = identity()
 proofs = {
+    "PcLeft": ("take z;", "take fol_zero;", "ex b being set st z = fol_pair(pc_left(z), b)"),
+    "PcRight": ("take z;", "take fol_zero;", "ex a being set st z = fol_pair(a, pc_right(z))"),
+    "PcGet": ("take k;", "take fol_zero;", "for v being set st fol_value(R, k, v) holds v = pc_get(R, k)"),
     "PcAdd": ("take fol_zero;", "take fol_one;", "lib_nat_add(a, b, pc_add(a, b))"),
 }
 source = F.read_bytes().decode()
@@ -196,6 +199,28 @@ def declaration(name):
     cite = f" by {name}Def;\n"
     yield "guard", admit + head + "    " + unguarded + cite, T
     use = head + re.sub(r"\bit\b", f"{op}({args})", body[:-1]) + "\n " + cite
+    if name in ("PcLeft", "PcRight", "PcGet"):
+        yield "opaque", bare + e + f"  uniqueness by {law}Uniqueness;\nend;\n", U
+        yield "full", admit + use, T
+        exists = "ex a, b being set st z = fol_pair(a, b)"
+        conflict = "(ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w)"
+        if name == "PcGet":
+            exists = "ex v being set st fol_value(R, k, v)"
+        active = f"({exists})" + (" & not " + conflict if name == "PcGet" else "")
+        default = f"{op}({args}) = fol_zero"
+        split = head + f"    {default} or ({unguarded})"
+        yield "split", admit + split + cite, "pass", name + "Use:"
+        yield "uncited", admit + split + ";\n", T
+        yield "reversed", admit + change(split, "= fol_zero", "<> fol_zero") + cite, T
+        branches = [("active", active, unguarded), ("default", f"not ({exists})", default)]
+        if name == "PcGet":
+            branches.append(("conflict", conflict, default))
+        for tag, guard, goal in branches:
+            claim = f"theorem {name}Use:\n  for {args} being set st {guard}\n  holds {goal}"
+            yield tag, admit + claim + cite, T
+        if name == "PcGet":
+            yield "next", admit + original[match.end()+1:groups["PcLengthDef"][0].end()] + "\n", E
+        return
     yield "full", admit + use, "pass", name + "Use:"
     yield "wrong-default", admit + change(use, "= fol_zero", "= fol_one"), T
     if name == "PcAdd":
@@ -218,3 +243,5 @@ restore()
 run_stage("S0", [("first", original[:groups["PcAddDef"][0].end()] + "\n", E),
                  ("frozen", original, E)])
 run_stage("PcAdd", declaration("PcAdd"))
+for target in ("PcLeft", "PcRight", "PcGet"):
+    run_stage(target, declaration(target))

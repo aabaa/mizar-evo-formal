@@ -2162,20 +2162,967 @@ end;
 
 :: Opaque environment code above denotes only the fixed P0 syntax profile.
 :: It is not evidence that a real source request has this environment.
+:: Decompose pairs once for both projections. Use zero off the pair domain.
+definition
+  let z be set;
+  private pred PcSupportPairedDef: pc_support_paired(z) means ex a, b being set st z = fol_pair(a, b);
+end;
+
+definition
+  let z, l be set;
+  private pred PcSupportLeftPartDef: pc_support_left_part(z, l) means ex b being set st z = fol_pair(l, b);
+end;
+
+definition
+  let z, r be set;
+  private pred PcSupportRightPartDef: pc_support_right_part(z, r) means ex a being set st z = fol_pair(a, r);
+end;
+
+definition
+  let z, l be set;
+  private pred PcSupportLeftDef: pc_support_left(z, l) means
+    ((pc_support_paired z) & (pc_support_left_part z, l)) or (not (pc_support_paired z) & l = fol_zero);
+end;
+
+definition
+  let z, r be set;
+  private pred PcSupportRightDef: pc_support_right(z, r) means
+    ((pc_support_paired z) & (pc_support_right_part z, r)) or (not (pc_support_paired z) & r = fol_zero);
+end;
+
+theorem PcSupportPairFields:
+  for z, x, y, l, r being set st z = fol_pair(x, y)
+  holds ((pc_support_left z, l) implies l = x) & ((pc_support_right z, r) implies r = y)
+proof
+  let z, x, y, l, r be set;
+  assume Pair: z = fol_pair(x, y);
+  Witness: (ex u, v being set st z = fol_pair(u, v))
+  proof
+    take x, y;
+    thus thesis by Pair;
+  end;
+  Present: (pc_support_paired z)
+  proof
+    thus thesis by Witness, PcSupportPairedDef;
+  end;
+  Code: (z = pc_support_code(x, y))
+  proof
+    thus thesis by Pair, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+  end;
+  Left: ((pc_support_left z, l) implies l = x)
+  proof
+    assume Read: (pc_support_left z, l);
+    Part: (pc_support_left_part z, l)
+    proof
+      thus thesis by Read, Present, PcSupportLeftDef;
+    end;
+    thus thesis by Part, Code, PcSupportLeftPartDef, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+  end;
+  Right: ((pc_support_right z, r) implies r = y)
+  proof
+    assume Read: (pc_support_right z, r);
+    Part: (pc_support_right_part z, r)
+    proof
+      thus thesis by Read, Present, PcSupportRightDef;
+    end;
+    thus thesis by Part, Code, PcSupportRightPartDef, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+  end;
+  thus thesis by Left, Right;
+end;
+
+theorem PcPairResults:
+  for z, u, v being set st z = fol_pair(u, v) holds pc_support_left(z, u) & pc_support_right(z, v)
+proof
+  let z, u, v be set;
+  assume Pair: z = fol_pair(u, v);
+  Both: (ex a, b being set st z = fol_pair(a, b))
+  proof
+    take u, v;
+    thus thesis by Pair;
+  end;
+  Left: (ex b being set st z = fol_pair(u, b))
+  proof
+    take v;
+    thus thesis by Pair;
+  end;
+  Right: (ex a being set st z = fol_pair(a, v))
+  proof
+    take u;
+    thus thesis by Pair;
+  end;
+  Present: (pc_support_paired(z))
+  proof
+    thus thesis by Both, PcSupportPairedDef;
+  end;
+  First: (pc_support_left_part(z, u))
+  proof
+    thus thesis by Left, PcSupportLeftPartDef;
+  end;
+  Second: (pc_support_right_part(z, v))
+  proof
+    thus thesis by Right, PcSupportRightPartDef;
+  end;
+  thus thesis by Present, First, Second, PcSupportLeftDef, PcSupportRightDef;
+end;
+
+theorem PcNonPairResults:
+  for z, x being set st not pc_support_paired(z) holds
+    (pc_support_left(z, x) iff x = fol_zero) & (pc_support_right(z, x) iff x = fol_zero)
+  by PcSupportLeftDef, PcSupportRightDef;
+
+definition
+  let z be set;
+  private pred PcTotalDef: pc_total(z) means
+    (ex x being set st pc_support_left(z, x)) & (ex y being set st pc_support_right(z, y));
+end;
+
+theorem PcTotal:
+  for z being set holds pc_total(z)
+proof
+  let z be set;
+  Inside: (pc_support_paired(z) implies pc_total(z))
+  proof
+    assume Paired: pc_support_paired(z);
+    Codes: (ex u, v being set st u in pc_support_members(z, u) & v in pc_support_members(u, v) &
+      z = fol_pair(u, v))
+    proof
+      thus thesis by Paired, PcSupportPairedDef, PcSupportMembersDef;
+    end;
+    Supply: (for u being set st u in pc_support_members(z, u) holds
+      for v being set st v in pc_support_members(u, v) holds z = fol_pair(u, v) implies pc_total(z))
+    proof
+      let u be set;
+      assume First: u in pc_support_members(z, u);
+      let v be set;
+      assume Second: v in pc_support_members(u, v);
+      assume Pair: z = fol_pair(u, v);
+      Law: (z = fol_pair(u, v) implies pc_support_left(z, u) & pc_support_right(z, v))
+      proof
+        thus thesis by PcPairResults;
+      end;
+      Left: (ex x being set st pc_support_left(z, x))
+      proof
+        take u;
+        thus thesis by Pair, Law;
+      end;
+      Right: (ex y being set st pc_support_right(z, y))
+      proof
+        take v;
+        thus thesis by Pair, Law;
+      end;
+      thus thesis by Left, Right, PcTotalDef;
+    end;
+    thus thesis by Codes, Supply;
+  end;
+  Outside: (not pc_support_paired(z) implies pc_total(z))
+  proof
+    assume Missing: not pc_support_paired(z);
+    Law: (not pc_support_paired(z) implies
+      (pc_support_left(z, fol_zero) iff fol_zero = fol_zero) &
+      (pc_support_right(z, fol_zero) iff fol_zero = fol_zero))
+    proof
+      thus thesis by PcNonPairResults;
+    end;
+    Left: (ex x being set st pc_support_left(z, x))
+    proof
+      take fol_zero;
+      thus thesis by Law, Missing;
+    end;
+    Right: (ex y being set st pc_support_right(z, y))
+    proof
+      take fol_zero;
+      thus thesis by Law, Missing;
+    end;
+    thus thesis by Left, Right, PcTotalDef;
+  end;
+  thus thesis by Inside, Outside;
+end;
+
+definition
+  let z, x, y be set;
+  private pred PcAgreeDef: pc_agree(z, x, y) means
+    (pc_support_left(z, x) & pc_support_left(z, y) implies x = y) &
+    (pc_support_right(z, x) & pc_support_right(z, y) implies x = y);
+end;
+
+theorem PcAgreement:
+  for z, x, y being set holds pc_agree(z, x, y)
+proof
+  let z, x, y be set;
+  Inside: (pc_support_paired(z) implies pc_agree(z, x, y))
+  proof
+    assume Paired: pc_support_paired(z);
+    Codes: (ex u, v being set st u in pc_support_members(z, u) & v in pc_support_members(u, v) &
+      z = fol_pair(u, v))
+    proof
+      thus thesis by Paired, PcSupportPairedDef, PcSupportMembersDef;
+    end;
+    Compare: (for u being set st u in pc_support_members(z, u) holds
+      for v being set st v in pc_support_members(u, v) holds z = fol_pair(u, v) implies pc_agree(z, x, y))
+    proof
+      let u be set;
+      assume First: u in pc_support_members(z, u);
+      let v be set;
+      assume Second: v in pc_support_members(u, v);
+      assume Pair: z = fol_pair(u, v);
+      One: (z = fol_pair(u, v) implies
+        (pc_support_left(z, x) implies x = u) & (pc_support_right(z, x) implies x = v))
+      proof
+        thus thesis by PcSupportPairFields;
+      end;
+      Two: (z = fol_pair(u, v) implies
+        (pc_support_left(z, y) implies y = u) & (pc_support_right(z, y) implies y = v))
+      proof
+        thus thesis by PcSupportPairFields;
+      end;
+      Left: (pc_support_left(z, x) & pc_support_left(z, y) implies x = y)
+      proof
+        assume Read: pc_support_left(z, x) & pc_support_left(z, y);
+        X: (x = u)
+        proof
+          thus thesis by Pair, One, Read;
+        end;
+        Y: (y = u)
+        proof
+          thus thesis by Pair, Two, Read;
+        end;
+        Common: (ex t being set st x = t & y = t)
+        proof
+          take u;
+          thus thesis by X, Y;
+        end;
+        thus thesis by Common;
+      end;
+      Right: (pc_support_right(z, x) & pc_support_right(z, y) implies x = y)
+      proof
+        assume Read: pc_support_right(z, x) & pc_support_right(z, y);
+        X: (x = v)
+        proof
+          thus thesis by Pair, One, Read;
+        end;
+        Y: (y = v)
+        proof
+          thus thesis by Pair, Two, Read;
+        end;
+        Common: (ex t being set st x = t & y = t)
+        proof
+          take v;
+          thus thesis by X, Y;
+        end;
+        thus thesis by Common;
+      end;
+      thus thesis by Left, Right, PcAgreeDef;
+    end;
+    thus thesis by Codes, Compare;
+  end;
+  Outside: (not pc_support_paired(z) implies pc_agree(z, x, y))
+  proof
+    assume Missing: not pc_support_paired(z);
+    thus thesis by Missing, PcAgreeDef, PcSupportLeftDef, PcSupportRightDef;
+  end;
+  thus thesis by Inside, Outside;
+end;
+
+theorem PcLeftObligations:
+  for z being set holds
+    (ex x being set st
+      ((ex a, b being set st z = fol_pair(a, b)) &
+        ex b being set st z = fol_pair(x, b)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+    (for x, y being set st
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex b being set st z = fol_pair(x, b)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex b being set st z = fol_pair(y, b)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & y = fol_zero))
+    holds x = y)
+proof
+  let z be set;
+  Total: (pc_total(z))
+  proof
+    thus thesis by PcTotal;
+  end;
+  Law: (for x, y being set st pc_support_left(z, x) & pc_support_left(z, y) holds x = y)
+  proof
+    let x, y be set;
+    assume Read: pc_support_left(z, x) & pc_support_left(z, y);
+    Agree: (pc_agree(z, x, y))
+    proof
+      thus thesis by PcAgreement;
+    end;
+    Common: (ex t being set st t = x & t = y)
+    proof
+      take x;
+      thus thesis by Read, Agree, PcAgreeDef;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Total, PcTotalDef, Law, PcSupportLeftDef, PcSupportPairedDef, PcSupportLeftPartDef;
+end;
+
+definition
+  let z be set;
+  private pred PcLeftUniqueDef: pc_left_unique(z) means
+    for x, y being set st
+      (((ex a, b being set st z = fol_pair(a, b)) &
+        ex b being set st z = fol_pair(x, b)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+      (((ex a, b being set st z = fol_pair(a, b)) &
+        ex b being set st z = fol_pair(y, b)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & y = fol_zero))
+    holds x = y;
+end;
+
+definition
+  let z be set;
+  private pred PcLeftSolvedDef: pc_left_solved(z) means
+    (ex x being set st
+      ((ex a, b being set st z = fol_pair(a, b)) &
+        ex b being set st z = fol_pair(x, b)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+    pc_left_unique(z);
+end;
+
+theorem PcLeftSolved:
+  for z being set holds pc_left_solved(z)
+proof
+  :: Cite the entire closed formula before specializing either conjunct.
+  Closed: (for z being set holds
+    (ex x being set st
+      ((ex a, b being set st z = fol_pair(a, b)) &
+        ex b being set st z = fol_pair(x, b)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+    (for x, y being set st
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex b being set st z = fol_pair(x, b)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex b being set st z = fol_pair(y, b)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & y = fol_zero))
+    holds x = y))
+  proof
+    thus thesis by PcLeftObligations;
+  end;
+  let z be set;
+  :: Carry the input alongside the same law with both conjuncts folded.
+  All: (ex t being set st t = z & (for s being set holds pc_left_solved(s)))
+  proof
+    take z;
+    thus thesis by Closed, PcLeftSolvedDef, PcLeftUniqueDef;
+  end;
+  thus thesis by All;
+end;
+
+theorem PcLeftExistence:
+  for z being set holds ex x being set st
+    ((ex a, b being set st z = fol_pair(a, b)) &
+      ex b being set st z = fol_pair(x, b)) or
+    (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)
+proof
+  let z be set;
+  Here: (pc_left_solved(z))
+  proof
+    thus thesis by PcLeftSolved;
+  end;
+  At: (ex t being set st t = z & pc_left_solved(t))
+  proof
+    take z;
+    thus thesis by Here;
+  end;
+  thus thesis by At, PcLeftSolvedDef;
+end;
+
+theorem PcLeftUniqueness:
+  for z being set holds pc_left_unique(z)
+proof
+  let z be set;
+  Here: (pc_left_solved(z))
+  proof
+    thus thesis by PcLeftSolved;
+  end;
+  At: (ex t being set st t = z & pc_left_solved(t))
+  proof
+    take z;
+    thus thesis by Here;
+  end;
+  thus thesis by At, PcLeftSolvedDef;
+end;
+
 definition
   let z be set;
   func PcLeftDef: pc_left(z) -> set means
     ((ex a, b being set st z = fol_pair(a, b)) &
       ex b being set st z = fol_pair(it, b)) or
     (not (ex a, b being set st z = fol_pair(a, b)) & it = fol_zero);
+  existence by PcLeftExistence;
+  uniqueness
+  proof
+    Law: (pc_left_unique(z))
+    proof
+      thus thesis by PcLeftUniqueness;
+    end;
+    thus thesis by Law, PcLeftUniqueDef;
+  end;
 end;
+
+:: Reuse the same pair witnesses for the second coordinate.
+theorem PcRightObligations:
+  for z being set holds
+    (ex x being set st
+      ((ex a, b being set st z = fol_pair(a, b)) &
+        ex a being set st z = fol_pair(a, x)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+    (for x, y being set st
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex a being set st z = fol_pair(a, x)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex a being set st z = fol_pair(a, y)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & y = fol_zero))
+    holds x = y)
+proof
+  let z be set;
+  Total: (pc_total(z))
+  proof
+    thus thesis by PcTotal;
+  end;
+  Law: (for x, y being set st pc_support_right(z, x) & pc_support_right(z, y) holds x = y)
+  proof
+    let x, y be set;
+    assume Read: pc_support_right(z, x) & pc_support_right(z, y);
+    Agree: (pc_agree(z, x, y))
+    proof
+      thus thesis by PcAgreement;
+    end;
+    Common: (ex t being set st t = x & t = y)
+    proof
+      take x;
+      thus thesis by Read, Agree, PcAgreeDef;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Total, PcTotalDef, Law, PcSupportRightDef, PcSupportPairedDef, PcSupportRightPartDef;
+end;
+
+definition
+  let z be set;
+  private pred PcRightUniqueDef: pc_right_unique(z) means
+    for x, y being set st
+      (((ex a, b being set st z = fol_pair(a, b)) &
+        ex a being set st z = fol_pair(a, x)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+      (((ex a, b being set st z = fol_pair(a, b)) &
+        ex a being set st z = fol_pair(a, y)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & y = fol_zero))
+    holds x = y;
+end;
+
+definition
+  let z be set;
+  private pred PcRightSolvedDef: pc_right_solved(z) means
+    (ex x being set st
+      ((ex a, b being set st z = fol_pair(a, b)) &
+        ex a being set st z = fol_pair(a, x)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+    pc_right_unique(z);
+end;
+
+theorem PcRightSolved:
+  for z being set holds pc_right_solved(z)
+proof
+  :: Cite the entire closed formula before specializing either conjunct.
+  Closed: (for z being set holds
+    (ex x being set st
+      ((ex a, b being set st z = fol_pair(a, b)) &
+        ex a being set st z = fol_pair(a, x)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+    (for x, y being set st
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex a being set st z = fol_pair(a, x)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex a being set st z = fol_pair(a, y)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & y = fol_zero))
+    holds x = y))
+  proof
+    thus thesis by PcRightObligations;
+  end;
+  let z be set;
+  :: Carry the input alongside the same law with both conjuncts folded.
+  All: (ex t being set st t = z & (for s being set holds pc_right_solved(s)))
+  proof
+    take z;
+    thus thesis by Closed, PcRightSolvedDef, PcRightUniqueDef;
+  end;
+  thus thesis by All;
+end;
+
+theorem PcRightExistence:
+  for z being set holds ex x being set st
+    ((ex a, b being set st z = fol_pair(a, b)) &
+      ex a being set st z = fol_pair(a, x)) or
+    (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)
+proof
+  let z be set;
+  Here: (pc_right_solved(z))
+  proof
+    thus thesis by PcRightSolved;
+  end;
+  At: (ex t being set st t = z & pc_right_solved(t))
+  proof
+    take z;
+    thus thesis by Here;
+  end;
+  thus thesis by At, PcRightSolvedDef;
+end;
+
+theorem PcRightUniqueness:
+  for z being set holds pc_right_unique(z)
+proof
+  let z be set;
+  Here: (pc_right_solved(z))
+  proof
+    thus thesis by PcRightSolved;
+  end;
+  At: (ex t being set st t = z & pc_right_solved(t))
+  proof
+    take z;
+    thus thesis by Here;
+  end;
+  thus thesis by At, PcRightSolvedDef;
+end;
+
 definition
   let z be set;
   func PcRightDef: pc_right(z) -> set means
     ((ex a, b being set st z = fol_pair(a, b)) &
       ex a being set st z = fol_pair(a, it)) or
     (not (ex a, b being set st z = fol_pair(a, b)) & it = fol_zero);
+  existence by PcRightExistence;
+  uniqueness
+  proof
+    Law: (pc_right_unique(z))
+    proof
+      thus thesis by PcRightUniqueness;
+    end;
+    thus thesis by Law, PcRightUniqueDef;
+  end;
 end;
+
+:: Separate single-valued reads, absent keys and conflicting rows.
+definition
+  let R, i be set;
+  private pred PcSupportHasDef: pc_support_has(R, i) means ex v being set st (fol_value R, i, v);
+end;
+
+definition
+  let v, z be set;
+  private pred GetEqualDef: get_equal(v, z) means v = z;
+end;
+
+definition
+  let R, k, z be set;
+  private pred GetReturnsDef: get_returns(R, k, z) means
+    for v being set st fol_value(R, k, v) holds get_equal(v, z);
+end;
+
+definition
+  let R, k be set;
+  private pred GetConflictDef: get_conflict(R, k) means
+    ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w;
+end;
+
+definition
+  let R, k, z be set;
+  private pred GetResultDef: get_result(R, k, z) means
+    (pc_support_has(R, k) & get_returns(R, k, z)) or
+    ((not pc_support_has(R, k) or get_conflict(R, k)) & z = fol_zero);
+end;
+
+definition
+  let R, k, a be set;
+  private pred GetExactDef: get_exact(R, k, a) means
+    get_result(R, k, a) & (for x being set st get_result(R, k, x) holds x = a);
+end;
+
+theorem GetAt:
+  for R, k, a, x being set st fol_value(R, k, a) & get_returns(R, k, x)
+  holds ex z being set st z = a & z = x
+proof
+  let R, k, a, x be set;
+  assume Data: fol_value(R, k, a) & get_returns(R, k, x);
+  AtRow: (fol_value(R, k, a) & (fol_value(R, k, a) implies a = x))
+  proof
+    thus thesis by Data, GetReturnsDef, GetEqualDef;
+  end;
+  take a;
+  thus thesis by AtRow;
+end;
+
+theorem GetSingle:
+  for R, k, a being set st fol_value(R, k, a) & not get_conflict(R, k)
+  holds get_exact(R, k, a)
+proof
+  let R, k, a be set;
+  assume Row: fol_value(R, k, a) & not get_conflict(R, k);
+  Present: (ex v being set st fol_value(R, k, v))
+  proof
+    take a;
+    thus thesis by Row;
+  end;
+  Has: (pc_support_has(R, k))
+  proof
+    thus thesis by Present, PcSupportHasDef;
+  end;
+  Same: (for v being set st fol_value(R, k, v) holds v = a)
+  proof
+    let v be set;
+    assume Other: fol_value(R, k, v);
+    Clash: (v <> a implies get_conflict(R, k))
+    proof
+      assume Different: v <> a;
+      Two: (ex u, w being set st fol_value(R, k, u) & fol_value(R, k, w) & u <> w)
+      proof
+        take v, a;
+        thus thesis by Other, Row, Different;
+      end;
+      thus thesis by Two, GetConflictDef;
+    end;
+    thus thesis by Clash, Row;
+  end;
+  Returns: (get_returns(R, k, a))
+  proof
+    thus thesis by Same, GetReturnsDef, GetEqualDef;
+  end;
+  Result: (get_result(R, k, a))
+  proof
+    thus thesis by Has, Returns, GetResultDef;
+  end;
+  Only: (for x being set st get_result(R, k, x) holds x = a)
+  proof
+    let x be set;
+    assume Candidate: get_result(R, k, x);
+    All: (get_returns(R, k, x))
+    proof
+      thus thesis by Candidate, Has, Row, GetResultDef;
+    end;
+    AtRow: (fol_value(R, k, a) & get_returns(R, k, x) implies
+      ex z being set st z = a & z = x)
+    proof
+      thus thesis by GetAt;
+    end;
+    thus thesis by AtRow, Row, All;
+  end;
+  thus thesis by Result, Only, GetExactDef;
+end;
+
+theorem GetMissing:
+  for R, k being set st not pc_support_has(R, k)
+  holds get_exact(R, k, fol_zero)
+  by GetExactDef, GetResultDef;
+
+theorem GetConflicting:
+  for R, k being set st get_conflict(R, k)
+  holds get_exact(R, k, fol_zero)
+proof
+  let R, k be set;
+  assume Clash: get_conflict(R, k);
+  Zero: (ex z being set st z = fol_zero & get_result(R, k, z))
+  proof
+    take fol_zero;
+    thus thesis by Clash, GetResultDef;
+  end;
+  Two: (ex v, w being set st v in pc_support_members(k, v) & w in pc_support_members(k, w) &
+    fol_value(R, k, v) & fol_value(R, k, w) & v <> w)
+  proof
+    thus thesis by Clash, GetConflictDef, PcSupportMembersDef;
+  end;
+  Only: (for x being set st get_result(R, k, x) holds x = fol_zero)
+  proof
+    let x be set;
+    assume Candidate: get_result(R, k, x);
+    Exclude: (get_returns(R, k, x) implies fol_zero <> fol_zero)
+    proof
+      assume All: get_returns(R, k, x);
+      Agree: (for v being set st v in pc_support_members(k, v) holds
+        for w being set st w in pc_support_members(k, w) holds
+        fol_value(R, k, v) & fol_value(R, k, w) implies v = w)
+      proof
+        let v be set;
+        assume First: v in pc_support_members(k, v);
+        let w be set;
+        assume Second: w in pc_support_members(k, w);
+        assume Rows: fol_value(R, k, v) & fol_value(R, k, w);
+        Left: (fol_value(R, k, v) & get_returns(R, k, x) implies
+          ex z being set st z = v & z = x)
+        proof
+          thus thesis by GetAt;
+        end;
+        Right: (fol_value(R, k, w) & get_returns(R, k, x) implies
+          ex z being set st z = w & z = x)
+        proof
+          thus thesis by GetAt;
+        end;
+        Equal: (v = x & w = x)
+        proof
+          thus thesis by All, Rows, Left, Right;
+        end;
+        thus thesis by Equal;
+      end;
+      thus thesis by Two, Agree;
+    end;
+    thus thesis by Candidate, Exclude, GetResultDef;
+  end;
+  thus thesis by Zero, Only, GetExactDef;
+end;
+
+definition
+  let R, k be set;
+  private pred GetSolvedDef: get_solved(R, k) means
+    (ex z being set st get_result(R, k, z)) &
+    (for x, y being set st get_result(R, k, x) & get_result(R, k, y) holds x = y);
+end;
+
+theorem GetCompare:
+  for R, k, x, a being set st get_result(R, k, x) & get_exact(R, k, a)
+  holds ex z being set st z = x & z = a
+proof
+  let R, k, x, a be set;
+  assume Data: get_result(R, k, x) & get_exact(R, k, a);
+  AtRow: (get_result(R, k, x) & (get_result(R, k, x) implies x = a))
+  proof
+    thus thesis by Data, GetExactDef;
+  end;
+  take x;
+  thus thesis by AtRow;
+end;
+
+theorem GetSolvedAt:
+  for R, k, a being set st get_exact(R, k, a)
+  holds get_solved(R, k)
+proof
+  let R, k, a be set;
+  assume Answer: get_exact(R, k, a);
+  Exists: (ex z being set st get_result(R, k, z))
+  proof
+    take a;
+    thus thesis by Answer, GetExactDef;
+  end;
+  Unique: (for x, y being set st get_result(R, k, x) & get_result(R, k, y) holds x = y)
+  proof
+    let x, y be set;
+    assume Both: get_result(R, k, x) & get_result(R, k, y);
+    Left: (get_result(R, k, x) & get_exact(R, k, a) implies
+      ex z being set st z = x & z = a)
+    proof
+      thus thesis by GetCompare;
+    end;
+    Right: (get_result(R, k, y) & get_exact(R, k, a) implies
+      ex z being set st z = y & z = a)
+    proof
+      thus thesis by GetCompare;
+    end;
+    Equal: (x = a & y = a)
+    proof
+      thus thesis by Both, Answer, Left, Right;
+    end;
+    thus thesis by Equal;
+  end;
+  thus thesis by Exists, Unique, GetSolvedDef;
+end;
+
+theorem GetCases:
+  for R, k being set holds get_solved(R, k)
+proof
+  let R, k be set;
+  Single: (pc_support_has(R, k) & not get_conflict(R, k) implies get_solved(R, k))
+  proof
+    assume Input: pc_support_has(R, k) & not get_conflict(R, k);
+    Row: (ex a being set st a in pc_support_members(k, a) & fol_value(R, k, a))
+    proof
+      thus thesis by Input, PcSupportHasDef, PcSupportMembersDef;
+    end;
+    Use: (for a being set st a in pc_support_members(k, a) holds fol_value(R, k, a) implies get_solved(R, k))
+    proof
+      let a be set;
+      assume Key: a in pc_support_members(k, a);
+      assume Value: fol_value(R, k, a);
+      One: (fol_value(R, k, a) & not get_conflict(R, k) implies get_exact(R, k, a))
+      proof
+        thus thesis by GetSingle;
+      end;
+      Apply: (get_exact(R, k, a) implies get_solved(R, k))
+      proof
+        thus thesis by GetSolvedAt;
+      end;
+      thus thesis by Input, Value, One, Apply;
+    end;
+    thus thesis by Row, Use;
+  end;
+  Missing: (not pc_support_has(R, k) implies get_exact(R, k, fol_zero))
+  proof
+    thus thesis by GetMissing;
+  end;
+  Conflicting: (get_conflict(R, k) implies get_exact(R, k, fol_zero))
+  proof
+    thus thesis by GetConflicting;
+  end;
+  Default: (not pc_support_has(R, k) or get_conflict(R, k) implies get_solved(R, k))
+  proof
+    assume Bad: not pc_support_has(R, k) or get_conflict(R, k);
+    Answer: (ex a being set st a = fol_zero & get_exact(R, k, a))
+    proof
+      take fol_zero;
+      thus thesis by Missing, Conflicting, Bad;
+    end;
+    Apply: (get_exact(R, k, fol_zero) implies get_solved(R, k))
+    proof
+      thus thesis by GetSolvedAt;
+    end;
+    thus thesis by Answer, Apply;
+  end;
+  thus thesis by Single, Default;
+end;
+
+theorem PcGetObligations:
+  for R, k being set holds
+    (ex z being set st
+      ((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = z)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & z = fol_zero)) &
+    (for x, y being set st
+      (((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = x)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & x = fol_zero)) &
+      (((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = y)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & y = fol_zero))
+    holds x = y)
+proof
+  let R, k be set;
+  Solved: (get_solved(R, k))
+  proof
+    thus thesis by GetCases;
+  end;
+  AtKey: (ex i being set st i = k & get_solved(R, i))
+  proof
+    take k;
+    thus thesis by Solved;
+  end;
+  Expanded: ((ex z being set st
+    (pc_support_has(R, k) & (for v being set st fol_value(R, k, v) holds get_equal(v, z))) or
+    ((not pc_support_has(R, k) or get_conflict(R, k)) & z = fol_zero)) &
+    (for x, y being set st
+      ((pc_support_has(R, k) & (for v being set st fol_value(R, k, v) holds get_equal(v, x))) or
+        ((not pc_support_has(R, k) or get_conflict(R, k)) & x = fol_zero)) &
+      ((pc_support_has(R, k) & (for v being set st fol_value(R, k, v) holds get_equal(v, y))) or
+        ((not pc_support_has(R, k) or get_conflict(R, k)) & y = fol_zero))
+    holds x = y))
+  proof
+    thus thesis by AtKey, GetSolvedDef, GetResultDef, GetReturnsDef;
+  end;
+  thus thesis by Expanded, PcSupportHasDef, GetEqualDef, GetConflictDef;
+end;
+
+definition
+  let R, k be set;
+  private pred PcGetUniqueDef: pc_get_unique(R, k) means
+    for x, y being set st
+      (((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = x)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & x = fol_zero)) &
+      (((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = y)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & y = fol_zero))
+    holds x = y;
+end;
+
+definition
+  let R, k be set;
+  private pred PcGetSolvedDef: pc_get_solved(R, k) means
+    (ex z being set st
+      ((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = z)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & z = fol_zero)) &
+    pc_get_unique(R, k);
+end;
+
+theorem PcGetSolved:
+  for R, k being set holds pc_get_solved(R, k)
+proof
+  :: Cite the entire closed formula before specializing either conjunct.
+  Closed: (for R, k being set holds
+    (ex z being set st
+      ((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = z)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & z = fol_zero)) &
+    (for x, y being set st
+      (((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = x)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & x = fol_zero)) &
+      (((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = y)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & y = fol_zero))
+    holds x = y))
+  proof
+    thus thesis by PcGetObligations;
+  end;
+  let R, k be set;
+  :: Carry the input alongside the same law with both conjuncts folded.
+  All: (ex t being set st t = k & (for A, i being set holds pc_get_solved(A, i)))
+  proof
+    take k;
+    thus thesis by Closed, PcGetSolvedDef, PcGetUniqueDef;
+  end;
+  thus thesis by All;
+end;
+
+theorem PcGetExistence:
+  for R, k being set holds ex x being set st
+    ((ex v being set st fol_value(R, k, v)) &
+      (for v being set st fol_value(R, k, v) holds v = x)) or
+    ((not (ex v being set st fol_value(R, k, v)) or
+      ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & x = fol_zero)
+proof
+  let R, k be set;
+  Here: (pc_get_solved(R, k))
+  proof
+    thus thesis by PcGetSolved;
+  end;
+  At: (ex t being set st t = k & pc_get_solved(R, t))
+  proof
+    take k;
+    thus thesis by Here;
+  end;
+  thus thesis by At, PcGetSolvedDef;
+end;
+
+theorem PcGetUniqueness:
+  for R, k being set holds pc_get_unique(R, k)
+proof
+  let R, k be set;
+  Here: (pc_get_solved(R, k))
+  proof
+    thus thesis by PcGetSolved;
+  end;
+  At: (ex t being set st t = k & pc_get_solved(R, t))
+  proof
+    take k;
+    thus thesis by Here;
+  end;
+  thus thesis by At, PcGetSolvedDef;
+end;
+
 definition
   let R, k be set;
   func PcGetDef: pc_get(R, k) -> set means
@@ -2183,6 +3130,15 @@ definition
       (for v being set st fol_value(R, k, v) holds v = it)) or
     ((not (ex v being set st fol_value(R, k, v)) or
       ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & it = fol_zero);
+  existence by PcGetExistence;
+  uniqueness
+  proof
+    Law: (pc_get_unique(R, k))
+    proof
+      thus thesis by PcGetUniqueness;
+    end;
+    thus thesis by Law, PcGetUniqueDef;
+  end;
 end;
 definition
   let S be set;
