@@ -312,3 +312,71 @@ outstanding. #60 stays open; the agent does not merge.
 [bridge]: ../tests/parsing/subsettrans/comparison/pc_concat_at_length.miz
 [audit]: ../CONTRIBUTING.md#independent-audits
 [agenda]: https://github.com/aabaa/mizar-evo-research/blob/main/research-agenda.md#e1
+
+## Seven original definitions on the comparison candidate
+
+[Owner decision, 19 December 2026](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7849264627)
+extends R7 to a Draft PR. The design above records the earlier decision
+point. The [seven separate comparison inputs](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7845522256)
+supply predictions. The processor remains a comparison target. O §§10.3.2–3,
+10.6 and 16.6.1 still require both obligations for all sets before use.
+No admission is added to the project counts pending independent audit and
+owner review.
+
+### S0. Source identity and proof dependencies
+
+Formal base `5cf772304bf5f58153b8389f906139a5cc044fca`, tree
+`7b3e49e3483f2a2d1e843acbfd0f0c794103b915`. The
+[transplant table](../tests/parsing/subsettrans/comparison/original.tsv)
+is in insertion order. Each target identifies a declaration in
+`source.parsing`. The first row hashes the UTF-8 bytes after the newline
+following `means` through the semicolon inclusive, including indentation
+and internal newlines. Paths and inclusive source lines are relative to
+`tests/parsing/subsettrans` at the Formal base. The last column uses
+source labels for direct support references, including uses of notation.
+Imports and original declarations are outside that column.
+
+| Insert before | New rows | Reuse and order |
+| --- | ---: | --- |
+| PcAddDef | 61 | Successor, singleton and push laws, trace construction and two-trace agreement, totality with fallback |
+| PcLeftDef | 18 | Pair fields use the earlier pair code. Joint results lead to separate obligations. |
+| PcRightDef | 6 | Reuse the entire shared pair argument. Keep the second coordinate's own result and uniqueness. |
+| PcGetDef | 20 | Use the membership helper. Account for missing, functional and conflicting keys. |
+| PcLengthDef | 12 | Keep PcSequenceDef after Get. Recover exact keys from the earlier row and pair codes. |
+| PcGetLastIndexDef | 8 | Use the predecessor construction, then #119 with the actual length. |
+| PcConcatDef | 28 | Reuse addition and push. Construct both segments, prove uniqueness and specialize to both actual lengths. |
+
+Start at the fourteen clause lemmas and follow citations and symbol uses
+backwards, retaining each predecessor once. This selects 153 of 176
+support declarations considered in the constructors, unrelated to the
+176 historical Algorithm probes. Omit the other comparison theorems and
+predicates, including boundary examples, generic final results and the
+alternative relational bridge. The 68 support predicates and functors
+are private. The 85 theorem labels are ordinary theorems. Replace
+`Pilot` and `pilot_` by `PcSupport` and `pc_support_` throughout those
+blocks to avoid collisions with importing clients. Other names stay
+unchanged. Keep the original imports, with no test modules,
+`source.addition`, `parsing_lemmas`, axiom or open theorem as support.
+
+### Reproduction and scope
+
+Use a full Formal checkout. Set UPSTREAM to the separate processor clone
+containing #183 `53d49bb51143d03f3f692177904b2c00d81f3b2e`, tree
+`9fcdbb89005f3d79fee5376e82c4e9dc618cc8da`. Run
+`bash tests/parsing/subsettrans/test-launcher.sh` and
+`bash tests/parsing/subsettrans/proof-checks.sh --pilot-original`.
+The first output line names the scratch directory. Its probe and unit
+locks follow the existing offline recipe. The local release probe
+flattens all five dependencies in order (FOL, integers, collections,
+data, source syntax), removing import lines. The linked probe uses
+the actual module paths and full dependency files. It checks the
+Kernel sequence and release registration views. Both use edition 2026.
+The fixture snapshot is unauthenticated. The checks issue no receipts.
+
+At S0 the frozen first declaration and entire source collected 191 and
+235 items respectively on each path. Both stopped at
+`kernel.definition.existence` for PcAddDef. No uniqueness, admission or
+use reached. Historical launchers retain their own comparison processors
+and the parsing source at ee847da5. The new mode records per-case inputs,
+status and streams in the scratch directory. A changed adverse result
+or a source mismatch stops promotion. Results are unsigned observations.
