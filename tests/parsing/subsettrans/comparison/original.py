@@ -1,4 +1,5 @@
 """#60 TR-02/P0. Check source identity and run the release probes on actual prefixes."""
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import gzip
 import hashlib
@@ -16,7 +17,8 @@ DEPS = ["fol/syntax", "foundation/integers", "foundation/collections",
         "foundation/data", "source/syntax"]
 W = Path(sys.argv[1]).resolve()
 assert (W / "processor.rev").read_text().strip() == "53d49bb51143d03f3f692177904b2c00d81f3b2e"
-assert not sys.flags.optimize  # Assertions below check the evidence.
+if sys.flags.optimize:
+    sys.exit("Run without -O to enforce the evidence checks")
 
 
 def digest(data):
@@ -70,13 +72,15 @@ def flatten(text):
     return re.sub(r"^import .*;\n", "", text, flags=re.M)
 
 
-def probe(case, text, want, last="", damage=False):
+def probe(out, case, text, want, last="", damage=False):
     """Keep exact files and streams. Check each path before proceeding."""
     for route, binary, module, entry in [
         ("local", "direct", "sample", "sample"),
         ("linked", "imported", "source.parsing", "source/parsing"),
     ]:
-        unit = W / "unit"
+        unit = out / case
+        if not unit.exists():
+            shutil.copytree(W / "unit", unit)
         prefix = out / (case + "-" + route)
         parts = []
         for dep in DEPS:
@@ -127,8 +131,90 @@ E = "kernel.definition.existence"
 U = "kernel.definition.uniqueness"
 T = "kernel.theorem.unproved"
 original, groups = identity()
-assert F.read_bytes() == original.encode()
-out = W / "S0"
-out.mkdir()
-probe("first", original[:groups["PcAddDef"][0].end()] + "\n", E)
-probe("frozen", original, E)
+proofs = {
+    "PcAdd": ("take fol_zero;", "take fol_one;", "lib_nat_add(a, b, pc_add(a, b))"),
+}
+source = F.read_bytes().decode()
+
+
+def clauses(name, op, args):
+    law = name + ("AtLength" if name in ("PcGetLastIndex", "PcConcat") else "")
+    e = f"  existence by {law}Existence;\n"
+    u = f"  uniqueness by {law}Uniqueness;\n"
+    if name in ("PcLeft", "PcRight", "PcGet"):
+        u = f"""  uniqueness
+  proof
+    Law: ({op}_unique({args}))
+    proof
+      thus thesis by {name}Uniqueness;
+    end;
+    thus thesis by Law, {name}UniqueDef;
+  end;
+"""
+    return law, e, u
+
+
+def restore():
+    """Remove only the exact mapped insertions. No normalization of original bytes."""
+    s = source
+    for name in proofs:
+        match, blocks = groups[name + "Def"]
+        _, e, u = clauses(name, match[1], match[2])
+        decl = match[0][:-4] + e + u + "end;"
+        added = "\n".join(blocks) + "\n" + decl
+        at = s.index(added)
+        start = s.rindex("\n:: ", 0, at) + 1
+        assert s[start:at].count("\n") == 1
+        if name in ("PcRight", "PcGet", "PcLength", "PcGetLastIndex"):
+            start -= 1
+            assert s[start] == "\n"
+        s = change(s, s[start:at] + added, match[0])
+    assert s == original, "original declaration, order, imports or other bytes changed"
+
+
+def declaration(name):
+    match, blocks = groups[name + "Def"]
+    op, args, body = match.groups()
+    law, e, u = clauses(name, op, args)
+    before = source[:source.index(match[0][:-4])]
+    assert before.endswith(blocks[-2] + "\n" + blocks[-1] + "\n")
+    intro = before[:-len(blocks[-1]) - 1]
+    bare = before + match[0][:-4]
+    admit = bare + e + u + "end;\n"
+    assert source.startswith(admit)
+    yield "existence", intro, "pass", law + "Existence:"
+    yield "uniqueness", before, "pass", law + "Uniqueness:"
+    yield "admission", admit, "pass", op + " ("
+    yield "omit-e", bare + u + "end;\n", E
+    yield "omit-u", bare + e + "end;\n", U
+    yield "swap-e", bare + e.replace("Existence", "Uniqueness") + u + "end;\n", E
+    yield "swap-u", bare + e + u.replace("Uniqueness", "Existence") + "end;\n", U
+    old, new, unguarded = proofs[name]
+    yield "witness", change(intro, blocks[-2], change(blocks[-2], old, new)), T
+    yield "dependency", admit, T, "", True
+    head = f"theorem {name}Use:\n  for {args} being set holds\n"
+    cite = f" by {name}Def;\n"
+    yield "guard", admit + head + "    " + unguarded + cite, T
+    use = head + re.sub(r"\bit\b", f"{op}({args})", body[:-1]) + "\n " + cite
+    yield "full", admit + use, "pass", name + "Use:"
+    yield "wrong-default", admit + change(use, "= fol_zero", "= fol_one"), T
+    if name == "PcAdd":
+        through = source.index("\nend;", source.index("func PcEnvironmentDef:")) + 6
+        yield "environment", source[:through], "pass", "pc_environment:"
+        end = groups["PcLeftDef"][0].end()
+        yield "next", source[:through] + original[original.index("\nend;", original.index("func PcEnvironmentDef:")) + 6:end] + "\n", E
+
+
+def run_stage(stage, cases):
+    out = W / stage
+    out.mkdir()
+    with ThreadPoolExecutor(6) as pool:
+        futures = [pool.submit(probe, out, *case) for case in cases]
+        for job in futures:
+            job.result()
+
+
+restore()
+run_stage("S0", [("first", original[:groups["PcAddDef"][0].end()] + "\n", E),
+                 ("frozen", original, E)])
+run_stage("PcAdd", declaration("PcAdd"))

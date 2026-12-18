@@ -4,11 +4,2021 @@
 import ..fol.syntax as FolSyntax, ..foundation.integers, ..foundation.collections;
 import ..foundation.data, .syntax;
 
+:: Construct a natural addition trace and compare any two endpoints.
+theorem PcSupportSuccessorUnique:
+  for n, k, l being set st (fol_successor n, k) & (fol_successor n, l)
+  holds ex m being set st m = k & m = l
+proof
+  let n, k, l be set;
+  assume Steps: (fol_successor n, k) & (fol_successor n, l);
+  Same: (for p being object holds (p in k iff p in l))
+  proof
+    let p be object;
+    Left: (p in k iff p in n or p = n)
+    proof
+      thus thesis by Steps, FolSuccessorDef;
+    end;
+    Right: (p in l iff p in n or p = n)
+    proof
+      thus thesis by Steps, FolSuccessorDef;
+    end;
+    thus thesis by Left, Right;
+  end;
+  take k;
+  thus thesis by Same;
+end;
+
+definition
+  let D, i be set;
+  private pred PcSupportRecurrenceDef: pc_support_recurrence(D, i) means
+    ex j, x, y being set st (fol_successor i, j) &
+      (fol_value D, i, x) & (fol_value D, j, y) & (fol_successor x, y);
+end;
+
+definition
+  let D, b, n, r, m be set;
+  private pred PcSupportTraceDef: pc_support_trace(D, b, n, r, m) means
+    (fol_successor r, b) & (fol_sequence D, b) &
+    (fol_value D, fol_zero, n) & (fol_value D, r, m) &
+    (for i being set st i in r holds (pc_support_recurrence D, i));
+end;
+
+definition
+  let a, b be object;
+  private func PcSupportMembersDef: pc_support_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func PcSupportCodeDef: pc_support_code(a, b) -> set equals
+    pc_support_members(pc_support_members(a, b), pc_support_members(a, a));
+end;
+
+theorem PcSupportSingleRow:
+  for n being set holds
+  (fol_sequence fol_zero, fol_zero) &
+  (fol_sequence src_seq1(n), fol_one) &
+  (for i, x being set holds
+    ((fol_value src_seq1(n), i, x) iff i = fol_zero & x = n))
+proof
+  let n be set;
+  Bounds: (for A being set st fol_subset(A, fol_zero) & A <> fol_zero holds
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, fol_zero) & A <> fol_zero;
+    Empty: (ex B being set st B = A & B = fol_zero)
+    proof
+      take A;
+      thus thesis by Part, FolSubsetDef, FolZeroDef;
+    end;
+    thus thesis by Part, Empty;
+  end;
+  Zero: (fol_natural fol_zero)
+  proof
+    thus thesis by Bounds, FolZeroDef, FolNaturalDef, FolTransitiveDef, FolSetMembersDef;
+  end;
+  One: (fol_one = pc_support_members(fol_zero, fol_zero))
+  proof
+    thus thesis by FolOneDef, PcSupportMembersDef;
+  end;
+  Keys: (for x being object st x in fol_one holds x = fol_zero)
+  proof
+    let x be object;
+    assume Key: x in fol_one;
+    Here: (x in pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by Key, One;
+    end;
+    thus thesis by Here, PcSupportMembersDef;
+  end;
+  Member: (fol_zero in fol_one)
+  proof
+    InPair: (fol_zero in pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by PcSupportMembersDef;
+    end;
+    thus thesis by One, InPair;
+  end;
+  Extremes: (for A being set st fol_subset(A, fol_one) & A <> fol_zero holds
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, fol_one) & A <> fol_zero;
+    Only: (for x being object st x in A holds x = fol_zero)
+    proof
+      thus thesis by Part, Keys, FolSubsetDef;
+    end;
+    Included: (fol_zero in A)
+    proof
+      Empty: (not fol_zero in A implies A = fol_zero)
+      proof
+        assume Missing: not fol_zero in A;
+        None: (for x being object st x in A holds x in fol_zero)
+        proof
+          thus thesis by Only, Missing, FolZeroDef;
+        end;
+        thus thesis by None, FolZeroDef;
+      end;
+      thus thesis by Part, Empty;
+    end;
+    Least: (ex a being set st a in A & (for x being set st x in A holds a = x or a in x))
+    proof
+      take fol_zero;
+      thus thesis by Included, Only;
+    end;
+    Greatest: (ex b being set st b in A & (for x being set st x in A holds x = b or x in b))
+    proof
+      take fol_zero;
+      thus thesis by Included, Only;
+    end;
+    thus thesis by Least, Greatest;
+  end;
+  Natural: (fol_natural fol_one)
+  proof
+    thus thesis by Keys, Extremes, FolZeroDef, FolNaturalDef, FolTransitiveDef,
+      FolSetMembersDef, FolSubsetDef;
+  end;
+  Pair: (src_seq1(n) = pc_support_members(fol_pair(fol_zero, n), fol_pair(fol_zero, n)))
+  proof
+    thus thesis by SrcSeq1Def, PcSupportMembersDef;
+  end;
+  Values: (for i, x being set holds
+    ((fol_value src_seq1(n), i, x) iff i = fol_zero & x = n))
+  proof
+    let i, x be set;
+    Codes: ((fol_value src_seq1(n), i, x) iff pc_support_code(i, x) in src_seq1(n))
+    proof
+      thus thesis by FolValueDef, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+    end;
+    Test: (pc_support_code(i, x) in src_seq1(n) iff
+      pc_support_code(i, x) in pc_support_members(fol_pair(fol_zero, n), fol_pair(fol_zero, n)))
+    proof
+      thus thesis by Pair;
+    end;
+    Slot: (pc_support_code(i, x) in src_seq1(n) iff i = fol_zero & x = n)
+    proof
+      thus thesis by Test, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+    end;
+    thus thesis by Codes, Slot;
+  end;
+  Shape: (for p being object st p in src_seq1(n) holds
+    ex i, x being set st i in fol_one & p = fol_pair(i, x))
+  proof
+    let p be object;
+    assume Stored: p in src_seq1(n);
+    Entry: (p in pc_support_members(fol_pair(fol_zero, n), fol_pair(fol_zero, n)))
+    proof
+      thus thesis by Stored, Pair;
+    end;
+    take fol_zero, n;
+    thus thesis by Entry, Member, PcSupportMembersDef;
+  end;
+  Total: (for i being set st i in fol_one holds ex x being set st
+    (fol_value src_seq1(n), i, x))
+  proof
+    let i be set;
+    assume Key: i in fol_one;
+    Index: (i = fol_zero)
+    proof
+      thus thesis by Key, Keys;
+    end;
+    Entry: (pc_support_code(i, n) in pc_support_members(fol_pair(fol_zero, n), fol_pair(fol_zero, n)))
+    proof
+      thus thesis by Index, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+    end;
+    Stored: (pc_support_code(i, n) in src_seq1(n))
+    proof
+      thus thesis by Entry, Pair;
+    end;
+    take n;
+    thus thesis by Stored, FolValueDef, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+  end;
+  Single: (for i being set st i in fol_one holds for x, y being set st
+    (fol_value src_seq1(n), i, x) & (fol_value src_seq1(n), i, y) holds x = y)
+  proof
+    let i be set;
+    assume Key: i in fol_one;
+    let x, y be set;
+    assume Stored: (fol_value src_seq1(n), i, x) & (fol_value src_seq1(n), i, y);
+    Codes: (pc_support_code(i, x) in src_seq1(n) & pc_support_code(i, y) in src_seq1(n))
+    proof
+      thus thesis by Stored, FolValueDef, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+    end;
+    Entries: (pc_support_code(i, x) in pc_support_members(fol_pair(fol_zero, n), fol_pair(fol_zero, n)) &
+      pc_support_code(i, y) in pc_support_members(fol_pair(fol_zero, n), fol_pair(fol_zero, n)))
+    proof
+      thus thesis by Codes, Pair;
+    end;
+    thus thesis by Entries, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+  end;
+  Graph: (fol_graph src_seq1(n), fol_one)
+  proof
+    thus thesis by Shape, Keys, Total, Single, FolGraphDef, FolSetMembersDef;
+  end;
+  thus thesis by Graph, Natural, Zero, Values, FolSequenceDef, FolGraphDef, FolSetMembersDef, FolZeroDef;
+end;
+
+definition
+  let a, b, c be set;
+  private pred PcSupportSumDef: pc_support_sum(a, b, c) means
+    (fol_natural(a) & fol_natural(b) & lib_nat_add(a, b, c)) or
+    ((not fol_natural(a) or not fol_natural(b)) & c = fol_zero);
+end;
+
+theorem PcSupportAddZero:
+  for n being set st (fol_natural n) holds
+    (lib_nat_add n, fol_zero, n) & fol_zero in fol_one & (fol_successor fol_zero, fol_one) &
+      pc_support_sum(n, fol_zero, n)
+proof
+  let n be set;
+  assume Input: (fol_natural n);
+  One: (fol_one = pc_support_members(fol_zero, fol_zero))
+  proof
+    thus thesis by FolOneDef, PcSupportMembersDef;
+  end;
+  Keys: (for x being object st x in fol_one holds x = fol_zero)
+  proof
+    let x be object;
+    assume Key: x in fol_one;
+    Here: (x in pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by Key, One;
+    end;
+    thus thesis by Here, PcSupportMembersDef;
+  end;
+  Member: (fol_zero in fol_one)
+  proof
+    InPair: (fol_zero in pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by PcSupportMembersDef;
+    end;
+    thus thesis by One, InPair;
+  end;
+  Law: (for i being object holds (i in fol_one iff i in fol_zero or i = fol_zero))
+  proof
+    let i be object;
+    Forward: (i in fol_one implies i = fol_zero)
+    proof
+      assume Entry: i in fol_one;
+      thus thesis by Entry, Keys;
+    end;
+    thus thesis by Forward, Member, FolZeroDef;
+  end;
+  Graphs: ((fol_sequence fol_zero, fol_zero) &
+    (fol_sequence src_seq1(n), fol_one) &
+    (for i, x being set holds
+      ((fol_value src_seq1(n), i, x) iff i = fol_zero & x = n)))
+  proof
+    thus thesis by PcSupportSingleRow;
+  end;
+  Zero: (fol_natural fol_zero)
+  proof
+    thus thesis by Graphs, FolSequenceDef;
+  end;
+  Successor: (fol_successor fol_zero, fol_one)
+  proof
+    thus thesis by Graphs, Zero, Law, FolSequenceDef, FolSuccessorDef;
+  end;
+  Start: (fol_value src_seq1(n), fol_zero, n)
+  proof
+    Row: (fol_pair(fol_zero, n) in {fol_pair(fol_zero, n)})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Row, SrcSeq1Def, FolValueDef;
+  end;
+  Trace: (ex D, b being set st (fol_successor fol_zero, b) & (fol_sequence D, b) &
+    (fol_value D, fol_zero, n) & (fol_value D, fol_zero, n) &
+    (for i being set st i in fol_zero holds ex j, x, y being set st
+      (fol_successor i, j) & (fol_value D, i, x) & (fol_value D, j, y) &
+      (fol_successor x, y)))
+  proof
+    take src_seq1(n), fol_one;
+    thus thesis by Successor, Graphs, Start, FolZeroDef;
+  end;
+  Addition: (lib_nat_add(n, fol_zero, n))
+  proof
+    thus thesis by Input, Trace, Zero, LibNatAddDef;
+  end;
+  Outcome: (pc_support_sum(n, fol_zero, n))
+  proof
+    thus thesis by Addition, Input, Zero, PcSupportSumDef;
+  end;
+  thus thesis by Addition, Member, Successor, Outcome;
+end;
+
+definition
+  let n be set;
+  private func PcSupportSuccDef: pc_support_succ(n) -> set means
+    for i being object holds i in it iff i in n or i = n;
+end;
+
+definition
+  let A, n be set;
+  private func PcSupportBelowDef: pc_support_below(A, n) -> set means
+    for i being object holds i in it iff i in A & i in n;
+end;
+
+definition
+  let A, a be set;
+  private pred PcSupportLeastInDef: pc_support_least_in(A, a) means
+    for i being set st i in A holds a = i or a in i;
+end;
+
+definition
+  let A be set;
+  private pred PcSupportMinimumDef: pc_support_minimum(A) means
+    ex a being set st a in A & (for i being set st i in A holds a = i or a in i);
+end;
+
+definition
+  let A be set;
+  private pred PcSupportMaximumDef: pc_support_maximum(A) means
+    ex a being set st a in A & (for i being set st i in A holds i = a or i in a);
+end;
+
+definition
+  let a be set;
+  private func PcSupportOldIndexDef: pc_support_old_index(a) -> set equals a;
+end;
+
+theorem PcSupportMakeSuccessor:
+  for n being set st fol_natural(n) holds
+    ex m being set st m = pc_support_succ(n) & fol_successor(n, m)
+proof
+  let n be set;
+  assume Nat: fol_natural(n);
+  Fresh: (not n in n)
+  proof
+    Cycle: (n in n implies not n in n)
+    proof
+      assume Loop: n in n;
+      thus thesis by Nat, Loop, FolNaturalDef;
+    end;
+    thus thesis by Cycle;
+  end;
+  Closed: (fol_transitive(pc_support_succ(n)))
+  proof
+    thus thesis by Nat, PcSupportSuccDef, FolNaturalDef, FolTransitiveDef, FolSetMembersDef, FolSubsetDef;
+  end;
+  Strict: (for i being set st i in pc_support_succ(n) holds fol_transitive(i) & not i in i)
+  proof
+    thus thesis by Nat, Fresh, PcSupportSuccDef, FolNaturalDef;
+  end;
+  Order: (for i, j being set st i in pc_support_succ(n) & j in pc_support_succ(n)
+    holds i in j or i = j or j in i)
+  proof
+    let i, j be set;
+    assume Keys: i in pc_support_succ(n) & j in pc_support_succ(n);
+    Old: (fol_natural(n) & (i in n & j in n implies i in j or i = j or j in i))
+    proof
+      thus thesis by Nat, FolNaturalDef;
+    end;
+    thus thesis by Keys, Old, PcSupportSuccDef;
+  end;
+  :: Split an arbitrary nonempty subset at the new last index. If its old
+  :: part is empty it consists of n alone. Otherwise keep its old minimum.
+  :: Its maximum is n if present and the old maximum if absent.
+  Bounds: (for A being set st fol_subset(A, pc_support_succ(n)) & A <> fol_zero holds
+    pc_support_minimum(A) & pc_support_maximum(A))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, pc_support_succ(n)) & A <> fol_zero;
+    Split: (for i being object st i in A holds i in pc_support_below(A, n) or i = n)
+    proof
+      thus thesis by Part, FolSubsetDef, PcSupportSuccDef, PcSupportBelowDef;
+    end;
+    Extrema: (fol_natural(n) & (for B being set st fol_subset(B, n) & B <> fol_zero holds
+      pc_support_minimum(B) & pc_support_maximum(B)))
+    proof
+      thus thesis by Nat, FolNaturalDef, PcSupportMinimumDef, PcSupportMaximumDef;
+    end;
+    Raw: (for B being set st fol_subset(B, n) & B <> fol_zero holds
+      pc_support_minimum(B) & pc_support_maximum(B))
+    proof
+      let B be set;
+      assume Good: fol_subset(B, n) & B <> fol_zero;
+      Rule: (fol_natural(n) & (fol_subset(B, n) & B <> fol_zero implies
+        pc_support_minimum(B) & pc_support_maximum(B)))
+      proof
+        thus thesis by Extrema;
+      end;
+      thus thesis by Rule, Good;
+    end;
+    Previous: (pc_support_below(A, n) <> fol_zero implies
+      pc_support_minimum(pc_support_below(A, n)) & pc_support_maximum(pc_support_below(A, n)))
+    proof
+      assume Nonempty: pc_support_below(A, n) <> fol_zero;
+      Subset: (fol_subset(pc_support_below(A, n), n))
+      proof
+        thus thesis by FolSubsetDef, PcSupportBelowDef;
+      end;
+      Law: (fol_subset(pc_support_below(A, n), n) &
+        pc_support_below(A, n) <> fol_zero implies
+        pc_support_minimum(pc_support_below(A, n)) & pc_support_maximum(pc_support_below(A, n)))
+      proof
+        thus thesis by Raw;
+      end;
+      thus thesis by Subset, Nonempty, Law;
+    end;
+    Alone: (pc_support_below(A, n) = fol_zero implies pc_support_minimum(A))
+    proof
+      assume Empty: pc_support_below(A, n) = fol_zero;
+      Only: (for i being object st i in A holds i = n)
+      proof
+        let i be object;
+        assume Member: i in A;
+        Missing: (i in pc_support_below(A, n) implies i in fol_zero)
+        proof
+          assume Before: i in pc_support_below(A, n);
+          thus thesis by Before, Empty;
+        end;
+        thus thesis by Member, Split, Missing, FolZeroDef;
+      end;
+      Present: (n in A)
+      proof
+        Missing: (not n in A implies A = fol_zero)
+        proof
+          assume Absent: not n in A;
+          None: (for i being object st i in A holds i in fol_zero)
+          proof
+            thus thesis by Absent, Only;
+          end;
+          thus thesis by None, FolZeroDef;
+        end;
+        thus thesis by Missing, Part;
+      end;
+      Witness: (ex a being set st a in A & (for i being set st i in A holds a = i or a in i))
+      proof
+        take n;
+        thus thesis by Only, Present;
+      end;
+      thus thesis by Witness, PcSupportMinimumDef;
+    end;
+    Greatest: (n in A implies pc_support_maximum(A))
+    proof
+      assume Top: n in A;
+      Witness: (ex a being set st a in A & (for i being set st i in A holds i = a or i in a))
+      proof
+        take n;
+        thus thesis by Top, Split, PcSupportBelowDef;
+      end;
+      thus thesis by Witness, PcSupportMaximumDef;
+    end;
+    Same: (not n in A implies pc_support_maximum(A))
+    proof
+      assume Absent: not n in A;
+      Below: (fol_subset(A, n))
+      proof
+        thus thesis by Absent, Part, PcSupportSuccDef, FolSubsetDef;
+      end;
+      Apply: (fol_subset(A, n) & A <> fol_zero implies pc_support_minimum(A) & pc_support_maximum(A))
+      proof
+        thus thesis by Raw;
+      end;
+      thus thesis by Below, Part, Apply;
+    end;
+    Least: (pc_support_minimum(pc_support_below(A, n)) implies pc_support_minimum(A))
+    proof
+      assume Old: pc_support_minimum(pc_support_below(A, n));
+      Incl: (for a being set st a in A holds pc_support_old_index(a) in A)
+      proof
+        let a be set;
+        assume Member: a in A;
+        thus thesis by Member, PcSupportOldIndexDef;
+      end;
+      Initial: (ex a being set st a in A & a in n & pc_support_least_in(pc_support_below(A, n), a))
+      proof
+        thus thesis by Old, Incl, PcSupportMinimumDef, PcSupportOldIndexDef, PcSupportLeastInDef, PcSupportBelowDef;
+      end;
+      Lift: (for a being set st a in A holds
+        a in n & pc_support_least_in(pc_support_below(A, n), a) implies pc_support_minimum(A))
+      proof
+        let a be set;
+        assume Key: a in A;
+        assume First: a in n & pc_support_least_in(pc_support_below(A, n), a);
+        Result: (ex b being set st b in A & (for i being set st i in A holds b = i or b in i))
+        proof
+          take a;
+          thus thesis by First, Key, Split, PcSupportLeastInDef;
+        end;
+        thus thesis by Result, PcSupportMinimumDef;
+      end;
+      thus thesis by Initial, Lift;
+    end;
+    thus thesis by Alone, Greatest, Same, Least, Previous;
+  end;
+  Natural: (fol_natural(pc_support_succ(n)))
+  proof
+    thus thesis by Closed, Strict, Order, Bounds, FolNaturalDef, PcSupportMinimumDef, PcSupportMaximumDef;
+  end;
+  take pc_support_succ(n);
+  thus thesis by Natural, Nat, FolSuccessorDef, PcSupportSuccDef;
+end;
+
+definition
+  let D, n, t be set;
+  private func PcSupportPushDef: pc_support_push(D, n, t) -> set means
+    for p being object holds p in it iff p in D or p = pc_support_code(n, t);
+end;
+
+definition
+  let D, n be set;
+  private func PcSupportRowsDef: pc_support_rows(D, n) -> set means
+    for p being object holds p in it iff p in D &
+      (ex k being set st k in n & p in D &
+        (ex v being set st fol_value(D, k, v) & v in {k, v} & p = fol_pair(k, v)));
+end;
+
+definition
+  let p be object;
+  let m be set;
+  private pred PcSupportShapedDef: pc_support_shaped(p, m) means
+    ex i, x being set st i in m & p = fol_pair(i, x);
+end;
+
+definition
+  let D, i be set;
+  private pred PcSupportFilledDef: pc_support_filled(D, i) means
+    ex x being set st fol_value(D, i, x);
+end;
+
+theorem PcSupportPush:
+  for D, n, m, t being set st fol_sequence(D, n) & fol_successor(n, m) holds
+    fol_sequence(pc_support_push(D, n, t), m) & fol_value(pc_support_push(D, n, t), n, t) &
+    (for i, x being set st fol_value(D, i, x) holds fol_value(pc_support_push(D, n, t), i, x))
+proof
+  let D, n, m, t be set;
+  assume Input: fol_sequence(D, n) & fol_successor(n, m);
+  Fresh: (not n in n)
+  proof
+    Cycle: (n in n implies not n in n)
+    proof
+      assume Loop: n in n;
+      thus thesis by Input, Loop, FolSequenceDef, FolNaturalDef;
+    end;
+    thus thesis by Cycle;
+  end;
+  Cut: (ex T being set st T = D & T = pc_support_rows(D, n))
+  proof
+    take D;
+    thus thesis by Input, FolSequenceDef, FolGraphDef, PcSupportRowsDef, FolValueDef;
+  end;
+  Domain: (for i, x being set st fol_value(D, i, x) holds i in n)
+  proof
+    let i, x be set;
+    assume Old: fol_value(D, i, x);
+    Stored: (pc_support_code(i, x) in pc_support_rows(D, n))
+    proof
+      thus thesis by Cut, Old, FolValueDef, FolPairDef, PcSupportCodeDef, PcSupportMembersDef;
+    end;
+    thus thesis by Stored, FolPairDef, PcSupportCodeDef, PcSupportMembersDef, PcSupportRowsDef, FolValueDef;
+  end;
+  Top: (n in m)
+  proof
+    Law: (n in m iff n in n or n = n)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Law;
+  end;
+  Included: (for i being set st i in n holds i in m)
+  proof
+    let i be set;
+    assume Key: i in n;
+    Law: (i in m iff i in n or i = n)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Law, Key;
+  end;
+  Shape: (for p being object st p in pc_support_push(D, n, t) holds
+    ex i, x being set st i in m & p = fol_pair(i, x))
+  proof
+    let p be object;
+    assume Member: p in pc_support_push(D, n, t);
+    Cases: (p in D or p = fol_pair(n, t))
+    proof
+      Raw: (p in D or p = pc_support_code(n, t))
+      proof
+        thus thesis by Member, PcSupportPushDef;
+      end;
+      Same: (pc_support_code(n, t) = fol_pair(n, t))
+      proof
+        thus thesis by FolPairDef, PcSupportCodeDef, PcSupportMembersDef;
+      end;
+      thus thesis by Raw, Same;
+    end;
+    Last: (p = fol_pair(n, t) implies pc_support_shaped(p, m))
+    proof
+      assume Pair: p = fol_pair(n, t);
+      Witness: (ex i, x being set st i in m & p = fol_pair(i, x))
+      proof
+        take n, t;
+        thus thesis by Pair, Top;
+      end;
+      thus thesis by Witness, PcSupportShapedDef;
+    end;
+    Before: (p in D implies pc_support_shaped(p, m))
+    proof
+      assume Old: p in D;
+      Reuse: (for k being set st k in n holds for v being set st v in {k, v} holds
+        ex i, x being set st i in m & fol_pair(k, v) = fol_pair(i, x))
+      proof
+        let k be set;
+        assume Prior: k in n;
+        let v be set;
+        assume Guard: v in {k, v};
+        take k, v;
+        thus thesis by Prior, Included;
+      end;
+      InCut: (p in pc_support_rows(D, n))
+      proof
+        thus thesis by Old, Cut;
+      end;
+      thus thesis by InCut, Reuse, PcSupportRowsDef, FolValueDef, PcSupportShapedDef;
+    end;
+    Form: (pc_support_shaped(p, m))
+    proof
+      thus thesis by Cases, Last, Before;
+    end;
+    thus thesis by Form, PcSupportShapedDef;
+  end;
+  Total: (for i being set st i in m holds ex x being set st fol_value(pc_support_push(D, n, t), i, x))
+  proof
+    let i be set;
+    assume Key: i in m;
+    Law: (i in m iff i in n or i = n)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    Last: (i = n implies pc_support_filled(pc_support_push(D, n, t), i))
+    proof
+      assume Equal: i = n;
+      Row: (ex x being set st fol_value(pc_support_push(D, n, t), i, x))
+      proof
+        take t;
+        thus thesis by Equal, FolValueDef, FolPairDef, PcSupportCodeDef, PcSupportMembersDef, PcSupportPushDef;
+      end;
+      thus thesis by Row, PcSupportFilledDef;
+    end;
+    Before: (i in n implies pc_support_filled(pc_support_push(D, n, t), i))
+    proof
+      assume Old: i in n;
+      Existing: (ex x being set st fol_value(D, i, x) & x in {i, x})
+      proof
+        thus thesis by Old, Input, FolSequenceDef, FolGraphDef, FolValueDef;
+      end;
+      Copy: (for x being set st x in {i, x} holds
+        fol_value(D, i, x) implies pc_support_filled(pc_support_push(D, n, t), i))
+      proof
+        let x be set;
+        assume Guard: x in {i, x};
+        assume First: fol_value(D, i, x);
+        Row: (ex v being set st fol_value(pc_support_push(D, n, t), i, v))
+        proof
+          take x;
+          thus thesis by First, PcSupportPushDef, FolValueDef;
+        end;
+        thus thesis by Row, PcSupportFilledDef;
+      end;
+      thus thesis by Existing, Copy;
+    end;
+    Filled: (pc_support_filled(pc_support_push(D, n, t), i))
+    proof
+      thus thesis by Key, Law, Last, Before;
+    end;
+    thus thesis by Filled, PcSupportFilledDef;
+  end;
+  Single: (for i being set st i in m holds for x, y being set st
+    fol_value(pc_support_push(D, n, t), i, x) & fol_value(pc_support_push(D, n, t), i, y) holds x = y)
+  proof
+    let i be set;
+    assume Key: i in m;
+    let x, y be set;
+    assume Entries: fol_value(pc_support_push(D, n, t), i, x) & fol_value(pc_support_push(D, n, t), i, y);
+    Left: (fol_value(D, i, x) implies i in n)
+    proof
+      thus thesis by Domain;
+    end;
+    Right: (fol_value(D, i, y) implies i in n)
+    proof
+      thus thesis by Domain;
+    end;
+    Old: (fol_value(D, i, x) & fol_value(D, i, y) implies x = y)
+    proof
+      assume Pair: fol_value(D, i, x) & fol_value(D, i, y);
+      Earlier: (i in n)
+      proof
+        thus thesis by Left, Pair;
+      end;
+      thus thesis by Pair, Earlier, Input, FolSequenceDef, FolGraphDef;
+    end;
+    thus thesis by Entries, Left, Right, Old, Fresh, FolValueDef, FolPairDef,
+      PcSupportCodeDef, PcSupportMembersDef, PcSupportPushDef;
+  end;
+  DomainSet: (fol_natural(m) & fol_set_members(m))
+  proof
+    thus thesis by Input, FolSuccessorDef, FolNaturalDef, FolTransitiveDef;
+  end;
+  Graph: (fol_sequence(pc_support_push(D, n, t), m))
+  proof
+    thus thesis by DomainSet, Shape, Total, Single, FolSequenceDef, FolGraphDef;
+  end;
+  thus thesis by Graph, PcSupportPushDef, FolValueDef, FolPairDef, PcSupportCodeDef, PcSupportMembersDef;
+end;
+
+definition
+  let x, h be set;
+  private pred AddLeDef: add_le(x, h) means x = h or x in h;
+end;
+
+definition
+  let A, h be set;
+  private pred AddTopDef: add_top(A, h) means
+    for x being set st x in A holds add_le(x, h);
+end;
+
+definition
+  let M, i be set;
+  private pred AddBottomDef: add_bottom(M, i) means
+    for x being set st x in M holds add_le(i, x);
+end;
+
+definition
+  let A be set;
+  private pred AddEndsDef: add_ends(A) means
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b));
+end;
+
+theorem AddMember:
+  for n, i being set st fol_natural(n) & i in n holds
+    ex k being set st k = i & fol_natural(k) & fol_subset(k, n) & not k in k
+proof
+  let n, i be set;
+  assume Input: fol_natural(n) & i in n;
+  Below: (fol_transitive(i) & fol_subset(i, n) & not i in i)
+  proof
+    thus thesis by Input, FolNaturalDef, FolTransitiveDef;
+  end;
+  Strict: (for x being set st x in i holds fol_transitive(x) & not x in x)
+  proof
+    thus thesis by Input, Below, FolNaturalDef, FolSubsetDef;
+  end;
+  Order: (for x, y being set st x in i & y in i holds x in y or x = y or y in x)
+  proof
+    let x, y be set;
+    assume Keys: x in i & y in i;
+    Old: (x in n & y in n)
+    proof
+      thus thesis by Below, Keys, FolSubsetDef;
+    end;
+    Law: (fol_natural(n) & (x in n & y in n implies x in y or x = y or y in x))
+    proof
+      thus thesis by Input, FolNaturalDef;
+    end;
+    thus thesis by Law, Old;
+  end;
+  Ends: (for A being set st fol_subset(A, i) & A <> fol_zero holds add_ends(A))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, i) & A <> fol_zero;
+    Old: (fol_subset(A, n))
+    proof
+      thus thesis by Part, Below, FolSubsetDef;
+    end;
+    Extrema: (fol_natural(n) & (for B being set st fol_subset(B, n) & B <> fol_zero holds add_ends(B)))
+    proof
+      thus thesis by Input, FolNaturalDef, AddEndsDef;
+    end;
+    Law: (fol_subset(A, n) & (fol_subset(A, n) & A <> fol_zero implies add_ends(A)))
+    proof
+      thus thesis by Old, Extrema;
+    end;
+    thus thesis by Law, Part;
+  end;
+  take i;
+  thus thesis by Below, Strict, Order, Ends, FolNaturalDef, AddEndsDef;
+end;
+
+theorem AddPredecessor:
+  for i, h being set st fol_natural(i) & h in i & add_top(i, h)
+  holds ex k being set st k = i & k = pc_support_succ(h) & fol_natural(h)
+proof
+  let i, h be set;
+  assume Data: fol_natural(i) & h in i & add_top(i, h);
+  Member: (fol_natural(i) & h in i implies
+    ex k being set st k = h & fol_natural(k) & fol_subset(k, i) & not k in k)
+  proof
+    thus thesis by AddMember;
+  end;
+  Old: (fol_natural(h) & fol_subset(h, i))
+  proof
+    thus thesis by Member, Data;
+  end;
+  Same: (for x being object holds x in i iff x in pc_support_succ(h))
+  proof
+    let x be object;
+    Upper: (x in i implies x = h or x in h)
+    proof
+      thus thesis by Data, AddTopDef, AddLeDef, FolNaturalDef, FolTransitiveDef, FolSetMembersDef;
+    end;
+    Lower: (x in h implies x in i)
+    proof
+      thus thesis by Old, FolSubsetDef;
+    end;
+    thus thesis by Data, Upper, Lower, PcSupportSuccDef;
+  end;
+  take i;
+  thus thesis by Same, Old;
+end;
+
+definition
+  let M be set;
+  private pred AddDescentDef: add_descent(M) means
+    for i being set st i in M holds for h being set st h in i holds
+      add_top(i, h) implies h in M;
+end;
+
+theorem AddInduction:
+  for n, M being set st fol_natural(n) & fol_subset(M, n) &
+    not fol_zero in M & add_descent(M)
+  holds ex A being set st A = M & A = fol_zero
+proof
+  let n, M be set;
+  assume Data: fol_natural(n) & fol_subset(M, n) & not fol_zero in M & add_descent(M);
+  Down: (add_descent(M))
+  proof
+    thus thesis by Data;
+  end;
+  Bounds: (for A being set st fol_subset(A, n) & A <> fol_zero holds add_ends(A))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, n) & A <> fol_zero;
+    Both: (fol_natural(n) & (for B being set st fol_subset(B, n) & B <> fol_zero holds add_ends(B)))
+    proof
+      thus thesis by Data, FolNaturalDef, AddEndsDef;
+    end;
+    Law: (fol_natural(n) & (fol_subset(A, n) & A <> fol_zero implies add_ends(A)))
+    proof
+      thus thesis by Both;
+    end;
+    thus thesis by Law, Part;
+  end;
+  NoLeast: (for i being set st i in M holds not add_bottom(M, i))
+  proof
+    let i be set;
+    assume Failure: i in M;
+    Key: (i in n)
+    proof
+      thus thesis by Data, Failure, FolSubsetDef;
+    end;
+    Strict: (not i in i & fol_subset(i, n))
+    proof
+      thus thesis by Key, Data, FolNaturalDef, FolTransitiveDef;
+    end;
+    Positive: (i <> fol_zero)
+    proof
+      Same: (i = fol_zero implies fol_zero in M)
+      proof
+        thus thesis by Failure;
+      end;
+      thus thesis by Same, Data;
+    end;
+    Last: (ex h being set st h in i & (for x being set st x in i holds x = h or x in h))
+    proof
+      Law: (fol_subset(i, n) & i <> fol_zero implies add_ends(i))
+      proof
+        thus thesis by Bounds;
+      end;
+      Ends: (add_ends(i))
+      proof
+        thus thesis by Law, Positive, Strict;
+      end;
+      thus thesis by Ends, AddEndsDef;
+    end;
+    Maximal: (ex h being set st h in i & (for x being set st x in i holds add_le(x, h)))
+    proof
+      thus thesis by Last, AddLeDef;
+    end;
+    Top: (ex h being set st h in i & add_top(i, h))
+    proof
+      thus thesis by Maximal, AddTopDef;
+    end;
+    Earlier: (add_bottom(M, i) implies not i in M)
+    proof
+      assume Least: add_bottom(M, i);
+      Below: (for h being set st h in i holds not add_top(i, h))
+      proof
+        let h be set;
+        assume Prior: h in i;
+        Pass: (add_top(i, h) implies h in M)
+        proof
+          thus thesis by Down, Failure, Prior, AddDescentDef;
+        end;
+        Limit: (h in M implies i = h or i in h)
+        proof
+          thus thesis by Least, AddBottomDef, AddLeDef;
+        end;
+        Same: (i = h implies i in i)
+        proof
+          thus thesis by Prior;
+        end;
+        Cycle: (i in h implies i in i)
+        proof
+          thus thesis by Prior, Key, Data, FolNaturalDef, FolTransitiveDef, FolSubsetDef;
+        end;
+        Fresh: (not i in i)
+        proof
+          thus thesis by Strict;
+        end;
+        thus thesis by Pass, Limit, Same, Cycle, Fresh;
+      end;
+      thus thesis by Below, Top;
+    end;
+    thus thesis by Earlier, Failure;
+  end;
+  Empty: (M <> fol_zero implies M = fol_zero)
+  proof
+    assume Nonempty: M <> fol_zero;
+    Law: (fol_subset(M, n) & M <> fol_zero implies add_ends(M))
+    proof
+      thus thesis by Bounds;
+    end;
+    Part: (fol_subset(M, n))
+    proof
+      thus thesis by Data;
+    end;
+    Ends: (add_ends(M))
+    proof
+      thus thesis by Part, Nonempty, Law;
+    end;
+    First: (ex i being set st i in M & (for x being set st x in M holds i = x or i in x))
+    proof
+      thus thesis by Ends, AddEndsDef;
+    end;
+    Minimal: (ex i being set st i in M & (for x being set st x in M holds add_le(i, x)))
+    proof
+      thus thesis by First, AddLeDef;
+    end;
+    Bottom: (ex i being set st i in M & add_bottom(M, i))
+    proof
+      thus thesis by Minimal, AddBottomDef;
+    end;
+    thus thesis by Bottom, NoLeast;
+  end;
+  take M;
+  thus thesis by Empty;
+end;
+
+definition
+  let D, i, j, x, y be set;
+  private pred AddRowDef: add_row(D, i, j, x, y) means
+    fol_successor(i, j) & fol_value(D, i, x) & fol_value(D, j, y) & fol_successor(x, y);
+end;
+
+definition
+  let D, i be set;
+  private pred AddStepDef: add_step(D, i) means
+    ex j, x, y being set st j in pc_support_members(i, j) & x in pc_support_members(j, x) &
+      y in pc_support_members(x, y) & add_row(D, i, j, x, y);
+end;
+
+theorem AddUnpack:
+  for D, i being set st pc_support_recurrence(D, i) holds add_step(D, i)
+  by PcSupportRecurrenceDef, AddStepDef, PcSupportMembersDef, AddRowDef;
+
+theorem AddKeepStep:
+  for D, i, n, t being set st pc_support_recurrence(D, i)
+  holds pc_support_recurrence(pc_support_push(D, n, t), i)
+proof
+  let D, i, n, t be set;
+  assume Old: pc_support_recurrence(D, i);
+  Law: (pc_support_recurrence(D, i) implies add_step(D, i))
+  proof
+    thus thesis by AddUnpack;
+  end;
+  Rows: (add_step(D, i))
+  proof
+    thus thesis by Law, Old;
+  end;
+  Copy: (for j being set st j in pc_support_members(i, j) holds
+    for x being set st x in pc_support_members(j, x) holds
+    for y being set st y in pc_support_members(x, y) holds
+      add_row(D, i, j, x, y) implies pc_support_recurrence(pc_support_push(D, n, t), i))
+  proof
+    let j be set;
+    assume Index: j in pc_support_members(i, j);
+    let x be set;
+    assume Before: x in pc_support_members(j, x);
+    let y be set;
+    assume After: y in pc_support_members(x, y);
+    assume Row: add_row(D, i, j, x, y);
+    Step: (ex k, u, v being set st fol_successor(i, k) & fol_value(pc_support_push(D, n, t), i, u) &
+      fol_value(pc_support_push(D, n, t), k, v) & fol_successor(u, v))
+    proof
+      take j, x, y;
+      thus thesis by Row, AddRowDef, PcSupportPushDef, FolValueDef;
+    end;
+    thus thesis by Step, PcSupportRecurrenceDef;
+  end;
+  thus thesis by Rows, Copy, AddStepDef;
+end;
+
+definition
+  let a, b be set;
+  private pred AddReadyDef: add_ready(a, b) means
+    ex D, c being set st D in pc_support_members(fol_zero, D) & c in pc_support_members(D, c) &
+      pc_support_trace(D, pc_support_succ(b), a, b, c) & fol_natural(c);
+end;
+
+definition
+  let a, b be set;
+  private pred AddExistsDef: add_exists(a, b) means
+    ex c being set st lib_nat_add(a, b, c);
+end;
+
+theorem AddStart:
+  for a being set st fol_natural(a) holds add_ready(a, fol_zero)
+proof
+  let a be set;
+  assume Nat: fol_natural(a);
+  Law: (fol_natural(a) implies lib_nat_add(a, fol_zero, a) & fol_zero in fol_one &
+    fol_successor(fol_zero, fol_one) & pc_support_sum(a, fol_zero, a))
+  proof
+    thus thesis by PcSupportAddZero;
+  end;
+  First: (fol_successor(fol_zero, fol_one))
+  proof
+    thus thesis by Nat, Law;
+  end;
+  Same: (fol_one = pc_support_succ(fol_zero))
+  proof
+    thus thesis by First, FolSuccessorDef, PcSupportSuccDef;
+  end;
+  Graphs: (fol_sequence(fol_zero, fol_zero) & fol_sequence(src_seq1(a), fol_one) &
+    (for i, x being set holds (fol_value(src_seq1(a), i, x) iff i = fol_zero & x = a)))
+  proof
+    thus thesis by PcSupportSingleRow;
+  end;
+  Start: (fol_value(src_seq1(a), fol_zero, a))
+  proof
+    Row: (fol_pair(fol_zero, a) in {fol_pair(fol_zero, a)})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Row, SrcSeq1Def, FolValueDef;
+  end;
+  Trace: (pc_support_trace(src_seq1(a), fol_one, a, fol_zero, a))
+  proof
+    thus thesis by First, Graphs, Start, PcSupportTraceDef, FolZeroDef;
+  end;
+  Change: (for m, n being set st m = n & pc_support_trace(src_seq1(a), m, a, fol_zero, a)
+    holds pc_support_trace(src_seq1(a), n, a, fol_zero, a))
+  proof
+    let m, n be set;
+    assume Equal: m = n & pc_support_trace(src_seq1(a), m, a, fol_zero, a);
+    thus thesis by Equal;
+  end;
+  Transfer: (fol_one = pc_support_succ(fol_zero) & pc_support_trace(src_seq1(a), fol_one, a, fol_zero, a)
+    implies pc_support_trace(src_seq1(a), pc_support_succ(fol_zero), a, fol_zero, a))
+  proof
+    thus thesis by Change;
+  end;
+  Ready: (ex D, c being set st D in pc_support_members(fol_zero, D) & c in pc_support_members(D, c) &
+    pc_support_trace(D, pc_support_succ(fol_zero), a, fol_zero, c) & fol_natural(c))
+  proof
+    take src_seq1(a), a;
+    thus thesis by Nat, Trace, Same, Transfer, PcSupportMembersDef;
+  end;
+  thus thesis by Ready, AddReadyDef;
+end;
+
+theorem AddExtend:
+  for a, k, n, D, c being set st pc_support_trace(D, n, a, k, c) & fol_natural(c)
+  holds add_ready(a, n)
+proof
+  let a, k, n, D, c be set;
+  assume Run: pc_support_trace(D, n, a, k, c) & fol_natural(c);
+  Length: (fol_successor(k, n) & fol_natural(n) & fol_sequence(D, n))
+  proof
+    thus thesis by Run, PcSupportTraceDef, FolSuccessorDef;
+  end;
+  Next: (fol_successor(n, pc_support_succ(n)))
+  proof
+    Law: (fol_natural(n) implies ex m being set st m = pc_support_succ(n) & fol_successor(n, m))
+    proof
+      thus thesis by PcSupportMakeSuccessor;
+    end;
+    thus thesis by Length, Law;
+  end;
+  Step: (fol_successor(c, pc_support_succ(c)))
+  proof
+    Law: (fol_natural(c) implies ex m being set st m = pc_support_succ(c) & fol_successor(c, m))
+    proof
+      thus thesis by PcSupportMakeSuccessor;
+    end;
+    thus thesis by Run, Law;
+  end;
+  Push: (fol_sequence(D, n) & fol_successor(n, pc_support_succ(n)) implies
+    fol_sequence(pc_support_push(D, n, pc_support_succ(c)), pc_support_succ(n)) &
+    fol_value(pc_support_push(D, n, pc_support_succ(c)), n, pc_support_succ(c)) &
+    (for i, x being set st fol_value(D, i, x) holds fol_value(pc_support_push(D, n, pc_support_succ(c)), i, x)))
+  proof
+    thus thesis by PcSupportPush;
+  end;
+  Graph: (fol_sequence(pc_support_push(D, n, pc_support_succ(c)), pc_support_succ(n)) &
+    fol_value(pc_support_push(D, n, pc_support_succ(c)), n, pc_support_succ(c)))
+  proof
+    Before: (fol_sequence(D, n))
+    proof
+      thus thesis by Length;
+    end;
+    thus thesis by Push, Next, Before;
+  end;
+  Kept: (fol_value(pc_support_push(D, n, pc_support_succ(c)), fol_zero, a) &
+    fol_value(pc_support_push(D, n, pc_support_succ(c)), k, c))
+  proof
+    thus thesis by Run, PcSupportTraceDef, FolValueDef, PcSupportPushDef;
+  end;
+  Last: (pc_support_recurrence(pc_support_push(D, n, pc_support_succ(c)), k))
+  proof
+    Witness: (ex j, x, y being set st fol_successor(k, j) &
+      fol_value(pc_support_push(D, n, pc_support_succ(c)), k, x) &
+      fol_value(pc_support_push(D, n, pc_support_succ(c)), j, y) & fol_successor(x, y))
+    proof
+      take n, c, pc_support_succ(c);
+      thus thesis by Length, Step, Kept, Graph;
+    end;
+    thus thesis by Witness, PcSupportRecurrenceDef;
+  end;
+  All: (for i being set st i in n holds pc_support_recurrence(pc_support_push(D, n, pc_support_succ(c)), i))
+  proof
+    let i be set;
+    assume Index: i in n;
+    Split: (i in n iff i in k or i = k)
+    proof
+      thus thesis by Length, FolSuccessorDef;
+    end;
+    Old: (i in k implies pc_support_recurrence(pc_support_push(D, n, pc_support_succ(c)), i))
+    proof
+      assume Before: i in k;
+      Linked: (pc_support_recurrence(D, i))
+      proof
+        thus thesis by Before, Run, PcSupportTraceDef;
+      end;
+      Copy: (pc_support_recurrence(D, i) implies pc_support_recurrence(pc_support_push(D, n, pc_support_succ(c)), i))
+      proof
+        thus thesis by AddKeepStep;
+      end;
+      thus thesis by Linked, Copy;
+    end;
+    New: (i = k implies pc_support_recurrence(pc_support_push(D, n, pc_support_succ(c)), i))
+    proof
+      thus thesis by Last;
+    end;
+    thus thesis by Index, Split, Old, New;
+  end;
+  Value: (fol_natural(pc_support_succ(c)))
+  proof
+    thus thesis by Step, FolSuccessorDef;
+  end;
+  Ready: (ex E, t being set st E in pc_support_members(fol_zero, E) & t in pc_support_members(E, t) &
+    pc_support_trace(E, pc_support_succ(n), a, n, t) & fol_natural(t))
+  proof
+    take pc_support_push(D, n, pc_support_succ(c)), pc_support_succ(c);
+    thus thesis by Value, Next, Graph, Kept, All, PcSupportTraceDef, PcSupportMembersDef;
+  end;
+  thus thesis by Ready, AddReadyDef;
+end;
+
+theorem AddAdvance:
+  for a, k being set st add_ready(a, k) holds add_ready(a, pc_support_succ(k))
+proof
+  let a, k be set;
+  assume Ready: add_ready(a, k);
+  Extend: (for D being set st D in pc_support_members(fol_zero, D) holds
+    for c being set st c in pc_support_members(D, c) holds
+      pc_support_trace(D, pc_support_succ(k), a, k, c) & fol_natural(c) implies add_ready(a, pc_support_succ(k)))
+  proof
+    let D be set;
+    assume Graph: D in pc_support_members(fol_zero, D);
+    let c be set;
+    assume Value: c in pc_support_members(D, c);
+    thus thesis by AddExtend;
+  end;
+  Apply: (ex i being set st i = k & add_ready(a, pc_support_succ(i)))
+  proof
+    take k;
+    thus thesis by Ready, Extend, AddReadyDef;
+  end;
+  thus thesis by Apply;
+end;
+
+theorem AddResult:
+  for a, b being set st fol_natural(a) & fol_natural(b) & add_ready(a, b)
+  holds add_exists(a, b)
+proof
+  let a, b be set;
+  assume Input: fol_natural(a) & fol_natural(b) & add_ready(a, b);
+  Active: (add_ready(a, b))
+  proof
+    thus thesis by Input;
+  end;
+  Result: (for D being set st D in pc_support_members(fol_zero, D) holds
+    for c being set st c in pc_support_members(D, c) holds
+    pc_support_trace(D, pc_support_succ(b), a, b, c) & fol_natural(c) implies add_exists(a, b))
+  proof
+    let D be set;
+    assume Graph: D in pc_support_members(fol_zero, D);
+    let c be set;
+    assume Value: c in pc_support_members(D, c);
+    assume Data: pc_support_trace(D, pc_support_succ(b), a, b, c) & fol_natural(c);
+    Witness: (ex T, n being set st pc_support_trace(T, n, a, b, c))
+    proof
+      take D, pc_support_succ(b);
+      thus thesis by Data;
+    end;
+    Total: (ex x being set st lib_nat_add(a, b, x))
+    proof
+      take c;
+      thus thesis by Witness, Data, Input, LibNatAddDef, PcSupportTraceDef, PcSupportRecurrenceDef;
+    end;
+    thus thesis by Total, AddExistsDef;
+  end;
+  thus thesis by Active, Result, AddReadyDef;
+end;
+
+definition
+  let a, n be set;
+  private func AddMissingDef: add_missing(a, n) -> set means
+    for p being object holds p in it iff p in n &
+      (ex i being set st p = i & not add_ready(a, i));
+end;
+
+theorem AddConstruct:
+  for a, b being set st fol_natural(a) & fol_natural(b)
+  holds add_ready(a, b)
+proof
+  let a, b be set;
+  assume Inputs: fol_natural(a) & fol_natural(b);
+  Length: (fol_natural(pc_support_succ(b)) & b in pc_support_succ(b))
+  proof
+    Law: (fol_natural(b) implies ex n being set st n = pc_support_succ(b) & fol_successor(b, n))
+    proof
+      thus thesis by PcSupportMakeSuccessor;
+    end;
+    Next: (fol_successor(b, pc_support_succ(b)))
+    proof
+      thus thesis by Law, Inputs;
+    end;
+    thus thesis by Next, FolSuccessorDef, PcSupportSuccDef;
+  end;
+  Base: (add_ready(a, fol_zero))
+  proof
+    Init: (fol_natural(a) implies add_ready(a, fol_zero))
+    proof
+      thus thesis by AddStart;
+    end;
+    thus thesis by Init, Inputs;
+  end;
+  Complete: (for n, M being set st fol_natural(n) & M = add_missing(a, n)
+    holds ex A being set st A = M & A = fol_zero)
+  proof
+    let n, M be set;
+    assume Cut: fol_natural(n) & M = add_missing(a, n);
+    Part: (fol_subset(M, n) & not fol_zero in M)
+    proof
+      thus thesis by Cut, Base, AddMissingDef, FolSubsetDef;
+    end;
+    Descent: (for i being set st i in M holds for h being set st h in i holds
+      add_top(i, h) implies h in M)
+    proof
+      let i be set;
+      assume Failed: i in M;
+      let h be set;
+      assume Prior: h in i;
+      assume Top: add_top(i, h);
+      Missing: (i in n & not add_ready(a, i))
+      proof
+        thus thesis by Failed, Cut, AddMissingDef;
+      end;
+      Natural: (fol_natural(i) & fol_subset(i, n))
+      proof
+        Law: (fol_natural(n) & i in n implies
+          ex k being set st k = i & fol_natural(k) & fol_subset(k, n) & not k in k)
+        proof
+          thus thesis by AddMember;
+        end;
+        Key: (i in n)
+        proof
+          thus thesis by Missing;
+        end;
+        thus thesis by Key, Cut, Law;
+      end;
+      Same: (i = pc_support_succ(h))
+      proof
+        Prev: (fol_natural(i) & h in i & add_top(i, h) implies
+          ex k being set st k = i & k = pc_support_succ(h) & fol_natural(h))
+        proof
+          thus thesis by AddPredecessor;
+        end;
+        Nat: (fol_natural(i))
+        proof
+          thus thesis by Natural;
+        end;
+        thus thesis by Prev, Nat, Prior, Top;
+      end;
+      Step: (add_ready(a, h) implies add_ready(a, pc_support_succ(h)))
+      proof
+        thus thesis by AddAdvance;
+      end;
+      Key: (h in n)
+      proof
+        thus thesis by Natural, Prior, FolSubsetDef;
+      end;
+      thus thesis by Cut, Key, Missing, Same, Step, AddMissingDef;
+    end;
+    Down: (add_descent(M))
+    proof
+      thus thesis by Descent, AddDescentDef;
+    end;
+    Law: (fol_natural(n) & fol_subset(M, n) & not fol_zero in M & add_descent(M)
+      implies ex A being set st A = M & A = fol_zero)
+    proof
+      thus thesis by AddInduction;
+    end;
+    take M;
+    thus thesis by Law, Cut, Part, Down;
+  end;
+  Apply: (fol_natural(pc_support_succ(b)) &
+    add_missing(a, pc_support_succ(b)) = add_missing(a, pc_support_succ(b)) implies
+    ex A being set st A = add_missing(a, pc_support_succ(b)) & A = fol_zero)
+  proof
+    thus thesis by Complete;
+  end;
+  Empty: (add_missing(a, pc_support_succ(b)) = fol_zero)
+  proof
+    thus thesis by Apply, Length;
+  end;
+  Absent: (not b in add_missing(a, pc_support_succ(b)))
+  proof
+    Impossible: (b in add_missing(a, pc_support_succ(b)) implies b in fol_zero)
+    proof
+      thus thesis by Empty;
+    end;
+    thus thesis by Impossible, FolZeroDef;
+  end;
+  thus thesis by Length, Absent, AddMissingDef;
+end;
+
+theorem AddNatTotal:
+  for a, b being set st fol_natural(a) & fol_natural(b)
+  holds add_exists(a, b)
+proof
+  let a, b be set;
+  assume Inputs: fol_natural(a) & fol_natural(b);
+  Construct: (fol_natural(a) & fol_natural(b) implies add_ready(a, b))
+  proof
+    thus thesis by AddConstruct;
+  end;
+  Ready: (add_ready(a, b))
+  proof
+    thus thesis by Inputs, Construct;
+  end;
+  Result: (fol_natural(a) & fol_natural(b) & add_ready(a, b) implies
+    add_exists(a, b))
+  proof
+    thus thesis by AddResult;
+  end;
+  Witness: (ex i being set st i = b & add_exists(a, i))
+  proof
+    take b;
+    thus thesis by Inputs, Ready, Result;
+  end;
+  thus thesis by Witness;
+end;
+
+theorem AddCanonical:
+  for i, j being set st fol_successor(i, j) holds j = pc_support_succ(i)
+proof
+  let i, j be set;
+  assume Step: fol_successor(i, j);
+  Law: (fol_natural(i) implies ex m being set st m = pc_support_succ(i) & fol_successor(i, m))
+  proof
+    thus thesis by PcSupportMakeSuccessor;
+  end;
+  Nat: (fol_natural(i))
+  proof
+    thus thesis by Step, FolSuccessorDef;
+  end;
+  Made: (ex m being set st m = pc_support_succ(i) & fol_successor(i, m))
+  proof
+    take pc_support_succ(i);
+    thus thesis by Law, Nat;
+  end;
+  Unique: (fol_successor(i, j) & fol_successor(i, pc_support_succ(i)) implies
+    ex m being set st m = j & m = pc_support_succ(i))
+  proof
+    thus thesis by PcSupportSuccessorUnique;
+  end;
+  thus thesis by Unique, Made, Step;
+end;
+
+theorem AddNextValue:
+  for D, n, i, v being set st fol_sequence(D, n) & i in n &
+    fol_value(D, i, v) & pc_support_recurrence(D, i)
+  holds fol_value(D, pc_support_succ(i), pc_support_succ(v))
+proof
+  let D, n, i, v be set;
+  assume Data: fol_sequence(D, n) & i in n & fol_value(D, i, v) & pc_support_recurrence(D, i);
+  Step: (add_step(D, i))
+  proof
+    Law: (pc_support_recurrence(D, i) implies add_step(D, i))
+    proof
+      thus thesis by AddUnpack;
+    end;
+    thus thesis by Data, Law;
+  end;
+  Read: (for j being set st j in pc_support_members(i, j) holds
+    for x being set st x in pc_support_members(j, x) holds
+    for y being set st y in pc_support_members(x, y) holds
+      add_row(D, i, j, x, y) implies fol_value(D, pc_support_succ(i), pc_support_succ(v)))
+  proof
+    let j be set;
+    assume Index: j in pc_support_members(i, j);
+    let x be set;
+    assume Before: x in pc_support_members(j, x);
+    let y be set;
+    assume After: y in pc_support_members(x, y);
+    assume Row: add_row(D, i, j, x, y);
+    Source: (x = v)
+    proof
+      thus thesis by Row, Data, AddRowDef, FolSequenceDef, FolGraphDef;
+    end;
+    Target: (j = pc_support_succ(i) & y = pc_support_succ(v))
+    proof
+      Position: (fol_successor(i, j) implies j = pc_support_succ(i))
+      proof
+        thus thesis by AddCanonical;
+      end;
+      Payload: (fol_successor(v, y) implies y = pc_support_succ(v))
+      proof
+        thus thesis by AddCanonical;
+      end;
+      thus thesis by Row, Position, Payload, Source, AddRowDef;
+    end;
+    Stored: (ex r being set st r = y & fol_value(D, j, r))
+    proof
+      take y;
+      thus thesis by Row, AddRowDef;
+    end;
+    thus thesis by Stored, Target;
+  end;
+  thus thesis by Step, Read, AddStepDef;
+end;
+
+definition
+  let D, E, i be set;
+  private pred AddAgreeDef: add_agree(D, E, i) means
+    ex v being set st v in pc_support_members(i, v) & fol_value(D, i, v) & fol_value(E, i, v);
+end;
+
+definition
+  let D, b be set;
+  private pred AddRunDef: add_run(D, b) means
+    fol_sequence(D, pc_support_succ(b)) &
+    (for i being set st i in b holds pc_support_recurrence(D, i));
+end;
+
+theorem AddRead:
+  for D, b, i, v being set st add_run(D, b) & i in b & fol_value(D, i, v)
+  holds fol_value(D, pc_support_succ(i), pc_support_succ(v))
+proof
+  let D, b, i, v be set;
+  assume Input: add_run(D, b) & i in b & fol_value(D, i, v);
+  Available: (fol_sequence(D, pc_support_succ(b)) & i in pc_support_succ(b) &
+    fol_value(D, i, v) & pc_support_recurrence(D, i))
+  proof
+    thus thesis by Input, AddRunDef, PcSupportSuccDef;
+  end;
+  Rule: (fol_sequence(D, pc_support_succ(b)) & i in pc_support_succ(b) &
+    fol_value(D, i, v) & pc_support_recurrence(D, i) implies
+    fol_value(D, pc_support_succ(i), pc_support_succ(v)))
+  proof
+    thus thesis by AddNextValue;
+  end;
+  Next: (ex y being set st y = pc_support_succ(v) & fol_value(D, pc_support_succ(i), y))
+  proof
+    take pc_support_succ(v);
+    thus thesis by Available, Rule;
+  end;
+  thus thesis by Next;
+end;
+
+theorem AddAgreeStep:
+  for D, E, b, i being set st add_run(D, b) & add_run(E, b) & i in b & add_agree(D, E, i)
+  holds add_agree(D, E, pc_support_succ(i))
+proof
+  let D, E, b, i be set;
+  assume Data: add_run(D, b) & add_run(E, b) & i in b & add_agree(D, E, i);
+  Common: (add_agree(D, E, i))
+  proof
+    thus thesis by Data;
+  end;
+  Both: (for v being set st v in pc_support_members(i, v) holds
+    fol_value(D, i, v) & fol_value(E, i, v) implies add_agree(D, E, pc_support_succ(i)))
+  proof
+    let v be set;
+    assume Key: v in pc_support_members(i, v);
+    assume Values: fol_value(D, i, v) & fol_value(E, i, v);
+    Inputs: (add_run(D, b) & add_run(E, b) & i in b)
+    proof
+      thus thesis by Data;
+    end;
+    Left: (add_run(D, b) & i in b & fol_value(D, i, v) implies
+      fol_value(D, pc_support_succ(i), pc_support_succ(v)))
+    proof
+      thus thesis by AddRead;
+    end;
+    Right: (add_run(E, b) & i in b & fol_value(E, i, v) implies
+      fol_value(E, pc_support_succ(i), pc_support_succ(v)))
+    proof
+      thus thesis by AddRead;
+    end;
+    First: (fol_value(D, pc_support_succ(i), pc_support_succ(v)))
+    proof
+      thus thesis by Inputs, Values, Left;
+    end;
+    Second: (fol_value(E, pc_support_succ(i), pc_support_succ(v)))
+    proof
+      thus thesis by Inputs, Values, Right;
+    end;
+    Next: (ex y being set st y in pc_support_members(pc_support_succ(i), y) &
+      fol_value(D, pc_support_succ(i), y) & fol_value(E, pc_support_succ(i), y))
+    proof
+      take pc_support_succ(v);
+      thus thesis by First, Second, PcSupportMembersDef;
+    end;
+    thus thesis by Next, AddAgreeDef;
+  end;
+  thus thesis by Common, Both, AddAgreeDef;
+end;
+
+definition
+  let D, E, n be set;
+  private func AddMismatchDef: add_mismatch(D, E, n) -> set means
+    for p being object holds p in it iff p in n &
+      (ex i being set st p = i & not add_agree(D, E, i));
+end;
+
+theorem AddAgreeLast:
+  for D, E, b being set st add_run(D, b) & add_run(E, b) &
+    add_agree(D, E, fol_zero) holds add_agree(D, E, b)
+proof
+  let D, E, b be set;
+  assume Data: add_run(D, b) & add_run(E, b) & add_agree(D, E, fol_zero);
+  Length: (fol_natural(pc_support_succ(b)) & b in pc_support_succ(b))
+  proof
+    thus thesis by Data, AddRunDef, FolSequenceDef, PcSupportSuccDef;
+  end;
+  Complete: (for n, M being set st fol_natural(n) & n = pc_support_succ(b) &
+    M = add_mismatch(D, E, n) holds ex A being set st A = M & A = fol_zero)
+  proof
+    let n, M be set;
+    assume Cut: fol_natural(n) & n = pc_support_succ(b) & M = add_mismatch(D, E, n);
+    Part: (fol_subset(M, n) & not fol_zero in M)
+    proof
+      thus thesis by Cut, Data, AddMismatchDef, FolSubsetDef;
+    end;
+    Descent: (for i being set st i in M holds for h being set st h in i holds
+      add_top(i, h) implies h in M)
+    proof
+      let i be set;
+      assume Failed: i in M;
+      let h be set;
+      assume Prior: h in i;
+      assume Top: add_top(i, h);
+      Missing: (i in n & not add_agree(D, E, i))
+      proof
+        thus thesis by Failed, Cut, AddMismatchDef;
+      end;
+      Natural: (fol_natural(i) & fol_subset(i, n))
+      proof
+        Law: (fol_natural(n) & i in n implies
+          ex k being set st k = i & fol_natural(k) & fol_subset(k, n) & not k in k)
+        proof
+          thus thesis by AddMember;
+        end;
+        Here: (fol_natural(n) & i in n)
+        proof
+          thus thesis by Missing, Cut;
+        end;
+        thus thesis by Here, Law;
+      end;
+      Same: (i = pc_support_succ(h))
+      proof
+        Prev: (fol_natural(i) & h in i & add_top(i, h) implies
+          ex k being set st k = i & k = pc_support_succ(h) & fol_natural(h))
+        proof
+          thus thesis by AddPredecessor;
+        end;
+        Nat: (fol_natural(i))
+        proof
+          thus thesis by Natural;
+        end;
+        thus thesis by Prev, Nat, Prior, Top;
+      end;
+      Key: (h in n)
+      proof
+        thus thesis by Natural, Prior, FolSubsetDef;
+      end;
+      Before: (h in b)
+      proof
+        Cases: (i in b or i = b)
+        proof
+          thus thesis by Missing, Cut, PcSupportSuccDef;
+        end;
+        Inside: (i in b implies h in b)
+        proof
+          assume Earlier: i in b;
+          Nat: (fol_natural(b))
+          proof
+            Member: (fol_natural(pc_support_succ(b)) & b in pc_support_succ(b) implies
+              ex k being set st k = b & fol_natural(k) &
+                fol_subset(k, pc_support_succ(b)) & not k in k)
+            proof
+              thus thesis by AddMember;
+            end;
+            thus thesis by Length, Member;
+          end;
+          thus thesis by Earlier, Nat, Prior, FolNaturalDef, FolTransitiveDef, FolSubsetDef;
+        end;
+        End: (i = b implies h in b)
+        proof
+          thus thesis by Prior;
+        end;
+        thus thesis by Cases, Inside, End;
+      end;
+      Step: (add_agree(D, E, h) implies add_agree(D, E, pc_support_succ(h)))
+      proof
+        Law: (add_run(D, b) & add_run(E, b) & h in b & add_agree(D, E, h)
+          implies add_agree(D, E, pc_support_succ(h)))
+        proof
+          thus thesis by AddAgreeStep;
+        end;
+        thus thesis by Data, Before, Law;
+      end;
+      thus thesis by Cut, Key, Missing, Same, Step, AddMismatchDef;
+    end;
+    Down: (add_descent(M))
+    proof
+      thus thesis by Descent, AddDescentDef;
+    end;
+    Law: (fol_natural(n) & fol_subset(M, n) & not fol_zero in M & add_descent(M)
+      implies ex A being set st A = M & A = fol_zero)
+    proof
+      thus thesis by AddInduction;
+    end;
+    Nat: (fol_natural(n))
+    proof
+      thus thesis by Cut;
+    end;
+    take M;
+    thus thesis by Law, Nat, Part, Down;
+  end;
+  Apply: (fol_natural(pc_support_succ(b)) & pc_support_succ(b) = pc_support_succ(b) &
+    add_mismatch(D, E, pc_support_succ(b)) = add_mismatch(D, E, pc_support_succ(b)) implies
+    ex A being set st A = add_mismatch(D, E, pc_support_succ(b)) & A = fol_zero)
+  proof
+    thus thesis by Complete;
+  end;
+  Empty: (add_mismatch(D, E, pc_support_succ(b)) = fol_zero)
+  proof
+    thus thesis by Apply, Length;
+  end;
+  Absent: (not b in add_mismatch(D, E, pc_support_succ(b)))
+  proof
+    Impossible: (b in add_mismatch(D, E, pc_support_succ(b)) implies b in fol_zero)
+    proof
+      thus thesis by Empty;
+    end;
+    thus thesis by Impossible, FolZeroDef;
+  end;
+  thus thesis by Length, Absent, AddMismatchDef;
+end;
+
+theorem AddEndpoints:
+  for D, E, a, b, x, y being set st
+    pc_support_trace(D, pc_support_succ(b), a, b, x) & pc_support_trace(E, pc_support_succ(b), a, b, y)
+  holds x = y
+proof
+  let D, E, a, b, x, y be set;
+  assume Traces: pc_support_trace(D, pc_support_succ(b), a, b, x) & pc_support_trace(E, pc_support_succ(b), a, b, y);
+  Runs: (add_run(D, b) & add_run(E, b))
+  proof
+    thus thesis by Traces, PcSupportTraceDef, AddRunDef;
+  end;
+  Start: (add_agree(D, E, fol_zero))
+  proof
+    First: (ex v being set st v in pc_support_members(fol_zero, v) &
+      fol_value(D, fol_zero, v) & fol_value(E, fol_zero, v))
+    proof
+      take a;
+      thus thesis by Traces, PcSupportTraceDef, PcSupportMembersDef;
+    end;
+    thus thesis by First, AddAgreeDef;
+  end;
+  Last: (add_agree(D, E, b))
+  proof
+    Law: (add_run(D, b) & add_run(E, b) & add_agree(D, E, fol_zero) implies add_agree(D, E, b))
+    proof
+      thus thesis by AddAgreeLast;
+    end;
+    thus thesis by Runs, Start, Law;
+  end;
+  Key: (b in pc_support_succ(b))
+  proof
+    thus thesis by PcSupportSuccDef;
+  end;
+  Equal: (for v being set st v in pc_support_members(b, v) holds
+    fol_value(D, b, v) & fol_value(E, b, v) implies x = y)
+  proof
+    let v be set;
+    assume Candidate: v in pc_support_members(b, v);
+    assume Common: fol_value(D, b, v) & fol_value(E, b, v);
+    Left: (x = v)
+    proof
+      thus thesis by Common, Traces, Key, PcSupportTraceDef, FolSequenceDef, FolGraphDef;
+    end;
+    Right: (y = v)
+    proof
+      thus thesis by Common, Traces, Key, PcSupportTraceDef, FolSequenceDef, FolGraphDef;
+    end;
+    thus thesis by Left, Right;
+  end;
+  thus thesis by Last, Equal, AddAgreeDef;
+end;
+
+theorem AddTwoTraces:
+  for a, b, D, n, x, E, m, y being set st pc_support_trace(D, n, a, b, x) & pc_support_trace(E, m, a, b, y)
+  holds x = y
+proof
+  let a, b, D, n, x, E, m, y be set;
+  assume Both: pc_support_trace(D, n, a, b, x) & pc_support_trace(E, m, a, b, y);
+  Lengths: (fol_successor(b, n) & fol_successor(b, m))
+  proof
+    thus thesis by Both, PcSupportTraceDef;
+  end;
+  Left: (fol_successor(b, n) implies n = pc_support_succ(b))
+  proof
+    thus thesis by AddCanonical;
+  end;
+  Right: (fol_successor(b, m) implies m = pc_support_succ(b))
+  proof
+    thus thesis by AddCanonical;
+  end;
+  Same: (ex k being set st k = pc_support_succ(b) & n = k & m = k)
+  proof
+    take pc_support_succ(b);
+    thus thesis by Left, Right, Lengths;
+  end;
+  Law: (pc_support_trace(D, pc_support_succ(b), a, b, x) & pc_support_trace(E, pc_support_succ(b), a, b, y) implies x = y)
+  proof
+    thus thesis by AddEndpoints;
+  end;
+  thus thesis by Law, Both, Same;
+end;
+
+definition
+  let a, b, c be set;
+  private pred AddEvidenceDef: add_evidence(a, b, c) means
+    ex D, n being set st D in pc_support_members(a, D) & n in pc_support_members(D, n) &
+      pc_support_trace(D, n, a, b, c);
+end;
+
+theorem AddEvidence:
+  for a, b, c being set st lib_nat_add(a, b, c) holds add_evidence(a, b, c)
+  by LibNatAddDef, AddEvidenceDef, PcSupportMembersDef, PcSupportTraceDef, PcSupportRecurrenceDef;
+
+theorem AddCompare:
+  for a, b, D, n, x, y being set st pc_support_trace(D, n, a, b, x) & lib_nat_add(a, b, y)
+  holds x = y
+proof
+  let a, b, D, n, x, y be set;
+  assume Data: pc_support_trace(D, n, a, b, x) & lib_nat_add(a, b, y);
+  Other: (add_evidence(a, b, y))
+  proof
+    Law: (lib_nat_add(a, b, y) implies add_evidence(a, b, y))
+    proof
+      thus thesis by AddEvidence;
+    end;
+    thus thesis by Law, Data;
+  end;
+  Compare: (for E being set st E in pc_support_members(a, E) holds
+    for m being set st m in pc_support_members(E, m) holds pc_support_trace(E, m, a, b, y) implies x = y)
+  proof
+    let E be set;
+    assume Graph: E in pc_support_members(a, E);
+    let m be set;
+    assume Length: m in pc_support_members(E, m);
+    assume Trace: pc_support_trace(E, m, a, b, y);
+    Law: (pc_support_trace(D, n, a, b, x) & pc_support_trace(E, m, a, b, y) implies x = y)
+    proof
+      thus thesis by AddTwoTraces;
+    end;
+    Both: (ex v being set st v = x & v = y)
+    proof
+      take x;
+      thus thesis by Law, Data, Trace;
+    end;
+    thus thesis by Both;
+  end;
+  thus thesis by Other, Compare, AddEvidenceDef;
+end;
+
+theorem AddUniqueness:
+  for a, b, x, y being set st lib_nat_add(a, b, x) & lib_nat_add(a, b, y) holds x = y
+proof
+  let a, b, x, y be set;
+  assume Sums: lib_nat_add(a, b, x) & lib_nat_add(a, b, y);
+  First: (add_evidence(a, b, x))
+  proof
+    Law: (lib_nat_add(a, b, x) implies add_evidence(a, b, x))
+    proof
+      thus thesis by AddEvidence;
+    end;
+    thus thesis by Law, Sums;
+  end;
+  Compare: (for D being set st D in pc_support_members(a, D) holds
+    for n being set st n in pc_support_members(D, n) holds pc_support_trace(D, n, a, b, x) implies x = y)
+  proof
+    let D be set;
+    assume Graph: D in pc_support_members(a, D);
+    let n be set;
+    assume Length: n in pc_support_members(D, n);
+    assume Trace: pc_support_trace(D, n, a, b, x);
+    Law: (pc_support_trace(D, n, a, b, x) & lib_nat_add(a, b, y) implies x = y)
+    proof
+      thus thesis by AddCompare;
+    end;
+    Both: (ex v being set st v = x & v = y)
+    proof
+      take x;
+      thus thesis by Law, Sums, Trace;
+    end;
+    thus thesis by Both;
+  end;
+  thus thesis by First, Compare, AddEvidenceDef;
+end;
+
+theorem AddBranches:
+  for a, b being set holds
+    ((fol_natural(a) & fol_natural(b)) or (not fol_natural(a) or not fol_natural(b))) &
+    not ((fol_natural(a) & fol_natural(b)) & (not fol_natural(a) or not fol_natural(b)));
+
+definition
+  let a, b be set;
+  private pred AddTotalDef: add_total(a, b) means ex c being set st pc_support_sum(a, b, c);
+end;
+
+theorem AddFallback:
+  for a, b being set st not fol_natural(a) or not fol_natural(b)
+  holds ex r being set st r = fol_zero & pc_support_sum(a, b, r) &
+    (for x being set st pc_support_sum(a, b, x) holds x = r)
+proof
+  let a, b be set;
+  assume Outside: not fol_natural(a) or not fol_natural(b);
+  take fol_zero;
+  thus thesis by Outside, PcSupportSumDef;
+end;
+
+theorem AddNaturalOutcome:
+  for a, b being set st fol_natural(a) & fol_natural(b) holds add_total(a, b)
+proof
+  let a, b be set;
+  assume Inputs: fol_natural(a) & fol_natural(b);
+  Law: (fol_natural(a) & fol_natural(b) implies add_exists(a, b))
+  proof
+    thus thesis by AddNatTotal;
+  end;
+  Present: (add_exists(a, b))
+  proof
+    thus thesis by Law, Inputs;
+  end;
+  Result: (ex c being set st c in pc_support_members(a, c) & lib_nat_add(a, b, c))
+  proof
+    thus thesis by Present, AddExistsDef, PcSupportMembersDef;
+  end;
+  Transfer: (for c being set st c in pc_support_members(a, c) holds lib_nat_add(a, b, c) implies add_total(a, b))
+  proof
+    let c be set;
+    assume Value: c in pc_support_members(a, c);
+    assume Sum: lib_nat_add(a, b, c);
+    Outcome: (ex r being set st pc_support_sum(a, b, r))
+    proof
+      take c;
+      thus thesis by Inputs, Sum, PcSupportSumDef;
+    end;
+    thus thesis by Outcome, AddTotalDef;
+  end;
+  thus thesis by Result, Transfer;
+end;
+
+theorem PcAddExistence:
+  for a, b being set holds ex c being set st
+    (fol_natural(a) & fol_natural(b) & lib_nat_add(a, b, c)) or
+    ((not fol_natural(a) or not fol_natural(b)) & c = fol_zero)
+proof
+  let a, b be set;
+  Cases: (((fol_natural(a) & fol_natural(b)) or (not fol_natural(a) or not fol_natural(b))) &
+    not ((fol_natural(a) & fol_natural(b)) & (not fol_natural(a) or not fol_natural(b))))
+  proof
+    thus thesis by AddBranches;
+  end;
+  Natural: (fol_natural(a) & fol_natural(b) implies add_total(a, b))
+  proof
+    thus thesis by AddNaturalOutcome;
+  end;
+  Outside: ((not fol_natural(a) or not fol_natural(b)) implies add_total(a, b))
+  proof
+    assume Bad: not fol_natural(a) or not fol_natural(b);
+    Fallback: ((not fol_natural(a) or not fol_natural(b)) implies
+      ex r being set st r = fol_zero & pc_support_sum(a, b, r) &
+        (for x being set st pc_support_sum(a, b, x) holds x = r))
+    proof
+      thus thesis by AddFallback;
+    end;
+    Witness: (ex c being set st pc_support_sum(a, b, c))
+    proof
+      take fol_zero;
+      thus thesis by Fallback, Bad;
+    end;
+    thus thesis by Witness, AddTotalDef;
+  end;
+  Total: (add_total(a, b))
+  proof
+    thus thesis by Cases, Natural, Outside;
+  end;
+  thus thesis by Total, AddTotalDef, PcSupportSumDef;
+end;
+
+theorem PcAddUniqueness:
+  for a, b, x, y being set st
+    ((fol_natural(a) & fol_natural(b) & lib_nat_add(a, b, x)) or
+      ((not fol_natural(a) or not fol_natural(b)) & x = fol_zero)) &
+    ((fol_natural(a) & fol_natural(b) & lib_nat_add(a, b, y)) or
+      ((not fol_natural(a) or not fol_natural(b)) & y = fol_zero))
+  holds x = y
+proof
+  let a, b, x, y be set;
+  assume Outcomes:
+    ((fol_natural(a) & fol_natural(b) & lib_nat_add(a, b, x)) or
+      ((not fol_natural(a) or not fol_natural(b)) & x = fol_zero)) &
+    ((fol_natural(a) & fol_natural(b) & lib_nat_add(a, b, y)) or
+      ((not fol_natural(a) or not fol_natural(b)) & y = fol_zero));
+  Pair: (pc_support_sum(a, b, x) & pc_support_sum(a, b, y))
+  proof
+    thus thesis by Outcomes, PcSupportSumDef;
+  end;
+  Natural: (fol_natural(a) & fol_natural(b) implies x = y)
+  proof
+    assume Inputs: fol_natural(a) & fol_natural(b);
+    Sums: (lib_nat_add(a, b, x) & lib_nat_add(a, b, y))
+    proof
+      thus thesis by Inputs, Pair, PcSupportSumDef;
+    end;
+    Same: (lib_nat_add(a, b, x) & lib_nat_add(a, b, y) implies x = y)
+    proof
+      thus thesis by AddUniqueness;
+    end;
+    thus thesis by Sums, Same;
+  end;
+  Outside: ((not fol_natural(a) or not fol_natural(b)) implies x = y)
+  proof
+    assume Bad: not fol_natural(a) or not fol_natural(b);
+    Zero: (ex r being set st r = fol_zero & x = r & y = r)
+    proof
+      take fol_zero;
+      thus thesis by Pair, Bad, PcSupportSumDef;
+    end;
+    thus thesis by Zero;
+  end;
+  thus thesis by Natural, Outside;
+end;
+
 definition
   let a, b be set;
   func PcAddDef: pc_add(a, b) -> set means
     (fol_natural(a) & fol_natural(b) & lib_nat_add(a, b, it)) or
     ((not fol_natural(a) or not fol_natural(b)) & it = fol_zero);
+  existence by PcAddExistence;
+  uniqueness by PcAddUniqueness;
 end;
 
 definition

@@ -380,3 +380,23 @@ use reached. Historical launchers retain their own comparison processors
 and the parsing source at ee847da5. The new mode records per-case inputs,
 status and streams in the scratch directory. A changed adverse result
 or a source mismatch stops promotion. Results are unsigned observations.
+
+### S1. Addition
+
+On both paths the E and U prefixes checked 250 and 251 items. PcAddDef
+passed at 252, the full application law at 253 (linked citation 251),
+and the six constants, twelve words and environment through 271.
+The next cut including bare PcLeftDef stopped at existence (272 collected).
+The launcher uses the current source, with the exact mapped insertions
+removed for a byte comparison to ee847da5. Use CARGO_PROFILE_DEV_OPT_LEVEL=2
+for the repeated runs. Processor, probe and unit locks have SHA-256
+`5dc4c5c8116a5b9124fbfe3b1020203e73b6c25d34c11a7c1ca003c1e1c768ab`,
+`26a51169f2e8fd4580de19c9311386b12c358bc549afaa32c450b76c1e8ab5c9` and
+`5b3493e83999804ed865c7da428b0bdb24fde49ef666a9cef7a0f7872b0f8c9f`.
+
+Each path ran 14 cases. Removing or replacing either citation alone
+stopped at that obligation. A wrong fallback witness, broken SrcTokenSource
+proof, unguarded sum and changed application default each stopped at
+`kernel.theorem.unproved`. The first two stop before admission.
+The latter claims fail for nonnatural input. A bare declaration failure
+does not test its uses.
