@@ -242,6 +242,16 @@ for planning and statements only. The first proof slice uses #39 foundation
 lemmas for #40 registration closure. See the [roadmap](docs/roadmap.md#assurance-and-composition)
 for the soundness, refinement and evidence work.
 
+[ASSURE-04/v1](docs/end-to-end-assurance.md) (#26) connects the existing
+stage-transfer, reference sufficiency and source-meaning targets, with exact
+whole-request and actual production evidence association. The TEST-01 runner
+can emit a separate three-component blocked-assurance report. Strict source-level
+verification and the conditional actual P/R demonstration remain blocked by
+source fidelity, proofs, authentication, H1/H2 and production validity. Syntax
+observations confer no semantic validation. See the unit's
+[author verification](docs/end-to-end-assurance.md#author-verification-and-handoff)
+for commands, results and bootstrap trust limits.
+
 ### Migration
 
 The [#60 design](docs/migration-assurance.md) records the frozen baseline,
