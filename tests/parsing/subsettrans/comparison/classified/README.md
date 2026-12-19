@@ -92,11 +92,19 @@ selections (7/6/9/9), including the 13 changed negative controls and original
 32207 refusal. It compares actual generated file bytes, stdout, stderr and
 statuses; it also checks the selected assertion bytes and GDB entry counts.
 It rejects missing cases and shared evidence inodes, including differently
-named hardlinks. GDB trace process IDs and absolute paths are incidental;
-the traces are retained, but only their selected-entry counts are compared.
+named hardlinks. It requires producer/candidate payloads and complete
+check/theorem inventories. Selection output digests are bound to W4's TSV;
+[prefix output digests](prefix-stdout.tsv) are bound to the unchanged
+historical archive below, not generated from the records being checked.
+Trace and GDB command bytes are compared after replacing only numeric
+process IDs and the two explicitly supplied run-root prefixes.
 This is an implementation preservation check, not an independent audit.
 Keep completed evidence after a record defect; repair the record separately
 without repeating processor checks.
+
+The AA7 fix-round-1 correction and matched experiment are recorded separately
+in [fix-round-1.md](fix-round-1.md). Historical observations below retain
+their original scope and limitations.
 
 ## Author observations, 2026-12-20
 
