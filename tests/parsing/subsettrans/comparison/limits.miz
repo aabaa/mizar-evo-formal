@@ -1,0 +1,541 @@
+:: #60 T5. Append only to the scratch singleton module with .scan and formal.source.parsing.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§13.4.1, 14.4, 16.5, 20.1.3, 20.4.2.
+
+:: A witness to the entire defining relation has the admitted functor's value.
+theorem LimitsSum:
+  for a, b, x being set st pilot_sum(a, b, x) holds x = pc_add(a, b)
+proof
+  let a, b, x be set;
+  assume Value: pilot_sum(a, b, x);
+  Result: (ex r being set st r = pc_add(a, b) & pilot_sum(a, b, r))
+  proof
+    take pc_add(a, b);
+    thus thesis by PilotSumDef, PcAddDef;
+  end;
+  Inside: (fol_natural(a) & fol_natural(b) implies x = pc_add(a, b))
+  proof
+    assume Nat: fol_natural(a) & fol_natural(b);
+    Left: (lib_nat_add(a, b, x))
+    proof
+      thus thesis by Nat, Value, PilotSumDef;
+    end;
+    Right: (lib_nat_add(a, b, pc_add(a, b)))
+    proof
+      thus thesis by Nat, Result, PilotSumDef;
+    end;
+    Unique: (lib_nat_add(a, b, x) & lib_nat_add(a, b, pc_add(a, b)) implies x = pc_add(a, b))
+    proof
+      thus thesis by AddUniqueness;
+    end;
+    thus thesis by Left, Right, Unique;
+  end;
+  Outside: (not fol_natural(a) or not fol_natural(b) implies x = pc_add(a, b))
+  proof
+    assume Bad: not fol_natural(a) or not fol_natural(b);
+    Zero: (ex r being set st r = fol_zero & x = r & pc_add(a, b) = r)
+    proof
+      take fol_zero;
+      thus thesis by Value, Result, Bad, PilotSumDef;
+    end;
+    thus thesis by Zero;
+  end;
+  thus thesis by Inside, Outside;
+end;
+
+theorem LimitsSteps:
+  for a being set st fol_natural(a) holds
+    fol_successor(a, pc_add(a, fol_one)) &
+    fol_successor(pc_add(a, fol_one), pc_add(a, fol_two))
+proof
+  let a be set;
+  assume Nat: fol_natural(a);
+  Offsets: (fol_natural(a) implies
+    ex b, c being set st b = pilot_succ(a) & c = pilot_succ(b) &
+      fol_natural(fol_two) & fol_successor(a, b) & fol_successor(b, c) &
+      pilot_sum(a, fol_one, b) & pilot_sum(a, fol_two, c))
+  proof
+    thus thesis by PilotAddOffsets;
+  end;
+  Pair: (fol_successor(a, pilot_succ(a)) & fol_successor(pilot_succ(a), pilot_succ(pilot_succ(a))) &
+    pilot_sum(a, fol_one, pilot_succ(a)) & pilot_sum(a, fol_two, pilot_succ(pilot_succ(a))))
+  proof
+    thus thesis by Nat, Offsets;
+  end;
+  First: (pilot_sum(a, fol_one, pilot_succ(a)) implies pilot_succ(a) = pc_add(a, fol_one))
+  proof
+    thus thesis by LimitsSum;
+  end;
+  Last: (pilot_sum(a, fol_two, pilot_succ(pilot_succ(a))) implies
+    pilot_succ(pilot_succ(a)) = pc_add(a, fol_two))
+  proof
+    thus thesis by LimitsSum;
+  end;
+  Values: (ex b, c being set st b = pc_add(a, fol_one) & c = pc_add(a, fol_two) &
+    fol_successor(a, b) & fol_successor(b, c))
+  proof
+    take pilot_succ(a), pilot_succ(pilot_succ(a));
+    thus thesis by Pair, First, Last;
+  end;
+  thus thesis by Values;
+end;
+
+:: Reuse the unit and pair argument of PilotAddOffsets in its module.
+theorem LimitsBase:
+  fol_successor(fol_zero, fol_one) & fol_successor(fol_one, fol_two)
+proof
+  Graphs: ((fol_sequence fol_zero, fol_zero) & (fol_sequence src_seq1(fol_zero), fol_one) &
+    (for i, x being set holds
+      ((fol_value src_seq1(fol_zero), i, x) iff i = fol_zero & x = fol_zero)))
+  proof
+    thus thesis by PilotZeroGraph;
+  end;
+  Empty: (fol_natural(fol_zero))
+  proof
+    thus thesis by Graphs, FolSequenceDef;
+  end;
+  Unit: (fol_natural(fol_zero) implies lib_nat_add(fol_zero, fol_zero, fol_zero) &
+    fol_zero in fol_one & fol_successor(fol_zero, fol_one) & pilot_sum(fol_zero, fol_zero, fol_zero))
+  proof
+    thus thesis by PilotAddZero;
+  end;
+  Start: (fol_successor(fol_zero, fol_one) & fol_zero in fol_one)
+  proof
+    thus thesis by Empty, Unit;
+  end;
+  Length: (fol_successor(fol_one, pilot_succ(fol_one)))
+  proof
+    Step: (fol_natural(fol_one) implies ex t being set st
+      t = pilot_succ(fol_one) & fol_successor(fol_one, t))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    Natural: (fol_natural(fol_one))
+    proof
+      thus thesis by Start, FolSuccessorDef;
+    end;
+    thus thesis by Natural, Step;
+  end;
+  Only: (for i being object st i in fol_one holds i = fol_zero)
+  proof
+    let i be object;
+    assume Key: i in fol_one;
+    Law: (i in fol_one iff i in fol_zero or i = fol_zero)
+    proof
+      thus thesis by Start, FolSuccessorDef;
+    end;
+    thus thesis by Key, Law, FolZeroDef;
+  end;
+  Two: (fol_successor(fol_one, fol_two))
+  proof
+    Same: (pilot_succ(fol_one) = pilot_members(fol_zero, fol_one))
+    proof
+      thus thesis by Start, Only, PilotSuccDef, PilotMembersDef;
+    end;
+    Pair: (fol_two = pilot_members(fol_zero, fol_one))
+    proof
+      thus thesis by FolTwoDef, PilotMembersDef;
+    end;
+    Equal: (for b, c, d being set st b = d & c = d & fol_successor(fol_one, b)
+      holds fol_successor(fol_one, c))
+    proof
+      let b, c, d be set;
+      assume Both: b = d & c = d & fol_successor(fol_one, b);
+      thus thesis by Both;
+    end;
+    Transfer: (pilot_succ(fol_one) = pilot_members(fol_zero, fol_one) &
+      fol_two = pilot_members(fol_zero, fol_one) & fol_successor(fol_one, pilot_succ(fol_one))
+      implies fol_successor(fol_one, fol_two))
+    proof
+      thus thesis by Equal;
+    end;
+    thus thesis by Same, Pair, Length, Transfer;
+  end;
+  At: (ex n being set st n = fol_one & fol_successor(fol_zero, n) & fol_successor(n, fol_two))
+  proof
+    take fol_one;
+    thus thesis by Start, Two;
+  end;
+  thus thesis by At;
+end;
+
+:: Keep the third value explicit. This arithmetic needs no fact about FolThreeDef.
+theorem LimitsChain:
+  for four, five, six being set st four = pc_four &
+    five = pc_add(pc_four, fol_one) & six = pc_add(pc_four, fol_two)
+  holds fol_successor(fol_two, pc_add(fol_two, fol_one)) & fol_successor(pc_add(fol_two, fol_one), four) &
+    fol_successor(four, five) & fol_successor(five, six)
+proof
+  let four, five, six be set;
+  assume Init: four = pc_four &
+    five = pc_add(pc_four, fol_one) & six = pc_add(pc_four, fol_two);
+  Base: (fol_successor(fol_zero, fol_one) & fol_successor(fol_one, fol_two))
+  proof
+    thus thesis by LimitsBase;
+  end;
+  Nat: (fol_natural(fol_two))
+  proof
+    thus thesis by Base, FolSuccessorDef;
+  end;
+  Steps: (fol_natural(fol_two) implies
+    fol_successor(fol_two, pc_add(fol_two, fol_one)) &
+    fol_successor(pc_add(fol_two, fol_one), pc_add(fol_two, fol_two)))
+  proof
+    thus thesis by LimitsSteps;
+  end;
+  Pair: (ex n being set st n = pc_four & fol_successor(fol_two, pc_add(fol_two, fol_one)) &
+    fol_successor(pc_add(fol_two, fol_one), n))
+  proof
+    take pc_add(fol_two, fol_two);
+    thus thesis by Nat, Steps, PcFourDef;
+  end;
+  Next: (fol_natural(pc_four))
+  proof
+    thus thesis by Pair, FolSuccessorDef;
+  end;
+  Tail: (fol_natural(pc_four) implies
+    fol_successor(pc_four, pc_add(pc_four, fol_one)) &
+    fol_successor(pc_add(pc_four, fol_one), pc_add(pc_four, fol_two)))
+  proof
+    thus thesis by LimitsSteps;
+  end;
+  Last: (fol_successor(four, five) & fol_successor(five, six))
+  proof
+    thus thesis by Init, Next, Tail;
+  end;
+  thus thesis by Init, Pair, Last;
+end;
+
+:: Isolate elimination for a three-element enumeration. Supply the
+:: reverse direction here by proving membership for each listed element.
+definition
+  let A be set;
+  private pred LimitsListedDef: limits_listed(A) means
+    for x being object st x in A
+      holds x = fol_zero or x = fol_one or x = fol_two;
+end;
+
+theorem LimitsThird:
+  limits_listed({fol_zero, fol_one, fol_two}) implies fol_successor(fol_two, fol_three)
+proof
+  assume Only: limits_listed({fol_zero, fol_one, fol_two});
+  Base: (fol_successor(fol_zero, fol_one) & fol_successor(fol_one, fol_two))
+  proof
+    thus thesis by LimitsBase;
+  end;
+  Same: (for x being object holds x in pilot_succ(fol_two) iff x in {fol_zero, fol_one, fol_two})
+  proof
+    let x be object;
+    Small: (x in pilot_succ(fol_two) iff x = fol_zero or x = fol_one or x = fol_two)
+    proof
+      First: (x in fol_one iff x in fol_zero or x = fol_zero)
+      proof
+        thus thesis by Base, FolSuccessorDef;
+      end;
+      Second: (x in fol_two iff x in fol_one or x = fol_one)
+      proof
+        thus thesis by Base, FolSuccessorDef;
+      end;
+      thus thesis by First, Second, FolZeroDef, PilotSuccDef;
+    end;
+    Listed: (x = fol_zero or x = fol_one or x = fol_two implies x in {fol_zero, fol_one, fol_two})
+    proof
+      assume Cases: x = fol_zero or x = fol_one or x = fol_two;
+      thus thesis by Cases;
+    end;
+    Bound: (x in {fol_zero, fol_one, fol_two} implies x = fol_zero or x = fol_one or x = fol_two)
+    proof
+      thus thesis by Only, LimitsListedDef;
+    end;
+    thus thesis by Small, Listed, Bound;
+  end;
+  Ordinal: (pilot_succ(fol_two) = {fol_zero, fol_one, fol_two})
+  proof
+    thus thesis by Same;
+  end;
+  Nat: (fol_natural(fol_two))
+  proof
+    thus thesis by Base, FolSuccessorDef;
+  end;
+  Make: (fol_natural(fol_two) implies ex m being set st
+    m = pilot_succ(fol_two) & fol_successor(fol_two, m))
+  proof
+    thus thesis by PilotMakeSuccessor;
+  end;
+  Value: (ex t being set st t = pilot_succ(fol_two) & fol_successor(fol_two, t))
+  proof
+    take pilot_succ(fol_two);
+    thus thesis by Nat, Make;
+  end;
+  Transfer: (for a, b, c being set st a = c & b = c & fol_successor(fol_two, a)
+    holds fol_successor(fol_two, b))
+  proof
+    let a, b, c be set;
+    assume Equal: a = c & b = c & fol_successor(fol_two, a);
+    thus thesis by Equal;
+  end;
+  Apply: (pilot_succ(fol_two) = {fol_zero, fol_one, fol_two} &
+    fol_three = {fol_zero, fol_one, fol_two} & fol_successor(fol_two, pilot_succ(fol_two))
+    implies fol_successor(fol_two, fol_three))
+  proof
+    thus thesis by Transfer;
+  end;
+  Name: (fol_three = {fol_zero, fol_one, fol_two})
+  proof
+    thus thesis by FolThreeDef;
+  end;
+  thus thesis by Name, Ordinal, Value, Apply;
+end;
+
+:: Keep the enumeration obligation visible through the use of Scale.
+theorem LimitsScale:
+  for four, five, six being set st limits_listed({fol_zero, fol_one, fol_two}) & four = pc_four &
+    five = pc_add(pc_four, fol_one) & six = pc_add(pc_four, fol_two)
+  holds pilot_scale(four, five, six)
+proof
+  let four, five, six be set;
+  assume Init: limits_listed({fol_zero, fol_one, fol_two}) & four = pc_four &
+    five = pc_add(pc_four, fol_one) & six = pc_add(pc_four, fol_two);
+  Start: (fol_successor(fol_zero, fol_one) & fol_successor(fol_one, fol_two))
+  proof
+    thus thesis by LimitsBase;
+  end;
+  Both: (four = pc_four &
+    five = pc_add(pc_four, fol_one) & six = pc_add(pc_four, fol_two) implies
+    fol_successor(fol_two, pc_add(fol_two, fol_one)) & fol_successor(pc_add(fol_two, fol_one), four) &
+    fol_successor(four, five) & fol_successor(five, six))
+  proof
+    thus thesis by LimitsChain;
+  end;
+  Path: (fol_successor(fol_two, pc_add(fol_two, fol_one)) & fol_successor(pc_add(fol_two, fol_one), four) &
+    fol_successor(four, five) & fol_successor(five, six))
+  proof
+    thus thesis by Init, Both;
+  end;
+  Third: (fol_successor(fol_two, fol_three))
+  proof
+    Law: (limits_listed({fol_zero, fol_one, fol_two}) implies fol_successor(fol_two, fol_three))
+    proof
+      thus thesis by LimitsThird;
+    end;
+    thus thesis by Law, Init;
+  end;
+  Same: (fol_successor(fol_two, fol_three) & fol_successor(fol_two, pc_add(fol_two, fol_one))
+    implies ex m being set st m = fol_three & m = pc_add(fol_two, fol_one))
+  proof
+    thus thesis by PcSupportSuccessorUnique;
+  end;
+  Equal: (ex t being set st t = fol_three & fol_successor(t, four))
+  proof
+    take pc_add(fol_two, fol_one);
+    thus thesis by Same, Third, Path;
+  end;
+  thus thesis by Start, Third, Equal, Path, PilotScaleDef;
+end;
+
+:: Compare against PilotScaledLimits at exactly the same tuple.
+theorem LimitsByCuts:
+  for four, five, six being set st pilot_scale(four, five, six)
+  holds pilot_limits(four, six)
+proof
+  let four, five, six be set;
+  assume Scale: pilot_scale(four, five, six);
+  Witness: (pilot_scale(four, five, six) implies
+    ex n being set st n = six & pilot_limits(four, n))
+  proof
+    thus thesis by PilotCuts;
+  end;
+  Endpoint: (ex n being set st n = six & (pilot_scale(four, five, six) implies pilot_limits(four, n)))
+  proof
+    take six;
+    thus thesis by Witness;
+  end;
+  thus thesis by Scale, Endpoint;
+end;
+
+theorem LimitsAtInit:
+  for four, five, six being set st limits_listed({fol_zero, fol_one, fol_two}) & four = pc_four &
+    five = pc_add(pc_four, fol_one) & six = pc_add(pc_four, fol_two)
+  holds pilot_limits(pc_four, six)
+proof
+  let four, five, six be set;
+  assume Init: limits_listed({fol_zero, fol_one, fol_two}) & four = pc_four &
+    five = pc_add(pc_four, fol_one) & six = pc_add(pc_four, fol_two);
+  Chain: (limits_listed({fol_zero, fol_one, fol_two}) & four = pc_four &
+    five = pc_add(pc_four, fol_one) & six = pc_add(pc_four, fol_two)
+    implies pilot_scale(four, five, six))
+  proof
+    thus thesis by LimitsScale;
+  end;
+  Actual: (ex f being set st f = pc_four & pilot_scale(f, five, six))
+  proof
+    take four;
+    thus thesis by Init, Chain;
+  end;
+  Apply: (pilot_scale(pc_four, five, six) implies pilot_limits(pc_four, six))
+  proof
+    thus thesis by PilotScaledLimits;
+  end;
+  thus thesis by Actual, Apply;
+end;
+
+:: For a direct comparison use the computed intermediate without identifying it with fol_three.
+theorem LimitsAdvance:
+  for a, b, c, i being set st fol_successor(a, b) & fol_successor(b, c)
+  holds a in c & not c in c & (i in a implies i in c)
+proof
+  let a, b, c, i be set;
+  assume Steps: fol_successor(a, b) & fol_successor(b, c);
+  Mid: (ex m being set st m = b & (i in a implies i in m) & a in m)
+  proof
+    First: ((i in b iff i in a or i = a) & (a in b iff a in a or a = a))
+    proof
+      thus thesis by Steps, FolSuccessorDef;
+    end;
+    take b;
+    thus thesis by First;
+  end;
+  Last: ((i in c iff i in b or i = b) & (a in c iff a in b or a = b))
+  proof
+    thus thesis by Steps, FolSuccessorDef;
+  end;
+  Strict: (not c in c)
+  proof
+    Nat: (fol_natural(c))
+    proof
+      thus thesis by Steps, FolSuccessorDef;
+    end;
+    Cycle: (c in c implies not c in c)
+    proof
+      assume Loop: c in c;
+      thus thesis by Nat, Loop, FolNaturalDef;
+    end;
+    thus thesis by Cycle;
+  end;
+  Kept: (a in c & (i in a implies i in c))
+  proof
+    Copy: (i in a implies i in c)
+    proof
+      assume Old: i in a;
+      Now: (i in b)
+      proof
+        thus thesis by Mid, Old;
+      end;
+      thus thesis by Now, Last;
+    end;
+    Here: (a in c)
+    proof
+      Midpoint: (a in b)
+      proof
+        thus thesis by Mid;
+      end;
+      thus thesis by Midpoint, Last;
+    end;
+    thus thesis by Copy, Here;
+  end;
+  thus thesis by Kept, Strict;
+end;
+
+theorem LimitsFromInit:
+  for four, five, six being set st four = pc_four &
+    five = pc_add(pc_four, fol_one) & six = pc_add(pc_four, fol_two)
+  holds pilot_limits(pc_four, six)
+proof
+  let four, five, six be set;
+  assume Init: four = pc_four & five = pc_add(pc_four, fol_one) & six = pc_add(pc_four, fol_two);
+  Base: (fol_successor(fol_zero, fol_one) & fol_successor(fol_one, fol_two))
+  proof
+    thus thesis by LimitsBase;
+  end;
+  Both: (four = pc_four &
+    five = pc_add(pc_four, fol_one) & six = pc_add(pc_four, fol_two) implies
+    fol_successor(fol_two, pc_add(fol_two, fol_one)) & fol_successor(pc_add(fol_two, fol_one), four) &
+    fol_successor(four, five) & fol_successor(five, six))
+  proof
+    thus thesis by LimitsChain;
+  end;
+  Path: (fol_successor(fol_two, pc_add(fol_two, fol_one)) & fol_successor(pc_add(fol_two, fol_one), four) &
+    fol_successor(four, five) & fol_successor(five, six))
+  proof
+    thus thesis by Init, Both;
+  end;
+  Two: (fol_zero in fol_two & not fol_two in fol_two)
+  proof
+    Law: (fol_successor(fol_zero, fol_one) & fol_successor(fol_one, fol_two) implies
+      fol_zero in fol_two & not fol_two in fol_two & (fol_zero in fol_zero implies fol_zero in fol_two))
+    proof
+      thus thesis by LimitsAdvance;
+    end;
+    thus thesis by Base, Law;
+  end;
+  Four: (fol_zero in four & fol_two in four & not four in four)
+  proof
+    Law: (fol_successor(fol_two, pc_add(fol_two, fol_one)) &
+      fol_successor(pc_add(fol_two, fol_one), four) implies
+      fol_two in four & not four in four & (fol_zero in fol_two implies fol_zero in four))
+    proof
+      thus thesis by LimitsAdvance;
+    end;
+    Pair: (fol_successor(fol_two, pc_add(fol_two, fol_one)) & fol_successor(pc_add(fol_two, fol_one), four))
+    proof
+      thus thesis by Path;
+    end;
+    Known: (fol_zero in fol_two)
+    proof
+      thus thesis by Two;
+    end;
+    thus thesis by Pair, Known, Law;
+  end;
+  Last: (fol_successor(four, five) & fol_successor(five, six))
+  proof
+    thus thesis by Path;
+  end;
+  Six: (fol_zero in six & four in six & not six in six)
+  proof
+    Law: (fol_successor(four, five) & fol_successor(five, six) implies
+      four in six & not six in six & (fol_zero in four implies fol_zero in six))
+    proof
+      thus thesis by LimitsAdvance;
+    end;
+    Known: (fol_zero in four)
+    proof
+      thus thesis by Four;
+    end;
+    thus thesis by Last, Known, Law;
+  end;
+  Other: (fol_two in six)
+  proof
+    Law: (fol_successor(four, five) & fol_successor(five, six) implies
+      four in six & not six in six & (fol_two in four implies fol_two in six))
+    proof
+      thus thesis by LimitsAdvance;
+    end;
+    Known: (fol_two in four)
+    proof
+      thus thesis by Four;
+    end;
+    thus thesis by Last, Known, Law;
+  end;
+  Result: (ex f being set st f = pc_four & pilot_limits(f, six))
+  proof
+    take four;
+    thus thesis by Init, Two, Four, Six, Other, PilotLimitsDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem LimitsSums:
+  pilot_limits(pc_four, pc_add(pc_four, fol_two))
+proof
+  Law: (pc_four = pc_four & pc_add(pc_four, fol_one) = pc_add(pc_four, fol_one) &
+    pc_add(pc_four, fol_two) = pc_add(pc_four, fol_two)
+    implies pilot_limits(pc_four, pc_add(pc_four, fol_two)))
+  proof
+    thus thesis by LimitsFromInit;
+  end;
+  At: (ex n being set st n = pc_add(pc_four, fol_two) & pilot_limits(pc_four, n))
+  proof
+    take pc_add(pc_four, fol_two);
+    thus thesis by Law;
+  end;
+  thus thesis by At;
+end;
