@@ -242,6 +242,13 @@ for planning and statements only. The first proof slice uses #39 foundation
 lemmas for #40 registration closure. See the [roadmap](docs/roadmap.md#assurance-and-composition)
 for the soundness, refinement and evidence work.
 
+[ASSURE-06/v1](formal/assure06.md) (#39) records a pin-only proof capability
+slice against the unchanged #38 representations. The original pair proof
+parses in isolation but stops at the bounded theorem-candidate profile;
+five full foundation/FOL/source inputs fail syntax. One set reflexivity
+control reaches native Kernel acceptance under release policy. No project
+target gains proof credit. Full #37 coverage is retained and #39 stays open.
+
 [LIB-02/v1](formal/representation-refactoring.md) (#38) stages a read-only
 row view and exact old/new correspondence obligations, including the owner
 examples for event/stage domains, Result payloads and signature arities.
