@@ -100,6 +100,25 @@ promoted to dependency acceptance or Algorithm execution. SL0–SL7 separately
 specify the direct `src_slice` relation and its `trc_slice` refinement: they
 are not token-partition tests or Python slicing tests.
 
+## End-to-end assurance report (#26)
+
+Add `--assurance-report /tmp/assure04.json` to the existing runner command
+to record the three separate assurance components, source identities/times and
+unmeasured semantic costs/coverage alongside the raw TEST-01 report. Use different
+output paths. The sidecar hashes those exact raw report bytes but supplies no
+authentication, semantic result or accepted status. This reporting path always
+states strict and conditional translation demonstrations as blocked: no reviewed
+runtime/codec, actual complete P or generated independent R is available here.
+Passing syntax tests cannot discharge #15 fidelity, #56 refinement, #23 sufficiency
+or actual production stage validity. See the
+[composition and author checks](../../docs/end-to-end-assurance.md).
+
+The reporting controls run without a parser:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/corpus -p 'test_assurance.py' -v
+```
+
 ## Paired bundles
 
 [pairs.json](pairs.json) contains 35 independent **mathematical designs** with

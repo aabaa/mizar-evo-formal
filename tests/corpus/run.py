@@ -6,6 +6,7 @@ No semantic fixture notation is interpreted here. #19 owns that implementation.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 import hashlib
 import json
 import os
@@ -20,6 +21,72 @@ sys.path.insert(0, str(ROOT))
 from host.wrapper import SPEC, digest, parse_source, strict_json  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
+
+
+def assurance_report(report, report_bytes):
+    """Describe this syntax-only run; never consume a semantic success result.
+
+    This reporting path has no Tracer/Checker codec or production exporter.
+    A passed TEST-01 run cannot discharge any of the three assurance components.
+    The digest locates the observations, and is not invocation authentication.
+    """
+    def unmeasured(reason):
+        return {'value': None, 'status': '未計測', 'reason': reason}
+
+    return {
+        'format': 'assure04/blocked-demonstration-v1',
+        'issue': 'https://github.com/aabaa/mizar-evo-formal/issues/26',
+        'specification': SPEC,
+        'fragment': 'INIT-02/v1 S0; TR-05/v1 identity alignment',
+        'test01_sha256': digest(report_bytes),
+        'test01_status': report['status'],
+        'scope': 'author corpus observations; no semantic result consumption',
+        'components': {
+            'source_dependencies_reference': {
+                'status': 'blocked',
+                'reason': '#15 Faithful/source-to-export-to-AST and #56 Tracer refinement '
+                          'are undischarged; independent core/static/dependency '
+                          'authentication and reference sufficiency remain required',
+            },
+            'production_to_reference': {
+                'status': 'blocked',
+                'reason': 'H1 runtime/codec and H2 complete actual production export '
+                          'are unavailable through HOST-01; no generated R, tv_check '
+                          'invocation or whole-request/result association',
+            },
+            'production_stage_validity': {
+                'status': 'blocked',
+                'reason': 'no independently checked actual production evidence at '
+                          'each S_i/B_i or separately established Kernel guarantee; '
+                          '#25 soundness/refinement and exact evidence association remain open',
+            },
+        },
+        'strict_guarantee': 'blocked',
+        'conditional_translation_demonstration': 'blocked',
+        'validated_pair': None,
+        'source_observations': [
+            {key: row[key] for key in ('id', 'source_sha256', 'seconds', 'started_at', 'ended_at')}
+            for row in report['source_observations']
+        ],
+        'cost': {
+            phase: unmeasured(reason) for phase, reason in {
+                'reference_generation_replay': 'H1; no independent reference execution',
+                'admission_alignment': 'H1/H2; no complete comparison request',
+                'row_rules': 'H1/H2; no actual P/R rows',
+                'basis_checking': 'H1/H2; no returned basis',
+                'production_proof_atp': 'no production proof search invoked',
+                'production_evidence': 'no actual evidence replay invoked',
+                'end_to_end': 'composition not executed',
+                'peak_memory': 'memory instrumentation not enabled',
+                'cold_warm_incremental': 'no semantic workload or repeated semantic runs',
+            }.items()
+        },
+        'coverage': {
+            item: unmeasured('no actual complete semantic P/R request')
+            for item in ('production_rows', 'reference_rows', 'formulas', 'dependencies')
+        },
+        'proved': False,
+    }
 
 
 def load_corpus():
@@ -97,10 +164,12 @@ def source_test(case, launcher, sha256, observations):
         if not launcher or not sha256:
             raise unittest.SkipTest('real pinned launcher/hash unavailable; syntax not executed')
         source = (ROOT / case['path']).read_bytes() if 'path' in case else bytes.fromhex(case['source_hex'])
+        started_at = datetime.now().astimezone().isoformat()
         started = time.monotonic()
         result = parse_source(source, Path(launcher), sha256)
         observation = {'id': case['id'], 'expected': case['expected'],
                        'source_sha256': digest(source), 'seconds': time.monotonic() - started,
+                       'started_at': started_at, 'ended_at': datetime.now().astimezone().isoformat(),
                        'observation': result}
         observations.append(observation)
         if result['observation'] != 'completed':
@@ -144,9 +213,16 @@ def main():
     parser.add_argument('--launcher', default=os.environ.get('HOST01_LAUNCHER'))
     parser.add_argument('--launcher-sha256', default=os.environ.get('HOST01_LAUNCHER_SHA256'))
     parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--assurance-report', type=Path,
+                        help='write the #26 three-component blocked-assurance sidecar')
     parser.add_argument('--require-parser', action='store_true',
                         help='exit 2 if real parser tests cannot run')
     args = parser.parse_args()
+    if args.assurance_report:
+        if (args.assurance_report.resolve() == args.report.resolve()
+                or (args.assurance_report.exists() and args.report.exists()
+                    and args.assurance_report.samefile(args.report))):
+            parser.error('--assurance-report must differ from --report')
     manifest, pairs = load_corpus()
     # Keep the retained #18 real-export mutations and transport negatives intact.
     if args.launcher:
@@ -177,7 +253,11 @@ def main():
               'tests': result.rows, 'source_observations': observations,
               'semantic_execution': 'deferred', 'production_comparison': 'blocked-H2',
               'comparison_cost': None, 'comparison_coverage': None, 'proved': False}
-    args.report.write_text(json.dumps(report, indent=2) + '\n')
+    report_bytes = (json.dumps(report, indent=2) + '\n').encode()
+    args.report.write_bytes(report_bytes)
+    if args.assurance_report:
+        args.assurance_report.write_text(json.dumps(assurance_report(report, report_bytes),
+                                                   ensure_ascii=False, indent=2) + '\n')
     if not result.wasSuccessful():
         return 1
     if parser_missing:
