@@ -7,6 +7,7 @@ shopt -u nocasematch
 [[ $# = 2 || ( $# = 3 && $2 = --source-140 && $3 = --values ) ]] || exit 2
 [[ -n $1 ]] || exit 2
 case "$2" in
+  --pilot-original) suite=original ;;
   --imports|--imports-131) suite=imports ;;
   --proofs-140|--source-140) suite=source ;;
   --pilot-142|--pilot-148) suite=pilot ;;
@@ -79,6 +80,10 @@ for bin in refs imported; do
 done
 (cd "$W/probe" && cargo build --locked --offline --bin imported --bin refs)
 
+if [[ $suite = original ]]; then
+  python3 "$P/comparison/original.py" "$W"
+  suite=application.sh
+fi
 if [[ $suite = pc-get ]]; then
   exec bash "$P/comparison/pc-get.sh" "$W"
 fi

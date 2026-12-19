@@ -312,3 +312,277 @@ outstanding. #60 stays open; the agent does not merge.
 [bridge]: ../tests/parsing/subsettrans/comparison/pc_concat_at_length.miz
 [audit]: ../CONTRIBUTING.md#independent-audits
 [agenda]: https://github.com/aabaa/mizar-evo-research/blob/main/research-agenda.md#e1
+
+## Seven original definitions on the comparison candidate
+
+[Owner decision, 19 December 2026](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7849264627)
+extends R7 to a Draft PR. The design above records the earlier decision
+point. The [seven separate comparison inputs](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7845522256)
+supply predictions. The processor remains a comparison target. O §§10.3.2–3,
+10.6 and 16.6.1 still require both obligations for all sets before use.
+No admission is added to the project counts pending independent audit and
+owner review.
+
+### S0. Source identity and proof dependencies
+
+Formal base `5cf772304bf5f58153b8389f906139a5cc044fca`, tree
+`7b3e49e3483f2a2d1e843acbfd0f0c794103b915`. The
+[transplant table](../tests/parsing/subsettrans/comparison/original.tsv)
+is in insertion order. Each target identifies a declaration in
+`source.parsing`. The first row hashes the UTF-8 bytes after the newline
+following `means` through the semicolon inclusive, including indentation
+and internal newlines. Paths and inclusive source lines are relative to
+`tests/parsing/subsettrans` at the Formal base. The last column uses
+source labels for direct support references, including uses of notation.
+Imports and original declarations are outside that column.
+
+| Insert before | New rows | Reuse and order |
+| --- | ---: | --- |
+| PcAddDef | 61 | Successor, singleton and push laws, trace construction and two-trace agreement, totality with fallback |
+| PcLeftDef | 18 | Pair fields use the earlier pair code. Joint results lead to separate obligations. |
+| PcRightDef | 6 | Reuse the entire shared pair argument. Keep the second coordinate's own result and uniqueness. |
+| PcGetDef | 20 | Use the membership helper. Account for missing, functional and conflicting keys. |
+| PcLengthDef | 12 | Keep PcSequenceDef after Get. Recover exact keys from the earlier row and pair codes. |
+| PcGetLastIndexDef | 8 | Use the predecessor construction, then #119 with the actual length. |
+| PcConcatDef | 28 | Reuse addition and push. Construct both segments, prove uniqueness and specialize to both actual lengths. |
+
+Start at the fourteen clause lemmas and follow citations and symbol uses
+backwards, retaining each predecessor once. This selects 153 of 176
+support declarations considered in the constructors, unrelated to the
+176 historical Algorithm probes. Omit the other comparison theorems and
+predicates, including boundary examples, generic final results and the
+alternative relational bridge. The 68 support predicates and functors
+are private. The 85 theorem labels are ordinary theorems. Replace
+`Pilot` and `pilot_` by `PcSupport` and `pc_support_` throughout those
+blocks to avoid collisions with importing clients. Other names stay
+unchanged. Keep the original imports, with no test modules,
+`source.addition`, `parsing_lemmas`, axiom or open theorem as support.
+
+### Reproduction and scope
+
+Use a full Formal checkout. Set UPSTREAM to the separate processor clone
+containing #183 `53d49bb51143d03f3f692177904b2c00d81f3b2e`, tree
+`9fcdbb89005f3d79fee5376e82c4e9dc618cc8da`. Run
+`bash tests/parsing/subsettrans/test-launcher.sh` and
+`bash tests/parsing/subsettrans/proof-checks.sh --pilot-original`.
+The first output line names the scratch directory. Its probe and unit
+locks follow the existing offline recipe. The local release probe
+flattens all five dependencies in order (FOL, integers, collections,
+data, source syntax), removing import lines. The linked probe uses
+the actual module paths and full dependency files. It checks the
+Kernel sequence and release registration views. Both use edition 2026.
+The fixture snapshot is unauthenticated. The checks issue no receipts.
+
+At S0 the frozen first declaration and entire source collected 191 and
+235 items respectively on each path. Both stopped at
+`kernel.definition.existence` for PcAddDef. No uniqueness, admission or
+use reached. Historical launchers retain their own comparison processors
+and the parsing source at ee847da5. The new mode records per-case inputs,
+status and streams in the scratch directory. A changed adverse result
+or a source mismatch stops promotion. Results are unsigned observations.
+
+### S1. Addition
+
+On both paths the E and U prefixes checked 250 and 251 items. PcAddDef
+passed at 252, the full application law at 253 (linked citation 251),
+and the six constants, twelve words and environment through 271.
+The next cut including bare PcLeftDef stopped at existence (272 collected).
+The launcher uses the current source, with the exact mapped insertions
+removed for a byte comparison to ee847da5. Use CARGO_PROFILE_DEV_OPT_LEVEL=2
+for the repeated runs. Processor, probe and unit locks have SHA-256
+`5dc4c5c8116a5b9124fbfe3b1020203e73b6c25d34c11a7c1ca003c1e1c768ab`,
+`26a51169f2e8fd4580de19c9311386b12c358bc549afaa32c450b76c1e8ab5c9` and
+`5b3493e83999804ed865c7da428b0bdb24fde49ef666a9cef7a0f7872b0f8c9f`.
+
+Each path ran 14 cases. Removing or replacing either citation alone
+stopped at that obligation. A wrong fallback witness, broken SrcTokenSource
+proof, unguarded sum and changed application default each stopped at
+`kernel.theorem.unproved`. The first two stop before admission.
+The latter claims fail for nonnatural input. A bare declaration failure
+does not test its uses.
+
+### S2. Coordinates and lookup
+
+Counts on each path (local and linked independently) are checked
+prefixes. The successful use is a zero-or-result disjunction.
+
+| Target | E | Predicate U | Law + UniqueDef admission | Use | Linked citation |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| PcLeft | 288 | 289 | 290 | 291 | 289 |
+| PcRight | 295 | 296 | 297 | 298 | 296 |
+| PcGet | 316 | 317 | 318 | 319 | 317 |
+
+Each direct opaque U citation still stops at uniqueness. After admission
+the full #121 application and the seven separate positive attempts
+(pair active/default for each coordinate, functional/missing/conflicting
+lookup) reach `kernel.theorem.unproved`. Compare the single appended
+theorem in `split` against `full`, `active`, `default` and Get's
+`conflict`. The disjunction alone permits always returning zero.
+No sensitivity credit from a failed positive. Omitting the split citation
+or reversing its zero test stops at the theorem. The unguarded result
+fails for a non-pair or conflicting key. Witness, dependency and four
+clause controls stop as in S1. The next cut retains PcSequenceDef and
+stops at bare PcLengthDef existence (320 collected). Total 17 + 17 + 19
+cases on each path.
+
+### S3. Actual length
+
+On each path, E/U/admission checked 330/331/332 items. The full law,
+the equality to n for every fol_sequence(S,n), and zero for every
+nonsequence each checked at 333. A named PcSequenceLengthUnique
+instance closes the equality. The scratch #113 examples check through
+335, establishing the empty graph at length zero and rejecting
+{fol_zero} as a sequence. These are separate facts and universal uses.
+An additional direct ground conjunction of the two output equalities
+was unproved locally. A scratch block for that conjunction stopped
+at intake. Neither supplies positive or negative credit. The next
+bare GetLastIndex cut stops at existence (333 collected).
+All 17 final cases per path matched, including the false constant
+length for arbitrary sequence graphs, unguarded graph, wrong default,
+wrong witness, four citation mutations and broken dependency.
+
+### S4. Last index at the admitted length
+
+The two #119 bridge theorems reuse LastAtLength and predecessor
+uniqueness. Both paths checked 339/340/341 items through E/U/admission.
+The full law, successor for every nonempty sequence, and zero for either
+empty input or a nonsequence each passed at 342. Removing the guard
+would demand a predecessor of zero. This, replacing the measured length
+by zero, changing the fallback and corrupting the dependency stopped
+at the theorem. The four citation controls stopped at E or U. The
+next 342-item cut stops at bare PcConcatDef existence. All 15 cases
+per path matched.
+
+### S5. Concatenation
+
+Both paths passed the two bridge proofs and PcConcatDef at 368,
+369 and 370 items. The full law and seven separate uses checked at
+371. These instantiate LibConcatDef at both actual lengths for valid
+sequences, including an empty left or right operand and two nonempty
+operands. Invalid left, right and both force zero. LibConcatDef includes
+the sum length, left rows and right rows at the offset. These are
+relational properties, without an executable representation claim.
+Omitting either copy premise or using the old offset as its own
+successor stops at the theorem. So do the exchanged length witness,
+damaged dependency, unguarded use and changed fallback. Citation
+controls stop at the respective obligations. All 22 cases per path
+matched.
+
+### S6. Promotion stopped at an unexpected assertion release
+
+[Stop report in #60](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7849800601).
+All measurements below use the S5 mathematical source, SHA-256
+`52e3411d5ee5ca74653477a9a099469b2637a6c62a126fdcdf843ff7f8464076`.
+The integrated entry through PcCertificateDef passed locally and linked
+at **388** items. Separate imported checks of fol.syntax, foundation.integers,
+foundation.collections, foundation.data and source.syntax passed at
+60, 73, 91, 104 and 190 items. Prefix counts overlap.
+The 45 original declaration labels and exact bytes from each definition
+through the line before its closing end map in order. For example PcAddDef
+starts at byte 360 → 66697 and PcCertificateDef at 17107 → 164829.
+Removing only mapped support blocks, their headings and proof clauses
+restores the entire frozen file.
+
+#### Import paths and the 18 existing theorems
+
+| Complete entry | References | Selected Algorithm check | Imported definition probe |
+| --- | ---: | --- | --- |
+| terms | 1245 | unsupported source types | intake |
+| read | 319 | typed 54 19 | intake |
+| reference | 377 | unsupported source types | intake |
+| check | 118 | unsupported source types | intake |
+
+All four module reference checks passed. The selected failures are
+`algorithms.unsupported_source_types`. Intake means
+`subset.source.unsupported_or_inconsistent` before the Kernel.
+Ordinary locked offline verify of the integrated #108 package first
+stops at tests.parsing.subsettrans.head with unsupported source types.
+The independent read closure first stops at foundation.collection_lemmas
+at intake. A trial combining both roots stopped earlier at
+`expected one Mizar source closure`. Only the separate packages locate
+the two blockers. No whole-entry verification follows from selected typing.
+
+The local check reached and accepted **18/18** at their historical entry
+prefixes. Linked checking with complete dependency bodies reached and
+accepted **9/18**. For the other nine the open collection import stops
+intake before any theorem verdict. A separate scratch check cuts that
+dependency immediately before PlanGraphExtensional and passes all nine.
+This leaves the historical project counts unchanged.
+
+| Entry | Historical targets | Local items | Linked items |
+| --- | ---: | ---: | --- |
+| foundation.collection_lemmas before the first open theorem | 4 | 106 | 106 |
+| foundation.examples before the first open theorem | 9 | 119 | intake with full import, 134 with dependency cut |
+| source.examples before the first open theorem | 4 | 198 | 198 |
+| complete singleton | 1 | 325 | 325 |
+
+#### Selected assertions and controls
+
+The [paired results](../tests/parsing/subsettrans/comparison/original-sites.tsv)
+record #183 measurements. Restore the three original graph manifests
+from #106, #107 and #108 separately. For each integration graph change
+only the parsing source. Historical edits apply to their own terms.miz.
+The key is the module, pilot_terms declaration, complete assertion bytes
+and occurrence within that declaration. The frozen and integrated
+consumer offsets coincide. Preserve the [D3 results][d3] and the original
+constructor expectations separately. This run uses the base constructors
+and probe source. It does not reproduce D3's mixed launcher.
+
+| Generation | All attempts including mutations | Frozen passes | Integrated passes | Integrated unchanged sites |
+| --- | ---: | ---: | ---: | ---: |
+| #106 | 38 | 16 | 17 | 9/21 |
+| #107 | 66 | 19 | 20 | 10/40 |
+| #108 | 72 | 20 | 21 | 9/36 |
+
+Both lanes have the same 59 collection stops (49 subset, six Algorithm
+source types, four operand type). The 31 frozen theorem failures persist.
+Of 31 existence stops, 28 now reach `kernel.theorem.unproved` and
+three pass. All three are the immutable tag equality, one per generation,
+anticipated from the [#110 reduction](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7827386104).
+For #108 the actual alias uses the same child at 31118. Claiming object
+unconditionally or damaging PilotOpenRowNonzero fails in the Kernel.
+Reversing the alias stops at intake, with no Kernel sensitivity credit.
+The 176 include controls for a reassigned or swapped serial, missing
+selection or write, and overwritten rows.
+
+On the actual #108 entry, all four tracked assertions were selected.
+Projection (11838), limits (18210) and PilotMatchedBinding (32207)
+reach the theorem diagnostic. Post-write nonzero (31790) passes.
+Flat and nested binding attempts also fail at the theorem. These are
+selected probes. The three loops and two normal-return contracts in
+terms.miz were **unreached** on the whole-program path (0/3 and 0/2).
+
+The file contains 115 assertions including the caller. The extra survey
+outside the 36 unmodified #108 sites returned 12 observations before
+cancellation. Of these, seven stopped at subset intake, one at operand
+type and two at theorem failure. PilotExactDomain was expected to pass.
+**PilotChildList at [12247,12424) also passed**, outside the predicted
+set. The [exact output](../tests/parsing/subsettrans/comparison/original-stop.txt)
+identifies reach [1516,1711), 321 items, slot 316. The source theorem
+takes N and T where the assertion uses I.nodes and I.tokens. This looks
+like a legitimate specialization. The unanticipated release alone
+establishes no processor defect and has no same-site frozen comparison.
+The remaining 67 assertions were not tested. No promotion pending review.
+
+#### Author reproduction
+
+Linux x86_64, Rust and Cargo 1.99.1, Python 3.12. The author ran the
+launcher build sections, reused that scratch build and ran the cases
+by stage, with two jobs for initial setup and four for the optimized
+build, six workers for site probes. Use the launcher above with
+`CARGO_PROFILE_DEV_OPT_LEVEL=2`. The final dispatch assembles those
+steps, checks the historical package hashes and writes per-case files
+and TSVs under the printed directory. In clients, source.tsv records
+declaration relocation, sites.tsv records paired inputs and stream
+hashes, and commands.tsv lists probe arguments. For the minimal stop,
+use the resulting target/debug/application in the integrated package
+with arguments `tests.parsing.subsettrans.terms 12247`. Expected observed
+exit 0 with empty stderr, stdout SHA-256
+`97bab58042782c3089f44e4a1f89142b0d74d6c7575a8e1af52d7fb6616ea291`.
+
+The final survey runs serially through the stop and exits nonzero.
+Seven higher-offset probes already in flight in the author run are
+listed separately at the end of the paired results. The final assembled
+launcher was syntax and dispatch tested only after the stop. No further
+processor checks, independent audit, signed receipt, adoption, execution
+of the pilot, R generation, P ⇒ R validation, M1c or G3 claim.
