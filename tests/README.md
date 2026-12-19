@@ -12,6 +12,11 @@ mathematical expectations. Report unavailable semantic cases as deferred.
 [LIB-01 probes](capabilities/README.md) (#3) separately cover syntax and
 bounded upstream checker/VC observations.
 
+[LIB-02 pin-only checks](capabilities/lib02/README.md) (#38) reuse the
+LIB-01/#60 launchers for row, Template and schema capability observations,
+with syntax and declaration negatives. They establish no representation
+equivalence or migrated semantic implementation.
+
 [SRC-01 source controls](source/README.md) (#8) cover S0 syntax, invalid formulas and valid upstream syntax excluded by S0, using the pinned syntax launcher only. [Hand-authored independent AST fixtures](../formal/source/fixtures.md) bypass parsing. See [source judgments](../README.md#source-judgments) for the status of their structural expectations.
 
 ## TR-01 architecture cases

@@ -242,6 +242,14 @@ for planning and statements only. The first proof slice uses #39 foundation
 lemmas for #40 registration closure. See the [roadmap](docs/roadmap.md#assurance-and-composition)
 for the soundness, refinement and evidence work.
 
+[LIB-02/v1](formal/representation-refactoring.md) (#38) stages a read-only
+row view and exact old/new correspondence obligations, including the owner
+examples for event/stage domains, Result payloads and signature arities.
+The [pin-only probes](tests/capabilities/lib02/README.md) parse the record
+but stop at Algorithm typing; Template/schema headers fail syntax.
+No semantic definitions or external contracts migrated. Review and a
+supported checked implementation slice remain open; #38 is not complete.
+
 [ASSURE-04/v1](docs/end-to-end-assurance.md) (#26) connects the existing
 stage-transfer, reference sufficiency and source-meaning targets, with exact
 whole-request and actual production evidence association. The TEST-01 runner
