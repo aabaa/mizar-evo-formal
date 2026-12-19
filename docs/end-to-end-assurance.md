@@ -302,3 +302,41 @@ costs and memory remain `未計測` for the reasons given.
 Independent audit and its signed receipt belong to the orchestrator under
 [the existing audit process](../CONTRIBUTING.md#independent-audits). This branch
 is handed back committed, without push, PR creation or merge.
+
+## Y1 Major-01 correction (2026-12-19)
+
+The [owner's Y1 finding on PR #140](https://github.com/aabaa/mizar-evo-formal/pull/140#issuecomment-7867322376)
+applies to `e9cf69ec5e220ac5ae96d7b9277014d5349f1ff0`. Resolved path equality
+did not detect differently named hardlinks, so writing the assurance sidecar
+could overwrite the raw observations. The runner now also checks `Path.samefile()`
+when both outputs exist, before loading or executing the corpus or writing either
+output. The resolved-path check remains, including for dangling symlink aliases;
+distinct new output paths remain usable.
+
+The reporting controls now check both argument orders for the same path, an
+existing symlink, a dangling symlink and a hardlink. Each must exit 2 before any
+corpus case runs, retaining existing bytes through both names (or leaving the
+dangling target absent). Four distinct-output arrangements cover both existing,
+both new and each mixed case. They run the real serialization/write path with
+one explicitly counted reporting probe, checking the raw format and the sidecar's
+SHA-256 against independently hashed raw bytes. Only corpus construction and
+discovery are isolated; these probes supply no syntax or semantic coverage.
+
+Author verification with Python 3.12.3:
+
+- `python3 -B -m unittest discover -s tests/corpus -p test_assurance.py -v`:
+  exit 0, four tests; eight alias/order refusals and four distinct-output cases.
+- From the previous unit at `941fbeda6b3543421f6a40690ac9d48d160d0e5e`,
+  `python3 -B -m unittest discover -s tests/host -p test_wrapper.py -v`:
+  exit 0, seven byte-transport tests, including invalid inputs and failures.
+
+These are new author measurements. The original 24 stored artifacts, historical
+observations and audit records remain intact. Under Issue #26's NO-RETEST rule,
+the full corpus and upstream builds were not rerun for this recording defect.
+The specification/execution pin remains `22d63fd0673b9b00e589ef4c363f67ca350277ec`;
+no formal definitions, statements, TCB, axioms, rules or acceptance criteria change.
+Strict verification and conditional P ⇒ R remain blocked, `validated_pair=null`
+and `proved=false`. Exact committed-head checks and passive parallel-evidence/v1
+timing notes accompany the completion handoff. The orchestrator retains the
+independent audit, baseline/Muse/second-stage disclosure records, retrievable
+signed body and signature, push and owner-facing re-review request.

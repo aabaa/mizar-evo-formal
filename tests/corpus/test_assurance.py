@@ -1,11 +1,15 @@
 """#26 reporting controls. No test here executes or accepts a semantic proof."""
 import importlib.util
+from contextlib import redirect_stderr
+import hashlib
+import io
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location('test01_runner', Path(__file__).with_name('run.py'))
 runner = importlib.util.module_from_spec(spec)
@@ -49,15 +53,73 @@ class AssuranceReporting(unittest.TestCase):
             self.assertTrue(measurement['reason'])
 
     def test_sidecar_cannot_overwrite_its_observation_report(self):
-        with tempfile.TemporaryDirectory() as directory:
-            target = Path(directory) / 'observations.json'
-            target.write_bytes(b'previous observations')
-            result = subprocess.run([sys.executable, str(Path(__file__).with_name('run.py')),
-                                     '--report', str(target), '--assurance-report', str(target)],
-                                    capture_output=True)
-            self.assertEqual(result.returncode, 2)
-            self.assertIn(b'must differ', result.stderr)
-            self.assertEqual(target.read_bytes(), b'previous observations')
+        for alias in ('same-path', 'symlink', 'hardlink', 'dangling-symlink'):
+            with self.subTest(alias=alias), tempfile.TemporaryDirectory() as directory:
+                target = Path(directory) / 'observations.json'
+                sidecar = Path(directory) / 'assurance.json'
+                previous = b'previous observations'
+                if alias != 'dangling-symlink':
+                    target.write_bytes(previous)
+                if alias == 'same-path':
+                    sidecar = target
+                elif alias == 'hardlink':
+                    sidecar.hardlink_to(target)
+                else:
+                    sidecar.symlink_to(target)
+                # Both argument orders must refuse before running any corpus case.
+                for raw, assurance in ((target, sidecar), (sidecar, target)):
+                    result = subprocess.run(
+                        [sys.executable, '-B', str(Path(__file__).with_name('run.py')),
+                         '--report', str(raw), '--assurance-report', str(assurance)],
+                        capture_output=True)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn(b'must differ', result.stderr)
+                    self.assertNotIn(b'Ran ', result.stderr)
+                    if alias == 'dangling-symlink':
+                        self.assertFalse(target.exists())
+                        self.assertTrue(sidecar.is_symlink())
+                    else:
+                        self.assertEqual(target.read_bytes(), previous)
+                        self.assertEqual(sidecar.read_bytes(), previous)
+
+    def test_distinct_outputs_preserve_raw_format_and_digest(self):
+        for existing in ((False, False), (True, True), (True, False), (False, True)):
+            with self.subTest(existing=existing), tempfile.TemporaryDirectory() as directory:
+                raw = Path(directory) / 'observations.json'
+                sidecar = Path(directory) / 'assurance.json'
+                for path, exists in zip((raw, sidecar), existing):
+                    if exists:
+                        path.write_bytes(b'previous output')
+                exercised = []
+                suite = unittest.TestSuite([unittest.FunctionTestCase(
+                    lambda: exercised.append('reporting-boundary'),
+                    description='reporting-boundary')])
+                # Isolate report I/O: retained corpus evidence stands (NO-RETEST).
+                manifest = {'base': 'reporting-unit-only', 'files': {},
+                            'source': [], 'deferred': []}
+                with (patch.object(sys, 'argv', ['run.py', '--report', str(raw),
+                                               '--assurance-report', str(sidecar)]),
+                      patch.object(runner, 'load_corpus', return_value=(manifest, {'cases': []})),
+                      patch.object(runner.unittest.defaultTestLoader, 'discover', return_value=suite),
+                      redirect_stderr(io.StringIO())):
+                    self.assertEqual(runner.main(), 0)
+                self.assertEqual(exercised, ['reporting-boundary'])
+                raw_bytes = raw.read_bytes()
+                report = json.loads(raw_bytes)
+                assurance = json.loads(sidecar.read_bytes())
+                self.assertEqual(report['format'], 'test01/observations-v1')
+                self.assertEqual(report['tests_considered'], 1)
+                self.assertEqual(report['executed'], 1)
+                self.assertEqual(report['deferred'], 0)
+                self.assertEqual([(r['case'], r['status']) for r in report['tests']],
+                                 [('reporting-boundary', 'passed')])
+                self.assertFalse(report['proved'])
+                self.assertEqual(assurance['format'], 'assure04/blocked-demonstration-v1')
+                self.assertEqual(assurance['test01_sha256'], hashlib.sha256(raw_bytes).hexdigest())
+                self.assertEqual(assurance['strict_guarantee'], 'blocked')
+                self.assertEqual(assurance['conditional_translation_demonstration'], 'blocked')
+                self.assertIsNone(assurance['validated_pair'])
+                self.assertFalse(assurance['proved'])
 
 
 if __name__ == '__main__':

@@ -218,8 +218,11 @@ def main():
     parser.add_argument('--require-parser', action='store_true',
                         help='exit 2 if real parser tests cannot run')
     args = parser.parse_args()
-    if args.assurance_report and args.assurance_report.resolve() == args.report.resolve():
-        parser.error('--assurance-report must differ from --report')
+    if args.assurance_report:
+        if (args.assurance_report.resolve() == args.report.resolve()
+                or (args.assurance_report.exists() and args.report.exists()
+                    and args.assurance_report.samefile(args.report))):
+            parser.error('--assurance-report must differ from --report')
     manifest, pairs = load_corpus()
     # Keep the retained #18 real-export mutations and transport negatives intact.
     if args.launcher:
