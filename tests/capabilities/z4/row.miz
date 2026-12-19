@@ -1,0 +1,20 @@
+:: LIB-02 capability input, not a replacement for tr_row or a checked codec.
+:: Structure fields follow pinned Chapter 5.2/5.7; no set coercion is assumed.
+definition
+  struct Lib02Row where
+    field context -> set;
+    field premises -> set;
+    field goal -> set;
+    field support -> set;
+    field origin -> set;
+  end;
+end;
+
+definition
+  let r be Lib02Row;
+  algorithm lib02_row_goal(r) -> set
+    ensures result = r.goal
+  do
+    return r.goal;
+  end;
+end;
