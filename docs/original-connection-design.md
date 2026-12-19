@@ -387,7 +387,7 @@ On both paths the E and U prefixes checked 250 and 251 items. PcAddDef
 passed at 252, the full application law at 253 (linked citation 251),
 and the six constants, twelve words and environment through 271.
 The next cut including bare PcLeftDef stopped at existence (272 collected).
-The launcher uses the current source, with the exact mapped insertions
+The launcher uses the #125 source, with the exact mapped insertions
 removed for a byte comparison to ee847da5. Use CARGO_PROFILE_DEV_OPT_LEVEL=2
 for the repeated runs. Processor, probe and unit locks have SHA-256
 `5dc4c5c8116a5b9124fbfe3b1020203e73b6c25d34c11a7c1ca003c1e1c768ab`,
@@ -587,6 +587,58 @@ launcher was syntax and dispatch tested only after the stop. No further
 processor checks, independent audit, signed receipt, adoption, execution
 of the pilot, R generation, P ⇒ R validation, M1c or G3 claim.
 
+### Regression after the #125 audit
+
+The [signed audit](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7850566142)
+identified the release at 12247 as a valid specialization of PilotChildList.
+The [owner decision](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7857233711)
+retains `--pilot-original` as a historical reproducer. Expect launcher exit
+**1** there, with probe exit **0** and the [saved stdout](../tests/parsing/subsettrans/comparison/original-stop.txt).
+
+The [launcher](../tests/parsing/subsettrans/proof-checks.sh) selects
+`formal/source/parsing.miz` separately from the comparison processor.
+Both #125 replays restore the entire file from
+`e9c91ba79614befdf6c6377a54612ccd5848b903` in scratch. This keeps the
+audited package intact even with the new theorems in the working tree.
+
+| Mode | Parsing source | Expected comparison |
+| --- | --- | --- |
+| `--pilot-original` | #125, 388 items | Historical S6 stop at 12247..12424 |
+| `--pilot-115` | #125, 388 items | All 115 rows match on #183 |
+| [`--pilot-functors`](#uses-of-left-right-and-get-after-125) | Working tree, 417 items | 111 cases on each of the local and linked routes |
+| Earlier modes and default | `ee847da5` in scratch | Each suite retains its own historical inputs, processor and expectations |
+
+Use the same #183 checkout and offline dependencies as above. Run from
+the Formal root with `UPSTREAM` exported. The proof launcher prints its
+scratch directory on the first line. Use that path as `W` for the negative
+controls.
+
+```sh
+P=tests/parsing/subsettrans
+bash "$P/test-launcher.sh"
+CARGO_PROFILE_DEV_OPT_LEVEL=2 bash "$P/proof-checks.sh" --pilot-115
+python3 "$P/comparison/test-pilot-115.py" "$W"
+```
+
+The [regression](../tests/parsing/subsettrans/comparison/pilot-115.py) checks
+the signed integrated package digest (`integrated.files`) and selects each
+unchanged assertion separately in source order, 112 in `pilot_terms` and
+three in `pilot_reference_terms`. The [expectations](../tests/parsing/subsettrans/comparison/pilot-115.tsv)
+use columns 2–5 and 8–9 of the audit's `census.tsv` with A/R/U expanded to
+accepted/rejected/unreached. The last column hashes the corresponding
+`census/logs/integrated-<start>.out` in the audit archive. It covers the
+half-open byte range, statement, reference count and complete probe output.
+Raw stdout, stderr and exit status are saved under `sites/<start>.*`.
+
+Exit **0** requires every row to match. Eleven release checks pass with
+empty stderr. Ten reach the selected assertion and fail with
+`kernel.theorem.unproved` after the prerequisites isolated in the audit.
+The other 94 stop during collection and never test the assertion. Both
+failure groups require exit 1 and the exact diagnostic. Of the four
+tracked assertions only 31790 passes. The 176 historical attempts and
+their mutations are outside this run. No whole-program execution, loop
+or return verification, R generation or P ⇒ R validation follows.
+
 ## Uses of Left, Right and Get after #125
 
 For [#60 P1](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7857233711),
@@ -686,8 +738,5 @@ assumption by `a = a`, or when replacing the whole proof by a semicolon
 after the original statement. The observation concerns a theorem block.
 It does not establish the internal cause or test a processor change.
 
-The historical `--pilot-original` stages the e9c91ba7 parsing file in
-scratch and retains the original expected stop. See the
-[separate disposition](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7857233711).
 This replay gives no new assertion, loop, contract, execution, independent
 R, P ⇒ R, M1c or G3 credit. O and the foundation pin stay fixed.

@@ -24,7 +24,7 @@ case "$2" in
   --pilot-openrow-158) suite=openrow.sh ;;
   --pilot-offsets-158) suite=offsets.sh ;;
   --pilot-assertion-160|--pilot-transfer-160|--pilot-assignment|\
-  --pilot-binding|--pilot-groups|--pilot-classification|--pilot-nat-add) suite=application.sh ;;
+  --pilot-binding|--pilot-groups|--pilot-classification|--pilot-nat-add|--pilot-115) suite=application.sh ;;
   --pilot-individual-lemmas) suite=individual-lemmas.sh ;;
   --pilot-coordinates) suite=coordinates.sh ;;
   --pilot-pc-length) suite=pc-length.sh ;;
