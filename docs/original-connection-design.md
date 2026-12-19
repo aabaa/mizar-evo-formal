@@ -608,6 +608,11 @@ audited package intact even with the new theorems in the working tree.
 | [`--pilot-functors`](#uses-of-left-right-and-get-after-125) | Working tree, 417 items | 111 cases on each of the local and linked routes |
 | Earlier modes and default | `ee847da5` in scratch | Each suite retains its own historical inputs, processor and expectations |
 
+For `--tables-149`, the [extended tables and their controls](../tests/parsing/subsettrans/finite-data.md#formal-prefix-witness)
+use the [#94 module](https://github.com/aabaa/mizar-evo-formal/blob/04060a5d1d205f30448d84a6ad4157a7b0169b23/tests/parsing/subsettrans/tables.miz)
+that produced the 214-item transcripts. Later write and binding lemmas
+remain in the current client packages.
+
 Use the same #183 checkout and offline dependencies as above. Run from
 the Formal root with `UPSTREAM` exported. The proof launcher prints its
 scratch directory on the first line. Use that path as `W` for the negative
