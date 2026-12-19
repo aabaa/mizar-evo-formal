@@ -2,6 +2,8 @@
 # #38 author capability checks only. Reuse LIB-01/#60 launchers unchanged.
 # No proof audit, AST adapter, semantic implementation or upstream mutation.
 set -euo pipefail
+MODE=${1:---baseline}
+[[ $# -le 1 && ( $MODE = --baseline || $MODE = --template-z1 ) ]]
 PIN=22d63fd0673b9b00e589ef4c363f67ca350277ec
 UPSTREAM=${UPSTREAM:-/home/nakasho/orchestration/mizar-formal/upstream-pinned}
 [[ $(git -C "$UPSTREAM" rev-parse HEAD) = "$PIN" ]]
@@ -21,12 +23,17 @@ printf 'step\tstart\tend\texit\n' > "$W/steps.tsv"
   cargo --version
   sha256sum tests/capabilities/parse.rs tests/parsing/subsettrans/types.rs "$P"/*.miz
 } > "$W/identity.txt"
-cp "$P"/*.miz "$W/input/src/"
-cp tests/capabilities/{identity,invalid_return,predicate_prefix,invalid_predicate_call}.miz "$W/input/src/"
-sed 's/object/set/g' tests/capabilities/identity.miz > "$W/input/src/setid.miz"
-sed 's/field origin/field support/' "$P/row.miz" > "$W/input/src/duplicate.miz"
-# Diagnostic deletion variant only, not an endorsed schema implementation.
-sed 's/Lib02Schema\[T,P\]/Lib02Schema/' "$P/scheme.miz" > "$W/input/src/unbracketed.miz"
+if [[ $MODE = --template-z1 ]]; then
+  # Only the three missing conditions; template.miz uses saved evidence.
+  cp "$P/z1/"*.miz "$W/input/src/"
+else
+  cp "$P"/*.miz "$W/input/src/"
+  cp tests/capabilities/{identity,invalid_return,predicate_prefix,invalid_predicate_call}.miz "$W/input/src/"
+  sed 's/object/set/g' tests/capabilities/identity.miz > "$W/input/src/setid.miz"
+  sed 's/field origin/field support/' "$P/row.miz" > "$W/input/src/duplicate.miz"
+  # Diagnostic deletion variant only, not an endorsed schema implementation.
+  sed 's/Lib02Schema\[T,P\]/Lib02Schema/' "$P/scheme.miz" > "$W/input/src/unbracketed.miz"
+fi
 sha256sum "$W/input/src/"*.miz > "$W/inputs.sha256"
 
 python3 - "$ROOT" "$UPSTREAM" "$W/probe" <<'PY'
@@ -77,26 +84,40 @@ assert packages(sys.argv[2]) - packages(sys.argv[1]) == {('lib02-probe', '0.0.0'
 print('dependency identities: unchanged; only lib02-probe added')
 PY
 B="$W/target/debug"
-run_case syntax 0 'syntax=rejected' "$B/syntax" "$W/input" \
-  clean row.miz clean duplicate.miz clean identity.miz clean setid.miz \
-  clean unbracketed.miz clean predicate_prefix.miz \
-  reject template.miz reject scheme.miz reject invalid_return.miz reject invalid_predicate_call.miz
-for expected in \
-  'row.miz: ast=true diagnostics=0 recovered=0 syntax=clean' \
-  'template.miz: ast=true diagnostics=3 recovered=2 syntax=rejected' \
-  'scheme.miz: ast=true diagnostics=3 recovered=2 syntax=rejected' \
-  'invalid_return.miz: ast=true diagnostics=1 recovered=0 syntax=rejected'; do
-  grep -Fxq "$expected" "$W/syntax.out"
-done
-cd "$W/input"
-run_case object 0 'core diagnostics=0 seeds=0' "$B/types" identity.miz
-run_case set 1 algorithms.unsupported_source_types "$B/types" setid.miz
-run_case row 1 algorithms.unsupported_source_types "$B/types" row.miz
-run_case duplicate 1 'DuplicateDeclaration support' "$B/types" duplicate.miz
-run_case template 1 'unclean syntax' "$B/types" template.miz
-run_case scheme 1 'unclean syntax' "$B/types" scheme.miz
-run_case unbracketed 0 'collected Algorithms: []' "$B/types" unbracketed.miz
-run_case invalid 1 'unclean syntax' "$B/types" invalid_return.miz
+if [[ $MODE = --template-z1 ]]; then
+  run_case syntax 0 'syntax=rejected' "$B/syntax" "$W/input" \
+    reject template_no_brackets_t.miz clean template_brackets_set.miz \
+    clean template_no_brackets_set.miz
+  cd "$W/input"
+  run_case template_no_brackets_t 1 'unclean syntax' "$B/types" template_no_brackets_t.miz
+  run_case template_brackets_set 1 algorithms.unsupported_source_types "$B/types" template_brackets_set.miz
+  run_case template_no_brackets_set 1 algorithms.unsupported_source_types "$B/types" template_no_brackets_set.miz
+else
+  run_case syntax 0 'syntax=rejected' "$B/syntax" "$W/input" \
+    clean row.miz clean duplicate.miz clean identity.miz clean setid.miz \
+    clean unbracketed.miz clean predicate_prefix.miz \
+    reject template.miz reject scheme.miz reject invalid_return.miz reject invalid_predicate_call.miz
+  for expected in \
+    'row.miz: ast=true diagnostics=0 recovered=0 syntax=clean' \
+    'template.miz: ast=true diagnostics=3 recovered=2 syntax=rejected' \
+    'scheme.miz: ast=true diagnostics=3 recovered=2 syntax=rejected' \
+    'invalid_return.miz: ast=true diagnostics=1 recovered=0 syntax=rejected'; do
+    grep -Fxq "$expected" "$W/syntax.out"
+  done
+  cd "$W/input"
+  run_case object 0 'core diagnostics=0 seeds=0' "$B/types" identity.miz
+  run_case set 1 algorithms.unsupported_source_types "$B/types" setid.miz
+  run_case row 1 algorithms.unsupported_source_types "$B/types" row.miz
+  run_case duplicate 1 'DuplicateDeclaration support' "$B/types" duplicate.miz
+  run_case template 1 'unclean syntax' "$B/types" template.miz
+  run_case scheme 1 'unclean syntax' "$B/types" scheme.miz
+  run_case unbracketed 0 'collected Algorithms: []' "$B/types" unbracketed.miz
+  run_case invalid 1 'unclean syntax' "$B/types" invalid_return.miz
+fi
 [[ $(git -C "$UPSTREAM" rev-parse HEAD) = "$PIN" ]]
 [[ -z $(git -C "$UPSTREAM" status --porcelain=v1) ]]
-echo 'LIB-02: 10 syntax observations and 8 local intake/type observations; no codec or proof acceptance.'
+if [[ $MODE = --template-z1 ]]; then
+  echo 'LIB-02 Z1 addition: 3 syntax and 3 local intake/type observations; original evidence reused.'
+else
+  echo 'LIB-02: 10 syntax observations and 8 local intake/type observations; no codec or proof acceptance.'
+fi

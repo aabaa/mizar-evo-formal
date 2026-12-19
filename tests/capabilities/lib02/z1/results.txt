@@ -1,0 +1,170 @@
+LIB-02/v1 additional author observations (unsigned) — 12/20 第1回・Z1
+Baseline Formal HEAD: fee509036b0d310643de64676108157c2c7af695
+Baseline Formal tree: 8e790732c8ed618d6bb2dba8996d8f57673f6d1c
+Upstream HEAD: 22d63fd0673b9b00e589ef4c363f67ca350277ec
+Command: bash tests/capabilities/lib02/check.sh --template-z1
+Actor: Codex /root; tool session 50234; host dev-linux1
+Run: lib02.6MLyXbFY; attempt 1 plus continuation of unmeasured cases only.
+The initial script used hyphens in the three new filenames. That invocation
+exited 1 after syntax exited 101 before parsing the first input. No input
+produced a syntax observation. Renamed the module files with underscores,
+retained the failed streams, and continued without rebuilding or rerunning
+any measured condition. Original template.miz was never submitted.
+
+[identity captured before build]
+2026-12-20T00:39:24+09:00
+dev-linux1
+fee509036b0d310643de64676108157c2c7af695
+66a834ce653e86ebf4b8a3555feba0e67c6519fb
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+51b23a6d7a04d00cfc33c6797aeec1ee2246c14a10a7f133d754cc30e7800d91  tests/capabilities/parse.rs
+673eb99d52bbb9ea8d57776be5a434a4017785b7b2a39ddea12ed8552a496029  tests/parsing/subsettrans/types.rs
+9f608616c1ca1cd512aca8c50be797146938302b6070ff625d2ec3095f8b4511  tests/capabilities/lib02/row.miz
+32b3a9fe9e310fcfb1dfe135492c4d0a9ddc2d0ed2cd7919d43393adca982ac4  tests/capabilities/lib02/scheme.miz
+39ecc7f3072c3e9ef1fcc9882db0c8b4d8dccebc87a51cbad4506660f371976d  tests/capabilities/lib02/template.miz
+
+[initial input SHA-256; failed names, bytes unchanged by later rename]
+5340ba85d26ca723fb1c7baf5ebf0569ad6ae6541e052b893bfae791e2aefe6d  /tmp/lib02.6MLyXbFY/input/src/template-brackets-set.miz
+1e40dd2282046e7e2c2d0c98f6c183a0a504d6580c10cab5e462d545de920edd  /tmp/lib02.6MLyXbFY/input/src/template-no-brackets-set.miz
+85f4ef4eee641f1bfcbc902e707bb9431d77843cf1374efda014f888d64f4195  /tmp/lib02.6MLyXbFY/input/src/template-no-brackets-t.miz
+
+[additional tracked input SHA-256]
+5340ba85d26ca723fb1c7baf5ebf0569ad6ae6541e052b893bfae791e2aefe6d  template_brackets_set.miz
+1e40dd2282046e7e2c2d0c98f6c183a0a504d6580c10cab5e462d545de920edd  template_no_brackets_set.miz
+85f4ef4eee641f1bfcbc902e707bb9431d77843cf1374efda014f888d64f4195  template_no_brackets_t.miz
+
+[build lock and binary SHA-256]
+01238594c506fb4f7c10585a78238cbae4985b281cd072918475b9ee83af2d34  probe/Cargo.lock
+9c8156b02b15117335941567026be9f7acb0fcefa4183db0261c6a1119ab4762  target/debug/syntax
+f11c4a7d99b1b9e834c5177312d44ae5803f9f6cd3cb064a51199081bc83cff7  target/debug/types
+
+[build settings]
+CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0
+CARGO_TARGET_DIR=/tmp/lib02.6MLyXbFY/target
+Only lib02-probe 0.0.0 was added to the dependency package identities;
+no dependency version, registry source or checksum changed.
+
+[continuation commands; exact script]
+#!/usr/bin/env bash
+# Continue only the unmeasured cases after the namespace-path exception.
+set -u
+W=/tmp/lib02.6MLyXbFY
+B="$W/target/debug"
+run_case() {
+  local name=$1 rc=0 start end
+  shift
+  start=$(date --iso-8601=ns)
+  "$@" > "$W/$name.out" 2> "$W/$name.err" || rc=$?
+  end=$(date --iso-8601=ns)
+  printf '%s\t%s\t%s\t%s\n' "$name" "$start" "$end" "$rc" >> "$W/steps.tsv"
+  echo "$rc" > "$W/$name.status"
+}
+run_case syntax_resume "$B/syntax" "$W/input" \
+  observe template_no_brackets_t.miz observe template_brackets_set.miz \
+  observe template_no_brackets_set.miz
+cd "$W/input"
+run_case template_no_brackets_t "$B/types" template_no_brackets_t.miz
+run_case template_brackets_set "$B/types" template_brackets_set.miz
+run_case template_no_brackets_set "$B/types" template_no_brackets_set.miz
+
+[steps: process observations, not proof timings]
+step	start	end	exit
+build	2026-12-20T00:39:24,659752447+09:00	2026-12-20T00:39:52,126723391+09:00	0
+locked	2026-12-20T00:39:52,129266320+09:00	2026-12-20T00:39:52,162311523+09:00	0
+syntax	2026-12-20T00:39:52,193737928+09:00	2026-12-20T00:39:52,196622750+09:00	101
+syntax_resume	2026-12-20T00:40:21,087659178+09:00	2026-12-20T00:40:21,092411135+09:00	0
+template_no_brackets_t	2026-12-20T00:40:21,094022640+09:00	2026-12-20T00:40:21,098252615+09:00	1
+template_brackets_set	2026-12-20T00:40:21,099476740+09:00	2026-12-20T00:40:21,104272420+09:00	1
+template_no_brackets_set	2026-12-20T00:40:21,105540899+09:00	2026-12-20T00:40:21,109851726+09:00	1
+
+[build; exit=0]
+stdout:
+stderr:
+   Compiling proc-macro2 v1.0.106
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.45
+   Compiling serde_core v1.0.228
+   Compiling syn v2.0.117
+   Compiling serde v1.0.228
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.9
+   Compiling cc v1.2.63
+   Compiling serde_derive v1.0.228
+   Compiling zmij v1.0.21
+   Compiling blake3 v1.8.5
+   Compiling serde_json v1.0.150
+   Compiling cpufeatures v0.3.0
+   Compiling constant_time_eq v0.4.2
+   Compiling cfg-if v1.0.4
+   Compiling arrayvec v0.7.6
+   Compiling arrayref v0.3.9
+   Compiling memchr v2.8.0
+   Compiling itoa v1.0.18
+   Compiling hashbrown v0.14.5
+   Compiling countme v3.0.1
+   Compiling text-size v1.1.1
+   Compiling rustc-hash v1.1.0
+   Compiling rowan v0.16.1
+   Compiling mizar-session v0.1.0 (/home/nakasho/orchestration/mizar-formal/upstream-pinned/crates/mizar-session)
+   Compiling mizar-syntax v0.1.0 (/home/nakasho/orchestration/mizar-formal/upstream-pinned/crates/mizar-syntax)
+   Compiling hashbrown v0.17.1
+   Compiling equivalent v1.0.2
+   Compiling indexmap v2.14.0
+   Compiling mizar-parser v0.1.0 (/home/nakasho/orchestration/mizar-formal/upstream-pinned/crates/mizar-parser)
+   Compiling mizar-lexer v0.1.0 (/home/nakasho/orchestration/mizar-formal/upstream-pinned/crates/mizar-lexer)
+   Compiling toml_datetime v0.6.11
+   Compiling serde_spanned v0.6.9
+   Compiling winnow v0.7.15
+   Compiling toml_write v0.1.2
+   Compiling mizar-frontend v0.1.0 (/home/nakasho/orchestration/mizar-formal/upstream-pinned/crates/mizar-frontend)
+   Compiling toml_edit v0.22.27
+   Compiling mizar-artifact v0.1.0 (/home/nakasho/orchestration/mizar-formal/upstream-pinned/crates/mizar-artifact)
+   Compiling toml v0.8.23
+   Compiling semver v1.0.28
+   Compiling mizar-build v0.1.0 (/home/nakasho/orchestration/mizar-formal/upstream-pinned/crates/mizar-build)
+   Compiling mizar-resolve v0.1.0 (/home/nakasho/orchestration/mizar-formal/upstream-pinned/crates/mizar-resolve)
+   Compiling mizar-checker v0.1.0 (/home/nakasho/orchestration/mizar-formal/upstream-pinned/crates/mizar-checker)
+   Compiling mizar-core v0.1.0 (/home/nakasho/orchestration/mizar-formal/upstream-pinned/crates/mizar-core)
+   Compiling lib02-probe v0.0.0 (/tmp/lib02.6MLyXbFY/probe)
+    Finished `dev` profile [unoptimized] target(s) in 27.45s
+
+[locked; exit=0]
+stdout:
+stderr:
+    Finished `dev` profile [unoptimized] target(s) in 0.02s
+
+[syntax; exit=101]
+stdout:
+stderr:
+
+thread 'main' (939) panicked at /home/nakasho/worktrees/mizar-formal/issue-38-lib-02/tests/capabilities/parse.rs:114:71:
+called `Result::unwrap()` on an `Err` value: InvalidSourcePath { error: InvalidNamespaceComponent { component: "template-no-brackets-t" } }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+[syntax_resume; exit=0]
+stdout:
+template_no_brackets_t.miz: ast=true diagnostics=3 recovered=2 syntax=rejected
+  Syntax("malformed_formula_expression") at SourceRange(SourceRange { source_id: SourceId(OpaqueId(1)), start: 226, end: 227 }): expected `do` before algorithm body
+  Syntax("malformed_formula_expression") at SourceRange(SourceRange { source_id: SourceId(OpaqueId(1)), start: 226, end: 227 }): expected algorithm statement
+  Syntax("malformed_type_expression") at SourceRange(SourceRange { source_id: SourceId(OpaqueId(1)), start: 226, end: 227 }): expected algorithm return type
+template_brackets_set.miz: ast=true diagnostics=0 recovered=0 syntax=clean
+template_no_brackets_set.miz: ast=true diagnostics=0 recovered=0 syntax=clean
+stderr:
+
+[template_no_brackets_t; exit=1]
+stdout:
+stderr:
+Error: "unclean syntax"
+
+[template_brackets_set; exit=1]
+stdout:
+collected Algorithms: ["lib02_identity"]
+stderr:
+Error: "types: algorithms.unsupported_source_types"
+
+[template_no_brackets_set; exit=1]
+stdout:
+collected Algorithms: ["lib02_identity"]
+stderr:
+Error: "types: algorithms.unsupported_source_types"
