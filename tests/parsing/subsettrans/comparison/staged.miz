@@ -1,0 +1,190 @@
+:: #60 W4, SubsetTrans 32207. O 22d63fd0 §§14.4, 16.5, 20.1.4, 20.4.2.
+:: The replay imports the frozen T6 proof fragments into scratch only.
+import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.source.parsing;
+import .leaves, .rows, .tables, .binding, .classified;
+
+:: Stage 1. Keep the fallback of PcGetDef. No claim of a present type row.
+definition
+  let N, t, z be set;
+  pred PilotLookupCasesDef: pilot_lookup_cases(N, t, z) means
+    ((ex x being set st (fol_value N, t, x)) &
+      (for x being set st (fol_value N, t, x) holds x = z)) or
+    ((not (ex x being set st (fol_value N, t, x)) or
+      ex x, y being set st (fol_value N, t, x) & (fol_value N, t, y) & x <> y) & z = fol_zero);
+end;
+
+theorem PilotHitLookup:
+  for N, t being set holds (pilot_lookup_cases N, t, pc_get(N, t))
+  by PcGetUse, PilotLookupCasesDef;
+
+:: Specialize at a matched child. Only the conflict test and row at
+:: this key are needed, independently of the length of the node table.
+theorem PilotHitRead:
+  for N, t, b, v, site, S being set st
+    (pilot_no_conflict N, t) & (pilot_type_data N, t, b, v, site, S)
+  holds
+    (site = fol_one & pc_get(N, t) = src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero)) or
+    (site <> fol_one & pc_get(N, t) = src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S))
+proof
+  let N, t, b, v, site, S be set;
+  assume Input: (pilot_no_conflict N, t) & (pilot_type_data N, t, b, v, site, S);
+  Bare: ((fol_value N, t, src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero)) &
+    (pilot_no_conflict N, t) implies
+    pc_get(N, t) = src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero))
+  proof
+    thus thesis by PilotActualGet;
+  end;
+  Named: ((fol_value N, t, src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S)) &
+    (pilot_no_conflict N, t) implies
+    pc_get(N, t) = src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S))
+  proof
+    thus thesis by PilotActualGet;
+  end;
+  Read: (ex z being set st z = pc_get(N, t) &
+    ((site = fol_one & z = src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero)) or
+     (site <> fol_one & z = src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S))))
+  proof
+    take pc_get(N, t);
+    thus thesis by Input, Bare, Named, PilotTypeDataDef;
+  end;
+  thus thesis by Read;
+end;
+
+:: Stage 2. Project the same retrieved node in both cases.
+theorem PilotHitTag:
+  for N, t, b, v, site, S being set st
+    (pilot_no_conflict N, t) & (pilot_type_data N, t, b, v, site, S)
+  holds (site = fol_one implies pc_tag(pc_get(N, t)) = src_object) &
+    (site <> fol_one implies pc_tag(pc_get(N, t)) = src_notation) &
+    (pc_tag(pc_get(N, t)) = src_object or pc_tag(pc_get(N, t)) = src_notation)
+proof
+  let N, t, b, v, site, S be set;
+  assume Input: (pilot_no_conflict N, t) & (pilot_type_data N, t, b, v, site, S);
+  Read: ((pilot_no_conflict N, t) & (pilot_type_data N, t, b, v, site, S) implies
+    (site = fol_one & pc_get(N, t) = src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero)) or
+    (site <> fol_one & pc_get(N, t) = src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S)))
+  proof
+    thus thesis by PilotHitRead;
+  end;
+  Row: ((site = fol_one & pc_get(N, t) = src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero)) or
+    (site <> fol_one & pc_get(N, t) = src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S)))
+  proof
+    thus thesis by Input, Read;
+  end;
+  Fields: (pilot_type_projection pc_get(N, t), b, v, S, pc_tag(pc_get(N, t)))
+  proof
+    thus thesis by PilotReadProjection;
+  end;
+  At: (ex k being set st k = pc_tag(pc_get(N, t)) &
+    ((site = fol_one & k = src_object) or (site <> fol_one & k = src_notation)))
+  proof
+    take pc_tag(pc_get(N, t));
+    thus thesis by Row, Fields, PilotTypeProjectionDef;
+  end;
+  thus thesis by At;
+end;
+
+:: Stage 3. Both observations concern p1 and the written row r.
+definition
+  let g, a, t, k, o, s, p1, r be set;
+  pred PilotHitStateDef: pilot_hit_state(g, a, t, k, o, s, p1, r) means
+    p1 in pilot_selection(k, o, s) & r in pilot_writes(g, a, t, p1, r);
+end;
+
+:: Derive both memberships from the transitions alone. In particular,
+:: the default arm also covers an unrecognized tag.
+theorem PilotHitState:
+  for g, a, t, k, tag, o, s, p0, p1, r being set st
+    tag = k & p0 = s &
+    ((tag = src_object & p1 = o) or (tag <> src_object & p1 = p0)) &
+    r = pilot_open_row(g, a, t, p1)
+  holds (pilot_hit_state g, a, t, k, o, s, p1, r)
+proof
+  let g, a, t, k, tag, o, s, p0, p1, r be set;
+  assume State: tag = k & p0 = s &
+    ((tag = src_object & p1 = o) or (tag <> src_object & p1 = p0)) &
+    r = pilot_open_row(g, a, t, p1);
+  Selected: (p1 in pilot_selection(k, o, s))
+  proof
+    thus thesis by State, PilotSelectionDef;
+  end;
+  Written: (r in pilot_writes(g, a, t, p1, r))
+  proof
+    thus thesis by State, PilotWritesDef;
+  end;
+  Same: (ex q being set st q = p1 & (pilot_hit_state g, a, t, k, o, s, q, r))
+  proof
+    take p1;
+    thus thesis by Selected, Written, PilotHitStateDef;
+  end;
+  thus thesis by Same;
+end;
+
+:: Stage 4. Keep the two missing inputs inside the proposition. A named
+:: checkpoint can replay the actual transitions outside these quantifiers.
+definition
+  let N, g, a, t, o, s, r be set;
+  pred PilotBindingIfMatchedDef: pilot_binding_if_matched(N, g, a, t, o, s, r) means
+    for b, v, site, S being set st
+      (pilot_no_conflict N, t) & (pilot_type_data N, t, b, v, site, S)
+    holds (pilot_binding g, a, t, pc_tag(pc_get(N, t)), o, s, r);
+end;
+
+theorem PilotHitBinding:
+  for N, g, a, t, tag, o, s, p0, p1, r being set st
+    tag = pc_tag(pc_get(N, t)) & p0 = s &
+    ((tag = src_object & p1 = o) or (tag <> src_object & p1 = p0)) &
+    r = pilot_open_row(g, a, t, p1)
+  holds (pilot_binding_if_matched N, g, a, t, o, s, r)
+proof
+  let N, g, a, t, tag, o, s, p0, p1, r be set;
+  assume State: tag = pc_tag(pc_get(N, t)) & p0 = s &
+    ((tag = src_object & p1 = o) or (tag <> src_object & p1 = p0)) &
+    r = pilot_open_row(g, a, t, p1);
+  Join: (tag = pc_tag(pc_get(N, t)) & p0 = s &
+    ((tag = src_object & p1 = o) or (tag <> src_object & p1 = p0)) &
+    r = pilot_open_row(g, a, t, p1) implies
+    (pilot_hit_state g, a, t, pc_tag(pc_get(N, t)), o, s, p1, r))
+  proof
+    thus thesis by PilotHitState;
+  end;
+  Written: (pilot_hit_state g, a, t, pc_tag(pc_get(N, t)), o, s, p1, r)
+  proof
+    thus thesis by State, Join;
+  end;
+  Both: (p1 in pilot_selection(pc_tag(pc_get(N, t)), o, s) & r in pilot_writes(g, a, t, p1, r))
+  proof
+    thus thesis by Written, PilotHitStateDef;
+  end;
+  Apply: ((pc_tag(pc_get(N, t)) = src_object or pc_tag(pc_get(N, t)) = src_notation) &
+    p1 in pilot_selection(pc_tag(pc_get(N, t)), o, s) & r in pilot_writes(g, a, t, p1, r)
+    implies (pilot_binding g, a, t, pc_tag(pc_get(N, t)), o, s, r))
+  proof
+    thus thesis by PilotSelectionBinding;
+  end;
+  Conditional: (for b, v, site, S being set st
+    (pilot_no_conflict N, t) & (pilot_type_data N, t, b, v, site, S)
+    holds (pilot_binding g, a, t, pc_tag(pc_get(N, t)), o, s, r))
+  proof
+    let b, v, site, S be set;
+    assume Input: (pilot_no_conflict N, t) & (pilot_type_data N, t, b, v, site, S);
+    Tag: ((pilot_no_conflict N, t) & (pilot_type_data N, t, b, v, site, S) implies
+      (site = fol_one implies pc_tag(pc_get(N, t)) = src_object) &
+      (site <> fol_one implies pc_tag(pc_get(N, t)) = src_notation) &
+      (pc_tag(pc_get(N, t)) = src_object or pc_tag(pc_get(N, t)) = src_notation))
+    proof
+      thus thesis by PilotHitTag;
+    end;
+    Allowed: (pc_tag(pc_get(N, t)) = src_object or pc_tag(pc_get(N, t)) = src_notation)
+    proof
+      thus thesis by Input, Tag;
+    end;
+    Bound: (ex u being set st u = r & (pilot_binding g, a, t, pc_tag(pc_get(N, t)), o, s, u))
+    proof
+      take r;
+      thus thesis by Allowed, Both, Apply;
+    end;
+    thus thesis by Bound;
+  end;
+  thus thesis by Conditional, PilotBindingIfMatchedDef;
+end;
