@@ -1,0 +1,148 @@
+:: #60 T4. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§10.12.3, 14.4, 16.2–5.
+import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.source.parsing;
+import .projections, .singleton;
+
+:: Remove the equal witness of PilotCoordinates before instantiating
+:: the same law at the outer pair.
+theorem TokenInnerCoordinates:
+  for k, B being set holds (pilot_coordinates fol_pair(k, B), k, B)
+proof
+  let k, B be set;
+  Step: (fol_pair(k, B) = fol_pair(k, B) implies
+    ex p being set st p = fol_pair(k, B) & (pilot_coordinates p, k, B))
+  proof
+    thus thesis by PilotCoordinates;
+  end;
+  At: (ex p being set st p = fol_pair(k, B) & (pilot_coordinates p, k, B))
+  proof
+    take fol_pair(k, B);
+    thus thesis by Step;
+  end;
+  thus thesis by At;
+end;
+
+theorem TokenOuterCoordinates:
+  for s, k, B being set holds
+    (pilot_coordinates fol_pair(s, fol_pair(k, B)), s, fol_pair(k, B))
+  by TokenInnerCoordinates;
+
+:: PcLeftUse and PcRightUse include the non-pair fallback.
+theorem TokenLeft:
+  for z being set holds (pilot_left z, pc_left(z))
+  by PcLeftUse, PilotLeftDef, PilotPairedDef, PilotLeftPartDef;
+
+theorem TokenRight:
+  for z being set holds (pilot_right z, pc_right(z))
+  by PcRightUse, PilotRightDef, PilotPairedDef, PilotRightPartDef;
+
+theorem TokenOuterSplit:
+  for z being set holds (pilot_split z, pc_left(z), pc_right(z))
+proof
+  let z be set;
+  Left: (pilot_left z, pc_left(z))
+  proof
+    thus thesis by TokenLeft;
+  end;
+  Right: (pilot_right z, pc_right(z))
+  proof
+    thus thesis by TokenRight;
+  end;
+  Read: (ex t being set st t = z & (pilot_split t, pc_left(t), pc_right(t)))
+  proof
+    take z;
+    thus thesis by Left, Right, PilotSplitDef;
+  end;
+  thus thesis by Read;
+end;
+
+theorem TokenInnerSplit:
+  for z being set holds (pilot_split pc_right(z), pc_left(pc_right(z)), pc_right(pc_right(z)))
+  by TokenOuterSplit;
+
+theorem TokenSpecialization:
+  for z, s, k, B being set st
+    z = src_token(s, k, B) &
+    (pilot_coordinates fol_pair(s, fol_pair(k, B)), s, fol_pair(k, B)) &
+    (pilot_coordinates fol_pair(k, B), k, B) &
+    (pilot_split z, pc_left(z), pc_right(z)) &
+    (pilot_split pc_right(z), pc_left(pc_right(z)), pc_right(pc_right(z)))
+  holds pc_left(z) = s & pc_left(pc_right(z)) = k & pc_right(pc_right(z)) = B
+  by PilotTokenProjection;
+
+:: Keep the token equation and its two coordinate proofs together.
+definition
+  let z, s, k, B be set;
+  private pred TokenCodeDef: token_code(z, s, k, B) means
+    z = src_token(s, k, B) &
+    (pilot_coordinates fol_pair(s, fol_pair(k, B)), s, fol_pair(k, B)) &
+    (pilot_coordinates fol_pair(k, B), k, B);
+end;
+
+theorem TokenFromSplits:
+  for z, s, k, B being set st (token_code z, s, k, B) &
+    (pilot_split z, pc_left(z), pc_right(z)) &
+    (pilot_split pc_right(z), pc_left(pc_right(z)), pc_right(pc_right(z)))
+  holds pc_left(z) = s & pc_left(pc_right(z)) = k & pc_right(pc_right(z)) = B
+  by TokenSpecialization, TokenCodeDef;
+
+theorem TokenReadFields:
+  for z, s, k, B being set st z = src_token(s, k, B)
+  holds pc_left(z) = s & pc_left(pc_right(z)) = k & pc_right(pc_right(z)) = B
+proof
+  let z, s, k, B be set;
+  assume Code: z = src_token(s, k, B);
+  Outer: (pilot_coordinates fol_pair(s, fol_pair(k, B)), s, fol_pair(k, B))
+  proof
+    thus thesis by TokenOuterCoordinates;
+  end;
+  Inner: (pilot_coordinates fol_pair(k, B), k, B)
+  proof
+    thus thesis by TokenInnerCoordinates;
+  end;
+  First: (pilot_split z, pc_left(z), pc_right(z))
+  proof
+    thus thesis by TokenOuterSplit;
+  end;
+  Second: (pilot_split pc_right(z), pc_left(pc_right(z)), pc_right(pc_right(z)))
+  proof
+    thus thesis by TokenInnerSplit;
+  end;
+  Ready: (token_code z, s, k, B)
+  proof
+    thus thesis by Code, Outer, Inner, TokenCodeDef;
+  end;
+  Step: (token_code(z, s, k, B) &
+    (pilot_split z, pc_left(z), pc_right(z)) &
+    (pilot_split pc_right(z), pc_left(pc_right(z)), pc_right(pc_right(z))) implies
+    pc_left(z) = s & pc_left(pc_right(z)) = k & pc_right(pc_right(z)) = B)
+  proof
+    thus thesis by TokenFromSplits;
+  end;
+  Fields: (ex t being set st t = z &
+    pc_left(t) = s & pc_left(pc_right(t)) = k & pc_right(pc_right(t)) = B)
+  proof
+    take z;
+    thus thesis by Ready, First, Second, Step;
+  end;
+  thus thesis by Fields;
+end;
+
+:: Only the token equation remains as a hypothesis at 11838.
+theorem PilotTokenWordResult:
+  for z, s, k, B being set st z = src_token(s, k, B) holds
+    pc_right(pc_right(z)) = B
+proof
+  let z, s, k, B be set;
+  assume Code: z = src_token(s, k, B);
+  Step: (z = src_token(s, k, B) implies
+    pc_left(z) = s & pc_left(pc_right(z)) = k & pc_right(pc_right(z)) = B)
+  proof
+    thus thesis by TokenReadFields;
+  end;
+  Word: (ex w being set st w = pc_right(pc_right(z)) & w = B)
+  proof
+    take pc_right(pc_right(z));
+    thus thesis by Code, Step;
+  end;
+  thus thesis by Word;
+end;
