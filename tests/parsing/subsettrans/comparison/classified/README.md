@@ -98,6 +98,9 @@ check/theorem inventories. Selection output digests are bound to W4's TSV;
 historical archive below, not generated from the records being checked.
 Trace and GDB command bytes are compared after replacing only numeric
 process IDs and the two explicitly supplied run-root prefixes.
+Each selection must also retain its exact GDB command, breakpoint observation,
+expected selected-entry count and one final terminal outcome agreeing with
+the saved exit status (GDB prints nonzero codes in octal).
 This is an implementation preservation check, not an independent audit.
 Keep completed evidence after a record defect; repair the record separately
 without repeating processor checks.
@@ -105,6 +108,8 @@ without repeating processor checks.
 The AA7 fix-round-1 correction and matched experiment are recorded separately
 in [fix-round-1.md](fix-round-1.md). Historical observations below retain
 their original scope and limitations.
+The retained-record-only B2-R1 correction is recorded in
+[fix-round-2.md](fix-round-2.md); it repeats no processor/proof checks.
 
 ## Author observations, 2026-12-20
 

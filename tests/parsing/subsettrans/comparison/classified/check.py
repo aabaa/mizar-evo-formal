@@ -66,6 +66,29 @@ def normalized_trace(data, roots):
     return re.sub(rb"\bprocess [0-9]+\b", b"process <PID>", data)
 
 
+def selection_record(folder, row):
+    """Require a complete GDB selection record on each side, before comparison."""
+    label = row["case"]
+    command = ("break mizar_kernel::checker::definitions::assertion\n"
+               "commands\nsilent\necho SELECTED\\n\ncontinue\nend\n"
+               f"run tests.parsing.subsettrans.terms {row['start']} "
+               f"> ../{label}.out 2> ../{label}.err\n").encode()
+    require((folder / f"{label}.gdb").read_bytes() == command,
+            f"Missing/wrong GDB selection command: {label}")
+    lines = (folder / f"{label}.trace").read_bytes().splitlines()
+    require(lines and re.fullmatch(rb"Breakpoint [0-9]+ at 0x[0-9a-fA-F]+", lines[0]),
+            f"Missing trace breakpoint: {label}")
+    terminals = [m for line in lines if (m := re.fullmatch(
+        rb"\[Inferior [0-9]+ \(process [0-9]+\) exited (normally|with code ([0-7]+))\]", line))]
+    require(len(terminals) == 1 and terminals[0][0] == lines[-1],
+            f"Missing/invalid trace terminal: {label}")
+    # GDB prints nonzero exit codes in octal (e.g. 01), unlike .status.
+    terminal_status = int(terminals[0][2], 8) if terminals[0][2] else 0
+    require((folder / f"{label}.status").read_text() == f"{terminal_status}\n",
+            f"Trace terminal/status contradiction: {label}")
+    require(lines.count(b"SELECTED") == int(row["collected"] == "yes"), "Wrong stage reached")
+
+
 def proof_inventory(output, label, stage, count):
     lines = output.splitlines()
     final = ("PilotHitRead", "PilotHitTag", "PilotHitState", "PilotHitBinding")[stage - 1]
@@ -128,6 +151,9 @@ def compare(before, after, source_repo, clean_repo):
         require(old_ids.isdisjoint(new_ids), "Runs share an evidence inode")
         for folder in (old, new):
             require({p.stem for p in folder.glob("*.status")} == labels, "Missing/extra invocation")
+            for suffix in ("trace", "gdb"):
+                require({p.stem for p in folder.glob(f"*.{suffix}")} ==
+                        {r["case"] for r in cases}, f"Missing/extra {suffix} record")
             require({p.name.removesuffix(".input.miz") for p in folder.glob("*.input.miz")} ==
                     {r["case"] for r in cases}, "Missing/extra client input")
             require((folder / "passed").is_file(), f"Stage {stage} did not complete")
@@ -143,8 +169,7 @@ def compare(before, after, source_repo, clean_repo):
                 require((folder / f"{label}.status").read_text() == row["exit"] + "\n", "Wrong exit")
                 expected_error = b"" if row["result"] == "pass" else f'Error: "{row["result"]}"\n'.encode()
                 require(stderr == expected_error, "Wrong diagnostic")
-                entries = (folder / f"{label}.trace").read_bytes().splitlines().count(b"SELECTED")
-                require(entries == int(row["collected"] == "yes"), "Wrong stage reached")
+                selection_record(folder, row)
                 require(stdout.startswith(f"tests.parsing.subsettrans.terms {start}..{end} ".encode()
                                           + client[start:end] + b"\nreferences Ok("), "Wrong observed assertion")
                 if row["collected"] == "yes":
