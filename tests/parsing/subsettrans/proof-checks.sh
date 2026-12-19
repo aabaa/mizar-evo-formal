@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
-# #60 only. Run from the Formal root with UPSTREAM pointing to mizar-evo.
+# #60 comparisons, plus the isolated #38 pin-only capability profile.
+# Run from the Formal root with UPSTREAM pointing to mizar-evo.
 # Check local and linked source. Scripts reconstruct scratch inputs and log probe results.
 set -euo pipefail
 shopt -u nocasematch
+if [[ $# = 1 && $1 = --lib02-pin ]]; then
+  exec bash tests/capabilities/lib02/check.sh
+fi
 P=tests/parsing/subsettrans
 # Comparison only. INIT-02/v1 remains at 22d63fd0.
 V=63555d9fd9a39f7dda52fc7112894867665a5e64

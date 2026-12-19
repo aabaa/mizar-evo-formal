@@ -29,6 +29,11 @@ well-formedness, constructor/projection and operation refinement; then migrate
 affected targets/examples coherently and recheck exact external contracts.
 Unaffected proofs can continue against the old stable interface.
 
+The [LIB-02/v1 follow-up](representation-refactoring.md) adds the #38 owner
+examples, exact proposed correspondences and bounded checks at the unchanged
+pin. Its first row-view migration is blocked; the planning milestone above
+does not imply implementation or closure of #38.
+
 [structures]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/05.structures.md
 [templates]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/18.templates.md
 [algorithms]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/20.algorithm_and_verification.md
