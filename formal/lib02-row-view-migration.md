@@ -189,7 +189,7 @@ typed fields alone never authorize it. Decoder refusal at either site
 must map to that site's existing `trc_invalid` result and detail, after
 the preceding gates, without exposing a new external failure kind.
 
-Pinned [§20.2.4][iteration] leaves set visitation order unspecified. State
+Pinned [§20.2.4][iteration] leaves set visitation order implementation-defined. State
 and prove a two-way simulation with the same choices of next element and
 the same primitive operations: each old return has an identical new
 return and conversely. Thus the sets of possible complete results agree
