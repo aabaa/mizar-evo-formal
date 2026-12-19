@@ -8,6 +8,7 @@ shopt -u nocasematch
 [[ -n $1 ]] || exit 2
 case "$2" in
   --pilot-original) suite=original ;;
+  --pilot-functors) suite=functors ;;
   --imports|--imports-131) suite=imports ;;
   --proofs-140|--source-140) suite=source ;;
   --pilot-142|--pilot-148) suite=pilot ;;
@@ -80,6 +81,9 @@ for bin in refs imported; do
 done
 (cd "$W/probe" && cargo build --locked --offline --bin imported --bin refs)
 
+if [[ $suite = functors ]]; then
+  exec python3 -B "$P/comparison/functors.py" "$W"
+fi
 if [[ $suite = original ]]; then
   python3 "$P/comparison/original.py" "$W"
   suite=application.sh

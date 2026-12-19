@@ -916,6 +916,16 @@ Admission awaits [D3](https://github.com/aabaa/mizar-evo/issues/30#issuecomment-
 Original assertions remain **1/4**. There is no increase in pilot helper,
 original, loop, return, execution, R or P ⇒ R counts. The pin is unchanged.
 
+#### Projection and lookup after #125
+
+On comparison processor [#183](https://github.com/aabaa/mizar-evo/commit/53d49bb51143d03f3f692177904b2c00d81f3b2e),
+[16 uses of the original Left, Right and Get definitions](docs/original-connection-design.md#uses-of-left-right-and-get-after-125)
+check locally and through imports. They prove the three full laws, seven
+guarded branches, three value equalities and three conditional nonzero
+results. The original 388 items, 13 helpers and 16 results check together
+at 417. All 16 one-step definition citations remain unproved. These
+source proofs leave the pilot execution and translation checks open.
+
 ## License
 
 [MIT](LICENSE) for original project material; third-party material retains its own license and attribution.
