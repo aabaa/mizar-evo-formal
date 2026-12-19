@@ -1,8 +1,12 @@
 # #60. Use the #160 source-site API. Preserve the exact #101 strict graph.
 mod=tests.parsing.subsettrans
-source "$root/$P/comparison/selected.sh"
-source "$root/$P/comparison/hit-inputs.sh"
-cd "$W/strict"
+if [[ $2 = --pilot-115 ]]; then
+  repo=$root
+else
+  source "$root/$P/comparison/selected.sh"
+  source "$root/$P/comparison/hit-inputs.sh"
+  cd "$W/strict"
+fi
 
 # Use the same loader as the reference probe. Select the complete assertion
 # by byte position, never by a search for the theorem name.
@@ -71,6 +75,10 @@ RS
 printf '[[bin]]\nname="application"\npath="application.rs"\n' >> "$W/probe/Cargo.toml"
 (cd "$W/probe" && cargo build --locked --offline --bin application)
 
+if [[ $2 = --pilot-115 ]]; then
+  cd "$repo"
+  exec python3 "$P/comparison/pilot-115.py" "$W"
+fi
 if [[ $2 = --pilot-original ]]; then
   cd "$repo"
   exec python3 "$P/comparison/original-clients.py" "$W"

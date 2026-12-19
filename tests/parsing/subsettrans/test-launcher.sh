@@ -30,11 +30,12 @@ expect 77 "$imports" work --source-140 --values
 expect 77 "$imports" work --pilot-148
 expect 77 "$imports" work --imports
 for mode in nat-add coordinates pc-length pc-get pc-get-last-index pc-concat \
-            individual-lemmas pc-get-last-index-at-length original; do
+            individual-lemmas pc-get-last-index-at-length original 115; do
   revision=555ad25653fbd1ee039b1020b8c5c0fbda5bb5c4
   expected_suite=$mode.sh
   case "$mode" in
     original) revision=53d49bb51143d03f3f692177904b2c00d81f3b2e; expected_suite=original ;;
+    115) revision=53d49bb51143d03f3f692177904b2c00d81f3b2e; expected_suite=application.sh ;;
     individual-lemmas|pc-get-last-index-at-length) revision=cfa83548dc72d28801ecbad4877794fb18fc4a76 ;;
     nat-add) expected_suite=application.sh ;;
     pc-get) expected_suite=pc-get ;;
@@ -49,7 +50,8 @@ done
 
 for mode in '' --unknown --pilot-unknown --pilot-pc-get-last --pilot-PC-GET \
             --pilot-individual-lemma --pilot-Individual-lemmas --pilot-pc-get-last-index-at \
-            '--pilot-*' --pilot-unknown-160 --cuts-150 --imports-132 --pilot-Original --pilot-origina; do
+            '--pilot-*' --pilot-unknown-160 --cuts-150 --imports-132 --pilot-Original --pilot-origina \
+            --pilot-11 --pilot-115x --Pilot-115; do
   expect 2 "$launcher" "$mode"
   expect 2 "$imports" work "$mode"
 done
@@ -59,6 +61,7 @@ expect 2 "$imports" work
 expect 2 "$imports" '' --imports
 expect 2 "$imports" work --source-143
 expect 2 "$imports" '' --pilot-original
+expect 2 "$imports" '' --pilot-115
 expect 2 "$imports" work --pilot-state-161
 expect 2 "$imports" work --proofs-140 --values
 expect 2 "$imports" work --source-140 ''

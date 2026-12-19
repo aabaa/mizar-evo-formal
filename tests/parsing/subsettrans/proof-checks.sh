@@ -9,10 +9,15 @@ V=63555d9fd9a39f7dda52fc7112894867665a5e64
 # Select the early handoff together with the processor. The default and
 # older comparisons continue below with their own local fixtures.
 route=legacy
+integrated=no
 if (( $# )); then
   [[ $# = 1 ]] || exit 2
   case "$1" in
-    --pilot-original) V=53d49bb51143d03f3f692177904b2c00d81f3b2e; route=imports ;;
+    --pilot-original|--pilot-115)
+      V=53d49bb51143d03f3f692177904b2c00d81f3b2e
+      route=imports
+      integrated=yes
+      ;;
     --before-146) V=dbb696ebc70e5e6a476bfe498b7f4bf9d1825029 ;;
     --after-146) V=fb024d60541ce2a05df1c086f65b3568c9264156 ;;
     --hit-158|--pilot-openrow-158|--pilot-offsets-158) V=6a41df21970ca98c7549e5c134069dd03f91e567; route=driver ;;
@@ -63,7 +68,7 @@ W=$(mktemp -d)
 echo "$W"
 echo "$V" > "$W/processor.rev"
 mkdir -p "$W"/{processor,probe,unit/src}
-if [[ ${1-} = --pilot-original ]]; then
+if [[ $integrated = yes ]]; then
   [[ $(git -C "$UPSTREAM" rev-parse "$V^{tree}") = 9fcdbb89005f3d79fee5376e82c4e9dc618cc8da ]]
 fi
 git -C "$UPSTREAM" archive "$V" | tar -xC "$W/processor"
@@ -102,7 +107,7 @@ done
 if [[ $route != legacy || ${1-} = --proofs-140 || ${1-} = --cuts-* ]]; then
   echo 'mizar-kernel = { path = "../processor/crates/mizar-kernel" }' >> "$W/probe/Cargo.toml"
 fi
-if [[ ${1-} = --pilot-*-160 || ${1-} = --pilot-assignment || ${1-} = --pilot-binding || ${1-} = --pilot-groups || ${1-} = --pilot-classification || ${1-} = --pilot-nat-add || ${1-} = --pilot-original ]]; then
+if [[ ${1-} = --pilot-*-160 || ${1-} = --pilot-assignment || ${1-} = --pilot-binding || ${1-} = --pilot-groups || ${1-} = --pilot-classification || ${1-} = --pilot-nat-add || $integrated = yes ]]; then
   echo 'mizar-syntax = { path = "../processor/crates/mizar-syntax" }' >> "$W/probe/Cargo.toml"
 fi
 if [[ $route = state ]]; then
@@ -137,7 +142,7 @@ touch "$W/unit/src/lib.rs"
 
 # Positional constructors must keep the pre-integration parsing bytes.
 # Use a scratch input root with access to the same historical Git objects.
-if [[ ${1-} != --pilot-original ]]; then
+if [[ $integrated = no ]]; then
   git clone -q --shared --no-checkout . "$W/baseline"
   cp -r formal tests "$W/baseline/"
   git show ee847da5223de616b3cf008236d0e5589ee7c085:formal/source/parsing.miz > "$W/baseline/formal/source/parsing.miz"
