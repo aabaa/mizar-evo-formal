@@ -19,7 +19,6 @@ C = P / "comparison"
 M = "tests.parsing.subsettrans."
 B = W / "target/debug"
 assert (W / "processor.rev").read_text().strip() == "feccac0b3b0517176e1755004126e71c564f3b9f"
-T6 = "5f06db67552db963bf3ba885d66ccd163360a4a7"
 out = W / f"stage{stage}"
 out.mkdir()
 
@@ -47,14 +46,15 @@ original = (base / terms).read_bytes()
 assert sha(original[32207:32316]) == "b1b01fd7d5c80918e30727b755a6818756eddf2b16b4576d849d6e6a5bba2a9a"
 case = shutil.copytree(base, out / "comparison")
 src = case / "src" / P
-t6 = subprocess.check_output(["git", "show", f"{T6}:{C}/classified.miz"])
-assert sha(t6) == "e7f287fed99456a67ebc1925ae502b22ef62504625ab918de4000822b5f8345e"
-# PilotNoConflictDef and PilotActualGet, then just the four projection proofs.
-lines = t6.splitlines(True)
-reuse = lines[:16]
+# Exact T6 slices; source ranges and hashes are in classified/README.md.
+read = (C / "classified/read.miz").read_bytes()
+assert sha(read) == "02f23302bf5dd7bc80010f95f3ad5f8bf9969a86ca5da1829d33d1de6b51b860"
+reuse = read
 if stage >= 2:
-    reuse += lines[73:145]
-(src / "classified.miz").write_bytes(b"".join(reuse))
+    projection = (C / "classified/projection.miz").read_bytes()
+    assert sha(projection) == "8a93e4523ee3ddf2b0d767abb755f4081968935d63609d4b2d34b341f961665f"
+    reuse += projection
+(src / "classified.miz").write_bytes(reuse)
 helper = (C / "staged.miz").read_bytes().split(f"\n:: Stage {stage + 1}.".encode())[0]
 (src / "staged.miz").write_bytes(helper)
 order = ("leaves rows tables occurrences append projections singleton spellings readings "
