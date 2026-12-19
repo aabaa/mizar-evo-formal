@@ -97,3 +97,49 @@ the traces are retained, but only their selected-entry counts are compared.
 This is an implementation preservation check, not an independent audit.
 Keep completed evidence after a record defect; repair the record separately
 without repeating processor checks.
+
+## Author observations, 2026-12-20
+
+The tested implementation is `a80f4cd856e10ba8b56e3d0ce2d4745034fa26fa`,
+tree `432bd6097fad048f5bf9580d1cdff46efa3ed4df`, against the main base above.
+The later evidence commit adds this record and its archive only.
+Both paths ran once, sequentially, on `dev-linux1` (Linux x86_64), using
+the tool versions and isolated build recipe above. The same freshly built
+probe binaries served both paths; shared probe, fixture, host or toolchain
+defects remain outside this preservation comparison.
+
+| Stage | Items per local/linked prefix | Selections per run | Observed comparison |
+| --- | ---: | ---: | --- |
+| 1 | 606 | 7 | Identical input bytes, stdout, stderr and statuses |
+| 2 | 611 | 6 | Identical input bytes, stdout, stderr and statuses |
+| 3 | 613 | 9 | Identical input bytes, stdout, stderr and statuses |
+| 4 | 615 | 9 | Identical input bytes, stdout, stderr and statuses |
+
+`check.py compare` returned 0 after comparing 452 file pairs by actual
+bytes. Each run completed eight overlapping proof-prefix checks and all
+31 selections: 13 accepted, 14 refused at the selected proof and four
+collection stops. The 13 changed negative controls were exercised.
+Original 32207 was refused with `kernel.theorem.unproved` after 601
+declarations; the same assertion after carrying the conditional was also
+refused with 615. Original 31790 passed. No tracked score change.
+The standalone clone could not resolve the full frozen commit, its short
+name or its tree either before or after the reproduction; it had no
+alternate object database.
+
+The record checker also rejected three altered **copies** of the completed
+observations: changed stdout with unchanged exit 0, a missing required
+invocation and a differently named hardlink to the other run's stdout.
+No proof probe was repeated for these checks. The sandboxed GDB preflight
+could not trace `/bin/true`; local tracing permission was granted and a
+preflight succeeded before the reproduction began. No reproduction case
+was stopped or repeated for this environment exception.
+
+[Unsigned raw evidence](evidence.tar.xz): 182,120 bytes, SHA-256
+`74f7b59313a73fe74bf90723811ee0c47d8e802bb11e15c5805dd4b12e583e4a`.
+Its 1,089 entries contain a per-file hash manifest, both runs' exact inputs,
+raw streams, statuses, GDB traces, commands, probe sources and locks,
+record-check results and passive `parallel-evidence/v1` notes with
+offset-bearing stage times and unmeasured fields. It contains no binaries
+or Git object database. The package was read back and every entry compared
+to its captured bytes. Independent orchestrator audit and owner review
+remain pending.
