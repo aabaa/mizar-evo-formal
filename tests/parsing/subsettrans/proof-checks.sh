@@ -10,13 +10,20 @@ V=63555d9fd9a39f7dda52fc7112894867665a5e64
 # older comparisons continue below with their own local fixtures.
 route=legacy
 integrated=no
+# Positional constructors use the frozen source unless a mode selects another input.
+parsing=ee847da5223de616b3cf008236d0e5589ee7c085
 if (( $# )); then
   [[ $# = 1 ]] || exit 2
   case "$1" in
-    --pilot-original|--pilot-115)
+    --pilot-original|--pilot-115|--pilot-functors)
       V=53d49bb51143d03f3f692177904b2c00d81f3b2e
       route=imports
       integrated=yes
+      if [[ $1 = --pilot-functors ]]; then
+        parsing=worktree
+      else
+        parsing=e9c91ba79614befdf6c6377a54612ccd5848b903
+      fi
       ;;
     --before-146) V=dbb696ebc70e5e6a476bfe498b7f4bf9d1825029 ;;
     --after-146) V=fb024d60541ce2a05df1c086f65b3568c9264156 ;;
@@ -140,12 +147,11 @@ TOML
 touch "$W/unit/src/lib.rs"
 (cd "$W/unit"; cargo generate-lockfile --offline)
 
-# Positional constructors must keep the pre-integration parsing bytes.
-# Use a scratch input root with access to the same historical Git objects.
-if [[ $integrated = no ]]; then
+# Restore the selected parsing file in scratch, keeping access to Git history.
+if [[ $parsing != worktree ]]; then
   git clone -q --shared --no-checkout . "$W/baseline"
   cp -r formal tests "$W/baseline/"
-  git show ee847da5223de616b3cf008236d0e5589ee7c085:formal/source/parsing.miz > "$W/baseline/formal/source/parsing.miz"
+  git show "$parsing":formal/source/parsing.miz > "$W/baseline/formal/source/parsing.miz"
   cd "$W/baseline"
 fi
 if [[ $route = driver || $route = state || ${1-} = --pilot-original ]]; then

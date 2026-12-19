@@ -313,10 +313,11 @@ def run_stage(stage, cases):
             job.result()
 
 
-restore()
-run_stage("S0", [("first", original[:groups["PcAddDef"][0].end()] + "\n", E),
-                 ("frozen", original, E)])
-for label in groups:
-    target = label.removesuffix("Def")
-    run_stage(target, declaration(target))
-run_stage("S6", [("whole", source, "pass", "pc_certificate (")])
+if __name__ == "__main__":
+    restore()
+    run_stage("S0", [("first", original[:groups["PcAddDef"][0].end()] + "\n", E),
+                     ("frozen", original, E)])
+    for label in groups:
+        target = label.removesuffix("Def")
+        run_stage(target, declaration(target))
+    run_stage("S6", [("whole", source, "pass", "pc_certificate (")])

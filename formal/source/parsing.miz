@@ -4875,3 +4875,417 @@ definition
     (for t being set st t in pc_length(I.tokens) holds pc_lexical_token(I, t)) &
     pc_inventory(I, pc_get(Y, pc_get_last_index(I.nodes)));
 end;
+
+:: Uses of the admitted projections and lookup. Keep the quantified parts
+:: folded while combining the three consequences of each definition.
+theorem PcNonzeroTransfer:
+  for x, y being set st x = y & y <> fol_zero holds x <> fol_zero;
+
+theorem PcLeftRead:
+  for z being set holds pc_support_left(z, pc_left(z))
+proof
+  let z be set;
+  Domain: (pc_support_paired(z) or pc_left(z) = fol_zero)
+  proof
+    thus thesis by PcLeftDef, PcSupportPairedDef;
+  end;
+  Result: (pc_support_left_part(z, pc_left(z)) or pc_left(z) = fol_zero)
+  proof
+    thus thesis by PcLeftDef, PcSupportLeftPartDef;
+  end;
+  Cases: (pc_support_left_part(z, pc_left(z)) or not pc_support_paired(z))
+  proof
+    thus thesis by PcLeftDef, PcSupportLeftPartDef, PcSupportPairedDef;
+  end;
+  At: (ex t being set st t = z & pc_support_left(t, pc_left(t)))
+  proof
+    take z;
+    thus thesis by Domain, Result, Cases, PcSupportLeftDef;
+  end;
+  thus thesis by At;
+end;
+
+theorem PcLeftUse:
+  for z being set holds
+    ((ex a, b being set st z = fol_pair(a, b)) &
+      ex b being set st z = fol_pair(pc_left(z), b)) or
+    (not (ex a, b being set st z = fol_pair(a, b)) & pc_left(z) = fol_zero)
+  by PcLeftRead, PcSupportLeftDef, PcSupportPairedDef, PcSupportLeftPartDef;
+
+theorem PcLeftPresent:
+  for z being set st pc_support_paired(z) holds pc_support_left_part(z, pc_left(z))
+proof
+  let z be set;
+  assume Pair: pc_support_paired(z);
+  Cases: (pc_support_left_part(z, pc_left(z)) or not pc_support_paired(z))
+  proof
+    thus thesis by PcLeftDef, PcSupportLeftPartDef, PcSupportPairedDef;
+  end;
+  At: (ex t being set st t = z & pc_support_left_part(t, pc_left(t)))
+  proof
+    take z;
+    thus thesis by Pair, Cases;
+  end;
+  thus thesis by At;
+end;
+
+theorem PcLeftActive:
+  for z being set st (ex a, b being set st z = fol_pair(a, b))
+  holds ex b being set st z = fol_pair(pc_left(z), b)
+  by PcLeftPresent, PcSupportPairedDef, PcSupportLeftPartDef;
+
+theorem PcLeftMissing:
+  for z being set st not pc_support_paired(z) holds pc_left(z) = fol_zero
+proof
+  let z be set;
+  assume Absent: not pc_support_paired(z);
+  Domain: (pc_support_paired(z) or pc_left(z) = fol_zero)
+  proof
+    thus thesis by PcLeftDef, PcSupportPairedDef;
+  end;
+  At: (ex t being set st t = z & pc_left(t) = fol_zero)
+  proof
+    take z;
+    thus thesis by Absent, Domain;
+  end;
+  thus thesis by At;
+end;
+
+theorem PcLeftDefault:
+  for z being set st not (ex a, b being set st z = fol_pair(a, b))
+  holds pc_left(z) = fol_zero
+  by PcLeftMissing, PcSupportPairedDef;
+
+theorem PcLeftValue:
+  for a, b being set holds pc_left(fol_pair(a, b)) = a
+proof
+  let a, b be set;
+  Read: (pc_support_left(fol_pair(a, b), pc_left(fol_pair(a, b))))
+  proof
+    thus thesis by PcLeftRead;
+  end;
+  Fields: (fol_pair(a, b) = fol_pair(a, b) implies
+    (pc_support_left(fol_pair(a, b), pc_left(fol_pair(a, b))) implies pc_left(fol_pair(a, b)) = a) &
+    (pc_support_right(fol_pair(a, b), pc_left(fol_pair(a, b))) implies pc_left(fol_pair(a, b)) = b))
+  proof
+    thus thesis by PcSupportPairFields;
+  end;
+  Value: (ex s being set st s = pc_left(fol_pair(a, b)) & s = a)
+  proof
+    take pc_left(fol_pair(a, b));
+    thus thesis by Read, Fields;
+  end;
+  thus thesis by Value;
+end;
+
+theorem PcLeftNonzero:
+  for a, b being set st a <> b & a <> fol_zero holds pc_left(fol_pair(a, b)) <> fol_zero
+proof
+  let a, b be set;
+  assume Data: a <> b & a <> fol_zero;
+  Value: (pc_left(fol_pair(a, b)) = a)
+  proof
+    thus thesis by PcLeftValue;
+  end;
+  Transfer: (pc_left(fol_pair(a, b)) = a & a <> fol_zero implies pc_left(fol_pair(a, b)) <> fol_zero)
+  proof
+    thus thesis by PcNonzeroTransfer;
+  end;
+  Output: (ex s being set st s = pc_left(fol_pair(a, b)) & s <> fol_zero)
+  proof
+    take pc_left(fol_pair(a, b));
+    thus thesis by Value, Data, Transfer;
+  end;
+  thus thesis by Output;
+end;
+
+theorem PcRightRead:
+  for z being set holds pc_support_right(z, pc_right(z))
+proof
+  let z be set;
+  Domain: (pc_support_paired(z) or pc_right(z) = fol_zero)
+  proof
+    thus thesis by PcRightDef, PcSupportPairedDef;
+  end;
+  Result: (pc_support_right_part(z, pc_right(z)) or pc_right(z) = fol_zero)
+  proof
+    thus thesis by PcRightDef, PcSupportRightPartDef;
+  end;
+  Cases: (pc_support_right_part(z, pc_right(z)) or not pc_support_paired(z))
+  proof
+    thus thesis by PcRightDef, PcSupportRightPartDef, PcSupportPairedDef;
+  end;
+  At: (ex t being set st t = z & pc_support_right(t, pc_right(t)))
+  proof
+    take z;
+    thus thesis by Domain, Result, Cases, PcSupportRightDef;
+  end;
+  thus thesis by At;
+end;
+
+theorem PcRightUse:
+  for z being set holds
+    ((ex a, b being set st z = fol_pair(a, b)) &
+      ex a being set st z = fol_pair(a, pc_right(z))) or
+    (not (ex a, b being set st z = fol_pair(a, b)) & pc_right(z) = fol_zero)
+  by PcRightRead, PcSupportRightDef, PcSupportPairedDef, PcSupportRightPartDef;
+
+theorem PcRightPresent:
+  for z being set st pc_support_paired(z) holds pc_support_right_part(z, pc_right(z))
+proof
+  let z be set;
+  assume Pair: pc_support_paired(z);
+  Cases: (pc_support_right_part(z, pc_right(z)) or not pc_support_paired(z))
+  proof
+    thus thesis by PcRightDef, PcSupportRightPartDef, PcSupportPairedDef;
+  end;
+  At: (ex t being set st t = z & pc_support_right_part(t, pc_right(t)))
+  proof
+    take z;
+    thus thesis by Pair, Cases;
+  end;
+  thus thesis by At;
+end;
+
+theorem PcRightActive:
+  for z being set st (ex a, b being set st z = fol_pair(a, b))
+  holds ex a being set st z = fol_pair(a, pc_right(z))
+  by PcRightPresent, PcSupportPairedDef, PcSupportRightPartDef;
+
+theorem PcRightMissing:
+  for z being set st not pc_support_paired(z) holds pc_right(z) = fol_zero
+proof
+  let z be set;
+  assume Absent: not pc_support_paired(z);
+  Domain: (pc_support_paired(z) or pc_right(z) = fol_zero)
+  proof
+    thus thesis by PcRightDef, PcSupportPairedDef;
+  end;
+  At: (ex t being set st t = z & pc_right(t) = fol_zero)
+  proof
+    take z;
+    thus thesis by Absent, Domain;
+  end;
+  thus thesis by At;
+end;
+
+theorem PcRightDefault:
+  for z being set st not (ex a, b being set st z = fol_pair(a, b))
+  holds pc_right(z) = fol_zero
+  by PcRightMissing, PcSupportPairedDef;
+
+theorem PcRightValue:
+  for a, b being set holds pc_right(fol_pair(a, b)) = b
+proof
+  let a, b be set;
+  Read: (pc_support_right(fol_pair(a, b), pc_right(fol_pair(a, b))))
+  proof
+    thus thesis by PcRightRead;
+  end;
+  Fields: (fol_pair(a, b) = fol_pair(a, b) implies
+    (pc_support_left(fol_pair(a, b), pc_right(fol_pair(a, b))) implies pc_right(fol_pair(a, b)) = a) &
+    (pc_support_right(fol_pair(a, b), pc_right(fol_pair(a, b))) implies pc_right(fol_pair(a, b)) = b))
+  proof
+    thus thesis by PcSupportPairFields;
+  end;
+  Value: (ex s being set st s = pc_right(fol_pair(a, b)) & s = b)
+  proof
+    take pc_right(fol_pair(a, b));
+    thus thesis by Read, Fields;
+  end;
+  thus thesis by Value;
+end;
+
+theorem PcRightNonzero:
+  for a, b being set st a <> b & b <> fol_zero holds pc_right(fol_pair(a, b)) <> fol_zero
+proof
+  let a, b be set;
+  assume Data: a <> b & b <> fol_zero;
+  Value: (pc_right(fol_pair(a, b)) = b)
+  proof
+    thus thesis by PcRightValue;
+  end;
+  Transfer: (pc_right(fol_pair(a, b)) = b & b <> fol_zero implies pc_right(fol_pair(a, b)) <> fol_zero)
+  proof
+    thus thesis by PcNonzeroTransfer;
+  end;
+  Output: (ex s being set st s = pc_right(fol_pair(a, b)) & s <> fol_zero)
+  proof
+    take pc_right(fol_pair(a, b));
+    thus thesis by Value, Data, Transfer;
+  end;
+  thus thesis by Output;
+end;
+
+theorem PcGetRead:
+  for R, k being set holds get_result(R, k, pc_get(R, k))
+proof
+  let R, k be set;
+  Domain: (pc_support_has(R, k) or pc_get(R, k) = fol_zero)
+  proof
+    thus thesis by PcGetDef, PcSupportHasDef;
+  end;
+  Result: (get_returns(R, k, pc_get(R, k)) or pc_get(R, k) = fol_zero)
+  proof
+    thus thesis by PcGetDef, GetReturnsDef, GetEqualDef;
+  end;
+  Cases: (get_returns(R, k, pc_get(R, k)) or (not pc_support_has(R, k) or get_conflict(R, k)))
+  proof
+    thus thesis by PcGetDef, GetReturnsDef, GetEqualDef, PcSupportHasDef, GetConflictDef;
+  end;
+  At: (ex t being set st t = k & get_result(R, t, pc_get(R, t)))
+  proof
+    take k;
+    thus thesis by Domain, Result, Cases, GetResultDef;
+  end;
+  thus thesis by At;
+end;
+
+theorem PcGetUse:
+  for R, k being set holds
+    ((ex v being set st fol_value(R, k, v)) &
+      (for v being set st fol_value(R, k, v) holds v = pc_get(R, k))) or
+    ((not (ex v being set st fol_value(R, k, v)) or
+      ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & pc_get(R, k) = fol_zero)
+  by PcGetRead, GetResultDef, PcSupportHasDef, GetReturnsDef, GetEqualDef, GetConflictDef;
+
+theorem PcGetPresent:
+  for R, k being set st pc_support_has(R, k) & not get_conflict(R, k)
+  holds get_returns(R, k, pc_get(R, k))
+proof
+  let R, k be set;
+  assume Single: pc_support_has(R, k) & not get_conflict(R, k);
+  Cases: (get_returns(R, k, pc_get(R, k)) or (not pc_support_has(R, k) or get_conflict(R, k)))
+  proof
+    thus thesis by PcGetDef, GetReturnsDef, GetEqualDef, PcSupportHasDef, GetConflictDef;
+  end;
+  At: (ex t being set st t = k & get_returns(R, t, pc_get(R, t)))
+  proof
+    take k;
+    thus thesis by Single, Cases;
+  end;
+  thus thesis by At;
+end;
+
+theorem PcGetActive:
+  for R, k being set st (ex v being set st fol_value(R, k, v)) &
+    not (ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w)
+  holds for v being set st fol_value(R, k, v) holds v = pc_get(R, k)
+  by PcGetPresent, PcSupportHasDef, GetConflictDef, GetReturnsDef, GetEqualDef;
+
+theorem PcGetMissing:
+  for R, k being set st not pc_support_has(R, k) holds pc_get(R, k) = fol_zero
+proof
+  let R, k be set;
+  assume Absent: not pc_support_has(R, k);
+  Domain: (pc_support_has(R, k) or pc_get(R, k) = fol_zero)
+  proof
+    thus thesis by PcGetDef, PcSupportHasDef;
+  end;
+  At: (ex t being set st t = k & pc_get(R, t) = fol_zero)
+  proof
+    take k;
+    thus thesis by Absent, Domain;
+  end;
+  thus thesis by At;
+end;
+
+theorem PcGetDefault:
+  for R, k being set st not (ex v being set st fol_value(R, k, v))
+  holds pc_get(R, k) = fol_zero
+  by PcGetMissing, PcSupportHasDef;
+
+theorem PcGetClash:
+  for R, k being set st get_conflict(R, k) holds pc_get(R, k) = fol_zero
+proof
+  let R, k be set;
+  assume Clash: get_conflict(R, k);
+  Read: (get_result(R, k, pc_get(R, k)))
+  proof
+    thus thesis by PcGetRead;
+  end;
+  Exact: (get_conflict(R, k) implies get_exact(R, k, fol_zero))
+  proof
+    thus thesis by GetConflicting;
+  end;
+  Compare: (get_result(R, k, pc_get(R, k)) & get_exact(R, k, fol_zero) implies
+    ex z being set st z = pc_get(R, k) & z = fol_zero)
+  proof
+    thus thesis by GetCompare;
+  end;
+  Common: (ex z being set st z = pc_get(R, k) & z = fol_zero)
+  proof
+    take pc_get(R, k);
+    thus thesis by Read, Clash, Exact, Compare;
+  end;
+  thus thesis by Common;
+end;
+
+theorem PcGetConflict:
+  for R, k being set st (ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w)
+  holds pc_get(R, k) = fol_zero
+  by PcGetClash, GetConflictDef;
+
+:: Keep the same conflict guard throughout the proof block. Expand it
+:: only when stating the consequences entirely in terms of fol_value.
+theorem PcGetStored:
+  for R, k, a being set st fol_value(R, k, a) & not get_conflict(R, k)
+  holds pc_get(R, k) = a
+proof
+  let R, k, a be set;
+  assume Data: fol_value(R, k, a) & not get_conflict(R, k);
+  Read: (get_result(R, k, pc_get(R, k)))
+  proof
+    thus thesis by PcGetRead;
+  end;
+  Exact: (fol_value(R, k, a) & not get_conflict(R, k) implies get_exact(R, k, a))
+  proof
+    thus thesis by GetSingle;
+  end;
+  Compare: (get_result(R, k, pc_get(R, k)) & get_exact(R, k, a) implies
+    ex z being set st z = pc_get(R, k) & z = a)
+  proof
+    thus thesis by GetCompare;
+  end;
+  Common: (ex z being set st z = pc_get(R, k) & z = a)
+  proof
+    take pc_get(R, k);
+    thus thesis by Read, Data, Exact, Compare;
+  end;
+  thus thesis by Common;
+end;
+
+theorem PcGetStoredNonzero:
+  for R, k, a being set st fol_value(R, k, a) & not get_conflict(R, k) & a <> fol_zero
+  holds pc_get(R, k) <> fol_zero
+proof
+  let R, k, a be set;
+  assume Data: fol_value(R, k, a) & not get_conflict(R, k) & a <> fol_zero;
+  Value: (fol_value(R, k, a) & not get_conflict(R, k)
+    implies pc_get(R, k) = a)
+  proof
+    thus thesis by PcGetStored;
+  end;
+  Transfer: (pc_get(R, k) = a & a <> fol_zero implies pc_get(R, k) <> fol_zero)
+  proof
+    thus thesis by PcNonzeroTransfer;
+  end;
+  Output: (ex s being set st s = pc_get(R, k) & s <> fol_zero)
+  proof
+    take pc_get(R, k);
+    thus thesis by Value, Data, Transfer;
+  end;
+  thus thesis by Output;
+end;
+
+theorem PcGetValue:
+  for R, k, a being set st fol_value(R, k, a) &
+    not (ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w)
+  holds pc_get(R, k) = a
+  by PcGetStored, GetConflictDef;
+
+theorem PcGetNonzero:
+  for R, k, a being set st fol_value(R, k, a) &
+    not (ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) &
+    a <> fol_zero holds pc_get(R, k) <> fol_zero
+  by PcGetStoredNonzero, GetConflictDef;

@@ -8,6 +8,7 @@ shopt -u nocasematch
 [[ -n $1 ]] || exit 2
 case "$2" in
   --pilot-original) suite=original ;;
+  --pilot-functors) suite=functors ;;
   --imports|--imports-131) suite=imports ;;
   --proofs-140|--source-140) suite=source ;;
   --pilot-142|--pilot-148) suite=pilot ;;
@@ -80,6 +81,9 @@ for bin in refs imported; do
 done
 (cd "$W/probe" && cargo build --locked --offline --bin imported --bin refs)
 
+if [[ $suite = functors ]]; then
+  exec python3 -B "$P/comparison/functors.py" "$W"
+fi
 if [[ $suite = original ]]; then
   python3 "$P/comparison/original.py" "$W"
   suite=application.sh
@@ -349,7 +353,7 @@ fi
 if [[ $suite = tables ]]; then
   format=indexed
   # Same paths and dependency closure as the #148 pilot.
-  (cd "$root" && cp --parents "$P"/{rows,tables}.miz "$D/")
+  (cd "$root" && cp --parents "$P/rows.miz" "$D/")
   (cd "$root/formal" && cp --parents fol/syntax.miz foundation/{integers,collections,data}.miz \
     source/syntax.miz "$D/")
   mod=tests.parsing.subsettrans.tables
@@ -378,6 +382,8 @@ if [[ $suite = tables ]]; then
     fi
   done
 
+  # #149 checked the 214-item #94 tables before the later write and binding lemmas.
+  git -C "$root" show 04060a5d1d205f30448d84a6ad4157a7b0169b23:"$P/tables.miz" > "$W/expanded-tables"
   for id in expanded absent-row ambiguity old-hit two-hits stale-key occupied family no-exclusion partial-call wrong-client; do
     case "$id" in
       expanded) edit='' ;;
@@ -392,7 +398,7 @@ if [[ $suite = tables ]]; then
       partial-call) edit='/^theorem PilotBothCalls:/,$s/b = fol_zero \& p = fol_zero/b = fol_zero \& p = a/' ;;
       wrong-client) edit='/^theorem PilotBothCalls:/,$s/p = a \& q = b/p = a \& q = a/' ;;
     esac
-    sed "$edit" "$root/$P/tables.miz" > "$W/$id"
+    sed "$edit" "$W/expanded-tables" > "$W/$id"
     cp "$W/$id" "src/$P/tables.miz"
     if [[ $id = expanded ]]; then
       probe expanded imported "$mod" success c82f5a7683e93e0adf2e2d01527306f2dfae6b1b9ebe3771e89c5636db46f3bb

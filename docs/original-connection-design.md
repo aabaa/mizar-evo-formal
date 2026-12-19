@@ -387,7 +387,7 @@ On both paths the E and U prefixes checked 250 and 251 items. PcAddDef
 passed at 252, the full application law at 253 (linked citation 251),
 and the six constants, twelve words and environment through 271.
 The next cut including bare PcLeftDef stopped at existence (272 collected).
-The launcher uses the current source, with the exact mapped insertions
+The launcher uses the #125 source, with the exact mapped insertions
 removed for a byte comparison to ee847da5. Use CARGO_PROFILE_DEV_OPT_LEVEL=2
 for the repeated runs. Processor, probe and unit locks have SHA-256
 `5dc4c5c8116a5b9124fbfe3b1020203e73b6c25d34c11a7c1ca003c1e1c768ab`,
@@ -595,10 +595,28 @@ The [owner decision](https://github.com/aabaa/mizar-evo-formal/issues/60#issueco
 retains `--pilot-original` as a historical reproducer. Expect launcher exit
 **1** there, with probe exit **0** and the [saved stdout](../tests/parsing/subsettrans/comparison/original-stop.txt).
 
-For the integrated graph at Formal `e9c91ba79614befdf6c6377a54612ccd5848b903`,
-use the same #183 checkout and offline dependencies as above. Run from the
-Formal root with `UPSTREAM` exported. The second command prints its scratch
-directory on the first line. Use that path as `W` for the negative controls.
+The [launcher](../tests/parsing/subsettrans/proof-checks.sh) selects
+`formal/source/parsing.miz` separately from the comparison processor.
+Both #125 replays restore the entire file from
+`e9c91ba79614befdf6c6377a54612ccd5848b903` in scratch. This keeps the
+audited package intact even with the new theorems in the working tree.
+
+| Mode | Parsing source | Expected comparison |
+| --- | --- | --- |
+| `--pilot-original` | #125, 388 items | Historical S6 stop at 12247..12424 |
+| `--pilot-115` | #125, 388 items | All 115 rows match on #183 |
+| [`--pilot-functors`](#uses-of-left-right-and-get-after-125) | Working tree, 417 items | 111 cases on each of the local and linked routes |
+| Earlier modes and default | `ee847da5` in scratch | Each suite retains its own historical inputs, processor and expectations |
+
+For `--tables-149`, the [extended tables and their controls](../tests/parsing/subsettrans/finite-data.md#formal-prefix-witness)
+use the [#94 module](https://github.com/aabaa/mizar-evo-formal/blob/04060a5d1d205f30448d84a6ad4157a7b0169b23/tests/parsing/subsettrans/tables.miz)
+that produced the 214-item transcripts. Later write and binding lemmas
+remain in the current client packages.
+
+Use the same #183 checkout and offline dependencies as above. Run from
+the Formal root with `UPSTREAM` exported. The proof launcher prints its
+scratch directory on the first line. Use that path as `W` for the negative
+controls.
 
 ```sh
 P=tests/parsing/subsettrans
@@ -625,3 +643,105 @@ failure groups require exit 1 and the exact diagnostic. Of the four
 tracked assertions only 31790 passes. The 176 historical attempts and
 their mutations are outside this run. No whole-program execution, loop
 or return verification, R generation or P ⇒ R validation follows.
+
+## Uses of Left, Right and Get after #125
+
+For [#60 P1](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7857233711),
+the [proofs](../formal/source/parsing.miz#L4879-L5291) follow
+[upstream #191](https://github.com/aabaa/mizar-evo/blob/9c95b8be96a0e6d35bf2ed92df5f5c9a8e142046/doc/design/quantified_uniqueness.md#using-the-three-admitted-functors).
+The entire 165274-byte [#125 source](https://github.com/aabaa/mizar-evo-formal/blob/e9c91ba79614befdf6c6377a54612ccd5848b903/formal/source/parsing.miz)
+remains the prefix through PcCertificateDef. Its 388 items and the five
+dependency files retain the S6 identities. The 29 appended theorems include
+13 helpers. No definition or import changed.
+
+### What the 16 results prove
+
+Under [O §10.12.3](https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/10.functors.md#10123-means-definitions-as-unique-existence)
+each admitted law replaces both occurrences of `it` by the same application.
+Write D for presence, A for the required coordinate or agreement with every
+stored value, and Z for a zero result. B denotes absence for projections
+and absence or conflict for Get. Each Read proof obtains D ∨ Z, A ∨ Z and A ∨ B by
+[explicit citations][citations]. Together with D ∨ B these give
+(D ∧ A) ∨ (B ∧ Z). Keeping the predicates folded lets the proof combine
+the three claims before expanding the quantifiers in Use.
+
+The active branch uses A ∨ B and rules out B. The missing branch uses
+D ∨ Z. GetConflicting and GetCompare force zero at a conflicting key.
+PcSupportPairFields identifies the actual coordinate, and GetSingle
+and GetCompare identify the value at a supplied row without conflicts.
+PcNonzeroTransfer transports inequality from that value. The pair
+nonzero statements assume distinct coordinates and only require the
+selected coordinate to be nonzero. The value equalities allow zero.
+
+The numbers below are the lengths of accepted prefixes **on each route**
+on comparison #183. Each result counts once across both routes.
+
+| Application | Use | Active | Default | Conflict | Value | Nonzero |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PcLeft | 391 | 393 | 395 | — | 396 | 397 |
+| PcRight | 399 | 401 | 403 | — | 404 | 405 |
+| PcGet | 407 | 409 | 411 | 413 | 416 | 417 |
+
+### Reproduction and first stops
+
+Use the #183 clone, edition, lock hashes and two release probes from
+[S1](#s1-addition) and [the reproduction instructions](#reproduction-and-scope).
+From a full checkout with `UPSTREAM` set, run
+
+```sh
+bash tests/parsing/subsettrans/test-launcher.sh
+CARGO_PROFILE_DEV_OPT_LEVEL=2 bash tests/parsing/subsettrans/proof-checks.sh --pilot-functors
+```
+
+[The replay](../tests/parsing/subsettrans/comparison/functors.py) keeps
+`positive`, `direct` and `controls` under the printed scratch directory.
+Each contains cases.tsv, inputs, streams and exits. The 33 passing
+inputs per route cover the baseline, each new prefix and three bound
+variable renamings. Each variant replaces only the last theorem of a
+passing prefix. The 16 one-step definition citations and three one-step
+value citations for nonzero all reached `kernel.theorem.unproved` on
+each route. A failed proof search alone gives no counterexample.
+
+All **59 controls per route** reached the same theorem diagnostic
+(exit 1 after collecting the expected number of items). They remove
+26 required citations, change seven defaults, exchange coordinates or
+Get arguments in 12 goals, fix six outputs to zero, negate seven branch
+conclusions and reverse the conclusion of PcNonzeroTransfer. A missing
+citation tests the proof. For false results, consider pairs (1,0) and
+(0,1), or a relation storing only 1 at key 0. Reversing the lookup reads
+from the empty relation. Absence and conflicts require zero, whereas
+the pair (0,0) is nonempty. The old zero-or-result test alone cannot
+exclude a constant-zero operation.
+
+**Separate intake observation.** In PcGetStored expand `get_conflict(R, k)`
+in the theorem guard and its matching assumption, keeping the predicate
+in Exact and adding GetConflictDef to the final witness step. Both
+probes stop at `subset.source.unsupported_or_inconsistent` before
+collection completes. PcGetValue and PcGetNonzero instead expose the
+full guard after proving the folded statements. The following smaller
+test uses no dependencies. Put the same text in `src/sample.miz` and
+`src/source/parsing.miz` in a copy of the scratch `unit`. From there
+run the built `direct sample indexed` and `imported source.parsing indexed`.
+
+```text
+theorem Same:
+  for a being set st ex v being set st v = a holds a = a
+proof
+  let a be set;
+  assume Data: ex v being set st v = a;
+  Witness: (ex t being set st t = a & t = a)
+  proof
+    take a;
+    thus thesis;
+  end;
+  thus thesis by Witness;
+end;
+```
+
+Both stop at intake. Both check one item when replacing the guard and
+assumption by `a = a`, or when replacing the whole proof by a semicolon
+after the original statement. The observation concerns a theorem block.
+It does not establish the internal cause or test a processor change.
+
+This replay gives no new assertion, loop, contract, execution, independent
+R, P ⇒ R, M1c or G3 credit. O and the foundation pin stay fixed.
