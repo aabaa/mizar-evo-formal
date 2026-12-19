@@ -1,0 +1,64 @@
+# W3 author evidence — 2026-12-19
+# Python 3.12.3; Git 2.43.0; local Bash; PYTHONPATH=.; no processor invoked.
+# Target Formal 0e56a342b16dca1447cc9f50e0ad19191bcfb9ee
+# Tree 6fdecd17d07a49eda397f7ea10f838e226164520
+
+$ PYTHONPATH=. python3 -B tests/parsing/subsettrans/witness_trace.py
+exit: 1
+Traceback (most recent call last):
+  File "/home/nakasho/orchestration/runs-mizar-formal/formal-w3-typedata-witness-20261219/work/tests/parsing/subsettrans/witness_trace.py", line 112, in <module>
+    print(json.dumps(observe(), indent=2, sort_keys=True))
+                     ^^^^^^^^^
+  File "/home/nakasho/orchestration/runs-mizar-formal/formal-w3-typedata-witness-20261219/work/tests/parsing/subsettrans/witness_trace.py", line 83, in observe
+    assert token is not None and token[0] == "Code"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+$ PYTHONPATH=. python3 -B -m unittest discover -s tests/parsing/subsettrans -p test_observation.py -v
+exit: 0
+test_binder_wrapped_comma (test_observation.SubsetTrans.test_binder_wrapped_comma) ... ok
+test_both_units (test_observation.SubsetTrans.test_both_units) ... ok
+test_citation_inside_formula (test_observation.SubsetTrans.test_citation_inside_formula) ... ok
+test_definition_swapped_binder_kinds (test_observation.SubsetTrans.test_definition_swapped_binder_kinds) ... ok
+test_definition_wrong_map_and_missing_child (test_observation.SubsetTrans.test_definition_wrong_map_and_missing_child) ... ok
+test_displaced_wrappers (test_observation.SubsetTrans.test_displaced_wrappers) ... ok
+test_group_fixture_coordinates (test_observation.SubsetTrans.test_group_fixture_coordinates) ... ok
+test_head_fixture_coordinates (test_observation.SubsetTrans.test_head_fixture_coordinates) ... ok
+test_import_environment (test_observation.SubsetTrans.test_import_environment) ... ok
+test_missing_duplicate_swapped_and_recovered (test_observation.SubsetTrans.test_missing_duplicate_swapped_and_recovered) ... ok
+test_noninteger_coordinates (test_observation.SubsetTrans.test_noninteger_coordinates) ... ok
+test_operand_ids_follow_parent_slots (test_observation.SubsetTrans.test_operand_ids_follow_parent_slots) ... ok
+test_same_yield_wrong_grouping (test_observation.SubsetTrans.test_same_yield_wrong_grouping) ... ok
+test_separate_capture_identities (test_observation.SubsetTrans.test_separate_capture_identities) ... ok
+test_source_and_lexical_mutations (test_observation.SubsetTrans.test_source_and_lexical_mutations) ... ok
+test_theorem_substituted_binder_kind (test_observation.SubsetTrans.test_theorem_substituted_binder_kind) ... ok
+test_whole_fixture_coordinates (test_observation.SubsetTrans.test_whole_fixture_coordinates) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.062s
+
+OK
+
+# NO-RETEST: observer stopped on an evidence-format mistake; no rerun.
+# The 17-test suite is an independent command in the same initial batch.
+# It is not a retry of the observer. No output rows from the observer count as evidence.
+
+$ python3 -B - <<'PY'
+import gzip,json
+from pathlib import Path
+s=json.loads(gzip.decompress(Path('tests/parsing/subsettrans/export.json.gz').read_bytes()))['syntax']
+for role,indices in [('definition',[6,18]),('theorem',[15])]:
+ print(role,[(i,s[role]['tokens'][i]) for i in indices])
+PY
+exit: 0
+definition [(6, ['ReservedWord', 'set', [25, 28]]), (18, ['ReservedWord', 'object', [77, 83]])]
+theorem [(15, ['ReservedWord', 'set', [58, 61]])]
+# Read-only inspection, not an observer rerun.
+
+$ git diff --cached --check
+exit: 2
+tests/parsing/subsettrans/witness_trace.py:113: new blank line at EOF.
+# One final LF was removed from the retained observer for diff hygiene.
+# No token-kind correction and no rerun of either failed command.
+# Exact attempted observer SHA-256:
+# 72f3b4409ff583534b5f3084079aaa8cf1aa1f7385eb3096afa46fa559925d63
