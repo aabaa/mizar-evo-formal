@@ -586,3 +586,42 @@ listed separately at the end of the paired results. The final assembled
 launcher was syntax and dispatch tested only after the stop. No further
 processor checks, independent audit, signed receipt, adoption, execution
 of the pilot, R generation, P ⇒ R validation, M1c or G3 claim.
+
+### Regression after the #125 audit
+
+The [signed audit](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7850566142)
+identified the release at 12247 as a valid specialization of PilotChildList.
+The [owner decision](https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7857233711)
+retains `--pilot-original` as a historical reproducer. Expect launcher exit
+**1** there, with probe exit **0** and the [saved stdout](../tests/parsing/subsettrans/comparison/original-stop.txt).
+
+For the integrated graph at Formal `e9c91ba79614befdf6c6377a54612ccd5848b903`,
+use the same #183 checkout and offline dependencies as above. Run from the
+Formal root with `UPSTREAM` exported. The second command prints its scratch
+directory on the first line. Use that path as `W` for the negative controls.
+
+```sh
+P=tests/parsing/subsettrans
+bash "$P/test-launcher.sh"
+CARGO_PROFILE_DEV_OPT_LEVEL=2 bash "$P/proof-checks.sh" --pilot-115
+python3 "$P/comparison/test-pilot-115.py" "$W"
+```
+
+The [regression](../tests/parsing/subsettrans/comparison/pilot-115.py) checks
+the signed integrated package digest (`integrated.files`) and selects each
+unchanged assertion separately in source order, 112 in `pilot_terms` and
+three in `pilot_reference_terms`. The [expectations](../tests/parsing/subsettrans/comparison/pilot-115.tsv)
+use columns 2–5 and 8–9 of the audit's `census.tsv` with A/R/U expanded to
+accepted/rejected/unreached. The last column hashes the corresponding
+`census/logs/integrated-<start>.out` in the audit archive. It covers the
+half-open byte range, statement, reference count and complete probe output.
+Raw stdout, stderr and exit status are saved under `sites/<start>.*`.
+
+Exit **0** requires every row to match. Eleven release checks pass with
+empty stderr. Ten reach the selected assertion and fail with
+`kernel.theorem.unproved` after the prerequisites isolated in the audit.
+The other 94 stop during collection and never test the assertion. Both
+failure groups require exit 1 and the exact diagnostic. Of the four
+tracked assertions only 31790 passes. The 176 historical attempts and
+their mutations are outside this run. No whole-program execution, loop
+or return verification, R generation or P ⇒ R validation follows.
