@@ -8,6 +8,7 @@ import csv
 import hashlib
 import os
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
@@ -58,6 +59,35 @@ def inventory(root):
     return {p.relative_to(root): p for p in root.rglob("*") if p.is_file()}
 
 
+def normalized_trace(data, roots):
+    """Only process IDs and the two explicit run roots are incidental."""
+    for root in sorted(roots, key=lambda p: len(str(p)), reverse=True):
+        data = data.replace(os.fsencode(root.resolve()) + b"/", b"<RUN>/")
+    return re.sub(rb"\bprocess [0-9]+\b", b"process <PID>", data)
+
+
+def proof_inventory(output, label, stage, count):
+    lines = output.splitlines()
+    final = ("PilotHitRead", "PilotHitTag", "PilotHitState", "PilotHitBinding")[stage - 1]
+    if label == "flat":
+        require(lines[:2] == [f"collected {count}".encode(), f"checked {count}".encode()],
+                "Missing local check result")
+        entries = lines[2:]
+        indices = [int(m[1]) for line in entries
+                   if (m := re.match(rb"contribution=0:namespace=sample:owner=(?:definition-block|theorem)#([0-9]+)[:/]", line))]
+    else:
+        require(lines[:2] == [b"loaded tests.parsing.subsettrans.staged", f"collected {count}".encode()]
+                and len(lines) > 2 and lines[2].startswith(b"kernel 1 Hash([")
+                and b"registration views 0" in lines, "Missing linked check result")
+        entries = [line for line in lines if re.match(rb"[0-9]+ ", line)]
+        indices = [int(line.split(b" ", 1)[0]) for line in entries]
+    require(len(entries) == count and indices == list(range(count))
+            and len(set(entries)) == count, "Incomplete proof inventory")
+    require(all(b":kind=" in line and b":name=" in line for line in entries)
+            and f":kind=theorem:name={final}:".encode() in entries[-1],
+            "Missing theorem inventory")
+
+
 def compare(before, after, source_repo, clean_repo):
     require(git(source_repo, "rev-parse", SOURCE + "^{tree}").decode().strip() == TREE,
             "Wrong source tree")
@@ -77,7 +107,13 @@ def compare(before, after, source_repo, clean_repo):
     with (HERE.parents[4] / "docs/pilot-w4.tsv").open() as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     require(len(rows) == 31, "Expected all 31 selections")
+    with (HERE / "prefix-stdout.tsv").open() as stream:
+        prefixes = list(csv.DictReader(stream, delimiter="\t"))
+    require([(r["stage"], r["case"]) for r in prefixes] ==
+            [(str(s), label) for s in range(1, 5) for label in ("flat", "linked")],
+            "Incomplete prefix baseline")
     compared = 0
+    traces = 0
     for stage, expected_count in enumerate((7, 6, 9, 9), 1):
         old, new = before / f"stage{stage}", after / f"stage{stage}"
         cases = [r for r in rows if int(r["stage"]) == stage]
@@ -111,18 +147,35 @@ def compare(before, after, source_repo, clean_repo):
                 require(entries == int(row["collected"] == "yes"), "Wrong stage reached")
                 require(stdout.startswith(f"tests.parsing.subsettrans.terms {start}..{end} ".encode()
                                           + client[start:end] + b"\nreferences Ok("), "Wrong observed assertion")
+                if row["collected"] == "yes":
+                    producer = re.findall(rb"^producer [\w.]+ [0-9]+\.\.[0-9]+ items ([0-9]+) slot ([0-9]+)$",
+                                          stdout, re.M)
+                    require(producer == [(row["items"].encode(), row["slot"].encode())]
+                            and len(re.findall(rb"^candidate .+$", stdout, re.M)) == 1,
+                            "Missing/wrong producer or candidate payload")
+                else:
+                    require(stdout.endswith(f'collection {row["result"]}\n'.encode()),
+                            "Missing collection refusal")
+                require(hashlib.sha256(stdout).hexdigest() == row["stdout_sha256"],
+                        "Changed material selection output")
                 if row["result"] == "pass":
                     require(stdout.endswith(b"release accepted\n"), "No release acceptance")
             for label in ("flat", "linked"):
                 output = (folder / f"{label}.out").read_bytes()
                 count = (606, 611, 613, 615)[stage - 1]
-                require(f"collected {count}\n".encode() in output, "Wrong proof prefix")
+                proof_inventory(output, label, stage, count)
+                baseline = next(r for r in prefixes if r["stage"] == str(stage) and r["case"] == label)
+                require(hashlib.sha256(output).hexdigest() == baseline["stdout_sha256"],
+                        "Changed material prefix output")
                 require((folder / f"{label}.status").read_bytes() == b"0\n" and
                         (folder / f"{label}.err").read_bytes() == b"", "Proof prefix failed")
         for rel in sorted(old_files):
-            # GDB traces contain process IDs and absolute paths; compare their
-            # observed selected-entry counts above, not those incidental bytes.
-            if rel.suffix not in (".trace", ".gdb"):
+            if rel.suffix in (".trace", ".gdb"):
+                require(normalized_trace(old_files[rel].read_bytes(), (before, after)) ==
+                        normalized_trace(new_files[rel].read_bytes(), (before, after)),
+                        f"Material trace/command differs: {rel}")
+                traces += 1
+            else:
                 same_bytes(old_files[rel], new_files[rel])
                 compared += 1
         expected = b"".join(lines[:16] + (lines[73:145] if stage >= 2 else []))
@@ -132,6 +185,7 @@ def compare(before, after, source_repo, clean_repo):
         print(f"stage {stage}: identical inputs and {expected_count + 2} judgments; "
               f"classified.miz {len(expected)} bytes {hashlib.sha256(expected).hexdigest()}")
     print(f"Compared {compared} file pairs by actual bytes; 8 proof prefixes and 31 selections per run")
+    print(f"Compared {traces} trace/command pairs with only process-ID/run-root normalization")
 
 
 def main():
