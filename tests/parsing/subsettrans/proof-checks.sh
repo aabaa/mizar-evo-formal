@@ -4,6 +4,9 @@
 # Check local and linked source. Scripts reconstruct scratch inputs and log probe results.
 set -euo pipefail
 shopt -u nocasematch
+if [[ $# = 1 && $1 = --assure06-pin ]]; then
+  exec bash tests/capabilities/assure06/check.sh
+fi
 if [[ $# = 1 && $1 = --lib02-pin ]]; then
   exec bash tests/capabilities/lib02/check.sh
 fi
