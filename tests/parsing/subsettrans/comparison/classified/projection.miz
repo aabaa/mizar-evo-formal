@@ -1,0 +1,72 @@
+
+:: The three selectors in PcTagDef are evaluated on successive suffixes.
+theorem PilotNestedTag:
+  for z, x, y, k being set st pc_right(z) = x & pc_right(x) = y & pc_left(y) = k
+  holds pc_tag(z) = k
+  by PcTagDef;
+
+theorem PilotTagPair:
+  for q, b, k, d being set holds pc_tag(fol_pair(q, fol_pair(b, fol_pair(k, d)))) = k
+proof
+  let q, b, k, d be set;
+  First: (pc_right(fol_pair(q, fol_pair(b, fol_pair(k, d)))) = fol_pair(b, fol_pair(k, d)))
+  proof
+    thus thesis by PcRightValue;
+  end;
+  Second: (pc_right(fol_pair(b, fol_pair(k, d))) = fol_pair(k, d))
+  proof
+    thus thesis by PcRightValue;
+  end;
+  Tag: (pc_left(fol_pair(k, d)) = k)
+  proof
+    thus thesis by PcLeftValue;
+  end;
+  Path: (pc_right(fol_pair(q, fol_pair(b, fol_pair(k, d)))) = fol_pair(b, fol_pair(k, d)) &
+    pc_right(fol_pair(b, fol_pair(k, d))) = fol_pair(k, d) & pc_left(fol_pair(k, d)) = k
+    implies pc_tag(fol_pair(q, fol_pair(b, fol_pair(k, d)))) = k)
+  proof
+    thus thesis by PilotNestedTag;
+  end;
+  Result: (ex u being set st u = k & pc_tag(fol_pair(q, fol_pair(b, fol_pair(k, d)))) = u)
+  proof
+    take k;
+    thus thesis by First, Second, Tag, Path;
+  end;
+  thus thesis by Result;
+end;
+
+theorem PilotNodeTag:
+  for q, b, k, A, C, d being set holds pc_tag(src_node(q, b, k, A, C, d)) = k
+proof
+  let q, b, k, A, C, d be set;
+  Field: (pc_tag(fol_pair(q, fol_pair(b, fol_pair(k, fol_pair(A, fol_pair(C, d)))))) = k)
+  proof
+    thus thesis by PilotTagPair;
+  end;
+  Node: (ex z being set st z = src_node(q, b, k, A, C, d) & pc_tag(z) = k)
+  proof
+    take fol_pair(q, fol_pair(b, fol_pair(k, fol_pair(A, fol_pair(C, d)))));
+    thus thesis by Field, SrcNodeDef;
+  end;
+  thus thesis by Node;
+end;
+
+theorem PilotReadProjection:
+  for z, b, v, S being set holds (pilot_type_projection z, b, v, S, pc_tag(z))
+proof
+  let z, b, v, S be set;
+  Bare: (pc_tag(src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero)) = src_object)
+  proof
+    thus thesis by PilotNodeTag;
+  end;
+  Named: (pc_tag(src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S)) = src_notation)
+  proof
+    thus thesis by PilotNodeTag;
+  end;
+  Projected: (ex k being set st k = pc_tag(z) & (pilot_type_projection z, b, v, S, k))
+  proof
+    take pc_tag(z);
+    thus thesis by Bare, Named, PilotTypeProjectionDef;
+  end;
+  thus thesis by Projected;
+end;

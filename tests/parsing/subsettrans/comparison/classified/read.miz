@@ -1,0 +1,16 @@
+:: #60 T6. SubsetTrans 32207. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§14.4, 16.2–5, 20.1.4, 20.4.2.
+import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.source.parsing;
+import .leaves, .rows, .tables, .binding;
+
+:: Name the negative existential from PcGetValue. Its proof at the
+:: program point remains an obligation.
+definition
+  let N, t be set;
+  pred PilotNoConflictDef: pilot_no_conflict(N, t) means
+    not (ex v, w being set st (fol_value N, t, v) & (fol_value N, t, w) & v <> w);
+end;
+
+theorem PilotActualGet:
+  for N, t, a being set st (fol_value N, t, a) & (pilot_no_conflict N, t)
+  holds pc_get(N, t) = a
+  by PcGetValue, PilotNoConflictDef;
