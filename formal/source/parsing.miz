@@ -2558,11 +2558,22 @@ definition
   existence by PcLeftExistence;
   uniqueness
   proof
-    Law: (pc_left_unique(z))
+    LawU: (for x, y being set st
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex b being set st z = fol_pair(x, b)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+      (((ex a, b being set st z = fol_pair(a, b)) &
+          ex b being set st z = fol_pair(y, b)) or
+        (not (ex a, b being set st z = fol_pair(a, b)) & y = fol_zero))
+    holds x = y)
     proof
-      thus thesis by PcLeftUniqueness;
+      Inner: (pc_left_unique(z))
+      proof
+        thus thesis by PcLeftUniqueness;
+      end;
+      thus thesis by Inner, PcLeftUniqueDef;
     end;
-    thus thesis by Law, PcLeftUniqueDef;
+    thus thesis by LawU;
   end;
 end;
 
@@ -2702,11 +2713,22 @@ definition
   existence by PcRightExistence;
   uniqueness
   proof
-    Law: (pc_right_unique(z))
+    LawU: (for x, y being set st
+      (((ex a, b being set st z = fol_pair(a, b)) &
+        ex a being set st z = fol_pair(a, x)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & x = fol_zero)) &
+      (((ex a, b being set st z = fol_pair(a, b)) &
+        ex a being set st z = fol_pair(a, y)) or
+      (not (ex a, b being set st z = fol_pair(a, b)) & y = fol_zero))
+    holds x = y)
     proof
-      thus thesis by PcRightUniqueness;
+      Inner: (pc_right_unique(z))
+      proof
+        thus thesis by PcRightUniqueness;
+      end;
+      thus thesis by Inner, PcRightUniqueDef;
     end;
-    thus thesis by Law, PcRightUniqueDef;
+    thus thesis by LawU;
   end;
 end;
 
@@ -3133,11 +3155,24 @@ definition
   existence by PcGetExistence;
   uniqueness
   proof
-    Law: (pc_get_unique(R, k))
+    LawU: (for x, y being set st
+      (((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = x)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & x = fol_zero)) &
+      (((ex v being set st fol_value(R, k, v)) &
+        (for v being set st fol_value(R, k, v) holds v = y)) or
+      ((not (ex v being set st fol_value(R, k, v)) or
+        ex v, w being set st fol_value(R, k, v) & fol_value(R, k, w) & v <> w) & y = fol_zero))
+    holds x = y)
     proof
-      thus thesis by PcGetUniqueness;
+      Inner: (pc_get_unique(R, k))
+      proof
+        thus thesis by PcGetUniqueness;
+      end;
+      thus thesis by Inner, PcGetUniqueDef;
     end;
-    thus thesis by Law, PcGetUniqueDef;
+    thus thesis by LawU;
   end;
 end;
 definition
