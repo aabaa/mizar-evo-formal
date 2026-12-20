@@ -110,6 +110,10 @@ in [fix-round-1.md](fix-round-1.md). Historical observations below retain
 their original scope and limitations.
 The retained-record-only B2-R1 correction is recorded in
 [fix-round-2.md](fix-round-2.md); it repeats no processor/proof checks.
+The current paired-experiment evidence is
+[fix-round-3.md](fix-round-3.md) and its new archive, measured on
+`080d2fc2` / tree `6d30ebc1`. It records agreement and the recoverable
+historical-pack limitation of that exact target snapshot; prior records stand.
 
 ## Author observations, 2026-12-20
 
