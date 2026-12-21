@@ -162,3 +162,14 @@ are identical in the citation comparison.
 No integration or pin, TCB, axiom, inference rule or acceptance change.
 No strict execution, independent R, integrated P ⇒ R, M1c or G3 credit.
 Loop proofs 0/3 and normal returns 0/2 are carried forward. Both issues stay open.
+
+## Limited replay of the corrected syntax (2026-12-22 JST)
+
+This replay tested Formal `aa965130a8d9110d0004eb10cf5cc9fcbe261a51` (tree `3e52f78c4e41fdf8185eb7f88041ccd9f9977542`). The corrected `tests/parsing/subsettrans/token_projection.miz` SHA-256 is `5b9f732facd4352c36ff0babdb59a3b14c87a568727a1c41ca4a192d2cbecb34`. The tracked `terms.miz` remained `5cbaadff028c8eefe2a8c667df1032a2945d99e54a314b83a8ff2c783cafc384`. The historical inputs, hashes and receipts above are unchanged.
+
+- Formal pin `22d63fd0673b9b00e589ef4c363f67ca350277ec`: AST present, **0 syntax diagnostics / 0 recovery nodes** for the corrected file. This is not an audit of its full import graph.
+- Comparison processors `53d49bb51143d03f3f692177904b2c00d81f3b2e` and `9b266be6d7fe0848bf4c5f0c2a35e84d8d72ac07`: `token-projection.py` independently checked **18/18 expected outcomes on each** (5 accepts, 13 expected rejects). All 18 case outputs agree between processors after normalizing only the scratch-root paths.
+- At `terms.miz` bytes 11838..11958 the original citation and import-only variant were rejected (433 items, slot 425); the same interval with the scratch-only changed citation accepted (563, slot 562). The unchanged 31790 case accepted (224, slot 201). The historical original score is **1/4**; **2/4** is the controlled changed-citation experiment only. 18210 and 32207 were not rerun.
+- Run `d5-d4e19a947b3978be62d689ae624a416e` completed on 2026-12-22 01:47:23 JST; wrapper exit 0. Independent audit verified all 166 entries in the supplied evidence manifest. Evidence archive SHA-256: `fa7a099150f5fc0dd20efeeb56321f8d00facbab692a23ba4d533c142a606623`; manifest SHA-256: `b5adb9d99ed2923eb3f7b51e370d98468a149ca09e80bdbe096f16d6469b1284`. Two aggregate files referenced in the fuller host manifest were outside the supplied evidence; all 36 individual stderr records were included.
+
+No full 115-site rerun, Kernel evidence authentication, new accepted original, or merge decision is claimed.
