@@ -1,0 +1,552 @@
+{
+  "project": "mizar-evo-formal",
+  "repository": "aabaa/mizar-evo-formal",
+  "planning_only": true,
+  "sources": {
+    "formal_main": "a50011d3f627edf75c03960a98470f0e14d913d3",
+    "roadmap": "https://github.com/aabaa/mizar-evo-formal/blob/a50011d3f627edf75c03960a98470f0e14d913d3/docs/roadmap.md",
+    "upstream_spec": "aabaa/mizar-evo@22d63fd0673b9b00e589ef4c363f67ca350277ec",
+    "preparation": "https://github.com/aabaa/mizar-evo-formal/issues/60",
+    "prerequisites": "Public GitHub issue Dependencies sections at the planning snapshot; pinned roadmap is contextual, not a substitute for those issue entries."
+  },
+  "nodes": [
+    {
+      "id": "F1",
+      "title": "[INIT-01] Bootstrap project structure and research boundaries",
+      "issue": 1
+    },
+    {
+      "id": "F2",
+      "title": "[INIT-02] Pin upstream language specification and inventory supported fragments",
+      "issue": 2
+    },
+    {
+      "id": "F3",
+      "title": "[LIB-01] Define executable foundation library and capability probes",
+      "issue": 3
+    },
+    {
+      "id": "F4",
+      "title": "[FOL-01] Formalize first-order abstract syntax and signatures",
+      "issue": 4
+    },
+    {
+      "id": "F5",
+      "title": "[FOL-02] Formalize binding, free variables and capture-avoiding substitution",
+      "issue": 5
+    },
+    {
+      "id": "F6",
+      "title": "[FOL-03] Formalize first-order model theory and consequence",
+      "issue": 6
+    },
+    {
+      "id": "F7",
+      "title": "[FOL-04] Specify proof evidence and reference FOL checking rules",
+      "issue": 7
+    },
+    {
+      "id": "F8",
+      "title": "[SRC-01] Formalize source abstract syntax for the initial fragment",
+      "issue": 8
+    },
+    {
+      "id": "F9",
+      "title": "[SRC-02] Formalize environments, scope, import and name resolution",
+      "issue": 9
+    },
+    {
+      "id": "F10",
+      "title": "[TR-01] Define Tracer architecture and pure host boundary",
+      "issue": 10
+    },
+    {
+      "id": "F11",
+      "title": "[SRC-03] Formalize types, attributes and registration closure",
+      "issue": 11
+    },
+    {
+      "id": "F12",
+      "title": "[SRC-04] Formalize definitions and admissibility obligations",
+      "issue": 12
+    },
+    {
+      "id": "F13",
+      "title": "[SRC-05] Formalize overload, coercion, templates and reductions",
+      "issue": 13
+    },
+    {
+      "id": "F14",
+      "title": "[SRC-06] Define source-to-FOL translation and theorem proof obligations",
+      "issue": 14
+    },
+    {
+      "id": "F15",
+      "title": "[TR-02] Research and verify the source-to-AST parsing boundary",
+      "issue": 15
+    },
+    {
+      "id": "F16",
+      "title": "[TR-03] Implement reference resolution and typing algorithms",
+      "issue": 16
+    },
+    {
+      "id": "F17",
+      "title": "[TR-04] Implement reference FOL translation and obligation generation",
+      "issue": 17
+    },
+    {
+      "id": "F18",
+      "title": "[HOST-01] Implement thin Host Wrapper and execution adapter",
+      "issue": 18
+    },
+    {
+      "id": "F19",
+      "title": "[TR-05] Implement production-to-reference FOL translation validation",
+      "issue": 19
+    },
+    {
+      "id": "F20",
+      "title": "[TEST-01] Establish conformance and differential testing corpus",
+      "issue": 20
+    },
+    {
+      "id": "F21",
+      "title": "[SRC-07] Formalize Algorithm semantics and verification-condition generation",
+      "issue": 21
+    },
+    {
+      "id": "F22",
+      "title": "[TR-06] Extend Tracer to Algorithm verification obligations",
+      "issue": 22
+    },
+    {
+      "id": "F23",
+      "title": "[ASSURE-01] Prove formal translation and VC soundness",
+      "issue": 23
+    },
+    {
+      "id": "F24",
+      "title": "[ASSURE-02] Verify the Tracer Algorithms against formal specification",
+      "issue": 24
+    },
+    {
+      "id": "F25",
+      "title": "[ASSURE-03] Implement and verify independent FOL evidence checker",
+      "issue": 25
+    },
+    {
+      "id": "F26",
+      "title": "[ASSURE-04] End-to-end strict verification and bootstrap trust study",
+      "issue": 26
+    },
+    {
+      "id": "F56",
+      "title": "[ASSURE-02 proof continuation] Mechanically verify Tracer and Translation Checker refinement",
+      "issue": 56
+    },
+    {
+      "id": "F60",
+      "title": "[Phase 5 preparation / M1c, X-FORMAL] Reconcile independent formalization with the revised specification",
+      "issue": 60
+    }
+  ],
+  "edges": [
+    {
+      "from": "F2",
+      "to": "F1",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/2"
+    },
+    {
+      "from": "F3",
+      "to": "F2",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/3"
+    },
+    {
+      "from": "F4",
+      "to": "F2",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/4"
+    },
+    {
+      "from": "F5",
+      "to": "F4",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/5"
+    },
+    {
+      "from": "F6",
+      "to": "F4",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/6"
+    },
+    {
+      "from": "F6",
+      "to": "F5",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/6"
+    },
+    {
+      "from": "F7",
+      "to": "F5",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/7"
+    },
+    {
+      "from": "F7",
+      "to": "F6",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/7"
+    },
+    {
+      "from": "F8",
+      "to": "F2",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/8"
+    },
+    {
+      "from": "F8",
+      "to": "F4",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/8"
+    },
+    {
+      "from": "F9",
+      "to": "F8",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/9"
+    },
+    {
+      "from": "F10",
+      "to": "F2",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/10"
+    },
+    {
+      "from": "F10",
+      "to": "F3",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/10"
+    },
+    {
+      "from": "F10",
+      "to": "F4",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/10"
+    },
+    {
+      "from": "F10",
+      "to": "F8",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/10"
+    },
+    {
+      "from": "F11",
+      "to": "F6",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/11"
+    },
+    {
+      "from": "F11",
+      "to": "F9",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/11"
+    },
+    {
+      "from": "F12",
+      "to": "F6",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/12"
+    },
+    {
+      "from": "F12",
+      "to": "F9",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/12"
+    },
+    {
+      "from": "F12",
+      "to": "F11",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/12"
+    },
+    {
+      "from": "F13",
+      "to": "F11",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/13"
+    },
+    {
+      "from": "F13",
+      "to": "F12",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/13"
+    },
+    {
+      "from": "F14",
+      "to": "F5",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/14"
+    },
+    {
+      "from": "F14",
+      "to": "F6",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/14"
+    },
+    {
+      "from": "F14",
+      "to": "F8",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/14"
+    },
+    {
+      "from": "F14",
+      "to": "F9",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/14"
+    },
+    {
+      "from": "F14",
+      "to": "F11",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/14"
+    },
+    {
+      "from": "F14",
+      "to": "F12",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/14"
+    },
+    {
+      "from": "F15",
+      "to": "F3",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/15"
+    },
+    {
+      "from": "F15",
+      "to": "F8",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/15"
+    },
+    {
+      "from": "F15",
+      "to": "F10",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/15"
+    },
+    {
+      "from": "F16",
+      "to": "F8",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/16"
+    },
+    {
+      "from": "F16",
+      "to": "F9",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/16"
+    },
+    {
+      "from": "F16",
+      "to": "F11",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/16"
+    },
+    {
+      "from": "F16",
+      "to": "F12",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/16"
+    },
+    {
+      "from": "F17",
+      "to": "F14",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/17"
+    },
+    {
+      "from": "F17",
+      "to": "F16",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/17"
+    },
+    {
+      "from": "F18",
+      "to": "F10",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/18"
+    },
+    {
+      "from": "F19",
+      "to": "F17",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/19"
+    },
+    {
+      "from": "F19",
+      "to": "F18",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/19"
+    },
+    {
+      "from": "F20",
+      "to": "F2",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/20"
+    },
+    {
+      "from": "F20",
+      "to": "F8",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/20"
+    },
+    {
+      "from": "F20",
+      "to": "F10",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/20"
+    },
+    {
+      "from": "F21",
+      "to": "F6",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/21"
+    },
+    {
+      "from": "F21",
+      "to": "F14",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/21"
+    },
+    {
+      "from": "F22",
+      "to": "F17",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/22"
+    },
+    {
+      "from": "F22",
+      "to": "F21",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/22"
+    },
+    {
+      "from": "F23",
+      "to": "F14",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/23"
+    },
+    {
+      "from": "F23",
+      "to": "F21",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/23"
+    },
+    {
+      "from": "F25",
+      "to": "F7",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/25"
+    },
+    {
+      "from": "F26",
+      "to": "F15",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/26"
+    },
+    {
+      "from": "F26",
+      "to": "F18",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/26"
+    },
+    {
+      "from": "F26",
+      "to": "F19",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/26"
+    },
+    {
+      "from": "F26",
+      "to": "F20",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/26"
+    },
+    {
+      "from": "F26",
+      "to": "F56",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/26"
+    },
+    {
+      "from": "F26",
+      "to": "F25",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/26"
+    },
+    {
+      "from": "F56",
+      "to": "F17",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/56"
+    },
+    {
+      "from": "F56",
+      "to": "F19",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/56"
+    },
+    {
+      "from": "F56",
+      "to": "F22",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/56"
+    },
+    {
+      "from": "F56",
+      "to": "F23",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/56"
+    },
+    {
+      "from": "F56",
+      "to": "F24",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/56"
+    },
+    {
+      "from": "F24",
+      "to": "F17",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/24"
+    },
+    {
+      "from": "F24",
+      "to": "F19",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/24"
+    },
+    {
+      "from": "F24",
+      "to": "F22",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/24"
+    },
+    {
+      "from": "F24",
+      "to": "F23",
+      "type": "depends_on",
+      "source": "https://github.com/aabaa/mizar-evo-formal/issues/24"
+    }
+  ],
+  "constraints": [
+    "Only explicit issue Dependencies entries are transcribed; ordering preferences are not auto-dispatch edges.",
+    "Issue #60 covers preparation only and is not a new execution or release gate.",
+    "Current approval, assigned capacity, dispatch eligibility, terminations and run history are not recorded here. Preserve every existing hold, merge decision, custody constraint and the frozen specification pin."
+  ],
+  "format_version": 1
+}
