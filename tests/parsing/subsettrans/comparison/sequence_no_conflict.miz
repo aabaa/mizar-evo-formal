@@ -1,0 +1,93 @@
+:: #60 W2. TR-02/P0. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§13.8.6, 14.4, 16.3–5.
+import formal.fol.syntax as FolSyntax, formal.source.parsing;
+import .leaves, .tables;
+
+:: The guard of PcGetValue, with the same definition as in #134.
+definition
+  let N, t be set;
+  pred PilotNoConflictDef: pilot_no_conflict(N, t) means
+    not (ex v, w being set st (fol_value N, t, v) & (fol_value N, t, w) & v <> w);
+end;
+
+:: A missing key is allowed here. If two different values existed,
+:: the membership tests would expose both witnesses to the same law.
+theorem PilotFunctionNoConflict:
+  for N, t being set st (pilot_function_at N, t) holds (pilot_no_conflict N, t)
+proof
+  let N, t be set;
+  assume Single: (pilot_function_at N, t);
+  Compare: (ex k being set st k = t &
+    (for x being set st x in {k, x} holds for y being set st y in {k, y} holds
+      ((fol_value N, k, x) & (fol_value N, k, y) implies x = y)))
+  proof
+    take t;
+    thus thesis by Single, PilotFunctionAtDef;
+  end;
+  Impossible: (not (pilot_no_conflict N, t) implies t <> t)
+  proof
+    assume Clash: not (pilot_no_conflict N, t);
+    Rows: (ex x being set st (fol_value N, t, x) & x in {t, x} &
+      (ex y being set st (fol_value N, t, y) & y in {t, y} & x <> y))
+    proof
+      thus thesis by Clash, PilotNoConflictDef, FolValueDef;
+    end;
+    thus thesis by Rows, Compare;
+  end;
+  thus thesis by Impossible;
+end;
+
+:: PilotSlotTotal reads N itself as the graph on n by FolSequenceDef
+:: and FolGraphDef. Name its two conclusions using the pilot predicates.
+theorem PilotSequenceNoConflict:
+  for N, n, t being set st (fol_sequence N, n) & t in n holds (pilot_no_conflict N, t)
+proof
+  let N, n, t be set;
+  assume Input: (fol_sequence N, n) & t in n;
+  Slots: (for R, m, i being set st (fol_sequence R, m) & i in m holds
+    (pilot_has R, i) & (pilot_function_at R, i))
+  proof
+    thus thesis by PilotSlotTotal, PilotHasDef, PilotFunctionAtDef;
+  end;
+  Here: ((fol_sequence N, n) & t in n implies (pilot_has N, t) & (pilot_function_at N, t))
+  proof
+    thus thesis by Slots;
+  end;
+  Graph: (ex R being set st R = N & (fol_graph R, n) & (pilot_function_at R, t))
+  proof
+    take N;
+    thus thesis by Input, Here, FolSequenceDef;
+  end;
+  Exclude: ((pilot_function_at N, t) implies (pilot_no_conflict N, t))
+  proof
+    thus thesis by PilotFunctionNoConflict;
+  end;
+  thus thesis by Graph, Exclude;
+end;
+
+:: Apply the original read law to a supplied row at that same key.
+theorem PilotSequenceGetValue:
+  for N, n, t, a being set st (fol_sequence N, n) & t in n & (fol_value N, t, a)
+  holds pc_get(N, t) = a
+proof
+  let N, n, t, a be set;
+  assume Row: (fol_sequence N, n) & t in n & (fol_value N, t, a);
+  Safe: ((fol_sequence N, n) & t in n implies (pilot_no_conflict N, t))
+  proof
+    thus thesis by PilotSequenceNoConflict;
+  end;
+  Lookup: (for R, k, v being set st (fol_value R, k, v) & (pilot_no_conflict R, k)
+    holds pc_get(R, k) = v)
+  proof
+    thus thesis by PcGetValue, PilotNoConflictDef;
+  end;
+  Read: ((fol_value N, t, a) & (pilot_no_conflict N, t) implies pc_get(N, t) = a)
+  proof
+    thus thesis by Lookup;
+  end;
+  Stored: (ex x being set st x = a & pc_get(N, t) = x)
+  proof
+    take a;
+    thus thesis by Row, Safe, Read;
+  end;
+  thus thesis by Stored;
+end;
