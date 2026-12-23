@@ -13330,3 +13330,236 @@ proof
   end;
   thus thesis by Accepted, New, Sizes;
 end;
+
+:: ec_rup lines 105-110. Use its actual lib_ok return, not success
+:: of an intermediate hint check. Resource errors carry an inner 2.
+theorem EcSeedChecks:
+  for V, C, i, L, s, A, w, E being set st A = lib_ok(w) &
+    (not rup_literals(V, C) implies A = ec_error(fol_zero, i)) &
+    (rup_literals(V, C) implies lib_enumerates(E, s, C)) &
+    ((rup_literals(V, C) & not s in L) implies A = ec_error(fol_two, i))
+  holds rup_literals(V, C) & ec_size_witness(C, s) & s in L
+proof
+  let V, C, i, L, s, A, w, E be set;
+  assume Input: A = lib_ok(w) &
+    (not rup_literals(V, C) implies A = ec_error(fol_zero, i)) &
+    (rup_literals(V, C) implies lib_enumerates(E, s, C)) &
+    ((rup_literals(V, C) & not s in L) implies A = ec_error(fol_two, i));
+  Code: (A = fol_pair(fol_two, w))
+  proof
+    thus thesis by Input, LibOkDef;
+  end;
+  Pair: (ex a, b being set st A = fol_pair(a, b))
+  proof
+    take fol_two;
+    take w;
+    thus thesis by Code;
+  end;
+  Key: (ex b being set st A = fol_pair(fol_two, b))
+  proof
+    take w;
+    thus thesis by Code;
+  end;
+  Shape: (ec_pair_shape(A))
+  proof
+    thus thesis by Pair, EcPairShapeDef;
+  end;
+  Field: (ec_key_of(fol_two, A))
+  proof
+    thus thesis by Key, EcKeyOfDef;
+  end;
+  Tag: (ec_left_result(A, fol_two))
+  proof
+    thus thesis by Shape, Field, EcLeftResultDef;
+  end;
+  Invalid: (A = ec_error(fol_zero, i) implies not ec_left_result(A, fol_two))
+  proof
+    thus thesis by EcErrorReject;
+  end;
+  Over: (A = ec_error(fol_two, i) implies not ec_left_result(A, fol_two))
+  proof
+    thus thesis by EcErrorReject;
+  end;
+  NoError: (A <> ec_error(fol_zero, i) & A <> ec_error(fol_two, i))
+  proof
+    thus thesis by Tag, Invalid, Over;
+  end;
+  Pass: (rup_literals(V, C) & s in L)
+  proof
+    thus thesis by Input, NoError;
+  end;
+  Finite: (fol_finite(C))
+  proof
+    thus thesis by Pass, RupLiteralsDef;
+  end;
+  Measured: (ex F being set st lib_enumerates(F, s, C))
+  proof
+    take E;
+    thus thesis by Input, Pass;
+  end;
+  thus thesis by Pass, Finite, Measured, EcSizeWitnessDef;
+end;
+
+:: The last iteration of a nonempty seed loop. Here m = i+1 and N
+:: is exactly the line 109 update. I witnesses its structural domain.
+:: No rup_map, rup_initial or state-validity premise on the result.
+theorem EcLastSeed:
+  for V, C0, M, i, C, L, s, A, w, E, N, I being set st
+    ec_fetch(C0, trc_successor(i), i, C) &
+    ec_seed(C0, M, i, trc_successor(i)) & ec_bounded_map(V, M, L) &
+    A = lib_ok(w) &
+    (not rup_literals(V, C) implies A = ec_error(fol_zero, i)) &
+    (rup_literals(V, C) implies lib_enumerates(E, s, C)) &
+    ((rup_literals(V, C) & not s in L) implies A = ec_error(fol_two, i)) &
+    N = trc_put(M, trc_successor(i), C) &
+    fol_finite(N) & fol_context(I) & not fol_zero in I & fol_graph(N, I)
+  holds rup_initial(V, C0, N, trc_successor(i)) &
+    rup_state_valid(V, trc_successor(i), N) & ec_bounded_map(V, N, L)
+proof
+  let V, C0, M, i, C, L, s, A, w, E, N, I be set;
+  assume Input: ec_fetch(C0, trc_successor(i), i, C) &
+    ec_seed(C0, M, i, trc_successor(i)) & ec_bounded_map(V, M, L) &
+    A = lib_ok(w) &
+    (not rup_literals(V, C) implies A = ec_error(fol_zero, i)) &
+    (rup_literals(V, C) implies lib_enumerates(E, s, C)) &
+    ((rup_literals(V, C) & not s in L) implies A = ec_error(fol_two, i)) &
+    N = trc_put(M, trc_successor(i), C) &
+    fol_finite(N) & fol_context(I) & not fol_zero in I & fol_graph(N, I);
+  Trace: (A = lib_ok(w) &
+    (not rup_literals(V, C) implies A = ec_error(fol_zero, i)) &
+    (rup_literals(V, C) implies lib_enumerates(E, s, C)) &
+    ((rup_literals(V, C) & not s in L) implies A = ec_error(fol_two, i)))
+  proof
+    thus thesis by Input;
+  end;
+  Check: ((A = lib_ok(w) &
+    (not rup_literals(V, C) implies A = ec_error(fol_zero, i)) &
+    (rup_literals(V, C) implies lib_enumerates(E, s, C)) &
+    ((rup_literals(V, C) & not s in L) implies A = ec_error(fol_two, i))) implies
+    rup_literals(V, C) & ec_size_witness(C, s) & s in L)
+  proof
+    thus thesis by EcSeedChecks;
+  end;
+  Passed: (rup_literals(V, C) & ec_size_witness(C, s) & s in L)
+  proof
+    thus thesis by Trace, Check;
+  end;
+  Fetch: (ec_fetch(C0, trc_successor(i), i, C))
+  proof
+    thus thesis by Input;
+  end;
+  Read: (ec_fetch(C0, trc_successor(i), i, C) implies
+    fol_sequence(C0, trc_successor(i)) & fol_value(C0, i, C) &
+    lib_at(C0, trc_successor(i), i, lib_some(C)))
+  proof
+    thus thesis by EcSequenceAt;
+  end;
+  Source: (fol_sequence(C0, trc_successor(i)))
+  proof
+    thus thesis by Fetch, Read;
+  end;
+  Before: (ec_seed(C0, M, i, trc_successor(i)) & ec_bounded_map(V, M, L))
+  proof
+    thus thesis by Input;
+  end;
+  ReadInput: (ec_fetch(C0, trc_successor(i), i, C) & ec_seed(C0, M, i, trc_successor(i)))
+  proof
+    thus thesis by Input;
+  end;
+  Update: ((ec_has_length(C0) & ec_size_witness(C0, trc_successor(i)) & i in trc_successor(i) &
+    ec_get_result(C0, i, C) & ec_seed(C0, M, i, trc_successor(i))) implies
+    lib_at(C0, trc_successor(i), i, lib_some(C)) &
+    ec_seed(C0, trc_put(M, trc_successor(i), C), trc_successor(i), trc_successor(trc_successor(i))))
+  proof
+    thus thesis by EcSeedRead;
+  end;
+  Lift: (ec_fetch(C0, trc_successor(i), i, C) &
+    ((ec_fetch(C0, trc_successor(i), i, C) & ec_seed(C0, M, i, trc_successor(i))) implies
+    lib_at(C0, trc_successor(i), i, lib_some(C)) &
+    ec_seed(C0, trc_put(M, trc_successor(i), C), trc_successor(i), trc_successor(trc_successor(i)))))
+  proof
+    thus thesis by ReadInput, Update, EcFetchDef;
+  end;
+  Position: (ec_seed(C0, trc_put(M, trc_successor(i), C), trc_successor(i), trc_successor(trc_successor(i))))
+  proof
+    thus thesis by ReadInput, Lift;
+  end;
+  Ready: (ec_bounded_map(V, M, L) & rup_literals(V, C) & ec_size_witness(C, s) & s in L)
+  proof
+    thus thesis by Before, Passed;
+  end;
+  Insert: ((ec_bounded_map(V, M, L) & rup_literals(V, C) & ec_size_witness(C, s) & s in L)
+    implies ec_bounded_map(V, trc_put(M, trc_successor(i), C), L))
+  proof
+    thus thesis by EcBoundedPut;
+  end;
+  Updated: (N = trc_put(M, trc_successor(i), C))
+  proof
+    thus thesis by Input;
+  end;
+  Stored: (ex F being set st F = N & ec_seed(C0, F, trc_successor(i), trc_successor(trc_successor(i))) &
+    ec_bounded_map(V, F, L))
+  proof
+    take trc_put(M, trc_successor(i), C);
+    thus thesis by Updated, Position, Ready, Insert;
+  end;
+  After: (ec_seed(C0, N, trc_successor(i), trc_successor(trc_successor(i))) & ec_bounded_map(V, N, L))
+  proof
+    thus thesis by Stored;
+  end;
+  Shape: (fol_finite(N) & fol_context(I) & not fol_zero in I & fol_graph(N, I))
+  proof
+    thus thesis by Input;
+  end;
+  Domain: (ex J being set st fol_context(J) & not fol_zero in J & fol_graph(N, J))
+  proof
+    take I;
+    thus thesis by Shape;
+  end;
+  Finite: (fol_finite(N))
+  proof
+    thus thesis by Shape;
+  end;
+  Clause: (rup_literals(V, C))
+  proof
+    thus thesis by Passed;
+  end;
+  Bound: (ec_bounded_map(V, N, L))
+  proof
+    thus thesis by After;
+  end;
+  Vars: (rup_variables(V))
+  proof
+    thus thesis by Clause, RupLiteralsDef;
+  end;
+  Rows: (for h, D being set st fol_value(N, h, D) holds rup_literals(V, D))
+  proof
+    let h, D be set;
+    assume Hit: fol_value(N, h, D);
+    Law: (ec_bounded_map(V, N, L) &
+      (for a, B being set st fol_value(N, a, B) holds ec_admitted(V, B, L)))
+    proof
+      thus thesis by Bound, EcBoundedMapDef;
+    end;
+    At: (ec_bounded_map(V, N, L) & (fol_value(N, h, D) implies ec_admitted(V, D, L)))
+    proof
+      thus thesis by Law;
+    end;
+    ValidRow: (ec_admitted(V, D, L))
+    proof
+      thus thesis by At, Hit;
+    end;
+    thus thesis by ValidRow, EcAdmittedDef;
+  end;
+  Map: (rup_map(V, N))
+  proof
+    thus thesis by Vars, Domain, Rows, Finite, RupMapDef;
+  end;
+  Finish: ((ec_seed(C0, N, trc_successor(i), trc_successor(trc_successor(i))) &
+    fol_sequence(C0, trc_successor(i)) & rup_map(V, N)) implies
+    rup_initial(V, C0, N, trc_successor(i)) & rup_state_valid(V, trc_successor(i), N))
+  proof
+    thus thesis by EcSeedComplete;
+  end;
+  thus thesis by After, Map, Source, Finish;
+end;

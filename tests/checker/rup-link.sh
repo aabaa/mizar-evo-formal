@@ -4,6 +4,7 @@
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
 # --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite, --enumeration, --size-tests, --negate, --unit-valid, --primitives, --one-size, --cursor, --dedup, --reach, --natural, --cardinality, --size-cursor, --sequence-rows, --lookup, --active-read and --hint-limit select distinct mutations in the same module.
 # --add-tag selects the checked Add projection and early-return bridge.
+# --last-seed selects the final nonempty initialization step.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -11,7 +12,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor || $mode = --sequence-rows || $mode = --lookup || $mode = --active-read || $mode = --hint-limit || $mode = --add-tag ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor || $mode = --sequence-rows || $mode = --lookup || $mode = --active-read || $mode = --hint-limit || $mode = --add-tag || $mode = --last-seed ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -79,6 +80,14 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --last-seed ]]; then
+  reject error_exit '/^theorem EcSeedChecks:/,/^  Code:/s/A = lib_ok(w)/A = ec_error(fol_zero, i)/'
+  reject omit_literal_gate '/^theorem EcSeedChecks:/,/^  Code:/{ /not rup_literals(V, C) implies/d; }'
+  reject accept_equal_limit '/^theorem EcSeedChecks:/,/^  Code:/s/not s in L/not s in L \& s <> L/'
+  reject skipped_identifier '/^theorem EcLastSeed:/,/^  Trace:/s/N = trc_put(M, trc_successor(i), C)/N = trc_put(M, trc_successor(trc_successor(i)), C)/'
+  exit 0
+fi
 
 if [[ $mode = --add-tag ]]; then
   reject wrong_payload '/^theorem EcOkDecode:/,/^proof$/s/holds z = lib_ok(U)/holds z = lib_ok(fol_zero)/'
