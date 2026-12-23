@@ -1,0 +1,748 @@
+:: ASSURE-03/v1. O 22d63fd0673b9b00e589ef4c363f67ca350277ec,
+:: Sections 13.4, 15.2-4, 16.1-5. Branches of checker/rup.miz.
+import formal.fol.syntax, formal.fol.rup, formal.foundation.collections;
+import .rup_link, .rup_append, .rup_witness, .rup_sequence, .rup_write, .rup_successor;
+
+theorem EcActiveBound:
+  for d, B, V, h, M being set st rup_state_valid(V, h, M) & fol_value(M, d, B)
+  holds d in h or d = h
+proof
+  let d, B, V, h, M be set;
+  assume Input: rup_state_valid(V, h, M) & fol_value(M, d, B);
+  Bound: (ex t being set st t = h & (fol_value(M, d, B) implies (d in t or d = t)))
+  proof
+    take h;
+    thus thesis by Input, RupStateValidDef;
+  end;
+  thus thesis by Input, Bound;
+end;
+
+:: An accepted Add must be above the high-water mark, even after
+:: deletion. Every old key is then strictly below the new identifier.
+theorem EcOldKeysBelow:
+  for d, B, V, h, M, j being set st rup_state_valid(V, h, M) & fol_natural(j) & h in j &
+    fol_value(M, d, B) holds d in j
+proof
+  let d, B, V, h, M, j be set;
+  assume Input: rup_state_valid(V, h, M) & fol_natural(j) & h in j & fol_value(M, d, B);
+  Order: (for x being set st x in j holds fol_subset(x, j))
+  proof
+    thus thesis by Input, FolNaturalDef, FolTransitiveDef;
+  end;
+  Witness: (ex x being set st x = h & fol_subset(x, j))
+  proof
+    take h;
+    thus thesis by Input, Order;
+  end;
+  Small: (fol_subset(h, j))
+  proof
+    thus thesis by Witness;
+  end;
+  Active: (rup_state_valid(V, h, M) & fol_value(M, d, B))
+  proof
+    thus thesis by Input;
+  end;
+  Bound: ((rup_state_valid(V, h, M) & fol_value(M, d, B)) implies (d in h or d = h))
+  proof
+    thus thesis by EcActiveBound;
+  end;
+  Old: (d in h or d = h)
+  proof
+    thus thesis by Active, Bound;
+  end;
+  Member: (d in h implies d in j)
+  proof
+    assume Key: d in h;
+    thus thesis by Small, Key, FolSubsetDef;
+  end;
+  thus thesis by Old, Member, Input;
+end;
+
+:: A stored object has a key and payload. As in EcWitnessedDef,
+:: singleton guards make the witnesses available to later proofs.
+definition
+  let z be object;
+  pred EcStoredDef: ec_stored(z) means
+    ex d, B being set st d in {d} & B in {d, B} & z = fol_pair(d, B);
+end;
+
+definition
+  let M be set;
+  pred EcTableDef: ec_table(M) means
+    for z being object st z in M holds ec_stored(z);
+end;
+
+theorem EcTableBase:
+  ec_table(fol_zero) by EcTableDef, FolZeroDef;
+
+theorem EcTablePut:
+  for M, j, C, N being set st ec_table(M) & ec_put_result(M, j, C, N)
+  holds ec_table(N)
+proof
+  let M, j, C, N be set;
+  assume Input: ec_table(M) & ec_put_result(M, j, C, N);
+  Law: (for z being object holds (z in N iff z = fol_pair(j, C) or
+    (z in M & not (ex w being set st z = fol_pair(j, w)))))
+  proof
+    thus thesis by Input, EcPutResultDef;
+  end;
+  All: (for z being object st z in N holds ec_stored(z))
+  proof
+    let z be object;
+    assume Key: z in N;
+    At: (z in N iff z = fol_pair(j, C) or
+      (z in M & not (ex w being set st z = fol_pair(j, w))))
+    proof
+      thus thesis by Law;
+    end;
+    New: (z = fol_pair(j, C) implies ec_stored(z))
+    proof
+      assume Entry: z = fol_pair(j, C);
+      Hit: (ex d, B being set st d in {d} & B in {d, B} & z = fol_pair(d, B))
+      proof
+        take j;
+        take C;
+        thus thesis by Entry;
+      end;
+      thus thesis by Hit, EcStoredDef;
+    end;
+    Old: (z in M implies ec_stored(z))
+    proof
+      assume Prior: z in M;
+      thus thesis by Prior, Input, EcTableDef;
+    end;
+    thus thesis by At, Key, Old, New;
+  end;
+  thus thesis by All, EcTableDef;
+end;
+
+theorem EcTableSubset:
+  for M, N being set st ec_table(M) & fol_subset(N, M) holds ec_table(N)
+  by EcTableDef, FolSubsetDef;
+
+:: The put at j cannot erase an old pair. Check this at the level
+:: of all stored objects, as required by RupTransitionDef.
+theorem EcAddKeeps:
+  for V, h, M, j, C, N being set st rup_state_valid(V, h, M) & fol_natural(j) &
+    h in j & ec_table(M) & ec_put_result(M, j, C, N)
+  holds fol_subset(M, N)
+proof
+  let V, h, M, j, C, N be set;
+  assume Input: rup_state_valid(V, h, M) & fol_natural(j) &
+    h in j & ec_table(M) & ec_put_result(M, j, C, N);
+  Strict: (for x being set st x in j holds fol_transitive(x) & not x in x)
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  Write: (ec_put_result(M, j, C, N))
+  proof
+    thus thesis by Input;
+  end;
+  All: (for z being object st z in M holds z in N)
+  proof
+    let z be object;
+    assume Key: z in M;
+    Row: (ec_stored(z))
+    proof
+      thus thesis by Input, Key, EcTableDef;
+    end;
+    Keep: (for d being set st d in {d} holds for B being set st B in {d, B} holds
+      z = fol_pair(d, B) implies z in N)
+    proof
+      let d be set;
+      assume First: d in {d};
+      let B be set;
+      assume Second: B in {d, B};
+      assume Shape: z = fol_pair(d, B);
+      Value: (fol_value(M, d, B))
+      proof
+        thus thesis by Shape, Key, FolValueDef;
+      end;
+      Bound: ((rup_state_valid(V, h, M) & fol_natural(j) & h in j &
+        fol_value(M, d, B)) implies d in j)
+      proof
+        thus thesis by EcOldKeysBelow;
+      end;
+      Ready: (rup_state_valid(V, h, M) & fol_natural(j) & h in j & fol_value(M, d, B))
+      proof
+        thus thesis by Input, Value;
+      end;
+      Index: (d in j)
+      proof
+        thus thesis by Bound, Ready;
+      end;
+      Distinct: (d <> j)
+      proof
+        AtKey: (d in j implies fol_transitive(d) & not d in d)
+        proof
+          thus thesis by Strict;
+        end;
+        Clash: (d = j implies not d in j)
+        proof
+          assume Same: d = j;
+          thus thesis by Same, Index, AtKey;
+        end;
+        thus thesis by Index, Clash;
+      end;
+      Law: (ec_put_result(M, j, C, N) implies
+        (fol_value(N, d, B) iff (d = j & B = C) or (d <> j & fol_value(M, d, B))))
+      proof
+        thus thesis by EcPutAt;
+      end;
+      Present: (ex x being set st x = d & fol_value(N, x, B))
+      proof
+        take d;
+        thus thesis by Write, Law, Distinct, Value;
+      end;
+      thus thesis by Shape, Present, FolValueDef;
+    end;
+    thus thesis by Row, Keep, EcStoredDef;
+  end;
+  thus thesis by All, FolSubsetDef;
+end;
+
+definition
+  let M, j, C, N be set;
+  pred EcUnionDef: ec_union(M, j, C, N) means
+    for z being object holds (z in N iff z in M or z = fol_pair(j, C));
+end;
+
+theorem EcAddUnion:
+  for V, h, M, j, C, N being set st rup_state_valid(V, h, M) & fol_natural(j) &
+    h in j & ec_table(M) & ec_put_result(M, j, C, N)
+  holds ec_union(M, j, C, N)
+proof
+  let V, h, M, j, C, N be set;
+  assume Input: rup_state_valid(V, h, M) & fol_natural(j) &
+    h in j & ec_table(M) & ec_put_result(M, j, C, N);
+  Keep: ((rup_state_valid(V, h, M) & fol_natural(j) &
+    h in j & ec_table(M) & ec_put_result(M, j, C, N)) implies fol_subset(M, N))
+  proof
+    thus thesis by EcAddKeeps;
+  end;
+  Prior: (ex A being set st A = M & fol_subset(A, N))
+  proof
+    take M;
+    thus thesis by Keep, Input;
+  end;
+  Law: (for z being object holds (z in N iff z = fol_pair(j, C) or
+    (z in M & not (ex w being set st z = fol_pair(j, w)))))
+  proof
+    thus thesis by Input, EcPutResultDef;
+  end;
+  All: (for z being object holds (z in N iff z in M or z = fol_pair(j, C)))
+  proof
+    let z be object;
+    At: (z in N iff z = fol_pair(j, C) or
+      (z in M & not (ex w being set st z = fol_pair(j, w))))
+    proof
+      thus thesis by Law;
+    end;
+    Old: (z in M implies z in N)
+    proof
+      assume Key: z in M;
+      thus thesis by Key, Prior, FolSubsetDef;
+    end;
+    thus thesis by Old, At;
+  end;
+  thus thesis by All, EcUnionDef;
+end;
+
+:: Derive the high-water part of the next state. The map invariant
+:: (including finiteness) is a separate obligation on N.
+theorem EcAddState:
+  for V, h, M, j, C, N being set st rup_state_valid(V, h, M) & fol_natural(j) &
+    h in j & ec_put_result(M, j, C, N) & rup_map(V, N)
+  holds rup_state_valid(V, j, N)
+proof
+  let V, h, M, j, C, N be set;
+  assume Input: rup_state_valid(V, h, M) & fol_natural(j) &
+    h in j & ec_put_result(M, j, C, N) & rup_map(V, N);
+  Write: (ec_put_result(M, j, C, N))
+  proof
+    thus thesis by Input;
+  end;
+  All: (for d, B being set st fol_value(N, d, B) holds d in j or d = j)
+  proof
+    let d, B be set;
+    assume Hit: fol_value(N, d, B);
+    Law: (ec_put_result(M, j, C, N) implies
+      (fol_value(N, d, B) iff (d = j & B = C) or (d <> j & fol_value(M, d, B))))
+    proof
+      thus thesis by EcPutAt;
+    end;
+    Old: (d <> j implies d in j)
+    proof
+      assume Different: d <> j;
+      Value: (fol_value(M, d, B))
+      proof
+        thus thesis by Hit, Law, Write, Different;
+      end;
+      Ready: (rup_state_valid(V, h, M) & fol_natural(j) & h in j & fol_value(M, d, B))
+      proof
+        thus thesis by Input, Value;
+      end;
+      Bound: ((rup_state_valid(V, h, M) & fol_natural(j) & h in j &
+        fol_value(M, d, B)) implies d in j)
+      proof
+        thus thesis by EcOldKeysBelow;
+      end;
+      thus thesis by Ready, Bound;
+    end;
+    thus thesis by Old;
+  end;
+  State: (ex k being set st k = j & rup_state_valid(V, k, N))
+  proof
+    take j;
+    thus thesis by Input, All, RupStateValidDef;
+  end;
+  thus thesis by State;
+end;
+
+:: One compact Add at the checker boundary. The ordered-hint witness
+:: and the map invariant on the actual write result remain explicit.
+theorem EcAddTransition:
+  for V, h, M, j, C, H, U, N, r, s being set st
+    rup_state_valid(V, h, M) & fol_natural(j) & h in j & ec_table(M) &
+    ec_put_result(M, j, C, N) & rup_map(V, N) & rup_ordered(V, M, C, H, U) &
+    r = fol_pair(fol_zero, fol_pair(j, fol_pair(C, H))) & s = rup_add(j, C, H, U)
+  holds ec_record_matches(r, s) & rup_transition(V, h, M, s, j, N) & ec_table(N)
+proof
+  let V, h, M, j, C, H, U, N, r, s be set;
+  assume Input: rup_state_valid(V, h, M) & fol_natural(j) & h in j & ec_table(M) &
+    ec_put_result(M, j, C, N) & rup_map(V, N) & rup_ordered(V, M, C, H, U) &
+    r = fol_pair(fol_zero, fol_pair(j, fol_pair(C, H))) & s = rup_add(j, C, H, U);
+  Prior: (rup_state_valid(V, h, M) & fol_natural(j) &
+    h in j & ec_table(M) & ec_put_result(M, j, C, N))
+  proof
+    thus thesis by Input;
+  end;
+  Union: ((rup_state_valid(V, h, M) & fol_natural(j) &
+    h in j & ec_table(M) & ec_put_result(M, j, C, N)) implies
+    ec_union(M, j, C, N))
+  proof
+    thus thesis by EcAddUnion;
+  end;
+  Law: (h in j & ec_union(M, j, C, N))
+  proof
+    thus thesis by Prior, Union;
+  end;
+  Check: (s = rup_add(j, C, H, U) & rup_ordered(V, M, C, H, U))
+  proof
+    thus thesis by Input;
+  end;
+  Add: (ex A, B, T being set st s = rup_add(j, A, B, T) & h in j &
+    rup_ordered(V, M, A, B, T) &
+    (for z being object holds (z in N iff z in M or z = fol_pair(j, A))))
+  proof
+    take C;
+    take H;
+    take U;
+    thus thesis by Check, Law, EcUnionDef;
+  end;
+  State: ((rup_state_valid(V, h, M) & fol_natural(j) &
+    h in j & ec_put_result(M, j, C, N) & rup_map(V, N)) implies rup_state_valid(V, j, N))
+  proof
+    thus thesis by EcAddState;
+  end;
+  Ready: (rup_state_valid(V, h, M) & fol_natural(j) &
+    h in j & ec_put_result(M, j, C, N) & rup_map(V, N))
+  proof
+    thus thesis by Input;
+  end;
+  Valid: (rup_state_valid(V, h, M) & rup_state_valid(V, j, N))
+  proof
+    thus thesis by Ready, State;
+  end;
+  Step: (rup_transition(V, h, M, s, j, N))
+  proof
+    thus thesis by Valid, Add, RupTransitionDef;
+  end;
+  Row: (r = fol_pair(fol_zero, fol_pair(j, fol_pair(C, H))) & s = rup_add(j, C, H, U))
+  proof
+    thus thesis by Input;
+  end;
+  Link: ((r = fol_pair(fol_zero, fol_pair(j, fol_pair(C, H))) & s = rup_add(j, C, H, U))
+    implies ec_record_matches(r, s))
+  proof
+    thus thesis by EcAddMatches;
+  end;
+  Table: ((ec_table(M) & ec_put_result(M, j, C, N)) implies ec_table(N))
+  proof
+    thus thesis by EcTablePut;
+  end;
+  Stored: (ec_table(M) & ec_put_result(M, j, C, N))
+  proof
+    thus thesis by Prior;
+  end;
+  thus thesis by Row, Link, Step, Table, Stored;
+end;
+
+:: A Delete retains the same high-water mark. Only inclusion
+:: is needed for validity, even when the last active row is removed.
+theorem EcDeleteState:
+  for V, h, M, N being set st rup_state_valid(V, h, M) & fol_subset(N, M) & rup_map(V, N)
+  holds rup_state_valid(V, h, N)
+proof
+  let V, h, M, N be set;
+  assume Input: rup_state_valid(V, h, M) & fol_subset(N, M) & rup_map(V, N);
+  Left: (for z being object st z in N holds z in M)
+  proof
+    thus thesis by Input, FolSubsetDef;
+  end;
+  All: (for d, B being set st fol_value(N, d, B) holds d in h or d = h)
+  proof
+    let d, B be set;
+    assume Hit: fol_value(N, d, B);
+    At: (fol_pair(d, B) in N implies fol_pair(d, B) in M)
+    proof
+      thus thesis by Left;
+    end;
+    Old: (fol_value(M, d, B))
+    proof
+      thus thesis by Hit, At, FolValueDef;
+    end;
+    Ready: (rup_state_valid(V, h, M) & fol_value(M, d, B))
+    proof
+      thus thesis by Input, Old;
+    end;
+    Bound: ((rup_state_valid(V, h, M) & fol_value(M, d, B)) implies (d in h or d = h))
+    proof
+      thus thesis by EcActiveBound;
+    end;
+    thus thesis by Bound, Ready;
+  end;
+  Mark: (fol_natural(h) & rup_map(V, N))
+  proof
+    thus thesis by Input, RupStateValidDef;
+  end;
+  State: (ex k being set st k = h & rup_state_valid(V, k, N))
+  proof
+    take h;
+    thus thesis by Mark, All, RupStateValidDef;
+  end;
+  thus thesis by State;
+end;
+
+:: The exact difference is the postcondition still to be proved
+:: for the loop of singleton removals. A subset alone would not do.
+definition
+  let M, D, N be set;
+  pred EcDifferenceDef: ec_difference(M, D, N) means
+    for z being object holds
+      (z in N iff z in M & not ex d, C being set st d in D & z = fol_pair(d, C));
+end;
+
+definition
+  let M, D be set;
+  pred EcActiveKeysDef: ec_active_keys(M, D) means
+    for d being set st d in D holds ex C being set st fol_value(M, d, C);
+end;
+
+theorem EcDifferenceSubset:
+  for M, D, N being set st ec_difference(M, D, N) holds fol_subset(N, M)
+proof
+  let M, D, N be set;
+  assume Input: ec_difference(M, D, N);
+  All: (for z being object st z in N holds z in M)
+  proof
+    let z be object;
+    assume Key: z in N;
+    At: (z in N iff z in M & not ex d, C being set st d in D & z = fol_pair(d, C))
+    proof
+      thus thesis by Input, EcDifferenceDef;
+    end;
+    thus thesis by At, Key;
+  end;
+  Included: (ex A being set st A = M & fol_subset(N, A))
+  proof
+    take M;
+    thus thesis by All, FolSubsetDef;
+  end;
+  thus thesis by Included;
+end;
+
+theorem EcDeleteTransition:
+  for V, h, M, D, N, r, s being set st rup_state_valid(V, h, M) & ec_table(M) &
+    fol_finite(D) & D <> fol_zero & ec_active_keys(M, D) & ec_difference(M, D, N) &
+    rup_map(V, N) & r = rup_delete(D) & s = rup_delete(D)
+  holds ec_record_matches(r, s) & rup_transition(V, h, M, s, h, N) & ec_table(N)
+proof
+  let V, h, M, D, N, r, s be set;
+  assume Input: rup_state_valid(V, h, M) & ec_table(M) &
+    fol_finite(D) & D <> fol_zero & ec_active_keys(M, D) & ec_difference(M, D, N) &
+    rup_map(V, N) & r = rup_delete(D) & s = rup_delete(D);
+  Diff: (ec_difference(M, D, N))
+  proof
+    thus thesis by Input;
+  end;
+  Sub: (ec_difference(M, D, N) implies fol_subset(N, M))
+  proof
+    thus thesis by EcDifferenceSubset;
+  end;
+  Smaller: (fol_subset(N, M))
+  proof
+    thus thesis by Diff, Sub;
+  end;
+  Ready: (rup_state_valid(V, h, M) & fol_subset(N, M) & rup_map(V, N))
+  proof
+    thus thesis by Input, Smaller;
+  end;
+  State: ((rup_state_valid(V, h, M) & fol_subset(N, M) & rup_map(V, N))
+    implies rup_state_valid(V, h, N))
+  proof
+    thus thesis by EcDeleteState;
+  end;
+  Valid: (rup_state_valid(V, h, M) & rup_state_valid(V, h, N))
+  proof
+    thus thesis by State, Ready;
+  end;
+  Row: (r = rup_delete(D) & s = rup_delete(D))
+  proof
+    thus thesis by Input;
+  end;
+  Link: ((r = rup_delete(D) & s = rup_delete(D)) implies ec_record_matches(r, s))
+  proof
+    thus thesis by EcDeleteMatches;
+  end;
+  Check: (s = rup_delete(D) & fol_finite(D) & D <> fol_zero & ec_active_keys(M, D))
+  proof
+    thus thesis by Input;
+  end;
+  Delete: (ex A being set st s = rup_delete(A) & h = h &
+    fol_finite(A) & A <> fol_zero &
+    (for d being set st d in A holds ex C being set st fol_value(M, d, C)) &
+    (for z being object holds
+      (z in N iff z in M & not ex d, C being set st d in A & z = fol_pair(d, C))))
+  proof
+    take D;
+    thus thesis by Check, Diff, EcActiveKeysDef, EcDifferenceDef;
+  end;
+  Step: (rup_transition(V, h, M, s, h, N))
+  proof
+    thus thesis by Valid, Delete, RupTransitionDef;
+  end;
+  Table: ((ec_table(M) & fol_subset(N, M)) implies ec_table(N))
+  proof
+    thus thesis by EcTableSubset;
+  end;
+  Stored: (ec_table(M) & fol_subset(N, M))
+  proof
+    thus thesis by Input, Smaller;
+  end;
+  thus thesis by Row, Link, Step, Table, Stored;
+end;
+
+:: This is the indexed transition clause of RupRefutesDef, with
+:: explicit lookups in the reconstructed event and state sequences.
+definition
+  let V, F, W, i be set;
+  pred EcTransitionAtDef: ec_transition_at(V, F, W, i) means
+    ex t, h, M, s, j, N being set st
+      fol_successor(i, t) & fol_value(W, i, rup_state(h, M)) &
+      fol_value(F, i, s) & fol_value(W, t, rup_state(j, N)) &
+      rup_transition(V, h, M, s, j, N);
+end;
+
+theorem EcWriteRow:
+  for E, i, s, F being set st ec_put_result(E, i, s, F)
+  holds fol_value(F, i, s)
+proof
+  let E, i, s, F be set;
+  assume Write: ec_put_result(E, i, s, F);
+  Hit: (ec_put_result(E, i, s, F) implies
+    (fol_value(F, i, s) iff (i = i & s = s) or (i <> i & fol_value(E, i, s))))
+  proof
+    thus thesis by EcPutAt;
+  end;
+  Stored: (ex b being set st b = s & fol_value(F, i, b))
+  proof
+    take s;
+    thus thesis by Hit, Write;
+  end;
+  thus thesis by Stored;
+end;
+
+:: The state write at t preserves the old state at i. No assumption
+:: about either lookup in W or about the new event lookup in F.
+theorem EcTraceWrite:
+  for V, E, F, Z, W, i, t, h, M, s, j, N being set st
+    fol_successor(i, t) &
+    fol_value(Z, i, rup_state(h, M)) & rup_transition(V, h, M, s, j, N) &
+    ec_put_result(E, i, s, F) & ec_put_result(Z, t, rup_state(j, N), W)
+  holds ec_transition_at(V, F, W, i)
+proof
+  let V, E, F, Z, W, i, t, h, M, s, j, N be set;
+  assume Input: fol_successor(i, t) &
+    fol_value(Z, i, rup_state(h, M)) & rup_transition(V, h, M, s, j, N) &
+    ec_put_result(E, i, s, F) & ec_put_result(Z, t, rup_state(j, N), W);
+  Next: (fol_successor(i, t))
+  proof
+    thus thesis by Input;
+  end;
+  Member: (i in t iff i in i or i = i)
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  Strict: (for x being set st x in t holds fol_transitive(x) & not x in x)
+  proof
+    thus thesis by Next, FolSuccessorDef, FolNaturalDef;
+  end;
+  Key: (i in t)
+  proof
+    thus thesis by Member;
+  end;
+  Distinct: (i <> t)
+  proof
+    AtKey: (i in t implies fol_transitive(i) & not i in i)
+    proof
+      thus thesis by Strict;
+    end;
+    Clash: (i = t implies not i in t)
+    proof
+      assume Same: i = t;
+      thus thesis by Same, Key, AtKey;
+    end;
+    thus thesis by Key, Clash;
+  end;
+  Write: (ec_put_result(Z, t, rup_state(j, N), W))
+  proof
+    thus thesis by Input;
+  end;
+  Keep: (ec_put_result(Z, t, rup_state(j, N), W) implies
+    (fol_value(W, i, rup_state(h, M)) iff (i = t & rup_state(h, M) = rup_state(j, N)) or
+      (i <> t & fol_value(Z, i, rup_state(h, M)))))
+  proof
+    thus thesis by EcPutAt;
+  end;
+  Old: (fol_value(Z, i, rup_state(h, M)))
+  proof
+    thus thesis by Input;
+  end;
+  Before: (fol_value(W, i, rup_state(h, M)))
+  proof
+    thus thesis by Keep, Write, Distinct, Old;
+  end;
+  State: (ec_put_result(Z, t, rup_state(j, N), W) implies fol_value(W, t, rup_state(j, N)))
+  proof
+    thus thesis by EcWriteRow;
+  end;
+  After: (fol_value(W, t, rup_state(j, N)))
+  proof
+    thus thesis by State, Write;
+  end;
+  Put: (ec_put_result(E, i, s, F))
+  proof
+    thus thesis by Input;
+  end;
+  Event: (ec_put_result(E, i, s, F) implies fol_value(F, i, s))
+  proof
+    thus thesis by EcWriteRow;
+  end;
+  At: (fol_value(F, i, s))
+  proof
+    thus thesis by Put, Event;
+  end;
+  Step: (rup_transition(V, h, M, s, j, N))
+  proof
+    thus thesis by Input;
+  end;
+  Trace: (ex a, b, c, d, e, f being set st
+    fol_successor(i, a) & fol_value(W, i, rup_state(b, c)) &
+    fol_value(F, i, d) & fol_value(W, a, rup_state(e, f)) &
+    rup_transition(V, b, c, d, e, f))
+  proof
+    take t;
+    take h;
+    take M;
+    take s;
+    take j;
+    take N;
+    thus thesis by Next, Before, At, After, Step;
+  end;
+  thus thesis by Trace, EcTransitionAtDef;
+end;
+
+:: Apply the one-step clause to the very F written at the current
+:: input. Project to #153's generated sequence only after establishing
+:: both input alignment and the state transition on this same F.
+theorem EcTraceOutput:
+  for records, V, E, F, Z, W, i, t, h, M, s, j, N, r being set st
+    ec_output(E, i) & ec_witness_prefix(records, E, i) &
+    fol_successor(i, t) & fol_value(records, i, r) & ec_record_matches(r, s) &
+    fol_value(Z, i, rup_state(h, M)) & rup_transition(V, h, M, s, j, N) &
+    ec_put_result(E, i, s, F) & ec_put_result(Z, t, rup_state(j, N), W)
+  holds ec_output(F, t) & ec_aligned(records, F, t) & ec_transition_at(V, F, W, i) &
+    ec_generated(records, E, i, t, s)
+proof
+  let records, V, E, F, Z, W, i, t, h, M, s, j, N, r be set;
+  assume Input: ec_output(E, i) & ec_witness_prefix(records, E, i) &
+    fol_successor(i, t) & fol_value(records, i, r) & ec_record_matches(r, s) &
+    fol_value(Z, i, rup_state(h, M)) & rup_transition(V, h, M, s, j, N) &
+    ec_put_result(E, i, s, F) & ec_put_result(Z, t, rup_state(j, N), W);
+  Ready: (fol_successor(i, t) &
+    fol_value(Z, i, rup_state(h, M)) & rup_transition(V, h, M, s, j, N) &
+    ec_put_result(E, i, s, F) & ec_put_result(Z, t, rup_state(j, N), W))
+  proof
+    thus thesis by Input;
+  end;
+  Step: ((fol_successor(i, t) &
+    fol_value(Z, i, rup_state(h, M)) & rup_transition(V, h, M, s, j, N) &
+    ec_put_result(E, i, s, F) & ec_put_result(Z, t, rup_state(j, N), W))
+    implies ec_transition_at(V, F, W, i))
+  proof
+    thus thesis by EcTraceWrite;
+  end;
+  Trace: (ec_transition_at(V, F, W, i))
+  proof
+    thus thesis by Ready, Step;
+  end;
+  Prior: (ec_output(E, i) & ec_witness_prefix(records, E, i) &
+    ec_put_result(E, i, s, F) & fol_successor(i, t) &
+    fol_value(records, i, r) & ec_record_matches(r, s))
+  proof
+    thus thesis by Input;
+  end;
+  Advance: ((ec_output(E, i) & ec_witness_prefix(records, E, i) &
+    ec_put_result(E, i, s, F) & fol_successor(i, t) &
+    fol_value(records, i, r) & ec_record_matches(r, s))
+    implies ec_output(F, t) & ec_aligned(records, F, t))
+  proof
+    thus thesis by EcOutputStep;
+  end;
+  Apply: (ec_writing(records, E, i, s, F) &
+    ((ec_writing(records, E, i, s, F) &
+      fol_successor(i, t) & fol_value(records, i, r) & ec_record_matches(r, s))
+      implies ec_output(F, t) & ec_aligned(records, F, t)))
+  proof
+    thus thesis by Prior, Advance, EcWritingDef;
+  end;
+  Row: (fol_successor(i, t) & fol_value(records, i, r) & ec_record_matches(r, s))
+  proof
+    thus thesis by Prior;
+  end;
+  Output: (ec_output(F, t) & ec_aligned(records, F, t))
+  proof
+    thus thesis by Row, Apply;
+  end;
+  Write: (ec_output(E, i) & ec_put_result(E, i, s, F) & fol_successor(i, t) & ec_output(F, t))
+  proof
+    thus thesis by Prior, Output;
+  end;
+  Append: ((ec_output(E, i) & ec_put_result(E, i, s, F) & fol_successor(i, t) & ec_output(F, t))
+    implies lib_append(E, i, s, F))
+  proof
+    thus thesis by EcWriteAppend;
+  end;
+  Event: (ec_put_result(E, i, s, F) & lib_append(E, i, s, F))
+  proof
+    thus thesis by Write, Append;
+  end;
+  Generated: (ex G being set st ec_put_result(E, i, s, G) & lib_append(E, i, s, G) &
+    ec_output(G, t) & ec_aligned(records, G, t))
+  proof
+    take F;
+    thus thesis by Event, Output;
+  end;
+  thus thesis by Output, Trace, Generated, EcGeneratedDef;
+end;
