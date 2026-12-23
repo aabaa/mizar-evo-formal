@@ -10500,3 +10500,385 @@ proof
   end;
   thus thesis by Result, EcEnumerableDef;
 end;
+
+:: TrcSizeDef (tracer/values.miz, lines 67-72) specifies a length.
+:: The graph is hidden even when comparing two candidate results.
+definition
+  let D, n be set;
+  pred EcSizeValueDef: ec_size_value(D, n) means
+    for m being set holds (ec_size_witness(D, m) iff m = n);
+end;
+
+theorem EcSizeExact:
+  for D, E, n being set st fol_finite(D) & lib_enumerates(E, n, D)
+  holds ec_size_value(D, n)
+proof
+  let D, E, n be set;
+  assume Enum: fol_finite(D) & lib_enumerates(E, n, D);
+  All: (for m being set holds (ec_size_witness(D, m) iff m = n))
+  proof
+    let m be set;
+    Each: (for F being set st F in ec_only(F) holds lib_enumerates(F, m, D) implies m = n)
+    proof
+      let F be set;
+      assume Guard: F in ec_only(F);
+      assume Other: lib_enumerates(F, m, D);
+      Equal: ((lib_enumerates(E, n, D) & lib_enumerates(F, m, D)) implies n = m)
+      proof
+        thus thesis by EcEnumerationLengthUnique;
+      end;
+      thus thesis by Equal, Enum, Other;
+    end;
+    Forward: (ec_size_witness(D, m) implies m = n)
+    proof
+      assume Body: ec_size_witness(D, m);
+      Witness: (ex F being set st F in ec_only(F) & lib_enumerates(F, m, D))
+      proof
+        thus thesis by Body, EcOnlyDef, EcSizeWitnessDef;
+      end;
+      thus thesis by Each, Witness;
+    end;
+    Back: (m = n implies ex F being set st lib_enumerates(F, m, D))
+    proof
+      assume Same: m = n;
+      take E;
+      thus thesis by Same, Enum;
+    end;
+    thus thesis by Forward, Back, Enum, EcSizeWitnessDef;
+  end;
+  thus thesis by All, EcSizeValueDef;
+end;
+
+:: The exact graph of the guarded declaration on every finite input.
+:: Only the length is unique. No Tracer function or choice of order
+:: is used to construct it.
+definition
+  let D be set;
+  pred EcMeasuredDef: ec_measured(D) means
+    ex n being set st fol_natural(n) & ec_size_witness(D, n) & ec_size_value(D, n);
+end;
+
+theorem EcTrcSizeContract:
+  for D being set st fol_finite(D)
+  holds ex n being set st fol_natural(n) & ec_size_witness(D, n) & ec_size_value(D, n)
+proof
+  let D be set;
+  assume Finite: fol_finite(D);
+  Rule: (for A being set st fol_finite(A) holds
+    (ex E, n being set st lib_enumerates(E, n, A)))
+  proof
+    thus thesis by EcEnumerationExists;
+  end;
+  Lift: (fol_finite(D) & (fol_finite(D) implies ec_enumerable(D)))
+  proof
+    thus thesis by Rule, Finite, EcEnumerableDef;
+  end;
+  Exists: (ec_enumerable(D))
+  proof
+    thus thesis by Lift;
+  end;
+  Source: (ex E, n being set st E in ec_only(E) & n in ec_bits(E, n) &
+    lib_enumerates(E, n, D))
+  proof
+    thus thesis by Exists, EcEnumerableDef, EcOnlyDef, EcBitsDef;
+  end;
+  Each: (for E being set st E in ec_only(E) holds
+    for n being set st n in ec_bits(E, n) holds lib_enumerates(E, n, D) implies ec_measured(D))
+  proof
+    let E be set;
+    assume Graph: E in ec_only(E);
+    let n be set;
+    assume Bound: n in ec_bits(E, n);
+    assume Enum: lib_enumerates(E, n, D);
+    Natural: (fol_natural(n))
+    proof
+      thus thesis by Enum, LibEnumeratesDef, FolSequenceDef;
+    end;
+    Body: (ex F being set st lib_enumerates(F, n, D))
+    proof
+      take E;
+      thus thesis by Enum;
+    end;
+    Value: (ec_size_witness(D, n))
+    proof
+      thus thesis by Body, Finite, EcSizeWitnessDef;
+    end;
+    Exact: ((fol_finite(D) & lib_enumerates(E, n, D)) implies ec_size_value(D, n))
+    proof
+      thus thesis by EcSizeExact;
+    end;
+    All: (ec_size_value(D, n))
+    proof
+      thus thesis by Exact, Finite, Enum;
+    end;
+    Found: (ex k being set st fol_natural(k) & ec_size_witness(D, k) & ec_size_value(D, k))
+    proof
+      take n;
+      thus thesis by Natural, Value, All;
+    end;
+    thus thesis by Found, EcMeasuredDef;
+  end;
+  Result: (ex A being set st A = D & ec_measured(A))
+  proof
+    take D;
+    thus thesis by Source, Each;
+  end;
+  thus thesis by Result, EcMeasuredDef;
+end;
+
+:: Match the counter in a completed or intermediate packing state
+:: to every possible size result for the values seen at that cursor.
+theorem EcPackedSize:
+  for E, i, A, F, k, D being set st ec_visited(E, i, D) & ec_packed(E, i, A, F, k)
+  holds fol_finite(D) & ec_size_value(D, k)
+proof
+  let E, i, A, F, k, D be set;
+  assume Input: ec_visited(E, i, D) & ec_packed(E, i, A, F, k);
+  Finish: ((ec_visited(E, i, D) & ec_packed(E, i, A, F, k)) implies
+    fol_finite(D) & lib_enumerates(F, k, D))
+  proof
+    thus thesis by EcPackEnd;
+  end;
+  Ready: (fol_finite(D) & lib_enumerates(F, k, D))
+  proof
+    thus thesis by Finish, Input;
+  end;
+  Exact: ((fol_finite(D) & lib_enumerates(F, k, D)) implies
+    ec_size_value(D, k))
+  proof
+    thus thesis by EcSizeExact;
+  end;
+  Result: (ex t being set st t = k & ec_size_value(D, t))
+  proof
+    take k;
+    thus thesis by Ready, Exact;
+  end;
+  thus thesis by Ready, Result;
+end;
+
+:: A counter update for the distinct values in a listing. The two
+:: input sets describe consecutive prefixes. They need not differ.
+definition
+  let D, B, v, k be set;
+  pred EcCountDef: ec_count(D, B, v, k) means
+    ec_size_value(D, k) & (v in D implies ec_size_value(B, k)) &
+    (not v in D implies ec_size_value(B, trc_successor(k)));
+end;
+
+theorem EcPackedCount:
+  for E, n, i, j, v, D, B, A, F, k being set st ec_cursor(E, n, i, j, v) &
+    ec_visited(E, i, D) & ec_visited(E, j, B) & ec_packed(E, i, A, F, k)
+  holds ec_count(D, B, v, k)
+proof
+  let E, n, i, j, v, D, B, A, F, k be set;
+  assume Input: ec_cursor(E, n, i, j, v) & ec_visited(E, i, D) &
+    ec_visited(E, j, B) & ec_packed(E, i, A, F, k);
+  Old: ((ec_visited(E, i, D) & ec_packed(E, i, A, F, k)) implies
+    fol_finite(D) & ec_size_value(D, k))
+  proof
+    thus thesis by EcPackedSize;
+  end;
+  Count: (ec_size_value(D, k))
+  proof
+    thus thesis by Input, Old;
+  end;
+  Select: (ec_keep(E, i, v) iff not v in D)
+  proof
+    Row: (fol_value(E, i, v))
+    proof
+      thus thesis by Input, EcCursorDef;
+    end;
+    Seen: (v in D iff ec_listed(E, i, v))
+    proof
+      thus thesis by Input, EcVisitedDef;
+    end;
+    thus thesis by Row, Seen, EcKeepDef;
+  end;
+  Step: ((ec_cursor(E, n, i, j, v) & ec_packed(E, i, A, F, k)) implies
+    (ec_keep(E, i, v) implies
+      ec_packed(E, j, trc_union(A, {v}), trc_put(F, k, v), trc_successor(k))) &
+    (not ec_keep(E, i, v) implies ec_packed(E, j, A, F, k)))
+  proof
+    thus thesis by EcPackSelect;
+  end;
+  Next: (ec_visited(E, j, B))
+  proof
+    thus thesis by Input;
+  end;
+  Ready: (ec_cursor(E, n, i, j, v) & ec_packed(E, i, A, F, k))
+  proof
+    thus thesis by Input;
+  end;
+  Same: (v in D implies ec_size_value(B, k))
+  proof
+    assume Present: v in D;
+    Keep: (ec_packed(E, j, A, F, k))
+    proof
+      thus thesis by Select, Present, Ready, Step;
+    end;
+    Exact: ((ec_visited(E, j, B) & ec_packed(E, j, A, F, k)) implies
+      fol_finite(B) & ec_size_value(B, k))
+    proof
+      thus thesis by EcPackedSize;
+    end;
+    thus thesis by Keep, Next, Exact;
+  end;
+  More: (not v in D implies ec_size_value(B, trc_successor(k)))
+  proof
+    assume Fresh: not v in D;
+    Grow: (ec_packed(E, j, trc_union(A, {v}), trc_put(F, k, v), trc_successor(k)))
+    proof
+      thus thesis by Select, Fresh, Ready, Step;
+    end;
+    Exact: ((ec_visited(E, j, B) &
+      ec_packed(E, j, trc_union(A, {v}), trc_put(F, k, v), trc_successor(k))) implies
+      fol_finite(B) & ec_size_value(B, trc_successor(k)))
+    proof
+      thus thesis by EcPackedSize;
+    end;
+    thus thesis by Grow, Next, Exact;
+  end;
+  Result: (ex t being set st t = k & ec_size_value(D, t) &
+    (v in D implies ec_size_value(B, t)) &
+    (not v in D implies ec_size_value(B, trc_successor(t))))
+  proof
+    take k;
+    thus thesis by Count, Same, More;
+  end;
+  thus thesis by Result, EcCountDef;
+end;
+
+:: The observable update on reading v. The old size is specified
+:: only by TrcSizeDef's guard and body. No auxiliary state, output
+:: listing or proposed size for the next prefix is required.
+theorem EcSizeCursor:
+  for E, n, i, j, v, D, k being set st ec_cursor(E, n, i, j, v) &
+    ec_visited(E, i, D) & ec_size_witness(D, k)
+  holds (v in D implies ec_size_value(trc_union(D, {v}), k)) &
+    (not v in D implies ec_size_value(trc_union(D, {v}), trc_successor(k)))
+proof
+  let E, n, i, j, v, D, k be set;
+  assume Input: ec_cursor(E, n, i, j, v) & ec_visited(E, i, D) & ec_size_witness(D, k);
+  Seq: (fol_sequence(E, n) & i in n)
+  proof
+    thus thesis by Input, EcCursorDef;
+  end;
+  Natural: (fol_natural(n))
+  proof
+    thus thesis by Seq, FolSequenceDef;
+  end;
+  Domain: (fol_natural(n) implies ec_segment(n))
+  proof
+    thus thesis by EcNaturalSegment;
+  end;
+  All: ((fol_sequence(E, n) & ec_segment(n)) implies ec_below(E, n) & ec_reachable(E, n))
+  proof
+    thus thesis by EcReachAll;
+  end;
+  Below: (ec_below(E, n))
+  proof
+    thus thesis by Seq, Natural, Domain, All;
+  end;
+  State: (ec_reachable(E, i))
+  proof
+    thus thesis by Below, Seq, EcBelowDef;
+  end;
+  Source: (ex A, F, t being set st A in {A} & F in {A, F} & t in trc_union(t, {t}) &
+    ec_packed(E, i, A, F, t))
+  proof
+    thus thesis by State, EcReachableDef;
+  end;
+  Visit: (ec_visit(D, v, trc_union(D, {v})))
+  proof
+    thus thesis by EcUnionVisit;
+  end;
+  Advance: ((ec_cursor(E, n, i, j, v) & ec_visited(E, i, D) &
+    ec_visit(D, v, trc_union(D, {v}))) implies ec_visited(E, j, trc_union(D, {v})))
+  proof
+    thus thesis by EcPackVisit;
+  end;
+  Ready: (ec_cursor(E, n, i, j, v) & ec_visited(E, i, D) &
+    ec_visited(E, j, trc_union(D, {v})))
+  proof
+    thus thesis by Input, Visit, Advance;
+  end;
+  Each: (for A being set st A in {A} holds
+    for F being set st F in {A, F} holds
+    for t being set st t in trc_union(t, {t}) holds
+    ec_packed(E, i, A, F, t) implies ec_count(D, trc_union(D, {v}), v, k))
+  proof
+    let A be set;
+    assume Seen: A in {A};
+    let F be set;
+    assume Graph: F in {A, F};
+    let t be set;
+    assume Guard: t in trc_union(t, {t});
+    assume Packed: ec_packed(E, i, A, F, t);
+    Step: ((ec_cursor(E, n, i, j, v) & ec_visited(E, i, D) &
+      ec_visited(E, j, trc_union(D, {v})) & ec_packed(E, i, A, F, t)) implies
+      ec_count(D, trc_union(D, {v}), v, t))
+    proof
+      thus thesis by EcPackedCount;
+    end;
+    Values: (ec_count(D, trc_union(D, {v}), v, t))
+    proof
+      thus thesis by Ready, Packed, Step;
+    end;
+    Old: (ec_size_value(D, t))
+    proof
+      thus thesis by Values, EcCountDef;
+    end;
+    Exact: (ec_size_witness(D, k) iff k = t)
+    proof
+      thus thesis by Old, EcSizeValueDef;
+    end;
+    Same: (k = t)
+    proof
+      thus thesis by Input, Exact;
+    end;
+    thus thesis by Same, Values;
+  end;
+  Result: (ex q being set st q = k & ec_count(D, trc_union(D, {v}), v, q))
+  proof
+    take k;
+    thus thesis by Each, Source;
+  end;
+  thus thesis by Result, EcCountDef;
+end;
+
+:: Read the two branch tests of checker/rup.miz lines 76 and 81
+:: from the scalar result alone, without a visible enumeration.
+theorem EcSizeDecision:
+  for R, n being set st ec_size_witness(R, n)
+  holds (R = fol_zero iff n = fol_zero) & (n = fol_one iff ec_singleton(R))
+proof
+  let R, n be set;
+  assume Value: ec_size_witness(R, n);
+  Body: (ex F being set st F in ec_only(F) & lib_enumerates(F, n, R))
+  proof
+    thus thesis by Value, EcSizeWitnessDef, EcOnlyDef;
+  end;
+  Each: (for F being set st F in ec_only(F) holds lib_enumerates(F, n, R) implies
+    (n = fol_zero iff R = fol_zero) & (n = fol_one iff ec_singleton(R)))
+  proof
+    let F be set;
+    assume Guard: F in ec_only(F);
+    assume Enum: lib_enumerates(F, n, R);
+    Zero: (lib_enumerates(F, n, R) implies (n = fol_zero iff R = fol_zero))
+    proof
+      thus thesis by EcEnumZeroIff;
+    end;
+    Unit: (lib_enumerates(F, n, R) implies (n = fol_one iff ec_singleton(R)))
+    proof
+      thus thesis by EcEnumOneIff;
+    end;
+    thus thesis by Enum, Zero, Unit;
+  end;
+  Result: (ex k being set st k = n &
+    (k = fol_zero iff R = fol_zero) & (k = fol_one iff ec_singleton(R)))
+  proof
+    take n;
+    thus thesis by Each, Body;
+  end;
+  thus thesis by Result;
+end;
