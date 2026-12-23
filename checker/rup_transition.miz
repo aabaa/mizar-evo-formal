@@ -2,6 +2,7 @@
 :: Sections 13.4, 15.2-4, 16.1-5. Branches of checker/rup.miz.
 import formal.fol.syntax, formal.fol.rup, formal.foundation.collections;
 import .rup_link, .rup_append, .rup_witness, .rup_sequence, .rup_write, .rup_successor;
+import ..tracer.values;
 
 theorem EcActiveBound:
   for d, B, V, h, M being set st rup_state_valid(V, h, M) & fol_value(M, d, B)
@@ -6538,4 +6539,321 @@ proof
   end;
   take ec_only(fol_pair(fol_zero, T));
   thus thesis by All, Hit, Shape;
+end;
+
+:: Tracer set operations in checker/rup.miz. The linked fixture uses
+:: the three unmodified mathematical declarations from tracer/values.miz.
+:: Execution and the size function remain separate obligations.
+theorem EcUnionGrow:
+  for T, R being set holds ec_grow(T, R, trc_union(T, R))
+  by EcGrowDef, TrcUnionDef;
+
+theorem EcWriteResult:
+  for U, j, W being set holds ec_put_result(U, j, W, trc_put(U, j, W))
+  by EcPutResultDef, TrcPutDef;
+
+theorem EcUnionVisit:
+  for A, l being set holds ec_visit(A, l, trc_union(A, {l}))
+proof
+  let A, l be set;
+  Same: (ec_bits(l, l) = {l})
+  proof
+    thus thesis by EcBitsDef;
+  end;
+  Step: (ex B being set st B = {l} & ec_visit(A, l, trc_union(A, B)))
+  proof
+    take ec_bits(l, l);
+    thus thesis by Same, EcBitsDef, TrcUnionDef, EcVisitDef;
+  end;
+  thus thesis by Step;
+end;
+
+:: The successor computed at line 75 is the very index used by
+:: the FOL-04 witness. The ordinal successor may come from EcLengthStep.
+theorem EcNextIndex:
+  for i, j being set st fol_successor(i, j)
+  holds trc_successor(i) = j
+proof
+  let i, j be set;
+  assume Next: fol_successor(i, j);
+  Step: (ec_visit(i, i, trc_union(i, {i})))
+  proof
+    thus thesis by EcUnionVisit;
+  end;
+  Both: (for z being object holds (z in j iff z in trc_union(i, {i})))
+  proof
+    let z be object;
+    Left: (z in j iff z in i or z = i)
+    proof
+      thus thesis by Next, FolSuccessorDef;
+    end;
+    Right: (z in trc_union(i, {i}) iff z in i or z = i)
+    proof
+      thus thesis by Step, EcVisitDef;
+    end;
+    thus thesis by Left, Right;
+  end;
+  Equal: (j = trc_union(i, {i}))
+  proof
+    thus thesis by Both;
+  end;
+  Common: (ex m being set st trc_successor(i) = m & j = m)
+  proof
+    take trc_union(i, {i});
+    thus thesis by Equal, TrcSuccessorDef;
+  end;
+  thus thesis by Common;
+end;
+
+:: Lines 68-74. The sign branch and decoded literal are inputs.
+:: The two outcomes now refer to the actual set expression written
+:: by the scan. A tracks visits and does not occur at runtime.
+theorem EcUnionScan:
+  for V, D, A, s, t, v, T, R being set st rup_literals(V, D) &
+    fol_pair(s, v) in D & ec_sign_branch(s, t) & ec_scan(A, T, R) &
+    not fol_pair(s, v) in T
+  holds (fol_pair(t, v) in T implies
+    ec_scan(trc_union(A, {fol_pair(s, v)}), T, R)) &
+    (not fol_pair(t, v) in T implies
+    ec_scan(trc_union(A, {fol_pair(s, v)}), T, trc_union(R, {fol_pair(s, v)})))
+proof
+  let V, D, A, s, t, v, T, R be set;
+  assume Input: rup_literals(V, D) & fol_pair(s, v) in D & ec_sign_branch(s, t) &
+    ec_scan(A, T, R) & not fol_pair(s, v) in T;
+  Decode: ((rup_literals(V, D) & fol_pair(s, v) in D & ec_sign_branch(s, t))
+    implies ec_scan_sign(s, t, v) & v in V)
+  proof
+    thus thesis by EcNegatedDecode;
+  end;
+  Guard: (rup_literals(V, D) & fol_pair(s, v) in D & ec_sign_branch(s, t))
+  proof
+    thus thesis by Input;
+  end;
+  Sign: (ec_scan_sign(s, t, v))
+  proof
+    thus thesis by Guard, Decode;
+  end;
+  Visit: (ec_visit(A, fol_pair(s, v), trc_union(A, {fol_pair(s, v)})))
+  proof
+    thus thesis by EcUnionVisit;
+  end;
+  Ready: (ec_scan(A, T, R) & ec_visit(A, fol_pair(s, v), trc_union(A, {fol_pair(s, v)})) &
+    not fol_pair(s, v) in T & ec_scan_sign(s, t, v))
+  proof
+    thus thesis by Input, Visit, Sign;
+  end;
+  Skip: (fol_pair(t, v) in T implies ec_scan(trc_union(A, {fol_pair(s, v)}), T, R))
+  proof
+    assume Blocked: fol_pair(t, v) in T;
+    Branch: (ec_scan_branch(s, t, v, T, R, R))
+    proof
+      thus thesis by Blocked, EcScanBranchDef;
+    end;
+    Step: ((ec_scan(A, T, R) & ec_visit(A, fol_pair(s, v), trc_union(A, {fol_pair(s, v)})) &
+      not fol_pair(s, v) in T & ec_scan_sign(s, t, v) & ec_scan_branch(s, t, v, T, R, R))
+      implies ec_scan(trc_union(A, {fol_pair(s, v)}), T, R))
+    proof
+      thus thesis by EcScanLiteral;
+    end;
+    thus thesis by Step, Ready, Branch;
+  end;
+  Grow: (not fol_pair(t, v) in T implies
+    ec_scan(trc_union(A, {fol_pair(s, v)}), T, trc_union(R, {fol_pair(s, v)})))
+  proof
+    assume Free: not fol_pair(t, v) in T;
+    Union: (ec_visit(R, fol_pair(s, v), trc_union(R, {fol_pair(s, v)})))
+    proof
+      thus thesis by EcUnionVisit;
+    end;
+    Branch: (ec_scan_branch(s, t, v, T, R, trc_union(R, {fol_pair(s, v)})))
+    proof
+      thus thesis by Free, Union, EcScanBranchDef;
+    end;
+    Step: ((ec_scan(A, T, R) & ec_visit(A, fol_pair(s, v), trc_union(A, {fol_pair(s, v)})) &
+      not fol_pair(s, v) in T & ec_scan_sign(s, t, v) &
+      ec_scan_branch(s, t, v, T, R, trc_union(R, {fol_pair(s, v)})))
+      implies ec_scan(trc_union(A, {fol_pair(s, v)}), T, trc_union(R, {fol_pair(s, v)})))
+    proof
+      thus thesis by EcScanLiteral;
+    end;
+    thus thesis by Step, Ready, Branch;
+  end;
+  Result: (ex B being set st B = trc_union(A, {fol_pair(s, v)}) &
+    (fol_pair(t, v) in T implies ec_scan(B, T, R)) &
+    (not fol_pair(t, v) in T implies ec_scan(B, T, trc_union(R, {fol_pair(s, v)}))))
+  proof
+    take trc_union(A, {fol_pair(s, v)});
+    thus thesis by Skip, Grow;
+  end;
+  thus thesis by Result;
+end;
+
+:: At both writes (lines 78 and 83), the value at j is W. The
+:: terminating branch takes W = T and the continuing branch uses
+:: the union established below. The index is computed at line 75.
+theorem EcStoreAssignment:
+  for V, U, i, j, o, W being set st ec_assignments(V, U, j) &
+    fol_successor(i, j) & fol_successor(j, o) & rup_literals(V, W)
+  holds ec_assignments(V, trc_put(U, trc_successor(i), W), o) &
+    fol_value(trc_put(U, trc_successor(i), W), j, W)
+proof
+  let V, U, i, j, o, W be set;
+  assume Input: ec_assignments(V, U, j) & fol_successor(i, j) &
+    fol_successor(j, o) & rup_literals(V, W);
+  Next: (fol_successor(i, j) implies trc_successor(i) = j)
+  proof
+    thus thesis by EcNextIndex;
+  end;
+  Index: (trc_successor(i) = j)
+  proof
+    thus thesis by Input, Next;
+  end;
+  Write: (ec_put_result(U, j, W, trc_put(U, j, W)))
+  proof
+    thus thesis by EcWriteResult;
+  end;
+  Read: (ec_put_result(U, j, W, trc_put(U, j, W)) implies
+    (fol_value(trc_put(U, j, W), j, W) iff (j = j & W = W) or
+      (j <> j & fol_value(U, j, W))))
+  proof
+    thus thesis by EcPutAt;
+  end;
+  Step: ((ec_assignments(V, U, j) & fol_successor(j, o) &
+    ec_put_result(U, j, W, trc_put(U, j, W)) & rup_literals(V, W))
+    implies ec_assignments(V, trc_put(U, j, W), o))
+  proof
+    thus thesis by EcAssignmentWrite;
+  end;
+  Valid: (ec_assignments(V, trc_put(U, j, W), o))
+  proof
+    thus thesis by Input, Write, Step;
+  end;
+  Result: (ex Y being set st Y = trc_put(U, j, W) &
+    ec_assignments(V, Y, o) & fol_value(Y, j, W))
+  proof
+    take trc_put(U, j, W);
+    thus thesis by Valid, Write, Read;
+  end;
+  thus thesis by Result, Index;
+end;
+
+:: The ten premises of EcUnitValid grouped as one predicate.
+:: This separates the size witness from the finiteness listing.
+definition
+  let V, M, h, D, T, R, W, J, v, E, n, F, m be set;
+  pred EcUnitDataDef: ec_unit_data(V, M, h, D, T, R, W, J, v, E, n, F, m) means
+    rup_map(V, M) & fol_value(M, h, D) & rup_literals(V, T) &
+    ec_scan(D, T, R) & lib_enumerates(J, fol_one, R) & v in R &
+    ec_grow(T, R, W) & ec_listing(E, n, T) &
+    fol_successor(n, m) & ec_put_result(E, n, v, F);
+end;
+
+:: Lines 81-84 after the size-one test. J enumerates the residual.
+:: E is a separate proof listing for the current assignment. Compute
+:: both writes, including that of the proof listing, from TrcPutDef.
+theorem EcUnitStore:
+  for V, M, h, D, U, i, j, o, T, R, J, v, E, n, m being set st
+    rup_map(V, M) & fol_value(M, h, D) & ec_assignments(V, U, j) &
+    fol_value(U, i, T) & fol_successor(i, j) & fol_successor(j, o) &
+    ec_scan(D, T, R) & lib_enumerates(J, fol_one, R) & v in R &
+    ec_listing(E, n, T) & fol_successor(n, m)
+  holds ec_assignments(V, trc_put(U, trc_successor(i), trc_union(T, R)), o) &
+    fol_value(trc_put(U, trc_successor(i), trc_union(T, R)), j, trc_union(T, R)) &
+    ec_listing(trc_put(E, n, v), m, trc_union(T, R)) &
+    not v in T & v in trc_union(T, R)
+proof
+  let V, M, h, D, U, i, j, o, T, R, J, v, E, n, m be set;
+  assume Input: rup_map(V, M) & fol_value(M, h, D) & ec_assignments(V, U, j) &
+    fol_value(U, i, T) & fol_successor(i, j) & fol_successor(j, o) &
+    ec_scan(D, T, R) & lib_enumerates(J, fol_one, R) & v in R &
+    ec_listing(E, n, T) & fol_successor(n, m);
+  History: (ec_assignments(V, U, j) & fol_successor(i, j) & fol_successor(j, o))
+  proof
+    thus thesis by Input;
+  end;
+  Read: (ec_assignments(V, U, j) & ((i in j & fol_value(U, i, T)) implies rup_literals(V, T)))
+  proof
+    thus thesis by History, EcAssignmentsDef;
+  end;
+  Index: (i in j iff i in i or i = i)
+  proof
+    thus thesis by History, FolSuccessorDef;
+  end;
+  Row: (fol_value(U, i, T))
+  proof
+    thus thesis by Input;
+  end;
+  Old: (rup_literals(V, T))
+  proof
+    thus thesis by Index, Row, Read;
+  end;
+  Table: (rup_map(V, M) & fol_value(M, h, D))
+  proof
+    thus thesis by Input;
+  end;
+  Scan: (ec_scan(D, T, R) & lib_enumerates(J, fol_one, R) & v in R)
+  proof
+    thus thesis by Input;
+  end;
+  Grow: (ec_grow(T, R, trc_union(T, R)))
+  proof
+    thus thesis by EcUnionGrow;
+  end;
+  Listing: (ec_listing(E, n, T) & fol_successor(n, m))
+  proof
+    thus thesis by Input;
+  end;
+  Extend: (ec_put_result(E, n, v, trc_put(E, n, v)))
+  proof
+    thus thesis by EcWriteResult;
+  end;
+  Data: (ec_unit_data(V, M, h, D, T, R, trc_union(T, R), J, v, E, n, trc_put(E, n, v), m))
+  proof
+    thus thesis by Table, Old, Scan, Grow, Listing, Extend, EcUnitDataDef;
+  end;
+  Schema: (for A, B, c, D0, S, P, W, K, x, G, a, F, b being set st
+    rup_map(A, B) & fol_value(B, c, D0) & rup_literals(A, S) &
+    ec_scan(D0, S, P) & lib_enumerates(K, fol_one, P) & x in P &
+    ec_grow(S, P, W) & ec_listing(G, a, S) &
+    fol_successor(a, b) & ec_put_result(G, a, x, F)
+    holds rup_literals(A, W) & ec_listing(F, b, W) & not x in S & x in W)
+  proof
+    thus thesis by EcUnitValid;
+  end;
+  Apply: (rup_map(V, M) & (for A, B, c, D0, S, P, W, K, x, G, a, F, b being set st
+    ec_unit_data(A, B, c, D0, S, P, W, K, x, G, a, F, b)
+    holds rup_literals(A, W) & ec_listing(F, b, W) & not x in S & x in W))
+  proof
+    thus thesis by Table, Schema, EcUnitDataDef;
+  end;
+  Unit: (rup_map(V, M) &
+    (ec_unit_data(V, M, h, D, T, R, trc_union(T, R), J, v, E, n, trc_put(E, n, v), m) implies
+    rup_literals(V, trc_union(T, R)) & ec_listing(trc_put(E, n, v), m, trc_union(T, R)) &
+    not v in T & v in trc_union(T, R)))
+  proof
+    thus thesis by Table, Apply;
+  end;
+  Next: (rup_literals(V, trc_union(T, R)) &
+    ec_listing(trc_put(E, n, v), m, trc_union(T, R)) & not v in T & v in trc_union(T, R))
+  proof
+    thus thesis by Data, Unit;
+  end;
+  Valid: (rup_literals(V, trc_union(T, R)))
+  proof
+    thus thesis by Next;
+  end;
+  Store: ((ec_assignments(V, U, j) & fol_successor(i, j) & fol_successor(j, o) &
+    rup_literals(V, trc_union(T, R))) implies
+    ec_assignments(V, trc_put(U, trc_successor(i), trc_union(T, R)), o) &
+    fol_value(trc_put(U, trc_successor(i), trc_union(T, R)), j, trc_union(T, R)))
+  proof
+    thus thesis by EcStoreAssignment;
+  end;
+  Result: (ex Y being set st Y = trc_put(U, trc_successor(i), trc_union(T, R)) &
+    ec_assignments(V, Y, o) & fol_value(Y, j, trc_union(T, R)))
+  proof
+    take trc_put(U, trc_successor(i), trc_union(T, R));
+    thus thesis by History, Valid, Store;
+  end;
+  thus thesis by Result, Next;
 end;
