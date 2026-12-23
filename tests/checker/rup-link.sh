@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
-# Default: #148. Use --append for the event write or --witness for coverage.
+# Default: #148. Use --append, --witness or --sequence for later steps.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,14 +10,18 @@ mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 case "${1-}" in
   '') module=rup_link ;;
-  --append|--witness)
+  --append|--witness|--sequence)
     module=rup_append
     mkdir "$work/src/foundation"
     cp formal/foundation/{integers,collections}.miz "$work/src/foundation/"
     cp checker/rup_link.miz "$work/src/checker/"
-    if [[ $1 = --witness ]]; then
+    if [[ $1 = --witness || $1 = --sequence ]]; then
       module=rup_witness
       cp checker/rup_append.miz "$work/src/checker/"
+    fi
+    if [[ $1 = --sequence ]]; then
+      module=rup_sequence
+      cp checker/rup_witness.miz "$work/src/checker/"
     fi
     ;;
   *) exit 2 ;;
@@ -50,6 +54,14 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $module = rup_sequence ]]; then
+  reject no_old_shape '/^theorem EcRowsAdvance:/,/^  Shape:/s/ec_rows(E, i) \& *//'
+  reject no_old_function '/^theorem EcPutSingle:/,/^  Shape:/s/fol_sequence(E, i) \& *//'
+  reject no_successor '/^theorem EcOutputStep:/,/ec_record_matches(r, e);/s/ \& fol_successor(i, j)//'
+  reject no_match '/^theorem EcOutputStep:/,/ec_record_matches(r, e);/s/ \& ec_record_matches(r, e)//'
+  exit 0
+fi
 
 if [[ $module = rup_witness ]]; then
   reject missing_old_witnesses '/^theorem EcWitnessCarry:/,/^  Strict:/s/ec_witness_prefix(records, E, i) \& //'
