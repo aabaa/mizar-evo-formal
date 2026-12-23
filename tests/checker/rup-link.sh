@@ -2,7 +2,7 @@
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
-# --trace, --history, --initial, --ending, --hints, --scan, --singleton and --finite select distinct mutations in the same module.
+# --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite and --enumeration select distinct mutations in the same module.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,7 +10,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -69,6 +69,14 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --enumeration ]]; then
+  reject unrelated_range '/^theorem EcListingEnumeration:/,/^proof$/s/lib_enumerates(E, n, R)/lib_enumerates(E, n, E)/'
+  reject duplicate_append '/^  pred EcFreshWriteDef:/,/^end;/s/not l in R \& //'
+  reject unchecked_prefix '/^theorem EcDistinctWrite:/,/^  Fresh:/s/ec_distinct(E, n)/ec_distinct(E, fol_zero)/'
+  reject repeated_visit '/^theorem EcDistinctUpdate:/,/^  Rule:/s/not l in A/not l in T/'
+  exit 0
+fi
 
 if [[ $mode = --finite ]]; then
   reject reversed_inclusion '/^theorem EcListedKeep:/,/^  Shape:/s/fol_subset(E, F)/fol_subset(F, E)/'
