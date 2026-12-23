@@ -1790,3 +1790,561 @@ proof
   end;
   thus thesis by EndPoint;
 end;
+
+:: Initial clause numbering in checker/rup.miz, lines 103-111.
+:: After processing i clauses the next identifier is j = i+1.
+:: A present empty clause needs a positive lookup witness too.
+:: No default value for a missing key is used.
+definition
+  let M, i be set;
+  pred EcCeilingDef: ec_ceiling(M, i) means
+    for h, C being set st fol_value(M, h, C) holds h in i or h = i;
+end;
+
+theorem EcCeilingHit:
+  for h, B, M, i being set st ec_ceiling(M, i) & fol_value(M, h, B)
+  holds h in i or h = i
+proof
+  let h, B, M, i be set;
+  assume Input: ec_ceiling(M, i) & fol_value(M, h, B);
+  Bound: (ex t being set st t = i & (fol_value(M, h, B) implies (h in t or h = t)))
+  proof
+    take i;
+    thus thesis by Input, EcCeilingDef;
+  end;
+  thus thesis by Input, Bound;
+end;
+
+theorem EcCeilingStep:
+  for M, i, j, C, N being set st ec_ceiling(M, i) & fol_successor(i, j) &
+    ec_put_result(M, j, C, N)
+  holds ec_ceiling(N, j)
+proof
+  let M, i, j, C, N be set;
+  assume Input: ec_ceiling(M, i) & fol_successor(i, j) & ec_put_result(M, j, C, N);
+  Keys: (for x being object holds (x in j iff x in i or x = i))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Write: (ec_put_result(M, j, C, N))
+  proof
+    thus thesis by Input;
+  end;
+  All: (for h, B being set st fol_value(N, h, B) holds h in j or h = j)
+  proof
+    let h, B be set;
+    assume Hit: fol_value(N, h, B);
+    Law: (ec_put_result(M, j, C, N) implies
+      (fol_value(N, h, B) iff (h = j & B = C) or (h <> j & fol_value(M, h, B))))
+    proof
+      thus thesis by EcPutAt;
+    end;
+    Old: (h <> j implies h in j)
+    proof
+      assume Different: h <> j;
+      Before: (fol_value(M, h, B))
+      proof
+        thus thesis by Hit, Different, Law, Write;
+      end;
+      Ready: (ec_ceiling(M, i) & fol_value(M, h, B))
+      proof
+        thus thesis by Before, Input;
+      end;
+      Rule: ((ec_ceiling(M, i) & fol_value(M, h, B)) implies (h in i or h = i))
+      proof
+        thus thesis by EcCeilingHit;
+      end;
+      Index: (h in i or h = i)
+      proof
+        thus thesis by Ready, Rule;
+      end;
+      At: (h in j iff h in i or h = i)
+      proof
+        thus thesis by Keys;
+      end;
+      thus thesis by At, Index;
+    end;
+    thus thesis by Old;
+  end;
+  Result: (ex t being set st t = j & ec_ceiling(N, t))
+  proof
+    take j;
+    thus thesis by All, EcCeilingDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Fix the source clause before choosing its identifier. Requiring
+:: coverage in every extension lets us reuse witnesses across writes.
+definition
+  let Y, x, B be set;
+  pred EcNumberedDef: ec_numbered(Y, x, B) means
+    ex h being set st fol_successor(x, h) & fol_value(Y, h, B);
+end;
+
+definition
+  let C0, Y, i be set;
+  pred EcNumberingDef: ec_numbering(C0, Y, i) means
+    for x, B being set st x in i & fol_value(C0, x, B) holds ec_numbered(Y, x, B);
+end;
+
+definition
+  let C0, M, i be set;
+  pred EcShiftDef: ec_shift(C0, M, i) means
+    for Y being set st fol_subset(M, Y) holds ec_numbering(C0, Y, i);
+end;
+
+theorem EcShiftRead:
+  for C0, M, i, Y being set st ec_shift(C0, M, i) & fol_subset(M, Y)
+  holds ec_numbering(C0, Y, i)
+proof
+  let C0, M, i, Y be set;
+  assume Input: ec_shift(C0, M, i) & fol_subset(M, Y);
+  Apply: (ec_shift(C0, M, i) & (fol_subset(M, Y) implies ec_numbering(C0, Y, i)))
+  proof
+    thus thesis by Input, EcShiftDef;
+  end;
+  Current: (ex t being set st t = i & ec_numbering(C0, Y, t))
+  proof
+    take i;
+    thus thesis by Input, Apply;
+  end;
+  thus thesis by Current;
+end;
+
+:: When the checked input at i is C, this covers *every* value
+:: at i required by RupInitialDef. Use functionality of C0 here.
+theorem EcClauseUnique:
+  for C0, m, i, C, B being set st fol_sequence(C0, m) & i in m &
+    fol_value(C0, i, C) & fol_value(C0, i, B)
+  holds B = C
+proof
+  let C0, m, i, C, B be set;
+  assume Input: fol_sequence(C0, m) & i in m & fol_value(C0, i, C) & fol_value(C0, i, B);
+  Source: (for x being set st x in m holds
+    (ex y being set st fol_value(C0, x, y)) &
+    (for y, z being set st fol_value(C0, x, y) & fol_value(C0, x, z) holds y = z))
+  proof
+    thus thesis by Input, FolSequenceDef, FolGraphDef;
+  end;
+  Hit: (ex x being set st x = i &
+    (for y, z being set st fol_value(C0, x, y) & fol_value(C0, x, z) holds y = z))
+  proof
+    take i;
+    thus thesis by Input, Source;
+  end;
+  Unique: (for y, z being set st fol_value(C0, i, y) & fol_value(C0, i, z) holds y = z)
+  proof
+    thus thesis by Hit;
+  end;
+  Both: ((fol_value(C0, i, B) & fol_value(C0, i, C)) implies B = C)
+  proof
+    thus thesis by Unique;
+  end;
+  thus thesis by Input, Both;
+end;
+
+definition
+  let C0, Y, i be set;
+  pred EcLastClauseDef: ec_last_clause(C0, Y, i) means
+    for B being set st fol_value(C0, i, B) holds ec_numbered(Y, i, B);
+end;
+
+theorem EcNumberLast:
+  for C0, m, i, C, j, Y being set st fol_sequence(C0, m) & i in m &
+    fol_value(C0, i, C) & fol_successor(i, j) & fol_value(Y, j, C)
+  holds ec_last_clause(C0, Y, i)
+proof
+  let C0, m, i, C, j, Y be set;
+  assume Input: fol_sequence(C0, m) & i in m &
+    fol_value(C0, i, C) & fol_successor(i, j) & fol_value(Y, j, C);
+  All: (for B being set st fol_value(C0, i, B) holds ec_numbered(Y, i, B))
+  proof
+    let B be set;
+    assume Read: fol_value(C0, i, B);
+    Ready: (fol_sequence(C0, m) & i in m & fol_value(C0, i, C) & fol_value(C0, i, B))
+    proof
+      thus thesis by Input, Read;
+    end;
+    Unique: ((fol_sequence(C0, m) & i in m & fol_value(C0, i, C) & fol_value(C0, i, B))
+      implies B = C)
+    proof
+      thus thesis by EcClauseUnique;
+    end;
+    Same: (B = C)
+    proof
+      thus thesis by Unique, Ready;
+    end;
+    Stored: (ex h being set st fol_successor(i, h) & fol_value(Y, h, B))
+    proof
+      take j;
+      thus thesis by Same, Input;
+    end;
+    thus thesis by Stored, EcNumberedDef;
+  end;
+  thus thesis by All, EcLastClauseDef;
+end;
+
+theorem EcNumberedHit:
+  for C0, Y, i, x, B being set st ec_numbering(C0, Y, i) & x in i & fol_value(C0, x, B)
+  holds ec_numbered(Y, x, B)
+proof
+  let C0, Y, i, x, B be set;
+  assume Input: ec_numbering(C0, Y, i) & x in i & fol_value(C0, x, B);
+  Old: (ex t being set st t = i & ((x in t & fol_value(C0, x, B)) implies ec_numbered(Y, x, B)))
+  proof
+    take i;
+    thus thesis by Input, EcNumberingDef;
+  end;
+  thus thesis by Input, Old;
+end;
+
+theorem EcNumberingStep:
+  for C0, Y, i, j being set st ec_numbering(C0, Y, i) & fol_successor(i, j) & ec_last_clause(C0, Y, i)
+  holds ec_numbering(C0, Y, j)
+proof
+  let C0, Y, i, j be set;
+  assume Input: ec_numbering(C0, Y, i) & fol_successor(i, j) & ec_last_clause(C0, Y, i);
+  Shape: (for z being object holds (z in j iff z in i or z = i))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  All: (for x, B being set st x in j & fol_value(C0, x, B) holds ec_numbered(Y, x, B))
+  proof
+    let x, B be set;
+    assume Row: x in j & fol_value(C0, x, B);
+    At: (x in j iff x in i or x = i)
+    proof
+      thus thesis by Shape;
+    end;
+    Read: ((ec_numbering(C0, Y, i) & x in i & fol_value(C0, x, B)) implies ec_numbered(Y, x, B))
+    proof
+      thus thesis by EcNumberedHit;
+    end;
+    Keep: (x in i implies ec_numbered(Y, x, B))
+    proof
+      assume Before: x in i;
+      Ready: (ec_numbering(C0, Y, i) & x in i & fol_value(C0, x, B))
+      proof
+        thus thesis by Input, Row, Before;
+      end;
+      thus thesis by Read, Ready;
+    end;
+    Insert: (ex t being set st t = i & (fol_value(C0, t, B) implies ec_numbered(Y, t, B)))
+    proof
+      take i;
+      thus thesis by Input, EcLastClauseDef;
+    end;
+    New: (x = i implies ec_numbered(Y, x, B))
+    proof
+      assume Same: x = i;
+      thus thesis by Row, Same, Insert;
+    end;
+    thus thesis by Row, At, Keep, New;
+  end;
+  Next: (ex t being set st t = j & ec_numbering(C0, Y, t))
+  proof
+    take j;
+    thus thesis by All, EcNumberingDef;
+  end;
+  thus thesis by Next;
+end;
+
+definition
+  let C0, m, i, C be set;
+  pred EcInputClauseDef: ec_input_clause(C0, m, i, C) means
+    fol_sequence(C0, m) & i in m & fol_value(C0, i, C);
+end;
+
+theorem EcShiftStep:
+  for C0, m, i, C, j, M, N being set st ec_shift(C0, M, i) & fol_subset(M, N) &
+    ec_input_clause(C0, m, i, C) & fol_successor(i, j) & fol_value(N, j, C)
+  holds ec_shift(C0, N, j)
+proof
+  let C0, m, i, C, j, M, N be set;
+  assume Input: ec_shift(C0, M, i) & fol_subset(M, N) &
+    ec_input_clause(C0, m, i, C) & fol_successor(i, j) & fol_value(N, j, C);
+  Data: (ec_input_clause(C0, m, i, C))
+  proof
+    thus thesis by Input;
+  end;
+  Source: (fol_sequence(C0, m) & i in m & fol_value(C0, i, C))
+  proof
+    thus thesis by Data, EcInputClauseDef;
+  end;
+  Next: (fol_successor(i, j))
+  proof
+    thus thesis by Input;
+  end;
+  All: (for Y being set st fol_subset(N, Y) holds ec_numbering(C0, Y, j))
+  proof
+    let Y be set;
+    assume Sub: fol_subset(N, Y);
+    Prior: (ec_shift(C0, M, i) & fol_subset(M, Y))
+    proof
+      thus thesis by Input, Sub, FolSubsetDef;
+    end;
+    Read: ((ec_shift(C0, M, i) & fol_subset(M, Y)) implies ec_numbering(C0, Y, i))
+    proof
+      thus thesis by EcShiftRead;
+    end;
+    Old: (ec_numbering(C0, Y, i))
+    proof
+      thus thesis by Prior, Read;
+    end;
+    Store: (fol_subset(N, Y) & fol_value(N, j, C))
+    proof
+      thus thesis by Sub, Input;
+    end;
+    Include: ((fol_subset(N, Y) & fol_value(N, j, C)) implies fol_value(Y, j, C))
+    proof
+      thus thesis by EcValueIncluded;
+    end;
+    Value: (fol_value(Y, j, C))
+    proof
+      thus thesis by Store, Include;
+    end;
+    Have: (fol_sequence(C0, m) & i in m & fol_value(C0, i, C) & fol_successor(i, j) & fol_value(Y, j, C))
+    proof
+      thus thesis by Source, Next, Value;
+    end;
+    Last: ((fol_sequence(C0, m) & i in m & fol_value(C0, i, C) &
+      fol_successor(i, j) & fol_value(Y, j, C)) implies ec_last_clause(C0, Y, i))
+    proof
+      thus thesis by EcNumberLast;
+    end;
+    New: (ec_last_clause(C0, Y, i))
+    proof
+      thus thesis by Have, Last;
+    end;
+    Ready: (ec_numbering(C0, Y, i) & fol_successor(i, j) & ec_last_clause(C0, Y, i))
+    proof
+      thus thesis by Old, Next, New;
+    end;
+    Step: ((ec_numbering(C0, Y, i) & fol_successor(i, j) & ec_last_clause(C0, Y, i))
+      implies ec_numbering(C0, Y, j))
+    proof
+      thus thesis by EcNumberingStep;
+    end;
+    Result: (ex t being set st t = j & ec_numbering(C0, Y, t))
+    proof
+      take j;
+      thus thesis by Ready, Step;
+    end;
+    thus thesis by Result;
+  end;
+  thus thesis by All, EcShiftDef;
+end;
+
+:: Index rows by the *next* identifier. This is a shape constraint,
+:: not totality at zero. RupMapDef separately excludes key zero.
+definition
+  let C0, M, i, j be set;
+  pred EcSeedDef: ec_seed(C0, M, i, j) means
+    fol_successor(i, j) & ec_rows(M, j) & ec_ceiling(M, i) & ec_shift(C0, M, i);
+end;
+
+theorem EcSeedBase:
+  for C0, j being set st fol_successor(fol_zero, j)
+  holds ec_seed(C0, fol_zero, fol_zero, j)
+proof
+  let C0, j be set;
+  assume Next: fol_successor(fol_zero, j);
+  Empty: (ec_rows(fol_zero, j))
+  proof
+    thus thesis by EcRowsDef, FolZeroDef;
+  end;
+  Bound: (ec_ceiling(fol_zero, fol_zero))
+  proof
+    thus thesis by EcCeilingDef, FolValueDef, FolZeroDef;
+  end;
+  Shift: (ec_shift(C0, fol_zero, fol_zero))
+  proof
+    thus thesis by EcShiftDef, EcNumberingDef, FolZeroDef;
+  end;
+  Base: (ex M being set st M = fol_zero & ec_seed(C0, M, fol_zero, j))
+  proof
+    take fol_zero;
+    thus thesis by Next, Empty, Bound, Shift, EcSeedDef;
+  end;
+  thus thesis by Base;
+end;
+
+theorem EcSeedStep:
+  for C0, m, M, i, j, C, N, k being set st ec_seed(C0, M, i, j) &
+    fol_sequence(C0, m) & i in m & fol_value(C0, i, C) &
+    ec_put_result(M, j, C, N) & fol_successor(j, k)
+  holds ec_seed(C0, N, j, k)
+proof
+  let C0, m, M, i, j, C, N, k be set;
+  assume Input: ec_seed(C0, M, i, j) &
+    fol_sequence(C0, m) & i in m & fol_value(C0, i, C) &
+    ec_put_result(M, j, C, N) & fol_successor(j, k);
+  Prefix: (ec_seed(C0, M, i, j))
+  proof
+    thus thesis by Input;
+  end;
+  Before: (fol_successor(i, j) & ec_rows(M, j) & ec_ceiling(M, i) & ec_shift(C0, M, i))
+  proof
+    thus thesis by Prefix, EcSeedDef;
+  end;
+  Push: (ec_put_result(M, j, C, N) & fol_successor(j, k))
+  proof
+    thus thesis by Input;
+  end;
+  Prior: (fol_natural(j) & ec_rows(M, j) & ec_put_result(M, j, C, N))
+  proof
+    thus thesis by Before, Push, FolSuccessorDef;
+  end;
+  Include: ((fol_natural(j) & ec_rows(M, j) & ec_put_result(M, j, C, N))
+    implies fol_subset(M, N))
+  proof
+    thus thesis by EcRowsIncluded;
+  end;
+  Keep: (fol_subset(M, N))
+  proof
+    thus thesis by Prior, Include;
+  end;
+  Write: (ec_put_result(M, j, C, N) implies fol_value(N, j, C))
+  proof
+    thus thesis by EcWriteRow;
+  end;
+  Stored: (fol_value(N, j, C))
+  proof
+    thus thesis by Write, Push;
+  end;
+  New: (ec_rows(M, j) & ec_put_result(M, j, C, N) & fol_successor(j, k))
+  proof
+    thus thesis by Before, Push;
+  end;
+  Append: ((ec_rows(M, j) & ec_put_result(M, j, C, N) & fol_successor(j, k))
+    implies ec_rows(N, k))
+  proof
+    thus thesis by EcRowsAdvance;
+  end;
+  Rows: (ec_rows(N, k))
+  proof
+    thus thesis by New, Append;
+  end;
+  Keys: (ec_ceiling(M, i) & fol_successor(i, j) & ec_put_result(M, j, C, N))
+  proof
+    thus thesis by Before, Push;
+  end;
+  Advance: ((ec_ceiling(M, i) & fol_successor(i, j) & ec_put_result(M, j, C, N))
+    implies ec_ceiling(N, j))
+  proof
+    thus thesis by EcCeilingStep;
+  end;
+  Bound: (ec_ceiling(N, j))
+  proof
+    thus thesis by Keys, Advance;
+  end;
+  Source: (fol_sequence(C0, m) & i in m & fol_value(C0, i, C))
+  proof
+    thus thesis by Input;
+  end;
+  Data: (ec_input_clause(C0, m, i, C))
+  proof
+    thus thesis by Source, EcInputClauseDef;
+  end;
+  Ready: (ec_shift(C0, M, i) & fol_subset(M, N) &
+    ec_input_clause(C0, m, i, C) & fol_successor(i, j) & fol_value(N, j, C))
+  proof
+    thus thesis by Before, Keep, Data, Stored;
+  end;
+  Extend: ((ec_shift(C0, M, i) & fol_subset(M, N) &
+    ec_input_clause(C0, m, i, C) & fol_successor(i, j) & fol_value(N, j, C))
+    implies ec_shift(C0, N, j))
+  proof
+    thus thesis by EcShiftStep;
+  end;
+  Shift: (ec_shift(C0, N, j))
+  proof
+    thus thesis by Ready, Extend;
+  end;
+  Result: (ex F being set st F = N & ec_seed(C0, F, j, k))
+  proof
+    take N;
+    thus thesis by Push, Rows, Bound, Shift, EcSeedDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: At loop exit all source positions are covered. The sequence of
+:: inputs and validity of the final map remain separate obligations.
+theorem EcSeedComplete:
+  for V, C0, M, m, j being set st ec_seed(C0, M, m, j) &
+    fol_sequence(C0, m) & rup_map(V, M)
+  holds rup_initial(V, C0, M, m) & rup_state_valid(V, m, M)
+proof
+  let V, C0, M, m, j be set;
+  assume Input: ec_seed(C0, M, m, j) & fol_sequence(C0, m) & rup_map(V, M);
+  Seed: (ec_seed(C0, M, m, j))
+  proof
+    thus thesis by Input;
+  end;
+  Prefix: (ec_shift(C0, M, m) & fol_subset(M, M))
+  proof
+    thus thesis by Seed, EcSeedDef, FolSubsetDef;
+  end;
+  Read: ((ec_shift(C0, M, m) & fol_subset(M, M)) implies ec_numbering(C0, M, m))
+  proof
+    thus thesis by EcShiftRead;
+  end;
+  Coverage: (ec_numbering(C0, M, m))
+  proof
+    thus thesis by Prefix, Read;
+  end;
+  All: (for x, B being set st x in m & fol_value(C0, x, B) holds
+    ex h being set st fol_successor(x, h) & fol_value(M, h, B))
+  proof
+    let x, B be set;
+    assume Row: x in m & fol_value(C0, x, B);
+    Ready: (ec_numbering(C0, M, m) & x in m & fol_value(C0, x, B))
+    proof
+      thus thesis by Coverage, Row;
+    end;
+    Hit: ((ec_numbering(C0, M, m) & x in m & fol_value(C0, x, B)) implies ec_numbered(M, x, B))
+    proof
+      thus thesis by EcNumberedHit;
+    end;
+    Entry: (ec_numbered(M, x, B))
+    proof
+      thus thesis by Ready, Hit;
+    end;
+    thus thesis by Entry, EcNumberedDef;
+  end;
+  Ceiling: (ec_ceiling(M, m))
+  proof
+    thus thesis by Seed, EcSeedDef;
+  end;
+  Bound: (for h, B being set st fol_value(M, h, B) holds h in m or h = m)
+  proof
+    let h, B be set;
+    assume Row: fol_value(M, h, B);
+    Ready: (ec_ceiling(M, m) & fol_value(M, h, B))
+    proof
+      thus thesis by Ceiling, Row;
+    end;
+    Hit: ((ec_ceiling(M, m) & fol_value(M, h, B)) implies (h in m or h = m))
+    proof
+      thus thesis by EcCeilingHit;
+    end;
+    thus thesis by Ready, Hit;
+  end;
+  Size: (fol_natural(m))
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Initial: (ex F being set st F = M & rup_initial(V, C0, F, m))
+  proof
+    take M;
+    thus thesis by Input, All, Bound, RupInitialDef;
+  end;
+  State: (ex t being set st t = m & rup_state_valid(V, t, M))
+  proof
+    take m;
+    thus thesis by Input, Size, Bound, RupStateValidDef;
+  end;
+  thus thesis by Initial, State;
+end;
