@@ -2,7 +2,7 @@
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
-# --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite, --enumeration, --size-tests, --negate, --unit-valid, --primitives, --one-size, --cursor, --dedup, --reach, --natural, --cardinality and --size-cursor select distinct mutations in the same module.
+# --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite, --enumeration, --size-tests, --negate, --unit-valid, --primitives, --one-size, --cursor, --dedup, --reach, --natural, --cardinality, --size-cursor and --sequence-rows select distinct mutations in the same module.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,7 +10,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor || $mode = --sequence-rows ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -76,6 +76,15 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --sequence-rows ]]; then
+  reject cross_key '/^theorem EcEntryAt:/,/^proof$/s/z in S \& ec_key_of(i, z)/z in S/'
+  reject payloads_are_rows '/^theorem EcEntryEnumeration:/,/^proof$/s/lib_enumerates(ec_entries(S, n), n, S)/lib_enumerates(S, n, S)/'
+  reject singleton_for_all '/^theorem EcSequenceMeasure:/,/^proof$/s/ec_size_witness(S, n)/ec_size_witness(S, fol_one)/'
+  reject shorter_bound '/^theorem EcSequenceBound:/,/^proof$/s/holds k = n/holds k in n/'
+  reject miss_first '/^theorem EcSequenceRead:/,/^proof$/s/i in k iff ec_defined(S, i)/not i in k iff ec_defined(S, i)/'
+  exit 0
+fi
 
 if [[ $mode = --size-cursor ]]; then
   reject zero_for_all '/^theorem EcTrcSizeContract:/,/^proof$/s/fol_natural(n) \& ec_size_witness(D, n)/fol_natural(n) \& n = fol_zero \& ec_size_witness(D, n)/'
