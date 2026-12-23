@@ -746,3 +746,641 @@ proof
   end;
   thus thesis by Output, Trace, Generated, EcGeneratedDef;
 end;
+
+:: ASSURE-03/v1. O 22d63fd0673b9b00e589ef4c363f67ca350277ec,
+:: Sections 13.4, 15.2-4, 16.1-5. Trace clause of RupRefutesDef.
+
+:: Appending at the length cannot delete any previously stored pair.
+:: Use the row invariant on both the event and the state graph.
+theorem EcRowsIncluded:
+  for E, i, s, F being set st fol_natural(i) & ec_rows(E, i) & ec_put_result(E, i, s, F)
+  holds fol_subset(E, F)
+proof
+  let E, i, s, F be set;
+  assume Input: fol_natural(i) & ec_rows(E, i) & ec_put_result(E, i, s, F);
+  Strict: (for x being set st x in i holds fol_transitive(x) & not x in x)
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  Put: (ec_put_result(E, i, s, F))
+  proof
+    thus thesis by Input;
+  end;
+  All: (for z being object st z in E holds z in F)
+  proof
+    let z be object;
+    assume Key: z in E;
+    Shape: (ec_located(z, i))
+    proof
+      thus thesis by Key, Input, EcRowsDef;
+    end;
+    Keep: (for x being set st x in i holds for y being set st y in {x, y} holds
+      z = fol_pair(x, y) implies z in F)
+    proof
+      let x be set;
+      assume Index: x in i;
+      let y be set;
+      assume Guard: y in {x, y};
+      assume Pair: z = fol_pair(x, y);
+      Old: (fol_value(E, x, y))
+      proof
+        thus thesis by Pair, Key, FolValueDef;
+      end;
+      Distinct: (x <> i)
+      proof
+        At: (x in i implies fol_transitive(x) & not x in x)
+        proof
+          thus thesis by Strict;
+        end;
+        Clash: (x = i implies not x in i)
+        proof
+          assume Same: x = i;
+          thus thesis by Same, At, Index;
+        end;
+        thus thesis by Clash, Index;
+      end;
+      Law: (ec_put_result(E, i, s, F) implies
+        (fol_value(F, x, y) iff (x = i & y = s) or (x <> i & fol_value(E, x, y))))
+      proof
+        thus thesis by EcPutAt;
+      end;
+      Present: (ex d being set st d = x & fol_value(F, d, y))
+      proof
+        take x;
+        thus thesis by Law, Put, Old, Distinct;
+      end;
+      thus thesis by Present, Pair, FolValueDef;
+    end;
+    thus thesis by Shape, Keep, EcLocatedDef;
+  end;
+  thus thesis by All, FolSubsetDef;
+end;
+
+theorem EcValueIncluded:
+  for E, F, i, s being set st fol_subset(E, F) & fol_value(E, i, s)
+  holds fol_value(F, i, s)
+proof
+  let E, F, i, s be set;
+  assume Input: fol_subset(E, F) & fol_value(E, i, s);
+  Law: (for z being object st z in E holds z in F)
+  proof
+    thus thesis by Input, FolSubsetDef;
+  end;
+  At: (fol_pair(i, s) in E implies fol_pair(i, s) in F)
+  proof
+    thus thesis by Law;
+  end;
+  Stored: (ex x being set st x = i & fol_value(F, x, s))
+  proof
+    take i;
+    thus thesis by Input, At, FolValueDef;
+  end;
+  thus thesis by Stored;
+end;
+
+:: Only existential lookups are monotone under inclusion. This
+:: invariant makes no claim of functionality for larger relations.
+definition
+  let V, E, Z, n be set;
+  pred EcStepsDef: ec_steps(V, E, Z, n) means
+    for i being set st i in n holds ec_transition_at(V, E, Z, i);
+end;
+
+definition
+  let V, E, Z, n be set;
+  pred EcTraceDef: ec_trace(V, E, Z, n) means
+    for F, W being set st fol_subset(E, F) & fol_subset(Z, W)
+      holds ec_steps(V, F, W, n);
+end;
+
+theorem EcTraceBase:
+  for V, E, Z being set holds ec_trace(V, E, Z, fol_zero)
+  by EcTraceDef, EcStepsDef, FolZeroDef;
+
+theorem EcTraceRead:
+  for V, E, Z, n, F, W being set st ec_trace(V, E, Z, n) &
+    fol_subset(E, F) & fol_subset(Z, W)
+  holds ec_steps(V, F, W, n)
+proof
+  let V, E, Z, n, F, W be set;
+  assume Input: ec_trace(V, E, Z, n) & fol_subset(E, F) & fol_subset(Z, W);
+  Apply: (ec_trace(V, E, Z, n) &
+    ((fol_subset(E, F) & fol_subset(Z, W)) implies ec_steps(V, F, W, n)))
+  proof
+    thus thesis by Input, EcTraceDef;
+  end;
+  Current: (ex k being set st k = n & ec_steps(V, F, W, k))
+  proof
+    take n;
+    thus thesis by Input, Apply;
+  end;
+  thus thesis by Current;
+end;
+
+theorem EcTraceCurrent:
+  for V, E, Z, n being set st ec_trace(V, E, Z, n) holds ec_steps(V, E, Z, n)
+proof
+  let V, E, Z, n be set;
+  assume Trace: ec_trace(V, E, Z, n);
+  Ready: (ec_trace(V, E, Z, n) & fol_subset(E, E) & fol_subset(Z, Z))
+  proof
+    thus thesis by Trace, FolSubsetDef;
+  end;
+  Apply: ((ec_trace(V, E, Z, n) & fol_subset(E, E) & fol_subset(Z, Z))
+    implies ec_steps(V, E, Z, n))
+  proof
+    thus thesis by EcTraceRead;
+  end;
+  Result: (ex k being set st k = n & ec_steps(V, E, Z, k))
+  proof
+    take n;
+    thus thesis by Apply, Ready;
+  end;
+  thus thesis by Result;
+end;
+
+:: The two writes can be handled separately. The new edge is
+:: witnessed in every extension of their results, using the same
+:: two states and event as in the checker.
+definition
+  let V, F, W, i be set;
+  pred EcLastEdgeDef: ec_last_edge(V, F, W, i) means
+    for G, Y being set st fol_subset(F, G) & fol_subset(W, Y)
+      holds ec_transition_at(V, G, Y, i);
+end;
+
+theorem EcLastEdge:
+  for V, F, W, i, t, h, M, s, j, N being set st
+    fol_successor(i, t) & fol_value(W, i, rup_state(h, M)) &
+    fol_value(F, i, s) & fol_value(W, t, rup_state(j, N)) &
+    rup_transition(V, h, M, s, j, N)
+  holds ec_last_edge(V, F, W, i)
+proof
+  let V, F, W, i, t, h, M, s, j, N be set;
+  assume Input: fol_successor(i, t) & fol_value(W, i, rup_state(h, M)) &
+    fol_value(F, i, s) & fol_value(W, t, rup_state(j, N)) &
+    rup_transition(V, h, M, s, j, N);
+  All: (for G, Y being set st fol_subset(F, G) & fol_subset(W, Y)
+    holds ec_transition_at(V, G, Y, i))
+  proof
+    let G, Y be set;
+    assume Sub: fol_subset(F, G) & fol_subset(W, Y);
+    Before: ((fol_subset(W, Y) & fol_value(W, i, rup_state(h, M)))
+      implies fol_value(Y, i, rup_state(h, M)))
+    proof
+      thus thesis by EcValueIncluded;
+    end;
+    First: (fol_subset(W, Y) & fol_value(W, i, rup_state(h, M)))
+    proof
+      thus thesis by Sub, Input;
+    end;
+    After: ((fol_subset(W, Y) & fol_value(W, t, rup_state(j, N)))
+      implies fol_value(Y, t, rup_state(j, N)))
+    proof
+      thus thesis by EcValueIncluded;
+    end;
+    Second: (fol_subset(W, Y) & fol_value(W, t, rup_state(j, N)))
+    proof
+      thus thesis by Sub, Input;
+    end;
+    Event: ((fol_subset(F, G) & fol_value(F, i, s)) implies fol_value(G, i, s))
+    proof
+      thus thesis by EcValueIncluded;
+    end;
+    Row: (fol_subset(F, G) & fol_value(F, i, s))
+    proof
+      thus thesis by Sub, Input;
+    end;
+    States: (fol_value(Y, i, rup_state(h, M)) & fol_value(Y, t, rup_state(j, N)))
+    proof
+      thus thesis by First, Second, Before, After;
+    end;
+    Hit: (fol_value(G, i, s))
+    proof
+      thus thesis by Row, Event;
+    end;
+    Rule: (fol_successor(i, t) & rup_transition(V, h, M, s, j, N))
+    proof
+      thus thesis by Input;
+    end;
+    Witness: (ex a, b, c, d, e, f being set st
+      fol_successor(i, a) & fol_value(Y, i, rup_state(b, c)) &
+      fol_value(G, i, d) & fol_value(Y, a, rup_state(e, f)) &
+      rup_transition(V, b, c, d, e, f))
+    proof
+      take t;
+      take h;
+      take M;
+      take s;
+      take j;
+      take N;
+      thus thesis by Rule, States, Hit;
+    end;
+    thus thesis by Witness, EcTransitionAtDef;
+  end;
+  thus thesis by All, EcLastEdgeDef;
+end;
+
+theorem EcTraceStep:
+  for V, E, Z, i, F, W, t being set st ec_trace(V, E, Z, i) &
+    fol_subset(E, F) & fol_subset(Z, W) & fol_successor(i, t) & ec_last_edge(V, F, W, i)
+  holds ec_trace(V, F, W, t)
+proof
+  let V, E, Z, i, F, W, t be set;
+  assume Input: ec_trace(V, E, Z, i) &
+    fol_subset(E, F) & fol_subset(Z, W) & fol_successor(i, t) & ec_last_edge(V, F, W, i);
+  Shape: (for x being object holds (x in t iff x in i or x = i))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Last: (ec_last_edge(V, F, W, i))
+  proof
+    thus thesis by Input;
+  end;
+  All: (for G, Y being set st fol_subset(F, G) & fol_subset(W, Y)
+    holds ec_steps(V, G, Y, t))
+  proof
+    let G, Y be set;
+    assume Sub: fol_subset(F, G) & fol_subset(W, Y);
+    Apply: (ec_last_edge(V, F, W, i) &
+      ((fol_subset(F, G) & fol_subset(W, Y)) implies ec_transition_at(V, G, Y, i)))
+    proof
+      thus thesis by Last, EcLastEdgeDef;
+    end;
+    New: (ec_transition_at(V, G, Y, i))
+    proof
+      thus thesis by Sub, Apply;
+    end;
+    Included: (fol_subset(E, G) & fol_subset(Z, Y))
+    proof
+      thus thesis by Input, Sub, FolSubsetDef;
+    end;
+    Ready: (ec_trace(V, E, Z, i) & fol_subset(E, G) & fol_subset(Z, Y))
+    proof
+      thus thesis by Input, Included;
+    end;
+    Read: ((ec_trace(V, E, Z, i) & fol_subset(E, G) & fol_subset(Z, Y))
+      implies ec_steps(V, G, Y, i))
+    proof
+      thus thesis by EcTraceRead;
+    end;
+    Old: (ec_steps(V, G, Y, i))
+    proof
+      thus thesis by Read, Ready;
+    end;
+    Every: (for x being set st x in t holds ec_transition_at(V, G, Y, x))
+    proof
+      let x be set;
+      assume Key: x in t;
+      Member: (x in t & (x in t iff x in i or x = i))
+      proof
+        thus thesis by Key, Shape;
+      end;
+      Split: (x in i or x = i)
+      proof
+        thus thesis by Member;
+      end;
+      Prior: (x in i implies ec_transition_at(V, G, Y, x))
+      proof
+        assume Before: x in i;
+        thus thesis by Before, Old, EcStepsDef;
+      end;
+      thus thesis by Prior, Split, New;
+    end;
+    Result: (ex k being set st k = t & ec_steps(V, G, Y, k))
+    proof
+      take t;
+      thus thesis by Every, EcStepsDef;
+    end;
+    thus thesis by Result;
+  end;
+  thus thesis by All, EcTraceDef;
+end;
+
+:: In the loop E has length i and Z already contains its state at i.
+:: Both inclusion facts and the new edge follow from the exact writes.
+theorem EcTraceAdvance:
+  for V, E, Z, i, F, W, t, h, M, s, j, N being set st
+    ec_trace(V, E, Z, i) & fol_successor(i, t) & ec_rows(E, i) & ec_rows(Z, t) &
+    fol_value(Z, i, rup_state(h, M)) & rup_transition(V, h, M, s, j, N) &
+    ec_put_result(E, i, s, F) & ec_put_result(Z, t, rup_state(j, N), W)
+  holds ec_trace(V, F, W, t) & ec_steps(V, F, W, t)
+proof
+  let V, E, Z, i, F, W, t, h, M, s, j, N be set;
+  assume Input: ec_trace(V, E, Z, i) & fol_successor(i, t) & ec_rows(E, i) & ec_rows(Z, t) &
+    fol_value(Z, i, rup_state(h, M)) & rup_transition(V, h, M, s, j, N) &
+    ec_put_result(E, i, s, F) & ec_put_result(Z, t, rup_state(j, N), W);
+  Next: (fol_successor(i, t))
+  proof
+    thus thesis by Input;
+  end;
+  Sizes: (fol_natural(i) & fol_natural(t))
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  Put: (ec_put_result(E, i, s, F))
+  proof
+    thus thesis by Input;
+  end;
+  Push: (ec_put_result(Z, t, rup_state(j, N), W))
+  proof
+    thus thesis by Input;
+  end;
+  Events: (fol_natural(i) & ec_rows(E, i) & ec_put_result(E, i, s, F))
+  proof
+    thus thesis by Sizes, Input;
+  end;
+  States: (fol_natural(t) & ec_rows(Z, t) & ec_put_result(Z, t, rup_state(j, N), W))
+  proof
+    thus thesis by Sizes, Input;
+  end;
+  KeepE: ((fol_natural(i) & ec_rows(E, i) & ec_put_result(E, i, s, F))
+    implies fol_subset(E, F))
+  proof
+    thus thesis by EcRowsIncluded;
+  end;
+  KeepZ: ((fol_natural(t) & ec_rows(Z, t) & ec_put_result(Z, t, rup_state(j, N), W))
+    implies fol_subset(Z, W))
+  proof
+    thus thesis by EcRowsIncluded;
+  end;
+  Left: (fol_subset(E, F))
+  proof
+    thus thesis by Events, KeepE;
+  end;
+  Right: (fol_subset(Z, W))
+  proof
+    thus thesis by States, KeepZ;
+  end;
+  Lookup: ((fol_subset(Z, W) & fol_value(Z, i, rup_state(h, M)))
+    implies fol_value(W, i, rup_state(h, M)))
+  proof
+    thus thesis by EcValueIncluded;
+  end;
+  Old: (fol_subset(Z, W) & fol_value(Z, i, rup_state(h, M)))
+  proof
+    thus thesis by Input, Right;
+  end;
+  Before: (fol_value(W, i, rup_state(h, M)))
+  proof
+    thus thesis by Old, Lookup;
+  end;
+  LastE: (ec_put_result(E, i, s, F) implies fol_value(F, i, s))
+  proof
+    thus thesis by EcWriteRow;
+  end;
+  LastZ: (ec_put_result(Z, t, rup_state(j, N), W) implies fol_value(W, t, rup_state(j, N)))
+  proof
+    thus thesis by EcWriteRow;
+  end;
+  Written: (fol_value(F, i, s) & fol_value(W, t, rup_state(j, N)))
+  proof
+    thus thesis by Put, Push, LastE, LastZ;
+  end;
+  Edge: (fol_successor(i, t) & fol_value(W, i, rup_state(h, M)) &
+    fol_value(F, i, s) & fol_value(W, t, rup_state(j, N)) & rup_transition(V, h, M, s, j, N))
+  proof
+    thus thesis by Input, Before, Written;
+  end;
+  Link: ((fol_successor(i, t) & fol_value(W, i, rup_state(h, M)) &
+    fol_value(F, i, s) & fol_value(W, t, rup_state(j, N)) & rup_transition(V, h, M, s, j, N))
+    implies ec_last_edge(V, F, W, i))
+  proof
+    thus thesis by EcLastEdge;
+  end;
+  Current: (ec_last_edge(V, F, W, i))
+  proof
+    thus thesis by Edge, Link;
+  end;
+  Ready: (ec_trace(V, E, Z, i) &
+    fol_subset(E, F) & fol_subset(Z, W) & fol_successor(i, t) & ec_last_edge(V, F, W, i))
+  proof
+    thus thesis by Input, Left, Right, Current;
+  end;
+  Step: ((ec_trace(V, E, Z, i) &
+    fol_subset(E, F) & fol_subset(Z, W) & fol_successor(i, t) & ec_last_edge(V, F, W, i))
+    implies ec_trace(V, F, W, t))
+  proof
+    thus thesis by EcTraceStep;
+  end;
+  Trace: (ex k being set st k = t & ec_trace(V, F, W, k))
+  proof
+    take t;
+    thus thesis by Ready, Step;
+  end;
+  Read: (ec_trace(V, F, W, t) implies ec_steps(V, F, W, t))
+  proof
+    thus thesis by EcTraceCurrent;
+  end;
+  thus thesis by Trace, Read;
+end;
+
+:: The two stopping checks of RupRefutesDef remain explicit.
+definition
+  let E, k be set;
+  pred EcStrictEndDef: ec_strict_end(E, k) means
+    (for i, h, C, H, U being set st i in k & fol_value(E, i, rup_add(h, C, H, U))
+      holds C <> fol_zero) &
+    (ex h, H, U being set st fol_value(E, k, rup_add(h, fol_zero, H, U)));
+end;
+
+:: Extract the mathematical refutation from the prefix and endpoint.
+:: No transition or length is inferred from a success tag.
+theorem EcTraceRefutes:
+  for V, C0, E, Z, k, n, o, m, M0 being set st
+    fol_successor(k, n) & fol_successor(n, o) & fol_sequence(E, n) & fol_sequence(Z, o) &
+    rup_initial(V, C0, M0, m) & fol_value(Z, fol_zero, rup_state(m, M0)) &
+    ec_trace(V, E, Z, n) & ec_strict_end(E, k)
+  holds rup_refutes(V, C0, E, Z, k)
+proof
+  let V, C0, E, Z, k, n, o, m, M0 be set;
+  assume Input: fol_successor(k, n) & fol_successor(n, o) &
+    fol_sequence(E, n) & fol_sequence(Z, o) &
+    rup_initial(V, C0, M0, m) & fol_value(Z, fol_zero, rup_state(m, M0)) &
+    ec_trace(V, E, Z, n) & ec_strict_end(E, k);
+  Trace: (ec_trace(V, E, Z, n))
+  proof
+    thus thesis by Input;
+  end;
+  Read: (ec_trace(V, E, Z, n) implies ec_steps(V, E, Z, n))
+  proof
+    thus thesis by EcTraceCurrent;
+  end;
+  Steps: (ec_steps(V, E, Z, n))
+  proof
+    thus thesis by Trace, Read;
+  end;
+  Whole: (ex a, b, c, d being set st fol_successor(k, a) & fol_successor(a, b) &
+    fol_sequence(E, a) & fol_sequence(Z, b) & rup_initial(V, C0, d, c) &
+    fol_value(Z, fol_zero, rup_state(c, d)) &
+    (for i being set st i in a holds ex t, h, M, s, j, N being set st
+      fol_successor(i, t) & fol_value(Z, i, rup_state(h, M)) &
+      fol_value(E, i, s) & fol_value(Z, t, rup_state(j, N)) &
+      rup_transition(V, h, M, s, j, N)) &
+    (for i, h, C, H, U being set st i in k & fol_value(E, i, rup_add(h, C, H, U))
+      holds C <> fol_zero) &
+    (ex h, H, U being set st fol_value(E, k, rup_add(h, fol_zero, H, U))))
+  proof
+    take n;
+    take o;
+    take m;
+    take M0;
+    thus thesis by Input, Steps, EcStepsDef, EcTransitionAtDef, EcStrictEndDef;
+  end;
+  thus thesis by Whole, RupRefutesDef;
+end;
+
+:: Read the payload at the success key in a one-row graph. This
+:: specializes EcPutAt without importing any open collection lemmas.
+definition
+  let p be set;
+  private func EcOnlyDef: ec_only(p) -> set means
+    for z being object holds (z in it iff z = p);
+end;
+
+theorem EcOkInjective:
+  for x, y being set st lib_ok(x) = lib_ok(y) holds x = y
+proof
+  let x, y be set;
+  assume Same: lib_ok(x) = lib_ok(y);
+  Member: (lib_ok(x) in ec_only(fol_pair(fol_two, x)))
+  proof
+    thus thesis by EcOnlyDef, LibOkDef;
+  end;
+  Other: (ex p being set st p = lib_ok(y) & p in ec_only(fol_pair(fol_two, x)))
+  proof
+    take lib_ok(y);
+    thus thesis by Member, Same;
+  end;
+  Row: (fol_value(ec_only(fol_pair(fol_two, x)), fol_two, y))
+  proof
+    thus thesis by Other, LibOkDef, FolValueDef;
+  end;
+  Put: (ec_put_result(fol_zero, fol_two, x, ec_only(fol_pair(fol_two, x))))
+  proof
+    thus thesis by EcPutResultDef, FolZeroDef, EcOnlyDef;
+  end;
+  Law: (ec_put_result(fol_zero, fol_two, x, ec_only(fol_pair(fol_two, x))) implies
+    (fol_value(ec_only(fol_pair(fol_two, x)), fol_two, y) iff (fol_two = fol_two & y = x) or
+      (fol_two <> fol_two & fol_value(fol_zero, fol_two, y))))
+  proof
+    thus thesis by EcPutAt;
+  end;
+  thus thesis by Row, Put, Law;
+end;
+
+:: This strengthening of the success clause of EcRupResultDef also
+:: fixes the input records and their length. The same E occurs in the
+:: payload, the record-prefix relation and the refutation.
+definition
+  let V, C0, records, n, answer be set;
+  pred EcLinkedResultDef: ec_linked_result(V, C0, records, n, answer) means
+    for w being set st answer = lib_ok(w) holds
+      ex E, Z, k being set st w = fol_pair(E, fol_pair(Z, k)) &
+        fol_successor(k, n) & ec_records_prefix(records, E, n, n) &
+        rup_refutes(V, C0, E, Z, k);
+end;
+
+theorem EcLinkedReturn:
+  for V, C0, records, n, E, Z, k being set st fol_sequence(records, n) &
+    ec_output(E, n) & ec_aligned(records, E, n) & fol_successor(k, n) &
+    rup_refutes(V, C0, E, Z, k)
+  holds ec_linked_result(V, C0, records, n, lib_ok(fol_pair(E, fol_pair(Z, k))))
+proof
+  let V, C0, records, n, E, Z, k be set;
+  assume Input: fol_sequence(records, n) & ec_output(E, n) & ec_aligned(records, E, n) &
+    fol_successor(k, n) & rup_refutes(V, C0, E, Z, k);
+  Prefix: (ec_records_prefix(records, E, n, n))
+  proof
+    thus thesis by Input, EcOutputDef, EcAlignedDef, EcRecordsPrefixDef;
+  end;
+  End: (fol_successor(k, n) & rup_refutes(V, C0, E, Z, k))
+  proof
+    thus thesis by Input;
+  end;
+  Answer: (for w being set st lib_ok(fol_pair(E, fol_pair(Z, k))) = lib_ok(w) holds
+    ex A, B, c being set st w = fol_pair(A, fol_pair(B, c)) &
+      fol_successor(c, n) & ec_records_prefix(records, A, n, n) &
+      rup_refutes(V, C0, A, B, c))
+  proof
+    let w be set;
+    assume Success: lib_ok(fol_pair(E, fol_pair(Z, k))) = lib_ok(w);
+    Unique: (lib_ok(fol_pair(E, fol_pair(Z, k))) = lib_ok(w) implies
+      fol_pair(E, fol_pair(Z, k)) = w)
+    proof
+      thus thesis by EcOkInjective;
+    end;
+    Exact: (w = fol_pair(E, fol_pair(Z, k)))
+    proof
+      thus thesis by Success, Unique;
+    end;
+    take E;
+    take Z;
+    take k;
+    thus thesis by Exact, End, Prefix;
+  end;
+  thus thesis by Answer, EcLinkedResultDef;
+end;
+
+:: Group the obligations at the return in checker/rup.miz, line 151.
+:: This hypothesis contains neither rup_refutes nor a return value.
+definition
+  let V, C0, E, Z, k, n, o, m, M0 be set;
+  pred EcEndpointDef: ec_endpoint(V, C0, E, Z, k, n, o, m, M0) means
+    fol_successor(k, n) & fol_successor(n, o) & fol_sequence(E, n) & fol_sequence(Z, o) &
+    rup_initial(V, C0, M0, m) & fol_value(Z, fol_zero, rup_state(m, M0)) &
+    ec_trace(V, E, Z, n) & ec_strict_end(E, k);
+end;
+
+theorem EcTraceReturn:
+  for V, C0, records, E, Z, k, n, o, m, M0 being set st
+    fol_sequence(records, n) & ec_output(E, n) & ec_aligned(records, E, n) &
+    ec_endpoint(V, C0, E, Z, k, n, o, m, M0)
+  holds rup_refutes(V, C0, E, Z, k) &
+    ec_linked_result(V, C0, records, n, lib_ok(fol_pair(E, fol_pair(Z, k))))
+proof
+  let V, C0, records, E, Z, k, n, o, m, M0 be set;
+  assume Input: fol_sequence(records, n) & ec_output(E, n) & ec_aligned(records, E, n) &
+    ec_endpoint(V, C0, E, Z, k, n, o, m, M0);
+  Finish: (ec_endpoint(V, C0, E, Z, k, n, o, m, M0))
+  proof
+    thus thesis by Input;
+  end;
+  Rule: ((fol_successor(k, n) & fol_successor(n, o) & fol_sequence(E, n) & fol_sequence(Z, o) &
+    rup_initial(V, C0, M0, m) & fol_value(Z, fol_zero, rup_state(m, M0)) &
+    ec_trace(V, E, Z, n) & ec_strict_end(E, k)) implies rup_refutes(V, C0, E, Z, k))
+  proof
+    thus thesis by EcTraceRefutes;
+  end;
+  Apply: (ec_endpoint(V, C0, E, Z, k, n, o, m, M0) &
+    (ec_endpoint(V, C0, E, Z, k, n, o, m, M0) implies rup_refutes(V, C0, E, Z, k)))
+  proof
+    thus thesis by Finish, Rule, EcEndpointDef;
+  end;
+  Proof: (rup_refutes(V, C0, E, Z, k))
+  proof
+    thus thesis by Apply;
+  end;
+  Last: (fol_successor(k, n))
+  proof
+    thus thesis by Finish, EcEndpointDef;
+  end;
+  Ready: (fol_sequence(records, n) & ec_output(E, n) & ec_aligned(records, E, n) &
+    fol_successor(k, n) & rup_refutes(V, C0, E, Z, k))
+  proof
+    thus thesis by Input, Last, Proof;
+  end;
+  Return: ((fol_sequence(records, n) & ec_output(E, n) & ec_aligned(records, E, n) &
+    fol_successor(k, n) & rup_refutes(V, C0, E, Z, k)) implies
+    ec_linked_result(V, C0, records, n, lib_ok(fol_pair(E, fol_pair(Z, k)))))
+  proof
+    thus thesis by EcLinkedReturn;
+  end;
+  Answer: (ex a being set st a = lib_ok(fol_pair(E, fol_pair(Z, k))) &
+    ec_linked_result(V, C0, records, n, a))
+  proof
+    take lib_ok(fol_pair(E, fol_pair(Z, k)));
+    thus thesis by Ready, Return;
+  end;
+  thus thesis by Proof, Answer;
+end;
