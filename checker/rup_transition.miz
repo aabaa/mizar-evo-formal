@@ -11590,3 +11590,379 @@ proof
   end;
   thus thesis by Result;
 end;
+
+:: TrcGetDef (tracer/values.miz, lines 38-45), with a proposed
+:: result in place of it. Keep both exceptional cases explicit.
+definition
+  let R, i be set;
+  pred EcConflictDef: ec_conflict(R, i) means
+    ex v, w being set st fol_value(R, i, v) & fol_value(R, i, w) & v <> w;
+end;
+
+definition
+  let R, i, x be set;
+  pred EcReturnsDef: ec_returns(R, i, x) means
+    for v being set st v in ec_only(v) holds fol_value(R, i, v) implies v = x;
+end;
+
+definition
+  let R, i, x be set;
+  pred EcGetResultDef: ec_get_result(R, i, x) means
+    (ec_defined(R, i) & ec_returns(R, i, x)) or
+    ((not ec_defined(R, i) or ec_conflict(R, i)) & x = fol_zero);
+end;
+
+theorem EcGetConsistent:
+  for R, i being set st ec_single(R, i)
+  holds not ec_conflict(R, i)
+proof
+  let R, i be set;
+  assume Single: ec_single(R, i);
+  Each: (for v being set st v in ec_only(v) holds
+    for w being set st w in ec_bits(v, w) holds
+    (fol_value(R, i, v) & fol_value(R, i, w) & v <> w) implies fol_zero in fol_zero)
+  proof
+    let v be set;
+    assume First: v in ec_only(v);
+    let w be set;
+    assume Second: w in ec_bits(v, w);
+    assume Clash: fol_value(R, i, v) & fol_value(R, i, w) & v <> w;
+    Copy: (ex t being set st t = v & t = w)
+    proof
+      take v;
+      thus thesis by Single, Clash, EcSingleDef;
+    end;
+    Same: (v = w)
+    proof
+      thus thesis by Copy;
+    end;
+    thus thesis by Same, Clash;
+  end;
+  Impossible: (ec_conflict(R, i) implies fol_zero in fol_zero)
+  proof
+    assume Conflict: ec_conflict(R, i);
+    Rows: (ex v, w being set st v in ec_only(v) & w in ec_bits(v, w) &
+      fol_value(R, i, v) & fol_value(R, i, w) & v <> w)
+    proof
+      thus thesis by Conflict, EcConflictDef, EcOnlyDef, EcBitsDef;
+    end;
+    thus thesis by Rows, Each;
+  end;
+  thus thesis by Impossible, FolZeroDef;
+end;
+
+:: On a hit, the admissible outputs are exactly the stored values.
+:: This includes the case of a genuine stored zero.
+theorem EcGetHit:
+  for R, i, x being set st ec_defined(R, i) & ec_single(R, i)
+  holds (ec_get_result(R, i, x) iff fol_value(R, i, x))
+proof
+  let R, i, x be set;
+  assume Input: ec_defined(R, i) & ec_single(R, i);
+  Rule: (ec_single(R, i) implies not ec_conflict(R, i))
+  proof
+    thus thesis by EcGetConsistent;
+  end;
+  Gate: (ec_get_result(R, i, x) iff ec_returns(R, i, x))
+  proof
+    thus thesis by Input, Rule, EcGetResultDef;
+  end;
+  Forward: (ec_returns(R, i, x) implies fol_value(R, i, x))
+  proof
+    assume Answer: ec_returns(R, i, x);
+    Witness: (ex v being set st v in ec_only(v) & fol_value(R, i, v))
+    proof
+      thus thesis by Input, EcDefinedDef, EcOnlyDef;
+    end;
+    Each: (for v being set st v in ec_only(v) holds
+      fol_value(R, i, v) implies fol_value(R, i, x))
+    proof
+      let v be set;
+      assume Guard: v in ec_only(v);
+      assume Row: fol_value(R, i, v);
+      Same: (x = v)
+      proof
+        thus thesis by Answer, Guard, Row, EcReturnsDef;
+      end;
+      thus thesis by Same, Row;
+    end;
+    thus thesis by Witness, Each;
+  end;
+  Back: (fol_value(R, i, x) implies ec_returns(R, i, x))
+  proof
+    assume Row: fol_value(R, i, x);
+    Each: (for v being set st v in ec_only(v) holds fol_value(R, i, v) implies v = x)
+    proof
+      let v be set;
+      assume Guard: v in ec_only(v);
+      assume Other: fol_value(R, i, v);
+      thus thesis by Row, Other, Input, EcSingleDef;
+    end;
+    thus thesis by Each, EcReturnsDef;
+  end;
+  Result: (ex y being set st y = x &
+    (ec_get_result(R, i, y) iff fol_value(R, i, y)))
+  proof
+    take x;
+    thus thesis by Forward, Back, Gate;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcGetMissing:
+  for R, i, x being set st not ec_defined(R, i)
+  holds (ec_get_result(R, i, x) iff x = fol_zero)
+  by EcGetResultDef;
+
+definition
+  let S, i, r be set;
+  pred EcSomeDef: ec_some(S, i, r) means
+    ex x being set st fol_value(S, i, x) & r = lib_some(x);
+end;
+
+theorem EcIndexLaw:
+  for S, n, i, r being set holds
+    (lib_at(S, n, i, r) iff fol_sequence(S, n) & fol_natural(i) &
+      ((i in n & ec_some(S, i, r)) or (not i in n & r = lib_none)))
+  by LibAtDef, EcSomeDef;
+
+theorem EcIndexSome:
+  for S, n, i, z, r being set st fol_sequence(S, n) & fol_natural(i) & i in n & fol_value(S, i, z) & r = lib_some(z)
+  holds lib_at(S, n, i, r)
+proof
+  let S, n, i, z, r be set;
+  assume Input: fol_sequence(S, n) & fol_natural(i) & i in n & fol_value(S, i, z) & r = lib_some(z);
+  Witness: (ex x being set st fol_value(S, i, x) & r = lib_some(x))
+  proof
+    take z;
+    thus thesis by Input;
+  end;
+  Found: (ec_some(S, i, r))
+  proof
+    thus thesis by Witness, EcSomeDef;
+  end;
+  Law: (lib_at(S, n, i, r) iff fol_sequence(S, n) & fol_natural(i) &
+      ((i in n & ec_some(S, i, r)) or (not i in n & r = lib_none)))
+  proof
+    thus thesis by EcIndexLaw;
+  end;
+  Ready: (fol_sequence(S, n) & fol_natural(i) & i in n & ec_some(S, i, r))
+  proof
+    thus thesis by Input, Found;
+  end;
+  thus thesis by Ready, Law;
+end;
+
+definition
+  let S, n, i, x be set;
+  pred EcFetchDef: ec_fetch(S, n, i, x) means
+    ec_has_length(S) & ec_size_witness(S, n) & i in n & ec_get_result(S, i, x);
+end;
+
+:: Discharge both the trc_get domain check and the LIB-01 option
+:: tag from the loop guard. No test of x against the default.
+theorem EcSequenceAt:
+  for S, n, i, x being set st ec_fetch(S, n, i, x)
+  holds fol_sequence(S, n) & fol_value(S, i, x) & lib_at(S, n, i, lib_some(x))
+proof
+  let S, n, i, x be set;
+  assume Fetch: ec_fetch(S, n, i, x);
+  Input: (ec_has_length(S) & ec_size_witness(S, n) & i in n & ec_get_result(S, i, x))
+  proof
+    thus thesis by Fetch, EcFetchDef;
+  end;
+  Rule: ((ec_has_length(S) & ec_size_witness(S, n)) implies
+    fol_sequence(S, n) & (i in n iff ec_defined(S, i)) & (i in n implies ec_single(S, i)))
+  proof
+    thus thesis by EcSequenceRead;
+  end;
+  Guard: (ec_has_length(S) & ec_size_witness(S, n) & i in n)
+  proof
+    thus thesis by Input;
+  end;
+  Ready: (fol_sequence(S, n) & ec_defined(S, i) & ec_single(S, i))
+  proof
+    thus thesis by Rule, Guard;
+  end;
+  Hit: ((ec_defined(S, i) & ec_single(S, i)) implies (ec_get_result(S, i, x) iff fol_value(S, i, x)))
+  proof
+    thus thesis by EcGetHit;
+  end;
+  Use: (ec_defined(S, i) & ec_single(S, i) & ec_get_result(S, i, x))
+  proof
+    thus thesis by Input, Ready;
+  end;
+  Value: (fol_value(S, i, x))
+  proof
+    thus thesis by Hit, Use;
+  end;
+  Pair: (fol_sequence(S, n) & i in n)
+  proof
+    thus thesis by Ready, Input;
+  end;
+  Bound: (fol_natural(n) & i in n)
+  proof
+    thus thesis by Pair, FolSequenceDef;
+  end;
+  Member: ((fol_natural(n) & i in n) implies fol_natural(i))
+  proof
+    thus thesis by EcNaturalMember;
+  end;
+  Row: (fol_sequence(S, n) & fol_natural(i) & i in n & fol_value(S, i, x))
+  proof
+    thus thesis by Member, Bound, Pair, Value;
+  end;
+  Some: ((fol_sequence(S, n) & fol_natural(i) & i in n & fol_value(S, i, x) &
+    lib_some(x) = lib_some(x)) implies lib_at(S, n, i, lib_some(x)))
+  proof
+    thus thesis by EcIndexSome;
+  end;
+  Result: (ex y being set st y = x & fol_sequence(S, n) & fol_value(S, i, y) &
+    lib_at(S, n, i, lib_some(y)))
+  proof
+    take x;
+    thus thesis by Some, Row;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcSequenceMiss:
+  for S, n, i, x being set st ec_has_length(S) & ec_size_witness(S, n) &
+    fol_natural(i) & not i in n
+  holds lib_at(S, n, i, lib_none) & (ec_get_result(S, i, x) iff x = fol_zero)
+proof
+  let S, n, i, x be set;
+  assume Input: ec_has_length(S) & ec_size_witness(S, n) &
+    fol_natural(i) & not i in n;
+  Rule: ((ec_has_length(S) & ec_size_witness(S, n)) implies
+    fol_sequence(S, n) & (i in n iff ec_defined(S, i)) & (i in n implies ec_single(S, i)))
+  proof
+    thus thesis by EcSequenceRead;
+  end;
+  Guard: (ec_has_length(S) & ec_size_witness(S, n) & not i in n)
+  proof
+    thus thesis by Input;
+  end;
+  Absent: (fol_sequence(S, n) & not ec_defined(S, i))
+  proof
+    thus thesis by Rule, Guard;
+  end;
+  Out: (fol_sequence(S, n) & fol_natural(i) & not i in n)
+  proof
+    thus thesis by Absent, Input;
+  end;
+  Law: (lib_at(S, n, i, lib_none) iff fol_sequence(S, n) & fol_natural(i) &
+      ((i in n & ec_some(S, i, lib_none)) or (not i in n & lib_none = lib_none)))
+  proof
+    thus thesis by EcIndexLaw;
+  end;
+  None: (lib_at(S, n, i, lib_none))
+  proof
+    thus thesis by Law, Out;
+  end;
+  Fallback: (not ec_defined(S, i) implies (ec_get_result(S, i, x) iff x = fol_zero))
+  proof
+    thus thesis by EcGetMissing;
+  end;
+  Result: (ex y being set st y = x & lib_at(S, n, i, lib_none) &
+    (ec_get_result(S, i, y) iff y = fol_zero))
+  proof
+    take x;
+    thus thesis by Fallback, Absent, None;
+  end;
+  thus thesis by Result;
+end;
+
+:: Successful branch of the initial-clause loop (checker/rup.miz,
+:: lines 105-110). The same C read at zero-based i is written at
+:: the one-based key successor(i). The two rejection tests on C
+:: are external to this map update.
+definition
+  let C0, m, M, i, j, C be set;
+  pred EcSeedInputDef: ec_seed_input(C0, m, M, i, j, C) means
+    ec_seed(C0, M, i, j) & fol_sequence(C0, m) & i in m & fol_value(C0, i, C);
+end;
+
+theorem EcSeedRead:
+  for C0, m, i, C, M being set st ec_has_length(C0) & ec_size_witness(C0, m) &
+    i in m & ec_get_result(C0, i, C) & ec_seed(C0, M, i, trc_successor(i))
+  holds lib_at(C0, m, i, lib_some(C)) &
+    ec_seed(C0, trc_put(M, trc_successor(i), C), trc_successor(i), trc_successor(trc_successor(i)))
+proof
+  let C0, m, i, C, M be set;
+  assume Input: ec_has_length(C0) & ec_size_witness(C0, m) &
+    i in m & ec_get_result(C0, i, C) & ec_seed(C0, M, i, trc_successor(i));
+  Fetch: (ec_fetch(C0, m, i, C))
+  proof
+    thus thesis by Input, EcFetchDef;
+  end;
+  Read: (ec_fetch(C0, m, i, C)
+    implies fol_sequence(C0, m) & fol_value(C0, i, C) & lib_at(C0, m, i, lib_some(C)))
+  proof
+    thus thesis by EcSequenceAt;
+  end;
+  Row: (fol_sequence(C0, m) & fol_value(C0, i, C) & lib_at(C0, m, i, lib_some(C)))
+  proof
+    thus thesis by Read, Fetch;
+  end;
+  Before: (ec_seed(C0, M, i, trc_successor(i)) & i in m)
+  proof
+    thus thesis by Input;
+  end;
+  Old: (fol_successor(i, trc_successor(i)))
+  proof
+    thus thesis by Before, EcSeedDef;
+  end;
+  Nat: (fol_natural(trc_successor(i)))
+  proof
+    thus thesis by Old, FolSuccessorDef;
+  end;
+  Reach: (fol_natural(trc_successor(i)) implies ec_length(trc_successor(i)))
+  proof
+    thus thesis by EcNaturalLength;
+  end;
+  Lift: (ec_length(trc_successor(i)) implies
+    fol_successor(trc_successor(i), trc_successor(trc_successor(i))) &
+    ec_length(trc_successor(trc_successor(i))))
+  proof
+    thus thesis by EcPackedLength;
+  end;
+  Next: (fol_successor(trc_successor(i), trc_successor(trc_successor(i))))
+  proof
+    thus thesis by Nat, Reach, Lift;
+  end;
+  Put: (ec_put_result(M, trc_successor(i), C, trc_put(M, trc_successor(i), C)))
+  proof
+    thus thesis by EcWriteResult;
+  end;
+  Seed: (ec_seed_input(C0, m, M, i, trc_successor(i), C))
+  proof
+    thus thesis by Before, Row, EcSeedInputDef;
+  end;
+  Update: ((ec_seed(C0, M, i, trc_successor(i)) & fol_sequence(C0, m) & i in m &
+    fol_value(C0, i, C) & ec_put_result(M, trc_successor(i), C, trc_put(M, trc_successor(i), C)) &
+    fol_successor(trc_successor(i), trc_successor(trc_successor(i)))) implies
+    ec_seed(C0, trc_put(M, trc_successor(i), C), trc_successor(i), trc_successor(trc_successor(i))))
+  proof
+    thus thesis by EcSeedStep;
+  end;
+  Step: (ec_seed_input(C0, m, M, i, trc_successor(i), C) &
+    ((ec_seed_input(C0, m, M, i, trc_successor(i), C) &
+    ec_put_result(M, trc_successor(i), C, trc_put(M, trc_successor(i), C)) &
+    fol_successor(trc_successor(i), trc_successor(trc_successor(i)))) implies
+    ec_seed(C0, trc_put(M, trc_successor(i), C), trc_successor(i), trc_successor(trc_successor(i)))))
+  proof
+    thus thesis by Seed, Update, EcSeedInputDef;
+  end;
+  After: (ec_seed(C0, trc_put(M, trc_successor(i), C), trc_successor(i), trc_successor(trc_successor(i))))
+  proof
+    thus thesis by Put, Next, Step;
+  end;
+  Result: (ex D being set st D = C & lib_at(C0, m, i, lib_some(D)) &
+    ec_seed(C0, trc_put(M, trc_successor(i), D), trc_successor(i), trc_successor(trc_successor(i))))
+  proof
+    take C;
+    thus thesis by Row, After;
+  end;
+  thus thesis by Result;
+end;
