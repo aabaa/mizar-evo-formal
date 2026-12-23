@@ -1,0 +1,188 @@
+:: ASSURE-03/v1. Compact input and reconstructed records (Chapter 20).
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec, Sections 13.4, 15.2-4, 16.1-5.
+:: Input alignment only. No claim about execution or the RUP transitions.
+import formal.fol.syntax, formal.fol.rup;
+
+:: Use the set code from EcAddDef (checker/rup.miz) so that this
+:: mathematical module has no Algorithm or Tracer dependency. Only the
+:: reconstructed Add supplies U. Delete uses the same D on both sides.
+definition
+  let r, e be set;
+  pred EcRecordMatchesDef: ec_record_matches(r, e) means
+    (ex id, C, H, U being set st
+      r = fol_pair(fol_zero, fol_pair(id, fol_pair(C, H))) & e = rup_add(id, C, H, U)) or
+    (ex D being set st r = rup_delete(D) & e = rup_delete(D));
+end;
+
+theorem EcAddMatches:
+  for r, e, id, C, H, U being set st
+    r = fol_pair(fol_zero, fol_pair(id, fol_pair(C, H))) & e = rup_add(id, C, H, U)
+    holds ec_record_matches(r, e)
+proof
+  let r, e, id, C, H, U be set;
+  assume Input: r = fol_pair(fol_zero, fol_pair(id, fol_pair(C, H))) & e = rup_add(id, C, H, U);
+  Row: (ex a, b, c, d being set st
+    r = fol_pair(fol_zero, fol_pair(a, fol_pair(b, c))) & e = rup_add(a, b, c, d))
+  proof
+    take id;
+    take C;
+    take H;
+    take U;
+    thus thesis by Input;
+  end;
+  thus thesis by Row, EcRecordMatchesDef;
+end;
+
+theorem EcDeleteMatches:
+  for r, e, D being set st r = rup_delete(D) & e = rup_delete(D) holds
+    ec_record_matches(r, e)
+proof
+  let r, e, D be set;
+  assume Input: r = rup_delete(D) & e = rup_delete(D);
+  Row: (ex A being set st r = rup_delete(A) & e = rup_delete(A))
+  proof
+    take D;
+    thus thesis by Input;
+  end;
+  thus thesis by Row, EcRecordMatchesDef;
+end;
+
+:: Sequence domains guarantee each selected row is unique.
+definition
+  let records, E, t be set;
+  pred EcIndexMatchesDef: ec_index_matches(records, E, t) means
+    ex r, e being set st fol_value(records, t, r) & fol_value(E, t, e) &
+      ec_record_matches(r, e);
+end;
+
+theorem EcIndexHit:
+  for records, E, t, r, e being set st
+    fol_value(records, t, r) & fol_value(E, t, e) & ec_record_matches(r, e)
+  holds ec_index_matches(records, E, t)
+proof
+  let records, E, t, r, e be set;
+  assume Rows: fol_value(records, t, r) & fol_value(E, t, e) & ec_record_matches(r, e);
+  Match: (ex a, b being set st fol_value(records, t, a) & fol_value(E, t, b) &
+    ec_record_matches(a, b))
+  proof
+    take r;
+    take e;
+    thus thesis by Rows;
+  end;
+  thus thesis by Match, EcIndexMatchesDef;
+end;
+
+:: Reuse the same witnesses when the new graph contains the old graph.
+theorem EcIndexKeep:
+  for records, E, F, t, r, e being set st fol_subset(E, F) &
+    fol_value(records, t, r) & fol_value(E, t, e) & ec_record_matches(r, e)
+  holds ec_index_matches(records, F, t)
+proof
+  let records, E, F, t, r, e be set;
+  assume Input: fol_subset(E, F) & fol_value(records, t, r) &
+    fol_value(E, t, e) & ec_record_matches(r, e);
+  Kept: (for x being object st x in E holds x in F)
+  proof
+    thus thesis by Input, FolSubsetDef;
+  end;
+  Stored: (fol_pair(t, e) in E)
+  proof
+    thus thesis by Input, FolValueDef;
+  end;
+  KeptPair: (fol_pair(t, e) in E & (fol_pair(t, e) in E implies fol_pair(t, e) in F))
+  proof
+    thus thesis by Stored, Kept;
+  end;
+  Same: (fol_value(F, t, e))
+  proof
+    thus thesis by KeptPair, FolValueDef;
+  end;
+  Match: (ex a, b being set st fol_value(records, t, a) & fol_value(F, t, b) &
+    ec_record_matches(a, b))
+  proof
+    take r;
+    take e;
+    thus thesis by Input, Same;
+  end;
+  thus thesis by Match, EcIndexMatchesDef;
+end;
+
+definition
+  let records, E, i be set;
+  pred EcCoveredDef: ec_covered(records, E, i) means
+    for t being set st t in i holds ec_index_matches(records, E, t);
+end;
+
+definition
+  let records, E, i, n be set;
+  pred EcRecordsPrefixDef: ec_records_prefix(records, E, i, n) means
+    fol_sequence(records, n) & fol_sequence(E, i) & (i in n or i = n) &
+    ec_covered(records, E, i);
+end;
+
+theorem EcRecordsBase:
+  for records, E, n being set st fol_sequence(records, n) & fol_sequence(E, fol_zero) &
+    (fol_zero in n or fol_zero = n) holds ec_records_prefix(records, E, fol_zero, n)
+  by FolZeroDef, EcCoveredDef, EcRecordsPrefixDef;
+
+:: F is the new sequence. The caller must transport all earlier
+:: matches to F. EcIndexKeep supplies the pointwise transport.
+theorem EcRecordsStep:
+  for records, F, i, j, n, r, e being set st
+    fol_sequence(records, n) & fol_sequence(F, j) & fol_successor(i, j) &
+    (j in n or j = n) & ec_covered(records, F, i) &
+    fol_value(records, i, r) & fol_value(F, i, e) & ec_record_matches(r, e)
+  holds ec_records_prefix(records, F, j, n)
+proof
+  let records, F, i, j, n, r, e be set;
+  assume Input: fol_sequence(records, n) & fol_sequence(F, j) & fol_successor(i, j) &
+    (j in n or j = n) & ec_covered(records, F, i) &
+    fol_value(records, i, r) & fol_value(F, i, e) & ec_record_matches(r, e);
+  Row: (ex a, b being set st fol_value(records, i, a) & fol_value(F, i, b) &
+    ec_record_matches(a, b))
+  proof
+    take r;
+    take e;
+    thus thesis by Input;
+  end;
+  New: (ec_index_matches(records, F, i))
+  proof
+    thus thesis by Row, EcIndexMatchesDef;
+  end;
+  Shape: (for x being object holds (x in j iff x in i or x = i))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Before: (for x being set st x in i holds ec_index_matches(records, F, x))
+  proof
+    thus thesis by Input, EcCoveredDef;
+  end;
+  All: (for t being set st t in j holds ec_index_matches(records, F, t))
+  proof
+    let t be set;
+    assume Index: t in j;
+    Membership: (t in j & (t in j iff t in i or t = i))
+    proof
+      thus thesis by Index, Shape;
+    end;
+    Split: (t in i or t = i)
+    proof
+      thus thesis by Membership;
+    end;
+    Old: (t in i implies ec_index_matches(records, F, t))
+    proof
+      assume Previous: t in i;
+      thus thesis by Previous, Before;
+    end;
+    thus thesis by Old, Split, New;
+  end;
+  thus thesis by Input, All, EcCoveredDef, EcRecordsPrefixDef;
+end;
+
+:: At the end the output has exactly the input length. Every index
+:: supplies matching witnesses in both graphs.
+theorem EcRecordsComplete:
+  for records, E, n being set st ec_records_prefix(records, E, n, n)
+  holds fol_sequence(records, n) & fol_sequence(E, n) &
+    (for t being set st t in n holds ec_index_matches(records, E, t))
+  by EcRecordsPrefixDef, EcCoveredDef;
