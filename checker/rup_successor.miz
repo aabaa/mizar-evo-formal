@@ -1,0 +1,645 @@
+:: ASSURE-03/v1. O 22d63fd0673b9b00e589ef4c363f67ca350277ec,
+:: Sections 13.4, 15.2-4, 16.1-5. Successor length for EcWriteStep.
+import formal.fol.syntax, formal.foundation.collections;
+import .rup_link, .rup_append, .rup_witness;
+import .rup_sequence, .rup_write;
+
+:: Specialize the bounded adjoin construction of #152 at (n,n).
+:: Keep its witness explicit for use in the transitivity and order proofs.
+
+definition
+  let n be set;
+  private func EcNextDef: ec_next(n) -> set means
+    for z being object holds (z in it iff z in n or z = n);
+end;
+
+definition
+  let A, n be set;
+  private func EcCutDef: ec_cut(A, n) -> set means
+    for z being object holds (z in it iff z in A & z in n);
+end;
+
+:: Carry the least element with a named, guarded comparison at every
+:: step. EcLowerMinimum projects it to the clause in FolNaturalDef.
+definition
+  let a, A be set;
+  pred EcFirstDef: ec_first(a, A) means
+    for x being set st x in A holds a = x or a in x;
+end;
+
+definition
+  let A be set;
+  pred EcLowerDef: ec_lower(A) means
+    ex a being set st a in A & ec_first(a, A);
+end;
+
+definition
+  let A be set;
+  pred EcUpperDef: ec_upper(A) means
+    ex b being set st b in A & (for x being set st x in A holds x = b or x in b);
+end;
+
+definition
+  let A, B, n be set;
+  pred EcSplitDef: ec_split(A, B, n) means
+    for x being set st x in A holds x in B or x = n;
+end;
+
+:: Every old minimum is still least after possibly adding the top.
+theorem EcLiftLower:
+  for n, A, B being set st ec_lower(B) & fol_subset(B, A) & fol_subset(B, n) &
+    ec_split(A, B, n)
+  holds ec_lower(A)
+proof
+  let n, A, B be set;
+  assume Input: ec_lower(B) & fol_subset(B, A) & fol_subset(B, n) &
+    ec_split(A, B, n);
+  Old: (ec_lower(B))
+  proof
+    thus thesis by Input;
+  end;
+  Lift: (for a being set st a in B holds
+    ec_first(a, B) implies ec_lower(A))
+  proof
+    let a be set;
+    assume Key: a in B;
+    assume First: ec_first(a, B);
+    Before: (a in B & (for x being set st x in B holds a = x or a in x))
+    proof
+      thus thesis by Key, First, EcFirstDef;
+    end;
+    InA: (a in A)
+    proof
+      thus thesis by Key, Input, FolSubsetDef;
+    end;
+    Smaller: (a in n)
+    proof
+      thus thesis by Key, Input, FolSubsetDef;
+    end;
+    All: (for x being set st x in A holds a = x or a in x)
+    proof
+      let x be set;
+      assume Index: x in A;
+      Split: (x in B or x = n)
+      proof
+        thus thesis by Input, Index, EcSplitDef;
+      end;
+      Prior: (x in B implies a = x or a in x)
+      proof
+        assume Prev: x in B;
+        thus thesis by Before, Prev;
+      end;
+      Top: (x = n implies a in x)
+      proof
+        assume EndKey: x = n;
+        thus thesis by Smaller, EndKey;
+      end;
+      thus thesis by Split, Prior, Top;
+    end;
+    Min: (ex b being set st b in A & ec_first(b, A))
+    proof
+      take a;
+      thus thesis by InA, All, EcFirstDef;
+    end;
+    thus thesis by Min, EcLowerDef;
+  end;
+  thus thesis by Old, Lift, EcLowerDef;
+end;
+
+definition
+  let A be set;
+  pred EcMinimumDef: ec_minimum(A) means
+    ex a being set st a in A & (for x being set st x in A holds a = x or a in x);
+end;
+
+definition
+  let n be set;
+  pred EcBoundsDef: ec_bounds(n) means
+    for A being set st fol_subset(A, n) & A <> fol_zero holds ec_lower(A) & ec_upper(A);
+end;
+
+theorem EcLowerMinimum:
+  for A being set st ec_lower(A) holds ec_minimum(A)
+proof
+  let A be set;
+  assume Lower: ec_lower(A);
+  Show: (for a being set st a in A holds ec_first(a, A) implies ec_minimum(A))
+  proof
+    let a be set;
+    assume Member: a in A;
+    assume First: ec_first(a, A);
+    Exists: (ex b being set st b in A & (for x being set st x in A holds b = x or b in x))
+    proof
+      take a;
+      thus thesis by Member, First, EcFirstDef;
+    end;
+    thus thesis by Exists, EcMinimumDef;
+  end;
+  thus thesis by Lower, Show, EcLowerDef;
+end;
+
+theorem EcZeroBounds:
+  ec_bounds(fol_zero)
+proof
+  All: (for A being set st fol_subset(A, fol_zero) & A <> fol_zero holds ec_lower(A) & ec_upper(A))
+  proof
+    let A be set;
+    assume Nonempty: fol_subset(A, fol_zero) & A <> fol_zero;
+    Left: (for x being object st x in A holds x in fol_zero)
+    proof
+      thus thesis by Nonempty, FolSubsetDef;
+    end;
+    Law: (for x being object holds (x in A iff x in fol_zero))
+    proof
+      let x be object;
+      At: (x in A implies x in fol_zero)
+      proof
+        thus thesis by Left;
+      end;
+      thus thesis by At, FolZeroDef;
+    end;
+    Equal: (ex B being set st B = A & B = fol_zero)
+    proof
+      take A;
+      thus thesis by Law;
+    end;
+    thus thesis by Equal, Nonempty;
+  end;
+  thus thesis by All, EcBoundsDef;
+end;
+
+theorem EcChooseBounds:
+  for n, B being set st ec_bounds(n) & fol_subset(B, n) & B <> fol_zero
+  holds ec_lower(B) & ec_upper(B)
+proof
+  let n, B be set;
+  assume Input: ec_bounds(n) & fol_subset(B, n) & B <> fol_zero;
+  All: (fol_subset(B, n) &
+    (for A being set st fol_subset(A, n) & A <> fol_zero holds ec_lower(A) & ec_upper(A)))
+  proof
+    thus thesis by Input, EcBoundsDef;
+  end;
+  At: (fol_subset(B, n) & ((fol_subset(B, n) & B <> fol_zero) implies ec_lower(B) & ec_upper(B)))
+  proof
+    thus thesis by All;
+  end;
+  Bounds: (ex C being set st C = B & ec_lower(C) & ec_upper(C))
+  proof
+    take B;
+    thus thesis by At, Input;
+  end;
+  thus thesis by Bounds;
+end;
+
+:: On an inhabited subset of n with the top adjoined, either n is
+:: absent, or n is the greatest member. The cut handles the least.
+theorem EcNextBounds:
+  for n being set st ec_bounds(n) holds ec_bounds(ec_next(n))
+proof
+  let n be set;
+  assume Old: ec_bounds(n);
+  All: (for A being set st fol_subset(A, ec_next(n)) & A <> fol_zero holds
+    ec_lower(A) & ec_upper(A))
+  proof
+    let A be set;
+    assume Nonempty: fol_subset(A, ec_next(n)) & A <> fol_zero;
+    Shape: (for x being object st x in A holds x in n or x = n)
+    proof
+      thus thesis by Nonempty, FolSubsetDef, EcNextDef;
+    end;
+    Absent: (not n in A implies ec_lower(A) & ec_upper(A))
+    proof
+      assume Out: not n in A;
+      Part: (for x being object st x in A holds x in n)
+      proof
+        let x be object;
+        assume Member: x in A;
+        Options: (x in n or x = n)
+        proof
+          thus thesis by Shape, Member;
+        end;
+        Distinct: (x = n implies n in A)
+        proof
+          assume Same: x = n;
+          thus thesis by Same, Member;
+        end;
+        thus thesis by Options, Distinct, Out;
+      end;
+      Prior: (fol_subset(A, n))
+      proof
+        thus thesis by Part, FolSubsetDef;
+      end;
+      At: ((ec_bounds(n) & fol_subset(A, n) & A <> fol_zero) implies ec_lower(A) & ec_upper(A))
+      proof
+        thus thesis by EcChooseBounds;
+      end;
+      thus thesis by Old, Prior, Nonempty, At;
+    end;
+    Present: (n in A implies ec_lower(A) & ec_upper(A))
+    proof
+      assume Member: n in A;
+      Upper: (ex b being set st b in A & (for x being set st x in A holds x = b or x in b))
+      proof
+        take n;
+        thus thesis by Member, Shape;
+      end;
+      Max: (ec_upper(A))
+      proof
+        thus thesis by Upper, EcUpperDef;
+      end;
+      Split: (for x being set st x in A holds x in ec_cut(A, n) or x = n)
+      proof
+        let x be set;
+        assume Key: x in A;
+        Cases: (x in n or x = n)
+        proof
+          thus thesis by Key, Shape;
+        end;
+        thus thesis by Key, Cases, EcCutDef;
+      end;
+      Empty: (ec_cut(A, n) = fol_zero implies ec_lower(A))
+      proof
+        assume None: ec_cut(A, n) = fol_zero;
+        First: (for x being set st x in A holds n = x or n in x)
+        proof
+          let x be set;
+          assume Key: x in A;
+          Cases: (x in ec_cut(A, n) or x = n)
+          proof
+            thus thesis by Key, Split;
+          end;
+          Sub: (x in ec_cut(A, n) implies x in fol_zero)
+          proof
+            assume InCut: x in ec_cut(A, n);
+            thus thesis by InCut, None;
+          end;
+          thus thesis by Cases, Sub, FolZeroDef;
+        end;
+        Min: (ex a being set st a in A & ec_first(a, A))
+        proof
+          take n;
+          thus thesis by Member, First, EcFirstDef;
+        end;
+        thus thesis by Min, EcLowerDef;
+      end;
+      Nonzero: (ec_cut(A, n) <> fol_zero implies ec_lower(A))
+      proof
+        assume Has: ec_cut(A, n) <> fol_zero;
+        Parts: (fol_subset(ec_cut(A, n), A) & fol_subset(ec_cut(A, n), n))
+        proof
+          thus thesis by FolSubsetDef, EcCutDef;
+        end;
+        At: ((ec_bounds(n) & fol_subset(ec_cut(A, n), n) & ec_cut(A, n) <> fol_zero) implies
+          ec_lower(ec_cut(A, n)) & ec_upper(ec_cut(A, n)))
+        proof
+          thus thesis by EcChooseBounds;
+        end;
+        Lower: (ec_lower(ec_cut(A, n)))
+        proof
+          thus thesis by Old, At, Parts, Has;
+        end;
+        Cover: (ec_split(A, ec_cut(A, n), n))
+        proof
+          thus thesis by Split, EcSplitDef;
+        end;
+        Lift: ((ec_lower(ec_cut(A, n)) & fol_subset(ec_cut(A, n), A) &
+          fol_subset(ec_cut(A, n), n) & ec_split(A, ec_cut(A, n), n)) implies ec_lower(A))
+        proof
+          thus thesis by EcLiftLower;
+        end;
+        thus thesis by Lower, Parts, Cover, Lift;
+      end;
+      thus thesis by Empty, Nonzero, Max;
+    end;
+    thus thesis by Absent, Present;
+  end;
+  thus thesis by All, EcBoundsDef;
+end;
+
+theorem EcNextTransitive:
+  for n being set st fol_natural(n) holds fol_transitive(ec_next(n))
+proof
+  let n be set;
+  assume Old: fol_natural(n);
+  Trans: (fol_transitive(n))
+  proof
+    thus thesis by Old, FolNaturalDef;
+  end;
+  Sets: (for x being object st x in ec_next(n) holds ex y being set st x = y)
+  proof
+    let x be object;
+    assume Key: x in ec_next(n);
+    Split: (x in n or x = n)
+    proof
+      thus thesis by Key, EcNextDef;
+    end;
+    thus thesis by Trans, Split, FolTransitiveDef, FolSetMembersDef;
+  end;
+  Closed: (for x being set st x in ec_next(n) holds fol_subset(x, ec_next(n)))
+  proof
+    let x be set;
+    assume Key: x in ec_next(n);
+    Split: (x in n or x = n)
+    proof
+      thus thesis by Key, EcNextDef;
+    end;
+    Part: (fol_subset(x, n))
+    proof
+      thus thesis by Split, Trans, FolTransitiveDef, FolSubsetDef;
+    end;
+    thus thesis by Part, FolSubsetDef, EcNextDef;
+  end;
+  Result: (ex m being set st m = ec_next(n) & fol_transitive(m))
+  proof
+    take ec_next(n);
+    thus thesis by Sets, Closed, FolTransitiveDef, FolSetMembersDef;
+  end;
+  thus thesis by Result;
+end;
+
+definition
+  let m be set;
+  pred EcStrictDef: ec_strict(m) means
+    for x being set st x in m holds fol_transitive(x) & not x in x;
+end;
+
+theorem EcNextStrict:
+  for n being set st fol_natural(n) holds ec_strict(ec_next(n))
+proof
+  let n be set;
+  assume Old: fol_natural(n);
+  Prior: (for x being set st x in n holds fol_transitive(x) & not x in x)
+  proof
+    thus thesis by Old, FolNaturalDef;
+  end;
+  Top: (fol_transitive(n) & not n in n)
+  proof
+    Same: (n in n implies fol_transitive(n) & not n in n)
+    proof
+      thus thesis by Prior;
+    end;
+    thus thesis by Old, Same, FolNaturalDef;
+  end;
+  All: (for x being set st x in ec_next(n) holds fol_transitive(x) & not x in x)
+  proof
+    let x be set;
+    assume Key: x in ec_next(n);
+    Split: (x in n or x = n)
+    proof
+      thus thesis by Key, EcNextDef;
+    end;
+    thus thesis by Split, Prior, Top;
+  end;
+  Result: (ex m being set st m = ec_next(n) & ec_strict(m))
+  proof
+    take ec_next(n);
+    thus thesis by All, EcStrictDef;
+  end;
+  thus thesis by Result;
+end;
+
+definition
+  let m be set;
+  pred EcOrderedKeysDef: ec_ordered_keys(m) means
+    for x, y being set st x in m & y in m holds x in y or x = y or y in x;
+end;
+
+theorem EcNextOrdered:
+  for n being set st fol_natural(n) holds ec_ordered_keys(ec_next(n))
+proof
+  let n be set;
+  assume Old: fol_natural(n);
+  Prior: (fol_transitive(n) &
+    (for x, y being set st x in n & y in n holds x in y or x = y or y in x))
+  proof
+    thus thesis by Old, FolNaturalDef;
+  end;
+  All: (for x, y being set st x in ec_next(n) & y in ec_next(n) holds x in y or x = y or y in x)
+  proof
+    let x, y be set;
+    assume Keys: x in ec_next(n) & y in ec_next(n);
+    Split: ((x in n or x = n) & (y in n or y = n))
+    proof
+      thus thesis by Keys, EcNextDef;
+    end;
+    Before: (fol_transitive(n) & ((x in n & y in n) implies x in y or x = y or y in x))
+    proof
+      thus thesis by Prior;
+    end;
+    thus thesis by Split, Before;
+  end;
+  Result: (ex m being set st m = ec_next(n) & ec_ordered_keys(m))
+  proof
+    take ec_next(n);
+    thus thesis by All, EcOrderedKeysDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcNaturalFromBounds:
+  for m being set st fol_transitive(m) & ec_strict(m) & ec_ordered_keys(m) & ec_bounds(m)
+  holds fol_natural(m)
+proof
+  let m be set;
+  assume Structure: fol_transitive(m) & ec_strict(m) & ec_ordered_keys(m) & ec_bounds(m);
+  Guard: (ec_bounds(m))
+  proof
+    thus thesis by Structure;
+  end;
+  Bounds: (for A being set st fol_subset(A, m) & A <> fol_zero holds ec_minimum(A) & ec_upper(A))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, m) & A <> fol_zero;
+    At: ((ec_bounds(m) & fol_subset(A, m) & A <> fol_zero) implies ec_lower(A) & ec_upper(A))
+    proof
+      thus thesis by EcChooseBounds;
+    end;
+    Lower: (ec_lower(A) implies ec_minimum(A))
+    proof
+      thus thesis by EcLowerMinimum;
+    end;
+    thus thesis by Guard, Part, At, Lower;
+  end;
+  Result: (ex j being set st j = m & fol_natural(j))
+  proof
+    take m;
+    thus thesis by Structure, Bounds, EcStrictDef, EcOrderedKeysDef,
+      EcMinimumDef, EcUpperDef, FolNaturalDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: This invariant starts at zero. We need no inverse implication
+:: from a bare fol_natural(n) to the guarded bounds predicate.
+definition
+  let n be set;
+  pred EcLengthDef: ec_length(n) means fol_natural(n) & ec_bounds(n);
+end;
+
+theorem EcLengthBase:
+  ec_length(fol_zero)
+proof
+  Size: (fol_natural(fol_zero))
+  proof
+    thus thesis by EcZeroNatural;
+  end;
+  Bounds: (ec_bounds(fol_zero))
+  proof
+    thus thesis by EcZeroBounds;
+  end;
+  Start: (ex n being set st n = fol_zero & ec_length(n))
+  proof
+    take fol_zero;
+    thus thesis by Size, Bounds, EcLengthDef;
+  end;
+  thus thesis by Start;
+end;
+
+theorem EcNextLength:
+  for n being set st ec_length(n) holds
+    fol_successor(n, ec_next(n)) & ec_length(ec_next(n))
+proof
+  let n be set;
+  assume Old: ec_length(n);
+  Input: (fol_natural(n) & ec_bounds(n))
+  proof
+    thus thesis by Old, EcLengthDef;
+  end;
+  Close: (fol_natural(n) implies fol_transitive(ec_next(n)))
+  proof
+    thus thesis by EcNextTransitive;
+  end;
+  Strict: (fol_natural(n) implies ec_strict(ec_next(n)))
+  proof
+    thus thesis by EcNextStrict;
+  end;
+  Order: (fol_natural(n) implies ec_ordered_keys(ec_next(n)))
+  proof
+    thus thesis by EcNextOrdered;
+  end;
+  Bounds: (ec_bounds(n) implies ec_bounds(ec_next(n)))
+  proof
+    thus thesis by EcNextBounds;
+  end;
+  Ready: (fol_transitive(ec_next(n)) & ec_strict(ec_next(n)) &
+    ec_ordered_keys(ec_next(n)) & ec_bounds(ec_next(n)))
+  proof
+    thus thesis by Input, Close, Strict, Order, Bounds;
+  end;
+  Next: ((fol_transitive(ec_next(n)) & ec_strict(ec_next(n)) &
+    ec_ordered_keys(ec_next(n)) & ec_bounds(ec_next(n))) implies fol_natural(ec_next(n)))
+  proof
+    thus thesis by EcNaturalFromBounds;
+  end;
+  Output: (fol_natural(ec_next(n)) & ec_bounds(ec_next(n)))
+  proof
+    thus thesis by Ready, Next;
+  end;
+  Successor: (ex m being set st m = ec_next(n) & fol_successor(n, m))
+  proof
+    take ec_next(n);
+    thus thesis by Input, Output, FolSuccessorDef, EcNextDef;
+  end;
+  thus thesis by Successor, Output, EcLengthDef;
+end;
+
+theorem EcLengthStep:
+  for n being set st ec_length(n) holds ex m being set st
+    fol_successor(n, m) & ec_length(m)
+proof
+  let n be set;
+  assume Old: ec_length(n);
+  Step: (ec_length(n) implies fol_successor(n, ec_next(n)) & ec_length(ec_next(n)))
+  proof
+    thus thesis by EcNextLength;
+  end;
+  take ec_next(n);
+  thus thesis by Step, Old;
+end;
+
+:: The generated length agrees with any other FOL successor. This
+:: uniqueness does not require the auxiliary witness invariant.
+theorem EcSuccessorUnique:
+  for n, j, k being set st fol_successor(n, j) & fol_successor(n, k)
+  holds j = k
+proof
+  let n, j, k be set;
+  assume Both: fol_successor(n, j) & fol_successor(n, k);
+  Left: (for x being object holds (x in j iff x in ec_next(n)))
+  proof
+    thus thesis by Both, FolSuccessorDef, EcNextDef;
+  end;
+  Right: (for x being object holds (x in k iff x in ec_next(n)))
+  proof
+    thus thesis by Both, FolSuccessorDef, EcNextDef;
+  end;
+  Same: (ex m being set st j = m & k = m)
+  proof
+    take ec_next(n);
+    thus thesis by Left, Right;
+  end;
+  thus thesis by Same;
+end;
+
+:: Use the constructed length to discharge the successor hypothesis of
+:: EcWriteStep. Both the successor and the new sequence are outputs.
+definition
+  let records, E, n, j, e be set;
+  pred EcGeneratedDef: ec_generated(records, E, n, j, e) means
+    ex F being set st ec_put_result(E, n, e, F) & lib_append(E, n, e, F) &
+      ec_output(F, j) & ec_aligned(records, F, j);
+end;
+
+theorem EcGenerateStep:
+  for records, E, n, r, e being set st
+    ec_output(E, n) & ec_witness_prefix(records, E, n) & ec_length(n) &
+    fol_value(records, n, r) & ec_record_matches(r, e)
+  holds ex j being set st fol_successor(n, j) & ec_length(j) & ec_generated(records, E, n, j, e)
+proof
+  let records, E, n, r, e be set;
+  assume Input: ec_output(E, n) & ec_witness_prefix(records, E, n) & ec_length(n) &
+    fol_value(records, n, r) & ec_record_matches(r, e);
+  Size: (ec_length(n))
+  proof
+    thus thesis by Input;
+  end;
+  Step: (ec_length(n) implies fol_successor(n, ec_next(n)) & ec_length(ec_next(n)))
+  proof
+    thus thesis by EcNextLength;
+  end;
+  Next: (fol_successor(n, ec_next(n)) & ec_length(ec_next(n)))
+  proof
+    thus thesis by Step, Size;
+  end;
+  Ready: (ec_output(E, n) & ec_witness_prefix(records, E, n) & fol_successor(n, ec_next(n)) &
+    fol_value(records, n, r) & ec_record_matches(r, e))
+  proof
+    thus thesis by Input, Next;
+  end;
+  Write: (for R, D, i, j, a, b being set st
+    ec_output(D, i) & ec_witness_prefix(R, D, i) & fol_successor(i, j) &
+    fol_value(R, i, a) & ec_record_matches(a, b)
+    holds ex F being set st ec_put_result(D, i, b, F) & lib_append(D, i, b, F) &
+      ec_output(F, j) & ec_aligned(R, F, j))
+  proof
+    thus thesis by EcWriteStep;
+  end;
+  Schema: (ec_length(n) & (for R, D, i, j, a, b being set st
+    ec_output(D, i) & ec_witness_prefix(R, D, i) & fol_successor(i, j) &
+    fol_value(R, i, a) & ec_record_matches(a, b) holds ec_generated(R, D, i, j, b)))
+  proof
+    thus thesis by Size, Write, EcGeneratedDef;
+  end;
+  Apply: (ec_output(E, n) & ((ec_output(E, n) & ec_witness_prefix(records, E, n) &
+    fol_successor(n, ec_next(n)) & fol_value(records, n, r) & ec_record_matches(r, e))
+    implies ec_generated(records, E, n, ec_next(n), e)))
+  proof
+    thus thesis by Ready, Schema;
+  end;
+  Output: (ec_generated(records, E, n, ec_next(n), e))
+  proof
+    thus thesis by Ready, Apply;
+  end;
+  take ec_next(n);
+  thus thesis by Next, Output;
+end;
