@@ -3866,3 +3866,359 @@ proof
   end;
   thus thesis by Result;
 end;
+
+:: The length-one case of TrcSizeDef used in checker/rup.miz line 81.
+:: First connect the literal singleton to its membership law.
+theorem EcOneIndex:
+  for i being set holds (i in fol_one iff i = fol_zero)
+proof
+  let i be set;
+  Same: (fol_one = ec_bits(fol_zero, fol_zero))
+  proof
+    thus thesis by FolOneDef, EcBitsDef;
+  end;
+  Only: (i in fol_one implies i = fol_zero)
+  proof
+    assume Key: i in fol_one;
+    Hit: (i in ec_bits(fol_zero, fol_zero))
+    proof
+      thus thesis by Key, Same;
+    end;
+    thus thesis by Hit, EcBitsDef;
+  end;
+  First: (ex x being set st x = fol_one & fol_zero in x)
+  proof
+    take {fol_zero};
+    thus thesis by FolOneDef;
+  end;
+  Back: (i = fol_zero implies i in fol_one)
+  proof
+    assume Zero: i = fol_zero;
+    thus thesis by First, Zero;
+  end;
+  thus thesis by Only, Back;
+end;
+
+definition
+  let E, x be set;
+  pred EcOneRowDef: ec_one_row(E, x) means
+    ex i being set st i in fol_one & fol_value(E, i, x);
+end;
+
+theorem EcOneHit:
+  for E, R, x being set st lib_enumerates(E, fol_one, R)
+  holds (x in R iff fol_value(E, fol_zero, x))
+proof
+  let E, R, x be set;
+  assume Input: lib_enumerates(E, fol_one, R);
+  Range: (for y being set holds (y in R iff
+    ex i being set st i in fol_one & fol_value(E, i, y)))
+  proof
+    thus thesis by Input, LibEnumeratesDef;
+  end;
+  At: (x in R iff ec_one_row(E, x))
+  proof
+    thus thesis by Range, EcOneRowDef;
+  end;
+  Every: (for i being set st i in fol_one holds
+    fol_value(E, i, x) implies fol_value(E, fol_zero, x))
+  proof
+    let i be set;
+    assume Key: i in fol_one;
+    Index: (i in fol_one iff i = fol_zero)
+    proof
+      thus thesis by EcOneIndex;
+    end;
+    Zero: (i = fol_zero)
+    proof
+      thus thesis by Key, Index;
+    end;
+    assume Value: fol_value(E, i, x);
+    thus thesis by Zero, Value;
+  end;
+  Forward: (x in R implies fol_value(E, fol_zero, x))
+  proof
+    assume Member: x in R;
+    Row: (ec_one_row(E, x))
+    proof
+      thus thesis by At, Member;
+    end;
+    thus thesis by Row, Every, EcOneRowDef;
+  end;
+  Back: (fol_value(E, fol_zero, x) implies x in R)
+  proof
+    assume Value: fol_value(E, fol_zero, x);
+    Start: (fol_zero in fol_one iff fol_zero = fol_zero)
+    proof
+      thus thesis by EcOneIndex;
+    end;
+    Row: (ex i being set st i in fol_one & fol_value(E, i, x))
+    proof
+      take fol_zero;
+      thus thesis by Start, Value;
+    end;
+    Present: (ec_one_row(E, x))
+    proof
+      thus thesis by Row, EcOneRowDef;
+    end;
+    thus thesis by At, Present;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+:: Functionality at the only index identifies any two members.
+theorem EcOneEqual:
+  for E, R, x, v being set st lib_enumerates(E, fol_one, R) & x in R & v in R
+  holds x = v
+proof
+  let E, R, x, v be set;
+  assume Input: lib_enumerates(E, fol_one, R) & x in R & v in R;
+  Sequence: (fol_sequence(E, fol_one))
+  proof
+    thus thesis by Input, LibEnumeratesDef;
+  end;
+  Index: (fol_zero in fol_one iff fol_zero = fol_zero)
+  proof
+    thus thesis by EcOneIndex;
+  end;
+  First: (lib_enumerates(E, fol_one, R) implies (x in R iff fol_value(E, fol_zero, x)))
+  proof
+    thus thesis by EcOneHit;
+  end;
+  Second: (lib_enumerates(E, fol_one, R) implies (v in R iff fol_value(E, fol_zero, v)))
+  proof
+    thus thesis by EcOneHit;
+  end;
+  Rows: (fol_value(E, fol_zero, v) & fol_value(E, fol_zero, x))
+  proof
+    thus thesis by Input, First, Second;
+  end;
+  Data: (fol_sequence(E, fol_one) & fol_zero in fol_one &
+    fol_value(E, fol_zero, v) & fol_value(E, fol_zero, x))
+  proof
+    thus thesis by Sequence, Index, Rows;
+  end;
+  Unique: ((fol_sequence(E, fol_one) & fol_zero in fol_one &
+    fol_value(E, fol_zero, v) & fol_value(E, fol_zero, x)) implies x = v)
+  proof
+    thus thesis by EcClauseUnique;
+  end;
+  Result: (ex y being set st y = x & y = v)
+  proof
+    take x;
+    thus thesis by Data, Unique;
+  end;
+  thus thesis by Result;
+end;
+
+:: Extend the conclusion to every object, using the carrier
+:: condition of LibEnumeratesDef before applying the set-level law.
+theorem EcOneLone:
+  for E, R, v being set st lib_enumerates(E, fol_one, R) & v in R
+  holds ec_lone(R, v)
+proof
+  let E, R, v be set;
+  assume Input: lib_enumerates(E, fol_one, R) & v in R;
+  Sets: (for x being object st x in R holds ex y being set st x = y)
+  proof
+    thus thesis by Input, LibEnumeratesDef, FolSetMembersDef;
+  end;
+  Each: (for y being set st y in R holds y = v)
+  proof
+    let y be set;
+    assume Key: y in R;
+    Rule: ((lib_enumerates(E, fol_one, R) & y in R & v in R) implies y = v)
+    proof
+      thus thesis by EcOneEqual;
+    end;
+    thus thesis by Input, Key, Rule;
+  end;
+  All: (for x being object holds (x in R iff x = v))
+  proof
+    let x be object;
+    Forward: (x in R implies x = v)
+    proof
+      assume Key: x in R;
+      Witness: (ex y being set st x = y)
+      proof
+        thus thesis by Key, Sets;
+      end;
+      thus thesis by Witness, Each, Key;
+    end;
+    Back: (x = v implies x in R)
+    proof
+      assume Same: x = v;
+      thus thesis by Same, Input;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  Law: (for x being object holds (x in R iff x in ec_bits(v, v)))
+  proof
+    thus thesis by All, EcBitsDef;
+  end;
+  Same: (ex B being set st R = B & B = {v})
+  proof
+    take ec_bits(v, v);
+    thus thesis by Law, EcBitsDef;
+  end;
+  thus thesis by All, Same, EcLoneDef;
+end;
+
+:: Use the actual nonempty guard. If there were no singleton
+:: witness, EcOneLone would leave R with no members.
+definition
+  let R be set;
+  pred EcSingletonDef: ec_singleton(R) means
+    ex v being set st v in R & ec_lone(R, v);
+end;
+
+theorem EcOneSingleton:
+  for E, R being set st lib_enumerates(E, fol_one, R) & R <> fol_zero
+  holds ec_singleton(R)
+proof
+  let E, R be set;
+  assume Input: lib_enumerates(E, fol_one, R) & R <> fol_zero;
+  Each: (for v being set st v in R holds ec_singleton(R))
+  proof
+    let v be set;
+    assume Key: v in R;
+    Rule: ((lib_enumerates(E, fol_one, R) & v in R) implies ec_lone(R, v))
+    proof
+      thus thesis by EcOneLone;
+    end;
+    Witness: (ex x being set st x in R & ec_lone(R, x))
+    proof
+      take v;
+      thus thesis by Key, Input, Rule;
+    end;
+    thus thesis by Witness, EcSingletonDef;
+  end;
+  Sets: (for x being object st x in R holds ex y being set st x = y)
+  proof
+    thus thesis by Input, LibEnumeratesDef, FolSetMembersDef;
+  end;
+  Empty: (not ec_singleton(R) implies R = fol_zero)
+  proof
+    assume Missing: not ec_singleton(R);
+    All: (for x being object holds (x in R iff x in fol_zero))
+    proof
+      let x be object;
+      Absent: (x in R implies ec_singleton(R))
+      proof
+        assume Key: x in R;
+        Witness: (ex y being set st x = y)
+        proof
+          thus thesis by Key, Sets;
+        end;
+        thus thesis by Key, Witness, Each;
+      end;
+      thus thesis by Missing, Absent, FolZeroDef;
+    end;
+    thus thesis by All;
+  end;
+  thus thesis by Empty, Input;
+end;
+
+:: The union on the continuing path adds just the unique literal.
+theorem EcSingletonGrow:
+  for R, T, W being set st ec_singleton(R) & ec_grow(T, R, W)
+  holds ec_unit(R, T, W)
+proof
+  let R, T, W be set;
+  assume Input: ec_singleton(R) & ec_grow(T, R, W);
+  Members: (for z being object holds (z in W iff z in T or z in R))
+  proof
+    thus thesis by Input, EcGrowDef;
+  end;
+  Each: (for v being set st v in R holds ec_lone(R, v) implies ec_unit(R, T, W))
+  proof
+    let v be set;
+    assume Key: v in R;
+    assume Single: ec_lone(R, v);
+    Lone: (for z being object holds (z in R iff z = v))
+    proof
+      thus thesis by Single, EcLoneDef;
+    end;
+    All: (for r being set holds (r in W iff r in T or r = v))
+    proof
+      let r be set;
+      At: (r in W iff r in T or r in R)
+      proof
+        thus thesis by Members;
+      end;
+      Unit: (r in R iff r = v)
+      proof
+        thus thesis by Lone;
+      end;
+      thus thesis by At, Unit;
+    end;
+    Row: (ex b being set st R = {b} & (for r being set holds (r in W iff r in T or r = b)))
+    proof
+      take v;
+      thus thesis by All, Single, EcLoneDef;
+    end;
+    thus thesis by Row, EcUnitDef;
+  end;
+  Witness: (ex v being set st v in R & ec_lone(R, v))
+  proof
+    thus thesis by Input, EcSingletonDef;
+  end;
+  Result: (ex S being set st S = R & ec_unit(S, T, W))
+  proof
+    take R;
+    thus thesis by Witness, Each;
+  end;
+  thus thesis by Result;
+end;
+
+:: The empty-residual branch has already returned or rejected.
+:: Only the length-one enumeration and the union law are needed
+:: from the size and union primitives on the continuing path.
+theorem EcSizeUnit:
+  for E, i, j, k, n, R, T, W being set st i in n & fol_successor(i, j) &
+    fol_successor(k, n) & j <> n & R <> fol_zero &
+    lib_enumerates(E, fol_one, R) & ec_grow(T, R, W)
+  holds ec_hint_case(i, k, R, T, W)
+proof
+  let E, i, j, k, n, R, T, W be set;
+  assume Input: i in n & fol_successor(i, j) & fol_successor(k, n) &
+    j <> n & R <> fol_zero & lib_enumerates(E, fol_one, R) & ec_grow(T, R, W);
+  Data: (lib_enumerates(E, fol_one, R) & R <> fol_zero)
+  proof
+    thus thesis by Input;
+  end;
+  Extract: ((lib_enumerates(E, fol_one, R) & R <> fol_zero) implies ec_singleton(R))
+  proof
+    thus thesis by EcOneSingleton;
+  end;
+  Single: (ec_singleton(R))
+  proof
+    thus thesis by Data, Extract;
+  end;
+  Grow: (ec_singleton(R) & ec_grow(T, R, W))
+  proof
+    thus thesis by Input, Single;
+  end;
+  Rule: ((ec_singleton(R) & ec_grow(T, R, W)) implies ec_unit(R, T, W))
+  proof
+    thus thesis by EcSingletonGrow;
+  end;
+  Unit: (ec_unit(R, T, W))
+  proof
+    thus thesis by Grow, Rule;
+  end;
+  Ready: (i in n & fol_successor(i, j) & fol_successor(k, n) & j <> n)
+  proof
+    thus thesis by Input;
+  end;
+  Before: ((i in n & fol_successor(i, j) & fol_successor(k, n) & j <> n) implies i in k)
+  proof
+    thus thesis by EcHintBefore;
+  end;
+  Index: (ex a being set st a = i & a in k)
+  proof
+    take i;
+    thus thesis by Ready, Before;
+  end;
+  thus thesis by Index, Unit, EcHintCaseDef;
+end;
