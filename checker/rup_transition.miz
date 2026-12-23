@@ -6066,3 +6066,476 @@ proof
   end;
   thus thesis by Valid, Image, EcNegatedDef, EcFlippedDef;
 end;
+
+:: The scan checks complementation in one order only. Use a typed
+:: literal to recover the same variable as a witness in reverse.
+theorem EcComplementSwap:
+  for V, l, r being set st ec_signed(V, l) & rup_complement(l, r)
+  holds rup_complement(r, l)
+proof
+  let V, l, r be set;
+  assume Input: ec_signed(V, l) & rup_complement(l, r);
+  Each: (for s being set st s in fol_two holds
+    for v being set st v in V holds l = fol_pair(s, v) implies rup_complement(r, l))
+  proof
+    let s be set;
+    assume Tag: s in fol_two;
+    let v be set;
+    assume Var: v in V;
+    assume Same: l = fol_pair(s, v);
+    Enc: (fol_pair(s, v) = ec_literal(s, v))
+    proof
+      thus thesis by FolPairDef, EcLiteralDef, EcBitsDef;
+    end;
+    Hit: (ex x being set st x = ec_literal(s, v) & rup_complement(x, r))
+    proof
+      take l;
+      thus thesis by Input, Same, Enc;
+    end;
+    Code: (rup_complement(ec_literal(s, v), r))
+    proof
+      thus thesis by Hit;
+    end;
+    Distinct: (fol_one <> fol_zero)
+    proof
+      thus thesis by EcDistinctTags;
+    end;
+    Read: (fol_natural(v) & v <> fol_zero &
+      ((s = fol_zero & r = fol_pair(fol_one, v)) or
+       (s = fol_one & r = fol_pair(fol_zero, v))))
+    proof
+      thus thesis by Code, RupComplementDef, Distinct, FolPairDef, EcLiteralDef, EcBitsDef;
+    end;
+    Back: (ex x being set st fol_natural(x) & x <> fol_zero &
+      ((r = fol_pair(fol_zero, x) & l = fol_pair(fol_one, x)) or
+       (r = fol_pair(fol_one, x) & l = fol_pair(fol_zero, x))))
+    proof
+      take v;
+      thus thesis by Read, Same;
+    end;
+    thus thesis by Back, RupComplementDef;
+  end;
+  thus thesis by Each, Input, EcSignedDef;
+end;
+
+:: Neither orientation of a complementary pair can straddle the
+:: old assignment and the residual of a successful literal scan.
+theorem EcResidualCompatible:
+  for V, D, T, R, x, y being set st rup_literals(V, T) & ec_scan(D, T, R) &
+    x in T & y in R
+  holds not rup_complement(y, x) & not rup_complement(x, y)
+proof
+  let V, D, T, R, x, y be set;
+  assume Input: rup_literals(V, T) & ec_scan(D, T, R) & x in T & y in R;
+  Read: (ec_scan(D, T, R) implies (y in R iff y in D & not ec_blocked(y, T)))
+  proof
+    thus thesis by EcScanRead;
+  end;
+  Free: (not ec_blocked(y, T))
+  proof
+    thus thesis by Input, Read;
+  end;
+  Block: (rup_complement(y, x) implies ec_blocked(y, T))
+  proof
+    assume Pair: rup_complement(y, x);
+    Row: (ex r being set st r in T & rup_complement(y, r))
+    proof
+      take x;
+      thus thesis by Input, Pair;
+    end;
+    thus thesis by Row, EcBlockedDef;
+  end;
+  Typed: (for l being set st l in T holds ec_signed(V, l))
+  proof
+    thus thesis by Input, RupLiteralsDef, EcSignedDef;
+  end;
+  Sign: (ec_signed(V, x))
+  proof
+    thus thesis by Typed, Input;
+  end;
+  Swap: ((ec_signed(V, x) & rup_complement(x, y)) implies rup_complement(y, x))
+  proof
+    thus thesis by EcComplementSwap;
+  end;
+  thus thesis by Sign, Swap, Free, Block;
+end;
+
+:: This is the literal invariant at checker/rup.miz lines 82-83, not
+:: permission to propagate a residual of arbitrary cardinality.
+theorem EcGrowValid:
+  for V, D, T, R, W being set st rup_literals(V, D) & rup_literals(V, T) &
+    ec_scan(D, T, R) & ec_grow(T, R, W) & fol_finite(W)
+  holds rup_literals(V, W)
+proof
+  let V, D, T, R, W be set;
+  assume Input: rup_literals(V, D) & rup_literals(V, T) &
+    ec_scan(D, T, R) & ec_grow(T, R, W) & fol_finite(W);
+  Clause: (rup_literals(V, D))
+  proof
+    thus thesis by Input;
+  end;
+  Old: (rup_literals(V, T))
+  proof
+    thus thesis by Input;
+  end;
+  Scan: (ec_scan(D, T, R))
+  proof
+    thus thesis by Input;
+  end;
+  Members: (for z being object holds (z in W iff z in T or z in R))
+  proof
+    thus thesis by Input, EcGrowDef;
+  end;
+  Inside: (for z being set st z in R holds z in D)
+  proof
+    let z be set;
+    assume Key: z in R;
+    Read: (ec_scan(D, T, R) implies (z in R iff z in D & not ec_blocked(z, T)))
+    proof
+      thus thesis by EcScanRead;
+    end;
+    thus thesis by Read, Scan, Key;
+  end;
+  Typed: (for x being set st x in W holds ec_signed(V, x))
+  proof
+    let x be set;
+    assume Key: x in W;
+    At: (x in W iff x in T or x in R)
+    proof
+      thus thesis by Members;
+    end;
+    Prior: (x in T implies ec_signed(V, x))
+    proof
+      assume Member: x in T;
+      thus thesis by Member, Old, RupLiteralsDef, EcSignedDef;
+    end;
+    New: (x in R implies ec_signed(V, x))
+    proof
+      assume Member: x in R;
+      Hit: (x in D)
+      proof
+        thus thesis by Member, Inside;
+      end;
+      thus thesis by Hit, Clause, RupLiteralsDef, EcSignedDef;
+    end;
+    thus thesis by Key, At, Prior, New;
+  end;
+  Consistent: (for x, y being set st x in W & y in W holds not rup_complement(x, y))
+  proof
+    let x, y be set;
+    assume Both: x in W & y in W;
+    Left: (x in W iff x in T or x in R)
+    proof
+      thus thesis by Members;
+    end;
+    Right: (y in W iff y in T or y in R)
+    proof
+      thus thesis by Members;
+    end;
+    Split: ((x in T or x in R) & (y in T or y in R))
+    proof
+      thus thesis by Left, Right, Both;
+    end;
+    TT: (rup_literals(V, T) & ((x in T & y in T) implies not rup_complement(x, y)))
+    proof
+      thus thesis by Old, RupLiteralsDef;
+    end;
+    RR: ((x in R & y in R) implies not rup_complement(x, y))
+    proof
+      assume Keys: x in R & y in R;
+      Hits: (x in D & y in D)
+      proof
+        thus thesis by Keys, Inside;
+      end;
+      Rule: (rup_literals(V, D) & ((x in D & y in D) implies not rup_complement(x, y)))
+      proof
+        thus thesis by Clause, RupLiteralsDef;
+      end;
+      thus thesis by Hits, Rule;
+    end;
+    Forward: ((rup_literals(V, T) & ec_scan(D, T, R) & x in T & y in R) implies
+      not rup_complement(y, x) & not rup_complement(x, y))
+    proof
+      thus thesis by EcResidualCompatible;
+    end;
+    Back: ((rup_literals(V, T) & ec_scan(D, T, R) & y in T & x in R) implies
+      not rup_complement(x, y) & not rup_complement(y, x))
+    proof
+      thus thesis by EcResidualCompatible;
+    end;
+    TR: ((x in T & y in R) implies not rup_complement(x, y))
+    proof
+      thus thesis by Forward, Old, Scan;
+    end;
+    RT: ((y in T & x in R) implies not rup_complement(x, y))
+    proof
+      thus thesis by Back, Old, Scan;
+    end;
+    thus thesis by Split, TT, RR, TR, RT;
+  end;
+  Shape: (rup_variables(V) & fol_finite(W))
+  proof
+    thus thesis by Input, RupLiteralsDef;
+  end;
+  Result: (ex A being set st A = W & rup_literals(V, A))
+  proof
+    take W;
+    thus thesis by Shape, Typed, Consistent, EcSignedDef, RupLiteralsDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: The continuing branch (lines 81-83). J witnesses the size
+:: test. E and F are only listings for finiteness, extended with
+:: the residual member v using EcWriteExists and EcLengthStep.
+theorem EcUnitValid:
+  for V, M, h, D, T, R, W, J, v, E, n, F, m being set st
+    rup_map(V, M) & fol_value(M, h, D) & rup_literals(V, T) &
+    ec_scan(D, T, R) & lib_enumerates(J, fol_one, R) & v in R &
+    ec_grow(T, R, W) & ec_listing(E, n, T) &
+    fol_successor(n, m) & ec_put_result(E, n, v, F)
+  holds rup_literals(V, W) & ec_listing(F, m, W) & not v in T & v in W
+proof
+  let V, M, h, D, T, R, W, J, v, E, n, F, m be set;
+  assume Input: rup_map(V, M) & fol_value(M, h, D) & rup_literals(V, T) &
+    ec_scan(D, T, R) & lib_enumerates(J, fol_one, R) & v in R &
+    ec_grow(T, R, W) & ec_listing(E, n, T) &
+    fol_successor(n, m) & ec_put_result(E, n, v, F);
+  Table: (rup_map(V, M) & fol_value(M, h, D))
+  proof
+    thus thesis by Input;
+  end;
+  Lookup: (rup_map(V, M) & (fol_value(M, h, D) implies rup_literals(V, D)))
+  proof
+    thus thesis by Table, RupMapDef;
+  end;
+  Clause: (rup_literals(V, D))
+  proof
+    thus thesis by Lookup, Table;
+  end;
+  Scan: (ec_scan(D, T, R) & v in R)
+  proof
+    thus thesis by Input;
+  end;
+  Read: (ec_scan(D, T, R) implies (v in R iff v in D & not ec_blocked(v, T)))
+  proof
+    thus thesis by EcScanRead;
+  end;
+  Hit: (v in D)
+  proof
+    thus thesis by Scan, Read;
+  end;
+  Fresh: (not v in T)
+  proof
+    thus thesis by Hit, Scan, EcScanDef;
+  end;
+  Size: (lib_enumerates(J, fol_one, R) & v in R)
+  proof
+    thus thesis by Input;
+  end;
+  Single: ((lib_enumerates(J, fol_one, R) & v in R) implies ec_lone(R, v))
+  proof
+    thus thesis by EcOneLone;
+  end;
+  Lone: (ec_lone(R, v))
+  proof
+    thus thesis by Size, Single;
+  end;
+  Grow: (ec_grow(T, R, W))
+  proof
+    thus thesis by Input;
+  end;
+  Visit: (for z being object holds (z in W iff z in T or z = v))
+  proof
+    let z be object;
+    At: (z in W iff z in T or z in R)
+    proof
+      thus thesis by Grow, EcGrowDef;
+    end;
+    One: (z in R iff z = v)
+    proof
+      thus thesis by Lone, EcLoneDef;
+    end;
+    thus thesis by At, One;
+  end;
+  Present: (ex x being set st x = v & x in W)
+  proof
+    take v;
+    thus thesis by Visit;
+  end;
+  Writes: (ec_listing(E, n, T) & fol_successor(n, m) & ec_put_result(E, n, v, F))
+  proof
+    thus thesis by Input;
+  end;
+  Step: ((ec_listing(E, n, T) & fol_successor(n, m) &
+    ec_put_result(E, n, v, F) & ec_visit(T, v, W)) implies ec_listing(F, m, W))
+  proof
+    thus thesis by EcListingStep;
+  end;
+  Add: (ec_visit(T, v, W))
+  proof
+    thus thesis by Visit, EcVisitDef;
+  end;
+  Listed: (ec_listing(F, m, W))
+  proof
+    thus thesis by Writes, Add, Step;
+  end;
+  Finite: (ec_listing(F, m, W) implies fol_finite(W))
+  proof
+    thus thesis by EcListingFinite;
+  end;
+  Old: (rup_literals(V, T))
+  proof
+    thus thesis by Input;
+  end;
+  Bound: (fol_finite(W) & ec_scan(D, T, R))
+  proof
+    thus thesis by Scan, Listed, Finite;
+  end;
+  Ready: (rup_literals(V, D) & rup_literals(V, T) & ec_scan(D, T, R) &
+    ec_grow(T, R, W) & fol_finite(W))
+  proof
+    thus thesis by Old, Clause, Grow, Bound;
+  end;
+  Rule: ((rup_literals(V, D) & rup_literals(V, T) & ec_scan(D, T, R) &
+    ec_grow(T, R, W) & fol_finite(W)) implies rup_literals(V, W))
+  proof
+    thus thesis by EcGrowValid;
+  end;
+  Valid: (rup_literals(V, W))
+  proof
+    thus thesis by Ready, Rule;
+  end;
+  thus thesis by Valid, Listed, Fresh, Present;
+end;
+
+:: Exactly the assignment clause of EcHintDataDef. This property
+:: alone says nothing about the totality or length of U.
+definition
+  let V, U, n be set;
+  pred EcAssignmentsDef: ec_assignments(V, U, n) means
+    for i, T being set st i in n & fol_value(U, i, T) holds rup_literals(V, T);
+end;
+
+:: Covers both trc_put sites. The conflict branch stores the valid
+:: current T unchanged. EcUnitValid supplies W for continuation.
+theorem EcAssignmentWrite:
+  for V, U, n, W, Y, m being set st ec_assignments(V, U, n) &
+    fol_successor(n, m) & ec_put_result(U, n, W, Y) & rup_literals(V, W)
+  holds ec_assignments(V, Y, m)
+proof
+  let V, U, n, W, Y, m be set;
+  assume Input: ec_assignments(V, U, n) & fol_successor(n, m) &
+    ec_put_result(U, n, W, Y) & rup_literals(V, W);
+  Prior: (ec_assignments(V, U, n))
+  proof
+    thus thesis by Input;
+  end;
+  Length: (for z being object holds (z in m iff z in n or z = n))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Write: (ec_put_result(U, n, W, Y))
+  proof
+    thus thesis by Input;
+  end;
+  Each: (for i, T being set st i in m & fol_value(Y, i, T) holds rup_literals(V, T))
+  proof
+    let i, T be set;
+    assume Key: i in m & fol_value(Y, i, T);
+    At: (i in m iff i in n or i = n)
+    proof
+      thus thesis by Length;
+    end;
+    Law: (ec_put_result(U, n, W, Y) implies
+      (fol_value(Y, i, T) iff (i = n & T = W) or (i <> n & fol_value(U, i, T))))
+    proof
+      thus thesis by EcPutAt;
+    end;
+    Hit: ((i = n & T = W) or (i <> n & fol_value(U, i, T)))
+    proof
+      thus thesis by Law, Write, Key;
+    end;
+    Old: (ec_assignments(V, U, n) &
+      ((i in n & fol_value(U, i, T)) implies rup_literals(V, T)))
+    proof
+      thus thesis by Prior, EcAssignmentsDef;
+    end;
+    New: (T = W implies rup_literals(V, T))
+    proof
+      assume Same: T = W;
+      thus thesis by Same, Input;
+    end;
+    Choice: ((i in n & fol_value(U, i, T)) or T = W)
+    proof
+      thus thesis by At, Key, Hit;
+    end;
+    thus thesis by Choice, Old, New;
+  end;
+  Result: (ex F being set st F = Y & ec_assignments(V, F, m))
+  proof
+    take Y;
+    thus thesis by Each, EcAssignmentsDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: The singleton U in line 61 is a write at zero. Use the actual
+:: negated-clause invariant, without assuming assignment validity.
+theorem EcAssignmentStart:
+  for V, C, T, E, n, m being set st rup_literals(V, C) &
+    ec_negated(V, C, T) & ec_listing(E, n, T) & fol_successor(fol_zero, m)
+  holds ex U being set st (for z being object holds (z in U iff z = fol_pair(fol_zero, T))) &
+    ec_assignments(V, U, m) & fol_value(U, fol_zero, T)
+proof
+  let V, C, T, E, n, m be set;
+  assume Input: rup_literals(V, C) & ec_negated(V, C, T) &
+    ec_listing(E, n, T) & fol_successor(fol_zero, m);
+  Shape: (for z being object holds
+    (z in ec_only(fol_pair(fol_zero, T)) iff z = fol_pair(fol_zero, T)))
+  proof
+    thus thesis by EcOnlyDef;
+  end;
+  Data: (rup_literals(V, C) & ec_negated(V, C, T) & ec_listing(E, n, T))
+  proof
+    thus thesis by Input;
+  end;
+  Initial: ((rup_literals(V, C) & ec_negated(V, C, T) & ec_listing(E, n, T)) implies
+    rup_literals(V, T) &
+    (for r being set holds (r in T iff ex l being set st l in C & rup_complement(l, r))))
+  proof
+    thus thesis by EcNegatedValid;
+  end;
+  Valid: (rup_literals(V, T))
+  proof
+    thus thesis by Data, Initial;
+  end;
+  Empty: (ec_assignments(V, fol_zero, fol_zero))
+  proof
+    thus thesis by EcAssignmentsDef, FolZeroDef;
+  end;
+  Next: (fol_successor(fol_zero, m))
+  proof
+    thus thesis by Input;
+  end;
+  Write: (ec_put_result(fol_zero, fol_zero, T, ec_only(fol_pair(fol_zero, T))))
+  proof
+    thus thesis by Shape, EcPutResultDef, FolZeroDef;
+  end;
+  Step: ((ec_assignments(V, fol_zero, fol_zero) & fol_successor(fol_zero, m) &
+    ec_put_result(fol_zero, fol_zero, T, ec_only(fol_pair(fol_zero, T))) & rup_literals(V, T))
+    implies ec_assignments(V, ec_only(fol_pair(fol_zero, T)), m))
+  proof
+    thus thesis by EcAssignmentWrite;
+  end;
+  All: (ec_assignments(V, ec_only(fol_pair(fol_zero, T)), m))
+  proof
+    thus thesis by Empty, Next, Write, Valid, Step;
+  end;
+  Hit: (fol_value(ec_only(fol_pair(fol_zero, T)), fol_zero, T))
+  proof
+    thus thesis by EcOnlyDef, FolValueDef;
+  end;
+  take ec_only(fol_pair(fol_zero, T));
+  thus thesis by All, Hit, Shape;
+end;
