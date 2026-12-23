@@ -4222,3 +4222,417 @@ proof
   end;
   thus thesis by Index, Unit, EcHintCaseDef;
 end;
+
+:: A sequence witnessing finiteness of the residual during the
+:: literal scan in checker/rup.miz lines 68-74. Repeated values
+:: are allowed in a finiteness witness, unlike a size enumeration.
+definition
+  let E, n, x be set;
+  pred EcListedDef: ec_listed(E, n, x) means
+    ex i being set st i in n & fol_value(E, i, x);
+end;
+
+definition
+  let E, n, R be set;
+  pred EcListingDef: ec_listing(E, n, R) means
+    ec_output(E, n) & ec_filled(E, n) & fol_set_members(R) &
+    (for x being set holds (x in R iff ec_listed(E, n, x)));
+end;
+
+theorem EcListingBase:
+  ec_listing(fol_zero, fol_zero, fol_zero)
+proof
+  Output: (ec_output(fol_zero, fol_zero))
+  proof
+    thus thesis by EcOutputBase;
+  end;
+  Filled: (ec_filled(fol_zero, fol_zero))
+  proof
+    thus thesis by EcFilledBase;
+  end;
+  Range: (for x being set holds (x in fol_zero iff ec_listed(fol_zero, fol_zero, x)))
+  proof
+    let x be set;
+    thus thesis by EcListedDef, FolZeroDef;
+  end;
+  Result: (ex R being set st R = fol_zero & ec_listing(fol_zero, fol_zero, R))
+  proof
+    take fol_zero;
+    thus thesis by Output, Filled, Range, EcListingDef, FolSetMembersDef, FolZeroDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcListingFinite:
+  for E, n, R being set st ec_listing(E, n, R) holds fol_finite(R)
+proof
+  let E, n, R be set;
+  assume Input: ec_listing(E, n, R);
+  Witness: (ex F, m being set st fol_sequence(F, m) &
+    (for x being set holds (x in R iff ex i being set st i in m & fol_value(F, i, x))))
+  proof
+    take E;
+    take n;
+    thus thesis by Input, EcListingDef, EcOutputDef, EcListedDef;
+  end;
+  thus thesis by Input, Witness, EcListingDef, FolFiniteDef;
+end;
+
+theorem EcListedKeep:
+  for E, F, n, m, x being set st fol_subset(E, F) &
+    fol_successor(n, m) & ec_listed(E, n, x)
+  holds ec_listed(F, m, x)
+proof
+  let E, F, n, m, x be set;
+  assume Input: fol_subset(E, F) & fol_successor(n, m) & ec_listed(E, n, x);
+  Shape: (for y being object holds (y in m iff y in n or y = n))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Each: (for i being set st i in n holds
+    fol_value(E, i, x) implies ec_listed(F, m, x))
+  proof
+    let i be set;
+    assume Key: i in n;
+    assume Row: fol_value(E, i, x);
+    At: (i in m iff i in n or i = n)
+    proof
+      thus thesis by Shape;
+    end;
+    Law: ((fol_subset(E, F) & fol_value(E, i, x)) implies fol_value(F, i, x))
+    proof
+      thus thesis by EcValueIncluded;
+    end;
+    Hit: (fol_value(F, i, x))
+    proof
+      thus thesis by Law, Input, Row;
+    end;
+    Witness: (ex t being set st t in m & fol_value(F, t, x))
+    proof
+      take i;
+      thus thesis by Key, At, Hit;
+    end;
+    thus thesis by Witness, EcListedDef;
+  end;
+  thus thesis by Each, Input, EcListedDef;
+end;
+
+theorem EcListedNew:
+  for F, n, m, l being set st fol_successor(n, m) & fol_value(F, n, l)
+  holds ec_listed(F, m, l)
+proof
+  let F, n, m, l be set;
+  assume Input: fol_successor(n, m) & fol_value(F, n, l);
+  Shape: (for y being object holds (y in m iff y in n or y = n))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  At: (n in m iff n in n or n = n)
+  proof
+    thus thesis by Shape;
+  end;
+  Witness: (ex t being set st t in m & fol_value(F, t, l))
+  proof
+    take n;
+    thus thesis by Input, At;
+  end;
+  thus thesis by Witness, EcListedDef;
+end;
+
+theorem EcListedBack:
+  for E, F, n, m, l, x being set st ec_put_result(E, n, l, F) &
+    fol_successor(n, m) & ec_listed(F, m, x)
+  holds ec_listed(E, n, x) or x = l
+proof
+  let E, F, n, m, l, x be set;
+  assume Input: ec_put_result(E, n, l, F) & fol_successor(n, m) & ec_listed(F, m, x);
+  Shape: (for y being object holds (y in m iff y in n or y = n))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Each: (for i being set st i in m holds
+    fol_value(F, i, x) implies ec_listed(E, n, x) or x = l)
+  proof
+    let i be set;
+    assume Key: i in m;
+    assume Row: fol_value(F, i, x);
+    At: (i in m iff i in n or i = n)
+    proof
+      thus thesis by Shape;
+    end;
+    Law: (ec_put_result(E, n, l, F) implies
+      (fol_value(F, i, x) iff (i = n & x = l) or (i <> n & fol_value(E, i, x))))
+    proof
+      thus thesis by EcPutAt;
+    end;
+    Write: (ec_put_result(E, n, l, F))
+    proof
+      thus thesis by Input;
+    end;
+    Hit: ((i = n & x = l) or (i <> n & fol_value(E, i, x)))
+    proof
+      thus thesis by Write, Row, Law;
+    end;
+    Old: ((i in n & fol_value(E, i, x)) implies ec_listed(E, n, x))
+    proof
+      assume Have: i in n & fol_value(E, i, x);
+      Witness: (ex t being set st t in n & fol_value(E, t, x))
+      proof
+        take i;
+        thus thesis by Have;
+      end;
+      thus thesis by Witness, EcListedDef;
+    end;
+    thus thesis by Key, At, Hit, Old;
+  end;
+  thus thesis by Each, Input, EcListedDef;
+end;
+
+theorem EcListedStep:
+  for E, F, n, m, l, x being set st ec_extended(E, F, n, m, l) &
+    ec_put_result(E, n, l, F) & fol_successor(n, m)
+  holds (ec_listed(F, m, x) iff ec_listed(E, n, x) or x = l)
+proof
+  let E, F, n, m, l, x be set;
+  assume Input: ec_extended(E, F, n, m, l) & ec_put_result(E, n, l, F) & fol_successor(n, m);
+  Data: (fol_subset(E, F) & fol_value(F, n, l) & fol_successor(n, m))
+  proof
+    thus thesis by Input, EcExtendedDef;
+  end;
+  Keep: ((fol_subset(E, F) & fol_successor(n, m) & ec_listed(E, n, x))
+    implies ec_listed(F, m, x))
+  proof
+    thus thesis by EcListedKeep;
+  end;
+  New: ((fol_successor(n, m) & fol_value(F, n, l)) implies ec_listed(F, m, l))
+  proof
+    thus thesis by EcListedNew;
+  end;
+  Last: (ec_listed(F, m, l))
+  proof
+    thus thesis by Data, New;
+  end;
+  Equal: (x = l implies ec_listed(F, m, x))
+  proof
+    assume Same: x = l;
+    thus thesis by Same, Last;
+  end;
+  Forward: ((ec_listed(E, n, x) or x = l) implies ec_listed(F, m, x))
+  proof
+    thus thesis by Data, Equal, Keep;
+  end;
+  Law: ((ec_put_result(E, n, l, F) & fol_successor(n, m) & ec_listed(F, m, x))
+    implies ec_listed(E, n, x) or x = l)
+  proof
+    thus thesis by EcListedBack;
+  end;
+  Back: (ec_listed(F, m, x) implies ec_listed(E, n, x) or x = l)
+  proof
+    thus thesis by Law, Input;
+  end;
+  Result: (ex t being set st t = m & (ec_listed(F, t, x) iff ec_listed(E, n, x) or x = l))
+  proof
+    take m;
+    thus thesis by Forward, Back;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcListingStep:
+  for E, F, n, m, R, S, l being set st ec_listing(E, n, R) &
+    fol_successor(n, m) & ec_put_result(E, n, l, F) & ec_visit(R, l, S)
+  holds ec_listing(F, m, S)
+proof
+  let E, F, n, m, R, S, l be set;
+  assume Input: ec_listing(E, n, R) & fol_successor(n, m) &
+    ec_put_result(E, n, l, F) & ec_visit(R, l, S);
+  Before: (ec_listing(E, n, R))
+  proof
+    thus thesis by Input;
+  end;
+  Ready: (ec_output(E, n) & ec_filled(E, n) &
+    ec_put_result(E, n, l, F) & fol_successor(n, m))
+  proof
+    thus thesis by Input, EcListingDef;
+  end;
+  Write: ((ec_output(E, n) & ec_filled(E, n) &
+    ec_put_result(E, n, l, F) & fol_successor(n, m)) implies ec_extended(E, F, n, m, l))
+  proof
+    thus thesis by EcStateWrite;
+  end;
+  Done: (ec_extended(E, F, n, m, l) & ec_put_result(E, n, l, F) & fol_successor(n, m))
+  proof
+    thus thesis by Ready, Write;
+  end;
+  Old: (fol_set_members(R) & ec_visit(R, l, S))
+  proof
+    thus thesis by Input, EcListingDef;
+  end;
+  Sets: ((fol_set_members(R) & ec_visit(R, l, S)) implies fol_set_members(S))
+  proof
+    thus thesis by EcVisitSets;
+  end;
+  Shape: (ec_output(F, m) & ec_filled(F, m) & fol_set_members(S))
+  proof
+    Ext: (ec_extended(E, F, n, m, l))
+    proof
+      thus thesis by Done;
+    end;
+    Output: (ec_output(F, m) & ec_filled(F, m))
+    proof
+      thus thesis by Ext, EcExtendedDef;
+    end;
+    thus thesis by Output, Old, Sets;
+  end;
+  Range: (for x being set holds (x in S iff ec_listed(F, m, x)))
+  proof
+    let x be set;
+    Law: ((ec_extended(E, F, n, m, l) & ec_put_result(E, n, l, F) &
+      fol_successor(n, m)) implies (ec_listed(F, m, x) iff ec_listed(E, n, x) or x = l))
+    proof
+      thus thesis by EcListedStep;
+    end;
+    Now: (ec_listed(F, m, x) iff ec_listed(E, n, x) or x = l)
+    proof
+      thus thesis by Law, Done;
+    end;
+    Prev: (x in R iff ec_listed(E, n, x))
+    proof
+      thus thesis by Before, EcListingDef;
+    end;
+    Visit: (x in S iff x in R or x = l)
+    proof
+      thus thesis by Old, EcVisitDef;
+    end;
+    thus thesis by Prev, Now, Visit;
+  end;
+  Result: (ex A being set st A = S & ec_listing(F, m, A))
+  proof
+    take S;
+    thus thesis by Shape, Range, EcListingDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: A blocked literal leaves the witness unchanged. Otherwise use
+:: EcWriteExists at the old length and the successor from EcLengthStep
+:: for the proof sequence. This witness is not a runtime variable.
+definition
+  let E, n, F, m, l, T be set;
+  pred EcListingUpdateDef: ec_listing_update(E, n, F, m, l, T) means
+    (ec_blocked(l, T) implies F = E & m = n) &
+    (not ec_blocked(l, T) implies ec_put_result(E, n, l, F) & fol_successor(n, m));
+end;
+
+theorem EcListingUpdate:
+  for E, n, F, m, l, T, R, S being set st ec_listing(E, n, R) &
+    ec_scan_update(T, l, R, S) & ec_listing_update(E, n, F, m, l, T)
+  holds ec_listing(F, m, S)
+proof
+  let E, n, F, m, l, T, R, S be set;
+  assume Input: ec_listing(E, n, R) & ec_scan_update(T, l, R, S) &
+    ec_listing_update(E, n, F, m, l, T);
+  Updates: (ec_scan_update(T, l, R, S) & ec_listing_update(E, n, F, m, l, T))
+  proof
+    thus thesis by Input;
+  end;
+  Keep: (ec_blocked(l, T) implies ec_listing(F, m, S))
+  proof
+    assume Block: ec_blocked(l, T);
+    Same: (F = E & m = n)
+    proof
+      thus thesis by Block, Updates, EcListingUpdateDef;
+    end;
+    Unchanged: (S = R)
+    proof
+      thus thesis by Block, Updates, EcScanUpdateDef;
+    end;
+    Old: (ec_listing(E, n, R))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Old, Same, Unchanged;
+  end;
+  Grow: (not ec_blocked(l, T) implies ec_listing(F, m, S))
+  proof
+    assume Free: not ec_blocked(l, T);
+    Next: (ec_put_result(E, n, l, F) & fol_successor(n, m))
+    proof
+      thus thesis by Free, Updates, EcListingUpdateDef;
+    end;
+    Visit: (ec_visit(R, l, S))
+    proof
+      thus thesis by Free, Updates, EcScanUpdateDef;
+    end;
+    Ready: (ec_listing(E, n, R) & fol_successor(n, m) &
+      ec_put_result(E, n, l, F) & ec_visit(R, l, S))
+    proof
+      thus thesis by Input, Next, Visit;
+    end;
+    Apply: ((ec_listing(E, n, R) & fol_successor(n, m) &
+      ec_put_result(E, n, l, F) & ec_visit(R, l, S)) implies ec_listing(F, m, S))
+    proof
+      thus thesis by EcListingStep;
+    end;
+    thus thesis by Ready, Apply;
+  end;
+  Result: (ex A being set st A = S & ec_listing(F, m, A))
+  proof
+    take S;
+    thus thesis by Keep, Grow;
+  end;
+  thus thesis by Result;
+end;
+
+:: Simultaneously maintain the #160 residual and the finite domain
+:: needed by TrcSizeDef. The processed set need not yet be all of D.
+theorem EcScanFinite:
+  for A, B, l, T, R, S, E, n, F, m being set st ec_scan(A, T, R) &
+    ec_visit(A, l, B) & not l in T & ec_scan_update(T, l, R, S) &
+    ec_listing(E, n, R) & ec_listing_update(E, n, F, m, l, T)
+  holds ec_scan(B, T, S) & ec_listing(F, m, S) & fol_finite(S)
+proof
+  let A, B, l, T, R, S, E, n, F, m be set;
+  assume Input: ec_scan(A, T, R) & ec_visit(A, l, B) &
+    not l in T & ec_scan_update(T, l, R, S) &
+    ec_listing(E, n, R) & ec_listing_update(E, n, F, m, l, T);
+  Before: (ec_scan(A, T, R) & ec_visit(A, l, B) &
+    not l in T & ec_scan_update(T, l, R, S))
+  proof
+    thus thesis by Input;
+  end;
+  Step: ((ec_scan(A, T, R) & ec_visit(A, l, B) &
+    not l in T & ec_scan_update(T, l, R, S)) implies ec_scan(B, T, S))
+  proof
+    thus thesis by EcScanStep;
+  end;
+  Scan: (ec_scan(B, T, S))
+  proof
+    thus thesis by Before, Step;
+  end;
+  Data: (ec_listing(E, n, R) & ec_scan_update(T, l, R, S) &
+    ec_listing_update(E, n, F, m, l, T))
+  proof
+    thus thesis by Input;
+  end;
+  Update: ((ec_listing(E, n, R) & ec_scan_update(T, l, R, S) &
+    ec_listing_update(E, n, F, m, l, T)) implies ec_listing(F, m, S))
+  proof
+    thus thesis by EcListingUpdate;
+  end;
+  Listing: (ec_listing(F, m, S))
+  proof
+    thus thesis by Data, Update;
+  end;
+  Size: (ec_listing(F, m, S) implies fol_finite(S))
+  proof
+    thus thesis by EcListingFinite;
+  end;
+  Result: (ex D being set st D = B & ec_scan(D, T, S) &
+    ec_listing(F, m, S) & fol_finite(S))
+  proof
+    take B;
+    thus thesis by Scan, Listing, Size;
+  end;
+  thus thesis by Result;
+end;
