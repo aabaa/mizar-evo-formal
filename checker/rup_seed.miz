@@ -1,0 +1,794 @@
+:: ASSURE-03/v1, FOL-04/v1, LIB-01/v1. O 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: Sections 13.4, 15.2-4, 16.1-5 and Chapter 20. Mathematical scan only.
+import formal.fol.syntax, formal.fol.rup, formal.foundation.collections;
+import .rup_link, .rup_append, .rup_witness, .rup_sequence, .rup_write, .rup_successor;
+import ..tracer.values;
+:: The linked fixture stages checker/rup_transition.miz unchanged
+:: under this name to avoid the predicate rup_transition.
+import .rup_steps;
+
+:: Initial-clause loop at checker/rup.miz:103-111. Both the
+:: numbering and the strict payload bound refer to the SAME map.
+:: Private singleton and pair guards hold for every witness.
+definition
+  let p be set;
+  private func EcSeedOnlyDef: ec_seed_only(p) -> set means
+    for z being object holds (z in it iff z = p);
+end;
+
+definition
+  let a, b be set;
+  private func EcSeedBitsDef: ec_seed_bits(a, b) -> set means
+    for t being object holds (t in it iff t = a or t = b);
+end;
+
+definition
+  let V, C0, L, i be set;
+  pred EcSeededDef: ec_seeded(V, C0, L, i) means
+    ex M, I being set st M in ec_seed_only(M) & I in ec_seed_bits(M, I) &
+      ec_seed(C0, M, i, trc_successor(i)) & ec_seed_graph(M, I) & ec_bounded_map(V, M, L);
+end;
+
+theorem EcSeedEmpty:
+  for V, C0, L being set
+  holds ec_seeded(V, C0, L, fol_zero) &
+    ec_seed(C0, fol_zero, fol_zero, trc_successor(fol_zero)) &
+    ec_seed_graph(fol_zero, fol_zero) & ec_bounded_map(V, fol_zero, L)
+proof
+  let V, C0, L be set;
+  Length: (ec_length(fol_zero))
+  proof
+    thus thesis by EcLengthBase;
+  end;
+  First: (ec_length(fol_zero) implies
+    fol_successor(fol_zero, trc_successor(fol_zero)) & ec_length(trc_successor(fol_zero)))
+  proof
+    thus thesis by EcPackedLength;
+  end;
+  Start: (fol_successor(fol_zero, trc_successor(fol_zero)) implies
+    ec_seed(C0, fol_zero, fol_zero, trc_successor(fol_zero)))
+  proof
+    thus thesis by EcSeedBase;
+  end;
+  Seed: (ec_seed(C0, fol_zero, fol_zero, trc_successor(fol_zero)))
+  proof
+    thus thesis by Length, First, Start;
+  end;
+  List: (ec_listing(fol_zero, fol_zero, fol_zero))
+  proof
+    thus thesis by EcListingBase;
+  end;
+  Small: (ec_listing(fol_zero, fol_zero, fol_zero) implies fol_finite(fol_zero))
+  proof
+    thus thesis by EcListingFinite;
+  end;
+  Finite: (fol_finite(fol_zero))
+  proof
+    thus thesis by List, Small;
+  end;
+  Graph: (ec_seed_graph(fol_zero, fol_zero))
+  proof
+    thus thesis by Finite, EcSeedGraphDef, FolContextDef, FolGraphDef, FolSetMembersDef, FolZeroDef;
+  end;
+  Limit: (ec_bounded_map(V, fol_zero, L))
+  proof
+    thus thesis by EcBoundedEmpty;
+  end;
+  Result: (ex M, I being set st M in ec_seed_only(M) & I in ec_seed_bits(M, I) &
+    ec_seed(C0, M, fol_zero, trc_successor(fol_zero)) & ec_seed_graph(M, I) & ec_bounded_map(V, M, L))
+  proof
+    take fol_zero;
+    take fol_zero;
+    thus thesis by Seed, Graph, Limit, EcSeedOnlyDef, EcSeedBitsDef;
+  end;
+  Present: (ec_seeded(V, C0, L, fol_zero))
+  proof
+    thus thesis by Result, EcSeededDef;
+  end;
+  thus thesis by Present, Seed, Graph, Limit;
+end;
+
+:: Exact input of EcSeedStructure, including the domain witness.
+definition
+  let C0, M, I, i, j be set;
+  pred EcSeedTableDef: ec_seed_table(C0, M, I, i, j) means
+    ec_seed(C0, M, i, j) & fol_finite(M) & fol_context(I) &
+    not fol_zero in I & fol_graph(M, I);
+end;
+
+theorem EcSeedInsert:
+  for V, C0, m, L, i, j, M, I, C being set st ec_seed_table(C0, M, I, i, j) &
+    ec_bounded_map(V, M, L) & ec_input_clause(C0, m, i, C) & ec_admitted(V, C, L)
+  holds ec_seeded(V, C0, L, j)
+proof
+  let V, C0, m, L, i, j, M, I, C be set;
+  assume Input: ec_seed_table(C0, M, I, i, j) & ec_bounded_map(V, M, L) &
+    ec_input_clause(C0, m, i, C) & ec_admitted(V, C, L);
+  Table: (ec_seed_table(C0, M, I, i, j))
+  proof
+    thus thesis by Input;
+  end;
+  Seed: (ec_seed(C0, M, i, j))
+  proof
+    thus thesis by Table, EcSeedTableDef;
+  end;
+  Index: (fol_successor(i, j) implies trc_successor(i) = j)
+  proof
+    thus thesis by EcNextIndex;
+  end;
+  Next: (fol_successor(i, j))
+  proof
+    thus thesis by Seed, EcSeedDef;
+  end;
+  Same: (trc_successor(i) = j)
+  proof
+    thus thesis by Next, Index;
+  end;
+  General: (for D, R, K, t, h, B being set st ec_seed(D, R, t, h) &
+    fol_finite(R) & fol_context(K) & not fol_zero in K & fol_graph(R, K)
+    holds h = trc_successor(t) & not trc_successor(t) in K &
+    fol_finite(trc_put(R, trc_successor(t), B)) & fol_context(trc_union(K, {trc_successor(t)})) &
+    not fol_zero in trc_union(K, {trc_successor(t)}) &
+    fol_graph(trc_put(R, trc_successor(t), B), trc_union(K, {trc_successor(t)})))
+  proof
+    thus thesis by EcSeedStructure;
+  end;
+  Preserve: (ec_seed_table(C0, M, I, i, j) & (ec_seed_table(C0, M, I, i, j) implies
+    j = trc_successor(i) & not trc_successor(i) in I &
+    fol_finite(trc_put(M, trc_successor(i), C)) & fol_context(trc_union(I, {trc_successor(i)})) &
+    not fol_zero in trc_union(I, {trc_successor(i)}) &
+    fol_graph(trc_put(M, trc_successor(i), C), trc_union(I, {trc_successor(i)}))))
+  proof
+    thus thesis by Table, General, EcSeedTableDef;
+  end;
+  Graph: (ec_seed_graph(trc_put(M, j, C), trc_union(I, {j})))
+  proof
+    thus thesis by Same, Preserve, EcSeedGraphDef;
+  end;
+  Natural: (fol_natural(j))
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  Length: (fol_natural(j) implies ec_length(j))
+  proof
+    thus thesis by EcNaturalLength;
+  end;
+  Grow: (ec_length(j) implies fol_successor(j, trc_successor(j)) & ec_length(trc_successor(j)))
+  proof
+    thus thesis by EcPackedLength;
+  end;
+  Later: (fol_successor(j, trc_successor(j)))
+  proof
+    thus thesis by Natural, Length, Grow;
+  end;
+  Put: (ec_put_result(M, j, C, trc_put(M, j, C)))
+  proof
+    thus thesis by EcWriteResult;
+  end;
+  Read: (ec_input_clause(C0, m, i, C))
+  proof
+    thus thesis by Input;
+  end;
+  Data: (ec_seed_input(C0, m, M, i, j, C))
+  proof
+    thus thesis by Read, Seed, EcInputClauseDef, EcSeedInputDef;
+  end;
+  Update: ((ec_seed(C0, M, i, j) & fol_sequence(C0, m) & i in m & fol_value(C0, i, C) &
+    ec_put_result(M, j, C, trc_put(M, j, C)) & fol_successor(j, trc_successor(j)))
+    implies ec_seed(C0, trc_put(M, j, C), j, trc_successor(j)))
+  proof
+    thus thesis by EcSeedStep;
+  end;
+  Step: (ec_seed_input(C0, m, M, i, j, C) & ((ec_seed_input(C0, m, M, i, j, C) &
+    ec_put_result(M, j, C, trc_put(M, j, C)) & fol_successor(j, trc_successor(j)))
+    implies ec_seed(C0, trc_put(M, j, C), j, trc_successor(j))))
+  proof
+    thus thesis by Data, Update, EcSeedInputDef;
+  end;
+  After: (ec_seed(C0, trc_put(M, j, C), j, trc_successor(j)))
+  proof
+    thus thesis by Step, Put, Later;
+  end;
+  Pass: (rup_literals(V, C) & (ex s being set st s in L & ec_size_witness(C, s)))
+  proof
+    thus thesis by Input, EcAdmittedDef;
+  end;
+  Keep: (for s being set st s in L holds ec_size_witness(C, s) implies
+    ec_bounded_map(V, trc_put(M, j, C), L))
+  proof
+    let s be set;
+    assume Small: s in L;
+    assume Size: ec_size_witness(C, s);
+    Old: (ec_bounded_map(V, M, L) & rup_literals(V, C))
+    proof
+      thus thesis by Input, Pass;
+    end;
+    Law: ((ec_bounded_map(V, M, L) & rup_literals(V, C) & ec_size_witness(C, s) & s in L)
+      implies ec_bounded_map(V, trc_put(M, j, C), L))
+    proof
+      thus thesis by EcBoundedPut;
+    end;
+    thus thesis by Old, Small, Size, Law;
+  end;
+  Limit: (ec_bounded_map(V, trc_put(M, j, C), L))
+  proof
+    thus thesis by Pass, Keep;
+  end;
+  Result: (ex R, D being set st R in ec_seed_only(R) & D in ec_seed_bits(R, D) &
+    ec_seed(C0, R, j, trc_successor(j)) & ec_seed_graph(R, D) & ec_bounded_map(V, R, L))
+  proof
+    take trc_put(M, j, C);
+    take trc_union(I, {j});
+    thus thesis by After, Graph, Limit, EcSeedOnlyDef, EcSeedBitsDef;
+  end;
+  thus thesis by Result, EcSeededDef;
+end;
+
+:: Totality supplies C at i. The input bound includes its literal
+:: check and a strict size witness. No intermediate table is supplied.
+theorem EcSeedForward:
+  for V, C0, m, L, i, j being set st fol_sequence(C0, m) & ec_bounded_map(V, C0, L) &
+    i in m & fol_successor(i, j) & ec_seeded(V, C0, L, i)
+  holds ec_seeded(V, C0, L, j)
+proof
+  let V, C0, m, L, i, j be set;
+  assume Input: fol_sequence(C0, m) & ec_bounded_map(V, C0, L) &
+    i in m & fol_successor(i, j) & ec_seeded(V, C0, L, i);
+  Index: (fol_successor(i, j) implies trc_successor(i) = j)
+  proof
+    thus thesis by EcNextIndex;
+  end;
+  Same: (trc_successor(i) = j)
+  proof
+    thus thesis by Input, Index;
+  end;
+  Sequence: (fol_sequence(C0, m) & i in m)
+  proof
+    thus thesis by Input;
+  end;
+  Rows: (for k being set st k in m holds
+    (ex x being set st fol_value(C0, k, x)) &
+    (for x, y being set st fol_value(C0, k, x) & fol_value(C0, k, y) holds x = y))
+  proof
+    thus thesis by Sequence, FolSequenceDef, FolGraphDef;
+  end;
+  Source: (ex C being set st C in ec_seed_only(C) & fol_value(C0, i, C))
+  proof
+    thus thesis by Sequence, Rows, EcSeedOnlyDef;
+  end;
+  Old: (ex M, I being set st M in ec_seed_only(M) & I in ec_seed_bits(M, I) &
+    ec_seed(C0, M, i, trc_successor(i)) & ec_seed_graph(M, I) & ec_bounded_map(V, M, L))
+  proof
+    thus thesis by Input, EcSeededDef;
+  end;
+  Read: (for C being set st C in ec_seed_only(C) holds fol_value(C0, i, C) implies
+    ec_seeded(V, C0, L, trc_successor(i)))
+  proof
+    let C be set;
+    assume Guard: C in ec_seed_only(C);
+    assume Row: fol_value(C0, i, C);
+    Clause: (ec_input_clause(C0, m, i, C))
+    proof
+      thus thesis by Sequence, Row, EcInputClauseDef;
+    end;
+    Checked: (ec_bounded_map(V, C0, L) &
+      (for k, D being set st fol_value(C0, k, D) holds ec_admitted(V, D, L)))
+    proof
+      thus thesis by Input, EcBoundedMapDef;
+    end;
+    At: (ec_bounded_map(V, C0, L) & (fol_value(C0, i, C) implies ec_admitted(V, C, L)))
+    proof
+      thus thesis by Checked;
+    end;
+    Pass: (ec_admitted(V, C, L))
+    proof
+      thus thesis by Row, At;
+    end;
+    Each: (for M being set st M in ec_seed_only(M) holds
+      for I being set st I in ec_seed_bits(M, I) holds
+      (ec_seed(C0, M, i, trc_successor(i)) & ec_seed_graph(M, I) & ec_bounded_map(V, M, L))
+      implies ec_seeded(V, C0, L, trc_successor(i)))
+    proof
+      let M be set;
+      assume Map: M in ec_seed_only(M);
+      let I be set;
+      assume Domain: I in ec_seed_bits(M, I);
+      assume State: ec_seed(C0, M, i, trc_successor(i)) & ec_seed_graph(M, I) & ec_bounded_map(V, M, L);
+      Table: (ec_seed_table(C0, M, I, i, trc_successor(i)))
+      proof
+        thus thesis by State, EcSeedTableDef, EcSeedGraphDef;
+      end;
+      Bound: (ec_bounded_map(V, M, L))
+      proof
+        thus thesis by State;
+      end;
+      Write: ((ec_seed_table(C0, M, I, i, trc_successor(i)) & ec_bounded_map(V, M, L) &
+        ec_input_clause(C0, m, i, C) & ec_admitted(V, C, L)) implies
+        ec_seeded(V, C0, L, trc_successor(i)))
+      proof
+        thus thesis by EcSeedInsert;
+      end;
+      thus thesis by Table, Bound, Clause, Pass, Write;
+    end;
+    thus thesis by Old, Each;
+  end;
+  Result: (ex t being set st t = j & ec_seeded(V, C0, L, t))
+  proof
+    take trc_successor(i);
+    thus thesis by Same, Source, Read;
+  end;
+  thus thesis by Result;
+end;
+
+:: A gap is a prefix with no joint witness for numbering, finite
+:: graph structure and payload checks. Use the least-gap argument of
+:: EcReachAll on the source indices, then handle the endpoint too.
+definition
+  let V, C0, L, m be set;
+  private func EcSeedGapsDef: ec_seed_gaps(V, C0, L, m) -> set means
+    for z being object holds (z in it iff z in m &
+      not (ex i being set st z = i & ec_seeded(V, C0, L, i)));
+end;
+
+theorem EcSeedGapIndex:
+  for V, C0, L, m, j being set holds
+    (j in ec_seed_gaps(V, C0, L, m) iff j in m & not ec_seeded(V, C0, L, j))
+proof
+  let V, C0, L, m, j be set;
+  Result: (ex i being set st i = j &
+    (i in ec_seed_gaps(V, C0, L, m) iff i in m & not ec_seeded(V, C0, L, i)))
+  proof
+    take j;
+    thus thesis by EcSeedGapsDef;
+  end;
+  thus thesis by Result;
+end;
+
+definition
+  let V, C0, L, j be set;
+  pred EcSeedBelowDef: ec_seed_below(V, C0, L, j) means
+    for i being set st i in j holds ec_seeded(V, C0, L, i);
+end;
+
+theorem EcSeedIndex:
+  for V, C0, L, m, j being set st fol_sequence(C0, m) & ec_bounded_map(V, C0, L) & ec_index(j) &
+    fol_subset(j, m) & ec_seed_below(V, C0, L, j)
+  holds ec_seeded(V, C0, L, j)
+proof
+  let V, C0, L, m, j be set;
+  assume Input: fol_sequence(C0, m) & ec_bounded_map(V, C0, L) & ec_index(j) & fol_subset(j, m) &
+    ec_seed_below(V, C0, L, j);
+  Empty: (ec_seeded(V, C0, L, fol_zero) &
+    ec_seed(C0, fol_zero, fol_zero, trc_successor(fol_zero)) &
+    ec_seed_graph(fol_zero, fol_zero) & ec_bounded_map(V, fol_zero, L))
+  proof
+    thus thesis by EcSeedEmpty;
+  end;
+  Start: (ec_seeded(V, C0, L, fol_zero))
+  proof
+    thus thesis by Empty;
+  end;
+  Zero: (j = fol_zero implies ec_seeded(V, C0, L, j))
+  proof
+    assume Same: j = fol_zero;
+    thus thesis by Same, Start;
+  end;
+  Each: (for i being set st i in j holds fol_successor(i, j) implies ec_seeded(V, C0, L, j))
+  proof
+    let i be set;
+    assume Key: i in j;
+    assume Next: fol_successor(i, j);
+    Old: (i in m & ec_seeded(V, C0, L, i))
+    proof
+      thus thesis by Key, Input, FolSubsetDef, EcSeedBelowDef;
+    end;
+    Rule: ((fol_sequence(C0, m) & ec_bounded_map(V, C0, L) & i in m & fol_successor(i, j) &
+      ec_seeded(V, C0, L, i))
+      implies ec_seeded(V, C0, L, j))
+    proof
+      thus thesis by EcSeedForward;
+    end;
+    Seq: (fol_sequence(C0, m) & ec_bounded_map(V, C0, L))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Old, Next, Rule, Seq;
+  end;
+  Index: (ec_index(j))
+  proof
+    thus thesis by Input;
+  end;
+  Result: (ex t being set st t = j & ec_seeded(V, C0, L, t))
+  proof
+    take j;
+    thus thesis by Index, Zero, Each, EcIndexDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: A first gap would have an entirely reachable proper prefix.
+theorem EcSeedBeforeGap:
+  for V, C0, L, m, j being set st fol_sequence(C0, m) & j in ec_seed_gaps(V, C0, L, m) &
+    ec_first(j, ec_seed_gaps(V, C0, L, m))
+  holds j in m & fol_subset(j, m) & ec_seed_below(V, C0, L, j)
+proof
+  let V, C0, L, m, j be set;
+  assume Input: fol_sequence(C0, m) & j in ec_seed_gaps(V, C0, L, m) &
+    ec_first(j, ec_seed_gaps(V, C0, L, m));
+  Gap: (j in ec_seed_gaps(V, C0, L, m) iff j in m & not ec_seeded(V, C0, L, j))
+  proof
+    thus thesis by EcSeedGapIndex;
+  end;
+  Natural: (fol_natural(m) & j in m)
+  proof
+    thus thesis by Input, Gap, FolSequenceDef;
+  end;
+  Order: (fol_transitive(m) & (for i being set st i in m holds
+    fol_transitive(i) & not i in i))
+  proof
+    thus thesis by Natural, FolNaturalDef;
+  end;
+  Lower: (fol_transitive(j) & not j in j)
+  proof
+    thus thesis by Order, Natural;
+  end;
+  Sub: (fol_subset(j, m))
+  proof
+    thus thesis by Order, Natural, FolTransitiveDef;
+  end;
+  Each: (for i being set st i in j holds ec_seeded(V, C0, L, i))
+  proof
+    let i be set;
+    assume Earlier: i in j;
+    Key: (i in m)
+    proof
+      thus thesis by Earlier, Sub, FolSubsetDef;
+    end;
+    Law: (i in ec_seed_gaps(V, C0, L, m) iff i in m & not ec_seeded(V, C0, L, i))
+    proof
+      thus thesis by EcSeedGapIndex;
+    end;
+    Compare: (i in ec_seed_gaps(V, C0, L, m) implies j = i or j in i)
+    proof
+      thus thesis by Input, EcFirstDef;
+    end;
+    Part: (fol_subset(i, j))
+    proof
+      thus thesis by Earlier, Lower, FolTransitiveDef;
+    end;
+    Same: (j = i implies j in j)
+    proof
+      assume Equal: j = i;
+      thus thesis by Earlier, Equal;
+    end;
+    Smaller: (j in i implies j in j)
+    proof
+      assume Inside: j in i;
+      thus thesis by Inside, Part, FolSubsetDef;
+    end;
+    EarlierGap: (i in ec_seed_gaps(V, C0, L, m) implies j in j)
+    proof
+      thus thesis by Compare, Same, Smaller;
+    end;
+    thus thesis by Lower, EarlierGap, Key, Law;
+  end;
+  Result: (ex t being set st t = j & t in m & fol_subset(t, m) & ec_seed_below(V, C0, L, t))
+  proof
+    take j;
+    thus thesis by Natural, Sub, Each, EcSeedBelowDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Induct over the input domain. No sequence of intermediate states
+:: is assumed or allocated. A nonempty set of gaps has a least member,
+:: but the empty map or the preceding state fills that very gap.
+theorem EcSeedAll:
+  for V, C0, L, m being set st fol_sequence(C0, m) & ec_bounded_map(V, C0, L)
+  holds ec_seed_below(V, C0, L, m) & ec_seeded(V, C0, L, m)
+proof
+  let V, C0, L, m be set;
+  assume Input: fol_sequence(C0, m) & ec_bounded_map(V, C0, L);
+  Seq: (fol_sequence(C0, m))
+  proof
+    thus thesis by Input;
+  end;
+  Natural: (fol_natural(m))
+  proof
+    thus thesis by Seq, FolSequenceDef;
+  end;
+  Segment: (fol_natural(m) implies ec_segment(m))
+  proof
+    thus thesis by EcNaturalSegment;
+  end;
+  Covered: (ec_segment(m))
+  proof
+    thus thesis by Natural, Segment;
+  end;
+  Domain: (ec_length(m) & ec_index(m) & (for j being set st j in m holds ec_index(j)))
+  proof
+    thus thesis by Covered, EcSegmentDef;
+  end;
+  Bounds: (ec_bounds(m))
+  proof
+    thus thesis by Domain, EcLengthDef;
+  end;
+  Part: (fol_subset(ec_seed_gaps(V, C0, L, m), m))
+  proof
+    thus thesis by FolSubsetDef, EcSeedGapsDef;
+  end;
+  Choose: ((ec_bounds(m) & fol_subset(ec_seed_gaps(V, C0, L, m), m) &
+    ec_seed_gaps(V, C0, L, m) <> fol_zero)
+    implies ec_lower(ec_seed_gaps(V, C0, L, m)) & ec_upper(ec_seed_gaps(V, C0, L, m)))
+  proof
+    thus thesis by EcChooseBounds;
+  end;
+  Fill: (for j being set st j in ec_seed_gaps(V, C0, L, m) holds
+    ec_first(j, ec_seed_gaps(V, C0, L, m)) implies fol_zero in fol_zero)
+  proof
+    let j be set;
+    assume Gap: j in ec_seed_gaps(V, C0, L, m);
+    assume Least: ec_first(j, ec_seed_gaps(V, C0, L, m));
+    Prior: ((fol_sequence(C0, m) & j in ec_seed_gaps(V, C0, L, m) &
+      ec_first(j, ec_seed_gaps(V, C0, L, m)))
+      implies j in m & fol_subset(j, m) & ec_seed_below(V, C0, L, j))
+    proof
+      thus thesis by EcSeedBeforeGap;
+    end;
+    Prefix: (j in m & fol_subset(j, m) & ec_seed_below(V, C0, L, j))
+    proof
+      thus thesis by Seq, Gap, Least, Prior;
+    end;
+    Index: (ec_index(j))
+    proof
+      thus thesis by Domain, Prefix;
+    end;
+    Rule: ((fol_sequence(C0, m) & ec_bounded_map(V, C0, L) & ec_index(j) & fol_subset(j, m) &
+      ec_seed_below(V, C0, L, j))
+      implies ec_seeded(V, C0, L, j))
+    proof
+      thus thesis by EcSeedIndex;
+    end;
+    PriorStates: (fol_subset(j, m) & ec_seed_below(V, C0, L, j))
+    proof
+      thus thesis by Prefix;
+    end;
+    Present: (ec_seeded(V, C0, L, j))
+    proof
+      thus thesis by Input, Index, PriorStates, Rule;
+    end;
+    Absent: (j in ec_seed_gaps(V, C0, L, m) iff j in m & not ec_seeded(V, C0, L, j))
+    proof
+      thus thesis by EcSeedGapIndex;
+    end;
+    thus thesis by Gap, Absent, Present;
+  end;
+  Clash: (ec_lower(ec_seed_gaps(V, C0, L, m)) implies fol_zero in fol_zero)
+  proof
+    assume Found: ec_lower(ec_seed_gaps(V, C0, L, m));
+    thus thesis by Found, Fill, EcLowerDef;
+  end;
+  Empty: (ec_seed_gaps(V, C0, L, m) = fol_zero)
+  proof
+    thus thesis by Bounds, Part, Choose, Clash, FolZeroDef;
+  end;
+  All: (for i being set st i in m holds ec_seeded(V, C0, L, i))
+  proof
+    let i be set;
+    assume Key: i in m;
+    Law: (i in ec_seed_gaps(V, C0, L, m) iff i in m & not ec_seeded(V, C0, L, i))
+    proof
+      thus thesis by EcSeedGapIndex;
+    end;
+    Excluded: (i in ec_seed_gaps(V, C0, L, m) implies i in fol_zero)
+    proof
+      assume Bad: i in ec_seed_gaps(V, C0, L, m);
+      thus thesis by Empty, Bad;
+    end;
+    thus thesis by Key, Law, Excluded, FolZeroDef;
+  end;
+  Prior: (ec_seed_below(V, C0, L, m))
+  proof
+    thus thesis by All, EcSeedBelowDef;
+  end;
+  Self: (fol_subset(m, m))
+  proof
+    thus thesis by FolSubsetDef;
+  end;
+  Last: ((fol_sequence(C0, m) & ec_bounded_map(V, C0, L) & ec_index(m) & fol_subset(m, m) &
+    ec_seed_below(V, C0, L, m))
+    implies ec_seeded(V, C0, L, m))
+  proof
+    thus thesis by EcSeedIndex;
+  end;
+  Terminal: (ec_index(m))
+  proof
+    thus thesis by Domain;
+  end;
+  Result: (ex t being set st t = m & ec_seed_below(V, C0, L, t) & ec_seeded(V, C0, L, t))
+  proof
+    take m;
+    thus thesis by Prior, Input, Self, Terminal, Last;
+  end;
+  thus thesis by Result;
+end;
+
+:: The variables check precedes the loop. In particular it cannot be
+:: inferred from a last clause when the source sequence is empty.
+theorem EcSeedValid:
+  for V, C0, m, L, M, I being set st rup_variables(V) & fol_sequence(C0, m) &
+    ec_seed_table(C0, M, I, m, trc_successor(m)) & ec_bounded_map(V, M, L)
+  holds rup_initial(V, C0, M, m) & rup_state_valid(V, m, M)
+proof
+  let V, C0, m, L, M, I be set;
+  assume Input: rup_variables(V) & fol_sequence(C0, m) &
+    ec_seed_table(C0, M, I, m, trc_successor(m)) & ec_bounded_map(V, M, L);
+  Table: (ec_seed_table(C0, M, I, m, trc_successor(m)))
+  proof
+    thus thesis by Input;
+  end;
+  Shape: (ec_seed_graph(M, I))
+  proof
+    thus thesis by Table, EcSeedTableDef, EcSeedGraphDef;
+  end;
+  Finite: (fol_finite(M))
+  proof
+    thus thesis by Shape, EcSeedGraphDef;
+  end;
+  Domain: (ex J being set st fol_context(J) & not fol_zero in J & fol_graph(M, J))
+  proof
+    take I;
+    thus thesis by Shape, EcSeedGraphDef;
+  end;
+  Bound: (ec_bounded_map(V, M, L))
+  proof
+    thus thesis by Input;
+  end;
+  Rows: (for h, D being set st fol_value(M, h, D) holds rup_literals(V, D))
+  proof
+    let h, D be set;
+    assume Hit: fol_value(M, h, D);
+    Law: (ec_bounded_map(V, M, L) &
+      (for a, B being set st fol_value(M, a, B) holds ec_admitted(V, B, L)))
+    proof
+      thus thesis by Bound, EcBoundedMapDef;
+    end;
+    At: (ec_bounded_map(V, M, L) & (fol_value(M, h, D) implies ec_admitted(V, D, L)))
+    proof
+      thus thesis by Law;
+    end;
+    Valid: (ec_admitted(V, D, L))
+    proof
+      thus thesis by At, Hit;
+    end;
+    thus thesis by Valid, EcAdmittedDef;
+  end;
+  Vars: (rup_variables(V))
+  proof
+    thus thesis by Input;
+  end;
+  Map: (rup_map(V, M))
+  proof
+    thus thesis by Vars, Finite, Domain, Rows, RupMapDef;
+  end;
+  Seed: (ec_seed(C0, M, m, trc_successor(m)))
+  proof
+    thus thesis by Table, EcSeedTableDef;
+  end;
+  Data: (ec_seed(C0, M, m, trc_successor(m)) & fol_sequence(C0, m))
+  proof
+    thus thesis by Input, Seed;
+  end;
+  Finish: ((ec_seed(C0, M, m, trc_successor(m)) & fol_sequence(C0, m) & rup_map(V, M)) implies
+    rup_initial(V, C0, M, m) & rup_state_valid(V, m, M))
+  proof
+    thus thesis by EcSeedComplete;
+  end;
+  thus thesis by Data, Map, Finish;
+end;
+
+:: Keep the same witness for the two FOL-04 relations and the bound.
+definition
+  let V, C0, m, L be set;
+  pred EcInitializedDef: ec_initialized(V, C0, m, L) means
+    ex M being set st rup_initial(V, C0, M, m) & rup_state_valid(V, m, M) &
+      ec_bounded_map(V, M, L);
+end;
+
+:: At the loop exit high is m. Even for m = 0 there is no
+:: precomputed output, last read, successful return or trace premise.
+theorem EcSeedInitial:
+  for V, C0, m, L being set st rup_variables(V) & fol_sequence(C0, m) & ec_bounded_map(V, C0, L)
+  holds (m = fol_zero implies rup_initial(V, C0, fol_zero, fol_zero) &
+    rup_state_valid(V, fol_zero, fol_zero) & ec_bounded_map(V, fol_zero, L)) &
+    (ex M being set st rup_initial(V, C0, M, m) & rup_state_valid(V, m, M) & ec_bounded_map(V, M, L))
+proof
+  let V, C0, m, L be set;
+  assume Input: rup_variables(V) & fol_sequence(C0, m) & ec_bounded_map(V, C0, L);
+  Source: (rup_variables(V) & fol_sequence(C0, m))
+  proof
+    thus thesis by Input;
+  end;
+  Zero: (m = fol_zero implies rup_initial(V, C0, fol_zero, fol_zero) &
+    rup_state_valid(V, fol_zero, fol_zero) & ec_bounded_map(V, fol_zero, L))
+  proof
+    assume Same: m = fol_zero;
+    Start: (ec_seeded(V, C0, L, fol_zero) &
+      ec_seed(C0, fol_zero, fol_zero, trc_successor(fol_zero)) &
+      ec_seed_graph(fol_zero, fol_zero) & ec_bounded_map(V, fol_zero, L))
+    proof
+      thus thesis by EcSeedEmpty;
+    end;
+    Structure: (ec_seed(C0, fol_zero, fol_zero, trc_successor(fol_zero)) &
+      ec_seed_graph(fol_zero, fol_zero))
+    proof
+      thus thesis by Start;
+    end;
+    Table: (ec_seed_table(C0, fol_zero, fol_zero, fol_zero, trc_successor(fol_zero)))
+    proof
+      thus thesis by Structure, EcSeedGraphDef, EcSeedTableDef;
+    end;
+    Bound: (ec_bounded_map(V, fol_zero, L))
+    proof
+      thus thesis by Start;
+    end;
+    Apply: ((rup_variables(V) & fol_sequence(C0, fol_zero) &
+      ec_seed_table(C0, fol_zero, fol_zero, fol_zero, trc_successor(fol_zero)) &
+      ec_bounded_map(V, fol_zero, L)) implies rup_initial(V, C0, fol_zero, fol_zero) &
+      rup_state_valid(V, fol_zero, fol_zero))
+    proof
+      thus thesis by EcSeedValid;
+    end;
+    thus thesis by Source, Same, Table, Bound, Apply;
+  end;
+  All: ((fol_sequence(C0, m) & ec_bounded_map(V, C0, L)) implies
+    ec_seed_below(V, C0, L, m) & ec_seeded(V, C0, L, m))
+  proof
+    thus thesis by EcSeedAll;
+  end;
+  Last: (ec_seeded(V, C0, L, m))
+  proof
+    thus thesis by Input, All;
+  end;
+  State: (ex M, I being set st M in ec_seed_only(M) & I in ec_seed_bits(M, I) &
+    ec_seed(C0, M, m, trc_successor(m)) & ec_seed_graph(M, I) & ec_bounded_map(V, M, L))
+  proof
+    thus thesis by Last, EcSeededDef;
+  end;
+  Each: (for M being set st M in ec_seed_only(M) holds
+      for I being set st I in ec_seed_bits(M, I) holds
+    (ec_seed(C0, M, m, trc_successor(m)) & ec_seed_graph(M, I) & ec_bounded_map(V, M, L)) implies
+    ec_initialized(V, C0, m, L))
+  proof
+    let M be set;
+    assume Map: M in ec_seed_only(M);
+    let I be set;
+    assume Keys: I in ec_seed_bits(M, I);
+    assume Old: ec_seed(C0, M, m, trc_successor(m)) & ec_seed_graph(M, I) & ec_bounded_map(V, M, L);
+    Table: (ec_seed_table(C0, M, I, m, trc_successor(m)))
+    proof
+      thus thesis by Old, EcSeedTableDef, EcSeedGraphDef;
+    end;
+    Bound: (ec_bounded_map(V, M, L))
+    proof
+      thus thesis by Old;
+    end;
+    Apply: ((rup_variables(V) & fol_sequence(C0, m) & ec_seed_table(C0, M, I, m, trc_successor(m)) &
+      ec_bounded_map(V, M, L)) implies rup_initial(V, C0, M, m) & rup_state_valid(V, m, M))
+    proof
+      thus thesis by EcSeedValid;
+    end;
+    Witness: (ex N being set st rup_initial(V, C0, N, m) & rup_state_valid(V, m, N) &
+      ec_bounded_map(V, N, L))
+    proof
+      take M;
+      thus thesis by Source, Table, Bound, Apply;
+    end;
+    thus thesis by Witness, EcInitializedDef;
+  end;
+  Result: (ec_initialized(V, C0, m, L))
+  proof
+    thus thesis by State, Each;
+  end;
+  thus thesis by Zero, Result, EcInitializedDef;
+end;
