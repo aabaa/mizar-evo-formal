@@ -14189,3 +14189,154 @@ proof
   end;
   thus thesis by Result, Context, Nonzero;
 end;
+
+:: Before the write at i+1, every key in the graph domain has a
+:: row, including a key storing the empty clause. Its ID is at most i.
+theorem EcCeilingFresh:
+  for M, I, i, j being set st fol_graph(M, I) & ec_ceiling(M, i) & fol_successor(i, j)
+  holds fol_natural(j) & j <> fol_zero & not j in I
+proof
+  let M, I, i, j be set;
+  assume Input: fol_graph(M, I) & ec_ceiling(M, i) & fol_successor(i, j);
+  Next: (fol_natural(j) & (for x being object holds (x in j iff x in i or x = i)))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Member: (i in j iff i in i or i = i)
+  proof
+    thus thesis by Next;
+  end;
+  Prev: (i in j)
+  proof
+    thus thesis by Member;
+  end;
+  Empty: (j = fol_zero implies i in fol_zero)
+  proof
+    assume Same: j = fol_zero;
+    thus thesis by Same, Prev;
+  end;
+  Positive: (j <> fol_zero)
+  proof
+    thus thesis by Empty, FolZeroDef;
+  end;
+  Strict: (for x being set st x in j holds fol_transitive(x) & not x in x)
+  proof
+    thus thesis by Next, FolNaturalDef;
+  end;
+  Test: (j in j implies fol_transitive(j) & not j in j)
+  proof
+    thus thesis by Strict;
+  end;
+  Ceiling: (ec_ceiling(M, i))
+  proof
+    thus thesis by Input;
+  end;
+  OldKeys: (for x being set st x in I holds
+    (ex y being set st fol_value(M, x, y)) &
+    (for y, z being set st fol_value(M, x, y) & fol_value(M, x, z) holds y = z))
+  proof
+    thus thesis by Input, FolGraphDef;
+  end;
+  Loop: (j in I implies j in j)
+  proof
+    assume Key: j in I;
+    Found: (ex B being set st B in ec_only(B) & fol_value(M, j, B))
+    proof
+      thus thesis by OldKeys, Key, EcOnlyDef;
+    end;
+    Each: (for B being set st B in ec_only(B) holds fol_value(M, j, B) implies j in j)
+    proof
+      let B be set;
+      assume Guard: B in ec_only(B);
+      assume Hit: fol_value(M, j, B);
+      Bound: ((ec_ceiling(M, i) & fol_value(M, j, B)) implies j in i or j = i)
+      proof
+        thus thesis by EcCeilingHit;
+      end;
+      At: (j in j iff j in i or j = i)
+      proof
+        thus thesis by Next;
+      end;
+      thus thesis by Ceiling, Hit, Bound, At;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Result: (ex k being set st k = j & fol_natural(k) & k <> fol_zero & not k in I)
+  proof
+    take j;
+    thus thesis by Next, Positive, Loop, Test;
+  end;
+  thus thesis by Result;
+end;
+
+:: Bundle the four structural conjuncts common to the pre- and
+:: post-write maps. This leaves clause validation separate.
+definition
+  let M, I be set;
+  pred EcSeedGraphDef: ec_seed_graph(M, I) means
+    fol_finite(M) & fol_context(I) & not fol_zero in I & fol_graph(M, I);
+end;
+
+:: checker/rup.miz:109. Use the pre-write seed and graph only.
+:: The output shape is the one used by EcLastSeed at the final write.
+theorem EcSeedStructure:
+  for C0, M, I, i, j, C being set st ec_seed(C0, M, i, j) &
+    fol_finite(M) & fol_context(I) & not fol_zero in I & fol_graph(M, I)
+  holds j = trc_successor(i) & not trc_successor(i) in I &
+    fol_finite(trc_put(M, trc_successor(i), C)) & fol_context(trc_union(I, {trc_successor(i)})) &
+    not fol_zero in trc_union(I, {trc_successor(i)}) &
+    fol_graph(trc_put(M, trc_successor(i), C), trc_union(I, {trc_successor(i)}))
+proof
+  let C0, M, I, i, j, C be set;
+  assume Input: ec_seed(C0, M, i, j) &
+    fol_finite(M) & fol_context(I) & not fol_zero in I & fol_graph(M, I);
+  Before: (ec_seed_graph(M, I))
+  proof
+    thus thesis by Input, EcSeedGraphDef;
+  end;
+  Step: (fol_graph(M, I) & ec_ceiling(M, i) & fol_successor(i, j))
+  proof
+    thus thesis by Input, EcSeedDef;
+  end;
+  Rule: ((fol_graph(M, I) & ec_ceiling(M, i) & fol_successor(i, j)) implies
+    fol_natural(j) & j <> fol_zero & not j in I)
+  proof
+    thus thesis by EcCeilingFresh;
+  end;
+  Key: (fol_natural(j) & j <> fol_zero & not j in I)
+  proof
+    thus thesis by Step, Rule;
+  end;
+  General: (for R, D, k, B being set st fol_finite(R) & fol_context(D) & not fol_zero in D &
+    fol_graph(R, D) & fol_natural(k) & k <> fol_zero & not k in D
+    holds fol_finite(trc_put(R, k, B)) & fol_context(trc_union(D, {k})) &
+    not fol_zero in trc_union(D, {k}) & fol_graph(trc_put(R, k, B), trc_union(D, {k})))
+  proof
+    thus thesis by EcFreshStructure;
+  end;
+  Update: (ec_seed_graph(M, I) & ((ec_seed_graph(M, I) & fol_natural(j) &
+    j <> fol_zero & not j in I) implies
+    ec_seed_graph(trc_put(M, j, C), trc_union(I, {j}))))
+  proof
+    thus thesis by Before, General, EcSeedGraphDef;
+  end;
+  Shape: (ex J being set st J = trc_union(I, {j}) &
+    ec_seed_graph(trc_put(M, j, C), J))
+  proof
+    take trc_union(I, {j});
+    thus thesis by Before, Key, Update;
+  end;
+  Fresh: (not j in I)
+  proof
+    thus thesis by Key;
+  end;
+  Index: (fol_successor(i, j) implies trc_successor(i) = j)
+  proof
+    thus thesis by EcNextIndex;
+  end;
+  Same: (trc_successor(i) = j)
+  proof
+    thus thesis by Step, Index;
+  end;
+  thus thesis by Same, Fresh, Shape, EcSeedGraphDef;
+end;
