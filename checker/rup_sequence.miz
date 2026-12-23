@@ -1,0 +1,511 @@
+:: ASSURE-03/v1. O 22d63fd0673b9b00e589ef4c363f67ca350277ec,
+:: Sections 13.4, 15.2-4, 16.1-5. Event writes in checker/rup.miz.
+import formal.fol.syntax;
+import .rup_link, .rup_append, .rup_witness;
+
+:: Carry the shape of every stored object, including the guard of
+:: the second witness. This excludes junk outside the queried rows.
+definition
+  let z be object;
+  let i be set;
+  pred EcLocatedDef: ec_located(z, i) means
+    ex x, y being set st x in i & y in {x, y} & z = fol_pair(x, y);
+end;
+
+definition
+  let E, i be set;
+  pred EcRowsDef: ec_rows(E, i) means
+    for z being object st z in E holds ec_located(z, i);
+end;
+
+theorem EcRowsAdvance:
+  for E, F, i, j, e being set st ec_rows(E, i) &
+    ec_put_result(E, i, e, F) & fol_successor(i, j)
+  holds ec_rows(F, j)
+proof
+  let E, F, i, j, e be set;
+  assume Input: ec_rows(E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j);
+  Shape: (for z being object holds (z in j iff z in i or z = i))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Old: (for z being object st z in E holds
+    ex x, y being set st x in i & y in {x, y} & z = fol_pair(x, y))
+  proof
+    thus thesis by Input, EcRowsDef, EcLocatedDef;
+  end;
+  Law: (for z being object holds (z in F iff z = fol_pair(i, e) or
+    (z in E & not (ex w being set st z = fol_pair(i, w)))))
+  proof
+    thus thesis by Input, EcPutResultDef;
+  end;
+  Rows: (for z being object st z in F holds ec_located(z, j))
+  proof
+    let z be object;
+    assume Key: z in F;
+    At: (z in F iff z = fol_pair(i, e) or
+      (z in E & not (ex w being set st z = fol_pair(i, w))))
+    proof
+      thus thesis by Law;
+    end;
+    Split: (z = fol_pair(i, e) or z in E)
+    proof
+      thus thesis by Key, At;
+    end;
+    New: (z = fol_pair(i, e) implies ec_located(z, j))
+    proof
+      assume Pair: z = fol_pair(i, e);
+      Last: (i in j iff i in i or i = i)
+      proof
+        thus thesis by Shape;
+      end;
+      Witness: (ex a, b being set st a in j & b in {a, b} & z = fol_pair(a, b))
+      proof
+        take i;
+        take e;
+        thus thesis by Last, Pair;
+      end;
+      thus thesis by Witness, EcLocatedDef;
+    end;
+    Keep: (z in E implies ec_located(z, j))
+    proof
+      assume Seen: z in E;
+      Previous: (ex x, y being set st x in i & y in {x, y} & z = fol_pair(x, y))
+      proof
+        thus thesis by Seen, Old;
+      end;
+      Lift: (for x being set st x in i holds for y being set st y in {x, y} holds
+        z = fol_pair(x, y) implies ec_located(z, j))
+      proof
+        let x be set;
+        assume Index: x in i;
+        let y be set;
+        assume Guard: y in {x, y};
+        assume Pair: z = fol_pair(x, y);
+        Step: (x in j iff x in i or x = i)
+        proof
+          thus thesis by Shape;
+        end;
+        Witness: (ex a, b being set st a in j & b in {a, b} & z = fol_pair(a, b))
+        proof
+          take x;
+          take y;
+          thus thesis by Index, Step, Pair, Guard;
+        end;
+        thus thesis by Witness, EcLocatedDef;
+      end;
+      thus thesis by Previous, Lift;
+    end;
+    thus thesis by New, Keep, Split;
+  end;
+  thus thesis by Rows, EcRowsDef;
+end;
+
+definition
+  let E, i be set;
+  pred EcPairsDef: ec_pairs(E, i) means
+    for z being object st z in E holds ex x, y being set st x in i & z = fol_pair(x, y);
+end;
+
+theorem EcRowsProject:
+  for E, i being set st ec_rows(E, i) holds
+    ec_pairs(E, i)
+proof
+  let E, i be set;
+  assume Shape: ec_rows(E, i);
+  All: (for z being object st z in E holds ex x, y being set st x in i & z = fol_pair(x, y))
+  proof
+    let z be object;
+    assume Row: z in E;
+    Old: (ex x, y being set st x in i & y in {x, y} & z = fol_pair(x, y))
+    proof
+      thus thesis by Shape, Row, EcRowsDef, EcLocatedDef;
+    end;
+    Forget: (for x being set st x in i holds for y being set st y in {x, y} holds
+      z = fol_pair(x, y) implies ex a, b being set st a in i & z = fol_pair(a, b))
+    proof
+      let x be set;
+      assume Key: x in i;
+      let y be set;
+      assume Guard: y in {x, y};
+      assume Pair: z = fol_pair(x, y);
+      take x;
+      take y;
+      thus thesis by Key, Pair;
+    end;
+    thus thesis by Old, Forget;
+  end;
+  thus thesis by All, EcPairsDef;
+end;
+
+definition
+  let E, x be set;
+  pred EcDefinedDef: ec_defined(E, x) means ex y being set st fol_value(E, x, y);
+end;
+
+definition
+  let E, i be set;
+  pred EcTotalDef: ec_total(E, i) means
+    for x being set st x in i holds ex y being set st fol_value(E, x, y);
+end;
+
+theorem EcWitnessTotal:
+  for records, E, i being set st ec_witness_prefix(records, E, i) holds
+    ec_total(E, i)
+proof
+  let records, E, i be set;
+  assume Prefix: ec_witness_prefix(records, E, i);
+  All: (for x being set st x in i holds ex y being set st fol_value(E, x, y))
+  proof
+    let x be set;
+    assume Key: x in i;
+    Old: (ec_witnessed(records, E, x))
+    proof
+      thus thesis by Prefix, Key, EcWitnessPrefixDef;
+    end;
+    Value: (for r being set st r in {r} holds for b being set st b in {r, b} holds
+      ec_matched(records, E, x, r, b) implies ec_defined(E, x))
+    proof
+      let r be set;
+      assume First: r in {r};
+      let b be set;
+      assume Second: b in {r, b};
+      assume Pair: ec_matched(records, E, x, r, b);
+      Hit: (ex y being set st fol_value(E, x, y))
+      proof
+        take b;
+        thus thesis by Pair, EcMatchedDef;
+      end;
+      thus thesis by Hit, EcDefinedDef;
+    end;
+    Exists: (ec_defined(E, x))
+    proof
+      thus thesis by Old, Value, EcWitnessedDef;
+    end;
+    thus thesis by Exists, EcDefinedDef;
+  end;
+  thus thesis by All, EcTotalDef;
+end;
+
+definition
+  let E, x be set;
+  pred EcSingleDef: ec_single(E, x) means
+    for y, z being set st fol_value(E, x, y) & fol_value(E, x, z) holds y = z;
+end;
+
+definition
+  let F, j be set;
+  pred EcFunctionalDef: ec_functional(F, j) means
+    for x being set st x in j holds ec_single(F, x);
+end;
+
+theorem EcPutSingle:
+  for E, F, i, j, e being set st fol_sequence(E, i) &
+    ec_put_result(E, i, e, F) & fol_successor(i, j)
+  holds ec_functional(F, j)
+proof
+  let E, F, i, j, e be set;
+  assume Input: fol_sequence(E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j);
+  Shape: (for x being object holds (x in j iff x in i or x = i))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Source: (for x being set st x in i holds
+    (ex y being set st fol_value(E, x, y)) &
+    (for y, z being set st fol_value(E, x, y) & fol_value(E, x, z) holds y = z))
+  proof
+    thus thesis by Input, FolSequenceDef, FolGraphDef;
+  end;
+  Write: (ec_put_result(E, i, e, F))
+  proof
+    thus thesis by Input;
+  end;
+  All: (for x being set st x in j holds ec_single(F, x))
+  proof
+    let x be set;
+    assume Key: x in j;
+    At: (x in j iff x in i or x = i)
+    proof
+      thus thesis by Shape;
+    end;
+    Single: (for y, z being set st fol_value(F, x, y) & fol_value(F, x, z) holds y = z)
+    proof
+      let y, z be set;
+      assume Hit: fol_value(F, x, y) & fol_value(F, x, z);
+      Left: (ec_put_result(E, i, e, F) implies
+        (fol_value(F, x, y) iff (x = i & y = e) or (x <> i & fol_value(E, x, y))))
+      proof
+        thus thesis by EcPutAt;
+      end;
+      Right: (ec_put_result(E, i, e, F) implies
+        (fol_value(F, x, z) iff (x = i & z = e) or (x <> i & fol_value(E, x, z))))
+      proof
+        thus thesis by EcPutAt;
+      end;
+      Last: (x = i implies y = z)
+      proof
+        assume EndKey: x = i;
+        A: (y = e)
+        proof
+          thus thesis by EndKey, Left, Hit, Write;
+        end;
+        B: (z = e)
+        proof
+          thus thesis by EndKey, Right, Hit, Write;
+        end;
+        thus thesis by A, B;
+      end;
+      Prior: (x <> i implies y = z)
+      proof
+        assume Different: x <> i;
+        Index: (x in i)
+        proof
+          thus thesis by Key, At, Different;
+        end;
+        C: (fol_value(E, x, y))
+        proof
+          thus thesis by Different, Left, Hit, Write;
+        end;
+        D: (fol_value(E, x, z))
+        proof
+          thus thesis by Different, Right, Hit, Write;
+        end;
+        thus thesis by Source, Index, C, D;
+      end;
+      thus thesis by Last, Prior;
+    end;
+    Checked: (ex t being set st t = x & ec_single(F, t))
+    proof
+      take x;
+      thus thesis by Single, EcSingleDef;
+    end;
+    thus thesis by Checked;
+  end;
+  thus thesis by All, EcFunctionalDef;
+end;
+
+:: Record the input alignment and the output invariant separately.
+definition
+  let records, E, i be set;
+  pred EcAlignedDef: ec_aligned(records, E, i) means
+    ec_witness_prefix(records, E, i) & ec_covered(records, E, i);
+end;
+
+definition
+  let E, i be set;
+  pred EcOutputDef: ec_output(E, i) means fol_sequence(E, i) & ec_rows(E, i);
+end;
+
+theorem EcZeroNatural:
+  fol_natural(fol_zero)
+proof
+  Empty: (for A being set st fol_subset(A, fol_zero) holds A = fol_zero)
+  proof
+    let A be set;
+    assume Sub: fol_subset(A, fol_zero);
+    Left: (for x being object st x in A holds x in fol_zero)
+    proof
+      thus thesis by Sub, FolSubsetDef;
+    end;
+    Law: (for x being object holds (x in A iff x in fol_zero))
+    proof
+      let x be object;
+      At: (x in A implies x in fol_zero)
+      proof
+        thus thesis by Left;
+      end;
+      thus thesis by At, FolZeroDef;
+    end;
+    thus thesis by Law;
+  end;
+  Extrema: (for A being set st fol_subset(A, fol_zero) & A <> fol_zero holds
+    (ex a being set st a in A &
+      (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A &
+      (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Nonempty: fol_subset(A, fol_zero) & A <> fol_zero;
+    Exact: (fol_subset(A, fol_zero) implies A = fol_zero)
+    proof
+      thus thesis by Empty;
+    end;
+    thus thesis by Nonempty, Exact;
+  end;
+  Trans: (fol_transitive(fol_zero))
+  proof
+    thus thesis by FolTransitiveDef, FolSetMembersDef, FolZeroDef;
+  end;
+  Base: (ex i being set st i = fol_zero & fol_natural(i))
+  proof
+    take fol_zero;
+    thus thesis by Trans, Extrema, FolNaturalDef, FolZeroDef;
+  end;
+  thus thesis by Base;
+end;
+
+theorem EcOutputBase:
+  ec_output(fol_zero, fol_zero)
+proof
+  Size: (fol_natural(fol_zero))
+  proof
+    thus thesis by EcZeroNatural;
+  end;
+  Base: (ex E being set st E = fol_zero & ec_output(E, fol_zero))
+  proof
+    take fol_zero;
+    thus thesis by Size, EcOutputDef, EcRowsDef, FolSequenceDef, FolGraphDef,
+      FolSetMembersDef, FolZeroDef;
+  end;
+  thus thesis by Base;
+end;
+
+:: Apply after EcWitnessAdvance. Its witnessed prefix supplies totality,
+:: while shape and functionality follow here from the old sequence and
+:: the exact write. No sequence, graph or append premise about F.
+theorem EcSequenceAdvance:
+  for records, E, F, i, j, e being set st
+    fol_sequence(E, i) & ec_rows(E, i) & ec_put_result(E, i, e, F) &
+    fol_successor(i, j) & ec_witness_prefix(records, F, j)
+  holds ec_output(F, j)
+proof
+  let records, E, F, i, j, e be set;
+  assume Input: fol_sequence(E, i) & ec_rows(E, i) & ec_put_result(E, i, e, F) &
+    fol_successor(i, j) & ec_witness_prefix(records, F, j);
+  Next: (fol_successor(i, j))
+  proof
+    thus thesis by Input;
+  end;
+  Size: (fol_natural(j))
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  Members: (fol_set_members(j))
+  proof
+    thus thesis by Size, FolNaturalDef, FolTransitiveDef;
+  end;
+  Have: (ec_rows(E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j))
+  proof
+    thus thesis by Input;
+  end;
+  Step: ((ec_rows(E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j))
+    implies ec_rows(F, j))
+  proof
+    thus thesis by EcRowsAdvance;
+  end;
+  Stored: (ec_rows(F, j))
+  proof
+    thus thesis by Have, Step;
+  end;
+  Project: (ec_rows(F, j) implies ec_pairs(F, j))
+  proof
+    thus thesis by EcRowsProject;
+  end;
+  Result: (ec_witness_prefix(records, F, j))
+  proof
+    thus thesis by Input;
+  end;
+  Defined: (ec_witness_prefix(records, F, j) implies ec_total(F, j))
+  proof
+    thus thesis by EcWitnessTotal;
+  end;
+  Single: ((fol_sequence(E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j))
+    implies ec_functional(F, j))
+  proof
+    thus thesis by EcPutSingle;
+  end;
+  Ready: (fol_sequence(E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j))
+  proof
+    thus thesis by Input;
+  end;
+  Unique: (ec_functional(F, j))
+  proof
+    thus thesis by Single, Ready;
+  end;
+  Total: (ec_total(F, j))
+  proof
+    thus thesis by Result, Defined;
+  end;
+  Pairs: (ec_pairs(F, j))
+  proof
+    thus thesis by Project, Stored;
+  end;
+  All: (for x being set st x in j holds
+    (ex y being set st fol_value(F, x, y)) &
+    (for y, z being set st fol_value(F, x, y) & fol_value(F, x, z) holds y = z))
+  proof
+    let x be set;
+    assume Key: x in j;
+    Bound: (ex t being set st t = x & ec_single(F, t))
+    proof
+      take x;
+      thus thesis by Key, Unique, EcFunctionalDef;
+    end;
+    thus thesis by Bound, EcSingleDef, Key, Total, EcTotalDef;
+  end;
+  Graph: (fol_graph(F, j))
+  proof
+    thus thesis by Members, Pairs, All, FolGraphDef, EcPairsDef;
+  end;
+  thus thesis by Size, Graph, Stored, FolSequenceDef, EcOutputDef;
+end;
+
+:: Advance both invariants given matching input and an exact write.
+:: The write relation and successor are hypotheses, not existence claims.
+theorem EcOutputStep:
+  for records, E, F, i, j, r, e being set st
+    ec_output(E, i) & ec_witness_prefix(records, E, i) &
+    ec_put_result(E, i, e, F) & fol_successor(i, j) &
+    fol_value(records, i, r) & ec_record_matches(r, e)
+  holds ec_output(F, j) & ec_aligned(records, F, j)
+proof
+  let records, E, F, i, j, r, e be set;
+  assume Input: ec_output(E, i) & ec_witness_prefix(records, E, i) &
+    ec_put_result(E, i, e, F) & fol_successor(i, j) &
+    fol_value(records, i, r) & ec_record_matches(r, e);
+  Start: (ec_witness_prefix(records, E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j) &
+    fol_value(records, i, r) & ec_record_matches(r, e))
+  proof
+    thus thesis by Input;
+  end;
+  LinkRaw: ((ec_witness_prefix(records, E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j) &
+    fol_value(records, i, r) & ec_record_matches(r, e)) implies
+    ec_witness_prefix(records, F, j) & ec_covered(records, F, j))
+  proof
+    thus thesis by EcWitnessAdvance;
+  end;
+  Link: ((ec_witness_prefix(records, E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j) &
+    fol_value(records, i, r) & ec_record_matches(r, e)) &
+    ((ec_witness_prefix(records, E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j) &
+    fol_value(records, i, r) & ec_record_matches(r, e)) implies ec_aligned(records, F, j)))
+  proof
+    thus thesis by Start, LinkRaw, EcAlignedDef;
+  end;
+  Match: (ec_aligned(records, F, j))
+  proof
+    thus thesis by Link;
+  end;
+  Old: (ec_output(E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j))
+  proof
+    thus thesis by Input;
+  end;
+  Step: ((fol_sequence(E, i) & ec_rows(E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j) &
+    ec_witness_prefix(records, F, j)) implies ec_output(F, j))
+  proof
+    thus thesis by EcSequenceAdvance;
+  end;
+  Prior: (fol_sequence(E, i) & ec_rows(E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j))
+  proof
+    thus thesis by Old, EcOutputDef;
+  end;
+  New: (ex t being set st t = j & ec_witness_prefix(records, F, t))
+  proof
+    take j;
+    thus thesis by Match, EcAlignedDef;
+  end;
+  Output: (ec_output(F, j))
+  proof
+    thus thesis by Prior, New, Step;
+  end;
+  thus thesis by Output, Match;
+end;
