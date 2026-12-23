@@ -2,7 +2,7 @@
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
-# --trace checks the full transition module with the trace-specific mutations.
+# --trace and --history check the same module with separate sets of mutations.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,7 +10,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -69,6 +69,15 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --history ]]; then
+  reject lost_inclusion '/^theorem EcFilledStep:/,/^  Keys:/s/ \& fol_subset(Z, W)//'
+  reject wrong_initial_index '/^theorem EcHistoryStart:/,/^proof$/s/fol_pair(fol_zero, rup_state/fol_pair(t, rup_state/'
+  reject overwrite_last '/^theorem EcHistoryStep:/,/^  Ready:/s/ec_put_result(Z, t, c, W)/ec_put_result(Z, i, c, W)/'
+  reject forget_initial '/^theorem EcHistoryStep:/,/^proof$/s/ec_history(W, t, u, a, c)/ec_history(W, t, u, b, c)/'
+  reject different_initial_map '/^theorem EcHistoryEndpoint:/,/^  History:/s/ec_history(Z, n, o, rup_state(m, M0), b)/ec_history(Z, n, o, rup_state(m, C0), b)/'
+  exit 0
+fi
 
 if [[ $mode = --trace ]]; then
   reject lost_prefix '/^theorem EcTraceAdvance:/,/^  Next:/s/ec_trace(V, E, Z, i) \& //'
