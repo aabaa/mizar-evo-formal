@@ -1,0 +1,262 @@
+:: ASSURE-03/v1. O 22d63fd0673b9b00e589ef4c363f67ca350277ec,
+:: Sections 13.4, 15.2-4, 16.1-5. Event-index witnesses for checker/rup.miz.
+import formal.fol.syntax;
+import .rup_link, .rup_append;
+
+definition
+  let records, E, t, r, b be set;
+  pred EcMatchedDef: ec_matched(records, E, t, r, b) means
+    fol_value(records, t, r) & fol_value(E, t, b) & ec_record_matches(r, b);
+end;
+
+:: Carry both witnesses with a finite membership guard at each binder.
+:: The guards are true for every set and are proved at introduction.
+definition
+  let records, E, t be set;
+  pred EcWitnessedDef: ec_witnessed(records, E, t) means
+    ex r, b being set st r in {r} & b in {r, b} & ec_matched(records, E, t, r, b);
+end;
+
+theorem EcWitnessMatch:
+  for records, E, t being set st ec_witnessed(records, E, t)
+  holds ec_index_matches(records, E, t)
+proof
+  let records, E, t be set;
+  assume Old: ec_witnessed(records, E, t);
+  Read: (for r being set st r in {r} holds for b being set st b in {r, b} holds
+    ec_matched(records, E, t, r, b)
+      implies ec_index_matches(records, E, t))
+  proof
+    let r be set;
+    assume First: r in {r};
+    let b be set;
+    assume Second: b in {r, b};
+    assume Pair: ec_matched(records, E, t, r, b);
+    Witness: (ex x, y being set st fol_value(records, t, x) & fol_value(E, t, y) &
+      ec_record_matches(x, y))
+    proof
+      take r;
+      take b;
+      thus thesis by Pair, EcMatchedDef;
+    end;
+    thus thesis by Witness, EcIndexMatchesDef;
+  end;
+  thus thesis by Old, Read, EcWitnessedDef;
+end;
+
+definition
+  let records, E, i be set;
+  pred EcWitnessPrefixDef: ec_witness_prefix(records, E, i) means
+    for t being set st t in i holds ec_witnessed(records, E, t);
+end;
+
+theorem EcWitnessBase:
+  for records, E being set holds ec_witness_prefix(records, E, fol_zero)
+  by EcWitnessPrefixDef, FolZeroDef;
+
+:: Project into the original coverage predicate without assuming any
+:: sequence construction or choosing a default for a missing value.
+theorem EcWitnessCover:
+  for records, E, i being set st ec_witness_prefix(records, E, i)
+  holds ec_covered(records, E, i)
+proof
+  let records, E, i be set;
+  assume Input: ec_witness_prefix(records, E, i);
+  Prior: (for t being set st t in i holds ec_witnessed(records, E, t))
+  proof
+    thus thesis by Input, EcWitnessPrefixDef;
+  end;
+  All: (for t being set st t in i holds ec_index_matches(records, E, t))
+  proof
+    let t be set;
+    assume Index: t in i;
+    Forget: (ec_witnessed(records, E, t) implies ec_index_matches(records, E, t))
+    proof
+      thus thesis by EcWitnessMatch;
+    end;
+    Here: (ex u being set st u = t & ec_witnessed(records, E, u))
+    proof
+      take t;
+      thus thesis by Index, Prior;
+    end;
+    thus thesis by Here, Forget;
+  end;
+  thus thesis by All, EcCoveredDef;
+end;
+
+:: Preserve the very same witnesses for every old index, then forget
+:: the auxiliary guards to obtain the old-coverage premise of #148.
+theorem EcWitnessCarry:
+  for records, E, F, i, e being set st fol_natural(i) &
+    ec_witness_prefix(records, E, i) & ec_put_result(E, i, e, F)
+  holds ec_witness_prefix(records, F, i) & ec_covered(records, F, i)
+proof
+  let records, E, F, i, e be set;
+  assume Input: fol_natural(i) &
+    ec_witness_prefix(records, E, i) & ec_put_result(E, i, e, F);
+  Strict: (for t being set st t in i holds fol_transitive(t) & not t in t)
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  Before: (for t being set st t in i holds ec_witnessed(records, E, t))
+  proof
+    thus thesis by Input, EcWitnessPrefixDef;
+  end;
+  After: (for t being set st t in i holds ec_witnessed(records, F, t))
+  proof
+    let t be set;
+    assume Key: t in i;
+    Old: (ec_witnessed(records, E, t))
+    proof
+      thus thesis by Key, Before;
+    end;
+    Distinct: (t <> i)
+    proof
+      AtKey: (t in i implies fol_transitive(t) & not t in t)
+      proof
+        thus thesis by Strict;
+      end;
+      Clash: (t = i implies not t in i)
+      proof
+        assume Equal: t = i;
+        thus thesis by Equal, Key, AtKey;
+      end;
+      thus thesis by Key, Clash;
+    end;
+    Copy: (for r being set st r in {r} holds for b being set st b in {r, b} holds
+      ec_matched(records, E, t, r, b) implies ec_witnessed(records, F, t))
+    proof
+      let r be set;
+      assume First: r in {r};
+      let b be set;
+      assume Second: b in {r, b};
+      assume Pair: ec_matched(records, E, t, r, b);
+      Law: (ec_put_result(E, i, e, F) implies
+        (fol_value(F, t, b) iff (t = i & b = e) or (t <> i & fol_value(E, t, b))))
+      proof
+        thus thesis by EcPutAt;
+      end;
+      Written: (ec_put_result(E, i, e, F))
+      proof
+        thus thesis by Input;
+      end;
+      Kept: (fol_value(F, t, b) iff fol_value(E, t, b))
+      proof
+        thus thesis by Law, Distinct, Written;
+      end;
+      Same: (ec_matched(records, F, t, r, b))
+      proof
+        thus thesis by Pair, Kept, EcMatchedDef;
+      end;
+      Witness: (ex a, c being set st a in {a} & c in {a, c} & ec_matched(records, F, t, a, c))
+      proof
+        take r;
+        take b;
+        thus thesis by First, Second, Same;
+      end;
+      thus thesis by Witness, EcWitnessedDef;
+    end;
+    thus thesis by Old, Copy, EcWitnessedDef;
+  end;
+  Prefix: (ec_witness_prefix(records, F, i))
+  proof
+    thus thesis by After, EcWitnessPrefixDef;
+  end;
+  Project: (ec_witness_prefix(records, F, i) implies ec_covered(records, F, i))
+  proof
+    thus thesis by EcWitnessCover;
+  end;
+  thus thesis by Prefix, Project;
+end;
+
+theorem EcWitnessAdvance:
+  for records, E, F, i, j, r, e being set st
+    ec_witness_prefix(records, E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j) &
+    fol_value(records, i, r) & ec_record_matches(r, e)
+  holds ec_witness_prefix(records, F, j) & ec_covered(records, F, j)
+proof
+  let records, E, F, i, j, r, e be set;
+  assume Input: ec_witness_prefix(records, E, i) & ec_put_result(E, i, e, F) & fol_successor(i, j) &
+    fol_value(records, i, r) & ec_record_matches(r, e);
+  Next: (fol_successor(i, j))
+  proof
+    thus thesis by Input;
+  end;
+  Length: (fol_natural(i))
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  Start: (fol_natural(i) & ec_witness_prefix(records, E, i) &
+    ec_put_result(E, i, e, F))
+  proof
+    thus thesis by Input, Length;
+  end;
+  Carry: ((fol_natural(i) & ec_witness_prefix(records, E, i) &
+    ec_put_result(E, i, e, F)) implies ec_witness_prefix(records, F, i) & ec_covered(records, F, i))
+  proof
+    thus thesis by EcWitnessCarry;
+  end;
+  Retained: (ec_witness_prefix(records, F, i))
+  proof
+    thus thesis by Start, Carry;
+  end;
+  Before: (for t being set st t in i holds ec_witnessed(records, F, t))
+  proof
+    thus thesis by Retained, EcWitnessPrefixDef;
+  end;
+  Law: (ec_put_result(E, i, e, F) implies
+    (fol_value(F, i, e) iff (i = i & e = e) or (i <> i & fol_value(E, i, e))))
+  proof
+    thus thesis by EcPutAt;
+  end;
+  Last: (fol_value(F, i, e))
+  proof
+    thus thesis by Law, Start;
+  end;
+  Row: (fol_value(records, i, r) & ec_record_matches(r, e))
+  proof
+    thus thesis by Input;
+  end;
+  Witness: (ex a, b being set st a in {a} & b in {a, b} & ec_matched(records, F, i, a, b))
+  proof
+    take r;
+    take e;
+    thus thesis by Last, Row, EcMatchedDef;
+  end;
+  New: (ec_witnessed(records, F, i))
+  proof
+    thus thesis by Witness, EcWitnessedDef;
+  end;
+  Shape: (for x being object holds (x in j iff x in i or x = i))
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  All: (for t being set st t in j holds ec_witnessed(records, F, t))
+  proof
+    let t be set;
+    assume Index: t in j;
+    Membership: (t in j & (t in j iff t in i or t = i))
+    proof
+      thus thesis by Index, Shape;
+    end;
+    Split: (t in i or t = i)
+    proof
+      thus thesis by Membership;
+    end;
+    Old: (t in i implies ec_witnessed(records, F, t))
+    proof
+      assume Previous: t in i;
+      thus thesis by Previous, Before;
+    end;
+    thus thesis by Old, Split, New;
+  end;
+  Prefix: (ec_witness_prefix(records, F, j))
+  proof
+    thus thesis by All, EcWitnessPrefixDef;
+  end;
+  Project: (ec_witness_prefix(records, F, j) implies ec_covered(records, F, j))
+  proof
+    thus thesis by EcWitnessCover;
+  end;
+  thus thesis by Prefix, Project;
+end;

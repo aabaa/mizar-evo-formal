@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
-# Default: #148. Use --append to check the write bridge and its mutations.
+# Default: #148. Use --append for the event write or --witness for coverage.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,11 +10,15 @@ mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 case "${1-}" in
   '') module=rup_link ;;
-  --append)
+  --append|--witness)
     module=rup_append
     mkdir "$work/src/foundation"
     cp formal/foundation/{integers,collections}.miz "$work/src/foundation/"
     cp checker/rup_link.miz "$work/src/checker/"
+    if [[ $1 = --witness ]]; then
+      module=rup_witness
+      cp checker/rup_append.miz "$work/src/checker/"
+    fi
     ;;
   *) exit 2 ;;
 esac
@@ -46,6 +50,13 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $module = rup_witness ]]; then
+  reject missing_old_witnesses '/^theorem EcWitnessCarry:/,/^  Strict:/s/ec_witness_prefix(records, E, i) \& //'
+  reject missing_successor '/^theorem EcWitnessAdvance:/,/^  Next:/s/ \& fol_successor(i, j)//'
+  reject missing_input_match '/^theorem EcWitnessAdvance:/,/^  Next:/s/ \& ec_record_matches(r, e)//'
+  exit 0
+fi
 
 if [[ $module = rup_append ]]; then
   reject swapped_write 's/z = fol_pair(i, e) or/z = fol_pair(e, i) or/'
