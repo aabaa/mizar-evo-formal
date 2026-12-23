@@ -2,7 +2,7 @@
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
-# --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite, --enumeration, --size-tests, --negate, --unit-valid, --primitives, --one-size, --cursor, --dedup, --reach, --natural and --cardinality select distinct mutations in the same module.
+# --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite, --enumeration, --size-tests, --negate, --unit-valid, --primitives, --one-size, --cursor, --dedup, --reach, --natural, --cardinality and --size-cursor select distinct mutations in the same module.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,7 +10,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -76,6 +76,15 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --size-cursor ]]; then
+  reject zero_for_all '/^theorem EcTrcSizeContract:/,/^proof$/s/fol_natural(n) \& ec_size_witness(D, n)/fol_natural(n) \& n = fol_zero \& ec_size_witness(D, n)/'
+  reject input_counter '/^theorem EcPackedSize:/,/^proof$/s/ec_size_value(D, k)/ec_size_value(D, i)/'
+  reject recount_duplicate '/^theorem EcSizeCursor:/,/^proof$/s/(v in D implies ec_size_value(trc_union(D, {v}), k))/(v in D implies ec_size_value(trc_union(D, {v}), trc_successor(k)))/'
+  reject skip_fresh '/^theorem EcSizeCursor:/,/^proof$/s/(not v in D implies ec_size_value(trc_union(D, {v}), trc_successor(k)))/(not v in D implies ec_size_value(trc_union(D, {v}), k))/'
+  reject wrong_unit '/^theorem EcSizeDecision:/,/^proof$/s/n = fol_one iff ec_singleton(R)/n = fol_zero iff ec_singleton(R)/'
+  exit 0
+fi
 
 if [[ $mode = --cardinality ]]; then
   reject move_at_end '/^theorem EcTrimPosition:/,/^proof$/s/t in i iff v <> w/t in i iff v = w/'
