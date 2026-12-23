@@ -2,7 +2,7 @@
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
-# --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite and --enumeration select distinct mutations in the same module.
+# --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite, --enumeration and --size-tests select distinct mutations in the same module.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,7 +10,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -69,6 +69,14 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --size-tests ]]; then
+  reject out_of_range_index '/^theorem EcEnumTotal:/,/^  Sequence:/s/i in n/i in fol_one/'
+  reject arbitrary_member '/^theorem EcEnumLoneAt:/,/^  Total:/s/ec_lone(R, v)/v in R/'
+  reject duplicate_listing '/^theorem EcEnumLoneIndex:/,/^  First:/{ /^  First:/!s/lib_enumerates(E, n, R)/ec_listing(E, n, R)/; }'
+  reject different_set '/^theorem EcSizeAgreement:/,/^  EmptyLeft:/s/lib_enumerates(F, m, R)/lib_enumerates(F, m, E)/'
+  exit 0
+fi
 
 if [[ $mode = --enumeration ]]; then
   reject unrelated_range '/^theorem EcListingEnumeration:/,/^proof$/s/lib_enumerates(E, n, R)/lib_enumerates(E, n, E)/'
