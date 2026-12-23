@@ -1384,3 +1384,409 @@ proof
   end;
   thus thesis by Proof, Answer;
 end;
+
+:: A state has no matching input record. As in EcTraceDef, carry only
+:: existence to larger relations. Uniqueness is for the actual write.
+definition
+  let Z, t be set;
+  pred EcFilledDef: ec_filled(Z, t) means
+    for Y being set st fol_subset(Z, Y) holds ec_total(Y, t);
+end;
+
+theorem EcFilledBase:
+  ec_filled(fol_zero, fol_zero) by EcFilledDef, EcTotalDef, FolZeroDef;
+
+theorem EcFilledRead:
+  for Z, t, Y being set st ec_filled(Z, t) & fol_subset(Z, Y)
+  holds ec_total(Y, t)
+proof
+  let Z, t, Y be set;
+  assume Input: ec_filled(Z, t) & fol_subset(Z, Y);
+  Apply: (ec_filled(Z, t) & (fol_subset(Z, Y) implies ec_total(Y, t)))
+  proof
+    thus thesis by Input, EcFilledDef;
+  end;
+  Current: (ex k being set st k = t & ec_total(Y, k))
+  proof
+    take t;
+    thus thesis by Input, Apply;
+  end;
+  thus thesis by Current;
+end;
+
+theorem EcFilledStep:
+  for Z, W, t, u, a being set st ec_filled(Z, t) & fol_subset(Z, W) &
+    fol_successor(t, u) & fol_value(W, t, a)
+  holds ec_filled(W, u)
+proof
+  let Z, W, t, u, a be set;
+  assume Input: ec_filled(Z, t) & fol_subset(Z, W) &
+    fol_successor(t, u) & fol_value(W, t, a);
+  Keys: (for x being object holds (x in u iff x in t or x = t))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  All: (for Y being set st fol_subset(W, Y) holds ec_total(Y, u))
+  proof
+    let Y be set;
+    assume Sub: fol_subset(W, Y);
+    Ready: (ec_filled(Z, t) & fol_subset(Z, Y))
+    proof
+      thus thesis by Input, Sub, FolSubsetDef;
+    end;
+    Read: ((ec_filled(Z, t) & fol_subset(Z, Y)) implies ec_total(Y, t))
+    proof
+      thus thesis by EcFilledRead;
+    end;
+    Old: (ec_total(Y, t))
+    proof
+      thus thesis by Ready, Read;
+    end;
+    Apply: ((fol_subset(W, Y) & fol_value(W, t, a)) implies fol_value(Y, t, a))
+    proof
+      thus thesis by EcValueIncluded;
+    end;
+    Last: (fol_value(Y, t, a))
+    proof
+      thus thesis by Input, Sub, Apply;
+    end;
+    Every: (for x being set st x in u holds ex y being set st fol_value(Y, x, y))
+    proof
+      let x be set;
+      assume Key: x in u;
+      Split: (x in u iff x in t or x = t)
+      proof
+        thus thesis by Keys;
+      end;
+      Prior: (x in t implies ec_defined(Y, x))
+      proof
+        assume Index: x in t;
+        Exists: (ex y being set st fol_value(Y, x, y))
+        proof
+          thus thesis by Index, Old, EcTotalDef;
+        end;
+        thus thesis by Exists, EcDefinedDef;
+      end;
+      New: (x = t implies ec_defined(Y, x))
+      proof
+        assume Match: x = t;
+        Row: (ex y being set st fol_value(Y, x, y))
+        proof
+          take a;
+          thus thesis by Match, Last;
+        end;
+        thus thesis by Row, EcDefinedDef;
+      end;
+      Both: (ec_defined(Y, x))
+      proof
+        thus thesis by Key, Split, Prior, New;
+      end;
+      thus thesis by Both, EcDefinedDef;
+    end;
+    thus thesis by Every, EcTotalDef;
+  end;
+  thus thesis by All, EcFilledDef;
+end;
+
+definition
+  let Z, W, t, u, a be set;
+  pred EcExtendedDef: ec_extended(Z, W, t, u, a) means
+    ec_output(W, u) & ec_filled(W, u) & fol_subset(Z, W) & fol_value(W, t, a);
+end;
+
+:: Add a row at the old length, without assuming totality, functionality
+:: or shape of the new relation.
+theorem EcStateWrite:
+  for Z, t, a, W, u being set st ec_output(Z, t) & ec_filled(Z, t) &
+    ec_put_result(Z, t, a, W) & fol_successor(t, u)
+  holds ec_extended(Z, W, t, u, a)
+proof
+  let Z, t, a, W, u be set;
+  assume Input: ec_output(Z, t) & ec_filled(Z, t) &
+    ec_put_result(Z, t, a, W) & fol_successor(t, u);
+  Sizes: (fol_natural(t) & fol_natural(u))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Old: (fol_sequence(Z, t) & ec_rows(Z, t))
+  proof
+    thus thesis by Input, EcOutputDef;
+  end;
+  Extend: ((fol_natural(t) & ec_rows(Z, t) & ec_put_result(Z, t, a, W))
+    implies fol_subset(Z, W))
+  proof
+    thus thesis by EcRowsIncluded;
+  end;
+  Write: (ec_put_result(Z, t, a, W) implies fol_value(W, t, a))
+  proof
+    thus thesis by EcWriteRow;
+  end;
+  Before: (fol_natural(t) & ec_rows(Z, t) & ec_put_result(Z, t, a, W))
+  proof
+    thus thesis by Sizes, Old, Input;
+  end;
+  Sub: (fol_subset(Z, W))
+  proof
+    thus thesis by Extend, Before;
+  end;
+  Row: (fol_value(W, t, a))
+  proof
+    thus thesis by Write, Input;
+  end;
+  Have: (ec_filled(Z, t) & fol_subset(Z, W) & fol_successor(t, u) & fol_value(W, t, a))
+  proof
+    thus thesis by Input, Sub, Row;
+  end;
+  Fill: ((ec_filled(Z, t) & fol_subset(Z, W) & fol_successor(t, u) & fol_value(W, t, a))
+    implies ec_filled(W, u))
+  proof
+    thus thesis by EcFilledStep;
+  end;
+  Filled: (ec_filled(W, u) & fol_subset(W, W))
+  proof
+    thus thesis by Have, Fill, FolSubsetDef;
+  end;
+  Read: ((ec_filled(W, u) & fol_subset(W, W)) implies ec_total(W, u))
+  proof
+    thus thesis by EcFilledRead;
+  end;
+  Total: (ec_total(W, u))
+  proof
+    thus thesis by Filled, Read;
+  end;
+  Advance: ((ec_rows(Z, t) & ec_put_result(Z, t, a, W) & fol_successor(t, u))
+    implies ec_rows(W, u))
+  proof
+    thus thesis by EcRowsAdvance;
+  end;
+  Single: ((fol_sequence(Z, t) & ec_put_result(Z, t, a, W) & fol_successor(t, u))
+    implies ec_functional(W, u))
+  proof
+    thus thesis by EcPutSingle;
+  end;
+  Keys: (ec_rows(Z, t) & ec_put_result(Z, t, a, W) & fol_successor(t, u))
+  proof
+    thus thesis by Old, Input;
+  end;
+  Source: (fol_sequence(Z, t) & ec_put_result(Z, t, a, W) & fol_successor(t, u))
+  proof
+    thus thesis by Old, Input;
+  end;
+  Entries: (ec_rows(W, u))
+  proof
+    thus thesis by Advance, Keys;
+  end;
+  Unique: (ec_functional(W, u))
+  proof
+    thus thesis by Single, Source;
+  end;
+  Stored: (ec_rows(W, u) & ec_functional(W, u))
+  proof
+    thus thesis by Entries, Unique;
+  end;
+  Project: (ec_rows(W, u) implies ec_pairs(W, u))
+  proof
+    thus thesis by EcRowsProject;
+  end;
+  Members: (fol_set_members(u))
+  proof
+    thus thesis by Sizes, FolNaturalDef, FolTransitiveDef;
+  end;
+  All: (for x being set st x in u holds
+    (ex y being set st fol_value(W, x, y)) &
+    (for y, z being set st fol_value(W, x, y) & fol_value(W, x, z) holds y = z))
+  proof
+    let x be set;
+    assume Key: x in u;
+    Bound: (ex b being set st b = x & ec_single(W, b))
+    proof
+      take x;
+      thus thesis by Key, Unique, EcFunctionalDef;
+    end;
+    thus thesis by Bound, EcSingleDef, Key, Total, EcTotalDef;
+  end;
+  Pairs: (ec_pairs(W, u))
+  proof
+    thus thesis by Project, Stored;
+  end;
+  Graph: (fol_graph(W, u))
+  proof
+    thus thesis by Members, Pairs, All, FolGraphDef, EcPairsDef;
+  end;
+  Output: (ec_output(W, u))
+  proof
+    thus thesis by Sizes, Graph, Stored, FolSequenceDef, EcOutputDef;
+  end;
+  Result: (ec_output(W, u) & ec_filled(W, u) & fol_subset(Z, W) & fol_value(W, t, a))
+  proof
+    thus thesis by Output, Filled, Have;
+  end;
+  thus thesis by Result, EcExtendedDef;
+end;
+
+:: At the head of iteration i, Z has one more row than E. The first
+:: and last values are both needed, at different points in the proof.
+definition
+  let Z, i, t, a, b be set;
+  pred EcHistoryDef: ec_history(Z, i, t, a, b) means
+    fol_successor(i, t) & ec_output(Z, t) & ec_filled(Z, t) &
+    fol_value(Z, fol_zero, a) & fol_value(Z, i, b);
+end;
+
+:: The singleton at checker/rup.miz line 113, with a = rup_state(m, M0).
+theorem EcHistoryBase:
+  for a, t being set st fol_successor(fol_zero, t)
+  holds ec_history(ec_only(fol_pair(fol_zero, a)), fol_zero, t, a, a)
+proof
+  let a, t be set;
+  assume Next: fol_successor(fol_zero, t);
+  Empty: (ec_output(fol_zero, fol_zero))
+  proof
+    thus thesis by EcOutputBase;
+  end;
+  Filled: (ec_filled(fol_zero, fol_zero))
+  proof
+    thus thesis by EcFilledBase;
+  end;
+  Write: (ec_put_result(fol_zero, fol_zero, a, ec_only(fol_pair(fol_zero, a))))
+  proof
+    thus thesis by EcPutResultDef, FolZeroDef, EcOnlyDef;
+  end;
+  Ready: (ec_output(fol_zero, fol_zero) & ec_filled(fol_zero, fol_zero) &
+    ec_put_result(fol_zero, fol_zero, a, ec_only(fol_pair(fol_zero, a))) &
+    fol_successor(fol_zero, t))
+  proof
+    thus thesis by Empty, Filled, Write, Next;
+  end;
+  Rule: ((ec_output(fol_zero, fol_zero) & ec_filled(fol_zero, fol_zero) &
+    ec_put_result(fol_zero, fol_zero, a, ec_only(fol_pair(fol_zero, a))) &
+    fol_successor(fol_zero, t)) implies
+    ec_extended(fol_zero, ec_only(fol_pair(fol_zero, a)), fol_zero, t, a))
+  proof
+    thus thesis by EcStateWrite;
+  end;
+  Result: (ec_extended(fol_zero, ec_only(fol_pair(fol_zero, a)), fol_zero, t, a))
+  proof
+    thus thesis by Ready, Rule;
+  end;
+  Initial: (ec_output(ec_only(fol_pair(fol_zero, a)), t) & ec_filled(ec_only(fol_pair(fol_zero, a)), t) &
+    fol_value(ec_only(fol_pair(fol_zero, a)), fol_zero, a))
+  proof
+    thus thesis by Result, EcExtendedDef;
+  end;
+  Start: (ex Z being set st Z = ec_only(fol_pair(fol_zero, a)) & ec_history(Z, fol_zero, t, a, a))
+  proof
+    take ec_only(fol_pair(fol_zero, a));
+    thus thesis by Initial, Next, EcHistoryDef;
+  end;
+  thus thesis by Start;
+end;
+
+theorem EcHistoryStep:
+  for Z, i, t, a, b, c, W, u being set st ec_history(Z, i, t, a, b) &
+    ec_put_result(Z, t, c, W) & fol_successor(t, u)
+  holds ec_history(W, t, u, a, c)
+proof
+  let Z, i, t, a, b, c, W, u be set;
+  assume Input: ec_history(Z, i, t, a, b) &
+    ec_put_result(Z, t, c, W) & fol_successor(t, u);
+  Ready: (ec_output(Z, t) & ec_filled(Z, t) & ec_put_result(Z, t, c, W) &
+    fol_successor(t, u))
+  proof
+    thus thesis by Input, EcHistoryDef;
+  end;
+  Rule: ((ec_output(Z, t) & ec_filled(Z, t) & ec_put_result(Z, t, c, W) &
+    fol_successor(t, u)) implies
+    ec_extended(Z, W, t, u, c))
+  proof
+    thus thesis by EcStateWrite;
+  end;
+  Result: (ec_extended(Z, W, t, u, c))
+  proof
+    thus thesis by Ready, Rule;
+  end;
+  New: (ec_output(W, u) & ec_filled(W, u) & fol_subset(Z, W) & fol_value(W, t, c))
+  proof
+    thus thesis by Result, EcExtendedDef;
+  end;
+  Old: (fol_subset(Z, W) & fol_value(Z, fol_zero, a))
+  proof
+    thus thesis by New, Input, EcHistoryDef;
+  end;
+  Keep: ((fol_subset(Z, W) & fol_value(Z, fol_zero, a)) implies fol_value(W, fol_zero, a))
+  proof
+    thus thesis by EcValueIncluded;
+  end;
+  First: (fol_value(W, fol_zero, a))
+  proof
+    thus thesis by Keep, Old;
+  end;
+  Step: (ex Y being set st Y = W & ec_history(Y, t, u, a, c))
+  proof
+    take W;
+    thus thesis by First, New, Input, EcHistoryDef;
+  end;
+  thus thesis by Step;
+end;
+
+:: A public witness for the singleton. The length t is supplied by
+:: EcLengthBase and EcLengthStep, independently of m and M0.
+theorem EcHistoryStart:
+  for m, M0, t being set st fol_successor(fol_zero, t) holds
+    ex Z being set st (for z being object holds (z in Z iff z = fol_pair(fol_zero, rup_state(m, M0)))) &
+      ec_history(Z, fol_zero, t, rup_state(m, M0), rup_state(m, M0))
+proof
+  let m, M0, t be set;
+  assume Next: fol_successor(fol_zero, t);
+  Base: (fol_successor(fol_zero, t) implies
+    ec_history(ec_only(fol_pair(fol_zero, rup_state(m, M0))), fol_zero, t,
+      rup_state(m, M0), rup_state(m, M0)))
+  proof
+    thus thesis by EcHistoryBase;
+  end;
+  Shape: (for z being object holds
+    (z in ec_only(fol_pair(fol_zero, rup_state(m, M0))) iff z = fol_pair(fol_zero, rup_state(m, M0))))
+  proof
+    thus thesis by EcOnlyDef;
+  end;
+  take ec_only(fol_pair(fol_zero, rup_state(m, M0)));
+  thus thesis by Base, Next, Shape;
+end;
+
+:: Discharge the state-length, initial-lookup and state-sequence
+:: obligations of EcTraceReturn. The initial clause map and the
+:: stopping rule are separate facts, not inferred from the history.
+theorem EcHistoryEndpoint:
+  for V, C0, E, Z, k, n, o, m, M0, b being set st
+    fol_successor(k, n) & ec_output(E, n) & ec_history(Z, n, o, rup_state(m, M0), b) &
+    rup_initial(V, C0, M0, m) & ec_trace(V, E, Z, n) & ec_strict_end(E, k)
+  holds ec_endpoint(V, C0, E, Z, k, n, o, m, M0)
+proof
+  let V, C0, E, Z, k, n, o, m, M0, b be set;
+  assume Input: fol_successor(k, n) & ec_output(E, n) & ec_history(Z, n, o, rup_state(m, M0), b) &
+    rup_initial(V, C0, M0, m) & ec_trace(V, E, Z, n) & ec_strict_end(E, k);
+  History: (ec_history(Z, n, o, rup_state(m, M0), b))
+  proof
+    thus thesis by Input;
+  end;
+  States: (fol_successor(n, o) & ec_output(Z, o) & fol_value(Z, fol_zero, rup_state(m, M0)))
+  proof
+    thus thesis by History, EcHistoryDef;
+  end;
+  Lists: (fol_sequence(E, n) & fol_sequence(Z, o))
+  proof
+    thus thesis by Input, States, EcOutputDef;
+  end;
+  Ready: (fol_successor(k, n) & fol_successor(n, o) & fol_sequence(E, n) & fol_sequence(Z, o) &
+    rup_initial(V, C0, M0, m) & fol_value(Z, fol_zero, rup_state(m, M0)) &
+    ec_trace(V, E, Z, n) & ec_strict_end(E, k))
+  proof
+    thus thesis by Input, States, Lists;
+  end;
+  EndPoint: (ex p being set st p = o & ec_endpoint(V, C0, E, Z, k, n, p, m, M0))
+  proof
+    take o;
+    thus thesis by Ready, EcEndpointDef;
+  end;
+  thus thesis by EndPoint;
+end;
