@@ -3,6 +3,7 @@
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
 # --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite, --enumeration, --size-tests, --negate, --unit-valid, --primitives, --one-size, --cursor, --dedup, --reach, --natural, --cardinality, --size-cursor, --sequence-rows, --lookup, --active-read and --hint-limit select distinct mutations in the same module.
+# --add-tag selects the checked Add projection and early-return bridge.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,7 +11,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor || $mode = --sequence-rows || $mode = --lookup || $mode = --active-read || $mode = --hint-limit ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor || $mode = --sequence-rows || $mode = --lookup || $mode = --active-read || $mode = --hint-limit || $mode = --add-tag ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -43,6 +44,8 @@ case "${1-}" in
         echo 'import formal.fol.syntax;'
         sed -n '8,18p;53,63p' tracer/values.miz
       } > "$work/src/tracer/values.miz"
+      # Stage the original EcErrorDef, EcSequenceDef and EcOrderedResultDef.
+      sed -n '4,5p;10,18p;27,31p' checker/rup.miz > "$work/src/checker/rup.miz"
       cp checker/rup_successor.miz "$work/src/checker/"
     fi
     ;;
@@ -76,6 +79,15 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --add-tag ]]; then
+  reject wrong_payload '/^theorem EcOkDecode:/,/^proof$/s/holds z = lib_ok(U)/holds z = lib_ok(fol_zero)/'
+  reject error_as_success '/^theorem EcErrorReject:/,/^proof$/s/holds not ec_left_result(z, fol_two)/holds not ec_left_result(z, fol_three)/'
+  reject allow_zero_fallback '/^theorem EcOkDecode:/,/^  Codes:/s/ec_left_result(z, fol_two)/ec_left_result(z, fol_zero)/'
+  reject accept_size_boundary '/^  pred EcSizeTestsDef:/,/^end;$/s/not s in L implies/(not s in L \& s <> L) implies/'
+  reject permit_empty_hints '/^  pred EcSizeTestsDef:/,/^end;$/{ /n = fol_zero) implies/d; }'
+  exit 0
+fi
 
 if [[ $mode = --hint-limit ]]; then
   reject accept_boundary '/^theorem EcBoundedPut:/,/^  Witness:/s/s in L/s = L/'
