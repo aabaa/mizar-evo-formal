@@ -7433,3 +7433,600 @@ proof
   end;
   thus thesis by Present, Clear, Exact;
 end;
+
+:: Select the first occurrences independently of a packed output.
+:: The bounded set of matching input indices has a least element.
+definition
+  let E, n, v be set;
+  private func EcHitsDef: ec_hits(E, n, v) -> set means
+    for z being object holds (z in it iff z in n & ec_literal(z, v) in E);
+end;
+
+definition
+  let E, i, v be set;
+  pred EcKeepDef: ec_keep(E, i, v) means
+    fol_value(E, i, v) & not ec_listed(E, i, v);
+end;
+
+theorem EcHitIndex:
+  for E, n, v, i being set holds
+    (i in ec_hits(E, n, v) iff i in n & fol_value(E, i, v))
+proof
+  let E, n, v, i be set;
+  At: (i in ec_hits(E, n, v) iff i in n & ec_literal(i, v) in E)
+  proof
+    thus thesis by EcHitsDef;
+  end;
+  Row: (ex x being set st x = v & (ec_literal(i, x) in E iff fol_value(E, i, x)))
+  proof
+    take v;
+    thus thesis by EcLiteralDef, EcBitsDef, FolValueDef, FolPairDef;
+  end;
+  thus thesis by At, Row;
+end;
+
+theorem EcNaturalMinimum:
+  for n, B being set st fol_natural(n) & fol_subset(B, n) & B <> fol_zero
+  holds ec_minimum(B)
+proof
+  let n, B be set;
+  assume Input: fol_natural(n) & fol_subset(B, n) & B <> fol_zero;
+  Natural: (fol_natural(n))
+  proof
+    thus thesis by Input;
+  end;
+  Both: (fol_subset(B, n) & (for A being set st fol_subset(A, n) & A <> fol_zero holds
+    ec_minimum(A) & ec_upper(A)))
+  proof
+    thus thesis by Natural, Input, FolNaturalDef, EcMinimumDef, EcUpperDef;
+  end;
+  Apply: (fol_subset(B, n) & ((fol_subset(B, n) & B <> fol_zero)
+    implies ec_minimum(B) & ec_upper(B)))
+  proof
+    thus thesis by Both;
+  end;
+  Bounds: (ex C being set st C = B & ec_minimum(C))
+  proof
+    take B;
+    thus thesis by Apply, Input;
+  end;
+  thus thesis by Bounds;
+end;
+
+theorem EcHitMinimum:
+  for E, n, v being set st fol_sequence(E, n) & ec_listed(E, n, v)
+  holds ec_minimum(ec_hits(E, n, v))
+proof
+  let E, n, v be set;
+  assume Input: fol_sequence(E, n) & ec_listed(E, n, v);
+  Sub: (fol_subset(ec_hits(E, n, v), n))
+  proof
+    thus thesis by EcHitsDef, FolSubsetDef;
+  end;
+  Each: (for i being set st i in n holds fol_value(E, i, v) implies
+    ec_hits(E, n, v) <> fol_zero)
+  proof
+    let i be set;
+    assume Index: i in n;
+    assume Match: fol_value(E, i, v);
+    Rule: (i in ec_hits(E, n, v) iff i in n & fol_value(E, i, v))
+    proof
+      thus thesis by EcHitIndex;
+    end;
+    Hit: (i in ec_hits(E, n, v))
+    proof
+      thus thesis by Index, Match, Rule;
+    end;
+    Empty: (ec_hits(E, n, v) = fol_zero implies i in fol_zero)
+    proof
+      assume Same: ec_hits(E, n, v) = fol_zero;
+      thus thesis by Same, Hit;
+    end;
+    thus thesis by Empty, FolZeroDef;
+  end;
+  Nonempty: (ec_hits(E, n, v) <> fol_zero)
+  proof
+    thus thesis by Input, Each, EcListedDef;
+  end;
+  Natural: (fol_natural(n))
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Apply: ((fol_natural(n) & fol_subset(ec_hits(E, n, v), n) & ec_hits(E, n, v) <> fol_zero)
+    implies ec_minimum(ec_hits(E, n, v)))
+  proof
+    thus thesis by EcNaturalMinimum;
+  end;
+  Result: (ex A being set st A = ec_hits(E, n, v) & ec_minimum(A))
+  proof
+    take ec_hits(E, n, v);
+    thus thesis by Natural, Apply, Nonempty, Sub;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcFirstKeep:
+  for E, n, v, i being set st fol_sequence(E, n) & i in ec_hits(E, n, v) &
+    ec_first(i, ec_hits(E, n, v))
+  holds i in n & ec_keep(E, i, v)
+proof
+  let E, n, v, i be set;
+  assume Input: fol_sequence(E, n) & i in ec_hits(E, n, v) & ec_first(i, ec_hits(E, n, v));
+  Row: (i in ec_hits(E, n, v) iff i in n & fol_value(E, i, v))
+  proof
+    thus thesis by EcHitIndex;
+  end;
+  Index: (i in n & fol_value(E, i, v))
+  proof
+    thus thesis by Input, Row;
+  end;
+  Natural: (fol_natural(n) & i in n)
+  proof
+    thus thesis by Input, Index, FolSequenceDef;
+  end;
+  Order: (fol_transitive(n) & (for k being set st k in n holds
+    fol_transitive(k) & not k in k))
+  proof
+    thus thesis by Natural, FolNaturalDef;
+  end;
+  Lower: (fol_transitive(i) & not i in i)
+  proof
+    thus thesis by Order, Natural;
+  end;
+  Sub: (fol_subset(i, n))
+  proof
+    thus thesis by Order, Natural, FolTransitiveDef;
+  end;
+  Each: (for k being set st k in i holds fol_value(E, k, v) implies i in i)
+  proof
+    let k be set;
+    assume Earlier: k in i;
+    assume Match: fol_value(E, k, v);
+    Key: (k in n)
+    proof
+      thus thesis by Earlier, Sub, FolSubsetDef;
+    end;
+    Law: (k in ec_hits(E, n, v) iff k in n & fol_value(E, k, v))
+    proof
+      thus thesis by EcHitIndex;
+    end;
+    Hit: (k in ec_hits(E, n, v))
+    proof
+      thus thesis by Key, Match, Law;
+    end;
+    Compare: (i = k or i in k)
+    proof
+      thus thesis by Hit, Input, EcFirstDef;
+    end;
+    Part: (fol_subset(k, i))
+    proof
+      thus thesis by Earlier, Lower, FolTransitiveDef;
+    end;
+    Same: (i = k implies i in i)
+    proof
+      assume Equal: i = k;
+      thus thesis by Earlier, Equal;
+    end;
+    Smaller: (i in k implies i in i)
+    proof
+      assume Inside: i in k;
+      thus thesis by Inside, Part, FolSubsetDef;
+    end;
+    thus thesis by Compare, Same, Smaller;
+  end;
+  Clash: (ec_listed(E, i, v) implies i in i)
+  proof
+    assume Prior: ec_listed(E, i, v);
+    thus thesis by Prior, Each, EcListedDef;
+  end;
+  Result: (ex t being set st t = i & t in n & ec_keep(E, t, v))
+  proof
+    take i;
+    thus thesis by Index, Clash, Lower, EcKeepDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Two selected occurrences of the same value cannot be ordered.
+theorem EcKeepUnique:
+  for E, n, v, i, j being set st fol_sequence(E, n) & i in n & j in n &
+    ec_keep(E, i, v) & ec_keep(E, j, v)
+  holds i = j
+proof
+  let E, n, v, i, j be set;
+  assume Input: fol_sequence(E, n) & i in n & j in n & ec_keep(E, i, v) & ec_keep(E, j, v);
+  Keys: (fol_natural(n) & i in n & j in n)
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Order: (fol_natural(n) & (for x, y being set st x in n & y in n holds
+    x in y or x = y or y in x))
+  proof
+    thus thesis by Keys, FolNaturalDef;
+  end;
+  At: (fol_natural(n) & ((i in n & j in n) implies i in j or i = j or j in i))
+  proof
+    thus thesis by Order;
+  end;
+  Compare: (i in j or i = j or j in i)
+  proof
+    thus thesis by At, Keys;
+  end;
+  Kept: (ec_keep(E, i, v) & ec_keep(E, j, v))
+  proof
+    thus thesis by Input;
+  end;
+  Earlier: (i in j implies ec_listed(E, j, v))
+  proof
+    assume Index: i in j;
+    Witness: (ex t being set st t in j & fol_value(E, t, v))
+    proof
+      take i;
+      thus thesis by Index, Kept, EcKeepDef;
+    end;
+    thus thesis by Witness, EcListedDef;
+  end;
+  Later: (j in i implies ec_listed(E, i, v))
+  proof
+    assume Index: j in i;
+    Witness: (ex t being set st t in i & fol_value(E, t, v))
+    proof
+      take j;
+      thus thesis by Index, Kept, EcKeepDef;
+    end;
+    thus thesis by Witness, EcListedDef;
+  end;
+  Absent: (not ec_listed(E, i, v) & not ec_listed(E, j, v))
+  proof
+    thus thesis by Kept, EcKeepDef;
+  end;
+  thus thesis by Compare, Earlier, Later, Absent;
+end;
+
+:: Remove repetitions from a finite listing. E need only be a
+:: sequence. At input cursor i, F enumerates the values seen so far
+:: and k is its own length, which can be strictly smaller than i.
+definition
+  let E, i, A, F, k be set;
+  pred EcPackedDef: ec_packed(E, i, A, F, k) means
+    ec_visited(E, i, A) & ec_listing(F, k, A) & ec_distinct(F, k) & ec_length(k);
+end;
+
+theorem EcPackBase:
+  for E being set holds ec_packed(E, fol_zero, fol_zero, fol_zero, fol_zero)
+proof
+  let E be set;
+  Seen: (ec_visited(E, fol_zero, fol_zero))
+  proof
+    thus thesis by EcVisitedBase;
+  end;
+  List: (ec_listing(fol_zero, fol_zero, fol_zero))
+  proof
+    thus thesis by EcListingBase;
+  end;
+  Unique: (ec_distinct(fol_zero, fol_zero))
+  proof
+    thus thesis by EcDistinctBase;
+  end;
+  Length: (ec_length(fol_zero))
+  proof
+    thus thesis by EcLengthBase;
+  end;
+  Result: (ex k being set st k = fol_zero & ec_packed(E, k, k, k, k))
+  proof
+    take fol_zero;
+    thus thesis by Seen, List, Unique, Length, EcPackedDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: The output cursor advances only on the first occurrence.
+theorem EcPackedLength:
+  for k being set st ec_length(k)
+  holds fol_successor(k, trc_successor(k)) & ec_length(trc_successor(k))
+proof
+  let k be set;
+  assume Old: ec_length(k);
+  Visit: (ec_visit(k, k, trc_union(k, {k})))
+  proof
+    thus thesis by EcUnionVisit;
+  end;
+  Shape: (ec_adjoin(k, trc_union(k, {k})))
+  proof
+    thus thesis by Visit, EcVisitDef, EcAdjoinDef;
+  end;
+  Apply: ((ec_length(k) & ec_adjoin(k, trc_union(k, {k}))) implies
+    fol_successor(k, trc_union(k, {k})) & ec_length(trc_union(k, {k})))
+  proof
+    thus thesis by EcAdjoinLength;
+  end;
+  Next: (ex j being set st j = trc_successor(k) & fol_successor(k, j) & ec_length(j))
+  proof
+    take trc_union(k, {k});
+    thus thesis by Shape, Old, Apply, TrcSuccessorDef;
+  end;
+  thus thesis by Next;
+end;
+
+:: Only the input must advance. In particular B can be A itself.
+theorem EcPackVisit:
+  for E, n, i, j, v, A, B being set st ec_cursor(E, n, i, j, v) &
+    ec_visited(E, i, A) & ec_visit(A, v, B)
+  holds ec_visited(E, j, B)
+proof
+  let E, n, i, j, v, A, B be set;
+  assume Input: ec_cursor(E, n, i, j, v) & ec_visited(E, i, A) & ec_visit(A, v, B);
+  Shape: (for y being object holds (y in B iff y in A or y = v))
+  proof
+    thus thesis by Input, EcVisitDef;
+  end;
+  Every: (for x being set holds (x in B iff ec_listed(E, j, x)))
+  proof
+    let x be set;
+    Old: (x in A iff ec_listed(E, i, x))
+    proof
+      thus thesis by Input, EcVisitedDef;
+    end;
+    Now: (x in B iff x in A or x = v)
+    proof
+      thus thesis by Shape;
+    end;
+    Rule: (ec_cursor(E, n, i, j, v) implies
+      (ec_listed(E, j, x) iff ec_listed(E, i, x) or x = v))
+    proof
+      thus thesis by EcCursorRow;
+    end;
+    Visible: (ec_listed(E, j, x) iff ec_listed(E, i, x) or x = v)
+    proof
+      thus thesis by Input, Rule;
+    end;
+    thus thesis by Old, Now, Visible;
+  end;
+  Before: (fol_set_members(A))
+  proof
+    thus thesis by Input, EcVisitedDef;
+  end;
+  Keep: ((fol_set_members(A) & ec_visit(A, v, B)) implies fol_set_members(B))
+  proof
+    thus thesis by EcVisitSets;
+  end;
+  After: (fol_set_members(B))
+  proof
+    thus thesis by Before, Input, Keep;
+  end;
+  Result: (ex C being set st C = B & ec_visited(E, j, C))
+  proof
+    take B;
+    thus thesis by Every, After, EcVisitedDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcPackRepeat:
+  for E, n, i, j, v, A, F, k being set st ec_cursor(E, n, i, j, v) &
+    ec_packed(E, i, A, F, k) & v in A
+  holds ec_packed(E, j, A, F, k)
+proof
+  let E, n, i, j, v, A, F, k be set;
+  assume Input: ec_cursor(E, n, i, j, v) & ec_packed(E, i, A, F, k) & v in A;
+  Law: (for z being object holds (z in A iff z in A or z = v))
+  proof
+    let z be object;
+    Hit: (z = v implies z in A)
+    proof
+      assume Equal: z = v;
+      thus thesis by Equal, Input;
+    end;
+    thus thesis by Hit;
+  end;
+  Visit: (ec_visit(A, v, A))
+  proof
+    thus thesis by Law, EcVisitDef;
+  end;
+  Prior: (ec_visited(E, i, A))
+  proof
+    thus thesis by Input, EcPackedDef;
+  end;
+  Rule: ((ec_cursor(E, n, i, j, v) & ec_visited(E, i, A) & ec_visit(A, v, A))
+    implies ec_visited(E, j, A))
+  proof
+    thus thesis by EcPackVisit;
+  end;
+  Seen: (ec_visited(E, j, A))
+  proof
+    thus thesis by Prior, Visit, Input, Rule;
+  end;
+  Old: (ec_packed(E, i, A, F, k))
+  proof
+    thus thesis by Input;
+  end;
+  Result: (ex G being set st G = F & ec_packed(E, j, A, G, k))
+  proof
+    take F;
+    thus thesis by Seen, Old, EcPackedDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Write at the output length k, not the input index i. No new
+:: sequence, successor or enumeration witness is supplied by the caller.
+theorem EcPackFresh:
+  for E, n, i, j, v, A, F, k being set st ec_cursor(E, n, i, j, v) &
+    ec_packed(E, i, A, F, k) & not v in A
+  holds ec_packed(E, j, trc_union(A, {v}), trc_put(F, k, v), trc_successor(k))
+proof
+  let E, n, i, j, v, A, F, k be set;
+  assume Input: ec_cursor(E, n, i, j, v) & ec_packed(E, i, A, F, k) & not v in A;
+  Prior: (ec_visited(E, i, A) & ec_listing(F, k, A) & ec_distinct(F, k) & ec_length(k))
+  proof
+    thus thesis by Input, EcPackedDef;
+  end;
+  Visit: (ec_visit(A, v, trc_union(A, {v})))
+  proof
+    thus thesis by EcUnionVisit;
+  end;
+  Step: ((ec_cursor(E, n, i, j, v) & ec_visited(E, i, A) & ec_visit(A, v, trc_union(A, {v})))
+    implies ec_visited(E, j, trc_union(A, {v})))
+  proof
+    thus thesis by EcPackVisit;
+  end;
+  Ready: (ec_cursor(E, n, i, j, v) & ec_visited(E, i, A))
+  proof
+    thus thesis by Input, Prior;
+  end;
+  Seen: (ec_visited(E, j, trc_union(A, {v})))
+  proof
+    thus thesis by Step, Ready, Visit;
+  end;
+  Grow: (ec_length(k) implies fol_successor(k, trc_successor(k)) & ec_length(trc_successor(k)))
+  proof
+    thus thesis by EcPackedLength;
+  end;
+  Next: (fol_successor(k, trc_successor(k)) & ec_length(trc_successor(k)))
+  proof
+    thus thesis by Grow, Prior;
+  end;
+  Write: (ec_put_result(F, k, v, trc_put(F, k, v)))
+  proof
+    thus thesis by EcWriteResult;
+  end;
+  Old: (ec_listing(F, k, A) & ec_distinct(F, k) & not v in A)
+  proof
+    thus thesis by Input, Prior;
+  end;
+  Extend: ((ec_listing(F, k, A) & fol_successor(k, trc_successor(k)) &
+    ec_put_result(F, k, v, trc_put(F, k, v)) & ec_visit(A, v, trc_union(A, {v})))
+    implies ec_listing(trc_put(F, k, v), trc_successor(k), trc_union(A, {v})))
+  proof
+    thus thesis by EcListingStep;
+  end;
+  Data: (ec_listing(F, k, A) & fol_successor(k, trc_successor(k)) &
+    ec_put_result(F, k, v, trc_put(F, k, v)) & ec_visit(A, v, trc_union(A, {v})))
+  proof
+    thus thesis by Old, Next, Write, Visit;
+  end;
+  List: (ec_listing(trc_put(F, k, v), trc_successor(k), trc_union(A, {v})))
+  proof
+    thus thesis by Extend, Data;
+  end;
+  Fresh: (ec_fresh_write(F, k, trc_put(F, k, v), trc_successor(k), A, v))
+  proof
+    thus thesis by Old, Write, Next, EcFreshWriteDef;
+  end;
+  Keep: ((ec_fresh_write(F, k, trc_put(F, k, v), trc_successor(k), A, v) &
+    ec_distinct(F, k)) implies ec_distinct(trc_put(F, k, v), trc_successor(k)))
+  proof
+    thus thesis by EcDistinctWrite;
+  end;
+  Unique: (ec_distinct(trc_put(F, k, v), trc_successor(k)))
+  proof
+    thus thesis by Keep, Fresh, Old;
+  end;
+  Result: (ex G being set st G = trc_put(F, k, v) &
+    ec_packed(E, j, trc_union(A, {v}), G, trc_successor(k)))
+  proof
+    take trc_put(F, k, v);
+    thus thesis by Seen, List, Unique, Next, EcPackedDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: The projection of FolFiniteDef need not be injective. When the
+:: cursor reaches n, transfer its exact range to the packed graph.
+theorem EcPackEnd:
+  for E, n, D, A, F, k being set st ec_visited(E, n, D) & ec_packed(E, n, A, F, k)
+  holds fol_finite(D) & lib_enumerates(F, k, D)
+proof
+  let E, n, D, A, F, k be set;
+  assume Input: ec_visited(E, n, D) & ec_packed(E, n, A, F, k);
+  Old: (ec_visited(E, n, A) & ec_listing(F, k, A) & ec_distinct(F, k))
+  proof
+    thus thesis by Input, EcPackedDef;
+  end;
+  Shape: (ec_output(F, k) & ec_filled(F, k) & fol_set_members(D))
+  proof
+    thus thesis by Old, Input, EcVisitedDef, EcListingDef;
+  end;
+  Range: (for x being set holds (x in D iff ec_listed(F, k, x)))
+  proof
+    let x be set;
+    Full: (x in D iff ec_listed(E, n, x))
+    proof
+      thus thesis by Input, EcVisitedDef;
+    end;
+    Seen: (x in A iff ec_listed(E, n, x))
+    proof
+      thus thesis by Old, EcVisitedDef;
+    end;
+    List: (x in A iff ec_listed(F, k, x))
+    proof
+      thus thesis by Old, EcListingDef;
+    end;
+    thus thesis by Full, Seen, List;
+  end;
+  Packed: (ec_listing(F, k, D))
+  proof
+    thus thesis by Shape, Range, EcListingDef;
+  end;
+  Exact: ((ec_listing(F, k, D) & ec_distinct(F, k)) implies lib_enumerates(F, k, D))
+  proof
+    thus thesis by EcListingEnumeration;
+  end;
+  Finite: (ec_listing(F, k, D) implies fol_finite(D))
+  proof
+    thus thesis by EcListingFinite;
+  end;
+  Result: (ex G being set st G = F & lib_enumerates(G, k, D))
+  proof
+    take F;
+    thus thesis by Packed, Exact, Old;
+  end;
+  thus thesis by Result, Finite, Packed;
+end;
+
+:: At each cursor the least-hit test determines a concrete next state.
+:: The second case consumes a duplicate without appending a row.
+theorem EcPackSelect:
+  for E, n, i, j, v, A, F, k being set st ec_cursor(E, n, i, j, v) &
+    ec_packed(E, i, A, F, k)
+  holds (ec_keep(E, i, v) implies
+    ec_packed(E, j, trc_union(A, {v}), trc_put(F, k, v), trc_successor(k))) &
+    (not ec_keep(E, i, v) implies ec_packed(E, j, A, F, k))
+proof
+  let E, n, i, j, v, A, F, k be set;
+  assume Input: ec_cursor(E, n, i, j, v) & ec_packed(E, i, A, F, k);
+  Row: (fol_value(E, i, v))
+  proof
+    thus thesis by Input, EcCursorDef;
+  end;
+  Prefix: (ec_visited(E, i, A))
+  proof
+    thus thesis by Input, EcPackedDef;
+  end;
+  Seen: (v in A iff ec_listed(E, i, v))
+  proof
+    thus thesis by Prefix, EcVisitedDef;
+  end;
+  Select: (ec_keep(E, i, v) iff not v in A)
+  proof
+    thus thesis by Row, Seen, EcKeepDef;
+  end;
+  New: ((ec_cursor(E, n, i, j, v) & ec_packed(E, i, A, F, k) & not v in A)
+    implies ec_packed(E, j, trc_union(A, {v}), trc_put(F, k, v), trc_successor(k)))
+  proof
+    thus thesis by EcPackFresh;
+  end;
+  Old: ((ec_cursor(E, n, i, j, v) & ec_packed(E, i, A, F, k) & v in A)
+    implies ec_packed(E, j, A, F, k))
+  proof
+    thus thesis by EcPackRepeat;
+  end;
+  Result: (ex t being set st t = j & (ec_keep(E, i, v) implies
+    ec_packed(E, t, trc_union(A, {v}), trc_put(F, k, v), trc_successor(k))) &
+    (not ec_keep(E, i, v) implies ec_packed(E, t, A, F, k)))
+  proof
+    take j;
+    thus thesis by Input, Select, New, Old;
+  end;
+  thus thesis by Result;
+end;
