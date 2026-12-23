@@ -2,7 +2,7 @@
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
-# --trace, --history, --initial, --ending, --hints, --scan and --singleton select distinct mutations in the same module.
+# --trace, --history, --initial, --ending, --hints, --scan, --singleton and --finite select distinct mutations in the same module.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,7 +10,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -69,6 +69,14 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --finite ]]; then
+  reject reversed_inclusion '/^theorem EcListedKeep:/,/^  Shape:/s/fol_subset(E, F)/fol_subset(F, E)/'
+  reject wrong_written_literal '/^theorem EcListedBack:/,/^  Shape:/s/ec_put_result(E, n, l, F)/ec_put_result(E, n, fol_zero, F)/'
+  reject wrong_residual_literal '/^theorem EcListingStep:/,/^  Before:/s/ec_visit(R, l, S)/ec_visit(R, fol_zero, S)/'
+  reject lost_blocked_witness '/^  pred EcListingUpdateDef:/,/^end;/s/F = E \& m = n/m = n/'
+  exit 0
+fi
 
 if [[ $mode = --singleton ]]; then
   reject length_two '/^theorem EcOneHit:/,/^  Range:/s/lib_enumerates(E, fol_one, R)/lib_enumerates(E, fol_two, R)/'
