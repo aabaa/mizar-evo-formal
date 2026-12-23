@@ -2,7 +2,7 @@
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
-# --trace, --history, --initial and --ending select distinct mutations in the same module.
+# --trace, --history, --initial, --ending and --hints select distinct mutations in the same module.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,7 +10,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -69,6 +69,15 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --hints ]]; then
+  reject unit_at_last '/^theorem EcHintBefore:/,/^  Shape:/s/ \& j <> n//'
+  reject lost_assignment '/^  pred EcGrowDef:/,/^end;/s/z in T or //'
+  reject satisfied_clause '/^  pred EcScanDef:/,/^end;/s/ \& (for l being set st l in D holds not l in T)//'
+  reject unchanged_unit_write '/^theorem EcHintWrite:/,/^  Next:/s/ec_put_result(U, j, W, F)/ec_put_result(U, j, T, F)/'
+  reject skipped_hints '/^theorem EcHintsFinish:/,/^  Whole:/s/ec_hints(M, H, U, k, n)/ec_hints(M, H, U, k, k)/'
+  exit 0
+fi
 
 if [[ $mode = --ending ]]; then
   reject early_empty '/^  pred EcAddGuardDef:/,/^end;/s/(C = fol_zero \& t <> n) or //'
