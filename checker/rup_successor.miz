@@ -643,3 +643,33 @@ proof
   take ec_next(n);
   thus thesis by Next, Output;
 end;
+
+:: Transport the constructed ordinal length to any concrete adjoin
+:: expression. No naturality or bounds witness for m is required.
+definition
+  let n, m be set;
+  pred EcAdjoinDef: ec_adjoin(n, m) means
+    for z being object holds (z in m iff z in n or z = n);
+end;
+
+theorem EcAdjoinLength:
+  for n, m being set st ec_length(n) & ec_adjoin(n, m)
+  holds fol_successor(n, m) & ec_length(m)
+proof
+  let n, m be set;
+  assume Old: ec_length(n) & ec_adjoin(n, m);
+  Both: (for z being object holds (z in m iff z in ec_next(n)))
+  proof
+    thus thesis by Old, EcAdjoinDef, EcNextDef;
+  end;
+  Next: (ec_length(n) implies fol_successor(n, ec_next(n)) & ec_length(ec_next(n)))
+  proof
+    thus thesis by EcNextLength;
+  end;
+  Hit: (ex j being set st j = m & fol_successor(n, j) & ec_length(j))
+  proof
+    take ec_next(n);
+    thus thesis by Both, Next, Old;
+  end;
+  thus thesis by Hit;
+end;
