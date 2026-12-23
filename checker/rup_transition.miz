@@ -10882,3 +10882,711 @@ proof
   end;
   thus thesis by Result;
 end;
+
+:: trc_size(H), trc_size(C0) and trc_size(records) count the rows of
+:: a sequence graph. Repeated payloads still have different keys.
+:: Use the pair constructor already checked against FolPairDef.
+definition
+  let n, S be set;
+  private func EcRowBoxDef: ec_row_box(n, S) -> set means
+    for p being object holds (p in it iff
+      ex i, z being object st i in n & z in S & p = ec_literal(i, z));
+end;
+
+definition
+  let i, z be set;
+  pred EcKeyOfDef: ec_key_of(i, z) means ex x being set st z = fol_pair(i, x);
+end;
+
+:: At index i store the entire input row, including its key.
+definition
+  let S, n be set;
+  private func EcEntriesDef: ec_entries(S, n) -> set means
+    for p being object holds (p in it iff p in ec_row_box(n, S) &
+      (ex i, z being set st i in n & z in S & p = fol_pair(i, z) & ec_key_of(i, z)));
+end;
+
+theorem EcEntryAt:
+  for S, n, i, z being set holds
+    (fol_value(ec_entries(S, n), i, z) iff i in n & z in S & ec_key_of(i, z))
+proof
+  let S, n, i, z be set;
+  Left: (fol_value(ec_entries(S, n), i, z) iff ec_literal(i, z) in ec_entries(S, n))
+  proof
+    thus thesis by FolValueDef, FolPairDef, EcLiteralDef, EcBitsDef;
+  end;
+  Right: (ec_literal(i, z) in ec_entries(S, n) iff i in n & z in S & ec_key_of(i, z))
+  proof
+    thus thesis by EcEntriesDef, EcRowBoxDef, EcLiteralDef, EcBitsDef, FolPairDef;
+  end;
+  Result: (ex t being set st t = i &
+    (fol_value(ec_entries(S, n), t, z) iff t in n & z in S & ec_key_of(t, z)))
+  proof
+    take i;
+    thus thesis by Left, Right;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcEntryKey:
+  for i, j, z being set st ec_key_of(i, z) & ec_key_of(j, z)
+  holds i = j
+proof
+  let i, j, z be set;
+  assume Keys: ec_key_of(i, z) & ec_key_of(j, z);
+  Left: (ex x being set st x in ec_only(x) & z = fol_pair(i, x))
+  proof
+    thus thesis by Keys, EcKeyOfDef, EcOnlyDef;
+  end;
+  Right: (ex y being set st y in ec_only(y) & z = fol_pair(j, y))
+  proof
+    thus thesis by Keys, EcKeyOfDef, EcOnlyDef;
+  end;
+  Each: (for x being set st x in ec_only(x) holds z = fol_pair(i, x) implies i = j)
+  proof
+    let x be set;
+    assume First: x in ec_only(x);
+    assume Row: z = fol_pair(i, x);
+    Compare: (for y being set st y in ec_only(y) holds z = fol_pair(j, y) implies i = j)
+    proof
+      let y be set;
+      assume Second: y in ec_only(y);
+      assume Other: z = fol_pair(j, y);
+      Code: (ec_literal(i, x) = z)
+      proof
+        thus thesis by Row, EcLiteralDef, EcBitsDef, FolPairDef;
+      end;
+      Pair: (ec_literal(i, x) = fol_pair(j, y))
+      proof
+        thus thesis by Code, Other;
+      end;
+      thus thesis by Pair, EcLiteralDef, EcBitsDef, FolPairDef;
+    end;
+    thus thesis by Compare, Right;
+  end;
+  Result: (ex k being set st k = i & k = j)
+  proof
+    take i;
+    thus thesis by Each, Left;
+  end;
+  thus thesis by Result;
+end;
+
+:: Exclude junk rows even outside the range queried by fol_value.
+theorem EcEntryRows:
+  for S, n being set holds
+    for p being object st p in ec_entries(S, n) holds
+      ex i, z being set st i in n & p = fol_pair(i, z)
+proof
+  let S, n be set;
+  let p be object;
+  assume Key: p in ec_entries(S, n);
+  Data: (ex i, z being set st i in n & z in S & p = fol_pair(i, z) & ec_key_of(i, z))
+  proof
+    thus thesis by Key, EcEntriesDef;
+  end;
+  Each: (for i being set st i in n holds
+    for z being set st z in S holds p = fol_pair(i, z) implies
+      (ex a, b being set st a in n & p = fol_pair(a, b)))
+  proof
+    let i be set;
+    assume At: i in n;
+    let z be set;
+    assume Member: z in S;
+    assume Row: p = fol_pair(i, z);
+    take i;
+    take z;
+    thus thesis by At, Row;
+  end;
+  thus thesis by Data, Each;
+end;
+
+theorem EcEntryTotal:
+  for S, n, i being set st fol_sequence(S, n) & i in n
+  holds ec_defined(ec_entries(S, n), i)
+proof
+  let S, n, i be set;
+  assume Input: fol_sequence(S, n) & i in n;
+  At: (ex k being set st k = i & ex x being set st fol_value(S, k, x))
+  proof
+    take i;
+    thus thesis by Input, FolSequenceDef, FolGraphDef;
+  end;
+  Row: (ex x being set st x in ec_only(x) & fol_value(S, i, x))
+  proof
+    thus thesis by At, EcOnlyDef;
+  end;
+  Each: (for x being set st x in ec_only(x) holds fol_value(S, i, x) implies
+    ec_defined(ec_entries(S, n), i))
+  proof
+    let x be set;
+    assume Guard: x in ec_only(x);
+    assume Hit: fol_value(S, i, x);
+    Key: (ex y being set st ec_literal(i, x) = fol_pair(i, y))
+    proof
+      take x;
+      thus thesis by EcLiteralDef, EcBitsDef, FolPairDef;
+    end;
+    RowKey: (ec_key_of(i, ec_literal(i, x)))
+    proof
+      thus thesis by Key, EcKeyOfDef, EcLiteralDef, EcBitsDef, FolPairDef;
+    end;
+    Member: (ec_literal(i, x) in S)
+    proof
+      thus thesis by Hit, FolValueDef, EcLiteralDef, EcBitsDef, FolPairDef;
+    end;
+    Read: (fol_value(ec_entries(S, n), i, ec_literal(i, x)) iff
+      i in n & ec_literal(i, x) in S & ec_key_of(i, ec_literal(i, x)))
+    proof
+      thus thesis by EcEntryAt;
+    end;
+    Target: (ex z being set st fol_value(ec_entries(S, n), i, z))
+    proof
+      take ec_literal(i, x);
+      thus thesis by Input, RowKey, Member, Read;
+    end;
+    thus thesis by Target, EcDefinedDef;
+  end;
+  thus thesis by Row, Each;
+end;
+
+theorem EcEntrySingle:
+  for S, n, i, y, z being set st fol_sequence(S, n) & i in n &
+    fol_value(ec_entries(S, n), i, y) & fol_value(ec_entries(S, n), i, z)
+  holds y = z
+proof
+  let S, n, i, y, z be set;
+  assume Input: fol_sequence(S, n) & i in n &
+    fol_value(ec_entries(S, n), i, y) & fol_value(ec_entries(S, n), i, z);
+  Left: (fol_value(ec_entries(S, n), i, y) iff i in n & y in S & ec_key_of(i, y))
+  proof
+    thus thesis by EcEntryAt;
+  end;
+  Right: (fol_value(ec_entries(S, n), i, z) iff i in n & z in S & ec_key_of(i, z))
+  proof
+    thus thesis by EcEntryAt;
+  end;
+  First: (y in S & ec_key_of(i, y))
+  proof
+    thus thesis by Input, Left;
+  end;
+  Second: (z in S & ec_key_of(i, z))
+  proof
+    thus thesis by Input, Right;
+  end;
+  One: (ec_single(S, i))
+  proof
+    thus thesis by Input, FolSequenceDef, FolGraphDef, EcSingleDef;
+  end;
+  Rows: (ex a being set st a in ec_only(a) & y = fol_pair(i, a))
+  proof
+    thus thesis by First, EcKeyOfDef, EcOnlyDef;
+  end;
+  Others: (ex b being set st b in ec_only(b) & z = fol_pair(i, b))
+  proof
+    thus thesis by Second, EcKeyOfDef, EcOnlyDef;
+  end;
+  Each: (for a being set st a in ec_only(a) holds y = fol_pair(i, a) implies y = z)
+  proof
+    let a be set;
+    assume Bound: a in ec_only(a);
+    assume Row: y = fol_pair(i, a);
+    Value: (fol_value(S, i, a))
+    proof
+      thus thesis by Row, First, FolValueDef;
+    end;
+    Compare: (for b being set st b in ec_only(b) holds z = fol_pair(i, b) implies y = z)
+    proof
+      let b be set;
+      assume Guard: b in ec_only(b);
+      assume Other: z = fol_pair(i, b);
+      Hit: (fol_value(S, i, b))
+      proof
+        thus thesis by Other, Second, FolValueDef;
+      end;
+      Same: (a = b)
+      proof
+        thus thesis by Value, Hit, One, EcSingleDef;
+      end;
+      thus thesis by Same, Row, Other;
+    end;
+    thus thesis by Compare, Others;
+  end;
+  Result: (ex p being set st p = y & p = z)
+  proof
+    take y;
+    thus thesis by Rows, Each;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcEntrySequence:
+  for S, n being set st fol_sequence(S, n)
+  holds fol_sequence(ec_entries(S, n), n)
+proof
+  let S, n be set;
+  assume Seq: fol_sequence(S, n);
+  Domain: (fol_natural(n) & fol_set_members(n))
+  proof
+    thus thesis by Seq, FolSequenceDef, FolGraphDef;
+  end;
+  Rows: (for p being object st p in ec_entries(S, n) holds
+    ex i, z being set st i in n & p = fol_pair(i, z))
+  proof
+    thus thesis by EcEntryRows;
+  end;
+  Each: (for i being set st i in n holds
+    (ex x being set st fol_value(ec_entries(S, n), i, x)) &
+    (for y, z being set st fol_value(ec_entries(S, n), i, y) &
+      fol_value(ec_entries(S, n), i, z) holds y = z))
+  proof
+    let i be set;
+    assume Key: i in n;
+    Exists: ((fol_sequence(S, n) & i in n) implies ec_defined(ec_entries(S, n), i))
+    proof
+      thus thesis by EcEntryTotal;
+    end;
+    Hit: (ec_defined(ec_entries(S, n), i))
+    proof
+      thus thesis by Seq, Key, Exists;
+    end;
+    One: (for y, z being set st fol_value(ec_entries(S, n), i, y) &
+      fol_value(ec_entries(S, n), i, z) holds y = z)
+    proof
+      let y, z be set;
+      assume Both: fol_value(ec_entries(S, n), i, y) & fol_value(ec_entries(S, n), i, z);
+      Rule: ((fol_sequence(S, n) & i in n & fol_value(ec_entries(S, n), i, y) &
+        fol_value(ec_entries(S, n), i, z)) implies y = z)
+      proof
+        thus thesis by EcEntrySingle;
+      end;
+      thus thesis by Rule, Seq, Key, Both;
+    end;
+    thus thesis by Hit, One, EcDefinedDef;
+  end;
+  Result: (ex F being set st F = ec_entries(S, n) & fol_sequence(F, n))
+  proof
+    take ec_entries(S, n);
+    thus thesis by Domain, Rows, Each, FolGraphDef, FolSequenceDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Read every member of S, at its own key. The two guards are
+:: respectively supplied by FolGraphDef and the singleton law.
+theorem EcEntryRange:
+  for S, n, z being set st fol_sequence(S, n)
+  holds (z in S iff ec_listed(ec_entries(S, n), n, z))
+proof
+  let S, n, z be set;
+  assume Seq: fol_sequence(S, n);
+  Forward: (z in S implies ec_listed(ec_entries(S, n), n, z))
+  proof
+    assume Member: z in S;
+    Source: (ex i, x being set st i in n & x in ec_only(x) & z = fol_pair(i, x))
+    proof
+      thus thesis by Member, Seq, FolSequenceDef, FolGraphDef, EcOnlyDef;
+    end;
+    Each: (for i being set st i in n holds for x being set st x in ec_only(x) holds
+      z = fol_pair(i, x) implies ec_listed(ec_entries(S, n), n, z))
+    proof
+      let i be set;
+      assume Index: i in n;
+      let x be set;
+      assume Guard: x in ec_only(x);
+      assume Row: z = fol_pair(i, x);
+      Witness: (ex y being set st z = fol_pair(i, y))
+      proof
+        take x;
+        thus thesis by Row;
+      end;
+      Key: (ec_key_of(i, z))
+      proof
+        thus thesis by Witness, EcKeyOfDef;
+      end;
+      Read: (fol_value(ec_entries(S, n), i, z) iff i in n & z in S & ec_key_of(i, z))
+      proof
+        thus thesis by EcEntryAt;
+      end;
+      Listed: (ex t being set st t in n & fol_value(ec_entries(S, n), t, z))
+      proof
+        take i;
+        thus thesis by Index, Member, Key, Read;
+      end;
+      thus thesis by Listed, EcListedDef;
+    end;
+    thus thesis by Source, Each;
+  end;
+  Back: (ec_listed(ec_entries(S, n), n, z) implies z in S)
+  proof
+    assume Listed: ec_listed(ec_entries(S, n), n, z);
+    Each: (for i being set st i in n holds fol_value(ec_entries(S, n), i, z) implies z in S)
+    proof
+      let i be set;
+      assume Index: i in n;
+      assume Hit: fol_value(ec_entries(S, n), i, z);
+      Read: (fol_value(ec_entries(S, n), i, z) iff i in n & z in S & ec_key_of(i, z))
+      proof
+        thus thesis by EcEntryAt;
+      end;
+      thus thesis by Read, Hit;
+    end;
+    thus thesis by Listed, Each, EcListedDef;
+  end;
+  Result: (ex p being set st p = z & (p in S iff ec_listed(ec_entries(S, n), n, p)))
+  proof
+    take z;
+    thus thesis by Forward, Back;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcEntryEnumeration:
+  for S, n being set st fol_sequence(S, n)
+  holds lib_enumerates(ec_entries(S, n), n, S)
+proof
+  let S, n be set;
+  assume Seq: fol_sequence(S, n);
+  Sets: (for p being object st p in S holds ex z being set st p = z)
+  proof
+    let p be object;
+    assume Member: p in S;
+    Shape: (ex i, x being set st i in n & x in ec_only(x) & p = fol_pair(i, x))
+    proof
+      thus thesis by Member, Seq, FolSequenceDef, FolGraphDef, EcOnlyDef;
+    end;
+    SetRow: (for i being set st i in n holds for x being set st x in ec_only(x) holds
+      p = fol_pair(i, x) implies (ex z being set st p = z))
+    proof
+      let i be set;
+      assume Index: i in n;
+      let x be set;
+      assume Guard: x in ec_only(x);
+      assume Row: p = fol_pair(i, x);
+      take fol_pair(i, x);
+      thus thesis by Row;
+    end;
+    thus thesis by SetRow, Shape;
+  end;
+  Rule: (fol_sequence(S, n) implies fol_sequence(ec_entries(S, n), n))
+  proof
+    thus thesis by EcEntrySequence;
+  end;
+  Output: (fol_sequence(ec_entries(S, n), n))
+  proof
+    thus thesis by Seq, Rule;
+  end;
+  Range: (for z being set holds (z in S iff ec_listed(ec_entries(S, n), n, z)))
+  proof
+    let z be set;
+    Exact: (fol_sequence(S, n) implies (z in S iff ec_listed(ec_entries(S, n), n, z)))
+    proof
+      thus thesis by EcEntryRange;
+    end;
+    thus thesis by Seq, Exact;
+  end;
+  Distinct: (for i, j, z being set st i in n & j in n &
+    fol_value(ec_entries(S, n), i, z) & fol_value(ec_entries(S, n), j, z) holds i = j)
+  proof
+    let i, j, z be set;
+    assume Both: i in n & j in n & fol_value(ec_entries(S, n), i, z) &
+      fol_value(ec_entries(S, n), j, z);
+    Left: (fol_value(ec_entries(S, n), i, z) iff i in n & z in S & ec_key_of(i, z))
+    proof
+      thus thesis by EcEntryAt;
+    end;
+    Right: (fol_value(ec_entries(S, n), j, z) iff j in n & z in S & ec_key_of(j, z))
+    proof
+      thus thesis by EcEntryAt;
+    end;
+    First: (ec_key_of(i, z))
+    proof
+      thus thesis by Both, Left;
+    end;
+    Second: (ec_key_of(j, z))
+    proof
+      thus thesis by Both, Right;
+    end;
+    Equal: ((ec_key_of(i, z) & ec_key_of(j, z)) implies i = j)
+    proof
+      thus thesis by EcEntryKey;
+    end;
+    thus thesis by Equal, First, Second;
+  end;
+  Result: (ex F being set st F = ec_entries(S, n) & lib_enumerates(F, n, S))
+  proof
+    take ec_entries(S, n);
+    thus thesis by Sets, Output, Range, Distinct, LibEnumeratesDef, FolSetMembersDef, EcListedDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: A hit outside the sequence domain is impossible. The key carried
+:: by the row must equal the key used by the covering enumeration.
+theorem EcEntryDomain:
+  for S, n, i, x being set st fol_sequence(S, n) & fol_value(S, i, x)
+  holds i in n
+proof
+  let S, n, i, x be set;
+  assume Input: fol_sequence(S, n) & fol_value(S, i, x);
+  Hit: (ec_literal(i, x) in S)
+  proof
+    thus thesis by Input, FolValueDef, FolPairDef, EcLiteralDef, EcBitsDef;
+  end;
+  Body: (ex y being set st ec_literal(i, x) = fol_pair(i, y))
+  proof
+    take x;
+    thus thesis by FolPairDef, EcLiteralDef, EcBitsDef;
+  end;
+  Key: (ec_key_of(i, ec_literal(i, x)))
+  proof
+    thus thesis by Body, EcKeyOfDef, FolPairDef, EcLiteralDef, EcBitsDef;
+  end;
+  Range: (fol_sequence(S, n) implies
+    (ec_literal(i, x) in S iff ec_listed(ec_entries(S, n), n, ec_literal(i, x))))
+  proof
+    thus thesis by EcEntryRange;
+  end;
+  Listed: (ec_listed(ec_entries(S, n), n, ec_literal(i, x)))
+  proof
+    thus thesis by Input, Hit, Range;
+  end;
+  Each: (for j being set st j in n holds
+    fol_value(ec_entries(S, n), j, ec_literal(i, x)) implies i in n)
+  proof
+    let j be set;
+    assume Index: j in n;
+    assume At: fol_value(ec_entries(S, n), j, ec_literal(i, x));
+    Read: (fol_value(ec_entries(S, n), j, ec_literal(i, x)) iff
+      j in n & ec_literal(i, x) in S & ec_key_of(j, ec_literal(i, x)))
+    proof
+      thus thesis by EcEntryAt;
+    end;
+    Other: (ec_key_of(j, ec_literal(i, x)))
+    proof
+      thus thesis by Read, At;
+    end;
+    Law: ((ec_key_of(i, ec_literal(i, x)) & ec_key_of(j, ec_literal(i, x))) implies i = j)
+    proof
+      thus thesis by EcEntryKey;
+    end;
+    Same: (i = j)
+    proof
+      thus thesis by Law, Other, Key;
+    end;
+    thus thesis by Same, Index;
+  end;
+  thus thesis by Each, Listed, EcListedDef;
+end;
+
+theorem EcSequenceDomain:
+  for S, n, i being set st fol_sequence(S, n)
+  holds (i in n iff ec_defined(S, i)) & (i in n implies ec_single(S, i))
+proof
+  let S, n, i be set;
+  assume Seq: fol_sequence(S, n);
+  InRange: (i in n implies ec_defined(S, i) & ec_single(S, i))
+  proof
+    assume Index: i in n;
+    thus thesis by Index, Seq, FolSequenceDef, FolGraphDef, EcDefinedDef, EcSingleDef;
+  end;
+  Back: (ec_defined(S, i) implies i in n)
+  proof
+    assume Hit: ec_defined(S, i);
+    Row: (ex x being set st x in ec_only(x) & fol_value(S, i, x))
+    proof
+      thus thesis by Hit, EcDefinedDef, EcOnlyDef;
+    end;
+    Each: (for x being set st x in ec_only(x) holds fol_value(S, i, x) implies i in n)
+    proof
+      let x be set;
+      assume Guard: x in ec_only(x);
+      assume Value: fol_value(S, i, x);
+      Law: ((fol_sequence(S, n) & fol_value(S, i, x)) implies i in n)
+      proof
+        thus thesis by EcEntryDomain;
+      end;
+      thus thesis by Value, Seq, Law;
+    end;
+    thus thesis by Each, Row;
+  end;
+  Result: (ex j being set st j = i & (j in n iff ec_defined(S, j)) &
+    (j in n implies ec_single(S, j)))
+  proof
+    take i;
+    thus thesis by InRange, Back;
+  end;
+  thus thesis by Result;
+end;
+
+:: A sequence may repeat payloads. Its range need not be its graph.
+:: Use the enumeration of complete rows for the finite-set guard and
+:: the existential body of TrcSizeDef.
+theorem EcSequenceMeasure:
+  for S, n being set st fol_sequence(S, n)
+  holds ec_size_witness(S, n)
+proof
+  let S, n be set;
+  assume Seq: fol_sequence(S, n);
+  Rule: (fol_sequence(S, n) implies lib_enumerates(ec_entries(S, n), n, S))
+  proof
+    thus thesis by EcEntryEnumeration;
+  end;
+  Enum: (lib_enumerates(ec_entries(S, n), n, S))
+  proof
+    thus thesis by Rule, Seq;
+  end;
+  Listing: (ex F, k being set st fol_sequence(F, k) &
+    (for z being set holds (z in S iff ex i being set st i in k & fol_value(F, i, z))))
+  proof
+    take ec_entries(S, n);
+    take n;
+    thus thesis by Enum, LibEnumeratesDef;
+  end;
+  Finite: (fol_finite(S))
+  proof
+    thus thesis by Listing, Enum, LibEnumeratesDef, FolFiniteDef;
+  end;
+  Body: (ex F being set st lib_enumerates(F, n, S))
+  proof
+    take ec_entries(S, n);
+    thus thesis by Enum;
+  end;
+  thus thesis by Finite, Body, EcSizeWitnessDef;
+end;
+
+theorem EcSequenceBound:
+  for S, k, n being set st ec_size_witness(S, k) & fol_sequence(S, n)
+  holds k = n
+proof
+  let S, k, n be set;
+  assume Input: ec_size_witness(S, k) & fol_sequence(S, n);
+  Rule: (fol_sequence(S, n) implies lib_enumerates(ec_entries(S, n), n, S))
+  proof
+    thus thesis by EcEntryEnumeration;
+  end;
+  Finite: (fol_finite(S))
+  proof
+    thus thesis by Input, EcSizeWitnessDef;
+  end;
+  Exact: ((fol_finite(S) & lib_enumerates(ec_entries(S, n), n, S)) implies
+    ec_size_value(S, n))
+  proof
+    thus thesis by EcSizeExact;
+  end;
+  Size: (ec_size_value(S, n))
+  proof
+    thus thesis by Finite, Rule, Exact, Input;
+  end;
+  Match: (ec_size_witness(S, k) iff k = n)
+  proof
+    thus thesis by Size, EcSizeValueDef;
+  end;
+  Result: (ex t being set st t = k & t = n)
+  proof
+    take k;
+    thus thesis by Input, Match;
+  end;
+  thus thesis by Result;
+end;
+
+:: The actual ec_sequence guard hides the length. After a size call
+:: satisfying the specification, membership in k is exactly the
+:: domain test and every index admitted by it has one value.
+definition
+  let S be set;
+  pred EcHasLengthDef: ec_has_length(S) means
+    ex n being set st fol_sequence(S, n);
+end;
+
+theorem EcSequenceRead:
+  for S, k, i being set st ec_has_length(S) & ec_size_witness(S, k)
+  holds fol_sequence(S, k) & (i in k iff ec_defined(S, i)) & (i in k implies ec_single(S, i))
+proof
+  let S, k, i be set;
+  assume Input: ec_has_length(S) & ec_size_witness(S, k);
+  Source: (ex n being set st n in ec_only(n) & fol_sequence(S, n))
+  proof
+    thus thesis by Input, EcHasLengthDef, EcOnlyDef;
+  end;
+  Each: (for n being set st n in ec_only(n) holds fol_sequence(S, n) implies fol_sequence(S, k))
+  proof
+    let n be set;
+    assume Guard: n in ec_only(n);
+    assume Seq: fol_sequence(S, n);
+    Rule: ((ec_size_witness(S, k) & fol_sequence(S, n)) implies k = n)
+    proof
+      thus thesis by EcSequenceBound;
+    end;
+    Same: (k = n)
+    proof
+      thus thesis by Rule, Input, Seq;
+    end;
+    thus thesis by Same, Seq;
+  end;
+  Ready: (fol_sequence(S, k))
+  proof
+    thus thesis by Each, Source;
+  end;
+  Law: (fol_sequence(S, k) implies (i in k iff ec_defined(S, i)) &
+    (i in k implies ec_single(S, i)))
+  proof
+    thus thesis by EcSequenceDomain;
+  end;
+  Result: (ex t being set st t = k & fol_sequence(S, t) &
+    (i in t iff ec_defined(S, i)) & (i in t implies ec_single(S, i)))
+  proof
+    take k;
+    thus thesis by Ready, Law;
+  end;
+  thus thesis by Result;
+end;
+
+:: Discharge the guard before calling size. A decoded sequence is
+:: finite and the size contract has a unique natural answer even
+:: when the caller has only the existential sequence test.
+theorem EcSequenceReturn:
+  for S being set st ec_has_length(S)
+  holds fol_finite(S) & ec_measured(S)
+proof
+  let S be set;
+  assume Input: ec_has_length(S);
+  Source: (ex n being set st n in ec_only(n) & fol_sequence(S, n))
+  proof
+    thus thesis by Input, EcHasLengthDef, EcOnlyDef;
+  end;
+  Each: (for n being set st n in ec_only(n) holds fol_sequence(S, n) implies fol_finite(S))
+  proof
+    let n be set;
+    assume Guard: n in ec_only(n);
+    assume Seq: fol_sequence(S, n);
+    Rule: (fol_sequence(S, n) implies ec_size_witness(S, n))
+    proof
+      thus thesis by EcSequenceMeasure;
+    end;
+    Value: (ec_size_witness(S, n))
+    proof
+      thus thesis by Rule, Seq;
+    end;
+    thus thesis by Value, EcSizeWitnessDef;
+  end;
+  Finite: (fol_finite(S))
+  proof
+    thus thesis by Source, Each;
+  end;
+  Contract: (for D being set st fol_finite(D) holds
+    (ex n being set st fol_natural(n) & ec_size_witness(D, n) & ec_size_value(D, n)))
+  proof
+    thus thesis by EcTrcSizeContract;
+  end;
+  Lift: (fol_finite(S) & (fol_finite(S) implies ec_measured(S)))
+  proof
+    thus thesis by Contract, Finite, EcMeasuredDef;
+  end;
+  Result: (ex A being set st A = S & fol_finite(A) & ec_measured(A))
+  proof
+    take S;
+    thus thesis by Lift;
+  end;
+  thus thesis by Result;
+end;
