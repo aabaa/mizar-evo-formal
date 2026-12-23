@@ -1,0 +1,185 @@
+:: ASSURE-03/v1. O 22d63fd0673b9b00e589ef4c363f67ca350277ec,
+:: Sections 13.4, 15.2-4, 16.1-5. Write law of tracer/values.miz, TrcPutDef.
+import formal.fol.syntax, formal.foundation.collections;
+import .rup_link, .rup_append, .rup_witness, .rup_sequence;
+
+:: Two bounded set constructions. Erase every old value at this key,
+:: then adjoin one pair. Neither operation requires an input graph.
+definition
+  let E, i be set;
+  private func EcEraseDef: ec_erase(E, i) -> set means
+    for z being object holds (z in it iff
+      z in E & not (ex w being set st z = fol_pair(i, w)));
+end;
+
+definition
+  let A, t be set;
+  private func EcAdjoinDef: ec_adjoin(A, t) -> set means
+    for z being object holds (z in it iff z = t or z in A);
+end;
+
+theorem EcAdjoinExists:
+  for A, t being set holds ex B being set st
+    for z being object holds (z in B iff z in A or z = t)
+proof
+  let A, t be set;
+  take ec_adjoin(A, t);
+  thus thesis by EcAdjoinDef;
+end;
+
+theorem EcWriteExists:
+  for E, i, e being set holds ex F being set st ec_put_result(E, i, e, F)
+proof
+  let E, i, e be set;
+  take ec_adjoin(ec_erase(E, i), fol_pair(i, e));
+  thus thesis by EcAdjoinDef, EcEraseDef, EcPutResultDef;
+end;
+
+theorem EcWriteUnique:
+  for E, i, e, F, G being set st ec_put_result(E, i, e, F) & ec_put_result(E, i, e, G)
+  holds F = G
+proof
+  let E, i, e, F, G be set;
+  assume Both: ec_put_result(E, i, e, F) & ec_put_result(E, i, e, G);
+  Left: (for z being object holds
+    (z in F iff z in ec_adjoin(ec_erase(E, i), fol_pair(i, e))))
+  proof
+    thus thesis by Both, EcPutResultDef, EcAdjoinDef, EcEraseDef;
+  end;
+  Right: (for z being object holds
+    (z in G iff z in ec_adjoin(ec_erase(E, i), fol_pair(i, e))))
+  proof
+    thus thesis by Both, EcPutResultDef, EcAdjoinDef, EcEraseDef;
+  end;
+  Common: (ex B being set st F = B & G = B)
+  proof
+    take ec_adjoin(ec_erase(E, i), fol_pair(i, e));
+    thus thesis by Left, Right;
+  end;
+  thus thesis by Common;
+end;
+
+:: The append law for the generated output needs no premise on records.
+theorem EcWriteAppend:
+  for E, F, i, j, e being set st ec_output(E, i) &
+    ec_put_result(E, i, e, F) & fol_successor(i, j) & ec_output(F, j)
+  holds lib_append(E, i, e, F)
+proof
+  let E, F, i, j, e be set;
+  assume Input: ec_output(E, i) & ec_put_result(E, i, e, F) &
+    fol_successor(i, j) & ec_output(F, j);
+  Start: (fol_sequence(E, i))
+  proof
+    thus thesis by Input, EcOutputDef;
+  end;
+  Size: (ex k being set st fol_successor(i, k) & fol_sequence(F, k))
+  proof
+    take j;
+    thus thesis by Input, EcOutputDef;
+  end;
+  Write: (ec_put_result(E, i, e, F))
+  proof
+    thus thesis by Input;
+  end;
+  At: (ec_put_result(E, i, e, F) implies
+    (fol_value(F, i, e) iff (i = i & e = e) or (i <> i & fol_value(E, i, e))))
+  proof
+    thus thesis by EcPutAt;
+  end;
+  Last: (fol_value(F, i, e))
+  proof
+    thus thesis by Write, At;
+  end;
+  Strict: (for x being set st x in i holds fol_transitive(x) & not x in x)
+  proof
+    thus thesis by Start, FolSequenceDef, FolNaturalDef;
+  end;
+  Keep: (for t, b being set st t in i holds (fol_value(F, t, b) iff fol_value(E, t, b)))
+  proof
+    let t, b be set;
+    assume Key: t in i;
+    Distinct: (t <> i)
+    proof
+      Clash: (t = i implies not t in i)
+      proof
+        assume Same: t = i;
+        thus thesis by Same, Key, Strict;
+      end;
+      thus thesis by Key, Clash;
+    end;
+    Law: (ec_put_result(E, i, e, F) implies
+      (fol_value(F, t, b) iff (t = i & b = e) or (t <> i & fol_value(E, t, b))))
+    proof
+      thus thesis by EcPutAt;
+    end;
+    thus thesis by Write, Law, Distinct;
+  end;
+  thus thesis by Start, Size, Last, Keep, LibAppendDef;
+end;
+
+:: The three write-side premises of EcOutputStep.
+definition
+  let records, E, i, e, F be set;
+  pred EcWritingDef: ec_writing(records, E, i, e, F) means
+    ec_output(E, i) & ec_witness_prefix(records, E, i) & ec_put_result(E, i, e, F);
+end;
+
+:: Generate the new sequence with the same old prefix. The next length
+:: and the matched event are inputs. There is no proposed output argument.
+theorem EcWriteStep:
+  for records, E, i, j, r, e being set st
+    ec_output(E, i) & ec_witness_prefix(records, E, i) & fol_successor(i, j) &
+    fol_value(records, i, r) & ec_record_matches(r, e)
+  holds ex F being set st ec_put_result(E, i, e, F) & lib_append(E, i, e, F) &
+    ec_output(F, j) & ec_aligned(records, F, j)
+proof
+  let records, E, i, j, r, e be set;
+  assume Input: ec_output(E, i) & ec_witness_prefix(records, E, i) & fol_successor(i, j) &
+    fol_value(records, i, r) & ec_record_matches(r, e);
+  Written: (ec_put_result(E, i, e, ec_adjoin(ec_erase(E, i), fol_pair(i, e))))
+  proof
+    thus thesis by EcAdjoinDef, EcEraseDef, EcPutResultDef;
+  end;
+  Old: (ec_output(E, i) & ec_witness_prefix(records, E, i))
+  proof
+    thus thesis by Input;
+  end;
+  Row: (fol_successor(i, j) & fol_value(records, i, r) & ec_record_matches(r, e))
+  proof
+    thus thesis by Input;
+  end;
+  Step: ((ec_output(E, i) & ec_witness_prefix(records, E, i) &
+    ec_put_result(E, i, e, ec_adjoin(ec_erase(E, i), fol_pair(i, e))) &
+    fol_successor(i, j) & fol_value(records, i, r) & ec_record_matches(r, e))
+    implies ec_output(ec_adjoin(ec_erase(E, i), fol_pair(i, e)), j) &
+    ec_aligned(records, ec_adjoin(ec_erase(E, i), fol_pair(i, e)), j))
+  proof
+    thus thesis by EcOutputStep;
+  end;
+  Apply: (ec_writing(records, E, i, e, ec_adjoin(ec_erase(E, i), fol_pair(i, e))) &
+    ((ec_writing(records, E, i, e, ec_adjoin(ec_erase(E, i), fol_pair(i, e))) &
+      fol_successor(i, j) & fol_value(records, i, r) & ec_record_matches(r, e))
+      implies ec_output(ec_adjoin(ec_erase(E, i), fol_pair(i, e)), j) &
+      ec_aligned(records, ec_adjoin(ec_erase(E, i), fol_pair(i, e)), j)))
+  proof
+    thus thesis by Old, Written, Step, EcWritingDef;
+  end;
+  Result: (ec_output(ec_adjoin(ec_erase(E, i), fol_pair(i, e)), j) &
+    ec_aligned(records, ec_adjoin(ec_erase(E, i), fol_pair(i, e)), j))
+  proof
+    thus thesis by Apply, Row;
+  end;
+  Ready: (ec_output(E, i) & fol_successor(i, j))
+  proof
+    thus thesis by Input;
+  end;
+  Append: ((ec_output(E, i) &
+    ec_put_result(E, i, e, ec_adjoin(ec_erase(E, i), fol_pair(i, e))) &
+    fol_successor(i, j) & ec_output(ec_adjoin(ec_erase(E, i), fol_pair(i, e)), j))
+    implies lib_append(E, i, e, ec_adjoin(ec_erase(E, i), fol_pair(i, e))))
+  proof
+    thus thesis by EcWriteAppend;
+  end;
+  take ec_adjoin(ec_erase(E, i), fol_pair(i, e));
+  thus thesis by Written, Result, Ready, Append;
+end;
