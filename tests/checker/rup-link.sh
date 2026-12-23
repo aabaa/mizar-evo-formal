@@ -7,6 +7,7 @@
 # --last-seed selects the final nonempty initialization step.
 # --fresh-graph selects finite graph preservation under fresh insertion.
 # --seed-key selects the one-based initialization write and its freshness proof.
+# --seed-all selects the entire mathematical scan, including the empty input.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -14,7 +15,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor || $mode = --sequence-rows || $mode = --lookup || $mode = --active-read || $mode = --hint-limit || $mode = --add-tag || $mode = --last-seed || $mode = --fresh-graph || $mode = --seed-key ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor || $mode = --sequence-rows || $mode = --lookup || $mode = --active-read || $mode = --hint-limit || $mode = --add-tag || $mode = --last-seed || $mode = --fresh-graph || $mode = --seed-key || $mode = --seed-all ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -54,6 +55,11 @@ case "${1-}" in
     ;;
   *) exit 2 ;;
 esac
+if [[ $mode = --seed-all ]]; then
+  # The predicate rup_transition is already in scope as a symbol.
+  cp checker/rup_transition.miz "$work/src/checker/rup_steps.miz"
+  module=rup_seed
+fi
 source_file=checker/$module.miz
 entry="$work/src/$source_file"
 cp "$source_file" "$entry"
@@ -82,6 +88,13 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --seed-all ]]; then
+  reject omit_input_bound '/^theorem EcSeedAll:/,/^  Seq:/s/ \& ec_bounded_map(V, C0, L)//'
+  reject omit_variables '/^theorem EcSeedInitial:/,/^  Source:/ { /^  Source:/!s/rup_variables(V) \& //; }'
+  reject zero_high '/^theorem EcSeedInitial:/,/^proof$/s/rup_state_valid(V, m, M)/rup_state_valid(V, fol_zero, M)/'
+  exit 0
+fi
 
 if [[ $mode = --seed-key ]]; then
   reject drop_ceiling '/^theorem EcCeilingFresh:/,/^  Next:/s/ec_ceiling(M, i) \& //'
