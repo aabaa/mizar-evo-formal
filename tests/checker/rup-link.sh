@@ -6,6 +6,7 @@
 # --add-tag selects the checked Add projection and early-return bridge.
 # --last-seed selects the final nonempty initialization step.
 # --fresh-graph selects finite graph preservation under fresh insertion.
+# --seed-key selects the one-based initialization write and its freshness proof.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -13,7 +14,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor || $mode = --sequence-rows || $mode = --lookup || $mode = --active-read || $mode = --hint-limit || $mode = --add-tag || $mode = --last-seed || $mode = --fresh-graph ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor || $mode = --sequence-rows || $mode = --lookup || $mode = --active-read || $mode = --hint-limit || $mode = --add-tag || $mode = --last-seed || $mode = --fresh-graph || $mode = --seed-key ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -81,6 +82,13 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --seed-key ]]; then
+  reject drop_ceiling '/^theorem EcCeilingFresh:/,/^  Next:/s/ec_ceiling(M, i) \& //'
+  reject stale_key '/^theorem EcSeedStructure:/,/^proof$/s/not trc_successor(i) in I/not i in I/'
+  reject zero_based_write '/^theorem EcSeedStructure:/,/^proof$/s/trc_put(M, trc_successor(i), C)/trc_put(M, i, C)/g'
+  exit 0
+fi
 
 if [[ $mode = --fresh-graph ]]; then
   reject overwrite '/^theorem EcFreshRows:/,/^  Write:/s/not j in I \& //'
