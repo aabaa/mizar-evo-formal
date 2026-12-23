@@ -2,7 +2,7 @@
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
-# --trace, --history and --initial select distinct mutations in the same module.
+# --trace, --history, --initial and --ending select distinct mutations in the same module.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,7 +10,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -69,6 +69,15 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --ending ]]; then
+  reject early_empty '/^  pred EcAddGuardDef:/,/^end;/s/(C = fol_zero \& t <> n) or //'
+  reject nonempty_last '/^  pred EcAddGuardDef:/,/^end;/s/ or (C <> fol_zero \& t = n)//'
+  reject final_delete '/^  pred EcGuardedWriteDef:/,/^end;/s/t <> n \& ec_put_result/ec_put_result/'
+  reject mismatched_add '/^  pred EcGuardedWriteDef:/,/^end;/s/rup_add(d, B, P, T)/rup_add(d, fol_zero, P, T)/'
+  reject no_prefix '/^theorem EcLoopFinish:/,/^  Branch:/s/ec_open(E, k) \& //'
+  exit 0
+fi
 
 if [[ $mode = --initial ]]; then
   reject no_input_function '/^theorem EcClauseUnique:/,/^  Source:/s/fol_sequence(C0, m) \& //'

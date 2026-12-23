@@ -2348,3 +2348,642 @@ proof
   end;
   thus thesis by Initial, State;
 end;
+
+:: Successful exits of checker/rup.miz, lines 129-151. First show
+:: that the stored tag and clause can be recovered from the pair code.
+theorem EcPairFields:
+  for x, a, y, b being set st fol_pair(x, a) = fol_pair(y, b)
+  holds x = y & a = b
+proof
+  let x, a, y, b be set;
+  assume Input: fol_pair(x, a) = fol_pair(y, b);
+  Row: (fol_value(ec_only(fol_pair(x, a)), y, b))
+  proof
+    thus thesis by Input, FolValueDef, EcOnlyDef;
+  end;
+  Put: (ec_put_result(fol_zero, x, a, ec_only(fol_pair(x, a))))
+  proof
+    thus thesis by EcPutResultDef, FolZeroDef, EcOnlyDef;
+  end;
+  Law: (ec_put_result(fol_zero, x, a, ec_only(fol_pair(x, a))) implies
+    (fol_value(ec_only(fol_pair(x, a)), y, b) iff (y = x & b = a) or
+      (y <> x & fol_value(fol_zero, y, b))))
+  proof
+    thus thesis by EcPutAt;
+  end;
+  Empty: (not fol_value(fol_zero, y, b))
+  proof
+    thus thesis by FolZeroDef, FolValueDef;
+  end;
+  Fields: (ex t being set st t = x & y = t & b = a)
+  proof
+    take x;
+    thus thesis by Put, Law, Row, Empty;
+  end;
+  thus thesis by Fields;
+end;
+
+theorem EcAddClause:
+  for d, B, P, T, h, C, H, U being set st rup_add(d, B, P, T) = rup_add(h, C, H, U)
+  holds B = C
+proof
+  let d, B, P, T, h, C, H, U be set;
+  assume Input: rup_add(d, B, P, T) = rup_add(h, C, H, U);
+  Left: (rup_add(d, B, P, T) = fol_pair(fol_zero, fol_pair(d, fol_pair(B, fol_pair(P, T)))))
+  proof
+    thus thesis by RupAddDef;
+  end;
+  Right: (rup_add(h, C, H, U) = fol_pair(fol_zero, fol_pair(h, fol_pair(C, fol_pair(H, U)))))
+  proof
+    thus thesis by RupAddDef;
+  end;
+  Member: (rup_add(d, B, P, T) in ec_only(fol_pair(fol_zero, fol_pair(d, fol_pair(B, fol_pair(P, T))))))
+  proof
+    thus thesis by Left, EcOnlyDef;
+  end;
+  Other: (ex p being set st p = rup_add(h, C, H, U) &
+    p in ec_only(fol_pair(fol_zero, fol_pair(d, fol_pair(B, fol_pair(P, T))))))
+  proof
+    take rup_add(h, C, H, U);
+    thus thesis by Member, Input;
+  end;
+  Hit: (fol_pair(fol_zero, fol_pair(h, fol_pair(C, fol_pair(H, U)))) in
+    ec_only(fol_pair(fol_zero, fol_pair(d, fol_pair(B, fol_pair(P, T))))))
+  proof
+    thus thesis by Other, Right;
+  end;
+  Codes: (fol_pair(fol_zero, fol_pair(d, fol_pair(B, fol_pair(P, T)))) =
+    fol_pair(fol_zero, fol_pair(h, fol_pair(C, fol_pair(H, U)))))
+  proof
+    thus thesis by Hit, EcOnlyDef;
+  end;
+  Tags: (fol_pair(fol_zero, fol_pair(d, fol_pair(B, fol_pair(P, T)))) =
+    fol_pair(fol_zero, fol_pair(h, fol_pair(C, fol_pair(H, U)))) implies
+    fol_zero = fol_zero & fol_pair(d, fol_pair(B, fol_pair(P, T))) = fol_pair(h, fol_pair(C, fol_pair(H, U))))
+  proof
+    thus thesis by EcPairFields;
+  end;
+  Data: (fol_pair(d, fol_pair(B, fol_pair(P, T))) = fol_pair(h, fol_pair(C, fol_pair(H, U))))
+  proof
+    thus thesis by Tags, Codes;
+  end;
+  Ids: (fol_pair(d, fol_pair(B, fol_pair(P, T))) = fol_pair(h, fol_pair(C, fol_pair(H, U))) implies
+    d = h & fol_pair(B, fol_pair(P, T)) = fol_pair(C, fol_pair(H, U)))
+  proof
+    thus thesis by EcPairFields;
+  end;
+  Clauses: (fol_pair(B, fol_pair(P, T)) = fol_pair(C, fol_pair(H, U)) implies
+    B = C & fol_pair(P, T) = fol_pair(H, U))
+  proof
+    thus thesis by EcPairFields;
+  end;
+  Result: (ex X being set st X = B & X = C)
+  proof
+    take B;
+    thus thesis by Data, Ids, Clauses;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcDeleteTag:
+  for D, h, C, H, U being set st rup_delete(D) = rup_add(h, C, H, U)
+  holds fol_one = fol_zero
+proof
+  let D, h, C, H, U be set;
+  assume Input: rup_delete(D) = rup_add(h, C, H, U);
+  Left: (rup_delete(D) = fol_pair(fol_one, D))
+  proof
+    thus thesis by RupDeleteDef;
+  end;
+  Right: (rup_add(h, C, H, U) = fol_pair(fol_zero, fol_pair(h, fol_pair(C, fol_pair(H, U)))))
+  proof
+    thus thesis by RupAddDef;
+  end;
+  Member: (rup_delete(D) in ec_only(fol_pair(fol_one, D)))
+  proof
+    thus thesis by Left, EcOnlyDef;
+  end;
+  Other: (ex p being set st p = rup_add(h, C, H, U) & p in ec_only(fol_pair(fol_one, D)))
+  proof
+    take rup_add(h, C, H, U);
+    thus thesis by Member, Input;
+  end;
+  Hit: (fol_pair(fol_zero, fol_pair(h, fol_pair(C, fol_pair(H, U)))) in ec_only(fol_pair(fol_one, D)))
+  proof
+    thus thesis by Other, Right;
+  end;
+  Codes: (fol_pair(fol_one, D) = fol_pair(fol_zero, fol_pair(h, fol_pair(C, fol_pair(H, U)))))
+  proof
+    thus thesis by Hit, EcOnlyDef;
+  end;
+  Tags: (fol_pair(fol_one, D) = fol_pair(fol_zero, fol_pair(h, fol_pair(C, fol_pair(H, U)))) implies
+    fol_one = fol_zero & D = fol_pair(h, fol_pair(C, fol_pair(H, U))))
+  proof
+    thus thesis by EcPairFields;
+  end;
+  thus thesis by Codes, Tags;
+end;
+
+theorem EcDistinctTags:
+  fol_one <> fol_zero
+proof
+  Shape: (fol_one = {fol_zero})
+  proof
+    thus thesis by FolOneDef;
+  end;
+  Witness: (ex x being set st x = fol_one & fol_zero in x)
+  proof
+    take {fol_zero};
+    thus thesis by Shape;
+  end;
+  One: (fol_zero in fol_one)
+  proof
+    thus thesis by Witness;
+  end;
+  Zero: (not fol_zero in fol_zero)
+  proof
+    thus thesis by FolZeroDef;
+  end;
+  Bad: (fol_one = fol_zero implies fol_zero in fol_zero)
+  proof
+    assume Same: fol_one = fol_zero;
+    Hit: (ex x being set st x = fol_zero & fol_zero in x)
+    proof
+      take fol_one;
+      thus thesis by One, Same;
+    end;
+    thus thesis by Hit;
+  end;
+  thus thesis by Zero, Bad;
+end;
+
+:: Only the stopping tests of the Add branch are captured here.
+definition
+  let C, t, n be set;
+  pred EcAddGuardDef: ec_add_guard(C, t, n) means
+    not ((C = fol_zero & t <> n) or (C <> fol_zero & t = n));
+end;
+
+definition
+  let F, i be set;
+  pred EcNonfinalDef: ec_nonfinal(F, i) means
+    for h, C, H, U being set st fol_value(F, i, rup_add(h, C, H, U)) holds C <> fol_zero;
+end;
+
+theorem EcContinueAdd:
+  for E, i, F, d, B, P, T, t, n being set st ec_add_guard(B, t, n) & t <> n &
+    ec_put_result(E, i, rup_add(d, B, P, T), F)
+  holds ec_nonfinal(F, i)
+proof
+  let E, i, F, d, B, P, T, t, n be set;
+  assume Input: ec_add_guard(B, t, n) & t <> n &
+    ec_put_result(E, i, rup_add(d, B, P, T), F);
+  Nonempty: (B <> fol_zero)
+  proof
+    thus thesis by Input, EcAddGuardDef;
+  end;
+  Put: (ec_put_result(E, i, rup_add(d, B, P, T), F))
+  proof
+    thus thesis by Input;
+  end;
+  All: (for h, C, H, U being set st fol_value(F, i, rup_add(h, C, H, U)) holds C <> fol_zero)
+  proof
+    let h, C, H, U be set;
+    assume Hit: fol_value(F, i, rup_add(h, C, H, U));
+    Law: (ec_put_result(E, i, rup_add(d, B, P, T), F) implies
+      (fol_value(F, i, rup_add(h, C, H, U)) iff (i = i & rup_add(h, C, H, U) = rup_add(d, B, P, T)) or
+        (i <> i & fol_value(E, i, rup_add(h, C, H, U)))))
+    proof
+      thus thesis by EcPutAt;
+    end;
+    Same: (rup_add(d, B, P, T) = rup_add(h, C, H, U))
+    proof
+      thus thesis by Hit, Put, Law;
+    end;
+    Clause: (rup_add(d, B, P, T) = rup_add(h, C, H, U) implies B = C)
+    proof
+      thus thesis by EcAddClause;
+    end;
+    Equal: (B = C)
+    proof
+      thus thesis by Same, Clause;
+    end;
+    thus thesis by Nonempty, Equal;
+  end;
+  Result: (ex x being set st x = i & ec_nonfinal(F, x))
+  proof
+    take i;
+    thus thesis by All, EcNonfinalDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcContinueDelete:
+  for E, i, F, D being set st
+    ec_put_result(E, i, rup_delete(D), F)
+  holds ec_nonfinal(F, i)
+proof
+  let E, i, F, D be set;
+  assume Input:
+    ec_put_result(E, i, rup_delete(D), F);
+  Tags: (fol_one <> fol_zero)
+  proof
+    thus thesis by EcDistinctTags;
+  end;
+  Put: (ec_put_result(E, i, rup_delete(D), F))
+  proof
+    thus thesis by Input;
+  end;
+  All: (for h, C, H, U being set st fol_value(F, i, rup_add(h, C, H, U)) holds C <> fol_zero)
+  proof
+    let h, C, H, U be set;
+    assume Hit: fol_value(F, i, rup_add(h, C, H, U));
+    Law: (ec_put_result(E, i, rup_delete(D), F) implies
+      (fol_value(F, i, rup_add(h, C, H, U)) iff (i = i & rup_add(h, C, H, U) = rup_delete(D)) or
+        (i <> i & fol_value(E, i, rup_add(h, C, H, U)))))
+    proof
+      thus thesis by EcPutAt;
+    end;
+    Same: (rup_delete(D) = rup_add(h, C, H, U))
+    proof
+      thus thesis by Hit, Put, Law;
+    end;
+    Clash: (rup_delete(D) = rup_add(h, C, H, U) implies fol_one = fol_zero)
+    proof
+      thus thesis by EcDeleteTag;
+    end;
+    thus thesis by Tags, Same, Clash;
+  end;
+  Result: (ex x being set st x = i & ec_nonfinal(F, x))
+  proof
+    take i;
+    thus thesis by All, EcNonfinalDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: The prefix excludes every earlier empty Add. Deletions are allowed.
+definition
+  let E, i be set;
+  pred EcOpenDef: ec_open(E, i) means
+    for x, h, C, H, U being set st x in i & fol_value(E, x, rup_add(h, C, H, U))
+      holds C <> fol_zero;
+end;
+
+theorem EcOpenBase:
+  for E being set holds ec_open(E, fol_zero) by EcOpenDef, FolZeroDef;
+
+theorem EcOpenHit:
+  for E, i, x, h, C, H, U being set st ec_open(E, i) & x in i &
+    fol_value(E, x, rup_add(h, C, H, U))
+  holds C <> fol_zero
+proof
+  let E, i, x, h, C, H, U be set;
+  assume Input: ec_open(E, i) & x in i & fol_value(E, x, rup_add(h, C, H, U));
+  Old: (ex t being set st t = i &
+    ((x in t & fol_value(E, x, rup_add(h, C, H, U))) implies C <> fol_zero))
+  proof
+    take i;
+    thus thesis by Input, EcOpenDef;
+  end;
+  thus thesis by Input, Old;
+end;
+
+theorem EcNonfinalHit:
+  for F, i, h, C, H, U being set st ec_nonfinal(F, i) & fol_value(F, i, rup_add(h, C, H, U))
+  holds C <> fol_zero
+proof
+  let F, i, h, C, H, U be set;
+  assume Input: ec_nonfinal(F, i) & fol_value(F, i, rup_add(h, C, H, U));
+  Bound: (ex x being set st x = i & (fol_value(F, x, rup_add(h, C, H, U)) implies C <> fol_zero))
+  proof
+    take i;
+    thus thesis by Input, EcNonfinalDef;
+  end;
+  thus thesis by Bound, Input;
+end;
+
+:: At the write position i the old value is replaced. Strictly
+:: earlier positions still have exactly their original values.
+theorem EcOpenCarry:
+  for E, i, s, F, t being set st ec_open(E, i) & fol_successor(i, t) & ec_put_result(E, i, s, F)
+  holds ec_open(F, i)
+proof
+  let E, i, s, F, t be set;
+  assume Input: ec_open(E, i) & fol_successor(i, t) & ec_put_result(E, i, s, F);
+  Strict: (for x being set st x in i holds fol_transitive(x) & not x in x)
+  proof
+    thus thesis by Input, FolSuccessorDef, FolNaturalDef;
+  end;
+  Write: (ec_put_result(E, i, s, F))
+  proof
+    thus thesis by Input;
+  end;
+  All: (for x, h, C, H, U being set st x in i & fol_value(F, x, rup_add(h, C, H, U))
+    holds C <> fol_zero)
+  proof
+    let x, h, C, H, U be set;
+    assume Hit: x in i & fol_value(F, x, rup_add(h, C, H, U));
+    Distinct: (x <> i)
+    proof
+      AtKey: (x in i implies fol_transitive(x) & not x in x)
+      proof
+        thus thesis by Strict;
+      end;
+      Clash: (x = i implies not x in i)
+      proof
+        assume Same: x = i;
+        thus thesis by Same, Hit, AtKey;
+      end;
+      thus thesis by Hit, Clash;
+    end;
+    Law: (ec_put_result(E, i, s, F) implies
+      (fol_value(F, x, rup_add(h, C, H, U)) iff (x = i & rup_add(h, C, H, U) = s) or
+        (x <> i & fol_value(E, x, rup_add(h, C, H, U)))))
+    proof
+      thus thesis by EcPutAt;
+    end;
+    Value: (fol_value(E, x, rup_add(h, C, H, U)))
+    proof
+      thus thesis by Law, Write, Distinct, Hit;
+    end;
+    Ready: (ec_open(E, i) & x in i & fol_value(E, x, rup_add(h, C, H, U)))
+    proof
+      thus thesis by Input, Hit, Value;
+    end;
+    Rule: ((ec_open(E, i) & x in i & fol_value(E, x, rup_add(h, C, H, U))) implies C <> fol_zero)
+    proof
+      thus thesis by EcOpenHit;
+    end;
+    thus thesis by Ready, Rule;
+  end;
+  Prefix: (ex j being set st j = i & ec_open(F, j))
+  proof
+    take i;
+    thus thesis by All, EcOpenDef;
+  end;
+  thus thesis by Prefix;
+end;
+
+theorem EcOpenStep:
+  for E, i, s, F, t being set st ec_open(E, i) & fol_successor(i, t) &
+    ec_put_result(E, i, s, F) & ec_nonfinal(F, i)
+  holds ec_open(F, t)
+proof
+  let E, i, s, F, t be set;
+  assume Input: ec_open(E, i) & fol_successor(i, t) &
+    ec_put_result(E, i, s, F) & ec_nonfinal(F, i);
+  Ready: (ec_open(E, i) & fol_successor(i, t) & ec_put_result(E, i, s, F))
+  proof
+    thus thesis by Input;
+  end;
+  Carry: ((ec_open(E, i) & fol_successor(i, t) & ec_put_result(E, i, s, F)) implies ec_open(F, i))
+  proof
+    thus thesis by EcOpenCarry;
+  end;
+  Prior: (ec_open(F, i))
+  proof
+    thus thesis by Ready, Carry;
+  end;
+  Keys: (for x being object holds (x in t iff x in i or x = i))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  All: (for x, h, C, H, U being set st x in t & fol_value(F, x, rup_add(h, C, H, U))
+    holds C <> fol_zero)
+  proof
+    let x, h, C, H, U be set;
+    assume Hit: x in t & fol_value(F, x, rup_add(h, C, H, U));
+    At: (x in t iff x in i or x = i)
+    proof
+      thus thesis by Keys;
+    end;
+    Old: (x in i implies C <> fol_zero)
+    proof
+      assume Before: x in i;
+      Have: (ec_open(F, i) & x in i & fol_value(F, x, rup_add(h, C, H, U)))
+      proof
+        thus thesis by Prior, Before, Hit;
+      end;
+      Rule: ((ec_open(F, i) & x in i & fol_value(F, x, rup_add(h, C, H, U))) implies C <> fol_zero)
+      proof
+        thus thesis by EcOpenHit;
+      end;
+      thus thesis by Have, Rule;
+    end;
+    Last: (x = i implies C <> fol_zero)
+    proof
+      assume Same: x = i;
+      Value: (fol_value(F, i, rup_add(h, C, H, U)))
+      proof
+        thus thesis by Same, Hit;
+      end;
+      Have: (ec_nonfinal(F, i) & fol_value(F, i, rup_add(h, C, H, U)))
+      proof
+        thus thesis by Input, Value;
+      end;
+      Rule: ((ec_nonfinal(F, i) & fol_value(F, i, rup_add(h, C, H, U))) implies C <> fol_zero)
+      proof
+        thus thesis by EcNonfinalHit;
+      end;
+      thus thesis by Have, Rule;
+    end;
+    thus thesis by Hit, At, Old, Last;
+  end;
+  Prefix: (ex j being set st j = t & ec_open(F, j))
+  proof
+    take t;
+    thus thesis by All, EcOpenDef;
+  end;
+  thus thesis by Prefix;
+end;
+
+:: At line 151 the successor is the full input length. In the
+:: Delete branch line 140 would have returned an error already.
+theorem EcFinishAdd:
+  for E, k, F, n, d, B, P, T being set st ec_open(E, k) & fol_successor(k, n) &
+    ec_add_guard(B, n, n) & ec_put_result(E, k, rup_add(d, B, P, T), F)
+  holds ec_strict_end(F, k)
+proof
+  let E, k, F, n, d, B, P, T be set;
+  assume Input: ec_open(E, k) & fol_successor(k, n) &
+    ec_add_guard(B, n, n) & ec_put_result(E, k, rup_add(d, B, P, T), F);
+  Empty: (B = fol_zero)
+  proof
+    thus thesis by Input, EcAddGuardDef;
+  end;
+  Ready: (ec_open(E, k) & fol_successor(k, n) & ec_put_result(E, k, rup_add(d, B, P, T), F))
+  proof
+    thus thesis by Input;
+  end;
+  Carry: ((ec_open(E, k) & fol_successor(k, n) & ec_put_result(E, k, rup_add(d, B, P, T), F))
+    implies ec_open(F, k))
+  proof
+    thus thesis by EcOpenCarry;
+  end;
+  Prefix: (ec_open(F, k))
+  proof
+    thus thesis by Ready, Carry;
+  end;
+  Old: (for x, h, C, H, U being set st x in k & fol_value(F, x, rup_add(h, C, H, U))
+    holds C <> fol_zero)
+  proof
+    let x, h, C, H, U be set;
+    assume Hit: x in k & fol_value(F, x, rup_add(h, C, H, U));
+    Have: (ec_open(F, k) & x in k & fol_value(F, x, rup_add(h, C, H, U)))
+    proof
+      thus thesis by Prefix, Hit;
+    end;
+    Rule: ((ec_open(F, k) & x in k & fol_value(F, x, rup_add(h, C, H, U))) implies C <> fol_zero)
+    proof
+      thus thesis by EcOpenHit;
+    end;
+    thus thesis by Have, Rule;
+  end;
+  Write: (ec_put_result(E, k, rup_add(d, B, P, T), F) implies fol_value(F, k, rup_add(d, B, P, T)))
+  proof
+    thus thesis by EcWriteRow;
+  end;
+  Value: (fol_value(F, k, rup_add(d, B, P, T)))
+  proof
+    thus thesis by Write, Input;
+  end;
+  Last: (ex h, H, U being set st fol_value(F, k, rup_add(h, fol_zero, H, U)))
+  proof
+    take d;
+    take P;
+    take T;
+    thus thesis by Empty, Value;
+  end;
+  Finish: (ex x being set st x = k & ec_strict_end(F, x))
+  proof
+    take k;
+    thus thesis by Old, Last, EcStrictEndDef;
+  end;
+  thus thesis by Finish;
+end;
+
+:: Project only the two stopping tests and exact event writes from
+:: the successful branches. Other branch checks are still required
+:: for rup_transition. The unused branch arguments are arbitrary.
+definition
+  let E, i, F, t, n, d, B, P, T, D be set;
+  pred EcGuardedWriteDef: ec_guarded_write(E, i, F, t, n, d, B, P, T, D) means
+    (ec_add_guard(B, t, n) & ec_put_result(E, i, rup_add(d, B, P, T), F)) or
+    (t <> n & ec_put_result(E, i, rup_delete(D), F));
+end;
+
+theorem EcLoopContinue:
+  for E, i, F, t, n, d, B, P, T, D being set st ec_open(E, i) & fol_successor(i, t) &
+    ec_guarded_write(E, i, F, t, n, d, B, P, T, D) & t <> n
+  holds ec_open(F, t)
+proof
+  let E, i, F, t, n, d, B, P, T, D be set;
+  assume Input: ec_open(E, i) & fol_successor(i, t) &
+    ec_guarded_write(E, i, F, t, n, d, B, P, T, D) & t <> n;
+  Branch: (ec_guarded_write(E, i, F, t, n, d, B, P, T, D))
+  proof
+    thus thesis by Input;
+  end;
+  Cases: ((ec_add_guard(B, t, n) & ec_put_result(E, i, rup_add(d, B, P, T), F)) or
+    (t <> n & ec_put_result(E, i, rup_delete(D), F)))
+  proof
+    thus thesis by Branch, EcGuardedWriteDef;
+  end;
+  Add: ((ec_add_guard(B, t, n) & ec_put_result(E, i, rup_add(d, B, P, T), F)) implies ec_open(F, t))
+  proof
+    assume Taken: ec_add_guard(B, t, n) & ec_put_result(E, i, rup_add(d, B, P, T), F);
+    Have: (ec_add_guard(B, t, n) & t <> n & ec_put_result(E, i, rup_add(d, B, P, T), F))
+    proof
+      thus thesis by Input, Taken;
+    end;
+    Check: ((ec_add_guard(B, t, n) & t <> n & ec_put_result(E, i, rup_add(d, B, P, T), F))
+      implies ec_nonfinal(F, i))
+    proof
+      thus thesis by EcContinueAdd;
+    end;
+    Last: (ec_nonfinal(F, i))
+    proof
+      thus thesis by Have, Check;
+    end;
+    Ready: (ec_open(E, i) & fol_successor(i, t) & ec_put_result(E, i, rup_add(d, B, P, T), F) &
+      ec_nonfinal(F, i))
+    proof
+      thus thesis by Input, Taken, Last;
+    end;
+    Advance: ((ec_open(E, i) & fol_successor(i, t) & ec_put_result(E, i, rup_add(d, B, P, T), F) &
+      ec_nonfinal(F, i)) implies ec_open(F, t))
+    proof
+      thus thesis by EcOpenStep;
+    end;
+    thus thesis by Ready, Advance;
+  end;
+  Delete: ((t <> n & ec_put_result(E, i, rup_delete(D), F)) implies ec_open(F, t))
+  proof
+    assume Taken: t <> n & ec_put_result(E, i, rup_delete(D), F);
+    Check: (ec_put_result(E, i, rup_delete(D), F) implies ec_nonfinal(F, i))
+    proof
+      thus thesis by EcContinueDelete;
+    end;
+    Last: (ec_nonfinal(F, i))
+    proof
+      thus thesis by Check, Taken;
+    end;
+    Ready: (ec_open(E, i) & fol_successor(i, t) & ec_put_result(E, i, rup_delete(D), F) &
+      ec_nonfinal(F, i))
+    proof
+      thus thesis by Input, Taken, Last;
+    end;
+    Advance: ((ec_open(E, i) & fol_successor(i, t) & ec_put_result(E, i, rup_delete(D), F) &
+      ec_nonfinal(F, i)) implies ec_open(F, t))
+    proof
+      thus thesis by EcOpenStep;
+    end;
+    thus thesis by Ready, Advance;
+  end;
+  Result: (ex j being set st j = t & ec_open(F, j))
+  proof
+    take t;
+    thus thesis by Cases, Add, Delete;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcLoopFinish:
+  for E, k, F, n, d, B, P, T, D being set st ec_open(E, k) & fol_successor(k, n) &
+    ec_guarded_write(E, k, F, n, n, d, B, P, T, D)
+  holds ec_strict_end(F, k)
+proof
+  let E, k, F, n, d, B, P, T, D be set;
+  assume Input: ec_open(E, k) & fol_successor(k, n) &
+    ec_guarded_write(E, k, F, n, n, d, B, P, T, D);
+  Branch: (ec_guarded_write(E, k, F, n, n, d, B, P, T, D))
+  proof
+    thus thesis by Input;
+  end;
+  Cases: ((ec_add_guard(B, n, n) & ec_put_result(E, k, rup_add(d, B, P, T), F)) or
+    (n <> n & ec_put_result(E, k, rup_delete(D), F)))
+  proof
+    thus thesis by Branch, EcGuardedWriteDef;
+  end;
+  Add: (ec_add_guard(B, n, n) & ec_put_result(E, k, rup_add(d, B, P, T), F))
+  proof
+    thus thesis by Cases;
+  end;
+  Ready: (ec_open(E, k) & fol_successor(k, n) & ec_add_guard(B, n, n) &
+    ec_put_result(E, k, rup_add(d, B, P, T), F))
+  proof
+    thus thesis by Input, Add;
+  end;
+  Rule: ((ec_open(E, k) & fol_successor(k, n) & ec_add_guard(B, n, n) &
+    ec_put_result(E, k, rup_add(d, B, P, T), F)) implies ec_strict_end(F, k))
+  proof
+    thus thesis by EcFinishAdd;
+  end;
+  Result: (ex x being set st x = k & ec_strict_end(F, x))
+  proof
+    take k;
+    thus thesis by Ready, Rule;
+  end;
+  thus thesis by Result;
+end;
