@@ -3,6 +3,7 @@
 import formal.fol.syntax, formal.fol.rup, formal.foundation.collections;
 import .rup_link, .rup_append, .rup_witness, .rup_sequence, .rup_write, .rup_successor;
 import ..tracer.values;
+import .rup as R;
 
 theorem EcActiveBound:
   for d, B, V, h, M being set st rup_state_valid(V, h, M) & fol_value(M, d, B)
@@ -12802,4 +12803,530 @@ proof
     thus thesis by Row, Pass, Boundary, Irreflexive;
   end;
   thus thesis by Result;
+end;
+
+:: Relational bodies of TrcLeftDef and TrcRightDef, including the
+:: non-pair fallback. These predicates do not evaluate Tracer calls.
+definition
+  let z be set;
+  pred EcPairShapeDef: ec_pair_shape(z) means
+    ex a, b being set st z = fol_pair(a, b);
+end;
+
+definition
+  let z, u be set;
+  pred EcPayloadDef: ec_payload(z, u) means ex a being set st z = fol_pair(a, u);
+end;
+
+definition
+  let z, t be set;
+  pred EcLeftResultDef: ec_left_result(z, t) means
+    (ec_pair_shape(z) & ec_key_of(t, z)) or (not ec_pair_shape(z) & t = fol_zero);
+end;
+
+definition
+  let z, u be set;
+  pred EcRightResultDef: ec_right_result(z, u) means
+    (ec_pair_shape(z) & ec_payload(z, u)) or (not ec_pair_shape(z) & u = fol_zero);
+end;
+
+definition
+  let p be set;
+  private func EcTagBoxDef: ec_tag_box(p) -> set means
+    for z being object holds (z in it iff z = p);
+end;
+
+definition
+  let a, b be object;
+  private func EcTagBitsDef: ec_tag_bits(a, b) -> set means
+    for z being object holds (z in it iff z = a or z = b);
+end;
+theorem EcSuccessCode:
+  for t being set st t = fol_two
+  holds t <> fol_zero & t <> fol_three
+proof
+  let t be set;
+  assume Tag: t = fol_two;
+  Two: (fol_two = {fol_zero, fol_one})
+  proof
+    thus thesis by FolTwoDef;
+  end;
+  Items: (ex x being set st x = fol_two & fol_zero in x & fol_one in x)
+  proof
+    take {fol_zero, fol_one};
+    thus thesis by Two;
+  end;
+  Zero: (not fol_zero in fol_zero)
+  proof
+    thus thesis by FolZeroDef;
+  end;
+  Index: (fol_one in fol_one iff fol_one = fol_zero)
+  proof
+    thus thesis by EcOneIndex;
+  end;
+  Separate: (fol_one <> fol_zero)
+  proof
+    thus thesis by EcDistinctTags;
+  end;
+  One: (not fol_one in fol_one)
+  proof
+    thus thesis by Index, Separate;
+  end;
+  NoZero: (fol_two = fol_zero implies fol_zero in fol_zero)
+  proof
+    assume Same: fol_two = fol_zero;
+    Hit: (ex x being set st x = fol_zero & fol_zero in x)
+    proof
+      take fol_two;
+      thus thesis by Items, Same;
+    end;
+    thus thesis by Hit;
+  end;
+  NoOne: (fol_two = fol_one implies fol_one in fol_one)
+  proof
+    assume Same: fol_two = fol_one;
+    Hit: (ex x being set st x = fol_one & fol_one in x)
+    proof
+      take fol_two;
+      thus thesis by Items, Same;
+    end;
+    thus thesis by Hit;
+  end;
+  Distinct: (fol_two <> fol_zero & fol_two <> fol_one)
+  proof
+    thus thesis by Zero, One, NoZero, NoOne;
+  end;
+  Form: (fol_two = ec_tag_bits(fol_zero, fol_one))
+  proof
+    thus thesis by FolTwoDef, EcTagBitsDef;
+  end;
+  Cases: (fol_two in fol_two implies fol_two = fol_zero or fol_two = fol_one)
+  proof
+    assume Key: fol_two in fol_two;
+    Hit: (fol_two in ec_tag_bits(fol_zero, fol_one))
+    proof
+      thus thesis by Key, Form;
+    end;
+    thus thesis by Hit, EcTagBitsDef;
+  end;
+  Irreflexive: (not fol_two in fol_two)
+  proof
+    thus thesis by Distinct, Cases;
+  end;
+  Three: (fol_three = {fol_zero, fol_one, fol_two})
+  proof
+    thus thesis by FolThreeDef;
+  end;
+  Above: (ex x being set st x = fol_three & fol_two in x)
+  proof
+    take {fol_zero, fol_one, fol_two};
+    thus thesis by Three;
+  end;
+  NoThree: (fol_two = fol_three implies fol_two in fol_two)
+  proof
+    assume Same: fol_two = fol_three;
+    Hit: (ex x being set st x = fol_two & fol_two in x)
+    proof
+      take fol_three;
+      thus thesis by Above, Same;
+    end;
+    thus thesis by Hit;
+  end;
+  Result: (fol_two <> fol_zero & fol_two <> fol_three)
+  proof
+    thus thesis by Distinct, NoThree, Irreflexive;
+  end;
+  thus thesis by Tag, Result;
+end;
+
+theorem EcTagDecode:
+  for z, t, u being set st ec_key_of(t, z) & ec_payload(z, u)
+  holds z = fol_pair(t, u)
+proof
+  let z, t, u be set;
+  assume Input: ec_key_of(t, z) & ec_payload(z, u);
+  Left: (ex b being set st b in ec_tag_box(b) & z = fol_pair(t, b))
+  proof
+    thus thesis by Input, EcKeyOfDef, EcTagBoxDef;
+  end;
+  Right: (ex a being set st a in ec_tag_box(a) & z = fol_pair(a, u))
+  proof
+    thus thesis by Input, EcPayloadDef, EcTagBoxDef;
+  end;
+  Each: (for b being set st b in ec_tag_box(b) holds z = fol_pair(t, b) implies z = fol_pair(t, u))
+  proof
+    let b be set;
+    assume Guard: b in ec_tag_box(b);
+    assume L: z = fol_pair(t, b);
+    Compare: (for a being set st a in ec_tag_box(a) holds z = fol_pair(a, u) implies z = fol_pair(t, u))
+    proof
+      let a be set;
+      assume Inner: a in ec_tag_box(a);
+      assume R: z = fol_pair(a, u);
+      Pair: (fol_pair(t, b) = fol_pair(a, u))
+      proof
+        thus thesis by L, R;
+      end;
+      Law: (fol_pair(t, b) = fol_pair(a, u) implies t = a & b = u)
+      proof
+        thus thesis by EcPairFields;
+      end;
+      Equal: (ex x being set st x = t & x = a)
+      proof
+        take t;
+        thus thesis by Law, Pair;
+      end;
+      Same: (a = t)
+      proof
+        thus thesis by Equal;
+      end;
+      thus thesis by R, Same;
+    end;
+    thus thesis by Right, Compare;
+  end;
+  thus thesis by Left, Each;
+end;
+
+:: The checked projections in Add reconstruct the exact argument
+:: of lib_ok. No disjunction of possible Algorithm exits is assumed.
+theorem EcOkDecode:
+  for z, U being set st ec_left_result(z, fol_two) & ec_right_result(z, U)
+  holds z = lib_ok(U)
+proof
+  let z, U be set;
+  assume Input: ec_left_result(z, fol_two) & ec_right_result(z, U);
+  Codes: (fol_two = fol_two implies fol_two <> fol_zero & fol_two <> fol_three)
+  proof
+    thus thesis by EcSuccessCode;
+  end;
+  Tag: (fol_two <> fol_zero)
+  proof
+    thus thesis by Codes;
+  end;
+  Left: (ec_pair_shape(z) & ec_key_of(fol_two, z))
+  proof
+    thus thesis by Input, Tag, EcLeftResultDef;
+  end;
+  Fields: (ec_key_of(fol_two, z) & ec_payload(z, U))
+  proof
+    thus thesis by Input, Left, EcRightResultDef;
+  end;
+  Decode: ((ec_key_of(fol_two, z) & ec_payload(z, U)) implies z = fol_pair(fol_two, U))
+  proof
+    thus thesis by EcTagDecode;
+  end;
+  Pair: (z = fol_pair(fol_two, U))
+  proof
+    thus thesis by Fields, Decode;
+  end;
+  Witness: (ex t being set st t = z & t = lib_ok(U))
+  proof
+    take fol_pair(fol_two, U);
+    thus thesis by Pair, LibOkDef;
+  end;
+  thus thesis by Witness;
+end;
+
+:: In particular, kind = fol_two is a resource error inside lib_err.
+:: Its outer tag cannot pass the success test at checker/rup.miz:133.
+theorem EcErrorReject:
+  for z, k, d being set st z = ec_error(k, d)
+  holds not ec_left_result(z, fol_two)
+proof
+  let z, k, d be set;
+  assume Input: z = ec_error(k, d);
+  Codes: (fol_two = fol_two implies fol_two <> fol_zero & fol_two <> fol_three)
+  proof
+    thus thesis by EcSuccessCode;
+  end;
+  Tags: (fol_two <> fol_zero & fol_two <> fol_three)
+  proof
+    thus thesis by Codes;
+  end;
+  Error: (z = lib_err(fol_pair(k, d)))
+  proof
+    thus thesis by Input, EcErrorDef;
+  end;
+  Entry: (ex b being set st z = fol_pair(fol_three, b))
+  proof
+    take fol_pair(k, d);
+    thus thesis by Error, LibErrDef;
+  end;
+  Key: (ec_key_of(fol_three, z))
+  proof
+    thus thesis by Entry, EcKeyOfDef;
+  end;
+  Rule: ((ec_key_of(fol_two, z) & ec_key_of(fol_three, z)) implies fol_two = fol_three)
+  proof
+    thus thesis by EcEntryKey;
+  end;
+  Other: (not ec_key_of(fol_two, z))
+  proof
+    thus thesis by Tags, Key, Rule;
+  end;
+  thus thesis by Other, Tags, EcLeftResultDef;
+end;
+
+theorem EcOrderedWitness:
+  for V, M, C, H, A, U being set st ec_ordered_result(V, M, C, H, A) &
+    ec_left_result(A, fol_two) & ec_right_result(A, U)
+  holds A = lib_ok(U) & rup_ordered(V, M, C, H, U) & rup_literals(V, C)
+proof
+  let V, M, C, H, A, U be set;
+  assume Input: ec_ordered_result(V, M, C, H, A) &
+    ec_left_result(A, fol_two) & ec_right_result(A, U);
+  Decode: ((ec_left_result(A, fol_two) & ec_right_result(A, U)) implies A = lib_ok(U))
+  proof
+    thus thesis by EcOkDecode;
+  end;
+  Ok: (A = lib_ok(U))
+  proof
+    thus thesis by Input, Decode;
+  end;
+  Law: (ec_ordered_result(V, M, C, H, A) &
+    (for u being set st A = lib_ok(u) holds rup_ordered(V, M, C, H, u)))
+  proof
+    thus thesis by Input, EcOrderedResultDef;
+  end;
+  At: (ec_ordered_result(V, M, C, H, A) & (A = lib_ok(U) implies rup_ordered(V, M, C, H, U)))
+  proof
+    thus thesis by Law;
+  end;
+  Ordered: (rup_ordered(V, M, C, H, U))
+  proof
+    thus thesis by Ok, At;
+  end;
+  Clause: (ex D being set st D = C & rup_literals(V, D))
+  proof
+    take C;
+    thus thesis by Ordered, RupOrderedDef;
+  end;
+  thus thesis by Ok, Ordered, Clause;
+end;
+
+:: Partial trace of the early returns in ec_ordered (47-54).
+:: Unreached size outputs are unconstrained. Past the last check A
+:: is unrestricted. No success, loop invariant or execution assumed
+:: from the mere absence of an early error.
+definition
+  let V, M, C, H, L, A be set;
+  pred EcEntryTestsDef: ec_entry_tests(V, M, C, H, L, A) means
+    (not fol_natural(L) implies A = ec_error(fol_zero, L)) &
+    ((fol_natural(L) & (not rup_map(V, M) or not rup_literals(V, C) or
+      not ec_sequence(H))) implies A = ec_error(fol_zero, H));
+end;
+
+definition
+  let V, C, H, L, s, t, n, A be set;
+  pred EcSizeTestsDef: ec_size_tests(V, C, H, L, s, t, n, A) means
+    ec_size_witness(C, s) &
+    (not s in L implies A = ec_error(fol_two, C)) &
+    (s in L implies ec_size_witness(V, t)) &
+    ((s in L & not t in L) implies A = ec_error(fol_two, C)) &
+    ((s in L & t in L) implies ec_size_witness(H, n)) &
+    ((s in L & t in L & n = fol_zero) implies A = ec_error(fol_zero, H)) &
+    ((s in L & t in L & n <> fol_zero & not n in L) implies A = ec_error(fol_two, n));
+end;
+
+definition
+  let V, M, C, H, L, s, t, n, A be set;
+  pred EcOrderedPrefixDef: ec_ordered_prefix(V, M, C, H, L, s, t, n, A) means
+    ec_entry_tests(V, M, C, H, L, A) &
+    ((fol_natural(L) & rup_map(V, M) & rup_literals(V, C) & ec_sequence(H)) implies
+      ec_size_tests(V, C, H, L, s, t, n, A));
+end;
+
+theorem EcEntryPass:
+  for V, M, C, H, L, A being set st ec_entry_tests(V, M, C, H, L, A) &
+    ec_left_result(A, fol_two)
+  holds fol_natural(L) & rup_map(V, M) & rup_literals(V, C) & ec_sequence(H)
+proof
+  let V, M, C, H, L, A be set;
+  assume Input: ec_entry_tests(V, M, C, H, L, A) & ec_left_result(A, fol_two);
+  Limit: (A = ec_error(fol_zero, L) implies not ec_left_result(A, fol_two))
+  proof
+    thus thesis by EcErrorReject;
+  end;
+  Data: (A = ec_error(fol_zero, H) implies not ec_left_result(A, fol_two))
+  proof
+    thus thesis by EcErrorReject;
+  end;
+  Good: (A <> ec_error(fol_zero, L) & A <> ec_error(fol_zero, H))
+  proof
+    thus thesis by Input, Limit, Data;
+  end;
+  Tests: ((not fol_natural(L) implies A = ec_error(fol_zero, L)) &
+    ((fol_natural(L) & (not rup_map(V, M) or not rup_literals(V, C) or
+      not ec_sequence(H))) implies A = ec_error(fol_zero, H)))
+  proof
+    thus thesis by Input, EcEntryTestsDef;
+  end;
+  Natural: (ex x being set st x = L & fol_natural(x))
+  proof
+    take L;
+    thus thesis by Tests, Good;
+  end;
+  thus thesis by Natural, Good, Tests;
+end;
+
+definition
+  let C, V, H, L, s, t, n be set;
+  pred EcSizePassDef: ec_sizes_pass(C, V, H, L, s, t, n) means
+    ec_size_witness(C, s) & s in L & ec_size_witness(V, t) & t in L &
+    ec_size_witness(H, n) & n <> fol_zero & n in L;
+end;
+
+theorem EcSizePass:
+  for V, C, H, L, s, t, n, A being set st ec_size_tests(V, C, H, L, s, t, n, A) &
+    ec_left_result(A, fol_two)
+  holds ec_sizes_pass(C, V, H, L, s, t, n)
+proof
+  let V, C, H, L, s, t, n, A be set;
+  assume Input: ec_size_tests(V, C, H, L, s, t, n, A) & ec_left_result(A, fol_two);
+  Bound: (A = ec_error(fol_two, C) implies not ec_left_result(A, fol_two))
+  proof
+    thus thesis by EcErrorReject;
+  end;
+  Empty: (A = ec_error(fol_zero, H) implies not ec_left_result(A, fol_two))
+  proof
+    thus thesis by EcErrorReject;
+  end;
+  Length: (A = ec_error(fol_two, n) implies not ec_left_result(A, fol_two))
+  proof
+    thus thesis by EcErrorReject;
+  end;
+  Good: (A <> ec_error(fol_two, C) & A <> ec_error(fol_zero, H) & A <> ec_error(fol_two, n))
+  proof
+    thus thesis by Input, Bound, Empty, Length;
+  end;
+  First: (ec_size_witness(C, s) &
+    (not s in L implies A = ec_error(fol_two, C)) &
+    (s in L implies ec_size_witness(V, t)) &
+    ((s in L & not t in L) implies A = ec_error(fol_two, C)))
+  proof
+    thus thesis by Input, EcSizeTestsDef;
+  end;
+  Next: (ec_size_tests(V, C, H, L, s, t, n, A) &
+    ((s in L & t in L) implies ec_size_witness(H, n)))
+  proof
+    thus thesis by Input, EcSizeTestsDef;
+  end;
+  Valid: (A <> ec_error(fol_two, C))
+  proof
+    thus thesis by Good;
+  end;
+  ValidHints: (A <> ec_error(fol_zero, H) & A <> ec_error(fol_two, n))
+  proof
+    thus thesis by Good;
+  end;
+  Sizes: (ec_size_witness(C, s) & s in L & ec_size_witness(V, t) & t in L)
+  proof
+    thus thesis by First, Valid;
+  end;
+  Both: (s in L & t in L)
+  proof
+    thus thesis by Sizes;
+  end;
+  Shape: (ec_size_witness(H, n))
+  proof
+    thus thesis by Both, Next;
+  end;
+  Check: (((s in L & t in L & n = fol_zero) implies A = ec_error(fol_zero, H)) &
+    ((s in L & t in L & n <> fol_zero & not n in L) implies A = ec_error(fol_two, n)))
+  proof
+    thus thesis by Input, EcSizeTestsDef;
+  end;
+  Hints: (ex k being set st k = n & k <> fol_zero & k in L)
+  proof
+    take n;
+    thus thesis by Both, Check, ValidHints;
+  end;
+  Checked: (ec_size_witness(H, n) & n <> fol_zero & n in L)
+  proof
+    thus thesis by Hints, Shape;
+  end;
+  thus thesis by Sizes, Checked, EcSizePassDef;
+end;
+
+:: The success path at lines 132-135 consumes the same U that the
+:: one-way postcondition specifies. The size bound for insertion is
+:: obtained from the early-return trace, not from that postcondition.
+theorem EcAddBound:
+  for V, M, C, H, L, s, t, n, A, U, j being set st
+    ec_bounded_map(V, M, L) & ec_ordered_prefix(V, M, C, H, L, s, t, n, A) &
+    ec_ordered_result(V, M, C, H, A) & ec_left_result(A, fol_two) & ec_right_result(A, U)
+  holds rup_ordered(V, M, C, H, U) & ec_bounded_map(V, trc_put(M, j, C), L) &
+    ec_sizes_pass(C, V, H, L, s, t, n)
+proof
+  let V, M, C, H, L, s, t, n, A, U, j be set;
+  assume Input: ec_bounded_map(V, M, L) & ec_ordered_prefix(V, M, C, H, L, s, t, n, A) &
+    ec_ordered_result(V, M, C, H, A) & ec_left_result(A, fol_two) & ec_right_result(A, U);
+  Trace: (ec_entry_tests(V, M, C, H, L, A) &
+    ((fol_natural(L) & rup_map(V, M) & rup_literals(V, C) & ec_sequence(H)) implies
+      ec_size_tests(V, C, H, L, s, t, n, A)))
+  proof
+    thus thesis by Input, EcOrderedPrefixDef;
+  end;
+  Start: ((ec_entry_tests(V, M, C, H, L, A) & ec_left_result(A, fol_two)) implies
+    fol_natural(L) & rup_map(V, M) & rup_literals(V, C) & ec_sequence(H))
+  proof
+    thus thesis by EcEntryPass;
+  end;
+  Tag: (ec_left_result(A, fol_two))
+  proof
+    thus thesis by Input;
+  end;
+  Entry: (ec_entry_tests(V, M, C, H, L, A))
+  proof
+    thus thesis by Trace;
+  end;
+  Valid: (fol_natural(L) & rup_map(V, M) & rup_literals(V, C) & ec_sequence(H))
+  proof
+    thus thesis by Entry, Start, Tag;
+  end;
+  Tests: (ec_size_tests(V, C, H, L, s, t, n, A))
+  proof
+    thus thesis by Trace, Valid;
+  end;
+  Pass: ((ec_size_tests(V, C, H, L, s, t, n, A) & ec_left_result(A, fol_two)) implies
+    ec_sizes_pass(C, V, H, L, s, t, n))
+  proof
+    thus thesis by EcSizePass;
+  end;
+  Sizes: (ec_sizes_pass(C, V, H, L, s, t, n))
+  proof
+    thus thesis by Tests, Tag, Pass;
+  end;
+  Decode: ((ec_ordered_result(V, M, C, H, A) & ec_left_result(A, fol_two) &
+    ec_right_result(A, U)) implies A = lib_ok(U) & rup_ordered(V, M, C, H, U) & rup_literals(V, C))
+  proof
+    thus thesis by EcOrderedWitness;
+  end;
+  Contract: (ec_ordered_result(V, M, C, H, A) & ec_left_result(A, fol_two) & ec_right_result(A, U))
+  proof
+    thus thesis by Input;
+  end;
+  Accepted: (rup_ordered(V, M, C, H, U) & rup_literals(V, C))
+  proof
+    thus thesis by Contract, Decode;
+  end;
+  Clause: (ec_size_witness(C, s) & s in L)
+  proof
+    thus thesis by Sizes, EcSizePassDef;
+  end;
+  Put: ((ec_bounded_map(V, M, L) & rup_literals(V, C) & ec_size_witness(C, s) & s in L)
+    implies ec_bounded_map(V, trc_put(M, j, C), L))
+  proof
+    thus thesis by EcBoundedPut;
+  end;
+  Old: (ec_bounded_map(V, M, L))
+  proof
+    thus thesis by Input;
+  end;
+  New: (ex k being set st k = j & ec_bounded_map(V, trc_put(M, k, C), L))
+  proof
+    take j;
+    thus thesis by Old, Put, Clause, Accepted;
+  end;
+  thus thesis by Accepted, New, Sizes;
 end;
