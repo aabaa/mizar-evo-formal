@@ -2,7 +2,7 @@
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
-# --trace, --history, --initial, --ending and --hints select distinct mutations in the same module.
+# --trace, --history, --initial, --ending, --hints and --scan select distinct mutations in the same module.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,7 +10,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -69,6 +69,15 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --scan ]]; then
+  reject lost_earlier_literals '/^  pred EcVisitDef:/,/^end;/s/z in A or //'
+  reject skipped_satisfaction_test '/^theorem EcScanStep:/,/^  Shape:/s/ \& not l in T//'
+  reject zero_variable '/^theorem EcFlipMake:/,/^  Signs:/s/ \& v <> fol_zero//'
+  reject wrong_sign '/^  pred EcScanSignDef:/,/^end;/s/s = fol_one implies t = fol_zero/s = fol_one implies t = fol_one/'
+  reject dropped_unblocked_literal '/^  pred EcScanBranchDef:/,/^end;/s/ec_visit(R, fol_pair(s, v), S)/S = R/'
+  exit 0
+fi
 
 if [[ $mode = --hints ]]; then
   reject unit_at_last '/^theorem EcHintBefore:/,/^  Shape:/s/ \& j <> n//'
