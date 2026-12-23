@@ -2,7 +2,7 @@
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
-# --trace and --history check the same module with separate sets of mutations.
+# --trace, --history and --initial select distinct mutations in the same module.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,7 +10,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -69,6 +69,15 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --initial ]]; then
+  reject no_input_function '/^theorem EcClauseUnique:/,/^  Source:/s/fol_sequence(C0, m) \& //'
+  reject lost_old_clauses '/^theorem EcShiftStep:/,/^  Data:/s/ \& fol_subset(M, N)//'
+  reject zero_based_id '/^theorem EcSeedStep:/,/^  Prefix:/s/ec_put_result(M, j, C, N)/ec_put_result(M, i, C, N)/'
+  reject unrelated_clause '/^theorem EcSeedStep:/,/^  Prefix:/s/fol_value(C0, i, C)/fol_value(C0, i, fol_zero)/'
+  reject unchecked_map '/^theorem EcSeedComplete:/,/^  Seed:/s/ \& rup_map(V, M)//'
+  exit 0
+fi
 
 if [[ $mode = --history ]]; then
   reject lost_inclusion '/^theorem EcFilledStep:/,/^  Keys:/s/ \& fol_subset(Z, W)//'
