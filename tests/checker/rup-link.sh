@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
-# Default: #148. Later steps: --append, --witness, --sequence, --write and --successor.
+# Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,26 +10,30 @@ mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 case "${1-}" in
   '') module=rup_link ;;
-  --append|--witness|--sequence|--write|--successor)
+  --append|--witness|--sequence|--write|--successor|--transition)
     module=rup_append
     mkdir "$work/src/foundation"
     cp formal/foundation/{integers,collections}.miz "$work/src/foundation/"
     cp checker/rup_link.miz "$work/src/checker/"
-    if [[ $1 = --witness || $1 = --sequence || $1 = --write || $1 = --successor ]]; then
+    if [[ $1 = --witness || $1 = --sequence || $1 = --write || $1 = --successor || $1 = --transition ]]; then
       module=rup_witness
       cp checker/rup_append.miz "$work/src/checker/"
     fi
-    if [[ $1 = --sequence || $1 = --write || $1 = --successor ]]; then
+    if [[ $1 = --sequence || $1 = --write || $1 = --successor || $1 = --transition ]]; then
       module=rup_sequence
       cp checker/rup_witness.miz "$work/src/checker/"
     fi
-    if [[ $1 = --write || $1 = --successor ]]; then
+    if [[ $1 = --write || $1 = --successor || $1 = --transition ]]; then
       module=rup_write
       cp checker/rup_sequence.miz "$work/src/checker/"
     fi
-    if [[ $1 = --successor ]]; then
+    if [[ $1 = --successor || $1 = --transition ]]; then
       module=rup_successor
       cp checker/rup_write.miz "$work/src/checker/"
+    fi
+    if [[ $1 = --transition ]]; then
+      module=rup_transition
+      cp checker/rup_successor.miz "$work/src/checker/"
     fi
     ;;
   *) exit 2 ;;
@@ -62,6 +66,15 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $module = rup_transition ]]; then
+  reject reused_id '/^theorem EcOldKeysBelow:/,/^  Order:/s/h in j/h = j/'
+  reject unchecked_hints '/^theorem EcAddTransition:/,/^  Prior:/s/ \& rup_ordered(V, M, C, H, U)//'
+  reject inactive_delete '/^theorem EcDeleteTransition:/,/^  Diff:/s/ \& ec_active_keys(M, D)//'
+  reject overwritten_state '/^theorem EcTraceWrite:/,/^  Next:/s/ec_put_result(Z, t,/ec_put_result(Z, i,/'
+  reject wrong_event '/^theorem EcTraceOutput:/,/^  Ready:/s/ec_put_result(E, i, s,/ec_put_result(E, i, r,/'
+  exit 0
+fi
 
 if [[ $module = rup_successor ]]; then
   reject omit_top '/^  private func EcNextDef:/,/^end;/s/z in n or z = n/z in n/'
