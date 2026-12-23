@@ -4991,3 +4991,538 @@ proof
   end;
   thus thesis by Result;
 end;
+
+:: Bridge a total sequence row to a bounded witness. Project the
+:: second coordinate with the same ordered-pair code as EcFlipRead.
+definition
+  let E be set;
+  private func EcImageDef: ec_image(E) -> set means
+    for x being object holds (x in it iff ex t being object st ec_literal(t, x) in E);
+end;
+
+definition
+  let E, i, R be set;
+  pred EcMemberRowDef: ec_member_row(E, i, R) means
+    ex x being set st x in R & fol_value(E, i, x);
+end;
+
+theorem EcEnumTotal:
+  for E, n, R, i being set st lib_enumerates(E, n, R) & i in n
+  holds ec_member_row(E, i, R)
+proof
+  let E, n, R, i be set;
+  assume Input: lib_enumerates(E, n, R) & i in n;
+  Sequence: (fol_sequence(E, n))
+  proof
+    thus thesis by Input, LibEnumeratesDef;
+  end;
+  Graph: (for k being set st k in n holds
+    (ex x being set st fol_value(E, k, x)) &
+    (for x, y being set st fol_value(E, k, x) & fol_value(E, k, y) holds x = y))
+  proof
+    thus thesis by Sequence, FolSequenceDef, FolGraphDef;
+  end;
+  Row: (ex k being set st k = i & ex x being set st fol_value(E, k, x))
+  proof
+    take i;
+    thus thesis by Input, Graph;
+  end;
+  Bounded: (ex x being set st x in ec_image(E) & fol_value(E, i, x))
+  proof
+    thus thesis by Row, FolValueDef, EcImageDef, FolPairDef, EcLiteralDef, EcBitsDef;
+  end;
+  Range: (for x being set holds (x in R iff
+    ex t being set st t in n & fol_value(E, t, x)))
+  proof
+    thus thesis by Input, LibEnumeratesDef;
+  end;
+  Each: (for x being set st x in ec_image(E) holds
+    fol_value(E, i, x) implies ec_member_row(E, i, R))
+  proof
+    let x be set;
+    assume Projected: x in ec_image(E);
+    assume Hit: fol_value(E, i, x);
+    Index: (ex t being set st t in n & fol_value(E, t, x))
+    proof
+      take i;
+      thus thesis by Input, Hit;
+    end;
+    Listed: (ec_listed(E, n, x))
+    proof
+      thus thesis by Index, EcListedDef;
+    end;
+    At: (x in R iff ec_listed(E, n, x))
+    proof
+      thus thesis by Range, EcListedDef;
+    end;
+    Witness: (ex y being set st y in R & fol_value(E, i, y))
+    proof
+      take x;
+      thus thesis by Listed, At, Hit;
+    end;
+    thus thesis by Witness, EcMemberRowDef;
+  end;
+  thus thesis by Bounded, Each;
+end;
+
+theorem EcEnumLoneAt:
+  for E, n, R, v, i being set st lib_enumerates(E, n, R) & ec_lone(R, v) & i in n
+  holds fol_value(E, i, v)
+proof
+  let E, n, R, v, i be set;
+  assume Input: lib_enumerates(E, n, R) & ec_lone(R, v) & i in n;
+  Total: ((lib_enumerates(E, n, R) & i in n) implies ec_member_row(E, i, R))
+  proof
+    thus thesis by EcEnumTotal;
+  end;
+  Row: (ec_member_row(E, i, R))
+  proof
+    thus thesis by Total, Input;
+  end;
+  Only: (for z being object holds (z in R iff z = v))
+  proof
+    thus thesis by Input, EcLoneDef;
+  end;
+  Each: (for x being set st x in R holds fol_value(E, i, x) implies fol_value(E, i, v))
+  proof
+    let x be set;
+    assume Key: x in R;
+    assume Hit: fol_value(E, i, x);
+    At: (x in R iff x = v)
+    proof
+      thus thesis by Only;
+    end;
+    Equal: (x = v)
+    proof
+      thus thesis by Key, At;
+    end;
+    thus thesis by Hit, Equal;
+  end;
+  Result: (ex k being set st k = i & fol_value(E, k, v))
+  proof
+    take i;
+    thus thesis by Row, Each, EcMemberRowDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcEnumLoneIndex:
+  for E, n, R, v, i, j being set st lib_enumerates(E, n, R) & ec_lone(R, v) &
+    i in n & j in n
+  holds i = j
+proof
+  let E, n, R, v, i, j be set;
+  assume Input: lib_enumerates(E, n, R) & ec_lone(R, v) & i in n & j in n;
+  First: ((lib_enumerates(E, n, R) & ec_lone(R, v) & i in n) implies fol_value(E, i, v))
+  proof
+    thus thesis by EcEnumLoneAt;
+  end;
+  Second: ((lib_enumerates(E, n, R) & ec_lone(R, v) & j in n) implies fol_value(E, j, v))
+  proof
+    thus thesis by EcEnumLoneAt;
+  end;
+  Rows: (i in n & j in n & fol_value(E, i, v) & fol_value(E, j, v))
+  proof
+    thus thesis by Input, First, Second;
+  end;
+  Distinct: (ec_distinct(E, n))
+  proof
+    thus thesis by Input, LibEnumeratesDef, EcDistinctDef;
+  end;
+  Rule: (ec_distinct(E, n) &
+    ((i in n & j in n & fol_value(E, i, v) & fol_value(E, j, v)) implies i = j))
+  proof
+    thus thesis by Distinct, EcDistinctDef;
+  end;
+  Result: (ex k being set st k = i & k = j)
+  proof
+    take i;
+    thus thesis by Rows, Rule;
+  end;
+  thus thesis by Result;
+end;
+
+:: The unique index is zero. A member of i would itself be an
+:: index by transitivity of n, forcing i in i.
+theorem EcEnumLoneZero:
+  for E, n, R, v, i being set st lib_enumerates(E, n, R) & ec_lone(R, v) & i in n
+  holds i = fol_zero
+proof
+  let E, n, R, v, i be set;
+  assume Input: lib_enumerates(E, n, R) & ec_lone(R, v) & i in n;
+  Natural: (fol_natural(n) & i in n)
+  proof
+    thus thesis by Input, LibEnumeratesDef, FolSequenceDef;
+  end;
+  Order: (fol_transitive(n) & (for k being set st k in n holds
+    fol_transitive(k) & not k in k))
+  proof
+    thus thesis by Natural, FolNaturalDef;
+  end;
+  Lower: (fol_transitive(i) & not i in i)
+  proof
+    thus thesis by Order, Natural;
+  end;
+  Sub: (fol_subset(i, n))
+  proof
+    thus thesis by Order, Natural, FolTransitiveDef;
+  end;
+  Sets: (for z being object st z in i holds ex y being set st z = y)
+  proof
+    thus thesis by Lower, FolTransitiveDef, FolSetMembersDef;
+  end;
+  Each: (for x being set st x in i holds i in i)
+  proof
+    let x be set;
+    assume Key: x in i;
+    Index: (x in n)
+    proof
+      thus thesis by Key, Sub, FolSubsetDef;
+    end;
+    Same: ((lib_enumerates(E, n, R) & ec_lone(R, v) & i in n & x in n) implies i = x)
+    proof
+      thus thesis by EcEnumLoneIndex;
+    end;
+    Equal: (i = x)
+    proof
+      thus thesis by Input, Index, Same;
+    end;
+    thus thesis by Equal, Key;
+  end;
+  Empty: (for z being object holds (z in i iff z in fol_zero))
+  proof
+    let z be object;
+    Rule: (z in i implies i in i)
+    proof
+      assume Key: z in i;
+      Witness: (ex x being set st z = x)
+      proof
+        thus thesis by Key, Sets;
+      end;
+      thus thesis by Key, Witness, Each;
+    end;
+    thus thesis by Rule, Lower, FolZeroDef;
+  end;
+  Result: (ex t being set st t = i & t = fol_zero)
+  proof
+    take i;
+    thus thesis by Empty;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcEnumLoneLength:
+  for E, n, R, v being set st lib_enumerates(E, n, R) & ec_lone(R, v)
+  holds n = fol_one
+proof
+  let E, n, R, v be set;
+  assume Input: lib_enumerates(E, n, R) & ec_lone(R, v);
+  Law: (for z being object holds (z in R iff z = v))
+  proof
+    thus thesis by Input, EcLoneDef;
+  end;
+  At: (v in R iff v = v)
+  proof
+    thus thesis by Law;
+  end;
+  Range: (for y being set holds (y in R iff
+    ex i being set st i in n & fol_value(E, i, y)))
+  proof
+    thus thesis by Input, LibEnumeratesDef;
+  end;
+  Hit: (v in R iff ec_listed(E, n, v))
+  proof
+    thus thesis by Range, EcListedDef;
+  end;
+  Present: (ec_listed(E, n, v))
+  proof
+    thus thesis by At, Hit;
+  end;
+  Each: (for i being set st i in n holds i = fol_zero)
+  proof
+    let i be set;
+    assume Key: i in n;
+    Rule: ((lib_enumerates(E, n, R) & ec_lone(R, v) & i in n) implies i = fol_zero)
+    proof
+      thus thesis by EcEnumLoneZero;
+    end;
+    thus thesis by Key, Input, Rule;
+  end;
+  First: (for i being set st i in n holds fol_zero in n)
+  proof
+    let i be set;
+    assume Key: i in n;
+    Equal: (i = fol_zero)
+    proof
+      thus thesis by Key, Each;
+    end;
+    thus thesis by Key, Equal;
+  end;
+  Start: (fol_zero in n)
+  proof
+    thus thesis by Present, First, EcListedDef;
+  end;
+  Natural: (fol_natural(n))
+  proof
+    thus thesis by Input, LibEnumeratesDef, FolSequenceDef;
+  end;
+  Transitive: (fol_transitive(n))
+  proof
+    thus thesis by Natural, FolNaturalDef;
+  end;
+  Sets: (for z being object st z in n holds ex i being set st z = i)
+  proof
+    thus thesis by Transitive, FolTransitiveDef, FolSetMembersDef;
+  end;
+  Only: (for z being object holds (z in n iff z = fol_zero))
+  proof
+    let z be object;
+    Forward: (z in n implies z = fol_zero)
+    proof
+      assume Key: z in n;
+      Witness: (ex i being set st z = i)
+      proof
+        thus thesis by Key, Sets;
+      end;
+      thus thesis by Key, Witness, Each;
+    end;
+    Back: (z = fol_zero implies z in n)
+    proof
+      assume Same: z = fol_zero;
+      thus thesis by Start, Same;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  Shape: (for z being object holds (z in n iff z in ec_bits(fol_zero, fol_zero)))
+  proof
+    thus thesis by Only, EcBitsDef;
+  end;
+  Result: (ex B being set st n = B & B = fol_one)
+  proof
+    take ec_bits(fol_zero, fol_zero);
+    thus thesis by Shape, FolOneDef, EcBitsDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: In particular a length-one enumeration cannot have empty range.
+theorem EcEnumNonempty:
+  for E, n, R, i being set st lib_enumerates(E, n, R) & i in n
+  holds R <> fol_zero
+proof
+  let E, n, R, i be set;
+  assume Input: lib_enumerates(E, n, R) & i in n;
+  Rule: ((lib_enumerates(E, n, R) & i in n) implies ec_member_row(E, i, R))
+  proof
+    thus thesis by EcEnumTotal;
+  end;
+  Row: (ec_member_row(E, i, R))
+  proof
+    thus thesis by Rule, Input;
+  end;
+  Empty: (R = fol_zero implies not ec_member_row(E, i, R))
+  proof
+    assume Same: R = fol_zero;
+    thus thesis by Same, FolZeroDef, EcMemberRowDef;
+  end;
+  Result: (ex A being set st A = R & A <> fol_zero)
+  proof
+    take R;
+    thus thesis by Row, Empty;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcEnumOneIff:
+  for E, n, R being set st lib_enumerates(E, n, R)
+  holds (n = fol_one iff ec_singleton(R))
+proof
+  let E, n, R be set;
+  assume Input: lib_enumerates(E, n, R);
+  Forward: (n = fol_one implies ec_singleton(R))
+  proof
+    assume Same: n = fol_one;
+    Size: (lib_enumerates(E, fol_one, R))
+    proof
+      thus thesis by Same, Input;
+    end;
+    Index: (fol_zero in fol_one iff fol_zero = fol_zero)
+    proof
+      thus thesis by EcOneIndex;
+    end;
+    Rule: ((lib_enumerates(E, fol_one, R) & fol_zero in fol_one) implies R <> fol_zero)
+    proof
+      thus thesis by EcEnumNonempty;
+    end;
+    Ready: (lib_enumerates(E, fol_one, R) & R <> fol_zero)
+    proof
+      thus thesis by Size, Index, Rule;
+    end;
+    Single: ((lib_enumerates(E, fol_one, R) & R <> fol_zero) implies ec_singleton(R))
+    proof
+      thus thesis by EcOneSingleton;
+    end;
+    thus thesis by Single, Ready;
+  end;
+  Each: (for v being set st v in R holds ec_lone(R, v) implies n = fol_one)
+  proof
+    let v be set;
+    assume Key: v in R;
+    assume Only: ec_lone(R, v);
+    Rule: ((lib_enumerates(E, n, R) & ec_lone(R, v)) implies n = fol_one)
+    proof
+      thus thesis by EcEnumLoneLength;
+    end;
+    thus thesis by Rule, Input, Only;
+  end;
+  Back: (ec_singleton(R) implies n = fol_one)
+  proof
+    assume Single: ec_singleton(R);
+    thus thesis by Each, Single, EcSingletonDef;
+  end;
+  Result: (ex k being set st k = n & (k = fol_one iff ec_singleton(R)))
+  proof
+    take n;
+    thus thesis by Forward, Back;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcEnumZeroIff:
+  for E, n, R being set st lib_enumerates(E, n, R)
+  holds (n = fol_zero iff R = fol_zero)
+proof
+  let E, n, R be set;
+  assume Input: lib_enumerates(E, n, R);
+  Forward: (n = fol_zero implies R = fol_zero)
+  proof
+    assume Same: n = fol_zero;
+    Size: (lib_enumerates(E, fol_zero, R))
+    proof
+      thus thesis by Same, Input;
+    end;
+    Range: (for y being set holds (y in R iff
+      ex i being set st i in fol_zero & fol_value(E, i, y)))
+    proof
+      thus thesis by Size, LibEnumeratesDef;
+    end;
+    Sets: (for z being object st z in R holds ex y being set st z = y)
+    proof
+      thus thesis by Input, LibEnumeratesDef, FolSetMembersDef;
+    end;
+    Each: (for y being set st y in R holds y in fol_zero)
+    proof
+      let y be set;
+      assume Key: y in R;
+      At: (y in R iff ec_listed(E, fol_zero, y))
+      proof
+        thus thesis by Range, EcListedDef;
+      end;
+      thus thesis by Key, At, EcListedDef, FolZeroDef;
+    end;
+    Empty: (for z being object holds (z in R iff z in fol_zero))
+    proof
+      let z be object;
+      Rule: (z in R implies z in fol_zero)
+      proof
+        assume Key: z in R;
+        Witness: (ex y being set st z = y)
+        proof
+          thus thesis by Key, Sets;
+        end;
+        thus thesis by Key, Witness, Each;
+      end;
+      thus thesis by Rule, FolZeroDef;
+    end;
+    thus thesis by Empty;
+  end;
+  Back: (R = fol_zero implies n = fol_zero)
+  proof
+    assume Same: R = fol_zero;
+    Natural: (fol_natural(n))
+    proof
+      thus thesis by Input, LibEnumeratesDef, FolSequenceDef;
+    end;
+    Transitive: (fol_transitive(n))
+    proof
+      thus thesis by Natural, FolNaturalDef;
+    end;
+    Sets: (for z being object st z in n holds ex i being set st z = i)
+    proof
+      thus thesis by Transitive, FolTransitiveDef, FolSetMembersDef;
+    end;
+    Each: (for i being set st i in n holds R <> fol_zero)
+    proof
+      let i be set;
+      assume Key: i in n;
+      Rule: ((lib_enumerates(E, n, R) & i in n) implies R <> fol_zero)
+      proof
+        thus thesis by EcEnumNonempty;
+      end;
+      thus thesis by Key, Input, Rule;
+    end;
+    Empty: (for z being object holds (z in n iff z in fol_zero))
+    proof
+      let z be object;
+      Rule: (z in n implies R <> fol_zero)
+      proof
+        assume Key: z in n;
+        Witness: (ex i being set st z = i)
+        proof
+          thus thesis by Key, Sets;
+        end;
+        thus thesis by Key, Witness, Each;
+      end;
+      thus thesis by Same, Rule, FolZeroDef;
+    end;
+    thus thesis by Empty;
+  end;
+  Result: (ex k being set st k = n & (k = fol_zero iff R = fol_zero))
+  proof
+    take n;
+    thus thesis by Forward, Back;
+  end;
+  thus thesis by Result;
+end;
+
+:: Compare the enumeration certified by EcScanEnumeration with any
+:: witness of TrcSizeDef for the same residual. These are exactly
+:: the empty and unit tests in checker/rup.miz, lines 76 and 81.
+theorem EcSizeAgreement:
+  for E, n, F, m, R being set st lib_enumerates(E, n, R) & lib_enumerates(F, m, R)
+  holds (n = fol_zero iff m = fol_zero) & (n = fol_one iff m = fol_one)
+proof
+  let E, n, F, m, R be set;
+  assume Input: lib_enumerates(E, n, R) & lib_enumerates(F, m, R);
+  EmptyLeft: (lib_enumerates(E, n, R) implies (n = fol_zero iff R = fol_zero))
+  proof
+    thus thesis by EcEnumZeroIff;
+  end;
+  EmptyRight: (lib_enumerates(F, m, R) implies (m = fol_zero iff R = fol_zero))
+  proof
+    thus thesis by EcEnumZeroIff;
+  end;
+  Empty: (n = fol_zero iff m = fol_zero)
+  proof
+    thus thesis by Input, EmptyLeft, EmptyRight;
+  end;
+  UnitLeft: (lib_enumerates(E, n, R) implies (n = fol_one iff ec_singleton(R)))
+  proof
+    thus thesis by EcEnumOneIff;
+  end;
+  UnitRight: (lib_enumerates(F, m, R) implies (m = fol_one iff ec_singleton(R)))
+  proof
+    thus thesis by EcEnumOneIff;
+  end;
+  Unit: (n = fol_one iff m = fol_one)
+  proof
+    thus thesis by Input, UnitLeft, UnitRight;
+  end;
+  Result: (ex k being set st k = n &
+    (k = fol_zero iff m = fol_zero) & (k = fol_one iff m = fol_one))
+  proof
+    take n;
+    thus thesis by Empty, Unit;
+  end;
+  thus thesis by Result;
+end;
