@@ -8591,3 +8591,417 @@ proof
   end;
   thus thesis by Ready, EcEnumerableDef;
 end;
+
+:: Collect the extremal elements by separation on A. Their
+:: memberships can then be used directly as witness guards.
+definition
+  let S be set;
+  pred EcInhabitedDef: ec_inhabited(S) means ex a being set st a in S;
+end;
+
+definition
+  let A be set;
+  private func EcMinimaDef: ec_minima(A) -> set means
+    for z being object holds (z in it iff z in A &
+      (for x being set st x in A holds z = x or z in x));
+end;
+
+definition
+  let A be set;
+  private func EcMaximaDef: ec_maxima(A) -> set means
+    for z being object holds (z in it iff z in A &
+      (ex i being set st z = i & (for x being set st x in A holds x = i or x in i)));
+end;
+
+theorem EcExtremeSets:
+  for A being set holds (ec_minimum(A) iff ec_inhabited(ec_minima(A))) &
+    (ec_upper(A) iff ec_inhabited(ec_maxima(A)))
+proof
+  let A be set;
+  Low: (ec_minimum(A) iff ec_inhabited(ec_minima(A)))
+  proof
+    thus thesis by EcMinimumDef, EcInhabitedDef, EcMinimaDef;
+  end;
+  High: (ec_upper(A) iff ec_inhabited(ec_maxima(A)))
+  proof
+    thus thesis by EcUpperDef, EcInhabitedDef, EcMaximaDef;
+  end;
+  Result: (ex B being set st B = A & (ec_minimum(B) iff ec_inhabited(ec_minima(B))) &
+    (ec_upper(B) iff ec_inhabited(ec_maxima(B))))
+  proof
+    take A;
+    thus thesis by Low, High;
+  end;
+  thus thesis by Result;
+end;
+
+:: Discharge the guarded least-element formulation used by EcReachAll.
+theorem EcMinimumLower:
+  for A being set st ec_minimum(A)
+  holds ec_lower(A)
+proof
+  let A be set;
+  assume Old: ec_minimum(A);
+  Extrema: ((ec_minimum(A) iff ec_inhabited(ec_minima(A))) &
+    (ec_upper(A) iff ec_inhabited(ec_maxima(A))))
+  proof
+    thus thesis by EcExtremeSets;
+  end;
+  Found: (ec_inhabited(ec_minima(A)))
+  proof
+    thus thesis by Old, Extrema;
+  end;
+  Each: (for a being set st a in ec_minima(A) holds ec_lower(A))
+  proof
+    let a be set;
+    assume Key: a in ec_minima(A);
+    Least: (a in A & (for x being set st x in A holds a = x or a in x))
+    proof
+      thus thesis by Key, EcMinimaDef;
+    end;
+    Witness: (ex b being set st b in A & ec_first(b, A))
+    proof
+      take a;
+      thus thesis by Least, EcFirstDef;
+    end;
+    thus thesis by Witness, EcLowerDef;
+  end;
+  thus thesis by Found, Each, EcInhabitedDef;
+end;
+
+theorem EcNaturalLength:
+  for n being set st fol_natural(n)
+  holds ec_length(n)
+proof
+  let n be set;
+  assume Natural: fol_natural(n);
+  Raw: (fol_transitive(n) & (for A being set st fol_subset(A, n) & A <> fol_zero holds
+    ec_minimum(A) & ec_upper(A)))
+  proof
+    thus thesis by Natural, FolNaturalDef, EcMinimumDef, EcUpperDef;
+  end;
+  All: (for A being set st fol_subset(A, n) & A <> fol_zero holds
+    ec_lower(A) & ec_upper(A))
+  proof
+    let A be set;
+    assume Keys: fol_subset(A, n) & A <> fol_zero;
+    At: (fol_transitive(n) & ((fol_subset(A, n) & A <> fol_zero) implies ec_minimum(A) & ec_upper(A)))
+    proof
+      thus thesis by Raw;
+    end;
+    Minimum: (ec_minimum(A) implies ec_lower(A))
+    proof
+      thus thesis by EcMinimumLower;
+    end;
+    thus thesis by Keys, At, Minimum;
+  end;
+  Result: (ex m being set st m = n & ec_length(m))
+  proof
+    take n;
+    thus thesis by Natural, All, EcLengthDef, EcBoundsDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Restrict strictness, comparison and bounded extrema to a member.
+:: In particular the predecessor used below is itself a FOL natural.
+theorem EcNaturalMember:
+  for n, i being set st fol_natural(n) & i in n
+  holds fol_natural(i)
+proof
+  let n, i be set;
+  assume Input: fol_natural(n) & i in n;
+  Shape: (fol_transitive(n) & (for x being set st x in n holds
+    fol_transitive(x) & not x in x))
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  Trans: (fol_transitive(i))
+  proof
+    thus thesis by Shape, Input;
+  end;
+  Sub: (fol_subset(i, n))
+  proof
+    thus thesis by Shape, Input, FolTransitiveDef;
+  end;
+  Strict: (for x being set st x in i holds fol_transitive(x) & not x in x)
+  proof
+    let x be set;
+    assume Key: x in i;
+    At: (x in n)
+    proof
+      thus thesis by Sub, Key, FolSubsetDef;
+    end;
+    thus thesis by Shape, At;
+  end;
+  Order: (fol_transitive(n) &
+    (for x, y being set st x in n & y in n holds x in y or x = y or y in x))
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  Compare: (for x, y being set st x in i & y in i holds x in y or x = y or y in x)
+  proof
+    let x, y be set;
+    assume Keys: x in i & y in i;
+    Both: (x in n & y in n)
+    proof
+      thus thesis by Keys, Sub, FolSubsetDef;
+    end;
+    AtPair: (fol_transitive(n) & ((x in n & y in n) implies x in y or x = y or y in x))
+    proof
+      thus thesis by Order;
+    end;
+    thus thesis by AtPair, Both;
+  end;
+  Length: (fol_natural(n) implies ec_length(n))
+  proof
+    thus thesis by EcNaturalLength;
+  end;
+  Outer: (ec_bounds(n))
+  proof
+    thus thesis by Length, Input, EcLengthDef;
+  end;
+  Bounds: (for A being set st fol_subset(A, i) & A <> fol_zero holds
+    ec_lower(A) & ec_upper(A))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, i) & A <> fol_zero;
+    Included: (fol_subset(A, n))
+    proof
+      thus thesis by Part, Sub, FolSubsetDef;
+    end;
+    Choose: ((ec_bounds(n) & fol_subset(A, n) & A <> fol_zero)
+      implies ec_lower(A) & ec_upper(A))
+    proof
+      thus thesis by EcChooseBounds;
+    end;
+    thus thesis by Choose, Outer, Included, Part;
+  end;
+  Inner: (ec_strict(i) & ec_ordered_keys(i) & ec_bounds(i))
+  proof
+    thus thesis by Strict, Compare, Bounds, EcStrictDef, EcOrderedKeysDef, EcBoundsDef;
+  end;
+  Rule: ((fol_transitive(i) & ec_strict(i) & ec_ordered_keys(i) & ec_bounds(i))
+    implies fol_natural(i))
+  proof
+    thus thesis by EcNaturalFromBounds;
+  end;
+  Result: (ex j being set st j = i & fol_natural(j))
+  proof
+    take i;
+    thus thesis by Rule, Inner, Trans;
+  end;
+  thus thesis by Result;
+end;
+
+:: A greatest member i of n exhausts it together with the members
+:: of i. The object-level statement also uses that n has set members.
+theorem EcGreatestPredecessor:
+  for n, i being set st fol_natural(n) & i in ec_maxima(n)
+  holds i in n & fol_successor(i, n)
+proof
+  let n, i be set;
+  assume Input: fol_natural(n) & i in ec_maxima(n);
+  Last: (i in n & (for x being set st x in n holds x = i or x in i))
+  proof
+    thus thesis by Input, EcMaximaDef;
+  end;
+  Natural: (fol_natural(n))
+  proof
+    thus thesis by Input;
+  end;
+  Member: ((fol_natural(n) & i in n) implies fol_natural(i))
+  proof
+    thus thesis by EcNaturalMember;
+  end;
+  Smaller: (fol_natural(i))
+  proof
+    thus thesis by Natural, Last, Member;
+  end;
+  Trans: (fol_transitive(n))
+  proof
+    thus thesis by Natural, FolNaturalDef;
+  end;
+  Sub: (fol_subset(i, n))
+  proof
+    thus thesis by Last, Trans, FolTransitiveDef;
+  end;
+  Sets: (for z being object st z in n holds ex x being set st z = x)
+  proof
+    thus thesis by Trans, FolTransitiveDef, FolSetMembersDef;
+  end;
+  Shape: (for z being object holds (z in n iff z in i or z = i))
+  proof
+    let z be object;
+    Forward: (z in n implies z in i or z = i)
+    proof
+      assume Key: z in n;
+      Witness: (ex x being set st z = x)
+      proof
+        thus thesis by Key, Sets;
+      end;
+      thus thesis by Key, Witness, Last;
+    end;
+    Earlier: (z in i implies z in n)
+    proof
+      thus thesis by Sub, FolSubsetDef;
+    end;
+    Top: (z = i implies z in n)
+    proof
+      assume Equal: z = i;
+      thus thesis by Last, Equal;
+    end;
+    thus thesis by Forward, Earlier, Top;
+  end;
+  Result: (ex j being set st j = i & j in n & fol_successor(j, n))
+  proof
+    take i;
+    thus thesis by Last, Smaller, Natural, Shape, FolSuccessorDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcNaturalIndex:
+  for n being set st fol_natural(n)
+  holds ec_index(n)
+proof
+  let n be set;
+  assume Natural: fol_natural(n);
+  Length: (fol_natural(n) implies ec_length(n))
+  proof
+    thus thesis by EcNaturalLength;
+  end;
+  Bounds: (ec_bounds(n))
+  proof
+    thus thesis by Natural, Length, EcLengthDef;
+  end;
+  Self: (fol_subset(n, n))
+  proof
+    thus thesis by FolSubsetDef;
+  end;
+  Choose: ((ec_bounds(n) & fol_subset(n, n) & n <> fol_zero) implies
+    ec_lower(n) & ec_upper(n))
+  proof
+    thus thesis by EcChooseBounds;
+  end;
+  Extrema: ((ec_minimum(n) iff ec_inhabited(ec_minima(n))) &
+    (ec_upper(n) iff ec_inhabited(ec_maxima(n))))
+  proof
+    thus thesis by EcExtremeSets;
+  end;
+  Nonzero: (n <> fol_zero implies ec_inhabited(ec_maxima(n)))
+  proof
+    assume Positive: n <> fol_zero;
+    Upper: (ec_upper(n))
+    proof
+      thus thesis by Bounds, Choose, Self, Positive;
+    end;
+    thus thesis by Upper, Extrema;
+  end;
+  Each: (for i being set st i in ec_maxima(n) holds ec_index(n))
+  proof
+    let i be set;
+    assume Greatest: i in ec_maxima(n);
+    Step: ((fol_natural(n) & i in ec_maxima(n)) implies i in n & fol_successor(i, n))
+    proof
+      thus thesis by EcGreatestPredecessor;
+    end;
+    Prior: (ex j being set st j in n & fol_successor(j, n))
+    proof
+      take i;
+      thus thesis by Step, Natural, Greatest;
+    end;
+    thus thesis by Prior, EcIndexDef;
+  end;
+  Exists: (ec_inhabited(ec_maxima(n)) implies ec_index(n))
+  proof
+    assume Found: ec_inhabited(ec_maxima(n));
+    thus thesis by Found, Each, EcInhabitedDef;
+  end;
+  Zero: (n = fol_zero implies ec_index(n))
+  proof
+    assume Empty: n = fol_zero;
+    thus thesis by Empty, EcIndexDef;
+  end;
+  thus thesis by Nonzero, Exists, Zero;
+end;
+
+:: The entire input domain, including its endpoint, now satisfies
+:: the induction interface of EcReachAll without a construction history.
+theorem EcNaturalSegment:
+  for n being set st fol_natural(n)
+  holds ec_segment(n)
+proof
+  let n be set;
+  assume Natural: fol_natural(n);
+  Length: (fol_natural(n) implies ec_length(n))
+  proof
+    thus thesis by EcNaturalLength;
+  end;
+  Endpoint: (fol_natural(n) implies ec_index(n))
+  proof
+    thus thesis by EcNaturalIndex;
+  end;
+  All: (for j being set st j in n holds ec_index(j))
+  proof
+    let j be set;
+    assume Key: j in n;
+    Member: ((fol_natural(n) & j in n) implies fol_natural(j))
+    proof
+      thus thesis by EcNaturalMember;
+    end;
+    Prior: (fol_natural(j) implies ec_index(j))
+    proof
+      thus thesis by EcNaturalIndex;
+    end;
+    thus thesis by Member, Prior, Key, Natural;
+  end;
+  Result: (ex m being set st m = n & ec_segment(m))
+  proof
+    take n;
+    thus thesis by Natural, Length, Endpoint, All, EcSegmentDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Use exactly the set-members, sequence and range clauses of
+:: FolFiniteDef with the input listing witnesses E and n exposed.
+theorem EcEnumerateNatural:
+  for E, n, D being set st fol_sequence(E, n) & ec_visited(E, n, D)
+  holds ex F, k being set st lib_enumerates(F, k, D)
+proof
+  let E, n, D be set;
+  assume Input: fol_sequence(E, n) & ec_visited(E, n, D);
+  Seq: (fol_sequence(E, n))
+  proof
+    thus thesis by Input;
+  end;
+  Natural: (fol_natural(n))
+  proof
+    thus thesis by Seq, FolSequenceDef;
+  end;
+  Segment: (fol_natural(n) implies ec_segment(n))
+  proof
+    thus thesis by EcNaturalSegment;
+  end;
+  Range: (ec_visited(E, n, D))
+  proof
+    thus thesis by Input;
+  end;
+  Rule: (for A being set st fol_sequence(E, n) & ec_segment(n) & ec_visited(E, n, A) holds
+    (ex F, k being set st lib_enumerates(F, k, A)))
+  proof
+    thus thesis by EcEnumerateSegment;
+  end;
+  Lift: (ec_visited(E, n, D) & ((fol_sequence(E, n) & ec_segment(n) & ec_visited(E, n, D))
+    implies ec_enumerable(D)))
+  proof
+    thus thesis by Range, Rule, EcEnumerableDef;
+  end;
+  Result: (ex A being set st A = D & ec_enumerable(A))
+  proof
+    take D;
+    thus thesis by Seq, Natural, Segment, Lift;
+  end;
+  thus thesis by Result, EcEnumerableDef;
+end;
