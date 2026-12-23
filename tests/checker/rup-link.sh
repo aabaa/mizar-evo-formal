@@ -74,7 +74,7 @@ if [[ $mode = --trace ]]; then
   reject lost_prefix '/^theorem EcTraceAdvance:/,/^  Next:/s/ec_trace(V, E, Z, i) \& //'
   reject wrong_state_index '/^theorem EcTraceAdvance:/,/^  Next:/s/ec_put_result(Z, t,/ec_put_result(Z, i,/'
   reject missing_end '/^theorem EcTraceRefutes:/,/^  Trace:/s/ \& ec_strict_end(E, k)//'
-  reject missing_alignment '/^theorem EcLinkedReturn:/,/^  Prefix:/s/ec_aligned(records, E, n) \& //'
+  reject missing_alignment '/^theorem EcLinkedReturn:/,/^  Prefix:/s/ \& ec_aligned(records, E, n)//'
   reject swapped_payload '/^theorem EcTraceReturn:/,/^proof$/s/fol_pair(E, fol_pair(Z, k))/fol_pair(Z, fol_pair(E, k))/'
   exit 0
 fi
