@@ -2,7 +2,7 @@
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
-# --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite, --enumeration, --size-tests, --negate, --unit-valid, --primitives, --one-size and --cursor select distinct mutations in the same module.
+# --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite, --enumeration, --size-tests, --negate, --unit-valid, --primitives, --one-size, --cursor and --dedup select distinct mutations in the same module.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,7 +10,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -76,6 +76,14 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --dedup ]]; then
+  reject unequal_selected_indices '/^theorem EcKeepUnique:/,/^proof$/s/holds i = j/holds i <> j/'
+  reject advance_duplicate '/^theorem EcPackRepeat:/,/^proof$/s/ec_packed(E, j, A, F, k)/ec_packed(E, j, A, F, trc_successor(k))/'
+  reject input_as_key '/^theorem EcPackFresh:/,/^proof$/s/trc_put(F, k, v)/trc_put(F, i, v)/'
+  reject return_input '/^theorem EcPackEnd:/,/^proof$/s/lib_enumerates(F, k, D)/lib_enumerates(E, n, D)/'
+  exit 0
+fi
 
 if [[ $mode = --cursor ]]; then
   reject already_seen '/^theorem EcCursorFresh:/,/^proof$/s/not l in A/l in A/'
