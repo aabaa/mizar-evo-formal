@@ -5526,3 +5526,543 @@ proof
   end;
   thus thesis by Result;
 end;
+
+:: Initial assignment in checker/rup.miz, lines 55-60. A is the
+:: processed part of C. T contains exactly its complements. Keep
+:: the converse direction of complementation to transport consistency.
+definition
+  let A, r be set;
+  pred EcFlippedDef: ec_flipped(A, r) means
+    ex l being set st l in A & rup_complement(l, r);
+end;
+
+definition
+  let A, T be set;
+  pred EcReverseDef: ec_reverse(A, T) means
+    for r, x being set st r in T & rup_complement(r, x) holds x in A;
+end;
+
+definition
+  let V, r be set;
+  pred EcSignedDef: ec_signed(V, r) means
+    ex s, v being set st s in fol_two & v in V & r = fol_pair(s, v);
+end;
+
+definition
+  let V, A, T be set;
+  pred EcNegatedDef: ec_negated(V, A, T) means
+    (for r being set holds (r in T iff ec_flipped(A, r))) &
+    ec_reverse(A, T) & (for r being set st r in T holds ec_signed(V, r));
+end;
+
+theorem EcNegatedBase:
+  for V being set holds ec_negated(V, fol_zero, fol_zero)
+  by EcNegatedDef, EcFlippedDef, EcReverseDef, FolZeroDef;
+
+theorem EcFlippedVisit:
+  for A, B, l, r being set st ec_visit(A, l, B)
+  holds (ec_flipped(B, r) iff ec_flipped(A, r) or rup_complement(l, r))
+proof
+  let A, B, l, r be set;
+  assume Visit: ec_visit(A, l, B);
+  Members: (for z being object holds (z in B iff z in A or z = l))
+  proof
+    thus thesis by Visit, EcVisitDef;
+  end;
+  Keep: (for x being set st x in A holds rup_complement(x, r) implies ec_flipped(B, r))
+  proof
+    let x be set;
+    assume Key: x in A;
+    assume Pair: rup_complement(x, r);
+    At: (x in B iff x in A or x = l)
+    proof
+      thus thesis by Members;
+    end;
+    Row: (ex y being set st y in B & rup_complement(y, r))
+    proof
+      take x;
+      thus thesis by Key, At, Pair;
+    end;
+    thus thesis by Row, EcFlippedDef;
+  end;
+  Old: (ec_flipped(A, r) implies ec_flipped(B, r))
+  proof
+    thus thesis by Keep, EcFlippedDef;
+  end;
+  New: (rup_complement(l, r) implies ec_flipped(B, r))
+  proof
+    assume Pair: rup_complement(l, r);
+    At: (l in B iff l in A or l = l)
+    proof
+      thus thesis by Members;
+    end;
+    Row: (ex y being set st y in B & rup_complement(y, r))
+    proof
+      take l;
+      thus thesis by At, Pair;
+    end;
+    thus thesis by Row, EcFlippedDef;
+  end;
+  Each: (for x being set st x in B holds
+    rup_complement(x, r) implies ec_flipped(A, r) or rup_complement(l, r))
+  proof
+    let x be set;
+    assume Key: x in B;
+    assume Pair: rup_complement(x, r);
+    At: (x in B iff x in A or x = l)
+    proof
+      thus thesis by Members;
+    end;
+    Prior: (x in A implies ec_flipped(A, r))
+    proof
+      assume Hit: x in A;
+      Row: (ex y being set st y in A & rup_complement(y, r))
+      proof
+        take x;
+        thus thesis by Hit, Pair;
+      end;
+      thus thesis by Row, EcFlippedDef;
+    end;
+    Last: (x = l implies rup_complement(l, r))
+    proof
+      assume Same: x = l;
+      thus thesis by Same, Pair;
+    end;
+    thus thesis by Key, At, Prior, Last;
+  end;
+  Back: (ec_flipped(B, r) implies ec_flipped(A, r) or rup_complement(l, r))
+  proof
+    thus thesis by Each, EcFlippedDef;
+  end;
+  thus thesis by Old, New, Back;
+end;
+
+theorem EcNegatedSign:
+  for s, t, v being set st ec_scan_sign(s, t, v)
+  holds ec_opposite(s, t) & ec_opposite(t, s) & t in fol_two &
+    rup_complement(fol_pair(s, v), fol_pair(t, v))
+proof
+  let s, t, v be set;
+  assume Sign: ec_scan_sign(s, t, v);
+  Distinct: (fol_one <> fol_zero)
+  proof
+    thus thesis by EcDistinctTags;
+  end;
+  Zero: (s = fol_zero implies t = fol_one)
+  proof
+    assume Start: s = fol_zero;
+    Different: (s <> fol_one)
+    proof
+      thus thesis by Start, Distinct;
+    end;
+    thus thesis by Sign, Different, EcScanSignDef;
+  end;
+  Data: (ec_opposite(s, t) & fol_natural(v) & v <> fol_zero)
+  proof
+    thus thesis by Sign, Zero, EcScanSignDef, EcOppositeDef;
+  end;
+  Order: (ec_opposite(s, t) & ec_opposite(t, s))
+  proof
+    thus thesis by Data, EcOppositeDef;
+  end;
+  Rule: ((ec_opposite(s, t) & fol_natural(v) & v <> fol_zero) implies
+    rup_complement(fol_pair(s, v), fol_pair(t, v)))
+  proof
+    thus thesis by EcFlipMake;
+  end;
+  Tags: (ex D being set st D = fol_two & fol_zero in D & fol_one in D)
+  proof
+    take {fol_zero, fol_one};
+    thus thesis by FolTwoDef;
+  end;
+  Lower: (t = fol_zero implies t in fol_two)
+  proof
+    assume Same: t = fol_zero;
+    thus thesis by Same, Tags;
+  end;
+  Upper: (t = fol_one implies t in fol_two)
+  proof
+    assume Same: t = fol_one;
+    thus thesis by Same, Tags;
+  end;
+  Tag: (t in fol_two)
+  proof
+    thus thesis by Lower, Upper, Order, EcOppositeDef;
+  end;
+  thus thesis by Data, Rule, Order, Tag;
+end;
+
+:: Read the sign and variable constraints from the input clause.
+:: The only assumptions on the new sign are the two program branches.
+definition
+  let s, t be set;
+  pred EcSignBranchDef: ec_sign_branch(s, t) means
+    (s = fol_one implies t = fol_zero) & (s <> fol_one implies t = fol_one);
+end;
+
+theorem EcNegatedDecode:
+  for V, C, s, t, v being set st rup_literals(V, C) & fol_pair(s, v) in C &
+    ec_sign_branch(s, t)
+  holds ec_scan_sign(s, t, v) & v in V
+proof
+  let V, C, s, t, v be set;
+  assume Input: rup_literals(V, C) & fol_pair(s, v) in C &
+    ec_sign_branch(s, t);
+  Clause: (rup_literals(V, C))
+  proof
+    thus thesis by Input;
+  end;
+  All: (for l being set st l in C holds ec_signed(V, l))
+  proof
+    thus thesis by Clause, RupLiteralsDef, EcSignedDef;
+  end;
+  Code: (ec_literal(s, v) in C)
+  proof
+    thus thesis by Input, FolPairDef, EcLiteralDef, EcBitsDef;
+  end;
+  At: (ec_literal(s, v) in C implies ec_signed(V, ec_literal(s, v)))
+  proof
+    thus thesis by All;
+  end;
+  Signed: (ec_signed(V, ec_literal(s, v)))
+  proof
+    thus thesis by Code, At;
+  end;
+  Parts: (s in fol_two & v in V)
+  proof
+    thus thesis by Signed, EcSignedDef, FolPairDef, EcLiteralDef, EcBitsDef;
+  end;
+  Tags: (fol_two = ec_bits(fol_zero, fol_one))
+  proof
+    thus thesis by FolTwoDef, EcBitsDef;
+  end;
+  Tag: (s in ec_bits(fol_zero, fol_one))
+  proof
+    thus thesis by Tags, Parts;
+  end;
+  Cases: (s = fol_zero or s = fol_one)
+  proof
+    thus thesis by Tag, EcBitsDef;
+  end;
+  Vars: (fol_context(V) & not fol_zero in V)
+  proof
+    thus thesis by Clause, RupLiteralsDef, RupVariablesDef;
+  end;
+  Natural: (fol_natural(v))
+  proof
+    thus thesis by Vars, Parts, FolContextDef;
+  end;
+  Bad: (v = fol_zero implies fol_zero in V)
+  proof
+    assume Same: v = fol_zero;
+    thus thesis by Same, Parts;
+  end;
+  Valid: (v <> fol_zero & fol_natural(v))
+  proof
+    thus thesis by Bad, Vars, Natural;
+  end;
+  Branches: ((s = fol_one implies t = fol_zero) & (s <> fol_one implies t = fol_one))
+  proof
+    thus thesis by Input, EcSignBranchDef;
+  end;
+  Sign: (ex x being set st x = v & ec_scan_sign(s, t, x))
+  proof
+    take v;
+    thus thesis by Valid, Cases, Branches, EcScanSignDef;
+  end;
+  thus thesis by Sign, Parts;
+end;
+
+theorem EcNegatedStep:
+  for V, C, A, B, T, W, s, t, v being set st rup_literals(V, C) &
+    fol_pair(s, v) in C & ec_sign_branch(s, t) & ec_negated(V, A, T) &
+    ec_visit(A, fol_pair(s, v), B) & ec_visit(T, fol_pair(t, v), W)
+  holds ec_negated(V, B, W)
+proof
+  let V, C, A, B, T, W, s, t, v be set;
+  assume Iteration: rup_literals(V, C) & fol_pair(s, v) in C &
+    ec_sign_branch(s, t) &
+    ec_negated(V, A, T) & ec_visit(A, fol_pair(s, v), B) &
+    ec_visit(T, fol_pair(t, v), W);
+  Guard: (rup_literals(V, C) & fol_pair(s, v) in C &
+    ec_sign_branch(s, t))
+  proof
+    thus thesis by Iteration;
+  end;
+  Decode: ((rup_literals(V, C) & fol_pair(s, v) in C &
+    ec_sign_branch(s, t))
+    implies ec_scan_sign(s, t, v) & v in V)
+  proof
+    thus thesis by EcNegatedDecode;
+  end;
+  Decoded: (ec_scan_sign(s, t, v) & v in V)
+  proof
+    thus thesis by Guard, Decode;
+  end;
+  Updates: (ec_negated(V, A, T) & ec_visit(A, fol_pair(s, v), B) &
+    ec_visit(T, fol_pair(t, v), W))
+  proof
+    thus thesis by Iteration;
+  end;
+  Input: (ec_negated(V, A, T) & ec_visit(A, fol_pair(s, v), B) &
+    ec_scan_sign(s, t, v) & v in V & ec_visit(T, fol_pair(t, v), W))
+  proof
+    thus thesis by Updates, Decoded;
+  end;
+  Old: (ec_negated(V, A, T))
+  proof
+    thus thesis by Input;
+  end;
+  Add: (ec_visit(A, fol_pair(s, v), B))
+  proof
+    thus thesis by Input;
+  end;
+  New: (for z being object holds (z in W iff z in T or z = fol_pair(t, v)))
+  proof
+    thus thesis by Input, EcVisitDef;
+  end;
+  Rule: (ec_scan_sign(s, t, v) implies ec_opposite(s, t) & ec_opposite(t, s) &
+    t in fol_two & rup_complement(fol_pair(s, v), fol_pair(t, v)))
+  proof
+    thus thesis by EcNegatedSign;
+  end;
+  Sign: (ec_scan_sign(s, t, v))
+  proof
+    thus thesis by Input;
+  end;
+  Signs: (ec_opposite(s, t) & ec_opposite(t, s) & t in fol_two &
+    rup_complement(fol_pair(s, v), fol_pair(t, v)))
+  proof
+    thus thesis by Sign, Rule;
+  end;
+  Range: (for r being set holds (r in W iff ec_flipped(B, r)))
+  proof
+    let r be set;
+    At: (r in W iff r in T or r = fol_pair(t, v))
+    proof
+      thus thesis by New;
+    end;
+    Prior: (r in T iff ec_flipped(A, r))
+    proof
+      thus thesis by Old, EcNegatedDef;
+    end;
+    Read: ((ec_opposite(s, t) & rup_complement(fol_pair(s, v), r)) implies r = fol_pair(t, v))
+    proof
+      thus thesis by EcFlipRead;
+    end;
+    Write: (r = fol_pair(t, v) implies rup_complement(fol_pair(s, v), r))
+    proof
+      assume Same: r = fol_pair(t, v);
+      thus thesis by Same, Signs;
+    end;
+    Last: (rup_complement(fol_pair(s, v), r) iff r = fol_pair(t, v))
+    proof
+      thus thesis by Read, Write, Signs;
+    end;
+    Change: (ec_visit(A, fol_pair(s, v), B) implies
+      (ec_flipped(B, r) iff ec_flipped(A, r) or rup_complement(fol_pair(s, v), r)))
+    proof
+      thus thesis by EcFlippedVisit;
+    end;
+    Now: (ec_flipped(B, r) iff ec_flipped(A, r) or rup_complement(fol_pair(s, v), r))
+    proof
+      thus thesis by Add, Change;
+    end;
+    thus thesis by At, Prior, Last, Now;
+  end;
+  Reverse: (for r, x being set st r in W & rup_complement(r, x) holds x in B)
+  proof
+    let r, x be set;
+    assume Key: r in W & rup_complement(r, x);
+    Pair: (rup_complement(r, x))
+    proof
+      thus thesis by Key;
+    end;
+    At: (r in W iff r in T or r = fol_pair(t, v))
+    proof
+      thus thesis by New;
+    end;
+    Prior: (r in T implies x in A)
+    proof
+      assume Member: r in T;
+      Before: (ec_reverse(A, T))
+      proof
+        thus thesis by Old, EcNegatedDef;
+      end;
+      Apply: (ec_reverse(A, T) & ((r in T & rup_complement(r, x)) implies x in A))
+      proof
+        thus thesis by Before, EcReverseDef;
+      end;
+      thus thesis by Member, Apply, Pair;
+    end;
+    Last: (r = fol_pair(t, v) implies x = fol_pair(s, v))
+    proof
+      assume Same: r = fol_pair(t, v);
+      Flip: (rup_complement(fol_pair(t, v), x))
+      proof
+        thus thesis by Same, Pair;
+      end;
+      Read: ((ec_opposite(t, s) & rup_complement(fol_pair(t, v), x)) implies x = fol_pair(s, v))
+      proof
+        thus thesis by EcFlipRead;
+      end;
+      thus thesis by Read, Flip, Signs;
+    end;
+    Visit: (x in B iff x in A or x = fol_pair(s, v))
+    proof
+      thus thesis by Add, EcVisitDef;
+    end;
+    Split: (r in T or r = fol_pair(t, v))
+    proof
+      thus thesis by Key, At;
+    end;
+    thus thesis by Visit, Split, Prior, Last;
+  end;
+  Typed: (for r being set st r in W holds ec_signed(V, r))
+  proof
+    let r be set;
+    assume Key: r in W;
+    At: (r in W iff r in T or r = fol_pair(t, v))
+    proof
+      thus thesis by New;
+    end;
+    Prior: (r in T implies ec_signed(V, r))
+    proof
+      assume Member: r in T;
+      thus thesis by Old, Member, EcNegatedDef;
+    end;
+    Last: (r = fol_pair(t, v) implies ec_signed(V, r))
+    proof
+      assume Same: r = fol_pair(t, v);
+      Tag: (t in fol_two)
+      proof
+        thus thesis by Signs;
+      end;
+      InV: (v in V)
+      proof
+        thus thesis by Input;
+      end;
+      Witness: (ex a, b being set st a in fol_two & b in V & r = fol_pair(a, b))
+      proof
+        take t;
+        take v;
+        thus thesis by Tag, Same, InV;
+      end;
+      thus thesis by Witness, EcSignedDef;
+    end;
+    thus thesis by Key, At, Prior, Last;
+  end;
+  thus thesis by Range, Reverse, Typed, EcNegatedDef, EcReverseDef;
+end;
+
+:: A consistent clause and its negated assignment are disjoint.
+theorem EcNegatedDisjoint:
+  for V, C, T, r being set st rup_literals(V, C) & ec_negated(V, C, T) & r in C
+  holds not r in T
+proof
+  let V, C, T, r be set;
+  assume Input: rup_literals(V, C) & ec_negated(V, C, T) & r in C;
+  Clause: (rup_literals(V, C))
+  proof
+    thus thesis by Input;
+  end;
+  Image: (ec_negated(V, C, T))
+  proof
+    thus thesis by Input;
+  end;
+  Range: (for x being set holds (x in T iff ec_flipped(C, x)))
+  proof
+    thus thesis by Image, EcNegatedDef;
+  end;
+  Hit: (r in T iff ec_flipped(C, r))
+  proof
+    thus thesis by Range;
+  end;
+  Each: (for l being set st l in C holds rup_complement(l, r) implies not r in C)
+  proof
+    let l be set;
+    assume Key: l in C;
+    assume Flip: rup_complement(l, r);
+    Rule: (rup_literals(V, C) & ((l in C & r in C) implies not rup_complement(l, r)))
+    proof
+      thus thesis by Clause, RupLiteralsDef;
+    end;
+    thus thesis by Rule, Key, Flip;
+  end;
+  Bad: (ec_flipped(C, r) implies not r in C)
+  proof
+    assume Present: ec_flipped(C, r);
+    thus thesis by Each, Present, EcFlippedDef;
+  end;
+  Absent: (not ec_flipped(C, r))
+  proof
+    thus thesis by Bad, Input;
+  end;
+  Result: (ex x being set st x = r & not x in T)
+  proof
+    take r;
+    thus thesis by Hit, Absent;
+  end;
+  thus thesis by Result;
+end;
+
+:: At full coverage the assignment satisfies both the initial
+:: complement condition and the literal invariant of RupOrderedDef.
+:: The listing is a proof witness, extended by EcListingStep.
+theorem EcNegatedValid:
+  for V, C, T, E, n being set st rup_literals(V, C) &
+    ec_negated(V, C, T) & ec_listing(E, n, T)
+  holds rup_literals(V, T) &
+    (for r being set holds (r in T iff ex l being set st l in C & rup_complement(l, r)))
+proof
+  let V, C, T, E, n be set;
+  assume Input: rup_literals(V, C) & ec_negated(V, C, T) & ec_listing(E, n, T);
+  Vars: (rup_variables(V))
+  proof
+    thus thesis by Input, RupLiteralsDef;
+  end;
+  Image: (ec_negated(V, C, T))
+  proof
+    thus thesis by Input;
+  end;
+  Rule: (ec_listing(E, n, T) implies fol_finite(T))
+  proof
+    thus thesis by EcListingFinite;
+  end;
+  Finite: (fol_finite(T))
+  proof
+    thus thesis by Input, Rule;
+  end;
+  Typed: (for r being set st r in T holds ec_signed(V, r))
+  proof
+    thus thesis by Image, EcNegatedDef;
+  end;
+  Back: (ec_reverse(C, T))
+  proof
+    thus thesis by Image, EcNegatedDef;
+  end;
+  Consistent: (for r, x being set st r in T & x in T holds not rup_complement(r, x))
+  proof
+    let r, x be set;
+    assume Both: r in T & x in T;
+    Reverse: (ec_reverse(C, T) & ((r in T & rup_complement(r, x)) implies x in C))
+    proof
+      thus thesis by Back, EcReverseDef;
+    end;
+    Disjoint: ((rup_literals(V, C) & ec_negated(V, C, T) & x in C) implies not x in T)
+    proof
+      thus thesis by EcNegatedDisjoint;
+    end;
+    Outside: (not x in C)
+    proof
+      thus thesis by Input, Both, Disjoint;
+    end;
+    thus thesis by Outside, Reverse, Both;
+  end;
+  Valid: (ex A being set st A = T & rup_literals(V, A))
+  proof
+    take T;
+    thus thesis by Vars, Finite, Typed, Consistent, EcSignedDef, RupLiteralsDef;
+  end;
+  thus thesis by Valid, Image, EcNegatedDef, EcFlippedDef;
+end;
