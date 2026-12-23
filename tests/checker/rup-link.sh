@@ -2,7 +2,7 @@
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
-# --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite, --enumeration, --size-tests, --negate, --unit-valid, --primitives, --one-size, --cursor, --dedup, --reach and --natural select distinct mutations in the same module.
+# --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite, --enumeration, --size-tests, --negate, --unit-valid, --primitives, --one-size, --cursor, --dedup, --reach, --natural and --cardinality select distinct mutations in the same module.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,7 +10,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -76,6 +76,15 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --cardinality ]]; then
+  reject move_at_end '/^theorem EcTrimPosition:/,/^proof$/s/t in i iff v <> w/t in i iff v = w/'
+  reject retain_deleted '/^theorem EcCancel:/,/^proof$/s/ec_card(ec_drop(D, v), i)/ec_card(D, i)/'
+  reject distinct_lengths '/^theorem EcEnumerationLengthUnique:/,/^proof$/s/holds n = m/holds n <> m/'
+  reject same_order '/^theorem EcEnumerationLengthUnique:/,/^proof$/s/holds n = m/holds E = F/'
+  reject force_empty '/^theorem EcEnumerationExists:/,/^proof$/s/lib_enumerates(F, k, D)/lib_enumerates(F, fol_zero, D)/'
+  exit 0
+fi
 
 if [[ $mode = --natural ]]; then
   reject member_is_whole '/^theorem EcNaturalMember:/,/^proof$/s/holds fol_natural(i)/holds fol_natural(i) \& i = n/'

@@ -9005,3 +9005,1498 @@ proof
   end;
   thus thesis by Result, EcEnumerableDef;
 end;
+
+:: Compare two enumerations by deleting the same value from both.
+:: ec_grid reads only the prefix n. Rows beyond it are immaterial.
+definition
+  let E, n, D be set;
+  pred EcGridDef: ec_grid(E, n, D) means
+    ec_functional(E, n) & ec_distinct(E, n) &
+    (for a being set st a in n holds ec_member_row(E, a, D)) &
+    (for x being set st x in D holds ec_listed(E, n, x));
+end;
+
+definition
+  let D, n be set;
+  pred EcCardDef: ec_card(D, n) means fol_natural(n) &
+    (ex E being set st E in {E} & ec_grid(E, n, D));
+end;
+
+definition
+  let D, v be set;
+  private func EcDropDef: ec_drop(D, v) -> set means
+    for z being object holds (z in it iff z in D & z <> v);
+end;
+
+theorem EcGridCard:
+  for E, n, D being set st fol_natural(n) & ec_grid(E, n, D)
+  holds ec_card(D, n)
+proof
+  let E, n, D be set;
+  assume Input: fol_natural(n) & ec_grid(E, n, D);
+  Witness: (ex F being set st F in {F} & ec_grid(F, n, D))
+  proof
+    take E;
+    thus thesis by Input;
+  end;
+  thus thesis by Witness, Input, EcCardDef;
+end;
+
+theorem EcEnumCard:
+  for E, n, D being set st lib_enumerates(E, n, D)
+  holds ec_card(D, n)
+proof
+  let E, n, D be set;
+  assume Enum: lib_enumerates(E, n, D);
+  Seq: (fol_sequence(E, n) & ec_distinct(E, n))
+  proof
+    thus thesis by Enum, LibEnumeratesDef, EcDistinctDef;
+  end;
+  Natural: (fol_natural(n))
+  proof
+    thus thesis by Seq, FolSequenceDef;
+  end;
+  Graph: (for a being set st a in n holds
+    (ex x being set st fol_value(E, a, x)) & ec_single(E, a))
+  proof
+    thus thesis by Seq, FolSequenceDef, FolGraphDef, EcSingleDef;
+  end;
+  One: (for a being set st a in n holds ec_single(E, a))
+  proof
+    let a be set;
+    assume Key: a in n;
+    thus thesis by Key, Graph;
+  end;
+  Total: (for a being set st a in n holds ec_member_row(E, a, D))
+  proof
+    let a be set;
+    assume Key: a in n;
+    Rule: ((lib_enumerates(E, n, D) & a in n) implies ec_member_row(E, a, D))
+    proof
+      thus thesis by EcEnumTotal;
+    end;
+    thus thesis by Key, Enum, Rule;
+  end;
+  Range: (for x being set st x in D holds ec_listed(E, n, x))
+  proof
+    let x be set;
+    assume Key: x in D;
+    At: (x in D iff ec_listed(E, n, x))
+    proof
+      thus thesis by Enum, LibEnumeratesDef, EcListedDef;
+    end;
+    thus thesis by At, Key;
+  end;
+  Grid: (ec_grid(E, n, D))
+  proof
+    thus thesis by Seq, One, Total, Range, EcFunctionalDef, EcGridDef;
+  end;
+  Rule: ((fol_natural(n) & ec_grid(E, n, D)) implies ec_card(D, n))
+  proof
+    thus thesis by EcGridCard;
+  end;
+  Result: (ex A being set st A = D & ec_card(A, n))
+  proof
+    take D;
+    thus thesis by Rule, Grid, Natural;
+  end;
+  thus thesis by Result;
+end;
+
+:: Remove v at t by moving the final value w from index i into t.
+:: The new domain is i, so a write at t = i is simply out of range.
+definition
+  let E, n, D, i, t, v, w, F be set;
+  pred EcTrimDef: ec_trim(E, n, D, i, t, v, w, F) means
+    ec_grid(E, n, D) & fol_successor(i, n) & t in n & fol_value(E, t, v) &
+    w in D & fol_value(E, i, w) & ec_put_result(E, t, w, F);
+end;
+
+theorem EcTrimDomain:
+  for i, n being set st fol_successor(i, n)
+  holds i in n & not i in i & fol_subset(i, n)
+proof
+  let i, n be set;
+  assume Next: fol_successor(i, n);
+  Shape: (for a being object holds (a in n iff a in i or a = i))
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  Key: (i in n iff i in i or i = i)
+  proof
+    thus thesis by Shape;
+  end;
+  At: (i in n)
+  proof
+    thus thesis by Key;
+  end;
+  Nat: (fol_natural(n))
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  Order: (fol_transitive(n) & (for a being set st a in n holds
+    fol_transitive(a) & not a in a))
+  proof
+    thus thesis by Nat, FolNaturalDef;
+  end;
+  Result: (ex j being set st j = i & j in n & not j in j & fol_subset(j, n))
+  proof
+    take i;
+    thus thesis by At, Order, FolTransitiveDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcGridDistinct:
+  for E, n, D, a, b, x being set st ec_grid(E, n, D) & a in n & b in n &
+    fol_value(E, a, x) & fol_value(E, b, x)
+  holds a = b
+proof
+  let E, n, D, a, b, x be set;
+  assume Input: ec_grid(E, n, D) & a in n & b in n & fol_value(E, a, x) & fol_value(E, b, x);
+  Rows: (ec_distinct(E, n))
+  proof
+    thus thesis by Input, EcGridDef;
+  end;
+  Rule: (ec_distinct(E, n) &
+    ((a in n & b in n & fol_value(E, a, x) & fol_value(E, b, x)) implies a = b))
+  proof
+    thus thesis by Rows, EcDistinctDef;
+  end;
+  Data: (a in n & b in n & fol_value(E, a, x) & fol_value(E, b, x))
+  proof
+    thus thesis by Input;
+  end;
+  Result: (ex j being set st j = a & j = b)
+  proof
+    take a;
+    thus thesis by Data, Rule;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcGridSingle:
+  for E, n, D, a, x, y being set st ec_grid(E, n, D) & a in n &
+    fol_value(E, a, x) & fol_value(E, a, y)
+  holds x = y
+proof
+  let E, n, D, a, x, y be set;
+  assume Input: ec_grid(E, n, D) & a in n & fol_value(E, a, x) & fol_value(E, a, y);
+  One: (ec_single(E, a))
+  proof
+    thus thesis by Input, EcGridDef, EcFunctionalDef;
+  end;
+  At: (ec_single(E, a) & ((fol_value(E, a, x) & fol_value(E, a, y)) implies x = y))
+  proof
+    thus thesis by One, EcSingleDef;
+  end;
+  Result: (ex z being set st z = x & z = y)
+  proof
+    take x;
+    thus thesis by At, Input;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcTrimPosition:
+  for E, n, D, i, t, v, w, F being set st ec_trim(E, n, D, i, t, v, w, F)
+  holds (t in i iff v <> w)
+proof
+  let E, n, D, i, t, v, w, F be set;
+  assume Input: ec_trim(E, n, D, i, t, v, w, F);
+  Next: (fol_successor(i, n))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Domain: (fol_successor(i, n) implies i in n & not i in i & fol_subset(i, n))
+  proof
+    thus thesis by EcTrimDomain;
+  end;
+  Scope: (i in n & not i in i & fol_subset(i, n))
+  proof
+    thus thesis by Next, Domain;
+  end;
+  Grid: (ec_grid(E, n, D))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Source: (t in n & fol_value(E, t, v))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Last: (w in D & fol_value(E, i, w))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  One: ((ec_grid(E, n, D) & i in n & fol_value(E, i, v) & fol_value(E, i, w))
+    implies v = w)
+  proof
+    thus thesis by EcGridSingle;
+  end;
+  Only: ((ec_grid(E, n, D) & t in n & i in n &
+    fol_value(E, t, w) & fol_value(E, i, w)) implies t = i)
+  proof
+    thus thesis by EcGridDistinct;
+  end;
+  Equal: (t = i implies v = w)
+  proof
+    assume Same: t = i;
+    Data: (ec_grid(E, n, D) & i in n & fol_value(E, i, v) & fol_value(E, i, w))
+    proof
+      thus thesis by Grid, Source, Last, Same;
+    end;
+    thus thesis by Data, One;
+  end;
+  Hit: (v = w implies t = i)
+  proof
+    assume Same: v = w;
+    Data: (ec_grid(E, n, D) & t in n & i in n & fol_value(E, t, w) & fol_value(E, i, w))
+    proof
+      thus thesis by Grid, Source, Last, Scope, Same;
+    end;
+    thus thesis by Data, Only;
+  end;
+  Shape: (t in n iff t in i or t = i)
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  Strict: (t = i implies not t in i)
+  proof
+    assume Same: t = i;
+    thus thesis by Scope, Same;
+  end;
+  Result: (ex j being set st j = t & (j in i iff v <> w))
+  proof
+    take t;
+    thus thesis by Strict, Shape, Equal, Hit, Source;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcTrimRead:
+  for E, n, D, i, t, v, w, F, a, x being set st ec_trim(E, n, D, i, t, v, w, F) &
+    a in i & fol_value(F, a, x)
+  holds (x = w implies a = t) & (x <> w implies fol_value(E, a, x))
+proof
+  let E, n, D, i, t, v, w, F, a, x be set;
+  assume Input: ec_trim(E, n, D, i, t, v, w, F) &
+    a in i & fol_value(F, a, x);
+  Next: (fol_successor(i, n))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Domain: (fol_successor(i, n) implies i in n & not i in i & fol_subset(i, n))
+  proof
+    thus thesis by EcTrimDomain;
+  end;
+  Scope: (i in n & not i in i & fol_subset(i, n))
+  proof
+    thus thesis by Next, Domain;
+  end;
+  Grid: (ec_grid(E, n, D))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Last: (w in D & fol_value(E, i, w))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Update: (ec_put_result(E, t, w, F))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Write: (ec_put_result(E, t, w, F) implies
+    (fol_value(F, a, x) iff (a = t & x = w) or (a <> t & fol_value(E, a, x))))
+  proof
+    thus thesis by EcPutAt;
+  end;
+  Only: ((ec_grid(E, n, D) & a in n & i in n &
+    fol_value(E, a, w) & fol_value(E, i, w)) implies a = i)
+  proof
+    thus thesis by EcGridDistinct;
+  end;
+  Key: (a in n)
+  proof
+    thus thesis by Input, Scope, FolSubsetDef;
+  end;
+  Fact: (fol_value(F, a, x))
+  proof
+    thus thesis by Input;
+  end;
+  Unique: (fol_value(E, a, w) implies a = i)
+  proof
+    assume Old: fol_value(E, a, w);
+    Data: (ec_grid(E, n, D) & a in n & i in n & fol_value(E, a, w) & fol_value(E, i, w))
+    proof
+      thus thesis by Grid, Key, Scope, Old, Last;
+    end;
+    thus thesis by Data, Only;
+  end;
+  Before: (a = i implies i in i)
+  proof
+    assume Same: a = i;
+    thus thesis by Same, Input;
+  end;
+  Absent: (not fol_value(E, a, w))
+  proof
+    thus thesis by Unique, Before, Scope;
+  end;
+  Moved: (x = w implies a = t)
+  proof
+    assume Same: x = w;
+    thus thesis by Write, Update, Same, Absent, Fact;
+  end;
+  Result: (ex b being set st b = a & (x = w implies b = t) &
+    (x <> w implies fol_value(E, b, x)))
+  proof
+    take a;
+    thus thesis by Moved, Write, Update, Fact, Key;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcTrimFunctional:
+  for E, n, D, i, t, v, w, F being set st ec_trim(E, n, D, i, t, v, w, F)
+  holds ec_functional(F, i)
+proof
+  let E, n, D, i, t, v, w, F be set;
+  assume Input: ec_trim(E, n, D, i, t, v, w, F);
+  Next: (fol_successor(i, n))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Domain: (fol_successor(i, n) implies i in n & not i in i & fol_subset(i, n))
+  proof
+    thus thesis by EcTrimDomain;
+  end;
+  Scope: (i in n & not i in i & fol_subset(i, n))
+  proof
+    thus thesis by Next, Domain;
+  end;
+  Grid: (ec_grid(E, n, D))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Update: (ec_put_result(E, t, w, F))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Rows: (for a being set st a in i holds ec_single(F, a))
+  proof
+    let a be set;
+    assume Key: a in i;
+    At: (a in n)
+    proof
+      thus thesis by Key, Scope, FolSubsetDef;
+    end;
+    Single: (for x, y being set st fol_value(F, a, x) & fol_value(F, a, y) holds x = y)
+    proof
+      let x, y be set;
+      assume Hit: fol_value(F, a, x) & fol_value(F, a, y);
+      Left: (ec_put_result(E, t, w, F) implies
+        (fol_value(F, a, x) iff (a = t & x = w) or (a <> t & fol_value(E, a, x))))
+      proof
+        thus thesis by EcPutAt;
+      end;
+      Right: (ec_put_result(E, t, w, F) implies
+        (fol_value(F, a, y) iff (a = t & y = w) or (a <> t & fol_value(E, a, y))))
+      proof
+        thus thesis by EcPutAt;
+      end;
+      New: (a = t implies x = y)
+      proof
+        assume Same: a = t;
+        First: (x = w)
+        proof
+          thus thesis by Left, Same, Hit, Update;
+        end;
+        Second: (y = w)
+        proof
+          thus thesis by Right, Same, Hit, Update;
+        end;
+        thus thesis by First, Second;
+      end;
+      Old: (a <> t implies x = y)
+      proof
+        assume Other: a <> t;
+        First: (fol_value(E, a, x))
+        proof
+          thus thesis by Left, Other, Hit, Update;
+        end;
+        Second: (fol_value(E, a, y))
+        proof
+          thus thesis by Right, Other, Hit, Update;
+        end;
+        Rule: ((ec_grid(E, n, D) & a in n & fol_value(E, a, x) & fol_value(E, a, y))
+          implies x = y)
+        proof
+          thus thesis by EcGridSingle;
+        end;
+        thus thesis by First, Second, Rule, Grid, At;
+      end;
+      thus thesis by New, Old;
+    end;
+    thus thesis by Single, EcSingleDef;
+  end;
+  Result: (ex G being set st G = F & ec_functional(G, i))
+  proof
+    take F;
+    thus thesis by Rows, EcFunctionalDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcTrimDistinct:
+  for E, n, D, i, t, v, w, F being set st ec_trim(E, n, D, i, t, v, w, F)
+  holds ec_distinct(F, i)
+proof
+  let E, n, D, i, t, v, w, F be set;
+  assume Input: ec_trim(E, n, D, i, t, v, w, F);
+  Grid: (ec_grid(E, n, D))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Next: (fol_successor(i, n))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Domain: (fol_successor(i, n) implies i in n & not i in i & fol_subset(i, n))
+  proof
+    thus thesis by EcTrimDomain;
+  end;
+  Scope: (i in n & not i in i & fol_subset(i, n))
+  proof
+    thus thesis by Next, Domain;
+  end;
+  All: (for a, b, x being set st a in i & b in i &
+    fol_value(F, a, x) & fol_value(F, b, x) holds a = b)
+  proof
+    let a, b, x be set;
+    assume Hits: a in i & b in i & fol_value(F, a, x) & fol_value(F, b, x);
+    LeftRule: ((ec_trim(E, n, D, i, t, v, w, F) & a in i & fol_value(F, a, x))
+      implies (x = w implies a = t) & (x <> w implies fol_value(E, a, x)))
+    proof
+      thus thesis by EcTrimRead;
+    end;
+    LeftHit: (a in i & fol_value(F, a, x))
+    proof
+      thus thesis by Hits;
+    end;
+    Left: ((x = w implies a = t) & (x <> w implies fol_value(E, a, x)))
+    proof
+      thus thesis by Input, LeftHit, LeftRule;
+    end;
+    RightRule: ((ec_trim(E, n, D, i, t, v, w, F) & b in i & fol_value(F, b, x))
+      implies (x = w implies b = t) & (x <> w implies fol_value(E, b, x)))
+    proof
+      thus thesis by EcTrimRead;
+    end;
+    RightHit: (b in i & fol_value(F, b, x))
+    proof
+      thus thesis by Hits;
+    end;
+    Right: ((x = w implies b = t) & (x <> w implies fol_value(E, b, x)))
+    proof
+      thus thesis by Input, RightHit, RightRule;
+    end;
+    New: (x = w implies a = b)
+    proof
+      assume Same: x = w;
+      A: (a = t)
+      proof
+        thus thesis by Left, Same;
+      end;
+      B: (b = t)
+      proof
+        thus thesis by Right, Same;
+      end;
+      thus thesis by A, B;
+    end;
+    Keys: (a in n & b in n)
+    proof
+      thus thesis by Scope, Hits, FolSubsetDef;
+    end;
+    Old: (x <> w implies a = b)
+    proof
+      assume Other: x <> w;
+      A: (a in n & fol_value(E, a, x))
+      proof
+        thus thesis by Left, Other, Keys;
+      end;
+      B: (b in n & fol_value(E, b, x))
+      proof
+        thus thesis by Right, Other, Keys;
+      end;
+      Rule: ((ec_grid(E, n, D) & a in n & b in n &
+        fol_value(E, a, x) & fol_value(E, b, x)) implies a = b)
+      proof
+        thus thesis by EcGridDistinct;
+      end;
+      thus thesis by Grid, A, B, Rule;
+    end;
+    thus thesis by New, Old;
+  end;
+  Result: (ex G being set st G = F & ec_distinct(G, i))
+  proof
+    take F;
+    thus thesis by All, EcDistinctDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcTrimTotal:
+  for E, n, D, i, t, v, w, F, a being set st ec_trim(E, n, D, i, t, v, w, F) & a in i
+  holds ec_member_row(F, a, ec_drop(D, v))
+proof
+  let E, n, D, i, t, v, w, F, a be set;
+  assume Input: ec_trim(E, n, D, i, t, v, w, F) & a in i;
+  Next: (fol_successor(i, n))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Domain: (fol_successor(i, n) implies i in n & not i in i & fol_subset(i, n))
+  proof
+    thus thesis by EcTrimDomain;
+  end;
+  Scope: (i in n & not i in i & fol_subset(i, n))
+  proof
+    thus thesis by Next, Domain;
+  end;
+  Grid: (ec_grid(E, n, D))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Source: (t in n & fol_value(E, t, v))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Last: (w in D & fol_value(E, i, w))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Update: (ec_put_result(E, t, w, F))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Position: (ec_trim(E, n, D, i, t, v, w, F) implies (t in i iff v <> w))
+  proof
+    thus thesis by EcTrimPosition;
+  end;
+  At: (a in n)
+  proof
+    thus thesis by Input, Scope, FolSubsetDef;
+  end;
+  Moved: (a = t implies ec_member_row(F, a, ec_drop(D, v)))
+  proof
+    assume Same: a = t;
+    Earlier: (t in i)
+    proof
+      thus thesis by Same, Input;
+    end;
+    Present: (w in ec_drop(D, v))
+    proof
+      thus thesis by Input, Position, Earlier, Last, EcDropDef;
+    end;
+    Write: (ec_put_result(E, t, w, F) implies
+      (fol_value(F, a, w) iff (a = t & w = w) or (a <> t & fol_value(E, a, w))))
+    proof
+      thus thesis by EcPutAt;
+    end;
+    Witness: (ex y being set st y in ec_drop(D, v) & fol_value(F, a, y))
+    proof
+      take w;
+      thus thesis by Present, Same, Write, Update;
+    end;
+    thus thesis by Witness, EcMemberRowDef;
+  end;
+  Kept: (a <> t implies ec_member_row(F, a, ec_drop(D, v)))
+  proof
+    assume Other: a <> t;
+    Row: (ec_member_row(E, a, D))
+    proof
+      thus thesis by At, Grid, EcGridDef;
+    end;
+    Each: (for x being set st x in D holds
+      fol_value(E, a, x) implies ec_member_row(F, a, ec_drop(D, v)))
+    proof
+      let x be set;
+      assume Key: x in D;
+      assume Old: fol_value(E, a, x);
+      Only: ((ec_grid(E, n, D) & a in n & t in n &
+        fol_value(E, a, v) & fol_value(E, t, v)) implies a = t)
+      proof
+        thus thesis by EcGridDistinct;
+      end;
+      Different: (x = v implies a = t)
+      proof
+        assume Equal: x = v;
+        Value: (fol_value(E, a, v))
+        proof
+          thus thesis by Equal, Old;
+        end;
+        thus thesis by Grid, At, Value, Source, Only;
+      end;
+      Present: (x in ec_drop(D, v))
+      proof
+        thus thesis by Different, Other, Key, EcDropDef;
+      end;
+      Write: (ec_put_result(E, t, w, F) implies
+        (fol_value(F, a, x) iff (a = t & x = w) or (a <> t & fol_value(E, a, x))))
+      proof
+        thus thesis by EcPutAt;
+      end;
+      Witness: (ex y being set st y in ec_drop(D, v) & fol_value(F, a, y))
+      proof
+        take x;
+        thus thesis by Write, Update, Other, Old, Present;
+      end;
+      thus thesis by Witness, EcMemberRowDef;
+    end;
+    thus thesis by Each, Row, EcMemberRowDef;
+  end;
+  thus thesis by Moved, Kept;
+end;
+
+theorem EcTrimRange:
+  for E, n, D, i, t, v, w, F, x being set st ec_trim(E, n, D, i, t, v, w, F) & x in ec_drop(D, v)
+  holds ec_listed(F, i, x)
+proof
+  let E, n, D, i, t, v, w, F, x be set;
+  assume Input: ec_trim(E, n, D, i, t, v, w, F) & x in ec_drop(D, v);
+  Next: (fol_successor(i, n))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Grid: (ec_grid(E, n, D))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Source: (t in n & fol_value(E, t, v))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Last: (w in D & fol_value(E, i, w))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Update: (ec_put_result(E, t, w, F))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Position: (ec_trim(E, n, D, i, t, v, w, F) implies (t in i iff v <> w))
+  proof
+    thus thesis by EcTrimPosition;
+  end;
+  Target: (x in D & x <> v)
+  proof
+    thus thesis by Input, EcDropDef;
+  end;
+  Moved: (x = w implies ec_listed(F, i, x))
+  proof
+    assume Same: x = w;
+    Different: (v <> w)
+    proof
+      thus thesis by Target, Same;
+    end;
+    Key: (t in i)
+    proof
+      thus thesis by Position, Input, Different;
+    end;
+    Write: (ec_put_result(E, t, w, F) implies
+      (fol_value(F, t, x) iff (t = t & x = w) or (t <> t & fol_value(E, t, x))))
+    proof
+      thus thesis by EcPutAt;
+    end;
+    Witness: (ex a being set st a in i & fol_value(F, a, x))
+    proof
+      take t;
+      thus thesis by Key, Update, Write, Same;
+    end;
+    thus thesis by Witness, EcListedDef;
+  end;
+  Kept: (x <> w implies ec_listed(F, i, x))
+  proof
+    assume Other: x <> w;
+    Row: (ec_listed(E, n, x))
+    proof
+      thus thesis by Target, Grid, EcGridDef;
+    end;
+    Each: (for a being set st a in n holds fol_value(E, a, x) implies ec_listed(F, i, x))
+    proof
+      let a be set;
+      assume Key: a in n;
+      assume Old: fol_value(E, a, x);
+      EndRow: ((ec_grid(E, n, D) & a in n & fol_value(E, a, x) & fol_value(E, a, w))
+        implies x = w)
+      proof
+        thus thesis by EcGridSingle;
+      end;
+      Removed: ((ec_grid(E, n, D) & a in n & fol_value(E, a, x) & fol_value(E, a, v))
+        implies x = v)
+      proof
+        thus thesis by EcGridSingle;
+      end;
+      EndCase: (a = i implies x = w)
+      proof
+        assume Same: a = i;
+        Value: (fol_value(E, a, w))
+        proof
+          thus thesis by Same, Last;
+        end;
+        thus thesis by EndRow, Value, Grid, Key, Old;
+      end;
+      Dropped: (a = t implies x = v)
+      proof
+        assume Same: a = t;
+        Value: (fol_value(E, a, v))
+        proof
+          thus thesis by Same, Source;
+        end;
+        thus thesis by Removed, Value, Grid, Key, Old;
+      end;
+      Shape: (a in n iff a in i or a = i)
+      proof
+        thus thesis by Next, FolSuccessorDef;
+      end;
+      Earlier: (a in i)
+      proof
+        thus thesis by EndCase, Other, Key, Shape;
+      end;
+      Away: (a <> t)
+      proof
+        thus thesis by Dropped, Target;
+      end;
+      Write: (ec_put_result(E, t, w, F) implies
+        (fol_value(F, a, x) iff (a = t & x = w) or (a <> t & fol_value(E, a, x))))
+      proof
+        thus thesis by EcPutAt;
+      end;
+      Witness: (ex b being set st b in i & fol_value(F, b, x))
+      proof
+        take a;
+        thus thesis by Write, Update, Away, Earlier, Old;
+      end;
+      thus thesis by Witness, EcListedDef;
+    end;
+    thus thesis by Each, Row, EcListedDef;
+  end;
+  thus thesis by Moved, Kept;
+end;
+
+theorem EcTrimCard:
+  for E, n, D, i, t, v, w, F being set st ec_trim(E, n, D, i, t, v, w, F)
+  holds ec_card(ec_drop(D, v), i)
+proof
+  let E, n, D, i, t, v, w, F be set;
+  assume Input: ec_trim(E, n, D, i, t, v, w, F);
+  Next: (fol_successor(i, n))
+  proof
+    thus thesis by Input, EcTrimDef;
+  end;
+  Small: (fol_natural(i))
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  Functional: (ec_trim(E, n, D, i, t, v, w, F) implies ec_functional(F, i))
+  proof
+    thus thesis by EcTrimFunctional;
+  end;
+  Distinct: (ec_trim(E, n, D, i, t, v, w, F) implies ec_distinct(F, i))
+  proof
+    thus thesis by EcTrimDistinct;
+  end;
+  Total: (for a being set st a in i holds ec_member_row(F, a, ec_drop(D, v)))
+  proof
+    let a be set;
+    assume Key: a in i;
+    Rule: ((ec_trim(E, n, D, i, t, v, w, F) & a in i) implies ec_member_row(F, a, ec_drop(D, v)))
+    proof
+      thus thesis by EcTrimTotal;
+    end;
+    thus thesis by Key, Rule, Input;
+  end;
+  Cover: (for x being set st x in ec_drop(D, v) holds ec_listed(F, i, x))
+  proof
+    let x be set;
+    assume Key: x in ec_drop(D, v);
+    Rule: ((ec_trim(E, n, D, i, t, v, w, F) & x in ec_drop(D, v)) implies ec_listed(F, i, x))
+    proof
+      thus thesis by EcTrimRange;
+    end;
+    thus thesis by Key, Rule, Input;
+  end;
+  Grid: (ec_grid(F, i, ec_drop(D, v)))
+  proof
+    thus thesis by Total, Cover, Input, Functional, Distinct, EcGridDef;
+  end;
+  Make: ((fol_natural(i) & ec_grid(F, i, ec_drop(D, v))) implies ec_card(ec_drop(D, v), i))
+  proof
+    thus thesis by EcGridCard;
+  end;
+  Result: (ex j being set st j = i & ec_card(ec_drop(D, v), j))
+  proof
+    take i;
+    thus thesis by Small, Grid, Make;
+  end;
+  thus thesis by Result;
+end;
+
+:: Both lists can discard the very same value even when the two
+:: final rows differ. No index of v or replacement value is assumed.
+theorem EcCancel:
+  for D, n, i, v being set st ec_card(D, n) & fol_successor(i, n) & v in D
+  holds ec_card(ec_drop(D, v), i)
+proof
+  let D, n, i, v be set;
+  assume Input: ec_card(D, n) & fol_successor(i, n) & v in D;
+  Next: (fol_successor(i, n))
+  proof
+    thus thesis by Input;
+  end;
+  Domain: (fol_successor(i, n) implies i in n & not i in i & fol_subset(i, n))
+  proof
+    thus thesis by EcTrimDomain;
+  end;
+  Final: (i in n)
+  proof
+    thus thesis by Next, Domain;
+  end;
+  Source: (ex E being set st E in {E} & ec_grid(E, n, D))
+  proof
+    thus thesis by Input, EcCardDef;
+  end;
+  Each: (for E being set st E in {E} holds ec_grid(E, n, D) implies ec_card(ec_drop(D, v), i))
+  proof
+    let E be set;
+    assume Guard: E in {E};
+    assume Grid: ec_grid(E, n, D);
+    Listed: (ec_listed(E, n, v))
+    proof
+      thus thesis by Input, Grid, EcGridDef;
+    end;
+    Last: (ec_member_row(E, i, D))
+    proof
+      thus thesis by Final, Grid, EcGridDef;
+    end;
+    Locate: (for t being set st t in n holds fol_value(E, t, v) implies ec_card(ec_drop(D, v), i))
+    proof
+      let t be set;
+      assume Key: t in n;
+      assume Hit: fol_value(E, t, v);
+      Move: (for w being set st w in D holds fol_value(E, i, w) implies ec_card(ec_drop(D, v), i))
+      proof
+        let w be set;
+        assume Member: w in D;
+        assume EndRow: fol_value(E, i, w);
+        Write: (ec_put_result(E, t, w, trc_put(E, t, w)))
+        proof
+          thus thesis by EcWriteResult;
+        end;
+        Data: (ec_trim(E, n, D, i, t, v, w, trc_put(E, t, w)))
+        proof
+          thus thesis by Grid, Next, Key, Hit, Member, EndRow, Write, EcTrimDef;
+        end;
+        Rule: (ec_trim(E, n, D, i, t, v, w, trc_put(E, t, w)) implies ec_card(ec_drop(D, v), i))
+        proof
+          thus thesis by EcTrimCard;
+        end;
+        thus thesis by Data, Rule;
+      end;
+      thus thesis by Last, Move, EcMemberRowDef;
+    end;
+    thus thesis by Listed, Locate, EcListedDef;
+  end;
+  Result: (ex j being set st j = i & ec_card(ec_drop(D, v), j))
+  proof
+    take i;
+    thus thesis by Each, Source;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcCardInhabited:
+  for D, n being set st ec_card(D, n)
+  holds (n <> fol_zero iff ec_inhabited(D))
+proof
+  let D, n be set;
+  assume Card: ec_card(D, n);
+  Natural: (fol_natural(n))
+  proof
+    thus thesis by Card, EcCardDef;
+  end;
+  Index: (fol_natural(n) implies ec_index(n))
+  proof
+    thus thesis by EcNaturalIndex;
+  end;
+  Source: (ex E being set st E in {E} & ec_grid(E, n, D))
+  proof
+    thus thesis by Card, EcCardDef;
+  end;
+  Forward: (n <> fol_zero implies ec_inhabited(D))
+  proof
+    assume Nonempty: n <> fol_zero;
+    At: (ec_index(n))
+    proof
+      thus thesis by Index, Natural;
+    end;
+    Each: (for E being set st E in {E} holds ec_grid(E, n, D) implies ec_inhabited(D))
+    proof
+      let E be set;
+      assume Guard: E in {E};
+      assume Grid: ec_grid(E, n, D);
+      Last: (for i being set st i in n holds ec_inhabited(D))
+      proof
+        let i be set;
+        assume Key: i in n;
+        Row: (ec_member_row(E, i, D))
+        proof
+          thus thesis by Grid, Key, EcGridDef;
+        end;
+        Project: (for x being set st x in D holds ec_inhabited(D))
+        proof
+          let x be set;
+          assume Member: x in D;
+          Witness: (ex y being set st y in D)
+          proof
+            take x;
+            thus thesis by Member;
+          end;
+          thus thesis by Witness, EcInhabitedDef;
+        end;
+        thus thesis by Row, Project, EcMemberRowDef;
+      end;
+      thus thesis by Nonempty, At, Last, EcIndexDef;
+    end;
+    thus thesis by Each, Source;
+  end;
+  Back: (ec_inhabited(D) implies n <> fol_zero)
+  proof
+    assume Found: ec_inhabited(D);
+    Each: (for E being set st E in {E} holds ec_grid(E, n, D) implies n <> fol_zero)
+    proof
+      let E be set;
+      assume Guard: E in {E};
+      assume Grid: ec_grid(E, n, D);
+      Any: (for x being set st x in D holds n <> fol_zero)
+      proof
+        let x be set;
+        assume Member: x in D;
+        Hit: (ec_listed(E, n, x))
+        proof
+          thus thesis by Member, Grid, EcGridDef;
+        end;
+        Zero: (n = fol_zero implies not ec_listed(E, n, x))
+        proof
+          assume Empty: n = fol_zero;
+          thus thesis by Empty, EcListedDef, FolZeroDef;
+        end;
+        thus thesis by Zero, Hit;
+      end;
+      thus thesis by Found, Any, EcInhabitedDef;
+    end;
+    thus thesis by Each, Source;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+:: Length comparison is quantified over every common range, so the
+:: induction hypothesis applies to the smaller range after cancellation.
+definition
+  let n be set;
+  pred EcRigidDef: ec_rigid(n) means
+    for D, m being set st ec_card(D, n) & ec_card(D, m) holds n = m;
+end;
+
+definition
+  let n be set;
+  pred EcPriorRigidDef: ec_prior_rigid(n) means
+    for i being set st i in n holds ec_rigid(i);
+end;
+
+theorem EcCancelBoth:
+  for D, n, m, j, i being set st ec_card(D, n) & ec_card(D, m) &
+    fol_successor(i, n) & fol_successor(j, m) & ec_rigid(i)
+  holds n = m
+proof
+  let D, n, m, j, i be set;
+  assume Input: ec_card(D, n) & ec_card(D, m) & fol_successor(i, n) &
+    fol_successor(j, m) & ec_rigid(i);
+  Left: (ec_card(D, n) & fol_successor(i, n))
+  proof
+    thus thesis by Input;
+  end;
+  Right: (ec_card(D, m) & fol_successor(j, m))
+  proof
+    thus thesis by Input;
+  end;
+  Domain: (fol_successor(i, n) implies i in n & not i in i & fol_subset(i, n))
+  proof
+    thus thesis by EcTrimDomain;
+  end;
+  Key: (i in n)
+  proof
+    thus thesis by Domain, Left;
+  end;
+  Zero: (n = fol_zero implies not i in n)
+  proof
+    assume Empty: n = fol_zero;
+    thus thesis by Empty, FolZeroDef;
+  end;
+  Inhabited: (ec_card(D, n) implies (n <> fol_zero iff ec_inhabited(D)))
+  proof
+    thus thesis by EcCardInhabited;
+  end;
+  Common: (ec_inhabited(D))
+  proof
+    thus thesis by Left, Inhabited, Key, Zero;
+  end;
+  Rigid: (ec_rigid(i))
+  proof
+    thus thesis by Input;
+  end;
+  Each: (for v being set st v in D holds i = j)
+  proof
+    let v be set;
+    assume Member: v in D;
+    ShortLeft: ((ec_card(D, n) & fol_successor(i, n) & v in D)
+      implies ec_card(ec_drop(D, v), i))
+    proof
+      thus thesis by EcCancel;
+    end;
+    A: (ec_card(ec_drop(D, v), i))
+    proof
+      thus thesis by Left, Member, ShortLeft;
+    end;
+    ShortRight: ((ec_card(D, m) & fol_successor(j, m) & v in D)
+      implies ec_card(ec_drop(D, v), j))
+    proof
+      thus thesis by EcCancel;
+    end;
+    B: (ec_card(ec_drop(D, v), j))
+    proof
+      thus thesis by Right, Member, ShortRight;
+    end;
+    Unique: (ec_rigid(i) & ((ec_card(ec_drop(D, v), i) &
+      ec_card(ec_drop(D, v), j)) implies i = j))
+    proof
+      thus thesis by Rigid, EcRigidDef;
+    end;
+    thus thesis by A, B, Unique;
+  end;
+  Equal: (i = j)
+  proof
+    thus thesis by Common, Each, EcInhabitedDef;
+  end;
+  Next: ((fol_successor(i, n) & fol_successor(i, m)) implies n = m)
+  proof
+    thus thesis by EcSuccessorUnique;
+  end;
+  Result: (ex k being set st k = n & k = m)
+  proof
+    take n;
+    thus thesis by Next, Left, Right, Equal;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcCompareAt:
+  for D, n, m being set st ec_prior_rigid(n) & ec_card(D, n) & ec_card(D, m)
+  holds n = m
+proof
+  let D, n, m be set;
+  assume Input: ec_prior_rigid(n) & ec_card(D, n) & ec_card(D, m);
+  Cards: (ec_card(D, n) & ec_card(D, m))
+  proof
+    thus thesis by Input;
+  end;
+  Ordinals: (fol_natural(n) & fol_natural(m))
+  proof
+    thus thesis by Cards, EcCardDef;
+  end;
+  BaseLeft: (ec_card(D, n) implies (n <> fol_zero iff ec_inhabited(D)))
+  proof
+    thus thesis by EcCardInhabited;
+  end;
+  BaseRight: (ec_card(D, m) implies (m <> fol_zero iff ec_inhabited(D)))
+  proof
+    thus thesis by EcCardInhabited;
+  end;
+  SameZero: (n = fol_zero iff m = fol_zero)
+  proof
+    thus thesis by Cards, BaseLeft, BaseRight;
+  end;
+  Zero: (n = fol_zero implies n = m)
+  proof
+    assume First: n = fol_zero;
+    Second: (m = fol_zero)
+    proof
+      thus thesis by First, SameZero;
+    end;
+    thus thesis by First, Second;
+  end;
+  Left: (fol_natural(n) implies ec_index(n))
+  proof
+    thus thesis by EcNaturalIndex;
+  end;
+  Right: (fol_natural(m) implies ec_index(m))
+  proof
+    thus thesis by EcNaturalIndex;
+  end;
+  Indices: (ec_index(n) & ec_index(m))
+  proof
+    thus thesis by Ordinals, Left, Right;
+  end;
+  Positive: (n <> fol_zero implies n = m)
+  proof
+    assume First: n <> fol_zero;
+    Second: (m <> fol_zero)
+    proof
+      thus thesis by First, SameZero;
+    end;
+    Each: (for i being set st i in n holds fol_successor(i, n) implies n = m)
+    proof
+      let i be set;
+      assume Key: i in n;
+      assume S: fol_successor(i, n);
+      Prior: (ec_rigid(i))
+      proof
+        thus thesis by Input, Key, EcPriorRigidDef;
+      end;
+      Match: (for j being set st j in m holds fol_successor(j, m) implies n = m)
+      proof
+        let j be set;
+        assume Other: j in m;
+        assume T: fol_successor(j, m);
+        Rule: ((ec_card(D, n) & ec_card(D, m) & fol_successor(i, n) &
+          fol_successor(j, m) & ec_rigid(i)) implies n = m)
+        proof
+          thus thesis by EcCancelBoth;
+        end;
+        thus thesis by Cards, S, T, Prior, Rule;
+      end;
+      At: (ec_index(m))
+      proof
+        thus thesis by Indices;
+      end;
+      thus thesis by At, Second, Match, EcIndexDef;
+    end;
+    At: (ec_index(n))
+    proof
+      thus thesis by Indices;
+    end;
+    thus thesis by At, First, Each, EcIndexDef;
+  end;
+  Result: (ex r being set st r = n & r = m)
+  proof
+    take n;
+    thus thesis by Zero, Positive;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcRigidStep:
+  for n being set st ec_prior_rigid(n)
+  holds ec_rigid(n)
+proof
+  let n be set;
+  assume Before: ec_prior_rigid(n);
+  All: (for D, m being set st ec_card(D, n) & ec_card(D, m) holds n = m)
+  proof
+    let D, m be set;
+    assume Cards: ec_card(D, n) & ec_card(D, m);
+    Rule: ((ec_prior_rigid(n) & ec_card(D, n) & ec_card(D, m)) implies n = m)
+    proof
+      thus thesis by EcCompareAt;
+    end;
+    thus thesis by Before, Cards, Rule;
+  end;
+  Result: (ex r being set st r = n & ec_rigid(r))
+  proof
+    take n;
+    thus thesis by All, EcRigidDef;
+  end;
+  thus thesis by Result;
+end;
+:: Induct on length using the least counterexample inside n.
+definition
+  let n be set;
+  private func EcFailuresDef: ec_failures(n) -> set means
+    for z being object holds (z in it iff z in n &
+      not (ex i being set st z = i & ec_rigid(i)));
+end;
+
+theorem EcFailureIndex:
+  for n, j being set holds
+    (j in ec_failures(n) iff j in n & not ec_rigid(j))
+proof
+  let n, j be set;
+  Result: (ex i being set st i = j &
+    (i in ec_failures(n) iff i in n & not ec_rigid(i)))
+  proof
+    take j;
+    thus thesis by EcFailuresDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Every earlier length satisfies the uniqueness property.
+theorem EcBeforeFailure:
+  for n, j being set st fol_natural(n) & j in ec_failures(n) &
+    ec_first(j, ec_failures(n))
+  holds ec_prior_rigid(j)
+proof
+  let n, j be set;
+  assume Input: fol_natural(n) & j in ec_failures(n) & ec_first(j, ec_failures(n));
+  Gap: (j in ec_failures(n) iff j in n & not ec_rigid(j))
+  proof
+    thus thesis by EcFailureIndex;
+  end;
+  Natural: (fol_natural(n) & j in n)
+  proof
+    thus thesis by Input, Gap;
+  end;
+  Order: (fol_transitive(n) & (for i being set st i in n holds
+    fol_transitive(i) & not i in i))
+  proof
+    thus thesis by Natural, FolNaturalDef;
+  end;
+  Lower: (fol_transitive(j) & not j in j)
+  proof
+    thus thesis by Order, Natural;
+  end;
+  Sub: (fol_subset(j, n))
+  proof
+    thus thesis by Order, Natural, FolTransitiveDef;
+  end;
+  Each: (for i being set st i in j holds ec_rigid(i))
+  proof
+    let i be set;
+    assume Earlier: i in j;
+    Key: (i in n)
+    proof
+      thus thesis by Earlier, Sub, FolSubsetDef;
+    end;
+    Law: (i in ec_failures(n) iff i in n & not ec_rigid(i))
+    proof
+      thus thesis by EcFailureIndex;
+    end;
+    Compare: (i in ec_failures(n) implies j = i or j in i)
+    proof
+      thus thesis by Input, EcFirstDef;
+    end;
+    Part: (fol_subset(i, j))
+    proof
+      thus thesis by Earlier, Lower, FolTransitiveDef;
+    end;
+    Same: (j = i implies j in j)
+    proof
+      assume Equal: j = i;
+      thus thesis by Earlier, Equal;
+    end;
+    Smaller: (j in i implies j in j)
+    proof
+      assume Inside: j in i;
+      thus thesis by Inside, Part, FolSubsetDef;
+    end;
+    EarlierGap: (i in ec_failures(n) implies j in j)
+    proof
+      thus thesis by Compare, Same, Smaller;
+    end;
+    thus thesis by Lower, EarlierGap, Key, Law;
+  end;
+  Result: (ex t being set st t = j & ec_prior_rigid(t))
+  proof
+    take j;
+    thus thesis by Each, EcPriorRigidDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcNaturalRigid:
+  for n being set st fol_natural(n)
+  holds ec_rigid(n)
+proof
+  let n be set;
+  assume Natural: fol_natural(n);
+  Length: (fol_natural(n) implies ec_length(n))
+  proof
+    thus thesis by EcNaturalLength;
+  end;
+  Bounds: (ec_bounds(n))
+  proof
+    thus thesis by Length, Natural, EcLengthDef;
+  end;
+  Part: (fol_subset(ec_failures(n), n))
+  proof
+    thus thesis by FolSubsetDef, EcFailuresDef;
+  end;
+  Choose: ((ec_bounds(n) & fol_subset(ec_failures(n), n) & ec_failures(n) <> fol_zero)
+    implies ec_lower(ec_failures(n)) & ec_upper(ec_failures(n)))
+  proof
+    thus thesis by EcChooseBounds;
+  end;
+  Fill: (for j being set st j in ec_failures(n) holds
+    ec_first(j, ec_failures(n)) implies fol_zero in fol_zero)
+  proof
+    let j be set;
+    assume Gap: j in ec_failures(n);
+    assume Least: ec_first(j, ec_failures(n));
+    Prior: ((fol_natural(n) & j in ec_failures(n) & ec_first(j, ec_failures(n)))
+      implies ec_prior_rigid(j))
+    proof
+      thus thesis by EcBeforeFailure;
+    end;
+    Rule: (ec_prior_rigid(j) implies ec_rigid(j))
+    proof
+      thus thesis by EcRigidStep;
+    end;
+    Present: (ec_rigid(j))
+    proof
+      thus thesis by Natural, Gap, Least, Prior, Rule;
+    end;
+    Absent: (j in ec_failures(n) iff j in n & not ec_rigid(j))
+    proof
+      thus thesis by EcFailureIndex;
+    end;
+    thus thesis by Gap, Absent, Present;
+  end;
+  Clash: (ec_lower(ec_failures(n)) implies fol_zero in fol_zero)
+  proof
+    assume Found: ec_lower(ec_failures(n));
+    thus thesis by Found, Fill, EcLowerDef;
+  end;
+  Empty: (ec_failures(n) = fol_zero)
+  proof
+    thus thesis by Bounds, Part, Choose, Clash, FolZeroDef;
+  end;
+  All: (for i being set st i in n holds ec_rigid(i))
+  proof
+    let i be set;
+    assume Key: i in n;
+    Law: (i in ec_failures(n) iff i in n & not ec_rigid(i))
+    proof
+      thus thesis by EcFailureIndex;
+    end;
+    Excluded: (i in ec_failures(n) implies i in fol_zero)
+    proof
+      assume Bad: i in ec_failures(n);
+      thus thesis by Empty, Bad;
+    end;
+    thus thesis by Key, Law, Excluded, FolZeroDef;
+  end;
+  Prior: (ec_prior_rigid(n))
+  proof
+    thus thesis by All, EcPriorRigidDef;
+  end;
+  Step: (ec_prior_rigid(n) implies ec_rigid(n))
+  proof
+    thus thesis by EcRigidStep;
+  end;
+  Result: (ex t being set st t = n & ec_rigid(t))
+  proof
+    take n;
+    thus thesis by Prior, Step;
+  end;
+  thus thesis by Result;
+end;
+
+:: Exact statement of PlanEnumerationLengthUnique. The two input
+:: graphs may order the values differently and have arbitrary lengths.
+theorem EcEnumerationLengthUnique:
+  for A, E, F, n, m being set st lib_enumerates(E, n, A) & lib_enumerates(F, m, A)
+  holds n = m
+proof
+  let A, E, F, n, m be set;
+  assume Input: lib_enumerates(E, n, A) & lib_enumerates(F, m, A);
+  Left: (lib_enumerates(E, n, A) implies ec_card(A, n))
+  proof
+    thus thesis by EcEnumCard;
+  end;
+  Right: (lib_enumerates(F, m, A) implies ec_card(A, m))
+  proof
+    thus thesis by EcEnumCard;
+  end;
+  Cards: (ec_card(A, m) & ec_card(A, n))
+  proof
+    thus thesis by Input, Left, Right;
+  end;
+  Natural: (fol_natural(m))
+  proof
+    thus thesis by Cards, EcCardDef;
+  end;
+  Rule: (fol_natural(m) implies ec_rigid(m))
+  proof
+    thus thesis by EcNaturalRigid;
+  end;
+  Rigid: (ec_rigid(m))
+  proof
+    thus thesis by Natural, Rule;
+  end;
+  Compare: (ec_rigid(m) & ((ec_card(A, m) & ec_card(A, n)) implies m = n))
+  proof
+    thus thesis by Rigid, EcRigidDef;
+  end;
+  Result: (ex j being set st j = n & j = m)
+  proof
+    take n;
+    thus thesis by Cards, Compare;
+  end;
+  thus thesis by Result;
+end;
+
+:: FolFiniteDef places set-membership outside the existential. Keep it
+:: available to every possible pair of witnesses. The two membership
+:: guards reduce to E = E and (n = E or n = n) by their definitions.
+definition
+  let E, n, D be set;
+  pred EcRangeDef: ec_range(E, n, D) means
+    for x being set holds (x in D iff ec_listed(E, n, x));
+end;
+
+theorem EcEnumerationExists:
+  for D being set st fol_finite(D)
+  holds ex F, k being set st lib_enumerates(F, k, D)
+proof
+  let D be set;
+  assume Input: fol_finite(D);
+  Members: (fol_set_members(D))
+  proof
+    thus thesis by Input, FolFiniteDef;
+  end;
+  Source: (ex E, n being set st E in ec_only(E) & n in ec_bits(E, n) &
+    fol_sequence(E, n) & ec_range(E, n, D))
+  proof
+    thus thesis by Input, FolFiniteDef, EcOnlyDef, EcBitsDef, EcRangeDef, EcListedDef;
+  end;
+  Each: (for E being set st E in ec_only(E) holds
+    for n being set st n in ec_bits(E, n) holds
+    (fol_sequence(E, n) & ec_range(E, n, D)) implies ec_enumerable(D))
+  proof
+    let E be set;
+    assume Graph: E in ec_only(E);
+    let n be set;
+    assume Bound: n in ec_bits(E, n);
+    assume Pair: fol_sequence(E, n) & ec_range(E, n, D);
+    Range: (ec_visited(E, n, D))
+    proof
+      thus thesis by Pair, Members, EcRangeDef, EcVisitedDef;
+    end;
+    Rule: (for A being set st fol_sequence(E, n) & ec_visited(E, n, A) holds
+      (ex F, k being set st lib_enumerates(F, k, A)))
+    proof
+      thus thesis by EcEnumerateNatural;
+    end;
+    Lift: (ec_visited(E, n, D) & ((fol_sequence(E, n) & ec_visited(E, n, D))
+      implies ec_enumerable(D)))
+    proof
+      thus thesis by Range, Rule, EcEnumerableDef;
+    end;
+    thus thesis by Pair, Lift;
+  end;
+  Result: (ex A being set st A = D & ec_enumerable(A))
+  proof
+    take D;
+    thus thesis by Source, Each;
+  end;
+  thus thesis by Result, EcEnumerableDef;
+end;
