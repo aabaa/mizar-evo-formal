@@ -6857,3 +6857,154 @@ proof
   end;
   thus thesis by Result, Next;
 end;
+
+:: Construct the one-position domain from zero for TrcSizeDef.
+theorem EcOneLength:
+  fol_successor(fol_zero, fol_one) & ec_length(fol_one)
+proof
+  Base: (ec_length(fol_zero))
+  proof
+    thus thesis by EcLengthBase;
+  end;
+  Shape: (ec_adjoin(fol_zero, ec_bits(fol_zero, fol_zero)))
+  proof
+    thus thesis by EcAdjoinDef, EcBitsDef, FolZeroDef;
+  end;
+  Apply: ((ec_length(fol_zero) & ec_adjoin(fol_zero, ec_bits(fol_zero, fol_zero))) implies
+    fol_successor(fol_zero, ec_bits(fol_zero, fol_zero)) & ec_length(ec_bits(fol_zero, fol_zero)))
+  proof
+    thus thesis by EcAdjoinLength;
+  end;
+  Hit: (ex m being set st m = fol_one & fol_successor(fol_zero, m) & ec_length(m))
+  proof
+    take ec_bits(fol_zero, fol_zero);
+    thus thesis by Base, Shape, Apply, EcBitsDef, FolOneDef;
+  end;
+  thus thesis by Hit;
+end;
+
+:: No listing, distinctness, finiteness or size witness is an input.
+:: The only write is of v at position zero of the empty sequence.
+theorem EcLoneEnumeration:
+  for R, v being set st R = {v}
+  holds fol_finite(R) & lib_enumerates(trc_put(fol_zero, fol_zero, v), fol_one, R)
+proof
+  let R, v be set;
+  assume Only: R = {v};
+  Seed: (ec_listing(fol_zero, fol_zero, fol_zero))
+  proof
+    thus thesis by EcListingBase;
+  end;
+  Next: (fol_successor(fol_zero, fol_one) & ec_length(fol_one))
+  proof
+    thus thesis by EcOneLength;
+  end;
+  Write: (ec_put_result(fol_zero, fol_zero, v, trc_put(fol_zero, fol_zero, v)))
+  proof
+    thus thesis by EcWriteResult;
+  end;
+  Visit: (ec_visit(fol_zero, v, R))
+  proof
+    Same: (ex B being set st B = {v} & ec_visit(fol_zero, v, B))
+    proof
+      take ec_bits(v, v);
+      thus thesis by EcVisitDef, EcBitsDef, FolZeroDef;
+    end;
+    thus thesis by Only, Same;
+  end;
+  Step: ((ec_listing(fol_zero, fol_zero, fol_zero) & fol_successor(fol_zero, fol_one) &
+    ec_put_result(fol_zero, fol_zero, v, trc_put(fol_zero, fol_zero, v)) &
+    ec_visit(fol_zero, v, R)) implies ec_listing(trc_put(fol_zero, fol_zero, v), fol_one, R))
+  proof
+    thus thesis by EcListingStep;
+  end;
+  List: (ec_listing(trc_put(fol_zero, fol_zero, v), fol_one, R))
+  proof
+    thus thesis by Seed, Next, Write, Visit, Step;
+  end;
+  Fresh: (ec_fresh_write(fol_zero, fol_zero, trc_put(fol_zero, fol_zero, v), fol_one, fol_zero, v))
+  proof
+    thus thesis by Seed, Next, Write, EcFreshWriteDef, FolZeroDef;
+  end;
+  Empty: (ec_distinct(fol_zero, fol_zero))
+  proof
+    thus thesis by EcDistinctBase;
+  end;
+  Keep: ((ec_fresh_write(fol_zero, fol_zero, trc_put(fol_zero, fol_zero, v), fol_one, fol_zero, v) &
+    ec_distinct(fol_zero, fol_zero)) implies ec_distinct(trc_put(fol_zero, fol_zero, v), fol_one))
+  proof
+    thus thesis by EcDistinctWrite;
+  end;
+  Unique: (ec_distinct(trc_put(fol_zero, fol_zero, v), fol_one))
+  proof
+    thus thesis by Fresh, Empty, Keep;
+  end;
+  Exact: ((ec_listing(trc_put(fol_zero, fol_zero, v), fol_one, R) &
+    ec_distinct(trc_put(fol_zero, fol_zero, v), fol_one)) implies
+    lib_enumerates(trc_put(fol_zero, fol_zero, v), fol_one, R))
+  proof
+    thus thesis by EcListingEnumeration;
+  end;
+  Finite: (ec_listing(trc_put(fol_zero, fol_zero, v), fol_one, R) implies fol_finite(R))
+  proof
+    thus thesis by EcListingFinite;
+  end;
+  thus thesis by List, Unique, Exact, Finite;
+end;
+
+:: The guard and body are kept together as a graph, without assuming
+:: that a total cardinality function is available.
+definition
+  let R, n be set;
+  pred EcSizeWitnessDef: ec_size_witness(R, n) means
+    fol_finite(R) & (ex J being set st lib_enumerates(J, n, R));
+end;
+
+:: Discharge both the finiteness guard and the existential body of
+:: tracer/values.miz lines 67-72 for an arbitrary singleton. Only the
+:: length must be unique, not the graph representing the enumeration.
+theorem EcSingletonSize:
+  for R being set st ec_singleton(R)
+  holds fol_finite(R) & (ex J being set st lib_enumerates(J, fol_one, R)) &
+    (for E, n being set st lib_enumerates(E, n, R) holds n = fol_one)
+proof
+  let R be set;
+  assume Single: ec_singleton(R);
+  Each: (for v being set st v in R holds ec_lone(R, v) implies
+    ec_size_witness(R, fol_one))
+  proof
+    let v be set;
+    assume Key: v in R;
+    assume Only: ec_lone(R, v);
+    Same: (R = {v})
+    proof
+      thus thesis by Only, EcLoneDef;
+    end;
+    Rule: (R = {v} implies fol_finite(R) &
+      lib_enumerates(trc_put(fol_zero, fol_zero, v), fol_one, R))
+    proof
+      thus thesis by EcLoneEnumeration;
+    end;
+    Witness: (ex J being set st lib_enumerates(J, fol_one, R))
+    proof
+      take trc_put(fol_zero, fol_zero, v);
+      thus thesis by Rule, Same;
+    end;
+    thus thesis by Witness, Rule, Same, EcSizeWitnessDef;
+  end;
+  Exists: (ec_size_witness(R, fol_one))
+  proof
+    thus thesis by Single, Each, EcSingletonDef;
+  end;
+  Exact: (for E, n being set st lib_enumerates(E, n, R) holds n = fol_one)
+  proof
+    let E, n be set;
+    assume Size: lib_enumerates(E, n, R);
+    Law: (lib_enumerates(E, n, R) implies (n = fol_one iff ec_singleton(R)))
+    proof
+      thus thesis by EcEnumOneIff;
+    end;
+    thus thesis by Law, Size, Single;
+  end;
+  thus thesis by Exists, Exact, EcSizeWitnessDef;
+end;
