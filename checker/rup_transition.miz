@@ -2987,3 +2987,416 @@ proof
   end;
   thus thesis by Result;
 end;
+
+:: Ordered hints in checker/rup.miz lines 63-84.
+:: The last hint index k has successor n, the length of H.
+:: A continuing iteration cannot be the last one.
+theorem EcHintBefore:
+  for i, j, k, n being set st i in n & fol_successor(i, j) &
+    fol_successor(k, n) & j <> n
+  holds i in k
+proof
+  let i, j, k, n be set;
+  assume Input: i in n & fol_successor(i, j) & fol_successor(k, n) & j <> n;
+  Shape: (for x being object holds (x in n iff x in k or x = k))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  At: (i in n iff i in k or i = k)
+  proof
+    thus thesis by Shape;
+  end;
+  Clash: (i = k implies j = n)
+  proof
+    assume Same: i = k;
+    Next: (fol_successor(i, n))
+    proof
+      thus thesis by Input, Same;
+    end;
+    Ready: (fol_successor(i, j) & fol_successor(i, n))
+    proof
+      thus thesis by Next, Input;
+    end;
+    Rule: ((fol_successor(i, j) & fol_successor(i, n)) implies j = n)
+    proof
+      thus thesis by EcSuccessorUnique;
+    end;
+    thus thesis by Ready, Rule;
+  end;
+  Earlier: (ex t being set st t = i & t in k)
+  proof
+    take i;
+    thus thesis by Input, At, Clash;
+  end;
+  thus thesis by Earlier;
+end;
+
+:: Membership law of TrcUnionDef, specialized to the unit branch.
+definition
+  let T, R, W be set;
+  pred EcGrowDef: ec_grow(T, R, W) means
+    for z being object holds (z in W iff z in T or z in R);
+end;
+
+definition
+  let R, T, W be set;
+  pred EcUnitDef: ec_unit(R, T, W) means
+    ex l being set st R = {l} & (for r being set holds (r in W iff r in T or r = l));
+end;
+
+definition
+  let i, k, R, T, W be set;
+  pred EcHintCaseDef: ec_hint_case(i, k, R, T, W) means
+    (i in k & ec_unit(R, T, W)) or
+    (i = k & R = fol_zero & W = T);
+end;
+
+definition
+  :: Keep both the literal singleton and its membership law explicit.
+  let R, l be set;
+  pred EcLoneDef: ec_lone(R, l) means
+    R = {l} & (for z being object holds (z in R iff z = l));
+end;
+
+theorem EcHintUnit:
+  for i, j, k, n, R, v, T, W being set st i in n & fol_successor(i, j) &
+    fol_successor(k, n) & j <> n & ec_grow(T, R, W) &
+    ec_lone(R, v)
+  holds ec_hint_case(i, k, R, T, W)
+proof
+  let i, j, k, n, R, v, T, W be set;
+  assume Input: i in n & fol_successor(i, j) &
+    fol_successor(k, n) & j <> n & ec_grow(T, R, W) &
+    ec_lone(R, v);
+  Ready: (i in n & fol_successor(i, j) & fol_successor(k, n) & j <> n)
+  proof
+    thus thesis by Input;
+  end;
+  Before: ((i in n & fol_successor(i, j) & fol_successor(k, n) & j <> n) implies i in k)
+  proof
+    thus thesis by EcHintBefore;
+  end;
+  Index: (i in k)
+  proof
+    thus thesis by Ready, Before;
+  end;
+  Grow: (ec_grow(T, R, W))
+  proof
+    thus thesis by Input;
+  end;
+  Members: (for z being object holds (z in W iff z in T or z in R))
+  proof
+    thus thesis by Grow, EcGrowDef;
+  end;
+  Single: (R = {v})
+  proof
+    thus thesis by Input, EcLoneDef;
+  end;
+  Lone: (for z being object holds (z in R iff z = v))
+  proof
+    thus thesis by Input, EcLoneDef;
+  end;
+  All: (for r being set holds (r in W iff r in T or r = v))
+  proof
+    let r be set;
+    At: (r in W iff r in T or r in R)
+    proof
+      thus thesis by Members;
+    end;
+    Unit: (r in R iff r = v)
+    proof
+      thus thesis by Lone;
+    end;
+    thus thesis by At, Unit;
+  end;
+  Row: (ex b being set st R = {b} & (for r being set holds (r in W iff r in T or r = b)))
+  proof
+    take v;
+    thus thesis by All, Single;
+  end;
+  Found: (ec_unit(R, T, W))
+  proof
+    thus thesis by Row, EcUnitDef;
+  end;
+  thus thesis by Index, Found, EcHintCaseDef;
+end;
+
+:: The successful conflict branch writes an unchanged assignment.
+theorem EcHintConflict:
+  for k, T being set holds ec_hint_case(k, k, fol_zero, T, T)
+  by EcHintCaseDef;
+
+:: The two guards of the literal scan that are needed at the write.
+definition
+  let D, T, R be set;
+  pred EcScanDef: ec_scan(D, T, R) means
+    rup_residual(D, T, R) & (for l being set st l in D holds not l in T);
+end;
+
+:: The local existential in RupOrderedDef, with the two branches
+:: and the negative test named separately. No validity of all U
+:: entries or construction of the first entry is assumed here.
+definition
+  let M, H, Y, k, i be set;
+  pred EcHintAtDef: ec_hint_at(M, H, Y, k, i) means
+    ex j, h, D, T, W, R being set st
+      fol_successor(i, j) & fol_value(H, i, h) & fol_value(M, h, D) &
+      fol_value(Y, i, T) & fol_value(Y, j, W) &
+      rup_residual(D, T, R) &
+      (for l being set st l in D holds not l in T) & ec_hint_case(i, k, R, T, W);
+end;
+
+definition
+  let M, H, F, k, i be set;
+  pred EcHintEdgeDef: ec_hint_edge(M, H, F, k, i) means
+    for Y being set st fol_subset(F, Y) holds ec_hint_at(M, H, Y, k, i);
+end;
+
+:: The next assignment is read from the new row. The previous
+:: assignment must still be available in the extended witness.
+theorem EcHintWrite:
+  for M, H, U, F, k, i, j, h, D, T, W, R being set st
+    fol_successor(i, j) & fol_value(H, i, h) & fol_value(M, h, D) &
+    fol_value(U, i, T) & ec_scan(D, T, R) & ec_hint_case(i, k, R, T, W) &
+    ec_rows(U, j) & ec_put_result(U, j, W, F)
+  holds fol_subset(U, F) & ec_hint_edge(M, H, F, k, i)
+proof
+  let M, H, U, F, k, i, j, h, D, T, W, R be set;
+  assume Input: fol_successor(i, j) & fol_value(H, i, h) & fol_value(M, h, D) &
+    fol_value(U, i, T) & ec_scan(D, T, R) & ec_hint_case(i, k, R, T, W) &
+    ec_rows(U, j) & ec_put_result(U, j, W, F);
+  Next: (fol_successor(i, j))
+  proof
+    thus thesis by Input;
+  end;
+  Size: (fol_natural(j))
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  Data: (fol_natural(j) & ec_rows(U, j) & ec_put_result(U, j, W, F))
+  proof
+    thus thesis by Input, Size;
+  end;
+  Include: ((fol_natural(j) & ec_rows(U, j) & ec_put_result(U, j, W, F))
+    implies fol_subset(U, F))
+  proof
+    thus thesis by EcRowsIncluded;
+  end;
+  Sub: (fol_subset(U, F))
+  proof
+    thus thesis by Data, Include;
+  end;
+  Old: (fol_subset(U, F) & fol_value(U, i, T))
+  proof
+    thus thesis by Sub, Input;
+  end;
+  Keep: ((fol_subset(U, F) & fol_value(U, i, T)) implies fol_value(F, i, T))
+  proof
+    thus thesis by EcValueIncluded;
+  end;
+  Write: (ec_put_result(U, j, W, F) implies fol_value(F, j, W))
+  proof
+    thus thesis by EcWriteRow;
+  end;
+  Written: (ec_put_result(U, j, W, F))
+  proof
+    thus thesis by Data;
+  end;
+  New: (fol_value(F, j, W))
+  proof
+    thus thesis by Write, Written;
+  end;
+  Values: (fol_value(F, i, T) & fol_value(F, j, W))
+  proof
+    thus thesis by Old, Keep, New;
+  end;
+  Read: (fol_successor(i, j) & fol_value(H, i, h) & fol_value(M, h, D))
+  proof
+    thus thesis by Input;
+  end;
+  Branch: (ec_scan(D, T, R) & ec_hint_case(i, k, R, T, W))
+  proof
+    thus thesis by Input;
+  end;
+  Future: (for Y being set st fol_subset(F, Y) holds ec_hint_at(M, H, Y, k, i))
+  proof
+    let Y be set;
+    assume Larger: fol_subset(F, Y);
+    First: (fol_subset(F, Y) & fol_value(F, i, T))
+    proof
+      thus thesis by Larger, Values;
+    end;
+    Second: (fol_subset(F, Y) & fol_value(F, j, W))
+    proof
+      thus thesis by Larger, Values;
+    end;
+    Before: ((fol_subset(F, Y) & fol_value(F, i, T)) implies fol_value(Y, i, T))
+    proof
+      thus thesis by EcValueIncluded;
+    end;
+    After: ((fol_subset(F, Y) & fol_value(F, j, W)) implies fol_value(Y, j, W))
+    proof
+      thus thesis by EcValueIncluded;
+    end;
+    Both: (fol_value(Y, i, T) & fol_value(Y, j, W))
+    proof
+      thus thesis by First, Before, Second, After;
+    end;
+    Witness: (ex a, b, c, d, e, f being set st
+      fol_successor(i, a) & fol_value(H, i, b) & fol_value(M, b, c) &
+      fol_value(Y, i, d) & fol_value(Y, a, e) & rup_residual(c, d, f) &
+      (for l being set st l in c holds not l in d) & ec_hint_case(i, k, f, d, e))
+    proof
+      take j;
+      take h;
+      take D;
+      take T;
+      take W;
+      take R;
+      thus thesis by Read, Both, Branch, EcScanDef;
+    end;
+    thus thesis by Witness, EcHintAtDef;
+  end;
+  thus thesis by Sub, Future, EcHintEdgeDef;
+end;
+
+definition
+  let M, H, U, k, n be set;
+  pred EcHintsDef: ec_hints(M, H, U, k, n) means
+    for i being set st i in n holds ec_hint_at(M, H, U, k, i);
+end;
+
+:: Later writes can extend the assignment graph. Only the local
+:: existential is preserved in arbitrary extensions, not functionality.
+definition
+  let M, H, U, k, i be set;
+  pred EcHintPrefixDef: ec_hint_prefix(M, H, U, k, i) means
+    for Y being set st fol_subset(U, Y) holds ec_hints(M, H, Y, k, i);
+end;
+
+theorem EcHintsBase:
+  for M, H, U, k being set holds ec_hint_prefix(M, H, U, k, fol_zero)
+  by EcHintPrefixDef, EcHintsDef, FolZeroDef;
+
+theorem EcHintsStep:
+  for M, H, U, F, k, i, j being set st ec_hint_prefix(M, H, U, k, i) &
+    fol_successor(i, j) & fol_subset(U, F) & ec_hint_edge(M, H, F, k, i)
+  holds ec_hint_prefix(M, H, F, k, j) & ec_hints(M, H, F, k, j)
+proof
+  let M, H, U, F, k, i, j be set;
+  assume Input: ec_hint_prefix(M, H, U, k, i) &
+    fol_successor(i, j) & fol_subset(U, F) & ec_hint_edge(M, H, F, k, i);
+  Shape: (for x being object holds (x in j iff x in i or x = i))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Prefix: (ec_hint_prefix(M, H, U, k, i))
+  proof
+    thus thesis by Input;
+  end;
+  Edge: (ec_hint_edge(M, H, F, k, i))
+  proof
+    thus thesis by Input;
+  end;
+  All: (for Y being set st fol_subset(F, Y) holds ec_hints(M, H, Y, k, j))
+  proof
+    let Y be set;
+    assume Sub: fol_subset(F, Y);
+    Included: (fol_subset(U, Y))
+    proof
+      thus thesis by Input, Sub, FolSubsetDef;
+    end;
+    PriorUse: (ec_hint_prefix(M, H, U, k, i) & (fol_subset(U, Y) implies ec_hints(M, H, Y, k, i)))
+    proof
+      thus thesis by Prefix, EcHintPrefixDef;
+    end;
+    EdgeUse: (ec_hint_edge(M, H, F, k, i) & (fol_subset(F, Y) implies ec_hint_at(M, H, Y, k, i)))
+    proof
+      thus thesis by Edge, EcHintEdgeDef;
+    end;
+    Old: (ec_hints(M, H, Y, k, i))
+    proof
+      thus thesis by Included, PriorUse;
+    end;
+    New: (ec_hint_at(M, H, Y, k, i))
+    proof
+      thus thesis by Sub, EdgeUse;
+    end;
+    Every: (for x being set st x in j holds ec_hint_at(M, H, Y, k, x))
+    proof
+      let x be set;
+      assume Key: x in j;
+      At: (x in j iff x in i or x = i)
+      proof
+        thus thesis by Shape;
+      end;
+      Split: (x in i or x = i)
+      proof
+        thus thesis by At, Key;
+      end;
+      Prior: (x in i implies ec_hint_at(M, H, Y, k, x))
+      proof
+        assume Before: x in i;
+        thus thesis by Old, Before, EcHintsDef;
+      end;
+      thus thesis by Prior, Split, New;
+    end;
+    thus thesis by Every, EcHintsDef;
+  end;
+  Apply: (fol_subset(F, F) implies ec_hints(M, H, F, k, j))
+  proof
+    thus thesis by All;
+  end;
+  Self: (fol_subset(F, F))
+  proof
+    thus thesis by FolSubsetDef;
+  end;
+  Current: (ex t being set st t = j & ec_hints(M, H, F, k, t))
+  proof
+    take j;
+    thus thesis by Self, Apply;
+  end;
+  thus thesis by All, EcHintPrefixDef, Current;
+end;
+
+:: The checks on M and C, lengths, initial complements and literal
+:: validity of the assignments remain separate obligations.
+definition
+  let V, M, C, H, U, k, n, o, T0 be set;
+  pred EcHintDataDef: ec_hint_data(V, M, C, H, U, k, n, o, T0) means
+    rup_map(V, M) & rup_literals(V, C) &
+    fol_successor(k, n) & fol_successor(n, o) & fol_sequence(H, n) & fol_sequence(U, o) &
+    fol_value(U, fol_zero, T0) &
+    (for r being set holds (r in T0 iff ex l being set st l in C & rup_complement(l, r))) &
+    (for i, T being set st i in o & fol_value(U, i, T) holds rup_literals(V, T));
+end;
+
+theorem EcHintsFinish:
+  for V, M, C, H, U, k, n, o, T0 being set st
+    ec_hint_data(V, M, C, H, U, k, n, o, T0) &
+    ec_hints(M, H, U, k, n)
+  holds rup_ordered(V, M, C, H, U)
+proof
+  let V, M, C, H, U, k, n, o, T0 be set;
+  assume Input: ec_hint_data(V, M, C, H, U, k, n, o, T0) &
+    ec_hints(M, H, U, k, n);
+  Whole: (ex a, b, c, d being set st fol_successor(a, b) & fol_successor(b, c) &
+    fol_sequence(H, b) & fol_sequence(U, c) & fol_value(U, fol_zero, d) &
+    (for r being set holds (r in d iff ex l being set st l in C & rup_complement(l, r))) &
+    (for i, T being set st i in c & fol_value(U, i, T) holds rup_literals(V, T)) &
+    (for i being set st i in b holds ex j, h, D, T, W, R being set st
+      fol_successor(i, j) & fol_value(H, i, h) & fol_value(M, h, D) &
+      fol_value(U, i, T) & fol_value(U, j, W) & rup_residual(D, T, R) &
+      (for l being set st l in D holds not l in T) &
+      ((i in a & ex l being set st R = {l} &
+        (for r being set holds (r in W iff r in T or r = l))) or
+       (i = a & R = fol_zero & W = T))))
+  proof
+    take k;
+    take n;
+    take o;
+    take T0;
+    thus thesis by Input, EcHintDataDef, EcHintsDef, EcHintAtDef, EcScanDef, EcHintCaseDef, EcUnitDef;
+  end;
+  thus thesis by Input, EcHintDataDef, Whole, RupOrderedDef;
+end;
