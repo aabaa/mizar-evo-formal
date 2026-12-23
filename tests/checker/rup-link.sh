@@ -5,6 +5,7 @@
 # --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite, --enumeration, --size-tests, --negate, --unit-valid, --primitives, --one-size, --cursor, --dedup, --reach, --natural, --cardinality, --size-cursor, --sequence-rows, --lookup, --active-read and --hint-limit select distinct mutations in the same module.
 # --add-tag selects the checked Add projection and early-return bridge.
 # --last-seed selects the final nonempty initialization step.
+# --fresh-graph selects finite graph preservation under fresh insertion.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -12,7 +13,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor || $mode = --sequence-rows || $mode = --lookup || $mode = --active-read || $mode = --hint-limit || $mode = --add-tag || $mode = --last-seed ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor || $mode = --sequence-rows || $mode = --lookup || $mode = --active-read || $mode = --hint-limit || $mode = --add-tag || $mode = --last-seed || $mode = --fresh-graph ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -80,6 +81,14 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --fresh-graph ]]; then
+  reject overwrite '/^theorem EcFreshRows:/,/^  Write:/s/not j in I \& //'
+  reject omit_key '/^theorem EcFreshStructure:/,/^proof$/s/fol_graph(trc_put(M, j, C), trc_union(I, {j}))/fol_graph(trc_put(M, j, C), I)/'
+  reject zero_key '/^theorem EcFreshStructure:/,/^  Write:/s/j <> fol_zero \& //'
+  reject duplicate_growth '/^theorem EcExtendRange:/,/^proof$/s/holds fol_finite(S)/holds fol_finite(S) \& S <> D/'
+  exit 0
+fi
 
 if [[ $mode = --last-seed ]]; then
   reject error_exit '/^theorem EcSeedChecks:/,/^  Code:/s/A = lib_ok(w)/A = ec_error(fol_zero, i)/'

@@ -13563,3 +13563,629 @@ proof
   end;
   thus thesis by After, Map, Source, Finish;
 end;
+
+:: With a fresh key the removal arm of TrcPutDef removes no row.
+:: No sequence shape is required of the key set.
+theorem EcFreshRows:
+  for M, I, j, C, N being set st fol_graph(M, I) & not j in I & ec_put_result(M, j, C, N)
+  holds fol_subset(M, N) & ec_visit(M, fol_pair(j, C), N)
+proof
+  let M, I, j, C, N be set;
+  assume Input: fol_graph(M, I) & not j in I & ec_put_result(M, j, C, N);
+  Write: (ec_put_result(M, j, C, N))
+  proof
+    thus thesis by Input;
+  end;
+  Law: (for z being object holds (z in N iff z = fol_pair(j, C) or
+    (z in M & not (ex w being set st z = fol_pair(j, w)))))
+  proof
+    thus thesis by Input, EcPutResultDef;
+  end;
+  Keep: (for z being object st z in M holds z in N)
+  proof
+    let z be object;
+    assume Row: z in M;
+    Shape: (ex d, B being set st d in I & B in ec_only(B) & z = fol_pair(d, B))
+    proof
+      thus thesis by Input, Row, FolGraphDef, EcOnlyDef;
+    end;
+    Each: (for d being set st d in I holds for B being set st B in ec_only(B) holds
+      z = fol_pair(d, B) implies z in N)
+    proof
+      let d be set;
+      assume Key: d in I;
+      let B be set;
+      assume Guard: B in ec_only(B);
+      assume Code: z = fol_pair(d, B);
+      Value: (fol_value(M, d, B))
+      proof
+        thus thesis by Code, Row, FolValueDef;
+      end;
+      Clash: (d = j implies j in I)
+      proof
+        assume Same: d = j;
+        thus thesis by Key, Same;
+      end;
+      Distinct: (d <> j)
+      proof
+        thus thesis by Clash, Input;
+      end;
+      At: (ec_put_result(M, j, C, N) implies
+        (fol_value(N, d, B) iff (d = j & B = C) or (d <> j & fol_value(M, d, B))))
+      proof
+        thus thesis by EcPutAt;
+      end;
+      Present: (ex x being set st x = d & fol_value(N, x, B))
+      proof
+        take d;
+        thus thesis by Write, At, Distinct, Value;
+      end;
+      thus thesis by Code, Present, FolValueDef;
+    end;
+    thus thesis by Shape, Each;
+  end;
+  All: (for z being object holds (z in N iff z in M or z = fol_pair(j, C)))
+  proof
+    let z be object;
+    At: (z in N iff z = fol_pair(j, C) or (z in M & not (ex w being set st z = fol_pair(j, w))))
+    proof
+      thus thesis by Law;
+    end;
+    Old: (z in M implies z in N)
+    proof
+      assume Hit: z in M;
+      thus thesis by Keep, Hit;
+    end;
+    thus thesis by Old, At;
+  end;
+  thus thesis by Keep, All, FolSubsetDef, EcVisitDef;
+end;
+
+:: Simultaneously extend the graph and its exact (possibly sparse)
+:: domain. This also applies to a sequence and its next index.
+theorem EcFreshGraph:
+  for M, I, j, C, N, J being set st fol_graph(M, I) & not j in I &
+    ec_put_result(M, j, C, N) & ec_visit(I, j, J)
+  holds fol_graph(N, J)
+proof
+  let M, I, j, C, N, J be set;
+  assume Input: fol_graph(M, I) & not j in I & ec_put_result(M, j, C, N) & ec_visit(I, j, J);
+  Start: (fol_graph(M, I) & not j in I & ec_put_result(M, j, C, N))
+  proof
+    thus thesis by Input;
+  end;
+  Extend: ((fol_graph(M, I) & not j in I & ec_put_result(M, j, C, N)) implies
+    fol_subset(M, N) & ec_visit(M, fol_pair(j, C), N))
+  proof
+    thus thesis by EcFreshRows;
+  end;
+  Rows: (fol_subset(M, N) & ec_visit(M, fol_pair(j, C), N))
+  proof
+    thus thesis by Start, Extend;
+  end;
+  Change: (fol_set_members(I) & ec_visit(I, j, J))
+  proof
+    thus thesis by Input, FolGraphDef;
+  end;
+  Transfer: ((fol_set_members(I) & ec_visit(I, j, J)) implies fol_set_members(J))
+  proof
+    thus thesis by EcVisitSets;
+  end;
+  Members: (fol_set_members(J))
+  proof
+    thus thesis by Transfer, Change;
+  end;
+  Domain: (for x being object holds (x in J iff x in I or x = j))
+  proof
+    thus thesis by Input, EcVisitDef;
+  end;
+  Raw: (for z being object holds (z in N iff z in M or z = fol_pair(j, C)))
+  proof
+    thus thesis by Rows, EcVisitDef;
+  end;
+  Shape: (for z being object st z in N holds ec_located(z, J))
+  proof
+    let z be object;
+    assume Hit: z in N;
+    Row: (z in N iff z in M or z = fol_pair(j, C))
+    proof
+      thus thesis by Raw;
+    end;
+    Split: (z in M or z = fol_pair(j, C))
+    proof
+      thus thesis by Hit, Row;
+    end;
+    Added: (z = fol_pair(j, C) implies ec_located(z, J))
+    proof
+      assume Eq: z = fol_pair(j, C);
+      Last: (j in J iff j in I or j = j)
+      proof
+        thus thesis by Domain;
+      end;
+      Witness: (ex x, y being set st x in J & y in {x, y} & z = fol_pair(x, y))
+      proof
+        take j;
+        take C;
+        thus thesis by Last, Eq;
+      end;
+      thus thesis by Witness, EcLocatedDef;
+    end;
+    Prior: (z in M implies ec_located(z, J))
+    proof
+      assume Old: z in M;
+      Source: (ex d, B being set st d in I & B in ec_only(B) & z = fol_pair(d, B))
+      proof
+        thus thesis by Input, Old, FolGraphDef, EcOnlyDef;
+      end;
+      Each: (for d being set st d in I holds for B being set st B in ec_only(B) holds
+        z = fol_pair(d, B) implies ec_located(z, J))
+      proof
+        let d be set;
+        assume Key: d in I;
+        let B be set;
+        assume Guard: B in ec_only(B);
+        assume Pair: z = fol_pair(d, B);
+        At: (d in J iff d in I or d = j)
+        proof
+          thus thesis by Domain;
+        end;
+        Found: (ex x, y being set st x in J & y in {x, y} & z = fol_pair(x, y))
+        proof
+          take d;
+          take B;
+          thus thesis by Key, At, Pair;
+        end;
+        thus thesis by Found, EcLocatedDef;
+      end;
+      thus thesis by Each, Source;
+    end;
+    thus thesis by Split, Prior, Added;
+  end;
+  Located: (ec_rows(N, J))
+  proof
+    thus thesis by Shape, EcRowsDef;
+  end;
+  Project: (ec_rows(N, J) implies ec_pairs(N, J))
+  proof
+    thus thesis by EcRowsProject;
+  end;
+  Pairs: (ec_pairs(N, J))
+  proof
+    thus thesis by Located, Project;
+  end;
+  Write: (ec_put_result(M, j, C, N))
+  proof
+    thus thesis by Input;
+  end;
+  OldKeys: (for x being set st x in I holds
+    (ex y being set st fol_value(M, x, y)) &
+    (for y, z being set st fol_value(M, x, y) & fol_value(M, x, z) holds y = z))
+  proof
+    thus thesis by Input, FolGraphDef;
+  end;
+  All: (for x being set st x in J holds
+    (ex y being set st fol_value(N, x, y)) &
+    (for y, z being set st fol_value(N, x, y) & fol_value(N, x, z) holds y = z))
+  proof
+    let x be set;
+    assume Key: x in J;
+    At: (x in J iff x in I or x = j)
+    proof
+      thus thesis by Domain;
+    end;
+    New: (x = j implies ec_defined(N, x))
+    proof
+      assume Same: x = j;
+      Put: (ec_put_result(M, j, C, N) implies
+        (fol_value(N, x, C) iff (x = j & C = C) or (x <> j & fol_value(M, x, C))))
+      proof
+        thus thesis by EcPutAt;
+      end;
+      Hit: (ex y being set st fol_value(N, x, y))
+      proof
+        take C;
+        thus thesis by Same, Put, Write;
+      end;
+      thus thesis by Hit, EcDefinedDef;
+    end;
+    Old: (x in I implies ec_defined(N, x))
+    proof
+      assume Index: x in I;
+      Found: (ex v being set st v in ec_only(v) & fol_value(M, x, v))
+      proof
+        thus thesis by Index, OldKeys, EcOnlyDef;
+      end;
+      Each: (for v being set st v in ec_only(v) holds fol_value(M, x, v) implies ec_defined(N, x))
+      proof
+        let v be set;
+        assume Guard: v in ec_only(v);
+        assume Value: fol_value(M, x, v);
+        Keep: ((fol_subset(M, N) & fol_value(M, x, v)) implies fol_value(N, x, v))
+        proof
+          thus thesis by EcValueIncluded;
+        end;
+        Hit: (ex y being set st fol_value(N, x, y))
+        proof
+          take v;
+          thus thesis by Rows, Value, Keep;
+        end;
+        thus thesis by Hit, EcDefinedDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    Total: (ec_defined(N, x))
+    proof
+      thus thesis by Key, At, New, Old;
+    end;
+    Single: (for y, z being set st fol_value(N, x, y) & fol_value(N, x, z) holds y = z)
+    proof
+      let y, z be set;
+      assume Hit: fol_value(N, x, y) & fol_value(N, x, z);
+      Left: (ec_put_result(M, j, C, N) implies
+        (fol_value(N, x, y) iff (x = j & y = C) or (x <> j & fol_value(M, x, y))))
+      proof
+        thus thesis by EcPutAt;
+      end;
+      Right: (ec_put_result(M, j, C, N) implies
+        (fol_value(N, x, z) iff (x = j & z = C) or (x <> j & fol_value(M, x, z))))
+      proof
+        thus thesis by EcPutAt;
+      end;
+      Last: (x = j implies y = z)
+      proof
+        assume EndKey: x = j;
+        A: (y = C)
+        proof
+          thus thesis by EndKey, Left, Hit, Write;
+        end;
+        B: (z = C)
+        proof
+          thus thesis by EndKey, Right, Hit, Write;
+        end;
+        thus thesis by A, B;
+      end;
+      Prior: (x <> j implies y = z)
+      proof
+        assume Different: x <> j;
+        Index: (x in I)
+        proof
+          thus thesis by Key, At, Different;
+        end;
+        Y: (fol_value(M, x, y))
+        proof
+          thus thesis by Different, Left, Hit, Write;
+        end;
+        Z: (fol_value(M, x, z))
+        proof
+          thus thesis by Different, Right, Hit, Write;
+        end;
+        thus thesis by OldKeys, Index, Y, Z;
+      end;
+      thus thesis by Last, Prior;
+    end;
+    thus thesis by Total, Single, EcDefinedDef;
+  end;
+  thus thesis by Members, Pairs, All, FolGraphDef, EcPairsDef;
+end;
+
+:: Extend a witness of FolFiniteDef. The new value can already
+:: occur in the range. Only the sequence index n must be fresh.
+theorem EcExtendRange:
+  for E, n, D, v, S, F, m being set st fol_sequence(E, n) & ec_visited(E, n, D) &
+    ec_visit(D, v, S) & ec_put_result(E, n, v, F) & fol_successor(n, m)
+  holds fol_finite(S)
+proof
+  let E, n, D, v, S, F, m be set;
+  assume Input: fol_sequence(E, n) & ec_visited(E, n, D) &
+    ec_visit(D, v, S) & ec_put_result(E, n, v, F) & fol_successor(n, m);
+  Move: (fol_set_members(D) & ec_visit(D, v, S))
+  proof
+    thus thesis by Input, EcVisitedDef;
+  end;
+  Transfer: ((fol_set_members(D) & ec_visit(D, v, S)) implies fol_set_members(S))
+  proof
+    thus thesis by EcVisitSets;
+  end;
+  Members: (fol_set_members(S))
+  proof
+    thus thesis by Move, Transfer;
+  end;
+  Strict: (for x being set st x in n holds fol_transitive(x) & not x in x)
+  proof
+    thus thesis by Input, FolSequenceDef, FolNaturalDef;
+  end;
+  Test: (n in n implies fol_transitive(n) & not n in n)
+  proof
+    thus thesis by Strict;
+  end;
+  Fresh: (not n in n)
+  proof
+    thus thesis by Test;
+  end;
+  Graph: (fol_graph(E, n))
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Step: (fol_successor(n, m) & ec_put_result(E, n, v, F))
+  proof
+    thus thesis by Input;
+  end;
+  Shape: (fol_natural(m) & ec_visit(n, n, m))
+  proof
+    thus thesis by Step, FolSuccessorDef, EcVisitDef;
+  end;
+  Extend: ((fol_graph(E, n) & not n in n & ec_put_result(E, n, v, F) & ec_visit(n, n, m))
+    implies fol_graph(F, m))
+  proof
+    thus thesis by EcFreshGraph;
+  end;
+  Ready: (fol_graph(E, n) & not n in n & ec_put_result(E, n, v, F) & ec_visit(n, n, m))
+  proof
+    thus thesis by Graph, Fresh, Step, Shape;
+  end;
+  Next: (fol_graph(F, m))
+  proof
+    thus thesis by Ready, Extend;
+  end;
+  Seq: (fol_sequence(F, m))
+  proof
+    thus thesis by Shape, Next, FolSequenceDef;
+  end;
+  Rows: ((fol_graph(E, n) & not n in n & ec_put_result(E, n, v, F)) implies
+    fol_subset(E, F) & ec_visit(E, fol_pair(n, v), F))
+  proof
+    thus thesis by EcFreshRows;
+  end;
+  Keep: (fol_subset(E, F))
+  proof
+    thus thesis by Rows, Ready;
+  end;
+  Hit: (ec_put_result(E, n, v, F) implies fol_value(F, n, v))
+  proof
+    thus thesis by EcWriteRow;
+  end;
+  New: ((fol_successor(n, m) & fol_value(F, n, v)) implies ec_listed(F, m, v))
+  proof
+    thus thesis by EcListedNew;
+  end;
+  Last: (ec_listed(F, m, v))
+  proof
+    thus thesis by New, Step, Hit;
+  end;
+  Source: (for x being set holds (x in D iff ec_listed(E, n, x)))
+  proof
+    thus thesis by Input, EcVisitedDef;
+  end;
+  Target: (for z being object holds (z in S iff z in D or z = v))
+  proof
+    thus thesis by Move, EcVisitDef;
+  end;
+  All: (for x being set holds (x in S iff ec_listed(F, m, x)))
+  proof
+    let x be set;
+    Old: (x in D iff ec_listed(E, n, x))
+    proof
+      thus thesis by Source;
+    end;
+    At: (x in S iff x in D or x = v)
+    proof
+      thus thesis by Target;
+    end;
+    Equal: (x = v implies ec_listed(F, m, x))
+    proof
+      assume Same: x = v;
+      thus thesis by Same, Last;
+    end;
+    Lift: ((fol_subset(E, F) & fol_successor(n, m) & ec_listed(E, n, x)) implies ec_listed(F, m, x))
+    proof
+      thus thesis by EcListedKeep;
+    end;
+    Prior: (ec_listed(E, n, x) implies ec_listed(F, m, x))
+    proof
+      thus thesis by Keep, Step, Lift;
+    end;
+    Law: ((ec_put_result(E, n, v, F) & fol_successor(n, m) & ec_listed(F, m, x))
+      implies ec_listed(E, n, x) or x = v)
+    proof
+      thus thesis by EcListedBack;
+    end;
+    Back: (ec_listed(F, m, x) implies ec_listed(E, n, x) or x = v)
+    proof
+      thus thesis by Step, Law;
+    end;
+    thus thesis by Old, At, Equal, Prior, Back;
+  end;
+  Witness: (ex G, k being set st fol_sequence(G, k) &
+    (for y being set holds (y in S iff ex i being set st i in k & fol_value(G, i, y))))
+  proof
+    take F;
+    take m;
+    thus thesis by Seq, All, EcListedDef;
+  end;
+  thus thesis by Members, Witness, FolFiniteDef;
+end;
+
+:: A finite range witness can repeat elements. Appending the row
+:: works without a cardinality oracle or an injectivity premise.
+theorem EcFiniteVisit:
+  for D, v, S being set st fol_finite(D) & ec_visit(D, v, S)
+  holds fol_finite(S)
+proof
+  let D, v, S be set;
+  assume Input: fol_finite(D) & ec_visit(D, v, S);
+  Members: (fol_set_members(D))
+  proof
+    thus thesis by Input, FolFiniteDef;
+  end;
+  Source: (ex E, n being set st E in ec_only(E) & n in ec_bits(E, n) &
+    fol_sequence(E, n) & ec_range(E, n, D))
+  proof
+    thus thesis by Input, FolFiniteDef, EcOnlyDef, EcBitsDef, EcRangeDef, EcListedDef;
+  end;
+  Each: (for E being set st E in ec_only(E) holds
+    for n being set st n in ec_bits(E, n) holds
+    (fol_sequence(E, n) & ec_range(E, n, D)) implies fol_finite(S))
+  proof
+    let E be set;
+    assume Graph: E in ec_only(E);
+    let n be set;
+    assume Bound: n in ec_bits(E, n);
+    assume Pair: fol_sequence(E, n) & ec_range(E, n, D);
+    Range: (ec_visited(E, n, D))
+    proof
+      thus thesis by Pair, Members, EcRangeDef, EcVisitedDef;
+    end;
+    Natural: (fol_natural(n))
+    proof
+      thus thesis by Pair, FolSequenceDef;
+    end;
+    Length: (fol_natural(n) implies ec_length(n))
+    proof
+      thus thesis by EcNaturalLength;
+    end;
+    Grow: (ec_length(n) implies fol_successor(n, trc_successor(n)) & ec_length(trc_successor(n)))
+    proof
+      thus thesis by EcPackedLength;
+    end;
+    Next: (fol_successor(n, trc_successor(n)))
+    proof
+      thus thesis by Natural, Length, Grow;
+    end;
+    Write: (ec_put_result(E, n, v, trc_put(E, n, v)))
+    proof
+      thus thesis by EcWriteResult;
+    end;
+    Step: (fol_sequence(E, n) & ec_visit(D, v, S))
+    proof
+      thus thesis by Input, Pair;
+    end;
+    Ready: (fol_sequence(E, n) & ec_visited(E, n, D) & ec_visit(D, v, S) &
+      ec_put_result(E, n, v, trc_put(E, n, v)) & fol_successor(n, trc_successor(n)))
+    proof
+      thus thesis by Step, Range, Write, Next;
+    end;
+    Rule: ((fol_sequence(E, n) & ec_visited(E, n, D) & ec_visit(D, v, S) &
+      ec_put_result(E, n, v, trc_put(E, n, v)) & fol_successor(n, trc_successor(n)))
+      implies fol_finite(S))
+    proof
+      thus thesis by EcExtendRange;
+    end;
+    thus thesis by Ready, Rule;
+  end;
+  Result: (ex B being set st B = S & fol_finite(B))
+  proof
+    take S;
+    thus thesis by Source, Each;
+  end;
+  thus thesis by Result;
+end;
+
+:: The four output shape obligations in EcLastSeed, for the
+:: actual TrcPutDef term and the domain enlarged by its fresh ID.
+theorem EcFreshStructure:
+  for M, I, j, C being set st fol_finite(M) & fol_context(I) & not fol_zero in I &
+    fol_graph(M, I) & fol_natural(j) & j <> fol_zero & not j in I
+  holds fol_finite(trc_put(M, j, C)) & fol_context(trc_union(I, {j})) &
+    not fol_zero in trc_union(I, {j}) & fol_graph(trc_put(M, j, C), trc_union(I, {j}))
+proof
+  let M, I, j, C be set;
+  assume Input: fol_finite(M) & fol_context(I) & not fol_zero in I &
+    fol_graph(M, I) & fol_natural(j) & j <> fol_zero & not j in I;
+  Write: (ec_put_result(M, j, C, trc_put(M, j, C)))
+  proof
+    thus thesis by EcWriteResult;
+  end;
+  Visit: (ec_visit(I, j, trc_union(I, {j})))
+  proof
+    thus thesis by EcUnionVisit;
+  end;
+  Old: (fol_graph(M, I) & not j in I)
+  proof
+    thus thesis by Input;
+  end;
+  Fresh: ((fol_graph(M, I) & not j in I & ec_put_result(M, j, C, trc_put(M, j, C))) implies
+    fol_subset(M, trc_put(M, j, C)) & ec_visit(M, fol_pair(j, C), trc_put(M, j, C)))
+  proof
+    thus thesis by EcFreshRows;
+  end;
+  Row: (ec_visit(M, fol_pair(j, C), trc_put(M, j, C)))
+  proof
+    thus thesis by Old, Write, Fresh;
+  end;
+  Finite: (fol_finite(M) & fol_finite(I))
+  proof
+    thus thesis by Input, FolContextDef;
+  end;
+  TableRule: ((fol_finite(M) & ec_visit(M, fol_pair(j, C), trc_put(M, j, C)))
+    implies fol_finite(trc_put(M, j, C)))
+  proof
+    thus thesis by EcFiniteVisit;
+  end;
+  Table: (fol_finite(trc_put(M, j, C)))
+  proof
+    thus thesis by Finite, Row, TableRule;
+  end;
+  KeyRule: ((fol_finite(I) & ec_visit(I, j, trc_union(I, {j}))) implies fol_finite(trc_union(I, {j})))
+  proof
+    thus thesis by EcFiniteVisit;
+  end;
+  KeyFinite: (fol_finite(trc_union(I, {j})))
+  proof
+    thus thesis by Finite, Visit, KeyRule;
+  end;
+  Shape: (for a being object holds (a in trc_union(I, {j}) iff a in I or a = j))
+  proof
+    thus thesis by Visit, EcVisitDef;
+  end;
+  Keys: (for a being set st a in trc_union(I, {j}) holds fol_natural(a))
+  proof
+    let a be set;
+    assume Key: a in trc_union(I, {j});
+    At: (a in trc_union(I, {j}) iff a in I or a = j)
+    proof
+      thus thesis by Shape;
+    end;
+    Prior: (a in I implies fol_natural(a))
+    proof
+      assume In: a in I;
+      thus thesis by Input, In, FolContextDef;
+    end;
+    Added: (a = j implies fol_natural(a))
+    proof
+      assume Same: a = j;
+      Nat: (fol_natural(j))
+      proof
+        thus thesis by Input;
+      end;
+      thus thesis by Same, Nat;
+    end;
+    thus thesis by Key, At, Prior, Added;
+  end;
+  Context: (fol_context(trc_union(I, {j})))
+  proof
+    thus thesis by Keys, KeyFinite, FolContextDef;
+  end;
+  Zero: (fol_zero in trc_union(I, {j}) iff fol_zero in I or fol_zero = j)
+  proof
+    thus thesis by Shape;
+  end;
+  Positive: (not fol_zero in I & fol_zero <> j)
+  proof
+    thus thesis by Input;
+  end;
+  Nonzero: (not fol_zero in trc_union(I, {j}))
+  proof
+    thus thesis by Positive, Zero;
+  end;
+  GraphRule: ((fol_graph(M, I) & not j in I & ec_put_result(M, j, C, trc_put(M, j, C)) &
+    ec_visit(I, j, trc_union(I, {j}))) implies fol_graph(trc_put(M, j, C), trc_union(I, {j})))
+  proof
+    thus thesis by EcFreshGraph;
+  end;
+  Result: (ex N being set st N = trc_put(M, j, C) & fol_finite(N) & fol_graph(N, trc_union(I, {j})))
+  proof
+    take trc_put(M, j, C);
+    thus thesis by Table, Old, Write, Visit, GraphRule;
+  end;
+  thus thesis by Result, Context, Nonzero;
+end;
