@@ -8030,3 +8030,564 @@ proof
   end;
   thus thesis by Result;
 end;
+
+:: Hide the changing graph, its length and the set visited so far.
+:: Each membership is true for every set and supplies a guard
+:: for witness elimination without restricting the possible states.
+definition
+  let E, i be set;
+  pred EcReachableDef: ec_reachable(E, i) means
+    ex A, F, k being set st A in {A} & F in {A, F} & k in trc_union(k, {k}) &
+      ec_packed(E, i, A, F, k);
+end;
+
+theorem EcPackedReach:
+  for E, i, A, F, k being set st ec_packed(E, i, A, F, k)
+  holds ec_reachable(E, i)
+proof
+  let E, i, A, F, k be set;
+  assume State: ec_packed(E, i, A, F, k);
+  Key: (k in {k})
+  proof
+    thus thesis;
+  end;
+  Witness: (ex B, G, m being set st B in {B} & G in {B, G} & m in trc_union(m, {m}) &
+    ec_packed(E, i, B, G, m))
+  proof
+    take A;
+    take F;
+    take k;
+    thus thesis by State, Key, TrcUnionDef;
+  end;
+  thus thesis by Witness, EcReachableDef;
+end;
+
+theorem EcReachBase:
+  for E being set holds ec_reachable(E, fol_zero)
+proof
+  let E be set;
+  Empty: (ec_packed(E, fol_zero, fol_zero, fol_zero, fol_zero))
+  proof
+    thus thesis by EcPackBase;
+  end;
+  Rule: (ec_packed(E, fol_zero, fol_zero, fol_zero, fol_zero) implies
+    ec_reachable(E, fol_zero))
+  proof
+    thus thesis by EcPackedReach;
+  end;
+  Result: (ex i being set st i = fol_zero & ec_reachable(E, i))
+  proof
+    take fol_zero;
+    thus thesis by Empty, Rule;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcReachCursor:
+  for E, n, i, j, v being set st ec_cursor(E, n, i, j, v) & ec_reachable(E, i)
+  holds ec_reachable(E, j)
+proof
+  let E, n, i, j, v be set;
+  assume Input: ec_cursor(E, n, i, j, v) & ec_reachable(E, i);
+  Old: (ex A, F, k being set st A in {A} & F in {A, F} & k in trc_union(k, {k}) &
+    ec_packed(E, i, A, F, k))
+  proof
+    thus thesis by Input, EcReachableDef;
+  end;
+  Each: (for A being set st A in {A} holds
+    for F being set st F in {A, F} holds
+    for k being set st k in trc_union(k, {k}) holds
+    ec_packed(E, i, A, F, k) implies ec_reachable(E, j))
+  proof
+    let A be set;
+    assume Seen: A in {A};
+    let F be set;
+    assume Output: F in {A, F};
+    let k be set;
+    assume Size: k in trc_union(k, {k});
+    assume State: ec_packed(E, i, A, F, k);
+    Branches: ((ec_cursor(E, n, i, j, v) & ec_packed(E, i, A, F, k)) implies
+      (ec_keep(E, i, v) implies
+        ec_packed(E, j, trc_union(A, {v}), trc_put(F, k, v), trc_successor(k))) &
+      (not ec_keep(E, i, v) implies ec_packed(E, j, A, F, k)))
+    proof
+      thus thesis by EcPackSelect;
+    end;
+    Grow: (ec_packed(E, j, trc_union(A, {v}), trc_put(F, k, v), trc_successor(k))
+      implies ec_reachable(E, j))
+    proof
+      thus thesis by EcPackedReach;
+    end;
+    Same: (ec_packed(E, j, A, F, k) implies ec_reachable(E, j))
+    proof
+      thus thesis by EcPackedReach;
+    end;
+    Selected: ((ec_keep(E, i, v) implies
+      ec_packed(E, j, trc_union(A, {v}), trc_put(F, k, v), trc_successor(k))) &
+      (not ec_keep(E, i, v) implies ec_packed(E, j, A, F, k)))
+    proof
+      thus thesis by Input, State, Branches;
+    end;
+    thus thesis by Selected, Grow, Same;
+  end;
+  Result: (ex m being set st m = j & ec_reachable(E, m))
+  proof
+    take j;
+    thus thesis by Old, Each;
+  end;
+  thus thesis by Result;
+end;
+
+:: Recover the row from totality, without a supplied value or state.
+theorem EcReachStep:
+  for E, n, i, j being set st fol_sequence(E, n) & i in n &
+    fol_successor(i, j) & ec_reachable(E, i)
+  holds ec_reachable(E, j)
+proof
+  let E, n, i, j be set;
+  assume Input: fol_sequence(E, n) & i in n & fol_successor(i, j) & ec_reachable(E, i);
+  Sequence: (fol_sequence(E, n))
+  proof
+    thus thesis by Input;
+  end;
+  Graph: (for k being set st k in n holds
+    (ex x being set st fol_value(E, k, x)) &
+    (for x, y being set st fol_value(E, k, x) & fol_value(E, k, y) holds x = y))
+  proof
+    thus thesis by Sequence, FolSequenceDef, FolGraphDef;
+  end;
+  Row: (ex k being set st k = i & ex x being set st fol_value(E, k, x))
+  proof
+    take i;
+    thus thesis by Input, Graph;
+  end;
+  Bounded: (ex x being set st x in ec_image(E) & fol_value(E, i, x))
+  proof
+    thus thesis by Row, FolValueDef, EcImageDef, FolPairDef, EcLiteralDef, EcBitsDef;
+  end;
+  Each: (for v being set st v in ec_image(E) holds
+    fol_value(E, i, v) implies ec_reachable(E, j))
+  proof
+    let v be set;
+    assume Bound: v in ec_image(E);
+    assume Value: fol_value(E, i, v);
+    Cursor: (ec_cursor(E, n, i, j, v))
+    proof
+      thus thesis by Input, Value, EcCursorDef;
+    end;
+    Advance: ((ec_cursor(E, n, i, j, v) & ec_reachable(E, i)) implies ec_reachable(E, j))
+    proof
+      thus thesis by EcReachCursor;
+    end;
+    thus thesis by Input, Cursor, Advance;
+  end;
+  thus thesis by Bounded, Each;
+end;
+
+:: An index either starts the scan or has a predecessor. Keep this
+:: property both inside the domain and at its endpoint. It concerns
+:: the ordinal alone, with no requirement on a scan or its outputs.
+:: EcSegmentBase and EcSegmentStep certify lengths built from zero.
+:: We do not assume that fol_natural has been converted to this form.
+definition
+  let j be set;
+  pred EcIndexDef: ec_index(j) means
+    j = fol_zero or (ex i being set st i in j & fol_successor(i, j));
+end;
+
+definition
+  let n be set;
+  pred EcSegmentDef: ec_segment(n) means
+    ec_length(n) & ec_index(n) & (for j being set st j in n holds ec_index(j));
+end;
+
+theorem EcSegmentBase:
+  ec_segment(fol_zero)
+proof
+  Base: (ec_length(fol_zero))
+  proof
+    thus thesis by EcLengthBase;
+  end;
+  Result: (ex n being set st n = fol_zero & ec_segment(n))
+  proof
+    take fol_zero;
+    thus thesis by Base, EcSegmentDef, EcIndexDef, FolZeroDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcSegmentStep:
+  for n being set st ec_segment(n)
+  holds fol_successor(n, trc_successor(n)) & ec_segment(trc_successor(n))
+proof
+  let n be set;
+  assume Old: ec_segment(n);
+  Rule: (ec_length(n) implies
+    fol_successor(n, trc_successor(n)) & ec_length(trc_successor(n)))
+  proof
+    thus thesis by EcPackedLength;
+  end;
+  Next: (fol_successor(n, trc_successor(n)) & ec_length(trc_successor(n)))
+  proof
+    thus thesis by Old, Rule, EcSegmentDef;
+  end;
+  Shape: (for x being object holds (x in trc_successor(n) iff x in n or x = n))
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  Key: (n in trc_successor(n) iff n in n or n = n)
+  proof
+    thus thesis by Shape;
+  end;
+  Pred: (ex i being set st i in trc_successor(n) & fol_successor(i, trc_successor(n)))
+  proof
+    take n;
+    thus thesis by Next, Key;
+  end;
+  EndKey: (ec_index(trc_successor(n)))
+  proof
+    thus thesis by Pred, EcIndexDef;
+  end;
+  All: (for j being set st j in trc_successor(n) holds ec_index(j))
+  proof
+    let j be set;
+    assume At: j in trc_successor(n);
+    Cases: (j in trc_successor(n) iff j in n or j = n)
+    proof
+      thus thesis by At, Shape;
+    end;
+    Prior: (j in n implies ec_index(j))
+    proof
+      thus thesis by Old, EcSegmentDef;
+    end;
+    Top: (j = n implies ec_index(j))
+    proof
+      assume Same: j = n;
+      thus thesis by Old, Same, EcSegmentDef;
+    end;
+    thus thesis by Cases, At, Prior, Top;
+  end;
+  thus thesis by Next, EndKey, All, EcSegmentDef;
+end;
+
+:: A bounded separation on the original input indices.
+definition
+  let E, n be set;
+  private func EcGapsDef: ec_gaps(E, n) -> set means
+    for z being object holds (z in it iff z in n &
+      not (ex i being set st z = i & ec_reachable(E, i)));
+end;
+
+theorem EcGapIndex:
+  for E, n, j being set holds
+    (j in ec_gaps(E, n) iff j in n & not ec_reachable(E, j))
+proof
+  let E, n, j be set;
+  Result: (ex i being set st i = j &
+    (i in ec_gaps(E, n) iff i in n & not ec_reachable(E, i)))
+  proof
+    take j;
+    thus thesis by EcGapsDef;
+  end;
+  thus thesis by Result;
+end;
+
+definition
+  let E, j be set;
+  pred EcBelowDef: ec_below(E, j) means
+    for i being set st i in j holds ec_reachable(E, i);
+end;
+
+theorem EcReachIndex:
+  for E, n, j being set st fol_sequence(E, n) & ec_index(j) &
+    fol_subset(j, n) & ec_below(E, j)
+  holds ec_reachable(E, j)
+proof
+  let E, n, j be set;
+  assume Input: fol_sequence(E, n) & ec_index(j) & fol_subset(j, n) & ec_below(E, j);
+  Start: (ec_reachable(E, fol_zero))
+  proof
+    thus thesis by EcReachBase;
+  end;
+  Zero: (j = fol_zero implies ec_reachable(E, j))
+  proof
+    assume Same: j = fol_zero;
+    thus thesis by Same, Start;
+  end;
+  Each: (for i being set st i in j holds fol_successor(i, j) implies ec_reachable(E, j))
+  proof
+    let i be set;
+    assume Key: i in j;
+    assume Next: fol_successor(i, j);
+    Old: (i in n & ec_reachable(E, i))
+    proof
+      thus thesis by Key, Input, FolSubsetDef, EcBelowDef;
+    end;
+    Rule: ((fol_sequence(E, n) & i in n & fol_successor(i, j) & ec_reachable(E, i))
+      implies ec_reachable(E, j))
+    proof
+      thus thesis by EcReachStep;
+    end;
+    Seq: (fol_sequence(E, n))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Old, Next, Rule, Seq;
+  end;
+  Index: (ec_index(j))
+  proof
+    thus thesis by Input;
+  end;
+  Result: (ex t being set st t = j & ec_reachable(E, t))
+  proof
+    take j;
+    thus thesis by Index, Zero, Each, EcIndexDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: A first gap would have an entirely reachable proper prefix.
+theorem EcBeforeGap:
+  for E, n, j being set st fol_sequence(E, n) & j in ec_gaps(E, n) &
+    ec_first(j, ec_gaps(E, n))
+  holds j in n & fol_subset(j, n) & ec_below(E, j)
+proof
+  let E, n, j be set;
+  assume Input: fol_sequence(E, n) & j in ec_gaps(E, n) & ec_first(j, ec_gaps(E, n));
+  Gap: (j in ec_gaps(E, n) iff j in n & not ec_reachable(E, j))
+  proof
+    thus thesis by EcGapIndex;
+  end;
+  Natural: (fol_natural(n) & j in n)
+  proof
+    thus thesis by Input, Gap, FolSequenceDef;
+  end;
+  Order: (fol_transitive(n) & (for i being set st i in n holds
+    fol_transitive(i) & not i in i))
+  proof
+    thus thesis by Natural, FolNaturalDef;
+  end;
+  Lower: (fol_transitive(j) & not j in j)
+  proof
+    thus thesis by Order, Natural;
+  end;
+  Sub: (fol_subset(j, n))
+  proof
+    thus thesis by Order, Natural, FolTransitiveDef;
+  end;
+  Each: (for i being set st i in j holds ec_reachable(E, i))
+  proof
+    let i be set;
+    assume Earlier: i in j;
+    Key: (i in n)
+    proof
+      thus thesis by Earlier, Sub, FolSubsetDef;
+    end;
+    Law: (i in ec_gaps(E, n) iff i in n & not ec_reachable(E, i))
+    proof
+      thus thesis by EcGapIndex;
+    end;
+    Compare: (i in ec_gaps(E, n) implies j = i or j in i)
+    proof
+      thus thesis by Input, EcFirstDef;
+    end;
+    Part: (fol_subset(i, j))
+    proof
+      thus thesis by Earlier, Lower, FolTransitiveDef;
+    end;
+    Same: (j = i implies j in j)
+    proof
+      assume Equal: j = i;
+      thus thesis by Earlier, Equal;
+    end;
+    Smaller: (j in i implies j in j)
+    proof
+      assume Inside: j in i;
+      thus thesis by Inside, Part, FolSubsetDef;
+    end;
+    EarlierGap: (i in ec_gaps(E, n) implies j in j)
+    proof
+      thus thesis by Compare, Same, Smaller;
+    end;
+    thus thesis by Lower, EarlierGap, Key, Law;
+  end;
+  Result: (ex t being set st t = j & t in n & fol_subset(t, n) & ec_below(E, t))
+  proof
+    take j;
+    thus thesis by Natural, Sub, Each, EcBelowDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Induct over the input domain. No sequence of intermediate states
+:: is assumed or allocated. A nonempty set of gaps has a least member,
+:: but the empty output or the preceding state fills that very gap.
+theorem EcReachAll:
+  for E, n being set st fol_sequence(E, n) & ec_segment(n)
+  holds ec_below(E, n) & ec_reachable(E, n)
+proof
+  let E, n be set;
+  assume Input: fol_sequence(E, n) & ec_segment(n);
+  Seq: (fol_sequence(E, n))
+  proof
+    thus thesis by Input;
+  end;
+  Domain: (ec_length(n) & ec_index(n) & (for j being set st j in n holds ec_index(j)))
+  proof
+    thus thesis by Input, EcSegmentDef;
+  end;
+  Bounds: (ec_bounds(n))
+  proof
+    thus thesis by Domain, EcLengthDef;
+  end;
+  Part: (fol_subset(ec_gaps(E, n), n))
+  proof
+    thus thesis by FolSubsetDef, EcGapsDef;
+  end;
+  Choose: ((ec_bounds(n) & fol_subset(ec_gaps(E, n), n) & ec_gaps(E, n) <> fol_zero)
+    implies ec_lower(ec_gaps(E, n)) & ec_upper(ec_gaps(E, n)))
+  proof
+    thus thesis by EcChooseBounds;
+  end;
+  Fill: (for j being set st j in ec_gaps(E, n) holds
+    ec_first(j, ec_gaps(E, n)) implies fol_zero in fol_zero)
+  proof
+    let j be set;
+    assume Gap: j in ec_gaps(E, n);
+    assume Least: ec_first(j, ec_gaps(E, n));
+    Prior: ((fol_sequence(E, n) & j in ec_gaps(E, n) & ec_first(j, ec_gaps(E, n)))
+      implies j in n & fol_subset(j, n) & ec_below(E, j))
+    proof
+      thus thesis by EcBeforeGap;
+    end;
+    Prefix: (j in n & fol_subset(j, n) & ec_below(E, j))
+    proof
+      thus thesis by Seq, Gap, Least, Prior;
+    end;
+    Index: (ec_index(j))
+    proof
+      thus thesis by Domain, Prefix;
+    end;
+    Rule: ((fol_sequence(E, n) & ec_index(j) & fol_subset(j, n) & ec_below(E, j))
+      implies ec_reachable(E, j))
+    proof
+      thus thesis by EcReachIndex;
+    end;
+    Present: (ec_reachable(E, j))
+    proof
+      thus thesis by Seq, Index, Prefix, Rule;
+    end;
+    Absent: (j in ec_gaps(E, n) iff j in n & not ec_reachable(E, j))
+    proof
+      thus thesis by EcGapIndex;
+    end;
+    thus thesis by Gap, Absent, Present;
+  end;
+  Clash: (ec_lower(ec_gaps(E, n)) implies fol_zero in fol_zero)
+  proof
+    assume Found: ec_lower(ec_gaps(E, n));
+    thus thesis by Found, Fill, EcLowerDef;
+  end;
+  Empty: (ec_gaps(E, n) = fol_zero)
+  proof
+    thus thesis by Bounds, Part, Choose, Clash, FolZeroDef;
+  end;
+  All: (for i being set st i in n holds ec_reachable(E, i))
+  proof
+    let i be set;
+    assume Key: i in n;
+    Law: (i in ec_gaps(E, n) iff i in n & not ec_reachable(E, i))
+    proof
+      thus thesis by EcGapIndex;
+    end;
+    Excluded: (i in ec_gaps(E, n) implies i in fol_zero)
+    proof
+      assume Bad: i in ec_gaps(E, n);
+      thus thesis by Empty, Bad;
+    end;
+    thus thesis by Key, Law, Excluded, FolZeroDef;
+  end;
+  Prior: (ec_below(E, n))
+  proof
+    thus thesis by All, EcBelowDef;
+  end;
+  Self: (fol_subset(n, n))
+  proof
+    thus thesis by FolSubsetDef;
+  end;
+  Last: ((fol_sequence(E, n) & ec_index(n) & fol_subset(n, n) & ec_below(E, n))
+    implies ec_reachable(E, n))
+  proof
+    thus thesis by EcReachIndex;
+  end;
+  Terminal: (ec_index(n))
+  proof
+    thus thesis by Domain;
+  end;
+  Result: (ex t being set st t = n & ec_below(E, t) & ec_reachable(E, t))
+  proof
+    take n;
+    thus thesis by Prior, Seq, Self, Terminal, Last;
+  end;
+  thus thesis by Result;
+end;
+
+definition
+  let D be set;
+  pred EcEnumerableDef: ec_enumerable(D) means
+    ex F, k being set st lib_enumerates(F, k, D);
+end;
+
+:: Discharge the terminal-state premise of EcPackEnd. E may repeat
+:: values. No output graph, output length or prefix trace is supplied.
+theorem EcEnumerateSegment:
+  for E, n, D being set st fol_sequence(E, n) & ec_segment(n) & ec_visited(E, n, D)
+  holds ex F, k being set st lib_enumerates(F, k, D)
+proof
+  let E, n, D be set;
+  assume Input: fol_sequence(E, n) & ec_segment(n) & ec_visited(E, n, D);
+  Rule: ((fol_sequence(E, n) & ec_segment(n)) implies
+    ec_below(E, n) & ec_reachable(E, n))
+  proof
+    thus thesis by EcReachAll;
+  end;
+  Terminal: (ec_reachable(E, n))
+  proof
+    thus thesis by Rule, Input;
+  end;
+  State: (ex A, F, k being set st A in {A} & F in {A, F} & k in trc_union(k, {k}) &
+    ec_packed(E, n, A, F, k))
+  proof
+    thus thesis by Terminal, EcReachableDef;
+  end;
+  Each: (for A being set st A in {A} holds
+    for F being set st F in {A, F} holds
+    for k being set st k in trc_union(k, {k}) holds
+    ec_packed(E, n, A, F, k) implies ec_enumerable(D))
+  proof
+    let A be set;
+    assume Seen: A in {A};
+    let F be set;
+    assume Output: F in {A, F};
+    let k be set;
+    assume Size: k in trc_union(k, {k});
+    assume Packed: ec_packed(E, n, A, F, k);
+    EndRule: ((ec_visited(E, n, D) & ec_packed(E, n, A, F, k)) implies
+      fol_finite(D) & lib_enumerates(F, k, D))
+    proof
+      thus thesis by EcPackEnd;
+    end;
+    Answer: (ex G, m being set st lib_enumerates(G, m, D))
+    proof
+      take F;
+      take k;
+      thus thesis by Input, Packed, EndRule;
+    end;
+    thus thesis by Answer, EcEnumerableDef;
+  end;
+  Ready: (ec_enumerable(D))
+  proof
+    thus thesis by Each, State;
+  end;
+  thus thesis by Ready, EcEnumerableDef;
+end;
