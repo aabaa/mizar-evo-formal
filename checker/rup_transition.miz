@@ -7008,3 +7008,428 @@ proof
   end;
   thus thesis by Exists, Exact, EcSizeWitnessDef;
 end;
+
+:: The for l in D scan in checker/rup.miz lines 68-74. E is a fixed
+:: enumeration witness for D, separate from the runtime. Only
+:: indices below i contribute to A. The graph of E stays fixed.
+definition
+  let E, i, A be set;
+  pred EcVisitedDef: ec_visited(E, i, A) means
+    fol_set_members(A) & (for x being set holds (x in A iff ec_listed(E, i, x)));
+end;
+
+theorem EcVisitedBase:
+  for E being set holds ec_visited(E, fol_zero, fol_zero)
+  by EcVisitedDef, FolSetMembersDef, EcListedDef, FolZeroDef;
+
+definition
+  let E, n, i, j, l be set;
+  pred EcCursorDef: ec_cursor(E, n, i, j, l) means
+    fol_sequence(E, n) & i in n & fol_value(E, i, l) & fol_successor(i, j);
+end;
+
+:: A row of the fixed sequence becomes visible at the next cursor.
+:: Functionality rules out a second value at the newly visible key.
+theorem EcCursorRow:
+  for E, n, i, j, l, x being set st ec_cursor(E, n, i, j, l)
+  holds (ec_listed(E, j, x) iff ec_listed(E, i, x) or x = l)
+proof
+  let E, n, i, j, l, x be set;
+  assume Data: ec_cursor(E, n, i, j, l);
+  Input: (fol_sequence(E, n) & i in n & fol_value(E, i, l) & fol_successor(i, j))
+  proof
+    thus thesis by Data, EcCursorDef;
+  end;
+  Shape: (for y being object holds (y in j iff y in i or y = i))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Each: (for k being set st k in j holds
+    fol_value(E, k, x) implies ec_listed(E, i, x) or x = l)
+  proof
+    let k be set;
+    assume Key: k in j;
+    assume Hit: fol_value(E, k, x);
+    At: (k in j iff k in i or k = i)
+    proof
+      thus thesis by Shape;
+    end;
+    Old: (k in i implies ec_listed(E, i, x))
+    proof
+      assume Earlier: k in i;
+      Witness: (ex t being set st t in i & fol_value(E, t, x))
+      proof
+        take k;
+        thus thesis by Earlier, Hit;
+      end;
+      thus thesis by Witness, EcListedDef;
+    end;
+    New: (k = i implies x = l)
+    proof
+      assume Same: k = i;
+      Row: (fol_value(E, i, x))
+      proof
+        thus thesis by Same, Hit;
+      end;
+      Rule: ((fol_sequence(E, n) & i in n & fol_value(E, i, l) &
+        fol_value(E, i, x)) implies x = l)
+      proof
+        thus thesis by EcClauseUnique;
+      end;
+      thus thesis by Rule, Input, Row;
+    end;
+    thus thesis by Key, At, Old, New;
+  end;
+  Back: (ec_listed(E, j, x) implies ec_listed(E, i, x) or x = l)
+  proof
+    assume Listed: ec_listed(E, j, x);
+    thus thesis by Each, Listed, EcListedDef;
+  end;
+  Self: (fol_subset(E, E))
+  proof
+    thus thesis by FolSubsetDef;
+  end;
+  Keep: ((fol_subset(E, E) & fol_successor(i, j) & ec_listed(E, i, x))
+    implies ec_listed(E, j, x))
+  proof
+    thus thesis by EcListedKeep;
+  end;
+  Rule: ((fol_successor(i, j) & fol_value(E, i, l)) implies ec_listed(E, j, l))
+  proof
+    thus thesis by EcListedNew;
+  end;
+  Last: (ec_listed(E, j, l))
+  proof
+    thus thesis by Rule, Input;
+  end;
+  Equal: (x = l implies ec_listed(E, j, x))
+  proof
+    assume Same: x = l;
+    thus thesis by Same, Last;
+  end;
+  Next: (fol_successor(i, j))
+  proof
+    thus thesis by Input;
+  end;
+  Result: (ex t being set st t = j & (ec_listed(E, t, x) iff ec_listed(E, i, x) or x = l))
+  proof
+    take j;
+    thus thesis by Back, Next, Self, Keep, Equal;
+  end;
+  thus thesis by Result;
+end;
+
+:: The input enumeration supplies the two premises needed by
+:: EcUnionScan and EcScanEnumeration: membership and a fresh visit.
+theorem EcCursorFresh:
+  for E, n, D, i, l, A being set st lib_enumerates(E, n, D) & i in n &
+    fol_value(E, i, l) & ec_visited(E, i, A)
+  holds l in D & not l in A
+proof
+  let E, n, D, i, l, A be set;
+  assume Input: lib_enumerates(E, n, D) & i in n & fol_value(E, i, l) &
+    ec_visited(E, i, A);
+  Range: (for y being set holds (y in D iff
+    ex k being set st k in n & fol_value(E, k, y)))
+  proof
+    thus thesis by Input, LibEnumeratesDef;
+  end;
+  Witness: (ex k being set st k in n & fol_value(E, k, l))
+  proof
+    take i;
+    thus thesis by Input;
+  end;
+  Hit: (l in D iff ec_listed(E, n, l))
+  proof
+    thus thesis by Range, EcListedDef;
+  end;
+  At: (ec_listed(E, n, l))
+  proof
+    thus thesis by Witness, EcListedDef;
+  end;
+  Member: (l in D)
+  proof
+    thus thesis by At, Hit;
+  end;
+  Natural: (fol_natural(n) & i in n)
+  proof
+    thus thesis by Input, LibEnumeratesDef, FolSequenceDef;
+  end;
+  Order: (fol_transitive(n) & (for k being set st k in n holds
+    fol_transitive(k) & not k in k))
+  proof
+    thus thesis by Natural, FolNaturalDef;
+  end;
+  Strict: (fol_transitive(i) & not i in i)
+  proof
+    thus thesis by Order, Natural;
+  end;
+  Sub: (fol_subset(i, n))
+  proof
+    thus thesis by Order, Natural, FolTransitiveDef;
+  end;
+  Distinct: (ec_distinct(E, n))
+  proof
+    thus thesis by Input, LibEnumeratesDef, EcDistinctDef;
+  end;
+  Each: (for k being set st k in i holds fol_value(E, k, l) implies i in i)
+  proof
+    let k be set;
+    assume Earlier: k in i;
+    assume Row: fol_value(E, k, l);
+    Index: (k in n)
+    proof
+      thus thesis by Earlier, Sub, FolSubsetDef;
+    end;
+    Rule: (ec_distinct(E, n) &
+      ((i in n & k in n & fol_value(E, i, l) & fol_value(E, k, l)) implies i = k))
+    proof
+      thus thesis by Distinct, EcDistinctDef;
+    end;
+    Current: (i in n & fol_value(E, i, l))
+    proof
+      thus thesis by Input;
+    end;
+    Same: (i = k)
+    proof
+      thus thesis by Current, Index, Row, Rule;
+    end;
+    thus thesis by Earlier, Same;
+  end;
+  Before: (l in A iff ec_listed(E, i, l))
+  proof
+    thus thesis by Input, EcVisitedDef;
+  end;
+  Conflict: (l in A implies i in i)
+  proof
+    assume Old: l in A;
+    Listed: (ec_listed(E, i, l))
+    proof
+      thus thesis by Old, Before;
+    end;
+    thus thesis by Each, Listed, EcListedDef;
+  end;
+  thus thesis by Member, Conflict, Strict;
+end;
+
+:: For a successful loop iteration the same row advances both the
+:: prefix of E and the residual invariant, even on the skip branch.
+theorem EcCursorStep:
+  for E, n, i, j, l, A, T, R, S being set st fol_sequence(E, n) & i in n &
+    fol_value(E, i, l) & fol_successor(i, j) & ec_visited(E, i, A) &
+    ec_scan(A, T, R) & not l in T & ec_scan_update(T, l, R, S)
+  holds ec_visited(E, j, trc_union(A, {l})) & ec_scan(trc_union(A, {l}), T, S)
+proof
+  let E, n, i, j, l, A, T, R, S be set;
+  assume Input: fol_sequence(E, n) & i in n & fol_value(E, i, l) & fol_successor(i, j) &
+    ec_visited(E, i, A) & ec_scan(A, T, R) & not l in T & ec_scan_update(T, l, R, S);
+  Sequence: (fol_sequence(E, n) & i in n & fol_value(E, i, l) & fol_successor(i, j))
+  proof
+    thus thesis by Input;
+  end;
+  Cursor: (ec_cursor(E, n, i, j, l))
+  proof
+    thus thesis by Sequence, EcCursorDef;
+  end;
+  Prior: (ec_visited(E, i, A))
+  proof
+    thus thesis by Input;
+  end;
+  Visit: (ec_visit(A, l, trc_union(A, {l})))
+  proof
+    thus thesis by EcUnionVisit;
+  end;
+  Shape: (for y being object holds (y in trc_union(A, {l}) iff y in A or y = l))
+  proof
+    thus thesis by Visit, EcVisitDef;
+  end;
+  Every: (for x being set holds (x in trc_union(A, {l}) iff ec_listed(E, j, x)))
+  proof
+    let x be set;
+    Old: (x in A iff ec_listed(E, i, x))
+    proof
+      thus thesis by Prior, EcVisitedDef;
+    end;
+    Now: (x in trc_union(A, {l}) iff x in A or x = l)
+    proof
+      thus thesis by Shape;
+    end;
+    Rule: (ec_cursor(E, n, i, j, l)
+      implies (ec_listed(E, j, x) iff ec_listed(E, i, x) or x = l))
+    proof
+      thus thesis by EcCursorRow;
+    end;
+    Visible: (ec_listed(E, j, x) iff ec_listed(E, i, x) or x = l)
+    proof
+      thus thesis by Cursor, Rule;
+    end;
+    thus thesis by Old, Now, Visible;
+  end;
+  Before: (fol_set_members(A))
+  proof
+    thus thesis by Prior, EcVisitedDef;
+  end;
+  Preserve: ((fol_set_members(A) & ec_visit(A, l, trc_union(A, {l})))
+    implies fol_set_members(trc_union(A, {l})))
+  proof
+    thus thesis by EcVisitSets;
+  end;
+  After: (fol_set_members(trc_union(A, {l})))
+  proof
+    thus thesis by Before, Visit, Preserve;
+  end;
+  Data: (ec_scan(A, T, R) & not l in T & ec_scan_update(T, l, R, S))
+  proof
+    thus thesis by Input;
+  end;
+  Scan: ((ec_scan(A, T, R) & ec_visit(A, l, trc_union(A, {l})) & not l in T &
+    ec_scan_update(T, l, R, S)) implies ec_scan(trc_union(A, {l}), T, S))
+  proof
+    thus thesis by EcScanStep;
+  end;
+  Result: (ex B being set st B = trc_union(A, {l}) & ec_visited(E, j, B))
+  proof
+    take trc_union(A, {l});
+    thus thesis by Every, After, EcVisitedDef;
+  end;
+  thus thesis by Result, Data, Visit, Scan;
+end;
+
+:: At exhaustion, equality of ranges on sets lifts to equality on
+:: objects because both the visited set and D have only set members.
+theorem EcCursorEnd:
+  for E, n, D, A, T, R being set st lib_enumerates(E, n, D) &
+    ec_visited(E, n, A) & ec_scan(A, T, R)
+  holds A = D & ec_scan(D, T, R)
+proof
+  let E, n, D, A, T, R be set;
+  assume Input: lib_enumerates(E, n, D) & ec_visited(E, n, A) & ec_scan(A, T, R);
+  Range: (for y being set holds (y in D iff
+    ex i being set st i in n & fol_value(E, i, y)))
+  proof
+    thus thesis by Input, LibEnumeratesDef;
+  end;
+  Both: (for x being set holds (x in A iff x in D))
+  proof
+    let x be set;
+    Seen: (x in A iff ec_listed(E, n, x))
+    proof
+      thus thesis by Input, EcVisitedDef;
+    end;
+    Full: (x in D iff ec_listed(E, n, x))
+    proof
+      thus thesis by Range, EcListedDef;
+    end;
+    thus thesis by Seen, Full;
+  end;
+  Left: (for x being set st x in A holds x in D)
+  proof
+    let x be set;
+    assume Hit: x in A;
+    Iff: (x in A iff x in D)
+    proof
+      thus thesis by Both;
+    end;
+    thus thesis by Hit, Iff;
+  end;
+  Right: (for x being set st x in D holds x in A)
+  proof
+    let x be set;
+    assume Hit: x in D;
+    Iff: (x in A iff x in D)
+    proof
+      thus thesis by Both;
+    end;
+    thus thesis by Hit, Iff;
+  end;
+  Visited: (for z being object st z in A holds ex y being set st z = y)
+  proof
+    thus thesis by Input, EcVisitedDef, FolSetMembersDef;
+  end;
+  Clause: (for z being object st z in D holds ex y being set st z = y)
+  proof
+    thus thesis by Input, LibEnumeratesDef, FolSetMembersDef;
+  end;
+  Equal: (for z being object holds (z in A iff z in D))
+  proof
+    let z be object;
+    Forward: (z in A implies z in D)
+    proof
+      assume Key: z in A;
+      Witness: (ex y being set st z = y)
+      proof
+        thus thesis by Key, Visited;
+      end;
+      thus thesis by Key, Witness, Left;
+    end;
+    Back: (z in D implies z in A)
+    proof
+      assume Key: z in D;
+      Witness: (ex y being set st z = y)
+      proof
+        thus thesis by Key, Clause;
+      end;
+      thus thesis by Key, Witness, Right;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  Result: (ex B being set st A = B & B = D & ec_scan(B, T, R))
+  proof
+    take A;
+    thus thesis by Equal, Input;
+  end;
+  thus thesis by Result;
+end;
+
+:: At a singleton exit recover both the literal's status in the
+:: original clause and a size witness for the test at line 81.
+theorem EcCursorUnit:
+  for E, n, D, A, T, R, v being set st lib_enumerates(E, n, D) &
+    ec_visited(E, n, A) & ec_scan(A, T, R) & R = {v}
+  holds v in D & not v in T & not ec_blocked(v, T) &
+    fol_finite(R) & lib_enumerates(trc_put(fol_zero, fol_zero, v), fol_one, R)
+proof
+  let E, n, D, A, T, R, v be set;
+  assume Input: lib_enumerates(E, n, D) & ec_visited(E, n, A) &
+    ec_scan(A, T, R) & R = {v};
+  Complete: ((lib_enumerates(E, n, D) & ec_visited(E, n, A) & ec_scan(A, T, R))
+    implies A = D & ec_scan(D, T, R))
+  proof
+    thus thesis by EcCursorEnd;
+  end;
+  Scan: (ec_scan(D, T, R))
+  proof
+    thus thesis by Input, Complete;
+  end;
+  Hit: (ex B being set st B = R & v in B)
+  proof
+    take {v};
+    thus thesis by Input;
+  end;
+  Member: (v in R)
+  proof
+    thus thesis by Hit;
+  end;
+  Read: (ec_scan(D, T, R) implies (v in R iff v in D & not ec_blocked(v, T)))
+  proof
+    thus thesis by EcScanRead;
+  end;
+  Present: (v in D & not ec_blocked(v, T))
+  proof
+    thus thesis by Member, Scan, Read;
+  end;
+  Clear: (not v in T)
+  proof
+    thus thesis by Scan, Present, EcScanDef;
+  end;
+  Size: (R = {v} implies fol_finite(R) &
+    lib_enumerates(trc_put(fol_zero, fol_zero, v), fol_one, R))
+  proof
+    thus thesis by EcLoneEnumeration;
+  end;
+  Exact: (fol_finite(R) & lib_enumerates(trc_put(fol_zero, fol_zero, v), fol_one, R))
+  proof
+    thus thesis by Size, Input;
+  end;
+  thus thesis by Present, Clear, Exact;
+end;
