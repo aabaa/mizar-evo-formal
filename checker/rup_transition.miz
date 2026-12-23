@@ -4636,3 +4636,358 @@ proof
   end;
   thus thesis by Result;
 end;
+
+:: TrcSizeDef requires an enumeration with no repeated values.
+:: Strengthen the finite witness of EcScanFinite at a fresh visit.
+definition
+  let E, n be set;
+  pred EcDistinctDef: ec_distinct(E, n) means
+    for i, j, x being set st i in n & j in n &
+      fol_value(E, i, x) & fol_value(E, j, x) holds i = j;
+end;
+
+theorem EcDistinctBase:
+  ec_distinct(fol_zero, fol_zero) by EcDistinctDef, FolZeroDef;
+
+theorem EcListingEnumeration:
+  for E, n, R being set st ec_listing(E, n, R) & ec_distinct(E, n)
+  holds lib_enumerates(E, n, R)
+proof
+  let E, n, R be set;
+  assume Input: ec_listing(E, n, R) & ec_distinct(E, n);
+  Coverage: (fol_set_members(R) & fol_sequence(E, n) &
+    (for x being set holds (x in R iff ex i being set st i in n & fol_value(E, i, x))))
+  proof
+    thus thesis by Input, EcListingDef, EcOutputDef, EcListedDef;
+  end;
+  Result: (ex D being set st D = R & lib_enumerates(E, n, D))
+  proof
+    take R;
+    thus thesis by Coverage, Input, EcDistinctDef, LibEnumeratesDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcListingMember:
+  for E, n, R, i, x being set st ec_listing(E, n, R) &
+    i in n & fol_value(E, i, x)
+  holds x in R
+proof
+  let E, n, R, i, x be set;
+  assume Input: ec_listing(E, n, R) & i in n & fol_value(E, i, x);
+  Row: (ex t being set st t in n & fol_value(E, t, x))
+  proof
+    take i;
+    thus thesis by Input;
+  end;
+  Hit: (x in R iff ec_listed(E, n, x))
+  proof
+    thus thesis by Input, EcListingDef;
+  end;
+  Present: (ec_listed(E, n, x))
+  proof
+    thus thesis by Row, EcListedDef;
+  end;
+  thus thesis by Hit, Present;
+end;
+
+:: Locate a value in a write at the old length. Freshness rules
+:: out an earlier occurrence of the new literal.
+definition
+  let E, n, F, m, R, l be set;
+  pred EcFreshWriteDef: ec_fresh_write(E, n, F, m, R, l) means
+    ec_listing(E, n, R) & not l in R & ec_put_result(E, n, l, F) & fol_successor(n, m);
+end;
+
+definition
+  let E, n, l, i, x be set;
+  pred EcOriginDef: ec_origin(E, n, l, i, x) means
+    (x = l implies i = n) & (x <> l implies i in n & fol_value(E, i, x));
+end;
+
+theorem EcFreshRow:
+  for E, n, F, m, R, l, i, x being set st ec_fresh_write(E, n, F, m, R, l) &
+    i in m & fol_value(F, i, x)
+  holds ec_origin(E, n, l, i, x)
+proof
+  let E, n, F, m, R, l, i, x be set;
+  assume Data: ec_fresh_write(E, n, F, m, R, l) & i in m & fol_value(F, i, x);
+  Input: (ec_listing(E, n, R) & not l in R & ec_put_result(E, n, l, F) &
+    fol_successor(n, m) & i in m & fol_value(F, i, x))
+  proof
+    thus thesis by Data, EcFreshWriteDef;
+  end;
+  Write: (ec_put_result(E, n, l, F) & fol_value(F, i, x))
+  proof
+    thus thesis by Input;
+  end;
+  Law: (ec_put_result(E, n, l, F) implies
+    (fol_value(F, i, x) iff (i = n & x = l) or (i <> n & fol_value(E, i, x))))
+  proof
+    thus thesis by EcPutAt;
+  end;
+  Hit: ((i = n & x = l) or (i <> n & fol_value(E, i, x)))
+  proof
+    thus thesis by Law, Write;
+  end;
+  Next: (fol_successor(n, m) & i in m)
+  proof
+    thus thesis by Input;
+  end;
+  Shape: (for y being object holds (y in m iff y in n or y = n))
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  At: (i in m iff i in n or i = n)
+  proof
+    thus thesis by Shape;
+  end;
+  Case: ((i = n & x = l) or (i in n & fol_value(E, i, x)))
+  proof
+    thus thesis by At, Next, Hit;
+  end;
+  Before: (ec_listing(E, n, R) & not l in R)
+  proof
+    thus thesis by Input;
+  end;
+  Read: ((ec_listing(E, n, R) & i in n & fol_value(E, i, x)) implies x in R)
+  proof
+    thus thesis by EcListingMember;
+  end;
+  Fresh: (x = l implies not x in R)
+  proof
+    assume Same: x = l;
+    thus thesis by Same, Before;
+  end;
+  Old: ((i in n & fol_value(E, i, x)) implies x <> l)
+  proof
+    thus thesis by Before, Read, Fresh;
+  end;
+  Result: (ex t being set st t = i & (x = l implies t = n) &
+    (x <> l implies t in n & fol_value(E, t, x)))
+  proof
+    take i;
+    thus thesis by Old, Case;
+  end;
+  thus thesis by Result, EcOriginDef;
+end;
+
+theorem EcDistinctWrite:
+  for E, n, F, m, R, l being set st ec_fresh_write(E, n, F, m, R, l) & ec_distinct(E, n)
+  holds ec_distinct(F, m)
+proof
+  let E, n, F, m, R, l be set;
+  assume Input: ec_fresh_write(E, n, F, m, R, l) & ec_distinct(E, n);
+  Fresh: (ec_fresh_write(E, n, F, m, R, l))
+  proof
+    thus thesis by Input;
+  end;
+  Before: (ec_distinct(E, n))
+  proof
+    thus thesis by Input;
+  end;
+  Each: (for i, j, x being set st i in m & j in m &
+    fol_value(F, i, x) & fol_value(F, j, x) holds i = j)
+  proof
+    let i, j, x be set;
+    assume Rows: i in m & j in m & fol_value(F, i, x) & fol_value(F, j, x);
+    LeftLaw: ((ec_fresh_write(E, n, F, m, R, l) & i in m & fol_value(F, i, x))
+      implies ec_origin(E, n, l, i, x))
+    proof
+      thus thesis by EcFreshRow;
+    end;
+    Left: (ec_origin(E, n, l, i, x))
+    proof
+      thus thesis by Fresh, Rows, LeftLaw;
+    end;
+    RightLaw: ((ec_fresh_write(E, n, F, m, R, l) & j in m & fol_value(F, j, x))
+      implies ec_origin(E, n, l, j, x))
+    proof
+      thus thesis by EcFreshRow;
+    end;
+    Right: (ec_origin(E, n, l, j, x))
+    proof
+      thus thesis by Fresh, Rows, RightLaw;
+    end;
+    Last: (x = l implies i = j)
+    proof
+      assume Same: x = l;
+      First: (i = n)
+      proof
+        thus thesis by Left, Same, EcOriginDef;
+      end;
+      Second: (j = n)
+      proof
+        thus thesis by Right, Same, EcOriginDef;
+      end;
+      thus thesis by First, Second;
+    end;
+    Old: (x <> l implies i = j)
+    proof
+      assume Other: x <> l;
+      First: (i in n & fol_value(E, i, x))
+      proof
+        thus thesis by Left, Other, EcOriginDef;
+      end;
+      Second: (j in n & fol_value(E, j, x))
+      proof
+        thus thesis by Right, Other, EcOriginDef;
+      end;
+      Prior: (ec_distinct(E, n) &
+        ((i in n & j in n & fol_value(E, i, x) & fol_value(E, j, x)) implies i = j))
+      proof
+        thus thesis by Before, EcDistinctDef;
+      end;
+      thus thesis by First, Second, Prior;
+    end;
+    thus thesis by Last, Old;
+  end;
+  Result: (ex S being set st S = F & ec_distinct(S, m))
+  proof
+    take F;
+    thus thesis by Each, EcDistinctDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Freshness is needed only for the growing branch. Read it from
+:: the processed set, before the new literal has been visited.
+theorem EcDistinctUpdate:
+  for A, T, R, E, n, F, m, l being set st ec_scan(A, T, R) & not l in A &
+    ec_listing(E, n, R) & ec_distinct(E, n) & ec_listing_update(E, n, F, m, l, T)
+  holds ec_distinct(F, m)
+proof
+  let A, T, R, E, n, F, m, l be set;
+  assume Input: ec_scan(A, T, R) & not l in A & ec_listing(E, n, R) &
+    ec_distinct(E, n) & ec_listing_update(E, n, F, m, l, T);
+  Rule: (ec_scan(A, T, R) implies (l in R iff l in A & not ec_blocked(l, T)))
+  proof
+    thus thesis by EcScanRead;
+  end;
+  Scan: (ec_scan(A, T, R) & not l in A)
+  proof
+    thus thesis by Input;
+  end;
+  Fresh: (not l in R)
+  proof
+    thus thesis by Rule, Scan;
+  end;
+  Update: (ec_listing_update(E, n, F, m, l, T))
+  proof
+    thus thesis by Input;
+  end;
+  Old: (ec_listing(E, n, R) & ec_distinct(E, n))
+  proof
+    thus thesis by Input;
+  end;
+  Keep: (ec_blocked(l, T) implies ec_distinct(F, m))
+  proof
+    assume Block: ec_blocked(l, T);
+    Same: (F = E & m = n)
+    proof
+      thus thesis by Block, Update, EcListingUpdateDef;
+    end;
+    thus thesis by Same, Old;
+  end;
+  Grow: (not ec_blocked(l, T) implies ec_distinct(F, m))
+  proof
+    assume Free: not ec_blocked(l, T);
+    Next: (ec_put_result(E, n, l, F) & fol_successor(n, m))
+    proof
+      thus thesis by Free, Update, EcListingUpdateDef;
+    end;
+    Ready: (ec_fresh_write(E, n, F, m, R, l) & ec_distinct(E, n))
+    proof
+      thus thesis by Fresh, Old, Next, EcFreshWriteDef;
+    end;
+    Apply: ((ec_fresh_write(E, n, F, m, R, l) & ec_distinct(E, n))
+      implies ec_distinct(F, m))
+    proof
+      thus thesis by EcDistinctWrite;
+    end;
+    thus thesis by Ready, Apply;
+  end;
+  Result: (ex D being set st D = F & ec_distinct(D, m))
+  proof
+    take F;
+    thus thesis by Keep, Grow;
+  end;
+  thus thesis by Result;
+end;
+
+:: In addition to the finite-domain premise, the new listing
+:: witnesses the defining relation of trc_size at length m.
+theorem EcScanEnumeration:
+  for A, B, l, T, R, S, E, n, F, m being set st ec_scan(A, T, R) &
+    ec_visit(A, l, B) & not l in T & ec_scan_update(T, l, R, S) &
+    ec_listing(E, n, R) & ec_listing_update(E, n, F, m, l, T) &
+    not l in A & ec_distinct(E, n)
+  holds ec_scan(B, T, S) & ec_listing(F, m, S) & ec_distinct(F, m) &
+    fol_finite(S) & lib_enumerates(F, m, S)
+proof
+  let A, B, l, T, R, S, E, n, F, m be set;
+  assume Input: ec_scan(A, T, R) & ec_visit(A, l, B) & not l in T &
+    ec_scan_update(T, l, R, S) & ec_listing(E, n, R) &
+    ec_listing_update(E, n, F, m, l, T) & not l in A & ec_distinct(E, n);
+  Scan: (ec_scan(A, T, R) & ec_visit(A, l, B) &
+    not l in T & ec_scan_update(T, l, R, S))
+  proof
+    thus thesis by Input;
+  end;
+  Step: ((ec_scan(A, T, R) & ec_visit(A, l, B) &
+    not l in T & ec_scan_update(T, l, R, S)) implies ec_scan(B, T, S))
+  proof
+    thus thesis by EcScanStep;
+  end;
+  Residual: (ec_scan(B, T, S))
+  proof
+    thus thesis by Scan, Step;
+  end;
+  Data: (ec_listing(E, n, R) & ec_scan_update(T, l, R, S) &
+    ec_listing_update(E, n, F, m, l, T))
+  proof
+    thus thesis by Input;
+  end;
+  Grow: ((ec_listing(E, n, R) & ec_scan_update(T, l, R, S) &
+    ec_listing_update(E, n, F, m, l, T)) implies ec_listing(F, m, S))
+  proof
+    thus thesis by EcListingUpdate;
+  end;
+  Listing: (ec_listing(F, m, S))
+  proof
+    thus thesis by Data, Grow;
+  end;
+  Size: (ec_listing(F, m, S) implies fol_finite(S))
+  proof
+    thus thesis by EcListingFinite;
+  end;
+  After: (ec_scan(B, T, S) & ec_listing(F, m, S) & fol_finite(S))
+  proof
+    thus thesis by Residual, Listing, Size;
+  end;
+  Ready: (ec_scan(A, T, R) & not l in A & ec_listing(E, n, R) &
+    ec_distinct(E, n) & ec_listing_update(E, n, F, m, l, T))
+  proof
+    thus thesis by Input;
+  end;
+  Update: ((ec_scan(A, T, R) & not l in A & ec_listing(E, n, R) &
+    ec_distinct(E, n) & ec_listing_update(E, n, F, m, l, T)) implies ec_distinct(F, m))
+  proof
+    thus thesis by EcDistinctUpdate;
+  end;
+  Unique: (ec_distinct(F, m))
+  proof
+    thus thesis by Ready, Update;
+  end;
+  Exact: ((ec_listing(F, m, S) & ec_distinct(F, m)) implies lib_enumerates(F, m, S))
+  proof
+    thus thesis by EcListingEnumeration;
+  end;
+  Result: (ex D being set st D = S & ec_scan(B, T, D) & ec_listing(F, m, D) &
+    ec_distinct(F, m) & fol_finite(D) & lib_enumerates(F, m, D))
+  proof
+    take S;
+    thus thesis by After, Unique, Exact;
+  end;
+  thus thesis by Result;
+end;
