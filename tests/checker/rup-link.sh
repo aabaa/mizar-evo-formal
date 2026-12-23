@@ -1,14 +1,24 @@
 #!/usr/bin/env bash
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
-# Only the three complete linked modules below enter this scratch package.
+# Default: #148. Use --append to check the write bridge and its mutations.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
-source_file=checker/rup_link.miz
+case "${1-}" in
+  '') module=rup_link ;;
+  --append)
+    module=rup_append
+    mkdir "$work/src/foundation"
+    cp formal/foundation/{integers,collections}.miz "$work/src/foundation/"
+    cp checker/rup_link.miz "$work/src/checker/"
+    ;;
+  *) exit 2 ;;
+esac
+source_file=checker/$module.miz
 entry="$work/src/$source_file"
 cp "$source_file" "$entry"
 touch "$work/src/lib.rs"
@@ -21,7 +31,7 @@ edition = "2021"
 edition = "2026"
 TOML
 (cd "$work" && cargo generate-lockfile --offline && cargo mizar verify --locked --offline)
-echo 'verified checker.rup_link'
+echo "verified checker.$module"
 
 # Each mutation starts from the original source. A parse error, an
 # unrelated failure or a mutation that did nothing must fail this test.
@@ -30,12 +40,19 @@ reject() {
   sed "$edit" "$source_file" > "$entry"
   if cmp -s "$source_file" "$entry"; then echo "missing mutation $name" >&2; exit 1; fi
   (cd "$work" && cargo mizar verify --locked --offline) > "$work/output" 2>&1 || rc=$?
-  if [[ $rc != 1 ]] || ! grep -Fxq 'cargo mizar: formal: checker.rup_link: kernel.theorem.unproved' "$work/output"; then
+  if [[ $rc != 1 ]] || ! grep -Fxq "cargo mizar: formal: checker.$module: kernel.theorem.unproved" "$work/output"; then
     cat "$work/output" >&2
     exit 1
   fi
   echo "rejected $name"
 }
+
+if [[ $module = rup_append ]]; then
+  reject swapped_write 's/z = fol_pair(i, e) or/z = fol_pair(e, i) or/'
+  reject lost_old_row 's/(z in E \& not/(z in fol_zero \& not/'
+  reject missing_input_match '/^theorem EcPutStep:/,$s/fol_value(records, i, r) \& ec_record_matches(r, e)/fol_value(records, i, r)/'
+  exit 0
+fi
 
 reject wrong_hint 's/\& e = rup_add(id, C, H, U)) or/\& e = rup_add(id, C, C, U)) or/'
 reject different_delete 's/\& e = rup_delete(D));/\& e = rup_delete(fol_zero));/'

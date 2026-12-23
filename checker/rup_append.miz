@@ -1,0 +1,196 @@
+:: ASSURE-03/v1. The event write in checker/rup.miz, lines 134 and 148.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec, Sections 13.4, 15.2-4, 16.1-5.
+import formal.fol.syntax, formal.foundation.collections;
+import .rup_link;
+
+:: TrcPutDef as a relation on the proposed output. No choice of output.
+definition
+  let E, i, e, F be set;
+  pred EcPutResultDef: ec_put_result(E, i, e, F) means
+    for z being object holds (z in F iff z = fol_pair(i, e) or
+      (z in E & not (ex w being set st z = fol_pair(i, w))));
+end;
+
+:: Use the object-level pair code from PlanPairInjective.
+definition
+  let a, b be object;
+  private func EcMembersDef: ec_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func EcCodeDef: ec_code(a, b) -> set equals
+    ec_members(ec_members(a, b), ec_members(a, a));
+end;
+
+theorem EcPutAt:
+  for E, i, e, F, t, b being set st ec_put_result(E, i, e, F) holds
+    (fol_value(F, t, b) iff (t = i & b = e) or (t <> i & fol_value(E, t, b)))
+proof
+  let E, i, e, F, t, b be set;
+  assume Write: ec_put_result(E, i, e, F);
+  Law: (for z being object holds (z in F iff z = fol_pair(i, e) or
+    (z in E & not (ex w being set st z = fol_pair(i, w)))))
+  proof
+    thus thesis by Write, EcPutResultDef;
+  end;
+  Row: (ec_code(t, b) in F iff ec_code(t, b) = fol_pair(i, e) or
+    (ec_code(t, b) in E & not (ex w being set st ec_code(t, b) = fol_pair(i, w))))
+  proof
+    thus thesis by Law;
+  end;
+  Same: (t = i implies ex w being set st ec_code(t, b) = fol_pair(i, w))
+  proof
+    assume Key: t = i;
+    take b;
+    thus thesis by Key, FolPairDef, EcCodeDef, EcMembersDef;
+  end;
+  Back: ((ex w being set st ec_code(t, b) = fol_pair(i, w)) implies t = i)
+  proof
+    thus thesis by FolPairDef, EcCodeDef, EcMembersDef;
+  end;
+  Codes: (ec_code(t, b) in F iff (t = i & b = e) or (t <> i & ec_code(t, b) in E))
+  proof
+    thus thesis by Row, Same, Back, FolPairDef, EcCodeDef, EcMembersDef;
+  end;
+  Left: (fol_value(F, t, b) iff ec_code(t, b) in F)
+  proof
+    thus thesis by FolValueDef, FolPairDef, EcCodeDef, EcMembersDef;
+  end;
+  Right: (fol_value(E, t, b) iff ec_code(t, b) in E)
+  proof
+    thus thesis by FolValueDef, FolPairDef, EcCodeDef, EcMembersDef;
+  end;
+  thus thesis by Codes, Left, Right;
+end;
+
+:: Every old index has precisely its former values, including when
+:: the appended value already occurs at a different position.
+:: The final equivalence isolates the output sequence obligation.
+:: No existence, successful return or shape of F is assumed.
+theorem EcPutPreserves:
+  for records, E, F, i, n, e being set st
+    ec_records_prefix(records, E, i, n) & ec_put_result(E, i, e, F)
+  holds (for t, b being set st t in i holds (fol_value(F, t, b) iff fol_value(E, t, b))) &
+    (for t, a, b being set st t in i & fol_value(records, t, a) & fol_value(E, t, b) &
+      ec_record_matches(a, b) holds ec_index_matches(records, F, t)) &
+    (lib_append(E, i, e, F) iff
+      ex j being set st fol_successor(i, j) & fol_sequence(F, j))
+proof
+  let records, E, F, i, n, e be set;
+  assume Input: ec_records_prefix(records, E, i, n) & ec_put_result(E, i, e, F);
+  Length: (fol_natural(i))
+  proof
+    thus thesis by Input, EcRecordsPrefixDef, FolSequenceDef;
+  end;
+  Strict: (for x being set st x in i holds fol_transitive(x) & not x in x)
+  proof
+    thus thesis by Length, FolNaturalDef;
+  end;
+  Keep: (for t, b being set st t in i holds (fol_value(F, t, b) iff fol_value(E, t, b)))
+  proof
+    let t, b be set;
+    assume Key: t in i;
+    StrictAt: (t in i implies fol_transitive(t) & not t in t)
+    proof
+      thus thesis by Strict;
+    end;
+    Clash: (t = i implies not t in i)
+    proof
+      assume Same: t = i;
+      thus thesis by Same, StrictAt, Key;
+    end;
+    Law: (ec_put_result(E, i, e, F) implies
+      (fol_value(F, t, b) iff (t = i & b = e) or (t <> i & fol_value(E, t, b))))
+    proof
+      thus thesis by EcPutAt;
+    end;
+    Distinct: (t <> i)
+    proof
+      thus thesis by Key, Clash;
+    end;
+    At: (fol_value(F, t, b) iff (t = i & b = e) or (t <> i & fol_value(E, t, b)))
+    proof
+      thus thesis by Input, Law;
+    end;
+    thus thesis by At, Distinct;
+  end;
+  Rows: (for t, a, b being set st t in i & fol_value(records, t, a) & fol_value(E, t, b) &
+    ec_record_matches(a, b) holds ec_index_matches(records, F, t))
+  proof
+    let t, a, b be set;
+    assume Hit: t in i & fol_value(records, t, a) & fol_value(E, t, b) & ec_record_matches(a, b);
+    Law: (t in i implies (fol_value(F, t, b) iff fol_value(E, t, b)))
+    proof
+      thus thesis by Keep;
+    end;
+    Match: (ex r, s being set st fol_value(records, t, r) & fol_value(F, t, s) &
+      ec_record_matches(r, s))
+    proof
+      take a;
+      take b;
+      thus thesis by Hit, Law;
+    end;
+    thus thesis by Match, EcIndexMatchesDef;
+  end;
+  Start: (fol_sequence(E, i))
+  proof
+    thus thesis by Input, EcRecordsPrefixDef;
+  end;
+  Law: (ec_put_result(E, i, e, F) implies
+    (fol_value(F, i, e) iff (i = i & e = e) or (i <> i & fol_value(E, i, e))))
+  proof
+    thus thesis by EcPutAt;
+  end;
+  Last: (fol_value(F, i, e))
+  proof
+    thus thesis by Input, Law;
+  end;
+  thus thesis by Start, Last, Keep, Rows, LibAppendDef;
+end;
+
+:: The only value at the new index is the appended event. The exact
+:: last row discharges the write premise of EcRecordsStep.
+theorem EcPutStep:
+  for records, E, F, i, n, r, e being set st
+    ec_records_prefix(records, E, i, n) & ec_put_result(E, i, e, F) &
+    fol_value(records, i, r) & ec_record_matches(r, e)
+  holds fol_value(F, i, e) & ec_index_matches(records, F, i) &
+    (for b being set holds (fol_value(F, i, b) iff b = e))
+proof
+  let records, E, F, i, n, r, e be set;
+  assume Input: ec_records_prefix(records, E, i, n) & ec_put_result(E, i, e, F) &
+    fol_value(records, i, r) & ec_record_matches(r, e);
+  Law: (ec_put_result(E, i, e, F) implies
+    (fol_value(F, i, e) iff (i = i & e = e) or (i <> i & fol_value(E, i, e))))
+  proof
+    thus thesis by EcPutAt;
+  end;
+  Last: (fol_value(F, i, e))
+  proof
+    thus thesis by Input, Law;
+  end;
+  Pair: (ex a, b being set st fol_value(records, i, a) & fol_value(F, i, b) &
+    ec_record_matches(a, b))
+  proof
+    take r;
+    take e;
+    thus thesis by Last, Input;
+  end;
+  New: (ec_index_matches(records, F, i))
+  proof
+    thus thesis by Pair, EcIndexMatchesDef;
+  end;
+  Unique: (for b being set holds (fol_value(F, i, b) iff b = e))
+  proof
+    let b be set;
+    At: (ec_put_result(E, i, e, F) implies
+      (fol_value(F, i, b) iff (i = i & b = e) or (i <> i & fol_value(E, i, b))))
+    proof
+      thus thesis by EcPutAt;
+    end;
+    thus thesis by Input, At;
+  end;
+  thus thesis by Last, New, Unique;
+end;
