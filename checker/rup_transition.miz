@@ -3400,3 +3400,469 @@ proof
   end;
   thus thesis by Input, EcHintDataDef, Whole, RupOrderedDef;
 end;
+
+:: Literal scan in checker/rup.miz, lines 68-74.
+:: A and B are the processed sets before and after visiting l.
+:: They need no order. R and S are the corresponding residuals.
+definition
+  let A, l, B be set;
+  pred EcVisitDef: ec_visit(A, l, B) means
+    for z being object holds (z in B iff z in A or z = l);
+end;
+
+definition
+  let l, T be set;
+  pred EcBlockedDef: ec_blocked(l, T) means
+    ex r being set st r in T & rup_complement(l, r);
+end;
+
+definition
+  let T, l, R, S be set;
+  pred EcScanUpdateDef: ec_scan_update(T, l, R, S) means
+    (ec_blocked(l, T) & S = R) or
+    (not ec_blocked(l, T) & ec_visit(R, l, S));
+end;
+
+theorem EcScanBase:
+  for T being set holds ec_scan(fol_zero, T, fol_zero)
+  by EcScanDef, RupResidualDef, FolSetMembersDef, FolZeroDef;
+
+theorem EcVisitSets:
+  for A, l, B being set st fol_set_members(A) & ec_visit(A, l, B)
+  holds fol_set_members(B)
+proof
+  let A, l, B be set;
+  assume Input: fol_set_members(A) & ec_visit(A, l, B);
+  Shape: (for z being object holds (z in B iff z in A or z = l))
+  proof
+    thus thesis by Input, EcVisitDef;
+  end;
+  Sets: (for z being object st z in B holds ex y being set st z = y)
+  proof
+    let z be object;
+    assume Key: z in B;
+    At: (z in B iff z in A or z = l)
+    proof
+      thus thesis by Shape;
+    end;
+    Split: (z in A or z = l)
+    proof
+      thus thesis by Key, At;
+    end;
+    thus thesis by Input, Split, FolSetMembersDef;
+  end;
+  Result: (ex C being set st C = B & fol_set_members(C))
+  proof
+    take B;
+    thus thesis by Sets, FolSetMembersDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: The branch that skips a falsified literal leaves R unchanged.
+:: The other branch adds just l. Repeated visits are harmless.
+theorem EcScanUpdateAt:
+  for T, l, R, S, x being set st ec_scan_update(T, l, R, S)
+  holds (x in S iff x in R or (x = l & not ec_blocked(x, T)))
+proof
+  let T, l, R, S, x be set;
+  assume Input: ec_scan_update(T, l, R, S);
+  Cases: ((ec_blocked(l, T) & S = R) or
+    (not ec_blocked(l, T) & ec_visit(R, l, S)))
+  proof
+    thus thesis by Input, EcScanUpdateDef;
+  end;
+  Keep: (S = R implies (x in S iff x in R))
+  proof
+    assume Same: S = R;
+    thus thesis by Same;
+  end;
+  Add: (ec_visit(R, l, S) implies (x in S iff x in R or x = l))
+  proof
+    assume Write: ec_visit(R, l, S);
+    thus thesis by Write, EcVisitDef;
+  end;
+  Step: (x in S iff x in R or (x = l & not ec_blocked(l, T)))
+  proof
+    thus thesis by Cases, Keep, Add;
+  end;
+  At: (x = l implies (ec_blocked(x, T) iff ec_blocked(l, T)))
+  proof
+    assume Equal: x = l;
+    thus thesis by Equal;
+  end;
+  Result: (ex y being set st y = x &
+    (y in S iff y in R or (y = l & not ec_blocked(y, T))))
+  proof
+    take x;
+    thus thesis by Step, At;
+  end;
+  thus thesis by Result;
+end;
+
+theorem EcScanSets:
+  for T, l, R, S being set st fol_set_members(R) & ec_scan_update(T, l, R, S)
+  holds fol_set_members(S)
+proof
+  let T, l, R, S be set;
+  assume Input: fol_set_members(R) & ec_scan_update(T, l, R, S);
+  Split: (S = R or ec_visit(R, l, S))
+  proof
+    thus thesis by Input, EcScanUpdateDef;
+  end;
+  Rule: ((fol_set_members(R) & ec_visit(R, l, S)) implies fol_set_members(S))
+  proof
+    thus thesis by EcVisitSets;
+  end;
+  Keep: (S = R implies fol_set_members(S))
+  proof
+    assume Same: S = R;
+    thus thesis by Input, Same;
+  end;
+  Result: (ex B being set st B = S & fol_set_members(B))
+  proof
+    take S;
+    thus thesis by Input, Rule, Split, Keep;
+  end;
+  thus thesis by Result;
+end;
+
+:: Project the old residual once and keep the complement test
+:: opaque for the pointwise calculation.
+theorem EcScanRead:
+  for A, T, R, x being set st ec_scan(A, T, R)
+  holds (x in R iff x in A & not ec_blocked(x, T))
+proof
+  let A, T, R, x be set;
+  assume Input: ec_scan(A, T, R);
+  All: (for z being set holds (z in R iff z in A & not ec_blocked(z, T)))
+  proof
+    thus thesis by Input, EcScanDef, RupResidualDef, EcBlockedDef;
+  end;
+  Hit: (ex y being set st y = x & (y in R iff y in A & not ec_blocked(y, T)))
+  proof
+    take x;
+    thus thesis by All;
+  end;
+  thus thesis by Hit;
+end;
+
+:: Both the residual and the no-satisfied-literal check must survive.
+theorem EcScanStep:
+  for A, B, l, T, R, S being set st ec_scan(A, T, R) &
+    ec_visit(A, l, B) & not l in T & ec_scan_update(T, l, R, S)
+  holds ec_scan(B, T, S)
+proof
+  let A, B, l, T, R, S be set;
+  assume Input: ec_scan(A, T, R) & ec_visit(A, l, B) & not l in T &
+    ec_scan_update(T, l, R, S);
+  Shape: (for z being object holds (z in B iff z in A or z = l))
+  proof
+    thus thesis by Input, EcVisitDef;
+  end;
+  Prior: (ec_scan(A, T, R))
+  proof
+    thus thesis by Input;
+  end;
+  Update: (ec_scan_update(T, l, R, S))
+  proof
+    thus thesis by Input;
+  end;
+  Data: (fol_set_members(R) & ec_scan_update(T, l, R, S))
+  proof
+    thus thesis by Prior, Update, EcScanDef, RupResidualDef;
+  end;
+  Rule: ((fol_set_members(R) & ec_scan_update(T, l, R, S)) implies fol_set_members(S))
+  proof
+    thus thesis by EcScanSets;
+  end;
+  Sets: (fol_set_members(S))
+  proof
+    thus thesis by Data, Rule;
+  end;
+  All: (for x being set holds (x in S iff x in B & not ec_blocked(x, T)))
+  proof
+    let x be set;
+    Seen: (x in B iff x in A or x = l)
+    proof
+      thus thesis by Shape;
+    end;
+    Read: (ec_scan(A, T, R) implies (x in R iff x in A & not ec_blocked(x, T)))
+    proof
+      thus thesis by EcScanRead;
+    end;
+    Before: (x in R iff x in A & not ec_blocked(x, T))
+    proof
+      thus thesis by Read, Prior;
+    end;
+    Write: (ec_scan_update(T, l, R, S) implies
+      (x in S iff x in R or (x = l & not ec_blocked(x, T))))
+    proof
+      thus thesis by EcScanUpdateAt;
+    end;
+    After: (x in S iff x in R or (x = l & not ec_blocked(x, T)))
+    proof
+      thus thesis by Write, Update;
+    end;
+    thus thesis by Before, Seen, After;
+  end;
+  Residual: (rup_residual(B, T, S))
+  proof
+    thus thesis by All, Sets, RupResidualDef, EcBlockedDef;
+  end;
+  Clear: (for x being set st x in B holds not x in T)
+  proof
+    let x be set;
+    assume Key: x in B;
+    At: (x in B iff x in A or x = l)
+    proof
+      thus thesis by Shape;
+    end;
+    Old: (x in A implies not x in T)
+    proof
+      assume Earlier: x in A;
+      thus thesis by Prior, Earlier, EcScanDef;
+    end;
+    New: (x = l implies not x in T)
+    proof
+      assume Same: x = l;
+      thus thesis by Same, Input;
+    end;
+    thus thesis by At, Key, Old, New;
+  end;
+  Result: (ex D being set st D = B & ec_scan(D, T, S))
+  proof
+    take B;
+    thus thesis by Residual, Clear, EcScanDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Use the same Kuratowski constructor as EcPutAt to expose the
+:: components even when the variable in RupComplementDef is hidden.
+definition
+  let a, b be object;
+  private func EcBitsDef: ec_bits(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func EcLiteralDef: ec_literal(a, b) -> set equals
+    ec_bits(ec_bits(a, b), ec_bits(a, a));
+end;
+
+definition
+  let s, t be set;
+  pred EcOppositeDef: ec_opposite(s, t) means
+    (s = fol_zero & t = fol_one) or (s = fol_one & t = fol_zero);
+end;
+
+theorem EcFlipRead:
+  for s, t, v, r being set st ec_opposite(s, t) & rup_complement(fol_pair(s, v), r)
+  holds r = fol_pair(t, v)
+proof
+  let s, t, v, r be set;
+  assume Input: ec_opposite(s, t) & rup_complement(fol_pair(s, v), r);
+  Same: (fol_pair(s, v) = ec_literal(s, v))
+  proof
+    thus thesis by FolPairDef, EcLiteralDef, EcBitsDef;
+  end;
+  Hit: (ex l being set st l = ec_literal(s, v) & rup_complement(l, r))
+  proof
+    take fol_pair(s, v);
+    thus thesis by Same, Input;
+  end;
+  Code: (rup_complement(ec_literal(s, v), r))
+  proof
+    thus thesis by Hit;
+  end;
+  Distinct: (fol_one <> fol_zero)
+  proof
+    thus thesis by EcDistinctTags;
+  end;
+  Signs: ((s = fol_zero & t = fol_one) or (s = fol_one & t = fol_zero))
+  proof
+    thus thesis by Input, EcOppositeDef;
+  end;
+  thus thesis by Code, Signs, RupComplementDef, Distinct, FolPairDef, EcLiteralDef, EcBitsDef;
+end;
+
+theorem EcFlipMake:
+  for s, t, v being set st ec_opposite(s, t) & fol_natural(v) & v <> fol_zero
+  holds rup_complement(fol_pair(s, v), fol_pair(t, v))
+proof
+  let s, t, v be set;
+  assume Input: ec_opposite(s, t) & fol_natural(v) & v <> fol_zero;
+  Signs: ((s = fol_zero & t = fol_one) or (s = fol_one & t = fol_zero))
+  proof
+    thus thesis by Input, EcOppositeDef;
+  end;
+  Witness: (ex x being set st fol_natural(x) & x <> fol_zero &
+    ((fol_pair(s, v) = fol_pair(fol_zero, x) & fol_pair(t, v) = fol_pair(fol_one, x)) or
+     (fol_pair(s, v) = fol_pair(fol_one, x) & fol_pair(t, v) = fol_pair(fol_zero, x))))
+  proof
+    take v;
+    thus thesis by Input, Signs;
+  end;
+  thus thesis by Witness, RupComplementDef;
+end;
+
+:: The single membership test in line 73 suffices for the
+:: existential complement test in RupResidualDef.
+theorem EcFlipHit:
+  for s, t, v, T being set st ec_opposite(s, t) & fol_natural(v) & v <> fol_zero
+  holds (ec_blocked(fol_pair(s, v), T) iff fol_pair(t, v) in T)
+proof
+  let s, t, v, T be set;
+  assume Input: ec_opposite(s, t) & fol_natural(v) & v <> fol_zero;
+  Make: ((ec_opposite(s, t) & fol_natural(v) & v <> fol_zero) implies
+    rup_complement(fol_pair(s, v), fol_pair(t, v)))
+  proof
+    thus thesis by EcFlipMake;
+  end;
+  Pair: (rup_complement(fol_pair(s, v), fol_pair(t, v)))
+  proof
+    thus thesis by Input, Make;
+  end;
+  Back: (fol_pair(t, v) in T implies ec_blocked(fol_pair(s, v), T))
+  proof
+    assume Key: fol_pair(t, v) in T;
+    Witness: (ex r being set st r in T & rup_complement(fol_pair(s, v), r))
+    proof
+      take fol_pair(t, v);
+      thus thesis by Key, Pair;
+    end;
+    thus thesis by Witness, EcBlockedDef;
+  end;
+  Each: (for r being set st r in T holds
+    rup_complement(fol_pair(s, v), r) implies fol_pair(t, v) in T)
+  proof
+    let r be set;
+    assume Key: r in T;
+    assume Flip: rup_complement(fol_pair(s, v), r);
+    Data: (ec_opposite(s, t) & rup_complement(fol_pair(s, v), r))
+    proof
+      thus thesis by Input, Flip;
+    end;
+    Read: ((ec_opposite(s, t) & rup_complement(fol_pair(s, v), r)) implies
+      r = fol_pair(t, v))
+    proof
+      thus thesis by EcFlipRead;
+    end;
+    Same: (r = fol_pair(t, v))
+    proof
+      thus thesis by Data, Read;
+    end;
+    thus thesis by Same, Key;
+  end;
+  Forward: (ec_blocked(fol_pair(s, v), T) implies fol_pair(t, v) in T)
+  proof
+    thus thesis by Each, EcBlockedDef;
+  end;
+  thus thesis by Back, Forward;
+end;
+
+:: The sign starts at one and is reset to zero when the input
+:: sign equals one. Expose the two possible decoded signs explicitly.
+definition
+  let s, t, v be set;
+  pred EcScanSignDef: ec_scan_sign(s, t, v) means
+    fol_natural(v) & v <> fol_zero & (s = fol_zero or s = fol_one) &
+    (s = fol_one implies t = fol_zero) & (s <> fol_one implies t = fol_one);
+end;
+
+:: Membership form of the unchanged and union-with-singleton writes.
+definition
+  let s, t, v, T, R, S be set;
+  pred EcScanBranchDef: ec_scan_branch(s, t, v, T, R, S) means
+    (fol_pair(t, v) in T & S = R) or
+    (not fol_pair(t, v) in T & ec_visit(R, fol_pair(s, v), S));
+end;
+
+theorem EcScanTest:
+  for s, t, v, T, R, S being set st ec_scan_sign(s, t, v) & ec_scan_branch(s, t, v, T, R, S)
+  holds ec_scan_update(T, fol_pair(s, v), R, S)
+proof
+  let s, t, v, T, R, S be set;
+  assume Input: ec_scan_sign(s, t, v) & ec_scan_branch(s, t, v, T, R, S);
+  Sign: (ec_scan_sign(s, t, v))
+  proof
+    thus thesis by Input;
+  end;
+  Distinct: (fol_one <> fol_zero)
+  proof
+    thus thesis by EcDistinctTags;
+  end;
+  Zero: (s = fol_zero implies t = fol_one)
+  proof
+    assume Start: s = fol_zero;
+    Different: (s <> fol_one)
+    proof
+      thus thesis by Start, Distinct;
+    end;
+    thus thesis by Sign, Different, EcScanSignDef;
+  end;
+  Data: (ec_opposite(s, t) & fol_natural(v) & v <> fol_zero)
+  proof
+    thus thesis by Sign, Zero, EcScanSignDef, EcOppositeDef;
+  end;
+  Rule: ((ec_opposite(s, t) & fol_natural(v) & v <> fol_zero) implies
+    (ec_blocked(fol_pair(s, v), T) iff fol_pair(t, v) in T))
+  proof
+    thus thesis by EcFlipHit;
+  end;
+  At: (ec_blocked(fol_pair(s, v), T) iff fol_pair(t, v) in T)
+  proof
+    thus thesis by Rule, Data;
+  end;
+  Result: (ex l being set st l = fol_pair(s, v) & ec_scan_update(T, l, R, S))
+  proof
+    take fol_pair(s, v);
+    thus thesis by Input, At, EcScanBranchDef, EcScanUpdateDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: One successful body iteration. When B is the full clause D, the
+:: conclusion is exactly the scan premise of EcHintWrite.
+theorem EcScanLiteral:
+  for A, B, s, t, v, T, R, S being set st ec_scan(A, T, R) &
+    ec_visit(A, fol_pair(s, v), B) & not fol_pair(s, v) in T &
+    ec_scan_sign(s, t, v) & ec_scan_branch(s, t, v, T, R, S)
+  holds ec_scan(B, T, S)
+proof
+  let A, B, s, t, v, T, R, S be set;
+  assume Input: ec_scan(A, T, R) & ec_visit(A, fol_pair(s, v), B) &
+    not fol_pair(s, v) in T & ec_scan_sign(s, t, v) & ec_scan_branch(s, t, v, T, R, S);
+  Branch: (ec_scan_sign(s, t, v) & ec_scan_branch(s, t, v, T, R, S))
+  proof
+    thus thesis by Input;
+  end;
+  Test: ((ec_scan_sign(s, t, v) & ec_scan_branch(s, t, v, T, R, S)) implies
+    ec_scan_update(T, fol_pair(s, v), R, S))
+  proof
+    thus thesis by EcScanTest;
+  end;
+  Update: (ec_scan_update(T, fol_pair(s, v), R, S))
+  proof
+    thus thesis by Branch, Test;
+  end;
+  Ready: (ec_scan(A, T, R) & ec_visit(A, fol_pair(s, v), B) &
+    not fol_pair(s, v) in T & ec_scan_update(T, fol_pair(s, v), R, S))
+  proof
+    thus thesis by Input, Update;
+  end;
+  Step: ((ec_scan(A, T, R) & ec_visit(A, fol_pair(s, v), B) &
+    not fol_pair(s, v) in T & ec_scan_update(T, fol_pair(s, v), R, S)) implies
+    ec_scan(B, T, S))
+  proof
+    thus thesis by EcScanStep;
+  end;
+  Result: (ex D being set st D = B & ec_scan(D, T, S))
+  proof
+    take B;
+    thus thesis by Ready, Step;
+  end;
+  thus thesis by Result;
+end;
