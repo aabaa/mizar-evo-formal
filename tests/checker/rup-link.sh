@@ -2,7 +2,7 @@
 # #25, ASSURE-03/v1. Run from the repository root with cargo-mizar
 # from aabaa/mizar-evo 09c54809c52571c1300f9ac5ce12dcfe92014306 on PATH.
 # Default: #148. Later steps: --append, --witness, --sequence, --write, --successor and --transition.
-# --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite, --enumeration, --size-tests, --negate, --unit-valid, --primitives, --one-size, --cursor, --dedup, --reach, --natural, --cardinality, --size-cursor, --sequence-rows and --lookup select distinct mutations in the same module.
+# --trace, --history, --initial, --ending, --hints, --scan, --singleton, --finite, --enumeration, --size-tests, --negate, --unit-valid, --primitives, --one-size, --cursor, --dedup, --reach, --natural, --cardinality, --size-cursor, --sequence-rows, --lookup and --active-read select distinct mutations in the same module.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -10,7 +10,7 @@ export CARGO_TARGET_DIR="$work/target"
 mkdir -p "$work"/src/{checker,fol}
 cp formal/fol/{syntax,rup}.miz "$work/src/fol/"
 mode=${1-}
-if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor || $mode = --sequence-rows || $mode = --lookup ]]; then set -- --transition; fi
+if [[ $mode = --trace || $mode = --history || $mode = --initial || $mode = --ending || $mode = --hints || $mode = --scan || $mode = --singleton || $mode = --finite || $mode = --enumeration || $mode = --size-tests || $mode = --negate || $mode = --unit-valid || $mode = --primitives || $mode = --one-size || $mode = --cursor || $mode = --dedup || $mode = --reach || $mode = --natural || $mode = --cardinality || $mode = --size-cursor || $mode = --sequence-rows || $mode = --lookup || $mode = --active-read ]]; then set -- --transition; fi
 case "${1-}" in
   '') module=rup_link ;;
   --append|--witness|--sequence|--write|--successor|--transition)
@@ -76,6 +76,15 @@ reject() {
   fi
   echo "rejected $name"
 }
+
+if [[ $mode = --active-read ]]; then
+  reject key_zero '/^theorem EcKeyDomain:/,/^proof$/s/not fol_zero in K/fol_zero in K/'
+  reject lookup_none '/^theorem EcMapLookup:/,/^proof$/s/lib_some(D)/lib_none/'
+  reject exclude_empty_clause '/^theorem EcActiveRead:/,/^proof$/s/rup_literals(V, D)/D <> fol_zero/'
+  reject unchecked_key '/^theorem EcOrderedRead:/,/^  Hint:/s/h in K \& ec_get_result/ec_get_result/'
+  reject index_as_identifier '/^theorem EcOrderedRead:/,/^proof$/s/fol_value(M, h, D)/fol_value(M, i, D)/'
+  exit 0
+fi
 
 if [[ $mode = --lookup ]]; then
   reject inverted_hit '/^theorem EcGetHit:/,/^proof$/s/iff fol_value/iff not fol_value/'

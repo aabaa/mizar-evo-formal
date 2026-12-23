@@ -11966,3 +11966,529 @@ proof
   end;
   thus thesis by Result;
 end;
+
+:: The body of TrcKeysDef (tracer/values.miz lines 47-51) at a
+:: proposed result K. The quantifier there ranges over sets.
+definition
+  let M, K be set;
+  pred EcKeySetDef: ec_key_set(M, K) means
+    for h being set holds (h in K iff ec_defined(M, h));
+end;
+
+:: A graph can have a sparse, non-ordinal domain. Use row shape
+:: and pair injectivity to rule out hits beyond that domain.
+theorem EcGraphKey:
+  for M, I, h, z being set st fol_graph(M, I) & z in M & ec_key_of(h, z)
+  holds h in I
+proof
+  let M, I, h, z be set;
+  assume Input: fol_graph(M, I) & z in M & ec_key_of(h, z);
+  Row: (ex j, C being set st j in I & C in ec_only(C) & z = fol_pair(j, C))
+  proof
+    thus thesis by Input, FolGraphDef, EcOnlyDef;
+  end;
+  Each: (for j being set st j in I holds for C being set st C in ec_only(C) holds
+    z = fol_pair(j, C) implies h in I)
+  proof
+    let j be set;
+    assume Index: j in I;
+    let C be set;
+    assume Guard: C in ec_only(C);
+    assume Encoded: z = fol_pair(j, C);
+    Data: (ex x being set st z = fol_pair(j, x))
+    proof
+      take C;
+      thus thesis by Encoded;
+    end;
+    Other: (ec_key_of(j, z))
+    proof
+      thus thesis by Data, EcKeyOfDef;
+    end;
+    Law: ((ec_key_of(h, z) & ec_key_of(j, z)) implies h = j)
+    proof
+      thus thesis by EcEntryKey;
+    end;
+    Same: (h = j)
+    proof
+      thus thesis by Input, Law, Other;
+    end;
+    thus thesis by Index, Same;
+  end;
+  thus thesis by Row, Each;
+end;
+
+theorem EcGraphKeys:
+  for M, I being set st fol_graph(M, I)
+  holds ec_key_set(M, I)
+proof
+  let M, I be set;
+  assume Graph: fol_graph(M, I);
+  Domain: (for h being set holds (h in I iff ec_defined(M, h)))
+  proof
+    let h be set;
+    InRange: (h in I implies ec_defined(M, h))
+    proof
+      assume Index: h in I;
+      thus thesis by Index, Graph, FolGraphDef, EcDefinedDef;
+    end;
+    Back: (ec_defined(M, h) implies h in I)
+    proof
+      assume Hit: ec_defined(M, h);
+      Row: (ex D being set st D in ec_only(D) & fol_value(M, h, D))
+      proof
+        thus thesis by Hit, EcDefinedDef, EcOnlyDef;
+      end;
+      Each: (for D being set st D in ec_only(D) holds fol_value(M, h, D) implies h in I)
+      proof
+        let D be set;
+        assume Guard: D in ec_only(D);
+        assume Value: fol_value(M, h, D);
+        Member: (ec_literal(h, D) in M)
+        proof
+          thus thesis by Value, FolValueDef, EcLiteralDef, EcBitsDef, FolPairDef;
+        end;
+        Body: (ex x being set st ec_literal(h, D) = fol_pair(h, x))
+        proof
+          take D;
+          thus thesis by FolPairDef, EcLiteralDef, EcBitsDef;
+        end;
+        Key: (ec_key_of(h, ec_literal(h, D)))
+        proof
+          thus thesis by Body, EcKeyOfDef, EcLiteralDef, EcBitsDef, FolPairDef;
+        end;
+        Law: ((fol_graph(M, I) & ec_literal(h, D) in M & ec_key_of(h, ec_literal(h, D)))
+          implies h in I)
+        proof
+          thus thesis by EcGraphKey;
+        end;
+        thus thesis by Law, Graph, Member, Key;
+      end;
+      thus thesis by Each, Row;
+    end;
+    thus thesis by InRange, Back;
+  end;
+  thus thesis by Domain, EcKeySetDef;
+end;
+
+:: The domain already supplied by rup_map is a finite witness for
+:: the keys description. No total trc_keys function is assumed.
+definition
+  let M be set;
+  pred EcKeyedDef: ec_keyed(M) means
+    ex I being set st ec_key_set(M, I) & lib_map(M, I) & fol_context(I) & not fol_zero in I;
+end;
+
+theorem EcMapKeys:
+  for V, M being set st rup_map(V, M)
+  holds ex I being set st ec_key_set(M, I) & lib_map(M, I) & fol_context(I) & not fol_zero in I
+proof
+  let V, M be set;
+  assume Map: rup_map(V, M);
+  Source: (ex I being set st I in ec_only(I) & fol_context(I) & not fol_zero in I & fol_graph(M, I))
+  proof
+    thus thesis by Map, RupMapDef, EcOnlyDef;
+  end;
+  Each: (for I being set st I in ec_only(I) holds
+    (fol_context(I) & not fol_zero in I & fol_graph(M, I)) implies
+    ec_keyed(M))
+  proof
+    let I be set;
+    assume Guard: I in ec_only(I);
+    assume Data: fol_context(I) & not fol_zero in I & fol_graph(M, I);
+    Rule: (fol_graph(M, I) implies ec_key_set(M, I))
+    proof
+      thus thesis by EcGraphKeys;
+    end;
+    Finite: (lib_map(M, I))
+    proof
+      thus thesis by Data, FolContextDef, LibMapDef;
+    end;
+    Found: (ex K being set st ec_key_set(M, K) & lib_map(M, K) & fol_context(K) & not fol_zero in K)
+    proof
+      take I;
+      thus thesis by Data, Rule, Finite;
+    end;
+    thus thesis by Found, EcKeyedDef;
+  end;
+  Result: (ec_keyed(M))
+  proof
+    thus thesis by Source, Each;
+  end;
+  thus thesis by Result, EcKeyedDef;
+end;
+
+:: TrcKeysDef tests set keys only. Require set-valued members
+:: explicitly before inferring equality of the two carriers.
+theorem EcKeyEquality:
+  for M, I, K being set st ec_key_set(M, I) & ec_key_set(M, K) &
+    fol_set_members(I) & fol_set_members(K)
+  holds I = K
+proof
+  let M, I, K be set;
+  assume Input: ec_key_set(M, I) & ec_key_set(M, K) &
+    fol_set_members(I) & fol_set_members(K);
+  Left: (for h being set holds (h in I iff ec_defined(M, h)))
+  proof
+    thus thesis by Input, EcKeySetDef;
+  end;
+  Right: (for h being set holds (h in K iff ec_defined(M, h)))
+  proof
+    thus thesis by Input, EcKeySetDef;
+  end;
+  All: (for z being object holds (z in I iff z in K))
+  proof
+    let z be object;
+    Each: (for h being set st h in ec_only(h) holds z = h implies (z in I iff z in K))
+    proof
+      let h be set;
+      assume Guard: h in ec_only(h);
+      assume Same: z = h;
+      A: (h in I iff ec_defined(M, h))
+      proof
+        thus thesis by Left;
+      end;
+      B: (h in K iff ec_defined(M, h))
+      proof
+        thus thesis by Right;
+      end;
+      thus thesis by A, B, Same;
+    end;
+    Forward: (z in I implies z in K)
+    proof
+      assume Member: z in I;
+      Set: (ex h being set st h in ec_only(h) & z = h)
+      proof
+        thus thesis by Input, Member, FolSetMembersDef, EcOnlyDef;
+      end;
+      thus thesis by Member, Set, Each;
+    end;
+    Back: (z in K implies z in I)
+    proof
+      assume Member: z in K;
+      Set: (ex h being set st h in ec_only(h) & z = h)
+      proof
+        thus thesis by Input, Member, FolSetMembersDef, EcOnlyDef;
+      end;
+      thus thesis by Member, Set, Each;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  Result: (ex J being set st J = I & J = K)
+  proof
+    take I;
+    thus thesis by All;
+  end;
+  thus thesis by Result;
+end;
+
+definition
+  let M, K be set;
+  pred EcActiveDomainDef: ec_active_domain(M, K) means
+    lib_map(M, K) & fol_context(K) & not fol_zero in K;
+end;
+
+theorem EcKeyDomain:
+  for V, M, K being set st rup_map(V, M) & ec_key_set(M, K) & fol_set_members(K)
+  holds lib_map(M, K) & fol_context(K) & not fol_zero in K
+proof
+  let V, M, K be set;
+  assume Input: rup_map(V, M) & ec_key_set(M, K) & fol_set_members(K);
+  Map: (rup_map(V, M))
+  proof
+    thus thesis by Input;
+  end;
+  Rule: (for W, R being set st rup_map(W, R) holds
+    ex I being set st ec_key_set(R, I) & lib_map(R, I) & fol_context(I) & not fol_zero in I)
+  proof
+    thus thesis by EcMapKeys;
+  end;
+  Lift: (rup_map(V, M) & (rup_map(V, M) implies ec_keyed(M)))
+  proof
+    thus thesis by Map, Rule, EcKeyedDef;
+  end;
+  Exists: (ec_keyed(M))
+  proof
+    thus thesis by Lift;
+  end;
+  Source: (ex I being set st I in ec_only(I) & ec_key_set(M, I) & lib_map(M, I) &
+    fol_context(I) & not fol_zero in I)
+  proof
+    thus thesis by Exists, EcKeyedDef, EcOnlyDef;
+  end;
+  Each: (for I being set st I in ec_only(I) holds
+    (ec_key_set(M, I) & lib_map(M, I) & fol_context(I) & not fol_zero in I) implies
+    ec_active_domain(M, K))
+  proof
+    let I be set;
+    assume Guard: I in ec_only(I);
+    assume Data: ec_key_set(M, I) & lib_map(M, I) & fol_context(I) & not fol_zero in I;
+    Domain: (fol_graph(M, I))
+    proof
+      thus thesis by Data, LibMapDef;
+    end;
+    Sets: (fol_set_members(I))
+    proof
+      thus thesis by Domain, FolGraphDef;
+    end;
+    Ready: (ec_key_set(M, I) & ec_key_set(M, K) & fol_set_members(I) & fol_set_members(K))
+    proof
+      thus thesis by Sets, Input, Data;
+    end;
+    Law: ((ec_key_set(M, I) & ec_key_set(M, K) & fol_set_members(I) & fol_set_members(K)) implies I = K)
+    proof
+      thus thesis by EcKeyEquality;
+    end;
+    Same: (I = K)
+    proof
+      thus thesis by Ready, Law;
+    end;
+    thus thesis by Same, Data, EcActiveDomainDef;
+  end;
+  Result: (ex J being set st J = K & ec_active_domain(M, J))
+  proof
+    take K;
+    thus thesis by Source, Each;
+  end;
+  thus thesis by Result, EcActiveDomainDef;
+end;
+
+:: Compare TrcGetDef with LIB-01 on the active map, as opposed
+:: to indexing a sequence. A stored empty clause still gives Some.
+theorem EcMapLookup:
+  for M, K, h, D being set st lib_map(M, K) & h in K & ec_get_result(M, h, D)
+  holds fol_value(M, h, D) & lib_lookup(M, K, h, lib_some(D))
+proof
+  let M, K, h, D be set;
+  assume Input: lib_map(M, K) & h in K & ec_get_result(M, h, D);
+  Graph: (fol_graph(M, K) & h in K)
+  proof
+    thus thesis by Input, LibMapDef;
+  end;
+  Ready: (ec_defined(M, h) & ec_single(M, h))
+  proof
+    thus thesis by Graph, FolGraphDef, EcDefinedDef, EcSingleDef;
+  end;
+  Hit: ((ec_defined(M, h) & ec_single(M, h)) implies
+    (ec_get_result(M, h, D) iff fol_value(M, h, D)))
+  proof
+    thus thesis by EcGetHit;
+  end;
+  Value: (fol_value(M, h, D))
+  proof
+    thus thesis by Ready, Hit, Input;
+  end;
+  Each: (for r being set st r in ec_only(r) holds
+    r = lib_some(D) implies lib_lookup(M, K, h, r))
+  proof
+    let r be set;
+    assume Guard: r in ec_only(r);
+    assume Tag: r = lib_some(D);
+    Witness: (ex x being set st fol_value(M, h, x) & r = lib_some(x))
+    proof
+      take D;
+      thus thesis by Value, Tag;
+    end;
+    Some: (ec_some(M, h, r))
+    proof
+      thus thesis by Witness, EcSomeDef;
+    end;
+    Law: (lib_lookup(M, K, h, r) iff lib_map(M, K) &
+      ((h in K & ec_some(M, h, r)) or (not h in K & r = lib_none)))
+    proof
+      thus thesis by LibLookupDef, EcSomeDef;
+    end;
+    thus thesis by Law, Some, Input;
+  end;
+  At: (lib_some(D) in ec_only(lib_some(D)) implies
+    (lib_some(D) = lib_some(D) implies lib_lookup(M, K, h, lib_some(D))))
+  proof
+    thus thesis by Each;
+  end;
+  Result: (ex C being set st C = D & fol_value(M, h, C) & lib_lookup(M, K, h, lib_some(C)))
+  proof
+    take D;
+    thus thesis by At, Value, EcOnlyDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: The successful key test in ec_ordered yields a positive natural
+:: identifier and the exact literal set validated by RupMapDef.
+definition
+  let V, M, K, h, D be set;
+  pred EcActiveHitDef: ec_active_hit(V, M, K, h, D) means
+    rup_map(V, M) & ec_key_set(M, K) & fol_set_members(K) &
+    h in K & ec_get_result(M, h, D);
+end;
+
+theorem EcActiveRead:
+  for V, M, K, h, D being set st ec_active_hit(V, M, K, h, D)
+  holds fol_natural(h) & h <> fol_zero & fol_value(M, h, D) &
+    lib_lookup(M, K, h, lib_some(D)) & rup_literals(V, D)
+proof
+  let V, M, K, h, D be set;
+  assume Hit: ec_active_hit(V, M, K, h, D);
+  Input: (rup_map(V, M) & ec_key_set(M, K) &
+    fol_set_members(K) & h in K & ec_get_result(M, h, D))
+  proof
+    thus thesis by Hit, EcActiveHitDef;
+  end;
+  Valid: (rup_map(V, M) & ec_key_set(M, K) & fol_set_members(K))
+  proof
+    thus thesis by Input;
+  end;
+  Domain: ((rup_map(V, M) & ec_key_set(M, K) & fol_set_members(K)) implies
+    lib_map(M, K) & fol_context(K) & not fol_zero in K)
+  proof
+    thus thesis by EcKeyDomain;
+  end;
+  Exact: (lib_map(M, K) & fol_context(K) & not fol_zero in K)
+  proof
+    thus thesis by Valid, Domain;
+  end;
+  Read: (h in K & ec_get_result(M, h, D))
+  proof
+    thus thesis by Input;
+  end;
+  Natural: (fol_natural(h))
+  proof
+    thus thesis by Exact, Read, FolContextDef;
+  end;
+  ZeroKey: (h = fol_zero implies fol_zero in K)
+  proof
+    assume Zero: h = fol_zero;
+    thus thesis by Read, Zero;
+  end;
+  Positive: (h <> fol_zero)
+  proof
+    thus thesis by ZeroKey, Exact;
+  end;
+  Rule: ((lib_map(M, K) & h in K & ec_get_result(M, h, D)) implies
+    fol_value(M, h, D) & lib_lookup(M, K, h, lib_some(D)))
+  proof
+    thus thesis by EcMapLookup;
+  end;
+  Ready: (lib_map(M, K) & h in K & ec_get_result(M, h, D))
+  proof
+    thus thesis by Exact, Read;
+  end;
+  Row: (fol_value(M, h, D) & lib_lookup(M, K, h, lib_some(D)))
+  proof
+    thus thesis by Rule, Ready;
+  end;
+  Map: (rup_map(V, M))
+  proof
+    thus thesis by Input;
+  end;
+  Clauses: (rup_map(V, M) & (for j, C being set st fol_value(M, j, C) holds rup_literals(V, C)))
+  proof
+    thus thesis by Map, RupMapDef;
+  end;
+  Clause: (rup_map(V, M) & (fol_value(M, h, D) implies rup_literals(V, D)))
+  proof
+    thus thesis by Clauses;
+  end;
+  Result: (ex j being set st j = h & fol_natural(j) & j <> fol_zero & fol_value(M, j, D) &
+    lib_lookup(M, K, j, lib_some(D)) & rup_literals(V, D))
+  proof
+    take h;
+    thus thesis by Natural, Positive, Row, Clause;
+  end;
+  thus thesis by Result;
+end;
+
+:: checker/rup.miz lines 63-67. The two consecutive reads must
+:: agree on h. Recover the first three premises of EcHintWrite
+:: and discharge the finite input guard for the size call on D.
+:: The strict comparison of its answer with limit remains a test.
+theorem EcOrderedRead:
+  for V, M, K, H, n, i, h, D being set st ec_fetch(H, n, i, h) &
+    rup_map(V, M) & ec_key_set(M, K) & fol_set_members(K) & h in K & ec_get_result(M, h, D)
+  holds fol_successor(i, trc_successor(i)) & fol_value(H, i, h) & fol_value(M, h, D) &
+    lib_at(H, n, i, lib_some(h)) & lib_lookup(M, K, h, lib_some(D)) &
+    rup_literals(V, D) & ec_measured(D)
+proof
+  let V, M, K, H, n, i, h, D be set;
+  assume Input: ec_fetch(H, n, i, h) & rup_map(V, M) & ec_key_set(M, K) &
+    fol_set_members(K) & h in K & ec_get_result(M, h, D);
+  Hint: (ec_fetch(H, n, i, h))
+  proof
+    thus thesis by Input;
+  end;
+  Seq: (ec_fetch(H, n, i, h) implies
+    fol_sequence(H, n) & fol_value(H, i, h) & lib_at(H, n, i, lib_some(h)))
+  proof
+    thus thesis by EcSequenceAt;
+  end;
+  First: (fol_sequence(H, n) & fol_value(H, i, h) & lib_at(H, n, i, lib_some(h)))
+  proof
+    thus thesis by Seq, Hint;
+  end;
+  Index: (i in n)
+  proof
+    thus thesis by Hint, EcFetchDef;
+  end;
+  Bound: (fol_natural(n) & i in n)
+  proof
+    thus thesis by First, Index, FolSequenceDef;
+  end;
+  Member: ((fol_natural(n) & i in n) implies fol_natural(i))
+  proof
+    thus thesis by EcNaturalMember;
+  end;
+  Reach: (fol_natural(i) implies ec_length(i))
+  proof
+    thus thesis by EcNaturalLength;
+  end;
+  Step: (ec_length(i) implies fol_successor(i, trc_successor(i)) & ec_length(trc_successor(i)))
+  proof
+    thus thesis by EcPackedLength;
+  end;
+  Next: (fol_successor(i, trc_successor(i)))
+  proof
+    thus thesis by Bound, Member, Reach, Step;
+  end;
+  Read: (ec_active_hit(V, M, K, h, D))
+  proof
+    thus thesis by Input, EcActiveHitDef;
+  end;
+  Second: (ec_active_hit(V, M, K, h, D) implies
+    fol_natural(h) & h <> fol_zero & fol_value(M, h, D) &
+    lib_lookup(M, K, h, lib_some(D)) & rup_literals(V, D))
+  proof
+    thus thesis by EcActiveRead;
+  end;
+  Row: (fol_value(M, h, D) & lib_lookup(M, K, h, lib_some(D)) & rup_literals(V, D))
+  proof
+    thus thesis by Read, Second;
+  end;
+  Clause: (rup_literals(V, D))
+  proof
+    thus thesis by Row;
+  end;
+  Finite: (fol_finite(D))
+  proof
+    thus thesis by Clause, RupLiteralsDef;
+  end;
+  Contract: (for A being set st fol_finite(A) holds
+    ex k being set st fol_natural(k) & ec_size_witness(A, k) & ec_size_value(A, k))
+  proof
+    thus thesis by EcTrcSizeContract;
+  end;
+  Measured: (fol_finite(D) & (fol_finite(D) implies ec_measured(D)))
+  proof
+    thus thesis by Contract, Finite, EcMeasuredDef;
+  end;
+  Size: (ec_measured(D))
+  proof
+    thus thesis by Measured;
+  end;
+  Result: (ex C being set st C = D & fol_successor(i, trc_successor(i)) &
+    fol_value(H, i, h) & fol_value(M, h, C) & lib_at(H, n, i, lib_some(h)) &
+    lib_lookup(M, K, h, lib_some(C)) & rup_literals(V, C) & ec_measured(C))
+  proof
+    take D;
+    thus thesis by Next, First, Row, Size;
+  end;
+  thus thesis by Result;
+end;
