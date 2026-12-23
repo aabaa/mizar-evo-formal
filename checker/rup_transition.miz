@@ -12492,3 +12492,314 @@ proof
   end;
   thus thesis by Result;
 end;
+
+:: The bound in ec_ordered is the same limit used at insertion.
+:: Remember that a size witness passed the strict membership test.
+:: No size, enumeration or annotation is added to the runtime map.
+definition
+  let V, C, L be set;
+  pred EcAdmittedDef: ec_admitted(V, C, L) means
+    rup_literals(V, C) & (ex s being set st s in L & ec_size_witness(C, s));
+end;
+
+definition
+  let V, M, L be set;
+  pred EcBoundedMapDef: ec_bounded_map(V, M, L) means
+    for h, D being set st fol_value(M, h, D) holds ec_admitted(V, D, L);
+end;
+
+theorem EcBoundedEmpty:
+  for V, L being set holds ec_bounded_map(V, fol_zero, L)
+  by EcBoundedMapDef, FolValueDef, FolZeroDef;
+
+:: Both the initial loop (lines 107-109) and Add (lines 48-51,
+:: 132-135) have checked the new payload before the put.
+theorem EcBoundedPut:
+  for V, M, L, j, C, s being set st ec_bounded_map(V, M, L) &
+    rup_literals(V, C) & ec_size_witness(C, s) & s in L
+  holds ec_bounded_map(V, trc_put(M, j, C), L)
+proof
+  let V, M, L, j, C, s be set;
+  assume Input: ec_bounded_map(V, M, L) &
+    rup_literals(V, C) & ec_size_witness(C, s) & s in L;
+  Witness: (ex k being set st k in L & ec_size_witness(C, k))
+  proof
+    take s;
+    thus thesis by Input;
+  end;
+  Valid: (ec_admitted(V, C, L))
+  proof
+    thus thesis by Witness, Input, EcAdmittedDef;
+  end;
+  Old: (ec_bounded_map(V, M, L) &
+    (for h, D being set st fol_value(M, h, D) holds ec_admitted(V, D, L)))
+  proof
+    thus thesis by Input, EcBoundedMapDef;
+  end;
+  Put: (ec_put_result(M, j, C, trc_put(M, j, C)))
+  proof
+    thus thesis by EcWriteResult;
+  end;
+  All: (for h, D being set st fol_value(trc_put(M, j, C), h, D) holds ec_admitted(V, D, L))
+  proof
+    let h, D be set;
+    assume Hit: fol_value(trc_put(M, j, C), h, D);
+    Row: (ec_put_result(M, j, C, trc_put(M, j, C)) implies
+      (fol_value(trc_put(M, j, C), h, D) iff (h = j & D = C) or (h <> j & fol_value(M, h, D))))
+    proof
+      thus thesis by EcPutAt;
+    end;
+    Cases: (D = C or fol_value(M, h, D))
+    proof
+      thus thesis by Put, Row, Hit;
+    end;
+    New: (D = C implies ec_admitted(V, D, L))
+    proof
+      assume Same: D = C;
+      thus thesis by Valid, Same;
+    end;
+    Keep: (ec_bounded_map(V, M, L) & (fol_value(M, h, D) implies ec_admitted(V, D, L)))
+    proof
+      thus thesis by Old;
+    end;
+    thus thesis by Cases, New, Keep;
+  end;
+  thus thesis by All, EcBoundedMapDef;
+end;
+
+:: Line 147, for every iteration of the deletion loop. This is
+:: downward closure, independent of which row was selected.
+theorem EcBoundedRemove:
+  for V, M, L, d, C being set st ec_bounded_map(V, M, L)
+  holds fol_subset(trc_difference(M, {fol_pair(d, C)}), M) &
+    ec_bounded_map(V, trc_difference(M, {fol_pair(d, C)}), L)
+proof
+  let V, M, L, d, C be set;
+  assume Input: ec_bounded_map(V, M, L);
+  Small: (fol_subset(trc_difference(M, {fol_pair(d, C)}), M))
+  proof
+    thus thesis by FolSubsetDef, TrcDifferenceDef;
+  end;
+  Old: (ec_bounded_map(V, M, L) &
+    (for h, D being set st fol_value(M, h, D) holds ec_admitted(V, D, L)))
+  proof
+    thus thesis by Input, EcBoundedMapDef;
+  end;
+  All: (for h, D being set st fol_value(trc_difference(M, {fol_pair(d, C)}), h, D)
+    holds ec_admitted(V, D, L))
+  proof
+    let h, D be set;
+    assume Hit: fol_value(trc_difference(M, {fol_pair(d, C)}), h, D);
+    Include: ((fol_subset(trc_difference(M, {fol_pair(d, C)}), M) &
+      fol_value(trc_difference(M, {fol_pair(d, C)}), h, D)) implies fol_value(M, h, D))
+    proof
+      thus thesis by EcValueIncluded;
+    end;
+    Keep: (ec_bounded_map(V, M, L) & (fol_value(M, h, D) implies ec_admitted(V, D, L)))
+    proof
+      thus thesis by Old;
+    end;
+    thus thesis by Small, Hit, Include, Keep;
+  end;
+  Result: (ex N being set st N = trc_difference(M, {fol_pair(d, C)}) &
+    fol_subset(N, M) & ec_bounded_map(V, N, L))
+  proof
+    take trc_difference(M, {fol_pair(d, C)});
+    thus thesis by Small, All, EcBoundedMapDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: The insertion witness s and the later read k need not come
+:: from the same enumeration. Compare both with the unique size n.
+theorem EcRepeatSize:
+  for V, D, L, k being set st ec_admitted(V, D, L) & ec_measured(D) &
+    ec_size_witness(D, k)
+  holds k in L
+proof
+  let V, D, L, k be set;
+  assume Input: ec_admitted(V, D, L) & ec_measured(D) & ec_size_witness(D, k);
+  Earlier: (ex s being set st s in L & ec_size_witness(D, s))
+  proof
+    thus thesis by Input, EcAdmittedDef;
+  end;
+  Size: (ex n being set st n in ec_only(n) & fol_natural(n) &
+    ec_size_witness(D, n) & ec_size_value(D, n))
+  proof
+    thus thesis by Input, EcMeasuredDef, EcOnlyDef;
+  end;
+  Transfer: (for s being set st s in L holds ec_size_witness(D, s) implies k in L)
+  proof
+    let s be set;
+    assume Pass: s in L;
+    assume Initial: ec_size_witness(D, s);
+    Each: (for n being set st n in ec_only(n) holds
+      (fol_natural(n) & ec_size_witness(D, n) & ec_size_value(D, n)) implies k in L)
+    proof
+      let n be set;
+      assume Guard: n in ec_only(n);
+      assume Canonical: fol_natural(n) & ec_size_witness(D, n) & ec_size_value(D, n);
+      Now: (ec_size_witness(D, k) iff k = n)
+      proof
+        thus thesis by Canonical, EcSizeValueDef;
+      end;
+      Then: (ec_size_witness(D, s) iff s = n)
+      proof
+        thus thesis by Canonical, EcSizeValueDef;
+      end;
+      Same: (ex t being set st t = n & t = s & t = k)
+      proof
+        take n;
+        thus thesis by Input, Now, Initial, Then;
+      end;
+      Equal: (s = n & k = n)
+      proof
+        thus thesis by Same;
+      end;
+      thus thesis by Pass, Equal;
+    end;
+    thus thesis by Each, Size;
+  end;
+  thus thesis by Earlier, Transfer;
+end;
+
+:: Initial loop, lines 105-110. Carry the strict limit alongside
+:: the original positional invariant, for the very same read C.
+theorem EcBoundedSeed:
+  for C0, m, i, C, M, V, L, s being set st ec_fetch(C0, m, i, C) &
+    ec_seed(C0, M, i, trc_successor(i)) & ec_bounded_map(V, M, L) &
+    rup_literals(V, C) & ec_size_witness(C, s) & s in L
+  holds ec_seed(C0, trc_put(M, trc_successor(i), C), trc_successor(i), trc_successor(trc_successor(i))) &
+    ec_bounded_map(V, trc_put(M, trc_successor(i), C), L)
+proof
+  let C0, m, i, C, M, V, L, s be set;
+  assume Input: ec_fetch(C0, m, i, C) &
+    ec_seed(C0, M, i, trc_successor(i)) & ec_bounded_map(V, M, L) &
+    rup_literals(V, C) & ec_size_witness(C, s) & s in L;
+  Source: (ec_fetch(C0, m, i, C) & ec_seed(C0, M, i, trc_successor(i)))
+  proof
+    thus thesis by Input;
+  end;
+  Read: ((ec_has_length(C0) & ec_size_witness(C0, m) & i in m &
+    ec_get_result(C0, i, C) & ec_seed(C0, M, i, trc_successor(i))) implies
+    lib_at(C0, m, i, lib_some(C)) &
+    ec_seed(C0, trc_put(M, trc_successor(i), C), trc_successor(i), trc_successor(trc_successor(i))))
+  proof
+    thus thesis by EcSeedRead;
+  end;
+  Lift: (ec_fetch(C0, m, i, C) &
+    ((ec_fetch(C0, m, i, C) & ec_seed(C0, M, i, trc_successor(i))) implies
+    lib_at(C0, m, i, lib_some(C)) &
+    ec_seed(C0, trc_put(M, trc_successor(i), C), trc_successor(i), trc_successor(trc_successor(i)))))
+  proof
+    thus thesis by Source, Read, EcFetchDef;
+  end;
+  Position: (ec_seed(C0, trc_put(M, trc_successor(i), C), trc_successor(i), trc_successor(trc_successor(i))))
+  proof
+    thus thesis by Source, Lift;
+  end;
+  Ready: (ec_bounded_map(V, M, L) & rup_literals(V, C) & ec_size_witness(C, s) & s in L)
+  proof
+    thus thesis by Input;
+  end;
+  Insert: ((ec_bounded_map(V, M, L) & rup_literals(V, C) & ec_size_witness(C, s) & s in L)
+    implies ec_bounded_map(V, trc_put(M, trc_successor(i), C), L))
+  proof
+    thus thesis by EcBoundedPut;
+  end;
+  Result: (ex N being set st N = trc_put(M, trc_successor(i), C) &
+    ec_seed(C0, N, trc_successor(i), trc_successor(trc_successor(i))) & ec_bounded_map(V, N, L))
+  proof
+    take trc_put(M, trc_successor(i), C);
+    thus thesis by Position, Ready, Insert;
+  end;
+  thus thesis by Result;
+end;
+
+:: ec_ordered lines 65-67. Reuse the exact active map lookup and
+:: the insertion bound. The new size call need only satisfy its
+:: contract. Its comparison with L is a conclusion, not a premise.
+theorem EcHintLimit:
+  for V, M, K, h, D, L, k being set st ec_active_hit(V, M, K, h, D) &
+    ec_bounded_map(V, M, L) & fol_natural(L) & ec_size_witness(D, k)
+  holds fol_value(M, h, D) & rup_literals(V, D) & k in L & k <> L
+proof
+  let V, M, K, h, D, L, k be set;
+  assume Input: ec_active_hit(V, M, K, h, D) &
+    ec_bounded_map(V, M, L) & fol_natural(L) & ec_size_witness(D, k);
+  Hit: (ec_active_hit(V, M, K, h, D))
+  proof
+    thus thesis by Input;
+  end;
+  Lookup: (ec_active_hit(V, M, K, h, D) implies
+    fol_natural(h) & h <> fol_zero & fol_value(M, h, D) &
+    lib_lookup(M, K, h, lib_some(D)) & rup_literals(V, D))
+  proof
+    thus thesis by EcActiveRead;
+  end;
+  Row: (fol_value(M, h, D) & rup_literals(V, D))
+  proof
+    thus thesis by Hit, Lookup;
+  end;
+  Bounds: (ec_bounded_map(V, M, L) &
+    (for j, C being set st fol_value(M, j, C) holds ec_admitted(V, C, L)))
+  proof
+    thus thesis by Input, EcBoundedMapDef;
+  end;
+  At: (ec_bounded_map(V, M, L) & (fol_value(M, h, D) implies ec_admitted(V, D, L)))
+  proof
+    thus thesis by Bounds;
+  end;
+  Prior: (ec_admitted(V, D, L))
+  proof
+    thus thesis by At, Row;
+  end;
+  Finite: (fol_finite(D))
+  proof
+    thus thesis by Row, RupLiteralsDef;
+  end;
+  Contract: (for A being set st fol_finite(A) holds
+    ex n being set st fol_natural(n) & ec_size_witness(A, n) & ec_size_value(A, n))
+  proof
+    thus thesis by EcTrcSizeContract;
+  end;
+  Measured: (fol_finite(D) & (fol_finite(D) implies ec_measured(D)))
+  proof
+    thus thesis by Contract, Finite, EcMeasuredDef;
+  end;
+  Witness: (ec_size_witness(D, k))
+  proof
+    thus thesis by Input;
+  end;
+  Ready: (ec_admitted(V, D, L) & ec_measured(D) & ec_size_witness(D, k))
+  proof
+    thus thesis by Prior, Measured, Witness;
+  end;
+  Repeat: ((ec_admitted(V, D, L) & ec_measured(D) & ec_size_witness(D, k)) implies k in L)
+  proof
+    thus thesis by EcRepeatSize;
+  end;
+  Pass: (k in L)
+  proof
+    thus thesis by Ready, Repeat;
+  end;
+  Natural: (fol_natural(L))
+  proof
+    thus thesis by Input;
+  end;
+  Irreflexive: (not k in k)
+  proof
+    thus thesis by Pass, Natural, FolNaturalDef;
+  end;
+  Boundary: (k = L implies k in k)
+  proof
+    assume Equal: k = L;
+    thus thesis by Equal, Pass;
+  end;
+  Result: (ex s being set st s = k & fol_value(M, h, D) & rup_literals(V, D) & s in L & s <> L)
+  proof
+    take k;
+    thus thesis by Row, Pass, Boundary, Irreflexive;
+  end;
+  thus thesis by Result;
+end;
