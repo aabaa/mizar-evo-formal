@@ -19,7 +19,7 @@ git -C "$root" archive "$base" "$P"/{head,group,words,cursor,restricted,whole,te
 (cd "$W/strict100" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > "$W/strict100.files")
 (cd "$W" && echo 'f40327ae781b9b71de9590e21d2650ed0f1dd1613d0baaba547e72cbc0361c1d  strict100.files' | sha256sum -c -)
 
-cp "$root/formal/foundation/collection_lemmas.miz" "$pair"
+git -C "$root" show 94a252c69d40df8a67623819ed0169b890e5fdd4:formal/foundation/collection_lemmas.miz > "$pair"
 # The later strict group proofs add imports to singleton.
 git -C "$root" archive 58de8b751b66fa52e276261871373667543d0661 "$P"/{singleton,read,calls}.miz |
   tar -xC "$W/offset-package/src"

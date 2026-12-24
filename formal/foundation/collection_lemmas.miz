@@ -212,6 +212,33 @@ proof
   thus thesis by Domain, Step;
 end;
 
+:: #39 candidate. The value v has already been transferred at the chosen key.
+theorem PlanGraphReverseAtKey:
+  for R, T, A, x, v, y being set st fol_graph(T, A) &
+    fol_value(R, x, v) & fol_value(T, x, v) & fol_value(T, x, y)
+  holds fol_value(R, x, y)
+proof
+  let R, T, A, x, v, y be set;
+  assume Data: fol_graph(T, A) &
+    fol_value(R, x, v) & fol_value(T, x, v) & fol_value(T, x, y);
+  Lookup: (fol_graph(T, A) implies
+    (fol_value(T, x, v) implies x in A) &
+    ((fol_value(T, x, v) & fol_value(T, x, y)) implies v = y))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Same: (v = y)
+  proof
+    thus thesis by Data, Lookup;
+  end;
+  Row: (ex w being set st fol_value(R, x, w) & w = y)
+  proof
+    take v;
+    thus thesis by Data, Same;
+  end;
+  thus thesis by Row;
+end;
+
 open theorem PlanGraphExtensional:
   for R, T, A being set st fol_graph(R, A) & fol_graph(T, A) &
     (for x, y being set st x in A & fol_value(R, x, y) holds fol_value(T, x, y)) holds R = T

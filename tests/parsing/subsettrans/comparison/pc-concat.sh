@@ -37,8 +37,20 @@ if grep -Eq '^(open |assumed |conditional )|pc_concat\(|PcConcatDef:' "$bridge";
 sed -n '184s/\bit\b/n/gp' "$parser" | cmp - <(grep -A1 'private pred ConcatLengthDef:' "$proof" | tail -1)
 sed -n '196,197{s/pc_length(A)/n/g;s/pc_length(B)/m/g;s/\bit\b/U/g;p;}' "$parser" |
   cmp - <(grep -A2 'private pred ConcatResultDef:' "$proof" | tail -2)
-sed -n '334,336{s/;$//;p;}' "$root/formal/foundation/collection_lemmas.miz" |
-  cmp - <(grep -A3 '^theorem ConcatExistsUnique:' "$proof" | tail -3)
+concat_statement() {
+  local line
+  line=$(grep -nFx "$1" "$2" | cut -d: -f1)
+  [[ $line =~ ^[1-9][0-9]*$ ]]  # Reject multiple matches as well.
+  sed -n "$((line+1)),$((line+3))p" "$2" > "$3"
+  [[ $(wc -l < "$3") = 3 && $(grep -c '[^[:space:]]' "$3") = 3 ]]
+  if [[ $2 = "$proof" ]]; then
+    [[ $(sed -n "$((line+4))p" "$2") = proof ]]
+  fi
+}
+concat_statement 'open theorem PlanConcatExistsUnique:' "$root/formal/foundation/collection_lemmas.miz" "$W/concat-plan"
+concat_statement 'theorem ConcatExistsUnique:' "$proof" "$W/concat-proof"
+[[ $(sed -n '3p' "$W/concat-plan") = *';' ]]
+sed '3s/;$//' "$W/concat-plan" | cmp - "$W/concat-proof"
 body=$(sed -n '4,5{s/^    //;s/;$//;p;}' "$W/concat")
 {
   echo '  for A, B being set holds'

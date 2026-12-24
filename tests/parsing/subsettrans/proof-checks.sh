@@ -159,6 +159,9 @@ if [[ $parsing != worktree ]]; then
   git clone -q --shared --no-checkout . "$W/baseline"
   cp -r formal tests "$W/baseline/"
   git show "$parsing":formal/source/parsing.miz > "$W/baseline/formal/source/parsing.miz"
+  if [[ ${1-} = --pilot-original ]]; then
+    git show "$parsing":formal/foundation/collection_lemmas.miz > "$W/baseline/formal/foundation/collection_lemmas.miz"
+  fi
   cd "$W/baseline"
 fi
 if [[ $route = driver || $route = state || ${1-} = --pilot-original ]]; then
