@@ -1,4 +1,9 @@
-"""Unit verification of the bounded author evidence contract; no processor run."""
+"""ASSURE-06, no processor run. Select EvidenceContract methods separately:
+
+test_historical_input_bytes verifies #144 evidence only.
+test_saved_cases_and_input_bytes requires applicability to the entire worktree input set.
+Discovery runs both. Historical success never overrides a worktree failure.
+"""
 import copy
 import hashlib
 import json
@@ -10,9 +15,12 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
+HISTORY = '6e8c8f0488f50b545574c57e3f4d6731195402e5'
+# Bind the original manifest independently of the availability of Git history.
+RESULTS_SHA256 = '2fd1b70de6bf29831d9c857ad42b51fee1e8136770ee943c64a0f06d2a247810'
 
 
-def validate(data):
+def validate(data, *, historical=False):
     steps = {row['step']: row for row in data['steps']}
     expected = {
         'build': 101, 'build_fix': 0, 'locked': 0, 'syntax': 0,
@@ -27,8 +35,6 @@ def validate(data):
         assert row['exit'] == code, name
         assert row['command'] and row['start'] <= row['end']
         assert row['start'].endswith('+09:00') and row['end'].endswith('+09:00')
-    for file, digest in data['input_sha256'].items():
-        assert hashlib.sha256((ROOT / file).read_bytes()).hexdigest() == digest, file
     assert hashlib.sha256(data['pair_source'].encode()).hexdigest() == data['pair_sha256']
     # Check all twelve cases, including the five rejected project inputs.
     syntax = ''.join(steps[n]['stdout'] for n in
@@ -59,10 +65,36 @@ def validate(data):
         'stage=VC count=1\nkernel=Accepted policy=DischargedBuiltin\n')
     assert steps['proof_set']['stderr'] == ''
 
+    inputs = data['input_sha256']
+    assert len(inputs) == 70
+    mismatches = []
+    for file, digest in inputs.items():
+        try:
+            if historical:
+                content = subprocess.check_output(
+                    ['git', '--no-replace-objects', 'cat-file', 'blob', f'{HISTORY}:{file}'],
+                    cwd=ROOT)
+            else:
+                content = (ROOT / file).read_bytes()
+        except (OSError, subprocess.CalledProcessError):
+            mismatches.append(f'{file} (unavailable)')
+            continue
+        if hashlib.sha256(content).hexdigest() != digest:
+            mismatches.append(file)
+    if mismatches:
+        reason = 'historical evidence mismatch' if historical else 'not applicable to current worktree'
+        raise AssertionError(reason + ': ' + ', '.join(mismatches))
+
 
 class EvidenceContract(unittest.TestCase):
     def setUp(self):
-        self.data = json.loads((HERE / 'results.json').read_text())
+        self.assertTrue(__debug__, 'Evidence checks require Python without -O')
+        raw = (HERE / 'results.json').read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), RESULTS_SHA256)
+        self.data = json.loads(raw)
+
+    def test_historical_input_bytes(self):
+        validate(self.data, historical=True)
 
     def test_saved_cases_and_input_bytes(self):
         validate(self.data)
@@ -92,7 +124,7 @@ class EvidenceContract(unittest.TestCase):
     def test_changed_input_identity_is_not_success(self):
         data = copy.deepcopy(self.data)
         data['input_sha256']['tests/capabilities/assure06/set_proof.miz'] = 'bad identity'
-        with self.assertRaises(AssertionError):
+        with self.assertRaisesRegex(AssertionError, r'assure06/set_proof\.miz'):
             validate(data)
 
     def test_preexisting_hardlink_output_is_refused_before_execution(self):
