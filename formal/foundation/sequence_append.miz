@@ -1,0 +1,812 @@
+:: ASSURE-06/v1 (#39). Append on the original LIB-01 sequences.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 14 and 16.
+import ..fol.syntax, .integers, .collections;
+
+:: Graph extensionality from graph_extensional.miz through PlanGraphEquality.
+:: The last premise of collection_lemmas.miz, line 217, verbatim.
+definition
+  let R, T, A be set;
+  pred LibRowTransferDef: lib_row_transfer(R, T, A) means
+    for x, y being set st x in A & fol_value(R, x, y) holds fol_value(T, x, y);
+end;
+
+:: As in EcFreshRows, bind the value using its own singleton.
+:: This works even when the domain contains none of the stored values.
+definition
+  let y be set;
+  private func LibRowSingletonDef: lib_row_singleton(y) -> set means
+    for z being object holds (z in it iff z = y);
+end;
+
+:: Shape excludes junk objects. No graph condition on the destination is needed.
+theorem PlanGraphForward:
+  for R, T, A being set st fol_graph(R, A) & lib_row_transfer(R, T, A)
+  holds fol_subset(R, T)
+proof
+  let R, T, A be set;
+  assume Input: fol_graph(R, A) & lib_row_transfer(R, T, A);
+  Included: (for p being object st p in R holds p in T)
+  proof
+    let p be object;
+    assume Member: p in R;
+    Shape: (ex x, y being set st x in A & y in lib_row_singleton(y) & p = fol_pair(x, y))
+    proof
+      thus thesis by Input, Member, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for x being set st x in A holds for y being set st y in lib_row_singleton(y)
+      holds p = fol_pair(x, y) implies p in T)
+    proof
+      let x be set;
+      assume Key: x in A;
+      let y be set;
+      assume Guard: y in lib_row_singleton(y);
+      assume Code: p = fol_pair(x, y);
+      Stored: fol_value(R, x, y)
+      proof
+        thus thesis by Member, Code, FolValueDef;
+      end;
+      AtRow: (x in A & ((x in A & fol_value(R, x, y)) implies fol_value(T, x, y)))
+      proof
+        thus thesis by Key, Stored, Input, LibRowTransferDef;
+      end;
+      Copied: (ex v being set st v = y & fol_value(T, x, v))
+      proof
+        take y;
+        thus thesis by Key, Stored, AtRow;
+      end;
+      thus thesis by Code, Copied, FolValueDef;
+    end;
+    thus thesis by Shape, Each;
+  end;
+  thus thesis by Included, FolSubsetDef;
+end;
+
+:: At a key of T, totality supplies a value of R at that same key.
+:: Transfer it to T before invoking functionality. Then reuse the object argument.
+theorem PlanGraphBackward:
+  for R, T, A being set st fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A)
+  holds fol_subset(T, R)
+proof
+  let R, T, A be set;
+  assume Input: fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A);
+  Source: fol_graph(R, A)
+  proof
+    thus thesis by Input;
+  end;
+  Target: fol_graph(T, A)
+  proof
+    thus thesis by Input;
+  end;
+  Rows: (for x, y being set st x in A & fol_value(T, x, y) holds fol_value(R, x, y))
+  proof
+    let x, y be set;
+    assume Row: x in A & fol_value(T, x, y);
+    Found: (ex v being set st v in lib_row_singleton(v) & fol_value(R, x, v))
+    proof
+      thus thesis by Source, Row, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for v being set st v in lib_row_singleton(v) holds
+      fol_value(R, x, v) implies fol_value(R, x, y))
+    proof
+      let v be set;
+      assume Guard: v in lib_row_singleton(v);
+      assume Stored: fol_value(R, x, v);
+      AtRow: (x in A & ((x in A & fol_value(R, x, v)) implies fol_value(T, x, v)))
+      proof
+        thus thesis by Row, Stored, Input, LibRowTransferDef;
+      end;
+      Transferred: fol_value(T, x, v)
+      proof
+        thus thesis by Stored, AtRow;
+      end;
+      Same: (v = y)
+      proof
+        thus thesis by Target, Row, Transferred, FolGraphDef;
+      end;
+      Original: (ex w being set st w = y & fol_value(R, x, w))
+      proof
+        take v;
+        thus thesis by Same, Stored;
+      end;
+      thus thesis by Original;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Reverse: lib_row_transfer(T, R, A)
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Include: ((fol_graph(T, A) & lib_row_transfer(T, R, A)) implies fol_subset(T, R))
+  proof
+    thus thesis by PlanGraphForward;
+  end;
+  thus thesis by Target, Reverse, Include;
+end;
+
+theorem PlanGraphEquality:
+  for R, T, A being set st fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A)
+  holds R = T
+proof
+  let R, T, A be set;
+  assume Input: fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A);
+  Forward: ((fol_graph(R, A) & lib_row_transfer(R, T, A)) implies fol_subset(R, T))
+  proof
+    thus thesis by PlanGraphForward;
+  end;
+  Backward: ((fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A))
+    implies fol_subset(T, R))
+  proof
+    thus thesis by PlanGraphBackward;
+  end;
+  Both: (fol_subset(R, T) & fol_subset(T, R))
+  proof
+    thus thesis by Input, Forward, Backward;
+  end;
+  Representative: (ex S being set st S = R &
+    (for p being object holds (p in S iff p in T)))
+  proof
+    take R;
+    Members: (for p being object holds (p in R iff p in T))
+    proof
+      let p be object;
+      thus thesis by Both, FolSubsetDef;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Representative;
+end;
+
+:: At a shared successor length, transfer every row from T to U.
+:: An old row passes through R. The last key has the prescribed value in both.
+theorem PlanAppendAtLength:
+  for R, n, x, T, U, a being set st lib_append(R, n, x, T) & lib_append(R, n, x, U) &
+    fol_successor(n, a) & fol_sequence(T, a) & fol_sequence(U, a) holds T = U
+proof
+  let R, n, x, T, U, a be set;
+  assume Input: lib_append(R, n, x, T) & lib_append(R, n, x, U) &
+    fol_successor(n, a) & fol_sequence(T, a) & fol_sequence(U, a);
+  Graphs: (fol_graph(T, a) & fol_graph(U, a))
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Prefix: ((for i, y being set st i in n holds (fol_value(T, i, y) iff fol_value(R, i, y))) &
+    (for i, y being set st i in n holds (fol_value(U, i, y) iff fol_value(R, i, y))))
+  proof
+    thus thesis by Input, LibAppendDef;
+  end;
+  Last: (fol_value(T, n, x) & fol_value(U, n, x))
+  proof
+    thus thesis by Input, LibAppendDef;
+  end;
+  Rows: (for i, y being set st i in a & fol_value(T, i, y) holds fol_value(U, i, y))
+  proof
+    let i, y be set;
+    assume Row: i in a & fol_value(T, i, y);
+    Keys: (i in a iff i in n or i = n)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    Old: (i in n implies fol_value(U, i, y))
+    proof
+      assume Key: i in n;
+      Left: (i in n & (i in n implies (fol_value(T, i, y) iff fol_value(R, i, y))))
+      proof
+        thus thesis by Key, Prefix;
+      end;
+      Right: (i in n & (i in n implies (fol_value(U, i, y) iff fol_value(R, i, y))))
+      proof
+        thus thesis by Key, Prefix;
+      end;
+      thus thesis by Row, Left, Right;
+    end;
+    New: (i = n implies fol_value(U, i, y))
+    proof
+      assume Top: i = n;
+      Same: (y = x)
+      proof
+        thus thesis by Row, Top, Last, Graphs, FolGraphDef;
+      end;
+      thus thesis by Top, Same, Last;
+    end;
+    thus thesis by Row, Keys, Old, New;
+  end;
+  Transfer: lib_row_transfer(T, U, a)
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Equality: ((fol_graph(T, a) & fol_graph(U, a) & lib_row_transfer(T, U, a)) implies T = U)
+  proof
+    thus thesis by PlanGraphEquality;
+  end;
+  Common: (ex V being set st V = T & V = U)
+  proof
+    take T;
+    thus thesis by Graphs, Transfer, Equality;
+  end;
+  thus thesis by Common;
+end;
+
+:: From successor_unique.miz. This compares two supplied witnesses.
+theorem PlanSuccessorUnique:
+  for a, p, q being set st fol_successor(a, p) & fol_successor(a, q) holds p = q
+proof
+  let a, p, q be set;
+  assume Steps: fol_successor(a, p) & fol_successor(a, q);
+  Representative: (ex r being set st r = p &
+    (for x being object holds (x in r iff x in q)))
+  proof
+    take p;
+    SameMembers: (for x being object holds (x in p iff x in q))
+    proof
+      let x be object;
+      LeftLaw: (x in p iff x in a or x = a)
+      proof
+        thus thesis by Steps, FolSuccessorDef;
+      end;
+      RightLaw: (x in q iff x in a or x = a)
+      proof
+        thus thesis by Steps, FolSuccessorDef;
+      end;
+      thus thesis by LeftLaw, RightLaw;
+    end;
+    thus thesis by SameMembers;
+  end;
+  thus thesis by Representative;
+end;
+
+:: Existence uses the two constructions in tests/parsing/subsettrans/singleton.miz.
+:: Keep the successor and row-adjunction functors private to this fragment.
+:: Use object membership to unpack the singleton and the two coordinates
+:: of a stored Kuratowski pair, including the diagonal at zero.
+definition
+  let a, b be object;
+  private func PilotMembersDef: pilot_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func PilotCodeDef: pilot_code(a, b) -> set equals
+    pilot_members(pilot_members(a, b), pilot_members(a, a));
+end;
+
+:: Adjoin n to its initial segment. The membership law constructs a set,
+:: but does not yet establish that this set is a natural.
+definition
+  let n be set;
+  private func PilotSuccDef: pilot_succ(n) -> set means
+    for i being object holds i in it iff i in n or i = n;
+end;
+
+definition
+  let A, n be set;
+  private func PilotBelowDef: pilot_below(A, n) -> set means
+    for i being object holds i in it iff i in A & i in n;
+end;
+
+definition
+  let A, a be set;
+  private pred PilotLeastInDef: pilot_least_in(A, a) means
+    for i being set st i in A holds a = i or a in i;
+end;
+
+definition
+  let A be set;
+  private pred PilotMinimumDef: pilot_minimum(A) means
+    ex a being set st a in A & (for i being set st i in A holds a = i or a in i);
+end;
+
+definition
+  let A be set;
+  private pred PilotMaximumDef: pilot_maximum(A) means
+    ex a being set st a in A & (for i being set st i in A holds i = a or i in a);
+end;
+
+:: Name the unchanged key so the membership witness and its lower-bound
+:: property are transported together from the cut to the original subset.
+definition
+  let a be set;
+  private func PilotOldIndexDef: pilot_old_index(a) -> set equals a;
+end;
+
+theorem PilotMakeSuccessor:
+  for n being set st fol_natural(n) holds
+    ex m being set st m = pilot_succ(n) & fol_successor(n, m)
+proof
+  let n be set;
+  assume Nat: fol_natural(n);
+  Fresh: (not n in n)
+  proof
+    Cycle: (n in n implies not n in n)
+    proof
+      assume Loop: n in n;
+      thus thesis by Nat, Loop, FolNaturalDef;
+    end;
+    thus thesis by Cycle;
+  end;
+  Closed: (fol_transitive(pilot_succ(n)))
+  proof
+    thus thesis by Nat, PilotSuccDef, FolNaturalDef, FolTransitiveDef, FolSetMembersDef, FolSubsetDef;
+  end;
+  Strict: (for i being set st i in pilot_succ(n) holds fol_transitive(i) & not i in i)
+  proof
+    thus thesis by Nat, Fresh, PilotSuccDef, FolNaturalDef;
+  end;
+  Order: (for i, j being set st i in pilot_succ(n) & j in pilot_succ(n)
+    holds i in j or i = j or j in i)
+  proof
+    let i, j be set;
+    assume Keys: i in pilot_succ(n) & j in pilot_succ(n);
+    Old: (fol_natural(n) & (i in n & j in n implies i in j or i = j or j in i))
+    proof
+      thus thesis by Nat, FolNaturalDef;
+    end;
+    thus thesis by Keys, Old, PilotSuccDef;
+  end;
+  :: Split an arbitrary nonempty subset at the new last index. If its old
+  :: part is empty it consists of n alone. Otherwise keep its old minimum.
+  :: Its maximum is n if present and the old maximum if absent.
+  Bounds: (for A being set st fol_subset(A, pilot_succ(n)) & A <> fol_zero holds
+    pilot_minimum(A) & pilot_maximum(A))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, pilot_succ(n)) & A <> fol_zero;
+    Split: (for i being object st i in A holds i in pilot_below(A, n) or i = n)
+    proof
+      thus thesis by Part, FolSubsetDef, PilotSuccDef, PilotBelowDef;
+    end;
+    Extrema: (fol_natural(n) & (for B being set st fol_subset(B, n) & B <> fol_zero holds
+      pilot_minimum(B) & pilot_maximum(B)))
+    proof
+      thus thesis by Nat, FolNaturalDef, PilotMinimumDef, PilotMaximumDef;
+    end;
+    Raw: (for B being set st fol_subset(B, n) & B <> fol_zero holds
+      pilot_minimum(B) & pilot_maximum(B))
+    proof
+      let B be set;
+      assume Good: fol_subset(B, n) & B <> fol_zero;
+      Rule: (fol_natural(n) & (fol_subset(B, n) & B <> fol_zero implies
+        pilot_minimum(B) & pilot_maximum(B)))
+      proof
+        thus thesis by Extrema;
+      end;
+      thus thesis by Rule, Good;
+    end;
+    Previous: (pilot_below(A, n) <> fol_zero implies
+      pilot_minimum(pilot_below(A, n)) & pilot_maximum(pilot_below(A, n)))
+    proof
+      assume Nonempty: pilot_below(A, n) <> fol_zero;
+      Subset: (fol_subset(pilot_below(A, n), n))
+      proof
+        thus thesis by FolSubsetDef, PilotBelowDef;
+      end;
+      Law: (fol_subset(pilot_below(A, n), n) &
+        pilot_below(A, n) <> fol_zero implies
+        pilot_minimum(pilot_below(A, n)) & pilot_maximum(pilot_below(A, n)))
+      proof
+        thus thesis by Raw;
+      end;
+      thus thesis by Subset, Nonempty, Law;
+    end;
+    Alone: (pilot_below(A, n) = fol_zero implies pilot_minimum(A))
+    proof
+      assume Empty: pilot_below(A, n) = fol_zero;
+      Only: (for i being object st i in A holds i = n)
+      proof
+        let i be object;
+        assume Member: i in A;
+        Missing: (i in pilot_below(A, n) implies i in fol_zero)
+        proof
+          assume Before: i in pilot_below(A, n);
+          thus thesis by Before, Empty;
+        end;
+        thus thesis by Member, Split, Missing, FolZeroDef;
+      end;
+      Present: (n in A)
+      proof
+        Missing: (not n in A implies A = fol_zero)
+        proof
+          assume Absent: not n in A;
+          None: (for i being object st i in A holds i in fol_zero)
+          proof
+            thus thesis by Absent, Only;
+          end;
+          thus thesis by None, FolZeroDef;
+        end;
+        thus thesis by Missing, Part;
+      end;
+      Witness: (ex a being set st a in A & (for i being set st i in A holds a = i or a in i))
+      proof
+        take n;
+        thus thesis by Only, Present;
+      end;
+      thus thesis by Witness, PilotMinimumDef;
+    end;
+    Greatest: (n in A implies pilot_maximum(A))
+    proof
+      assume Top: n in A;
+      Witness: (ex a being set st a in A & (for i being set st i in A holds i = a or i in a))
+      proof
+        take n;
+        thus thesis by Top, Split, PilotBelowDef;
+      end;
+      thus thesis by Witness, PilotMaximumDef;
+    end;
+    Same: (not n in A implies pilot_maximum(A))
+    proof
+      assume Absent: not n in A;
+      Below: (fol_subset(A, n))
+      proof
+        thus thesis by Absent, Part, PilotSuccDef, FolSubsetDef;
+      end;
+      Apply: (fol_subset(A, n) & A <> fol_zero implies pilot_minimum(A) & pilot_maximum(A))
+      proof
+        thus thesis by Raw;
+      end;
+      thus thesis by Below, Part, Apply;
+    end;
+    Least: (pilot_minimum(pilot_below(A, n)) implies pilot_minimum(A))
+    proof
+      assume Old: pilot_minimum(pilot_below(A, n));
+      Incl: (for a being set st a in A holds pilot_old_index(a) in A)
+      proof
+        let a be set;
+        assume Member: a in A;
+        thus thesis by Member, PilotOldIndexDef;
+      end;
+      Initial: (ex a being set st a in A & a in n & pilot_least_in(pilot_below(A, n), a))
+      proof
+        thus thesis by Old, Incl, PilotMinimumDef, PilotOldIndexDef, PilotLeastInDef, PilotBelowDef;
+      end;
+      Lift: (for a being set st a in A holds
+        a in n & pilot_least_in(pilot_below(A, n), a) implies pilot_minimum(A))
+      proof
+        let a be set;
+        assume Key: a in A;
+        assume First: a in n & pilot_least_in(pilot_below(A, n), a);
+        Result: (ex b being set st b in A & (for i being set st i in A holds b = i or b in i))
+        proof
+          take a;
+          thus thesis by First, Key, Split, PilotLeastInDef;
+        end;
+        thus thesis by Result, PilotMinimumDef;
+      end;
+      thus thesis by Initial, Lift;
+    end;
+    thus thesis by Alone, Greatest, Same, Least, Previous;
+  end;
+  Natural: (fol_natural(pilot_succ(n)))
+  proof
+    thus thesis by Closed, Strict, Order, Bounds, FolNaturalDef, PilotMinimumDef, PilotMaximumDef;
+  end;
+  take pilot_succ(n);
+  thus thesis by Natural, Nat, FolSuccessorDef, PilotSuccDef;
+end;
+
+:: Append one pair at the old length. Separate row shape and totality
+:: from the case split on old versus new keys in the functionality proof.
+definition
+  let D, n, t be set;
+  private func PilotPushDef: pilot_push(D, n, t) -> set means
+    for p being object holds p in it iff p in D or p = pilot_code(n, t);
+end;
+
+definition
+  let D, n be set;
+  private func PilotRowsDef: pilot_rows(D, n) -> set means
+    for p being object holds p in it iff p in D &
+      (ex k being set st k in n & p in D &
+        (ex v being set st fol_value(D, k, v) & v in {k, v} & p = fol_pair(k, v)));
+end;
+
+definition
+  let p be object;
+  let m be set;
+  private pred PilotShapedDef: pilot_shaped(p, m) means
+    ex i, x being set st i in m & p = fol_pair(i, x);
+end;
+
+definition
+  let D, i be set;
+  private pred PilotFilledDef: pilot_filled(D, i) means
+    ex x being set st fol_value(D, i, x);
+end;
+
+theorem PilotPush:
+  for D, n, m, t being set st fol_sequence(D, n) & fol_successor(n, m) holds
+    fol_sequence(pilot_push(D, n, t), m) & fol_value(pilot_push(D, n, t), n, t) &
+    (for i, x being set st fol_value(D, i, x) holds fol_value(pilot_push(D, n, t), i, x))
+proof
+  let D, n, m, t be set;
+  assume Input: fol_sequence(D, n) & fol_successor(n, m);
+  Fresh: (not n in n)
+  proof
+    Cycle: (n in n implies not n in n)
+    proof
+      assume Loop: n in n;
+      thus thesis by Input, Loop, FolSequenceDef, FolNaturalDef;
+    end;
+    thus thesis by Cycle;
+  end;
+  Cut: (ex T being set st T = D & T = pilot_rows(D, n))
+  proof
+    take D;
+    thus thesis by Input, FolSequenceDef, FolGraphDef, PilotRowsDef, FolValueDef;
+  end;
+  Domain: (for i, x being set st fol_value(D, i, x) holds i in n)
+  proof
+    let i, x be set;
+    assume Old: fol_value(D, i, x);
+    Stored: (pilot_code(i, x) in pilot_rows(D, n))
+    proof
+      thus thesis by Cut, Old, FolValueDef, FolPairDef, PilotCodeDef, PilotMembersDef;
+    end;
+    thus thesis by Stored, FolPairDef, PilotCodeDef, PilotMembersDef, PilotRowsDef, FolValueDef;
+  end;
+  Top: (n in m)
+  proof
+    Law: (n in m iff n in n or n = n)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Law;
+  end;
+  Included: (for i being set st i in n holds i in m)
+  proof
+    let i be set;
+    assume Key: i in n;
+    Law: (i in m iff i in n or i = n)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Law, Key;
+  end;
+  Shape: (for p being object st p in pilot_push(D, n, t) holds
+    ex i, x being set st i in m & p = fol_pair(i, x))
+  proof
+    let p be object;
+    assume Member: p in pilot_push(D, n, t);
+    Cases: (p in D or p = fol_pair(n, t))
+    proof
+      Raw: (p in D or p = pilot_code(n, t))
+      proof
+        thus thesis by Member, PilotPushDef;
+      end;
+      Same: (pilot_code(n, t) = fol_pair(n, t))
+      proof
+        thus thesis by FolPairDef, PilotCodeDef, PilotMembersDef;
+      end;
+      thus thesis by Raw, Same;
+    end;
+    Last: (p = fol_pair(n, t) implies pilot_shaped(p, m))
+    proof
+      assume Pair: p = fol_pair(n, t);
+      Witness: (ex i, x being set st i in m & p = fol_pair(i, x))
+      proof
+        take n, t;
+        thus thesis by Pair, Top;
+      end;
+      thus thesis by Witness, PilotShapedDef;
+    end;
+    Before: (p in D implies pilot_shaped(p, m))
+    proof
+      assume Old: p in D;
+      Reuse: (for k being set st k in n holds for v being set st v in {k, v} holds
+        ex i, x being set st i in m & fol_pair(k, v) = fol_pair(i, x))
+      proof
+        let k be set;
+        assume Prior: k in n;
+        let v be set;
+        assume Guard: v in {k, v};
+        take k, v;
+        thus thesis by Prior, Included;
+      end;
+      InCut: (p in pilot_rows(D, n))
+      proof
+        thus thesis by Old, Cut;
+      end;
+      thus thesis by InCut, Reuse, PilotRowsDef, FolValueDef, PilotShapedDef;
+    end;
+    Form: (pilot_shaped(p, m))
+    proof
+      thus thesis by Cases, Last, Before;
+    end;
+    thus thesis by Form, PilotShapedDef;
+  end;
+  Total: (for i being set st i in m holds ex x being set st fol_value(pilot_push(D, n, t), i, x))
+  proof
+    let i be set;
+    assume Key: i in m;
+    Law: (i in m iff i in n or i = n)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    Last: (i = n implies pilot_filled(pilot_push(D, n, t), i))
+    proof
+      assume Equal: i = n;
+      Row: (ex x being set st fol_value(pilot_push(D, n, t), i, x))
+      proof
+        take t;
+        thus thesis by Equal, FolValueDef, FolPairDef, PilotCodeDef, PilotMembersDef, PilotPushDef;
+      end;
+      thus thesis by Row, PilotFilledDef;
+    end;
+    Before: (i in n implies pilot_filled(pilot_push(D, n, t), i))
+    proof
+      assume Old: i in n;
+      Existing: (ex x being set st fol_value(D, i, x) & x in {i, x})
+      proof
+        thus thesis by Old, Input, FolSequenceDef, FolGraphDef, FolValueDef;
+      end;
+      Copy: (for x being set st x in {i, x} holds
+        fol_value(D, i, x) implies pilot_filled(pilot_push(D, n, t), i))
+      proof
+        let x be set;
+        assume Guard: x in {i, x};
+        assume First: fol_value(D, i, x);
+        Row: (ex v being set st fol_value(pilot_push(D, n, t), i, v))
+        proof
+          take x;
+          thus thesis by First, PilotPushDef, FolValueDef;
+        end;
+        thus thesis by Row, PilotFilledDef;
+      end;
+      thus thesis by Existing, Copy;
+    end;
+    Filled: (pilot_filled(pilot_push(D, n, t), i))
+    proof
+      thus thesis by Key, Law, Last, Before;
+    end;
+    thus thesis by Filled, PilotFilledDef;
+  end;
+  Single: (for i being set st i in m holds for x, y being set st
+    fol_value(pilot_push(D, n, t), i, x) & fol_value(pilot_push(D, n, t), i, y) holds x = y)
+  proof
+    let i be set;
+    assume Key: i in m;
+    let x, y be set;
+    assume Entries: fol_value(pilot_push(D, n, t), i, x) & fol_value(pilot_push(D, n, t), i, y);
+    Left: (fol_value(D, i, x) implies i in n)
+    proof
+      thus thesis by Domain;
+    end;
+    Right: (fol_value(D, i, y) implies i in n)
+    proof
+      thus thesis by Domain;
+    end;
+    Old: (fol_value(D, i, x) & fol_value(D, i, y) implies x = y)
+    proof
+      assume Pair: fol_value(D, i, x) & fol_value(D, i, y);
+      Earlier: (i in n)
+      proof
+        thus thesis by Left, Pair;
+      end;
+      thus thesis by Pair, Earlier, Input, FolSequenceDef, FolGraphDef;
+    end;
+    thus thesis by Entries, Left, Right, Old, Fresh, FolValueDef, FolPairDef,
+      PilotCodeDef, PilotMembersDef, PilotPushDef;
+  end;
+  DomainSet: (fol_natural(m) & fol_set_members(m))
+  proof
+    thus thesis by Input, FolSuccessorDef, FolNaturalDef, FolTransitiveDef;
+  end;
+  Graph: (fol_sequence(pilot_push(D, n, t), m))
+  proof
+    thus thesis by DomainSet, Shape, Total, Single, FolSequenceDef, FolGraphDef;
+  end;
+  thus thesis by Graph, PilotPushDef, FolValueDef, FolPairDef, PilotCodeDef, PilotMembersDef;
+end;
+
+theorem PlanAppendExistsUnique:
+  for R, n, x being set st fol_sequence(R, n) holds
+    (ex T being set st lib_append(R, n, x, T)) &
+    (for T, U being set st lib_append(R, n, x, T) & lib_append(R, n, x, U) holds T = U)
+proof
+  let R, n, x be set;
+  assume Input: fol_sequence(R, n);
+  Exists: (ex T being set st lib_append(R, n, x, T))
+  proof
+    Next: (fol_successor(n, pilot_succ(n)))
+    proof
+      Law: (fol_natural(n) implies ex m being set st m = pilot_succ(n) & fol_successor(n, m))
+      proof
+        thus thesis by PilotMakeSuccessor;
+      end;
+      Natural: (fol_natural(n))
+      proof
+        thus thesis by Input, FolSequenceDef;
+      end;
+      thus thesis by Natural, Law;
+    end;
+    New: (fol_sequence(pilot_push(R, n, x), pilot_succ(n)) & fol_value(pilot_push(R, n, x), n, x))
+    proof
+      Push: (fol_sequence(R, n) & fol_successor(n, pilot_succ(n)) implies
+        fol_sequence(pilot_push(R, n, x), pilot_succ(n)) & fol_value(pilot_push(R, n, x), n, x) &
+        (for i, y being set st fol_value(R, i, y) holds fol_value(pilot_push(R, n, x), i, y)))
+      proof
+        thus thesis by PilotPush;
+      end;
+      thus thesis by Push, Next, Input;
+    end;
+    Length: (ex m being set st fol_successor(n, m) & fol_sequence(pilot_push(R, n, x), m))
+    proof
+      take pilot_succ(n);
+      thus thesis by Next, New;
+    end;
+    :: PilotPush gives forward preservation. For the converse, a pair at
+    :: an old key cannot equal the adjoined code, even if the values agree.
+    Keep: (for i, y being set st i in n holds
+      (fol_value(pilot_push(R, n, x), i, y) iff fol_value(R, i, y)))
+    proof
+      let i, y be set;
+      assume Key: i in n;
+      Fresh: (i <> n)
+      proof
+        Strict: (not i in i)
+        proof
+          thus thesis by Key, Input, FolSequenceDef, FolNaturalDef;
+        end;
+        Cycle: (i = n implies i in i)
+        proof
+          thus thesis by Key;
+        end;
+        thus thesis by Strict, Cycle;
+      end;
+      thus thesis by Fresh, FolValueDef, PilotPushDef, FolPairDef, PilotCodeDef, PilotMembersDef;
+    end;
+    take pilot_push(R, n, x);
+    thus thesis by Input, Length, New, Keep, LibAppendDef;
+  end;
+  :: Open each length witness independently. Neither result has to be constructed.
+  Unique: (for T, U being set st lib_append(R, n, x, T) & lib_append(R, n, x, U) holds T = U)
+  proof
+    let T, U be set;
+    assume Both: lib_append(R, n, x, T) & lib_append(R, n, x, U);
+    Left: (ex a being set st a in lib_row_singleton(a) & fol_successor(n, a) & fol_sequence(T, a))
+    proof
+      thus thesis by Both, LibAppendDef, LibRowSingletonDef;
+    end;
+    Right: (ex b being set st b in lib_row_singleton(b) & fol_successor(n, b) & fol_sequence(U, b))
+    proof
+      thus thesis by Both, LibAppendDef, LibRowSingletonDef;
+    end;
+    :: Use one length at a time so each graph stays paired with its own witness.
+    Each: (for a being set st a in lib_row_singleton(a) holds
+      (fol_successor(n, a) & fol_sequence(T, a)) implies T = U)
+    proof
+      let a be set;
+      assume First: a in lib_row_singleton(a);
+      assume Source: fol_successor(n, a) & fol_sequence(T, a);
+      Other: (for b being set st b in lib_row_singleton(b) holds
+        (fol_successor(n, b) & fol_sequence(U, b)) implies T = U)
+      proof
+        let b be set;
+        assume Second: b in lib_row_singleton(b);
+        assume Target: fol_successor(n, b) & fol_sequence(U, b);
+        Step: ((fol_successor(n, a) & fol_successor(n, b)) implies a = b)
+        proof
+          thus thesis by PlanSuccessorUnique;
+        end;
+        Same: (a = b)
+        proof
+          thus thesis by Source, Target, Step;
+        end;
+        Common: (ex m being set st m = a & fol_successor(n, m) &
+          fol_sequence(T, m) & fol_sequence(U, m))
+        proof
+          take a;
+          thus thesis by Source, Target, Same;
+        end;
+        Apply: ((lib_append(R, n, x, T) & lib_append(R, n, x, U) &
+          fol_successor(n, a) & fol_sequence(T, a) & fol_sequence(U, a)) implies T = U)
+        proof
+          thus thesis by PlanAppendAtLength;
+        end;
+        thus thesis by Both, Common, Apply;
+      end;
+      thus thesis by Right, Other;
+    end;
+    thus thesis by Left, Each;
+  end;
+  thus thesis by Exists, Unique;
+end;
