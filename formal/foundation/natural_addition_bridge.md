@@ -4,7 +4,7 @@ The linked comparison Kernel checked both original statements in a single
 [entry](natural_addition_bridge.miz). These are new derivations of historical
 targets. The claims are conditional on the comparison processor and its
 foundation. This is unsigned ASSURE-06/v1 author evidence over LIB-01/v1
-and FOL-01/v1. Independent audit is pending.
+and FOL-01/v1. Independent read-only evidence audit: 617/617 manifest entries matched; final comparison source and exact original statements independently matched.
 
 | Statement | Zero-based row in 38-both | Result |
 | --- | ---: | --- |
@@ -155,7 +155,7 @@ arguments for each control. From each unit root the equivalent command
 with inherited CPU 5 affinity was
 
 ```sh
-imported=/data/project/worktrees/mizar/dot-f39-imported-6a41df21.FsNuKcm9/target/debug/imported
+imported=<fixed-comparison-binary>
 export CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=1 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1
 export CUDA_VISIBLE_DEVICES='' HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES='' NVIDIA_VISIBLE_DEVICES=none
 /usr/bin/taskset -c 5 /usr/bin/prlimit --cpu=60:60 -- /usr/bin/timeout --signal=KILL 60s "$imported" foundation.natural_addition_bridge indexed
@@ -252,7 +252,7 @@ wall observations, exits, before/after manifests and raw stdout and stderr.
 `python3 -B ../evidence/check.py` checked the stored bytes, statements,
 rows and streams and produced `index.tsv` with per-input SHA-256 values.
 All before and after manifests matched. The archive
-`../evidence/f39-bridge-author.tar.gz` includes those directories, scripts
+The retained author evidence archive `f39-bridge-author.tar.gz` includes those directories, scripts
 and index. Its SHA-256 is
 `dc545fbee4a7d038e1d953115b9f2399ecdaa123c034f2535674644bb90c0fa4`.
 The stdout hashes for 23 and 38 respectively are
