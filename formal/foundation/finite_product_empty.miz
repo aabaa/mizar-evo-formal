@@ -1,0 +1,22 @@
+:: ASSURE-06 (#39 P0). Either empty factor supplies the finite witness.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 14 and 16.
+import ..fol.syntax;
+
+theorem PlanFiniteProductEmptyFactor:
+  for A, B being set st fol_finite(A) & fol_finite(B) & (A = fol_zero or B = fol_zero)
+    holds ex C being set st fol_finite(C) &
+      (for z being set holds (z in C iff ex a, b being set st a in A & b in B & z = fol_pair(a, b)))
+proof
+  let A, B be set;
+  assume Input: fol_finite(A) & fol_finite(B) & (A = fol_zero or B = fol_zero);
+  Finite: fol_finite(fol_zero)
+  proof
+    thus thesis by Input;
+  end;
+  Empty: (A = fol_zero or B = fol_zero)
+  proof
+    thus thesis by Input;
+  end;
+  take fol_zero;
+  thus thesis by Finite, Empty, FolZeroDef;
+end;
