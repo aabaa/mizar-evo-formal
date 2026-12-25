@@ -1,0 +1,94 @@
+:: ASSURE-06/v1 (#39 P0 D). Same-entry continuation of injection_bound.miz.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 13, 14 and 16.
+
+definition
+  let A, E, u, k, R be set;
+  private pred PlanFailureDef: plan_failure(A, E, u, k, R) means
+    lib_enumerates(E, u, A) & fol_natural(k) & fol_graph(R, k) &
+    lib_values_in(R, A) & lib_injective(R) & not (k in u or k = u);
+end;
+
+definition
+  let u be set;
+  private pred PlanBadLengthDef: plan_bad_length(u) means
+    ex A, E, k, R being set st plan_failure(A, E, u, k, R);
+end;
+
+:: Keep each existential available to a membership-guarded universal.
+:: Each set belongs to the displayed pair unconditionally, including ties.
+definition
+  let u be set;
+  private pred PlanListedDef: plan_listed(u) means
+    ex A, E, k, R being set st A in {u, A} & E in {A, E} & k in {E, k} &
+      R in {k, R} & plan_failure(A, E, u, k, R);
+end;
+
+definition
+  let n be set;
+  private func PlanBadLengthsDef: plan_bad_lengths(n) -> set means
+    for x being object holds (x in it iff x in n &
+      (ex u being set st x = u & plan_listed(u)));
+end;
+
+:: Both directions at the original witnesses. The four listings add no condition.
+theorem PlanInjectionBadLengths:
+  for n being set holds fol_subset(plan_bad_lengths(n), n) &
+    (for u being set holds (u in plan_bad_lengths(n) iff u in n & plan_listed(u))) &
+    (for u being set st u in plan_bad_lengths(n) holds plan_bad_length(u)) &
+    (for u, A, E, k, R being set st u in n & plan_failure(A, E, u, k, R)
+      holds u in plan_bad_lengths(n))
+proof
+  let n be set;
+  Included: fol_subset(plan_bad_lengths(n), n)
+  proof
+    thus thesis by PlanBadLengthsDef, FolSubsetDef;
+  end;
+  Members: (for u being set holds (u in plan_bad_lengths(n) iff u in n & plan_listed(u)))
+  proof
+    thus thesis by PlanBadLengthsDef;
+  end;
+  Recover: (for u being set st u in plan_bad_lengths(n) holds plan_bad_length(u))
+  proof
+    let u be set;
+    assume Here: u in plan_bad_lengths(n);
+    Data: plan_listed(u)
+    proof
+      thus thesis by Here, PlanBadLengthsDef;
+    end;
+    Each: (for A being set st A in {u, A} holds for E being set st E in {A, E} holds
+      for k being set st k in {E, k} holds for R being set st R in {k, R} holds
+      plan_failure(A, E, u, k, R) implies plan_bad_length(u))
+    proof
+      let A be set;
+      assume Carrier: A in {u, A};
+      let E be set;
+      assume Order: E in {A, E};
+      let k be set;
+      assume Domain: k in {E, k};
+      let R be set;
+      assume Relation: R in {k, R};
+      assume Failure: plan_failure(A, E, u, k, R);
+      Actual: (ex B, F, m, P being set st plan_failure(B, F, u, m, P))
+      proof
+        take A, E, k, R;
+        thus thesis by Failure;
+      end;
+      thus thesis by Actual, PlanBadLengthDef;
+    end;
+    thus thesis by Data, Each, PlanListedDef;
+  end;
+  Insert: (for u, A, E, k, R being set st u in n & plan_failure(A, E, u, k, R)
+    holds u in plan_bad_lengths(n))
+  proof
+    let u, A, E, k, R be set;
+    assume Data: u in n & plan_failure(A, E, u, k, R);
+    Actual: (ex B, F, m, P being set st B in {u, B} & F in {B, F} & m in {F, m} &
+      P in {m, P} & plan_failure(B, F, u, m, P))
+    proof
+      take A, E, k, R;
+      thus thesis by Data;
+    end;
+    thus thesis by Data, Actual, PlanListedDef, PlanBadLengthsDef;
+  end;
+  thus thesis by Included, Members, Recover, Insert;
+end;
