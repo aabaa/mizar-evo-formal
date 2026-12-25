@@ -1,0 +1,60 @@
+:: ASSURE-06 (#39 P0). Locate a value in a duplicate-free enumeration.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 14 and 16.
+import ..fol.syntax, .collections;
+
+:: Separate inside n. The index argument of fol_value must be a set.
+definition
+  let E, n, y be set;
+  private func LibPositionsDef: lib_positions(E, n, y) -> set means
+    for z being object holds (z in it iff z in n &
+      (ex i being set st z = i & fol_value(E, i, y)));
+end;
+
+definition
+  let E, n, y be set;
+  private pred LibHasPositionDef: lib_has_position(E, n, y) means
+    ex k being set st k in lib_positions(E, n, y);
+end;
+
+theorem PlanEnumerationDropPosition:
+  for E, n, A, y being set st lib_enumerates(E, n, A) & y in A holds
+    ex i being set st i in n & fol_value(E, i, y) &
+      (for j being set st j in n & fol_value(E, j, y) holds j = i)
+proof
+  let E, n, A, y be set;
+  assume Input: lib_enumerates(E, n, A) & y in A;
+  RangeAtY: (y in A iff lib_has_position(E, n, y))
+  proof
+    thus thesis by Input, LibEnumeratesDef, LibHasPositionDef, LibPositionsDef;
+  end;
+  Found: lib_has_position(E, n, y)
+  proof
+    thus thesis by Input, RangeAtY;
+  end;
+  :: Every member of the separated set witnesses the entire conclusion.
+  Each: (for k being set st k in lib_positions(E, n, y) holds
+    ex i being set st i in n & fol_value(E, i, y) &
+      (for j being set st j in n & fol_value(E, j, y) holds j = i))
+  proof
+    let k be set;
+    assume Member: k in lib_positions(E, n, y);
+    Hit: (k in n & fol_value(E, k, y))
+    proof
+      thus thesis by Member, LibPositionsDef;
+    end;
+    Only: (for j being set st j in n & fol_value(E, j, y) holds j = k)
+    proof
+      let j be set;
+      assume Other: j in n & fol_value(E, j, y);
+      AtPair: (k in n & ((k in n & j in n & fol_value(E, k, y) &
+        fol_value(E, j, y)) implies k = j))
+      proof
+        thus thesis by Input, Hit, LibEnumeratesDef;
+      end;
+      thus thesis by Hit, Other, AtPair;
+    end;
+    take k;
+    thus thesis by Hit, Only;
+  end;
+  thus thesis by Found, Each, LibHasPositionDef;
+end;

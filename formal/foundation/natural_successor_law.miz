@@ -1,0 +1,64 @@
+:: ASSURE-06 (#39). Membership law only, without naturalness of b.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 14 and 16.
+import ..fol.syntax;
+
+:: Name the greatest-member clause so the assumption introduces no binder.
+definition
+  let n, b be set;
+  pred LibGreatestMemberDef: lib_greatest_member(n, b) means
+    b in n & (for x being set st x in n holds x = b or x in b);
+end;
+
+theorem PlanGreatestMemberSuccessorLaw:
+  for n, b being set st fol_natural(n) & lib_greatest_member(n, b)
+  holds for z being object holds (z in n iff z in b or z = b)
+proof
+  let n, b be set;
+  assume Input: fol_natural(n) & lib_greatest_member(n, b);
+  Greatest: (b in n & (for x being set st x in n holds x = b or x in b))
+  proof
+    thus thesis by Input, LibGreatestMemberDef;
+  end;
+  Trans: fol_transitive(n)
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  Sub: fol_subset(b, n)
+  proof
+    thus thesis by Greatest, Trans, FolTransitiveDef;
+  end;
+  Sets: (for z being object st z in n holds ex x being set st z = x)
+  proof
+    thus thesis by Trans, FolTransitiveDef, FolSetMembersDef;
+  end;
+  Shape: (for z being object holds (z in n iff z in b or z = b))
+  proof
+    let z be object;
+    Forward: (z in n implies z in b or z = b)
+    proof
+      assume Key: z in n;
+      Witness: (ex x being set st z = x)
+      proof
+        thus thesis by Sets, Key;
+      end;
+      thus thesis by Key, Witness, Greatest;
+    end;
+    Earlier: (z in b implies z in n)
+    proof
+      thus thesis by Sub, FolSubsetDef;
+    end;
+    Top: (z = b implies z in n)
+    proof
+      assume Equal: z = b;
+      thus thesis by Greatest, Equal;
+    end;
+    thus thesis by Forward, Earlier, Top;
+  end;
+  Base: (ex i being set st i = b &
+    (for z being object holds (z in n iff z in i or z = i)))
+  proof
+    take b;
+    thus thesis by Shape;
+  end;
+  thus thesis by Base;
+end;

@@ -1,0 +1,249 @@
+:: ASSURE-06 (#39). Construct the domain and graph for PlanPutExistsUnique.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 13 and 16.
+import ..fol.syntax, .collections;
+
+:: Private Kuratowski code from collection_lemmas.miz, lines 118-128.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+definition
+  let A, k be set;
+  private func LibAdjoinDef: lib_adjoin(A, k) -> set means
+    for p being object holds p in it iff p in A or p = k;
+end;
+
+:: Separate inside R before adjoining the new row. As in LibPrefixRowsDef,
+:: the true guard x in {i,x} keeps the value available for the shape proof.
+definition
+  let R, A, k be set;
+  private func LibKeptDef: lib_kept(R, A, k) -> set means
+    for p being object holds p in it iff p in R &
+      (ex i, x being set st i in A & i <> k & x in {i, x} & p = lib_code(i, x));
+end;
+
+definition
+  let R, A, k, v be set;
+  private func LibWriteDef: lib_write(R, A, k, v) -> set means
+    for p being object holds p in it iff p in lib_kept(R, A, k) or p = lib_code(k, v);
+end;
+
+definition
+  let p be object;
+  let B be set;
+  private pred LibShapedDef: lib_shaped(p, B) means
+    ex i, x being set st i in B & p = fol_pair(i, x);
+end;
+
+definition
+  let T, i be set;
+  private pred LibFilledDef: lib_filled(T, i) means
+    ex x being set st fol_value(T, i, x);
+end;
+
+theorem PlanPutGraph:
+  for R, A, k, v being set st lib_map(R, A) holds
+    ex T, B being set st
+      (for p being object holds (p in B iff p in A or p = k)) &
+      fol_graph(T, B) & fol_value(T, k, v) &
+      (for i, x being set st i in A & i <> k holds
+        (fol_value(T, i, x) iff fol_value(R, i, x))) &
+      (for i, x being set holds (fol_value(T, i, x) iff
+        (i in A & i <> k & fol_value(R, i, x)) or (i = k & x = v))) &
+      (lib_put(R, A, k, v, T, B) iff fol_finite(B))
+proof
+  let R, A, k, v be set;
+  assume Input: lib_map(R, A);
+  Old: (fol_graph(R, A))
+  proof
+    thus thesis by Input, LibMapDef;
+  end;
+  Keys: (for p being object holds (p in lib_adjoin(A, k) iff p in A or p = k))
+  proof
+    thus thesis by LibAdjoinDef;
+  end;
+  Sets: (fol_set_members(lib_adjoin(A, k)))
+  proof
+    thus thesis by Old, FolGraphDef, FolSetMembersDef, LibAdjoinDef;
+  end;
+  Rows: (for p being object st p in lib_write(R, A, k, v) holds
+    ex i, x being set st i in lib_adjoin(A, k) & p = fol_pair(i, x))
+  proof
+    let p be object;
+    assume Member: p in lib_write(R, A, k, v);
+    Cases: (p in lib_kept(R, A, k) or p = lib_code(k, v))
+    proof
+      thus thesis by Member, LibWriteDef;
+    end;
+    Kept: (p in lib_kept(R, A, k) implies lib_shaped(p, lib_adjoin(A, k)))
+    proof
+      assume Prior: p in lib_kept(R, A, k);
+      Reuse: (for a being set st a in A holds for b being set st b in {a, b} holds
+        ex i, x being set st i in lib_adjoin(A, k) & lib_code(a, b) = fol_pair(i, x))
+      proof
+        let a be set;
+        assume Key: a in A;
+        let b be set;
+        assume Guard: b in {a, b};
+        take a, b;
+        thus thesis by Key, LibAdjoinDef, LibCodeDef, LibMembersDef, FolPairDef;
+      end;
+      thus thesis by Prior, Reuse, LibKeptDef, LibShapedDef;
+    end;
+    Added: (p = lib_code(k, v) implies lib_shaped(p, lib_adjoin(A, k)))
+    proof
+      assume Pair: p = lib_code(k, v);
+      Witness: (ex i, x being set st i in lib_adjoin(A, k) & p = fol_pair(i, x))
+      proof
+        take k, v;
+        thus thesis by Pair, LibAdjoinDef, LibCodeDef, LibMembersDef, FolPairDef;
+      end;
+      thus thesis by Witness, LibShapedDef;
+    end;
+    Form: (lib_shaped(p, lib_adjoin(A, k)))
+    proof
+      thus thesis by Cases, Kept, Added;
+    end;
+    thus thesis by Form, LibShapedDef;
+  end;
+  :: Inverting the ordered codes excludes every stale value at k.
+  Law: (for i, x being set holds (fol_value(lib_write(R, A, k, v), i, x) iff
+    (i in A & i <> k & fol_value(R, i, x)) or (i = k & x = v)))
+  proof
+    let i, x be set;
+    Guard: (x in {i, x})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Guard, FolValueDef, LibWriteDef, LibKeptDef, LibCodeDef,
+      LibMembersDef, FolPairDef;
+  end;
+  Written: (fol_value(lib_write(R, A, k, v), k, v))
+  proof
+    thus thesis by FolValueDef, LibWriteDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Preserve: (for i, x being set st i in A & i <> k holds
+    (fol_value(lib_write(R, A, k, v), i, x) iff fol_value(R, i, x)))
+  proof
+    let i, x be set;
+    assume Away: i in A & i <> k;
+    AtRow: (fol_value(lib_write(R, A, k, v), i, x) iff
+      (i in A & i <> k & fol_value(R, i, x)) or (i = k & x = v))
+    proof
+      thus thesis by Law;
+    end;
+    thus thesis by AtRow, Away;
+  end;
+  Total: (for i being set st i in lib_adjoin(A, k) holds
+    ex x being set st fol_value(lib_write(R, A, k, v), i, x))
+  proof
+    let i be set;
+    assume Key: i in lib_adjoin(A, k);
+    AtKey: (i = k implies lib_filled(lib_write(R, A, k, v), i))
+    proof
+      assume Here: i = k;
+      Row: (ex x being set st fol_value(lib_write(R, A, k, v), i, x))
+      proof
+        take v;
+        thus thesis by Written, Here;
+      end;
+      thus thesis by Row, LibFilledDef;
+    end;
+    Before: (i <> k implies lib_filled(lib_write(R, A, k, v), i))
+    proof
+      assume Away: i <> k;
+      Earlier: (i in A)
+      proof
+        thus thesis by Key, Away, LibAdjoinDef;
+      end;
+      Existing: (ex x being set st fol_value(R, i, x) & x in {i, x})
+      proof
+        thus thesis by Earlier, Old, FolGraphDef, FolValueDef;
+      end;
+      Copy: (for x being set st x in {i, x} holds
+        fol_value(R, i, x) implies lib_filled(lib_write(R, A, k, v), i))
+      proof
+        let x be set;
+        assume Guard: x in {i, x};
+        assume Prior: fol_value(R, i, x);
+        AtRow: (fol_value(lib_write(R, A, k, v), i, x) iff
+          (i in A & i <> k & fol_value(R, i, x)) or (i = k & x = v))
+        proof
+          thus thesis by Law;
+        end;
+        Row: (ex y being set st fol_value(lib_write(R, A, k, v), i, y))
+        proof
+          take x;
+          thus thesis by AtRow, Earlier, Away, Prior;
+        end;
+        thus thesis by Row, LibFilledDef;
+      end;
+      thus thesis by Existing, Copy;
+    end;
+    Filled: (lib_filled(lib_write(R, A, k, v), i))
+    proof
+      thus thesis by AtKey, Before;
+    end;
+    thus thesis by Filled, LibFilledDef;
+  end;
+  Single: (for i being set st i in lib_adjoin(A, k) holds for x, y being set st
+    fol_value(lib_write(R, A, k, v), i, x) & fol_value(lib_write(R, A, k, v), i, y)
+    holds x = y)
+  proof
+    let i be set;
+    assume Key: i in lib_adjoin(A, k);
+    let x, y be set;
+    assume Pair: fol_value(lib_write(R, A, k, v), i, x) & fol_value(lib_write(R, A, k, v), i, y);
+    Left: (fol_value(lib_write(R, A, k, v), i, x) iff
+      (i in A & i <> k & fol_value(R, i, x)) or (i = k & x = v))
+    proof
+      thus thesis by Law;
+    end;
+    Right: (fol_value(lib_write(R, A, k, v), i, y) iff
+      (i in A & i <> k & fol_value(R, i, y)) or (i = k & y = v))
+    proof
+      thus thesis by Law;
+    end;
+    New: (i = k implies x = y)
+    proof
+      assume Here: i = k;
+      Values: (x = v & y = v)
+      proof
+        thus thesis by Pair, Here, Left, Right;
+      end;
+      thus thesis by Values;
+    end;
+    Prior: (i <> k implies x = y)
+    proof
+      assume Away: i <> k;
+      Earlier: (i in A)
+      proof
+        thus thesis by Key, Away, LibAdjoinDef;
+      end;
+      First: (fol_value(R, i, x))
+      proof
+        thus thesis by Pair, Away, Left;
+      end;
+      Second: (fol_value(R, i, y))
+      proof
+        thus thesis by Pair, Away, Right;
+      end;
+      thus thesis by Old, Earlier, First, Second, FolGraphDef;
+    end;
+    thus thesis by New, Prior;
+  end;
+  Graph: (fol_graph(lib_write(R, A, k, v), lib_adjoin(A, k)))
+  proof
+    thus thesis by Sets, Rows, Total, Single, FolGraphDef;
+  end;
+  take lib_write(R, A, k, v), lib_adjoin(A, k);
+  thus thesis by Input, Keys, Graph, Written, Preserve, Law, LibPutDef, LibMapDef;
+end;
