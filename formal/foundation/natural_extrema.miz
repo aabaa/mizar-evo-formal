@@ -1,0 +1,86 @@
+:: ASSURE-06 (#39). Membership extrema from FolNaturalDef in ../fol/syntax.miz.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 14 and 16.
+import ..fol.syntax;
+
+:: The two witnesses are independent and may coincide.
+definition
+  let A be set;
+  pred LibHasExtremaDef: lib_has_extrema(A) means
+    (ex a being set st a in A &
+      (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A &
+      (for x being set st x in A holds x = b or x in b));
+end;
+
+:: Keep the entire implication together when specializing the universal clause.
+definition
+  let n, A be set;
+  pred LibExtremaClauseDef: lib_extrema_clause(n, A) means
+    (fol_subset(A, n) & A <> fol_zero) implies lib_has_extrema(A);
+end;
+
+theorem LibNaturalExtremaClause:
+  for n, A being set st fol_natural(n) holds lib_extrema_clause(n, A)
+  by FolNaturalDef, LibExtremaClauseDef, LibHasExtremaDef;
+
+:: Apply the instance to its two guards before choosing either projection.
+theorem LibApplyExtremaClause:
+  for n, A being set st lib_extrema_clause(n, A) & fol_subset(A, n) & A <> fol_zero
+  holds lib_has_extrema(A)
+  by LibExtremaClauseDef;
+
+theorem LibExtremaMinimum:
+  for A being set st lib_has_extrema(A) holds
+    ex a being set st a in A &
+      (for x being set st x in A holds a = x or a in x)
+  by LibHasExtremaDef;
+
+theorem LibExtremaMaximum:
+  for A being set st lib_has_extrema(A) holds
+    ex b being set st b in A &
+      (for x being set st x in A holds x = b or x in b)
+  by LibHasExtremaDef;
+
+theorem PlanNaturalSubsetReflexive: for n being set holds fol_subset(n, n) by FolSubsetDef;
+
+theorem PlanNaturalSelfMaximum:
+  for n being set st fol_natural(n) & n <> fol_zero holds
+    ex b being set st b in n &
+      (for x being set st x in n holds x = b or x in b)
+proof
+  let n be set;
+  assume Input: fol_natural(n) & n <> fol_zero;
+  SelfSubset: fol_subset(n, n)
+  proof
+    thus thesis by PlanNaturalSubsetReflexive;
+  end;
+  InstanceAtN: (fol_natural(n) implies lib_extrema_clause(n, n))
+  proof
+    thus thesis by LibNaturalExtremaClause;
+  end;
+  Clause: lib_extrema_clause(n, n)
+  proof
+    thus thesis by Input, InstanceAtN;
+  end;
+  ApplyAtN: ((lib_extrema_clause(n, n) & fol_subset(n, n) & n <> fol_zero)
+    implies lib_has_extrema(n))
+  proof
+    thus thesis by LibApplyExtremaClause;
+  end;
+  ExtremaAtN: (ex A being set st A = n & lib_has_extrema(A))
+  proof
+    take n;
+    thus thesis by Input, SelfSubset, Clause, ApplyAtN;
+  end;
+  Both: lib_has_extrema(n)
+  proof
+    thus thesis by ExtremaAtN;
+  end;
+  MaximumAtN: (lib_has_extrema(n) implies
+    ex b being set st b in n &
+      (for x being set st x in n holds x = b or x in b))
+  proof
+    thus thesis by LibExtremaMaximum;
+  end;
+  thus thesis by Both, MaximumAtN, LibHasExtremaDef;
+end;
