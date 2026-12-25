@@ -1,0 +1,83 @@
+:: #39 P0. Bounded separation for the strict successor argument.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, sections 10.3, 14.6 and 16.3-6.
+import ..fol.syntax;
+
+definition
+  let a, q be set;
+  private func PlanSuccessorCutDef: plan_successor_cut(a, q) -> set means
+    for x being object holds x in it iff x in q &
+      (ex y being set st x = y & a in y);
+end;
+
+theorem PlanSuccessorCutSubset:
+  for a, q being set holds fol_subset(plan_successor_cut(a, q), q)
+proof
+  let a, q be set;
+  Shape: (for x being object st x in plan_successor_cut(a, q) holds x in q)
+  proof
+    let x be object;
+    assume InCut: x in plan_successor_cut(a, q);
+    CutLaw: (x in plan_successor_cut(a, q) iff x in q &
+      (ex y being set st x = y & a in y))
+    proof
+      thus thesis by PlanSuccessorCutDef;
+    end;
+    thus thesis by InCut, CutLaw;
+  end;
+  SubsetWitness: (ex C being set st C = plan_successor_cut(a, q) & fol_subset(C, q))
+  proof
+    take plan_successor_cut(a, q);
+    thus thesis by Shape, FolSubsetDef;
+  end;
+  thus thesis by SubsetWitness;
+end;
+
+theorem PlanStrictSuccessorCutNonempty:
+  for a, b, q being set st a in b & fol_successor(b, q) holds
+    fol_subset(plan_successor_cut(a, q), q) & plan_successor_cut(a, q) <> fol_zero
+proof
+  let a, b, q be set;
+  assume Input: a in b & fol_successor(b, q);
+  Subset: fol_subset(plan_successor_cut(a, q), q)
+  proof
+    thus thesis by PlanSuccessorCutSubset;
+  end;
+  BoundaryLaw: (b in q iff b in b or b = b)
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Boundary: b in q
+  proof
+    thus thesis by BoundaryLaw;
+  end;
+  CutWitness: (ex y being set st b = y & a in y)
+  proof
+    take b;
+    thus thesis by Input;
+  end;
+  CutLaw: (b in plan_successor_cut(a, q) iff b in q &
+    (ex y being set st b = y & a in y))
+  proof
+    thus thesis by PlanSuccessorCutDef;
+  end;
+  InCut: b in plan_successor_cut(a, q)
+  proof
+    thus thesis by Boundary, CutWitness, CutLaw;
+  end;
+  General: (for C, z being set st z in C holds C <> fol_zero)
+  proof
+    let C, z be set;
+    assume Member: z in C;
+    EmptyLaw: (C = fol_zero implies not z in C)
+    proof
+      assume Empty: C = fol_zero;
+      thus thesis by Empty, FolZeroDef;
+    end;
+    thus thesis by Member, EmptyLaw;
+  end;
+  AtCut: (b in plan_successor_cut(a, q) implies plan_successor_cut(a, q) <> fol_zero)
+  proof
+    thus thesis by General;
+  end;
+  thus thesis by Subset, InCut, AtCut;
+end;
