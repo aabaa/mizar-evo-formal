@@ -1,0 +1,245 @@
+:: #39: recreated PlanSuccessorMonotone candidate at Formal 94a252c69d40df8a67623819ed0169b890e5fdd4.
+:: Argument: https://github.com/aabaa/mizar-evo-formal/issues/39#issuecomment-8031532509
+:: This is not the unavailable 104-line source recorded in comment 8031729923.
+:: Draft only: R2 comparator collected 63 definitions, then kernel.theorem.unproved (exit 1).
+:: Language pin: 22d63fd0673b9b00e589ef4c363f67ca350277ec,
+:: doc/spec/en/09.predicates.md §9.1, 10.functors.md §§10.3.2-3,
+:: 16.theorems_and_proofs.md §§16.2-6.
+:: Predicate parentheses retain the existing pending authoring direction.
+:: Comparison profile used; formal pin not run: 6a41df21970ca98c7549e5c134069dd03f91e567.
+:: Separation follows LibPrefixRowsDef in collection_lemmas.miz; the
+:: object-to-set witness follows AddMissingDef in source/parsing.miz.
+:: Extensional equality follows the pointwise argument in AddPredecessor
+:: in tests/parsing/subsettrans/comparison/nat_add.miz. These are precedents,
+:: not imports or proof premises. No Checker or Predecessor dependency.
+:: Pending: admission of the bounded cut (existence/uniqueness), quantified
+:: least-element specialization/elimination and extensionality in this source.
+:: Recorded isolated comparison entry: imported foundation.successor_monotone indexed
+:: in a scratch 2026 package containing this file at src/foundation/ and the
+:: unchanged full fol/syntax.miz at src/fol/. Use the imported.rs generated
+:: by tests/parsing/subsettrans/comparison/imports.sh, including Kernel and
+:: release checks, at the comparison revision above; do not run that suite.
+import ..fol.syntax;
+
+:: A = {x in q | x is a set and a in x}. The outer x in q bounds
+:: separation independently of the property; uniqueness is extensionality.
+:: As for the existing separation definitions, correctness is an obligation
+:: of definition checking, not an assumed existence theorem.
+definition
+  let a, q be set;
+  private func PlanSuccessorCutDef: plan_successor_cut(a, q) -> set means
+    for x being object holds x in it iff x in q &
+      (ex y being set st x = y & a in y);
+end;
+
+:: Keep the quantified minimum behind one predicate at assumption sites.
+definition
+  let m, a, q be set;
+  private pred PlanSuccessorLeastDef: plan_successor_least(m, a, q) means
+    m in plan_successor_cut(a, q) &
+      (for x being set st x in plan_successor_cut(a, q) holds m = x or m in x);
+end;
+
+theorem PlanSuccessorMonotone:
+  for a, p, b, q being set st fol_successor(a, p) & fol_successor(b, q) &
+    (a in b or a = b) holds p in q or p = q
+proof
+  let a, p, b, q be set;
+  assume Data: fol_successor(a, p) & fol_successor(b, q) & (a in b or a = b);
+  Natural: (fol_natural(q))
+  proof
+    thus thesis by Data, FolSuccessorDef;
+  end;
+  Equal: (a = b implies p = q)
+  proof
+    assume Bases: a = b;
+    SameMembers: (for x being object holds x in p iff x in q)
+    proof
+      let x be object;
+      Left: (x in p iff x in a or x = a)
+      proof
+        thus thesis by Data, FolSuccessorDef;
+      end;
+      Right: (x in q iff x in b or x = b)
+      proof
+        thus thesis by Data, FolSuccessorDef;
+      end;
+      thus thesis by Bases, Left, Right;
+    end;
+    thus thesis by SameMembers;
+  end;
+  Strict: (a in b implies p in q)
+  proof
+    assume Earlier: a in b;
+    BoundaryLaw: (b in q iff b in b or b = b)
+    proof
+      thus thesis by Data, FolSuccessorDef;
+    end;
+    Boundary: (b in q)
+    proof
+      thus thesis by BoundaryLaw;
+    end;
+    CutWitness: (ex y being set st b = y & a in y)
+    proof
+      take b;
+      thus thesis by Earlier;
+    end;
+    Nonempty: (b in plan_successor_cut(a, q))
+    proof
+      thus thesis by Boundary, CutWitness, PlanSuccessorCutDef;
+    end;
+    Part: (fol_subset(plan_successor_cut(a, q), q) &
+      plan_successor_cut(a, q) <> fol_zero)
+    proof
+      thus thesis by Nonempty, PlanSuccessorCutDef, FolSubsetDef, FolZeroDef;
+    end;
+    BoundsLaw: (for A being set st fol_subset(A, q) & A <> fol_zero holds
+      (ex m being set st m in A &
+        (for x being set st x in A holds m = x or m in x)) &
+      (ex k being set st k in A &
+        (for x being set st x in A holds x = k or x in k)))
+    proof
+      thus thesis by Natural, FolNaturalDef;
+    end;
+    AtBounds: (fol_subset(plan_successor_cut(a, q), q) &
+      plan_successor_cut(a, q) <> fol_zero implies
+      (ex m being set st m in plan_successor_cut(a, q) &
+        (for x being set st x in plan_successor_cut(a, q) holds m = x or m in x)) &
+      (ex k being set st k in plan_successor_cut(a, q) &
+        (for x being set st x in plan_successor_cut(a, q) holds x = k or x in k)))
+    proof
+      thus thesis by BoundsLaw;
+    end;
+    Bounds: ((ex m being set st m in plan_successor_cut(a, q) &
+      (for x being set st x in plan_successor_cut(a, q) holds m = x or m in x)) &
+      (ex k being set st k in plan_successor_cut(a, q) &
+        (for x being set st x in plan_successor_cut(a, q) holds x = k or x in k)))
+    proof
+      thus thesis by Part, AtBounds;
+    end;
+    LeastExpanded: (ex m being set st m in plan_successor_cut(a, q) &
+      (for x being set st x in plan_successor_cut(a, q) holds m = x or m in x))
+    proof
+      thus thesis by Bounds;
+    end;
+    Least: (ex m being set st plan_successor_least(m, a, q))
+    proof
+      thus thesis by LeastExpanded, PlanSuccessorLeastDef;
+    end;
+    :: Prove the result for every least witness, then eliminate Least.
+    Identify: (for m being set st plan_successor_least(m, a, q)
+      holds ex r being set st r = p & r = m & r in q)
+    proof
+      let m be set;
+      assume Minimum: plan_successor_least(m, a, q);
+      Position: (m in q & a in m)
+      proof
+        thus thesis by Minimum, PlanSuccessorLeastDef, PlanSuccessorCutDef;
+      end;
+      Structure: (fol_transitive(m) & not m in m & fol_subset(m, q))
+      proof
+        thus thesis by Natural, Position, FolNaturalDef, FolTransitiveDef;
+      end;
+      BaseBelow: (fol_subset(a, m) & a in q)
+      proof
+        thus thesis by Position, Structure, FolTransitiveDef, FolSubsetDef;
+      end;
+      Forward: (for x being object st x in p holds x in m)
+      proof
+        let x be object;
+        assume InSuccessor: x in p;
+        SuccessorLaw: (x in p iff x in a or x = a)
+        proof
+          thus thesis by Data, FolSuccessorDef;
+        end;
+        Shape: (x in a or x = a)
+        proof
+          thus thesis by InSuccessor, SuccessorLaw;
+        end;
+        thus thesis by Shape, Position, BaseBelow, FolSubsetDef;
+      end;
+      BackwardSets: (for x being set st x in m holds x in p)
+      proof
+        let x be set;
+        assume Inside: x in m;
+        InQ: (x in q)
+        proof
+          thus thesis by Structure, Inside, FolSubsetDef;
+        end;
+        OrderLaw: (x in q & a in q implies x in a or x = a or a in x)
+        proof
+          thus thesis by Natural, FolNaturalDef;
+        end;
+        Order: (x in a or x = a or a in x)
+        proof
+          thus thesis by InQ, BaseBelow, OrderLaw;
+        end;
+        NoAbove: (a in x implies m in m)
+        proof
+          assume Above: a in x;
+          InCutWitness: (ex y being set st x = y & a in y)
+          proof
+            take x;
+            thus thesis by Above;
+          end;
+          InCut: (x in plan_successor_cut(a, q))
+          proof
+            thus thesis by InQ, InCutWitness, PlanSuccessorCutDef;
+          end;
+          MinimumLaw: (x in plan_successor_cut(a, q) implies m = x or m in x)
+          proof
+            thus thesis by Minimum, PlanSuccessorLeastDef;
+          end;
+          Below: (m = x or m in x)
+          proof
+            thus thesis by InCut, MinimumLaw;
+          end;
+          Closed: (fol_subset(x, m))
+          proof
+            thus thesis by Structure, Inside, FolTransitiveDef;
+          end;
+          thus thesis by Below, Inside, Closed, FolSubsetDef;
+        end;
+        SuccessorLaw: (x in p iff x in a or x = a)
+        proof
+          thus thesis by Data, FolSuccessorDef;
+        end;
+        thus thesis by Order, NoAbove, Structure, SuccessorLaw;
+      end;
+      :: Extensionality quantifies over objects. Set membership of m's
+      :: elements supplies the set witnesses needed by BackwardSets.
+      Backward: (for x being object st x in m holds x in p)
+      proof
+        let x be object;
+        assume Member: x in m;
+        SetWitness: (ex y being set st x = y)
+        proof
+          thus thesis by Structure, Member, FolTransitiveDef, FolSetMembersDef;
+        end;
+        Transfer: (for y being set st x = y holds x in p)
+        proof
+          let y be set;
+          assume SameObject: x = y;
+          InM: (y in m)
+          proof
+            thus thesis by Member, SameObject;
+          end;
+          BackwardLaw: (y in m implies y in p)
+          proof
+            thus thesis by BackwardSets;
+          end;
+          thus thesis by InM, BackwardLaw, SameObject;
+        end;
+        thus thesis by SetWitness, Transfer;
+      end;
+      Same: (for x being object holds x in p iff x in m)
+      proof
+        thus thesis by Forward, Backward;
+      end;
+      take p;
+      thus thesis by Same, Position;
+    end;
+    thus thesis by Least, Identify;
+  end;
+  thus thesis by Data, Equal, Strict;
+end;
