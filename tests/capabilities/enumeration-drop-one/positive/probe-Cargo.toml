@@ -1,0 +1,24 @@
+[package]
+name = "proof-probe"
+version = "0.0.0"
+edition = "2024"
+[[bin]]
+name = "local"
+path = "local.rs"
+[[bin]]
+name = "direct"
+path = "direct.rs"
+[dependencies]
+mizar-build = { path = "../processor/crates/mizar-build" }
+mizar-checker = { path = "../processor/crates/mizar-checker" }
+mizar-frontend = { path = "../processor/crates/mizar-frontend" }
+mizar-proof = { path = "../processor/crates/mizar-proof" }
+mizar-resolve = { path = "../processor/crates/mizar-resolve" }
+mizar-session = { path = "../processor/crates/mizar-session" }
+mizar-kernel = { path = "../processor/crates/mizar-kernel" }
+[[bin]]
+name="refs"
+path="refs.rs"
+[[bin]]
+name="imported"
+path="imported.rs"

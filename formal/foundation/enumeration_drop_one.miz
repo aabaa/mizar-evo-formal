@@ -1,0 +1,250 @@
+:: #39 P0, candidate from issue comment 8031878776.
+:: LIB-01/v1 and FOL-01/v1; language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: See enumeration_drop_one.md for exact comparison scope and open obligations.
+import ..fol.syntax, .collections;
+
+:: Bounded separation in A, at object arguments. No finiteness is assumed.
+definition
+  let A, y be set;
+  private func DropMembersDef: drop_members(A, y) -> set means
+    for x being object holds x in it iff x in A & x <> y;
+end;
+
+theorem PlanEnumerationDropCarrier:
+  for A, y being set st fol_set_members(A) holds
+    ex B being set st fol_set_members(B) &
+      (for x being object holds (x in B iff x in A & x <> y))
+proof
+  let A, y be set;
+  assume Members: fol_set_members(A);
+  take drop_members(A, y);
+  thus thesis by Members, DropMembersDef, FolSetMembersDef;
+end;
+
+:: The position exists by reverse range correspondence and is unique by
+:: enumeration injectivity; no choice or finite-set enumeration is assumed.
+open theorem PlanEnumerationDropPosition:
+  for E, n, A, y being set st lib_enumerates(E, n, A) & y in A holds
+    ex i being set st i in n & fol_value(E, i, y) &
+      (for j being set st j in n & fol_value(E, j, y) holds j = i)
+  by LibEnumeratesDef;
+
+:: The last value cannot already occur at a retained key. In particular,
+:: this derives the freshness needed by replacement, rather than assuming it.
+open theorem PlanEnumerationLastOutsidePrefix:
+  for E, n, A, m, z being set st lib_enumerates(E, n, A) &
+    fol_successor(m, n) & fol_value(E, m, z) holds
+      for k being set st k in m holds not fol_value(E, k, z)
+proof
+  let E, n, A, m, z be set;
+  assume Input: lib_enumerates(E, n, A) & fol_successor(m, n) & fol_value(E, m, z);
+  Last: (m in n)
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Fresh: (not m in m)
+  proof
+    thus thesis by Input, Last, FolSuccessorDef, FolNaturalDef;
+  end;
+  let k be set;
+  assume Key: k in m;
+  Keys: (k in n & k <> m)
+  proof
+    thus thesis by Input, Key, Fresh, FolSuccessorDef;
+  end;
+  thus thesis by Input, Last, Keys, LibEnumeratesDef;
+end;
+
+:: Complete last-position branch, conditional only on an actual prefix P.
+:: P's existence is deliberately not inferred from an open theorem.
+open theorem PlanEnumerationDropLast:
+  for E, n, A, m, y, P being set st lib_enumerates(E, n, A) &
+    fol_successor(m, n) & fol_value(E, m, y) & fol_sequence(P, m) &
+    (for k, x being set st k in m holds (fol_value(P, k, x) iff fol_value(E, k, x))) holds
+      ex B being set st (for x being object holds (x in B iff x in A & x <> y)) &
+        lib_enumerates(P, m, B)
+proof
+  let E, n, A, m, y, P be set;
+  assume Input: lib_enumerates(E, n, A) & fol_successor(m, n) &
+    fol_value(E, m, y) & fol_sequence(P, m) &
+    (for k, x being set st k in m holds (fol_value(P, k, x) iff fol_value(E, k, x)));
+  Last: (m in n)
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Fresh: (not m in m)
+  proof
+    thus thesis by Input, Last, FolSuccessorDef, FolNaturalDef;
+  end;
+  NoDeleted: (for k being set st k in m holds not fol_value(P, k, y))
+  proof
+    let k be set;
+    assume Key: k in m;
+    Keys: (k in n & k <> m)
+    proof
+      thus thesis by Input, Key, Fresh, FolSuccessorDef;
+    end;
+    thus thesis by Input, Key, Keys, Last, LibEnumeratesDef;
+  end;
+  LastOnly: (for x being set st fol_value(E, m, x) holds x = y)
+  proof
+    thus thesis by Input, Last, LibEnumeratesDef, FolSequenceDef, FolGraphDef;
+  end;
+  Range: (for x being set holds (x in drop_members(A, y) iff
+    ex k being set st k in m & fol_value(P, k, x)))
+  proof
+    let x be set;
+    thus thesis by Input, NoDeleted, LastOnly, DropMembersDef, LibEnumeratesDef, FolSuccessorDef;
+  end;
+  Injective: (for j, k, x being set st j in m & k in m &
+    fol_value(P, j, x) & fol_value(P, k, x) holds j = k)
+  proof
+    thus thesis by Input, LibEnumeratesDef, FolSuccessorDef;
+  end;
+  Members: (fol_set_members(drop_members(A, y)))
+  proof
+    thus thesis by Input, LibEnumeratesDef, DropMembersDef, FolSetMembersDef;
+  end;
+  take drop_members(A, y);
+  thus thesis by Input, Members, Range, Injective, DropMembersDef, LibEnumeratesDef;
+end;
+
+:: Complete repair correctness argument, conditional on an actual F with
+:: the stated row law. This does not infer F's existence from LibReplaceDef.
+:: All proof citations below are definitions or local facts, never open laws.
+open theorem PlanEnumerationDropRepair:
+  for E, n, A, m, y, i, z, F being set st lib_enumerates(E, n, A) &
+    fol_successor(m, n) & i in m & fol_value(E, i, y) & fol_value(E, m, z) &
+    fol_sequence(F, m) &
+    (for k, x being set st k in m holds
+      (fol_value(F, k, x) iff (k = i & x = z) or (k <> i & fol_value(E, k, x)))) holds
+      ex B being set st (for x being object holds (x in B iff x in A & x <> y)) &
+        lib_enumerates(F, m, B)
+proof
+  let E, n, A, m, y, i, z, F be set;
+  assume Input: lib_enumerates(E, n, A) & fol_successor(m, n) & i in m &
+    fol_value(E, i, y) & fol_value(E, m, z) & fol_sequence(F, m) &
+    (for k, x being set st k in m holds
+      (fol_value(F, k, x) iff (k = i & x = z) or (k <> i & fol_value(E, k, x))));
+  Last: (m in n)
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Fresh: (not m in m)
+  proof
+    thus thesis by Input, Last, FolSuccessorDef, FolNaturalDef;
+  end;
+  Keys: (i in n & i <> m & (for k being set st k in m holds k in n & k <> m))
+  proof
+    thus thesis by Input, Fresh, FolSuccessorDef;
+  end;
+  Different: (z <> y)
+  proof
+    thus thesis by Input, Keys, Last, LibEnumeratesDef;
+  end;
+  UniqueY: (for k being set st k in n & fol_value(E, k, y) holds k = i)
+  proof
+    thus thesis by Input, Keys, LibEnumeratesDef;
+  end;
+  Outside: (for k being set st k in m holds not fol_value(E, k, z))
+  proof
+    thus thesis by Input, Keys, Last, LibEnumeratesDef;
+  end;
+  AtDeleted: (for x being set st fol_value(E, i, x) holds x = y)
+  proof
+    thus thesis by Input, Keys, LibEnumeratesDef, FolSequenceDef, FolGraphDef;
+  end;
+  AtLast: (for x being set st fol_value(E, m, x) holds x = z)
+  proof
+    thus thesis by Input, Last, LibEnumeratesDef, FolSequenceDef, FolGraphDef;
+  end;
+  Forward: (for k, x being set st k in m & fol_value(F, k, x) holds
+    x in A & x <> y)
+  proof
+    let k, x be set;
+    assume Row: k in m & fol_value(F, k, x);
+    thus thesis by Input, Row, Keys, Last, Different, UniqueY, LibEnumeratesDef;
+  end;
+  :: Reverse range: old last row moves to i; every other surviving row
+  :: stays at its old key. The deleted key cannot carry x <> y.
+  Moved: (for x being set st x = z holds
+    ex k being set st k in m & fol_value(F, k, x))
+  proof
+    let x be set;
+    assume Value: x = z;
+    take i;
+    thus thesis by Input, Value;
+  end;
+  Retained: (for k, x being set st k in n & fol_value(E, k, x) & x <> y & x <> z holds
+    k in m & k <> i & fol_value(F, k, x))
+  proof
+    thus thesis by Input, AtDeleted, AtLast, FolSuccessorDef;
+  end;
+  Range: (for x being set holds (x in drop_members(A, y) iff
+    ex k being set st k in m & fol_value(F, k, x)))
+  proof
+    let x be set;
+    thus thesis by Input, Forward, Moved, Retained, DropMembersDef, LibEnumeratesDef;
+  end;
+  :: A collision with the repaired row contradicts Outside. A collision
+  :: between unchanged rows contradicts E's injectivity. Both at i is trivial.
+  Injective: (for j, k, x being set st j in m & k in m &
+    fol_value(F, j, x) & fol_value(F, k, x) holds j = k)
+  proof
+    thus thesis by Input, Keys, Outside, LibEnumeratesDef;
+  end;
+  Members: (fol_set_members(drop_members(A, y)))
+  proof
+    thus thesis by Input, LibEnumeratesDef, DropMembersDef, FolSetMembersDef;
+  end;
+  take drop_members(A, y);
+  thus thesis by Input, Members, Range, Injective, DropMembersDef, LibEnumeratesDef;
+end;
+
+:: The zero predecessor needs no replacement. This is a complete draft
+:: with explicit empty witnesses, independent of the other open lemmas.
+open theorem PlanEnumerationDropZero:
+  for E, n, A, y being set st lib_enumerates(E, n, A) &
+    fol_successor(fol_zero, n) & y in A holds
+      ex B, F being set st
+        (for x being object holds (x in B iff x in A & x <> y)) &
+        lib_enumerates(F, fol_zero, B)
+proof
+  let E, n, A, y be set;
+  assume Input: lib_enumerates(E, n, A) & fol_successor(fol_zero, n) & y in A;
+  Domain: (fol_natural(fol_zero) & fol_zero in n &
+    (for k being set st k in n holds k = fol_zero))
+  proof
+    thus thesis by Input, FolSuccessorDef, FolZeroDef;
+  end;
+  DeletedRow: (fol_value(E, fol_zero, y))
+  proof
+    thus thesis by Input, Domain, LibEnumeratesDef;
+  end;
+  OnlySet: (for x being set st x in A holds x = y)
+  proof
+    thus thesis by Input, Domain, DeletedRow, LibEnumeratesDef, FolSequenceDef, FolGraphDef;
+  end;
+  OnlyObject: (for x being object st x in A holds x = y)
+  proof
+    thus thesis by Input, OnlySet, LibEnumeratesDef, FolSetMembersDef;
+  end;
+  EmptyEnumeration: (lib_enumerates(fol_zero, fol_zero, fol_zero))
+  proof
+    thus thesis by Domain, FolZeroDef, FolSetMembersDef, FolSequenceDef, FolGraphDef,
+      LibEnumeratesDef;
+  end;
+  take fol_zero;
+  take fol_zero;
+  thus thesis by OnlyObject, EmptyEnumeration, FolZeroDef;
+end;
+
+:: Full P0 target remains open: construct the prefix and, when i <> m,
+:: construct its single-row repair; check and compose the branch drafts.
+:: No use of LibReplaceDef as existence or LibDifferenceDef as finiteness.
+open theorem PlanEnumerationDropOne:
+  for E, n, A, m, y being set st lib_enumerates(E, n, A) &
+    fol_successor(m, n) & y in A holds
+      ex B, F being set st
+        (for x being object holds (x in B iff x in A & x <> y)) &
+        lib_enumerates(F, m, B);

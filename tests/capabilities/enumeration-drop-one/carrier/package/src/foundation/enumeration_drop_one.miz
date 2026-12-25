@@ -1,0 +1,25 @@
+:: #39 P0, candidate from issue comment 8031878776.
+:: LIB-01/v1 and FOL-01/v1; language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: See enumeration_drop_one.md for exact comparison scope and open obligations.
+import ..fol.syntax, .collections;
+
+:: Bounded separation in A, at object arguments. No finiteness is assumed.
+definition
+  let A, y be set;
+  private func DropMembersDef: drop_members(A, y) -> set means
+    for x being object holds x in it iff x in A & x <> y;
+end;
+
+theorem PlanEnumerationDropCarrier:
+  for A, y being set st fol_set_members(A) holds
+    ex B being set st fol_set_members(B) &
+      (for x being object holds (x in B iff x in A & x <> y))
+proof
+  let A, y be set;
+  assume Members: fol_set_members(A);
+  take drop_members(A, y);
+  thus thesis by Members, DropMembersDef, FolSetMembersDef;
+end;
+
+:: The position exists by reverse range correspondence and is unique by
+:: enumeration injectivity; no choice or finite-set enumeration is assumed.
