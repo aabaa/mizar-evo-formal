@@ -1,0 +1,74 @@
+:: ASSURE-06 (#39 P0). Move the final row to the deleted position.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 10, 13 and 16.
+import ..fol.syntax, .collections;
+
+:: Private Kuratowski code from collection_lemmas.miz, lines 118-128.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+:: Bound both coordinates before selecting any rows.
+definition
+  let m, B be set;
+  private func LibGridDef: lib_grid(m, B) -> set means
+    for p being object holds p in it iff
+      ex j, v being set st j in m & v in B & p = lib_code(j, v);
+end;
+
+:: The value at i comes from key m. If i is outside m, no row moves.
+definition
+  let E, m, i, B be set;
+  private func LibRelocateDef: lib_relocate(E, m, i, B) -> set means
+    for p being object holds p in it iff p in lib_grid(m, B) &
+      (ex j, v being set st p = lib_code(j, v) &
+        ((j = i & fol_value(E, m, v)) or (j <> i & fol_value(E, j, v))));
+end;
+
+theorem PlanRelocationRows:
+  for E, m, i, B being set holds
+    (for p being object st p in lib_relocate(E, m, i, B) holds
+      ex k, x being set st k in m & p = fol_pair(k, x)) &
+    (for k, x being set holds (fol_value(lib_relocate(E, m, i, B), k, x) iff
+      k in m & x in B &
+      ((k = i & fol_value(E, m, x)) or (k <> i & fol_value(E, k, x)))))
+proof
+  let E, m, i, B be set;
+  Shape: (for j being set st j in m holds for v being set st v in B holds
+    ex k, x being set st k in m & lib_code(j, v) = fol_pair(k, x))
+  proof
+    let j be set;
+    assume Key: j in m;
+    let v be set;
+    assume Value: v in B;
+    take j, v;
+    thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Rows: (for p being object st p in lib_relocate(E, m, i, B) holds
+    ex k, x being set st k in m & p = fol_pair(k, x))
+  proof
+    let p be object;
+    assume Member: p in lib_relocate(E, m, i, B);
+    Bound: (p in lib_grid(m, B))
+    proof
+      thus thesis by Member, LibRelocateDef;
+    end;
+    thus thesis by Bound, Shape, LibGridDef;
+  end;
+  Lookup: (for k, x being set holds (fol_value(lib_relocate(E, m, i, B), k, x) iff
+    k in m & x in B &
+    ((k = i & fol_value(E, m, x)) or (k <> i & fol_value(E, k, x)))))
+  proof
+    let k, x be set;
+    thus thesis by FolValueDef, LibRelocateDef, LibGridDef, FolPairDef,
+      LibCodeDef, LibMembersDef;
+  end;
+  thus thesis by Rows, Lookup;
+end;

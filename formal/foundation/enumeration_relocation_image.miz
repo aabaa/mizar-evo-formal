@@ -1,0 +1,165 @@
+:: ASSURE-06 (#39 P0). Move the final row to the deleted position.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 10, 13 and 16.
+import ..fol.syntax, .collections;
+
+:: Private Kuratowski code from collection_lemmas.miz, lines 118-128.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+:: Bound both coordinates before selecting any rows.
+definition
+  let m, B be set;
+  private func LibGridDef: lib_grid(m, B) -> set means
+    for p being object holds p in it iff
+      ex j, v being set st j in m & v in B & p = lib_code(j, v);
+end;
+
+:: The value at i comes from key m. If i is outside m, no row moves.
+definition
+  let E, m, i, B be set;
+  private func LibRelocateDef: lib_relocate(E, m, i, B) -> set means
+    for p being object holds p in it iff p in lib_grid(m, B) &
+      (ex j, v being set st p = lib_code(j, v) &
+        ((j = i & fol_value(E, m, v)) or (j <> i & fol_value(E, j, v))));
+end;
+
+:: Object separation from the drop-one draft and position sets from enumeration_position.miz.
+definition
+  let A, y be set;
+  private func DropMembersDef: drop_members(A, y) -> set means
+    for x being object holds x in it iff x in A & x <> y;
+end;
+
+definition
+  let E, n, y be set;
+  private func LibPositionsDef: lib_positions(E, n, y) -> set means
+    for z being object holds (z in it iff z in n &
+      (ex i being set st z = i & fol_value(E, i, y)));
+end;
+
+definition
+  let E, n, y be set;
+  private pred LibHasPositionDef: lib_has_position(E, n, y) means
+    ex k being set st k in lib_positions(E, n, y);
+end;
+
+:: The two directions use the same graph, including when i = m.
+theorem PlanRelocationImage:
+  for E, n, A, m, y, i being set st lib_enumerates(E, n, A) &
+    fol_successor(m, n) & i in n & fol_value(E, i, y) holds
+    for x being set holds (x in drop_members(A, y) iff
+      ex k being set st k in m & fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x))
+proof
+  let E, n, A, m, y, i be set;
+  assume Input: lib_enumerates(E, n, A) & fol_successor(m, n) & i in n & fol_value(E, i, y);
+  Range: (for x being set holds (x in drop_members(A, y) iff
+    lib_has_position(lib_relocate(E, m, i, drop_members(A, y)), m, x)))
+  proof
+    let x be set;
+    Forward: (lib_has_position(lib_relocate(E, m, i, drop_members(A, y)), m, x)
+      implies x in drop_members(A, y))
+    proof
+      thus thesis by LibHasPositionDef, LibPositionsDef, FolValueDef, LibRelocateDef,
+        LibGridDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    Reverse: (x in drop_members(A, y) implies
+      lib_has_position(lib_relocate(E, m, i, drop_members(A, y)), m, x))
+    proof
+      assume Survivor: x in drop_members(A, y);
+      RangeAtX: (x in A iff lib_has_position(E, n, x))
+      proof
+        thus thesis by Input, LibEnumeratesDef, LibHasPositionDef, LibPositionsDef;
+      end;
+      Found: lib_has_position(E, n, x)
+      proof
+        thus thesis by Survivor, RangeAtX, DropMembersDef;
+      end;
+      Each: (for j being set st j in lib_positions(E, n, x) holds
+        lib_has_position(lib_relocate(E, m, i, drop_members(A, y)), m, x))
+      proof
+        let j be set;
+        assume Member: j in lib_positions(E, n, x);
+        Old: (j in n & fol_value(E, j, x))
+        proof
+          thus thesis by Member, LibPositionsDef;
+        end;
+        SameKey: (j = i implies x = y)
+        proof
+          assume Equal: j = i;
+          Both: (i in n & fol_value(E, i, x) & fol_value(E, i, y))
+          proof
+            thus thesis by Input, Equal, Old;
+          end;
+          Graph: fol_graph(E, n)
+          proof
+            thus thesis by Input, LibEnumeratesDef, FolSequenceDef;
+          end;
+          thus thesis by Both, Graph, FolGraphDef;
+        end;
+        Different: (j <> i)
+        proof
+          thus thesis by SameKey, Survivor, DropMembersDef;
+        end;
+        Step: (j in n iff j in m or j = m)
+        proof
+          thus thesis by Input, FolSuccessorDef;
+        end;
+        Earlier: (j in m implies
+          lib_has_position(lib_relocate(E, m, i, drop_members(A, y)), m, x))
+        proof
+          assume Key: j in m;
+          Value: fol_value(E, j, x)
+          proof
+            thus thesis by Old;
+          end;
+          Kept: (ex k being set st k in m &
+            fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x))
+          proof
+            take j;
+            thus thesis by Key, Survivor, Different, Value, FolValueDef, LibRelocateDef,
+              LibGridDef, FolPairDef, LibCodeDef, LibMembersDef;
+          end;
+          thus thesis by Kept, LibHasPositionDef, LibPositionsDef;
+        end;
+        Last: (j = m implies
+          lib_has_position(lib_relocate(E, m, i, drop_members(A, y)), m, x))
+        proof
+          assume EndKey: j = m;
+          Destination: (i in m)
+          proof
+            Split: (i in n iff i in m or i = m)
+            proof
+              thus thesis by Input, FolSuccessorDef;
+            end;
+            Index: (i in n)
+            proof
+              thus thesis by Input;
+            end;
+            thus thesis by Index, Split, EndKey, Different;
+          end;
+          Moved: (ex k being set st k in m &
+            fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x))
+          proof
+            take i;
+            thus thesis by Destination, Survivor, EndKey, Old, FolValueDef, LibRelocateDef,
+              LibGridDef, FolPairDef, LibCodeDef, LibMembersDef;
+          end;
+          thus thesis by Moved, LibHasPositionDef, LibPositionsDef;
+        end;
+        thus thesis by Old, Step, Earlier, Last;
+      end;
+      thus thesis by Found, Each, LibHasPositionDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  thus thesis by Range, LibHasPositionDef, LibPositionsDef;
+end;
