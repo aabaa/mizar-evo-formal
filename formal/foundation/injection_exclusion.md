@@ -43,7 +43,7 @@ Recorded comparison revision `6a41df21970ca98c7549e5c134069dd03f91e567`,
 binary SHA-256 `f054d96a2774c9e383fa200b58af3df8cf1a72571dcb716026127a9d64c88d23`.
 
 ```sh
-/usr/bin/timeout --signal=KILL 60s /data/project/worktrees/mizar/dot-f39-imported-6a41df21.FsNuKcm9/target/debug/imported foundation.injection_exclusion indexed
+/usr/bin/timeout --signal=KILL 60s imported foundation.injection_exclusion indexed
 ```
 
 On 2026-12-25 at 21:38:43.160710–21:38:43.675592 UTC the offline CPU
