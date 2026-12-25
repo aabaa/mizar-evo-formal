@@ -1,0 +1,50 @@
+theorem PlanStrictSuccessorCutMinimum:
+  for a, b, q being set st a in b & fol_successor(b, q) holds
+    ex m being set st plan_successor_least(m, a, q)
+proof
+  let a, b, q be set;
+  assume Input: a in b & fol_successor(b, q);
+  Natural: fol_natural(q)
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  PartLaw: ((a in b & fol_successor(b, q)) implies
+    (fol_subset(plan_successor_cut(a, q), q) & plan_successor_cut(a, q) <> fol_zero))
+  proof
+    thus thesis by PlanStrictSuccessorCutNonempty;
+  end;
+  Part: (fol_subset(plan_successor_cut(a, q), q) & plan_successor_cut(a, q) <> fol_zero)
+  proof
+    thus thesis by Input, PartLaw;
+  end;
+  Instance: (fol_natural(q) implies lib_extrema_clause(q, plan_successor_cut(a, q)))
+  proof
+    thus thesis by LibNaturalExtremaClause;
+  end;
+  Clause: lib_extrema_clause(q, plan_successor_cut(a, q))
+  proof
+    thus thesis by Natural, Instance;
+  end;
+  ApplyLaw: ((lib_extrema_clause(q, plan_successor_cut(a, q)) &
+    fol_subset(plan_successor_cut(a, q), q) & plan_successor_cut(a, q) <> fol_zero)
+    implies lib_has_extrema(plan_successor_cut(a, q)))
+  proof
+    thus thesis by LibApplyExtremaClause;
+  end;
+  ExtremaAtCut: (ex A being set st A = plan_successor_cut(a, q) & lib_has_extrema(A))
+  proof
+    take plan_successor_cut(a, q);
+    thus thesis by Clause, Part, ApplyLaw;
+  end;
+  Both: lib_has_extrema(plan_successor_cut(a, q))
+  proof
+    thus thesis by ExtremaAtCut;
+  end;
+  MinLaw: (lib_has_extrema(plan_successor_cut(a, q)) implies
+    ex m being set st m in plan_successor_cut(a, q) &
+      (for x being set st x in plan_successor_cut(a, q) holds m = x or m in x))
+  proof
+    thus thesis by LibExtremaMinimum;
+  end;
+  thus thesis by Both, MinLaw, LibHasExtremaDef, PlanSuccessorLeastDef;
+end;

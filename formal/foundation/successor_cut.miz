@@ -81,3 +81,321 @@ proof
   end;
   thus thesis by Subset, InCut, AtCut;
 end;
+
+theorem PlanSuccessorSubsetAtCut:
+  for a, p, q, m being set st
+    fol_natural(q) & fol_successor(a, p) & m in plan_successor_cut(a, q)
+  holds fol_subset(p, m)
+proof
+  let a, p, q, m be set;
+  assume Input: fol_natural(q) & fol_successor(a, p) & m in plan_successor_cut(a, q);
+  CutLaw: (m in plan_successor_cut(a, q) iff m in q &
+    (ex y being set st m = y & a in y))
+  proof
+    thus thesis by PlanSuccessorCutDef;
+  end;
+  Position: (m in q & a in m)
+  proof
+    thus thesis by Input, CutLaw;
+  end;
+  Members: (for t being set st t in q holds fol_transitive(t) & not t in t)
+  proof
+    let t be set;
+    assume InQ: t in q;
+    thus thesis by Input, InQ, FolNaturalDef;
+  end;
+  AtMember: (m in q implies fol_transitive(m) & not m in m)
+  proof
+    thus thesis by Members;
+  end;
+  Structure: fol_transitive(m)
+  proof
+    thus thesis by Position, AtMember;
+  end;
+  BaseLaw: (a in m implies fol_subset(a, m))
+  proof
+    thus thesis by Structure, FolTransitiveDef;
+  end;
+  BaseSubset: fol_subset(a, m)
+  proof
+    thus thesis by Position, BaseLaw;
+  end;
+  Forward: (for x being object st x in p holds x in m)
+  proof
+    let x be object;
+    assume InSuccessor: x in p;
+    SuccessorLaw: (x in p iff x in a or x = a)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    EarlierLaw: (x in a implies x in m)
+    proof
+      thus thesis by BaseSubset, FolSubsetDef;
+    end;
+    Top: (x = a implies x in m)
+    proof
+      assume Equal: x = a;
+      thus thesis by Equal, Position;
+    end;
+    thus thesis by InSuccessor, SuccessorLaw, EarlierLaw, Top;
+  end;
+  SubsetWitness: (ex P being set st P = p & fol_subset(P, m))
+  proof
+    take p;
+    thus thesis by Forward, FolSubsetDef;
+  end;
+  thus thesis by SubsetWitness;
+end;
+
+definition
+  let m, a, q be set;
+  private pred PlanSuccessorLeastDef: plan_successor_least(m, a, q) means
+    m in plan_successor_cut(a, q) &
+      (for x being set st x in plan_successor_cut(a, q) holds m = x or m in x);
+end;
+
+theorem PlanLeastCutSubsetSuccessor:
+  for a, p, q, m being set st
+    fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q)
+  holds fol_subset(m, p)
+proof
+  let a, p, q, m be set;
+  assume Input: fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q);
+  Minimum: (m in plan_successor_cut(a, q) &
+    (for x being set st x in plan_successor_cut(a, q) holds m = x or m in x))
+  proof
+    thus thesis by Input, PlanSuccessorLeastDef;
+  end;
+  CutLaw: (m in plan_successor_cut(a, q) iff m in q &
+    (ex y being set st m = y & a in y))
+  proof
+    thus thesis by PlanSuccessorCutDef;
+  end;
+  Position: (m in q & a in m)
+  proof
+    thus thesis by Minimum, CutLaw;
+  end;
+  TransitiveQ: fol_transitive(q)
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  SubsetLaw: (m in q implies fol_subset(m, q))
+  proof
+    thus thesis by TransitiveQ, FolTransitiveDef;
+  end;
+  Subset: fol_subset(m, q)
+  proof
+    thus thesis by Position, SubsetLaw;
+  end;
+  Members: (for t being set st t in q holds fol_transitive(t) & not t in t)
+  proof
+    let t be set;
+    assume InQ: t in q;
+    thus thesis by Input, InQ, FolNaturalDef;
+  end;
+  AtMember: (m in q implies fol_transitive(m) & not m in m)
+  proof
+    thus thesis by Members;
+  end;
+  Structure: (fol_transitive(m) & not m in m)
+  proof
+    thus thesis by Position, AtMember;
+  end;
+  BaseInQ: a in q
+  proof
+    thus thesis by Position, Subset, FolSubsetDef;
+  end;
+  BackwardSets: (for x being set st x in m holds x in p)
+  proof
+    let x be set;
+    assume Inside: x in m;
+    InQ: x in q
+    proof
+      thus thesis by Inside, Subset, FolSubsetDef;
+    end;
+    OrderClause: (for u, v being set st u in q & v in q holds
+      u in v or u = v or v in u)
+    proof
+      let u, v be set;
+      assume PairInQ: u in q & v in q;
+      PairLaw: ((u in q & v in q) &
+        (u in q & v in q implies u in v or u = v or v in u))
+      proof
+        thus thesis by PairInQ, Input, FolNaturalDef;
+      end;
+      thus thesis by PairLaw;
+    end;
+    AtPair: (x in q & a in q implies x in a or x = a or a in x)
+    proof
+      thus thesis by OrderClause;
+    end;
+    Order: (x in a or x = a or a in x)
+    proof
+      thus thesis by InQ, BaseInQ, AtPair;
+    end;
+    NoAbove: (a in x implies m in m)
+    proof
+      assume Above: a in x;
+      CutWitness: (ex y being set st x = y & a in y)
+      proof
+        take x;
+        thus thesis by Above;
+      end;
+      AtX: (x in plan_successor_cut(a, q) iff x in q &
+        (ex y being set st x = y & a in y))
+      proof
+        thus thesis by PlanSuccessorCutDef;
+      end;
+      InCut: x in plan_successor_cut(a, q)
+      proof
+        thus thesis by InQ, CutWitness, AtX;
+      end;
+      MinimumLaw: (x in plan_successor_cut(a, q) implies m = x or m in x)
+      proof
+        thus thesis by Minimum;
+      end;
+      Below: (m = x or m in x)
+      proof
+        thus thesis by InCut, MinimumLaw;
+      end;
+      Closed: fol_subset(x, m)
+      proof
+        thus thesis by Structure, Inside, FolTransitiveDef;
+      end;
+      EqualCase: (m = x implies m in m)
+      proof
+        assume Equal: m = x;
+        thus thesis by Equal, Inside;
+      end;
+      InsideCase: (m in x implies m in m)
+      proof
+        assume Lower: m in x;
+        thus thesis by Lower, Closed, FolSubsetDef;
+      end;
+      thus thesis by Below, EqualCase, InsideCase;
+    end;
+    AtMost: (x in a or x = a)
+    proof
+      thus thesis by Order, NoAbove, Structure;
+    end;
+    SuccessorLaw: (x in p iff x in a or x = a)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by AtMost, SuccessorLaw;
+  end;
+  Sets: fol_set_members(m)
+  proof
+    thus thesis by Structure, FolTransitiveDef;
+  end;
+  Backward: (for z being object st z in m holds z in p)
+  proof
+    let z be object;
+    assume Member: z in m;
+    SetWitness: (ex y being set st z = y)
+    proof
+      thus thesis by Member, Sets, FolSetMembersDef;
+    end;
+    Transfer: (for y being set st y in m holds (z = y implies z in p))
+    proof
+      let y be set;
+      assume InM: y in m;
+      assume Same: z = y;
+      BackwardLaw: (y in m implies y in p)
+      proof
+        thus thesis by BackwardSets;
+      end;
+      thus thesis by InM, BackwardLaw, Same;
+    end;
+    thus thesis by Member, SetWitness, Transfer;
+  end;
+  thus thesis by Backward, FolSubsetDef;
+end;
+
+theorem PlanLeastCutEqualsSuccessor:
+  for a, p, q, m being set st
+    fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q)
+  holds m = p
+proof
+  let a, p, q, m be set;
+  assume Input: fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q);
+  InCut: m in plan_successor_cut(a, q)
+  proof
+    thus thesis by Input, PlanSuccessorLeastDef;
+  end;
+  ForwardLaw: (fol_natural(q) & fol_successor(a, p) & m in plan_successor_cut(a, q)
+    implies fol_subset(p, m))
+  proof
+    thus thesis by PlanSuccessorSubsetAtCut;
+  end;
+  BackwardLaw: (fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q)
+    implies fol_subset(m, p))
+  proof
+    thus thesis by PlanLeastCutSubsetSuccessor;
+  end;
+  Forward: fol_subset(p, m)
+  proof
+    thus thesis by Input, InCut, ForwardLaw;
+  end;
+  Backward: fol_subset(m, p)
+  proof
+    thus thesis by Input, BackwardLaw;
+  end;
+  Representative: (ex r being set st r = m &
+    (for x being object holds (x in r iff x in p)))
+  proof
+    take m;
+    SameMembers: (for x being object holds (x in m iff x in p))
+    proof
+      let x be object;
+      LeftLaw: (x in m implies x in p)
+      proof
+        thus thesis by Backward, FolSubsetDef;
+      end;
+      RightLaw: (x in p implies x in m)
+      proof
+        thus thesis by Forward, FolSubsetDef;
+      end;
+      thus thesis by LeftLaw, RightLaw;
+    end;
+    thus thesis by SameMembers;
+  end;
+  thus thesis by Representative;
+end;
+
+theorem PlanLeastCutSuccessorIn:
+  for a, p, q, m being set st
+    fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q)
+  holds p in q
+proof
+  let a, p, q, m be set;
+  assume Data: fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q);
+  InCut: m in plan_successor_cut(a, q)
+  proof
+    thus thesis by Data, PlanSuccessorLeastDef;
+  end;
+  CutLaw: (m in plan_successor_cut(a, q) iff m in q &
+    (ex y being set st m = y & a in y))
+  proof
+    thus thesis by PlanSuccessorCutDef;
+  end;
+  InQ: m in q
+  proof
+    thus thesis by InCut, CutLaw;
+  end;
+  EqualityLaw: (fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q)
+    implies m = p)
+  proof
+    thus thesis by PlanLeastCutEqualsSuccessor;
+  end;
+  Equal: m = p
+  proof
+    thus thesis by Data, EqualityLaw;
+  end;
+  Representative: (ex r being set st p = r & r in q)
+  proof
+    take m;
+    thus thesis by Equal, InQ;
+  end;
+  thus thesis by Representative;
+end;
