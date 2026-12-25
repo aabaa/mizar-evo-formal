@@ -1,0 +1,38 @@
+:: ASSURE-06 (#39 P0). Obtain the last row and its range witness together.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 14 and 16.
+import ..fol.syntax, .injection;
+
+theorem PlanInjectionLastExists:
+  for R, m, k, A being set st fol_successor(m, k) & fol_graph(R, k) &
+    lib_values_in(R, A) holds ex y being set st fol_value(R, m, y) & y in A
+proof
+  let R, m, k, A be set;
+  assume Input: fol_successor(m, k) & fol_graph(R, k) & lib_values_in(R, A);
+  Key: m in k
+  proof
+    Step: (m in k iff m in m or m = m)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Step;
+  end;
+  Stored: (ex x being set st fol_value(R, m, x) & x in {m, x})
+  proof
+    thus thesis by Input, Key, FolGraphDef, FolValueDef;
+  end;
+  :: Keep the value from totality fixed when applying the range clause.
+  Each: (for x being set st x in {m, x} holds fol_value(R, m, x) implies
+    (ex y being set st y = x & fol_value(R, m, y) & y in A))
+  proof
+    let x be set;
+    assume Member: x in {m, x};
+    assume Row: fol_value(R, m, x);
+    AtRow: (fol_value(R, m, x) & (fol_value(R, m, x) implies x in A))
+    proof
+      thus thesis by Input, Row, LibValuesInDef;
+    end;
+    take x;
+    thus thesis by AtRow;
+  end;
+  thus thesis by Stored, Each, FolValueDef;
+end;
