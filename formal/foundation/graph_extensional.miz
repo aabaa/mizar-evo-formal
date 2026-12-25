@@ -1,0 +1,179 @@
+:: ASSURE-06 (#39 P1). Exact graphs on an arbitrary common domain.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 14 and 16.
+import ..fol.syntax;
+
+:: The last premise of collection_lemmas.miz, line 217, verbatim.
+definition
+  let R, T, A be set;
+  pred LibRowTransferDef: lib_row_transfer(R, T, A) means
+    for x, y being set st x in A & fol_value(R, x, y) holds fol_value(T, x, y);
+end;
+
+:: As in EcFreshRows, bind the value using its own singleton.
+:: This works even when the domain contains none of the stored values.
+definition
+  let y be set;
+  private func LibRowSingletonDef: lib_row_singleton(y) -> set means
+    for z being object holds (z in it iff z = y);
+end;
+
+:: Shape excludes junk objects. No graph condition on the destination is needed.
+theorem PlanGraphForward:
+  for R, T, A being set st fol_graph(R, A) & lib_row_transfer(R, T, A)
+  holds fol_subset(R, T)
+proof
+  let R, T, A be set;
+  assume Input: fol_graph(R, A) & lib_row_transfer(R, T, A);
+  Included: (for p being object st p in R holds p in T)
+  proof
+    let p be object;
+    assume Member: p in R;
+    Shape: (ex x, y being set st x in A & y in lib_row_singleton(y) & p = fol_pair(x, y))
+    proof
+      thus thesis by Input, Member, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for x being set st x in A holds for y being set st y in lib_row_singleton(y)
+      holds p = fol_pair(x, y) implies p in T)
+    proof
+      let x be set;
+      assume Key: x in A;
+      let y be set;
+      assume Guard: y in lib_row_singleton(y);
+      assume Code: p = fol_pair(x, y);
+      Stored: fol_value(R, x, y)
+      proof
+        thus thesis by Member, Code, FolValueDef;
+      end;
+      AtRow: (x in A & ((x in A & fol_value(R, x, y)) implies fol_value(T, x, y)))
+      proof
+        thus thesis by Key, Stored, Input, LibRowTransferDef;
+      end;
+      Copied: (ex v being set st v = y & fol_value(T, x, v))
+      proof
+        take y;
+        thus thesis by Key, Stored, AtRow;
+      end;
+      thus thesis by Code, Copied, FolValueDef;
+    end;
+    thus thesis by Shape, Each;
+  end;
+  thus thesis by Included, FolSubsetDef;
+end;
+
+:: At a key of T, totality supplies a value of R at that same key.
+:: Transfer it to T before invoking functionality. Then reuse the object argument.
+theorem PlanGraphBackward:
+  for R, T, A being set st fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A)
+  holds fol_subset(T, R)
+proof
+  let R, T, A be set;
+  assume Input: fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A);
+  Source: fol_graph(R, A)
+  proof
+    thus thesis by Input;
+  end;
+  Target: fol_graph(T, A)
+  proof
+    thus thesis by Input;
+  end;
+  Rows: (for x, y being set st x in A & fol_value(T, x, y) holds fol_value(R, x, y))
+  proof
+    let x, y be set;
+    assume Row: x in A & fol_value(T, x, y);
+    Found: (ex v being set st v in lib_row_singleton(v) & fol_value(R, x, v))
+    proof
+      thus thesis by Source, Row, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for v being set st v in lib_row_singleton(v) holds
+      fol_value(R, x, v) implies fol_value(R, x, y))
+    proof
+      let v be set;
+      assume Guard: v in lib_row_singleton(v);
+      assume Stored: fol_value(R, x, v);
+      AtRow: (x in A & ((x in A & fol_value(R, x, v)) implies fol_value(T, x, v)))
+      proof
+        thus thesis by Row, Stored, Input, LibRowTransferDef;
+      end;
+      Transferred: fol_value(T, x, v)
+      proof
+        thus thesis by Stored, AtRow;
+      end;
+      Same: (v = y)
+      proof
+        thus thesis by Target, Row, Transferred, FolGraphDef;
+      end;
+      Original: (ex w being set st w = y & fol_value(R, x, w))
+      proof
+        take v;
+        thus thesis by Same, Stored;
+      end;
+      thus thesis by Original;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Reverse: lib_row_transfer(T, R, A)
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Include: ((fol_graph(T, A) & lib_row_transfer(T, R, A)) implies fol_subset(T, R))
+  proof
+    thus thesis by PlanGraphForward;
+  end;
+  thus thesis by Target, Reverse, Include;
+end;
+
+theorem PlanGraphEquality:
+  for R, T, A being set st fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A)
+  holds R = T
+proof
+  let R, T, A be set;
+  assume Input: fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A);
+  Forward: ((fol_graph(R, A) & lib_row_transfer(R, T, A)) implies fol_subset(R, T))
+  proof
+    thus thesis by PlanGraphForward;
+  end;
+  Backward: ((fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A))
+    implies fol_subset(T, R))
+  proof
+    thus thesis by PlanGraphBackward;
+  end;
+  Both: (fol_subset(R, T) & fol_subset(T, R))
+  proof
+    thus thesis by Input, Forward, Backward;
+  end;
+  Representative: (ex S being set st S = R &
+    (for p being object holds (p in S iff p in T)))
+  proof
+    take R;
+    Members: (for p being object holds (p in R iff p in T))
+    proof
+      let p be object;
+      thus thesis by Both, FolSubsetDef;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Representative;
+end;
+
+:: The first conjunct is the full original formula. The second identifies
+:: its transfer clause for every triple, even without the graph guards.
+theorem PlanGraphExtensionalForms:
+  (for R, T, A being set st fol_graph(R, A) & fol_graph(T, A) &
+    (for x, y being set st x in A & fol_value(R, x, y) holds fol_value(T, x, y)) holds R = T) &
+  (for R, T, A being set holds (lib_row_transfer(R, T, A) iff
+    (for x, y being set st x in A & fol_value(R, x, y) holds fol_value(T, x, y))))
+proof
+  Common: (for R, T, A being set st fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A)
+    holds ex S being set st S = R & S = T)
+  proof
+    let R, T, A be set;
+    assume Input: fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A);
+    Equal: ((fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A)) implies R = T)
+    proof
+      thus thesis by PlanGraphEquality;
+    end;
+    take R;
+    thus thesis by Input, Equal;
+  end;
+  thus thesis by Common, LibRowTransferDef;
+end;
