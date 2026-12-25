@@ -1,0 +1,726 @@
+:: ASSURE-06 (#39 P0). Exact finite map removal.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 13, 14 and 16.
+import ..fol.syntax, .collections;
+
+:: Finite subset dependency through PlanFiniteSubset.
+:: Private Kuratowski code from collection_lemmas.miz, lines 118-128.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+:: Bound both coordinates before selecting any rows.
+definition
+  let m, B be set;
+  private func LibGridDef: lib_grid(m, B) -> set means
+    for p being object holds p in it iff
+      ex j, v being set st j in m & v in B & p = lib_code(j, v);
+end;
+
+definition
+  let E, B, k be set;
+  private pred SubRetainedDef: sub_retained(E, B, k) means
+    ex x being set st x in B & fol_value(E, k, x);
+end;
+
+:: On the domain of E there is exactly one old value. When it misses B,
+:: redirect that position to b. The grid bounds every row, including defaults.
+definition
+  let E, n, B, b be set;
+  private func SubRedirectDef: sub_redirect(E, n, B, b) -> set means
+    for p being object holds p in it iff p in lib_grid(n, B) &
+      (ex j, v being set st p = lib_code(j, v) &
+        ((sub_retained(E, B, j) & fol_value(E, j, v)) or
+         (not sub_retained(E, B, j) & v = b)));
+end;
+
+definition
+  let T, k be set;
+  private pred SubOccupiedDef: sub_occupied(T, k) means
+    ex z being set st fol_value(T, k, z);
+end;
+
+theorem PlanRedirectGraph:
+  for E, n, B, b being set st fol_graph(E, n) & b in B holds
+    fol_graph(sub_redirect(E, n, B, b), n)
+proof
+  let E, n, B, b be set;
+  assume Input: fol_graph(E, n) & b in B;
+  Domain: fol_set_members(n)
+  proof
+    thus thesis by Input, FolGraphDef;
+  end;
+  Shape: (for j being set st j in n holds for v being set st v in B holds
+    ex k, z being set st k in n & lib_code(j, v) = fol_pair(k, z))
+  proof
+    let j be set;
+    assume Key: j in n;
+    let v be set;
+    assume Value: v in B;
+    take j, v;
+    thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Rows: (for p being object st p in sub_redirect(E, n, B, b) holds
+    ex k, z being set st k in n & p = fol_pair(k, z))
+  proof
+    let p be object;
+    assume Member: p in sub_redirect(E, n, B, b);
+    Bound: (p in lib_grid(n, B))
+    proof
+      thus thesis by Member, SubRedirectDef;
+    end;
+    thus thesis by Bound, Shape, LibGridDef;
+  end;
+  Total: (for k being set st k in n holds ex z being set st fol_value(sub_redirect(E, n, B, b), k, z))
+  proof
+    let k be set;
+    assume Key: k in n;
+    Keep: (sub_retained(E, B, k) implies sub_occupied(sub_redirect(E, n, B, b), k))
+    proof
+      assume Retained: sub_retained(E, B, k);
+      Existing: (ex x being set st x in B & fol_value(E, k, x))
+      proof
+        thus thesis by Retained, SubRetainedDef;
+      end;
+      Each: (for x being set st x in B holds
+        fol_value(E, k, x) implies sub_occupied(sub_redirect(E, n, B, b), k))
+      proof
+        let x be set;
+        assume Value: x in B;
+        assume Old: fol_value(E, k, x);
+        Row: (ex z being set st fol_value(sub_redirect(E, n, B, b), k, z))
+        proof
+          take x;
+          thus thesis by Key, Retained, Value, Old, FolValueDef, SubRedirectDef, LibGridDef,
+            FolPairDef, LibCodeDef, LibMembersDef;
+        end;
+        thus thesis by Row, SubOccupiedDef;
+      end;
+      thus thesis by Existing, Each;
+    end;
+    Redirect: (not sub_retained(E, B, k) implies sub_occupied(sub_redirect(E, n, B, b), k))
+    proof
+      assume Miss: not sub_retained(E, B, k);
+      Row: (ex z being set st fol_value(sub_redirect(E, n, B, b), k, z))
+      proof
+        take b;
+        thus thesis by Key, Miss, Input, FolValueDef, SubRedirectDef, LibGridDef,
+          FolPairDef, LibCodeDef, LibMembersDef;
+      end;
+      thus thesis by Row, SubOccupiedDef;
+    end;
+    Filled: sub_occupied(sub_redirect(E, n, B, b), k)
+    proof
+      thus thesis by Keep, Redirect;
+    end;
+    thus thesis by Filled, SubOccupiedDef;
+  end;
+  Single: (for k being set st k in n holds for y, z being set st
+    fol_value(sub_redirect(E, n, B, b), k, y) & fol_value(sub_redirect(E, n, B, b), k, z)
+    holds y = z)
+  proof
+    let k be set;
+    assume Key: k in n;
+    let y, z be set;
+    assume Both: fol_value(sub_redirect(E, n, B, b), k, y) &
+      fol_value(sub_redirect(E, n, B, b), k, z);
+    Keep: (sub_retained(E, B, k) implies y = z)
+    proof
+      assume Retained: sub_retained(E, B, k);
+      Old: (fol_value(E, k, y) & fol_value(E, k, z))
+      proof
+        thus thesis by Both, Retained, FolValueDef, SubRedirectDef, FolPairDef, LibCodeDef, LibMembersDef;
+      end;
+      thus thesis by Input, Key, Old, FolGraphDef;
+    end;
+    Redirect: (not sub_retained(E, B, k) implies y = z)
+    proof
+      assume Miss: not sub_retained(E, B, k);
+      Values: (y = b & z = b)
+      proof
+        thus thesis by Both, Miss, FolValueDef, SubRedirectDef, FolPairDef, LibCodeDef, LibMembersDef;
+      end;
+      thus thesis by Values;
+    end;
+    thus thesis by Keep, Redirect;
+  end;
+  thus thesis by Domain, Rows, Total, Single, FolGraphDef;
+end;
+
+definition
+  let E, n, A be set;
+  private pred SubListsDef: sub_lists(E, n, A) means
+    fol_sequence(E, n) &
+      (for x being set holds (x in A iff ex j being set st j in n & fol_value(E, j, x)));
+end;
+
+definition
+  let E, n, x be set;
+  private pred SubPositionDef: sub_position(E, n, x) means
+    ex j being set st j in n & fol_value(E, j, x);
+end;
+
+:: Each retained value keeps every old position, even when it occurs repeatedly.
+theorem PlanRedirectListing:
+  for A, B, b, E, n being set st fol_set_members(B) & fol_subset(B, A) &
+    b in B & sub_lists(E, n, A) holds
+    sub_lists(sub_redirect(E, n, B, b), n, B) & fol_finite(B)
+proof
+  let A, B, b, E, n be set;
+  assume Input: fol_set_members(B) & fol_subset(B, A) & b in B & sub_lists(E, n, A);
+  Original: (fol_natural(n) & fol_graph(E, n))
+  proof
+    thus thesis by Input, SubListsDef, FolSequenceDef;
+  end;
+  Default: (b in B)
+  proof
+    thus thesis by Input;
+  end;
+  Graph: ((fol_graph(E, n) & b in B) implies fol_graph(sub_redirect(E, n, B, b), n))
+  proof
+    thus thesis by PlanRedirectGraph;
+  end;
+  Sequence: fol_sequence(sub_redirect(E, n, B, b), n)
+  proof
+    thus thesis by Default, Original, Graph, FolSequenceDef;
+  end;
+  Range: (for x being set holds (x in B iff sub_position(sub_redirect(E, n, B, b), n, x)))
+  proof
+    let x be set;
+    Forward: (x in B implies sub_position(sub_redirect(E, n, B, b), n, x))
+    proof
+      assume Value: x in B;
+      Included: (x in A)
+      proof
+        thus thesis by Input, Value, FolSubsetDef;
+      end;
+      RangeAtX: (x in A iff sub_position(E, n, x))
+      proof
+        thus thesis by Input, SubListsDef, SubPositionDef;
+      end;
+      Located: sub_position(E, n, x)
+      proof
+        thus thesis by Included, RangeAtX;
+      end;
+      OldPosition: (ex j being set st j in n & fol_value(E, j, x))
+      proof
+        thus thesis by Located, SubPositionDef;
+      end;
+      Each: (for k being set st k in n holds fol_value(E, k, x) implies
+        sub_position(sub_redirect(E, n, B, b), n, x))
+      proof
+        let k be set;
+        assume Key: k in n;
+        assume Old: fol_value(E, k, x);
+        Source: (ex y being set st y in B & fol_value(E, k, y))
+        proof
+          take x;
+          thus thesis by Value, Old;
+        end;
+        Retained: sub_retained(E, B, k)
+        proof
+          thus thesis by Source, SubRetainedDef;
+        end;
+        NewPosition: (ex j being set st j in n & fol_value(sub_redirect(E, n, B, b), j, x))
+        proof
+          take k;
+          thus thesis by Key, Value, Old, Retained, FolValueDef, SubRedirectDef, LibGridDef,
+            FolPairDef, LibCodeDef, LibMembersDef;
+        end;
+        thus thesis by NewPosition, SubPositionDef;
+      end;
+      thus thesis by OldPosition, Each;
+    end;
+    Reverse: (sub_position(sub_redirect(E, n, B, b), n, x) implies x in B)
+    proof
+      thus thesis by SubPositionDef, FolValueDef, SubRedirectDef, LibGridDef,
+        FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  Listing: sub_lists(sub_redirect(E, n, B, b), n, B)
+  proof
+    thus thesis by Sequence, Range, SubListsDef, SubPositionDef;
+  end;
+  Witness: (ex T, m being set st sub_lists(T, m, B))
+  proof
+    take sub_redirect(E, n, B, b), n;
+    thus thesis by Listing;
+  end;
+  Finite: fol_finite(B)
+  proof
+    thus thesis by Input, Witness, SubListsDef, FolFiniteDef;
+  end;
+  thus thesis by Listing, Finite;
+end;
+
+definition
+  let B be set;
+  private pred SubInhabitedDef: sub_inhabited(B) means ex b being set st b in B;
+end;
+
+:: No default value is available here. Use the empty graph at length zero.
+theorem PlanFiniteEmpty:
+  for B being set st fol_set_members(B) & not sub_inhabited(B) holds fol_finite(B)
+proof
+  let B be set;
+  assume Input: fol_set_members(B) & not sub_inhabited(B);
+  Range: (for x being set holds (x in B iff
+    ex i being set st i in fol_zero & fol_value(fol_zero, i, x)))
+  proof
+    let x be set;
+    Present: (x in B implies sub_inhabited(B))
+    proof
+      assume Member: x in B;
+      Found: (ex b being set st b in B)
+      proof
+        take x;
+        thus thesis by Member;
+      end;
+      thus thesis by Found, SubInhabitedDef;
+    end;
+    thus thesis by Input, Present, FolZeroDef;
+  end;
+  :: As in AbsentIsNone, every subset of zero is empty.
+  Bounds: (for A being set st fol_subset(A, fol_zero) & A <> fol_zero holds
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, fol_zero) & A <> fol_zero;
+    Empty: (A = fol_zero)
+    proof
+      thus thesis by Part, FolSubsetDef, FolZeroDef;
+    end;
+    thus thesis by Part, Empty;
+  end;
+  Sequence: fol_sequence(fol_zero, fol_zero)
+  proof
+    thus thesis by Bounds, FolNaturalDef, FolTransitiveDef, FolSetMembersDef, FolZeroDef,
+      FolSequenceDef, FolGraphDef;
+  end;
+  Witness: (ex R, n being set st fol_sequence(R, n) &
+    (for y being set holds (y in B iff ex i being set st i in n & fol_value(R, i, y))))
+  proof
+    take fol_zero, fol_zero;
+    thus thesis by Sequence, Range;
+  end;
+  thus thesis by Input, Witness, FolFiniteDef;
+end;
+
+theorem PlanFiniteSubset:
+  for A, B being set st fol_finite(A) & fol_subset(B, A) holds fol_finite(B)
+proof
+  let A, B be set;
+  assume Input: fol_finite(A) & fol_subset(B, A);
+  Included: fol_subset(B, A)
+  proof
+    thus thesis by Input;
+  end;
+  Sets: fol_set_members(B)
+  proof
+    thus thesis by Input, FolFiniteDef, FolSubsetDef, FolSetMembersDef;
+  end;
+  Empty: (not sub_inhabited(B) implies fol_finite(B))
+  proof
+    assume None: not sub_inhabited(B);
+    Base: ((fol_set_members(B) & not sub_inhabited(B)) implies fol_finite(B))
+    proof
+      thus thesis by PlanFiniteEmpty;
+    end;
+    thus thesis by Sets, None, Base;
+  end;
+  Nonempty: (sub_inhabited(B) implies fol_finite(B))
+  proof
+    assume Found: sub_inhabited(B);
+    Any: (for b being set st b in B holds fol_finite(B))
+    proof
+      let b be set;
+      assume Member: b in B;
+      :: The two membership guards hold for every E and n.
+      Source: (ex E, n being set st E in lib_members(E, E) & n in lib_members(E, n) &
+        sub_lists(E, n, A))
+      proof
+        thus thesis by Input, FolFiniteDef, SubListsDef, LibMembersDef;
+      end;
+      Each: (for E being set st E in lib_members(E, E) holds
+        for n being set st n in lib_members(E, n) holds
+        sub_lists(E, n, A) implies fol_finite(B))
+      proof
+        let E be set;
+        assume First: E in lib_members(E, E);
+        let n be set;
+        assume Second: n in lib_members(E, n);
+        assume Listing: sub_lists(E, n, A);
+        Step: ((fol_set_members(B) & fol_subset(B, A) & b in B & sub_lists(E, n, A)) implies
+          sub_lists(sub_redirect(E, n, B, b), n, B) & fol_finite(B))
+        proof
+          thus thesis by PlanRedirectListing;
+        end;
+        Witness: (ex T, m being set st sub_lists(T, m, B))
+        proof
+          take sub_redirect(E, n, B, b), n;
+          thus thesis by Sets, Included, Member, Listing, Step;
+        end;
+        thus thesis by Sets, Witness, SubListsDef, FolFiniteDef;
+      end;
+      thus thesis by Source, Each;
+    end;
+    thus thesis by Found, Any, SubInhabitedDef;
+  end;
+  thus thesis by Empty, Nonempty;
+end;
+
+:: The domain law covers every object, even before using either graph.
+theorem PlanRemoveDomain:
+  for R, A, k, T, B, U, C being set st lib_remove(R, A, k, T, B) &
+    lib_remove(R, A, k, U, C) holds B = C
+proof
+  let R, A, k, T, B, U, C be set;
+  assume Both: lib_remove(R, A, k, T, B) & lib_remove(R, A, k, U, C);
+  Representative: (ex D being set st D = B &
+    (for p being object holds (p in D iff p in C)))
+  proof
+    take B;
+    Members: (for p being object holds (p in B iff p in C))
+    proof
+      let p be object;
+      First: (p in B iff p in A & p <> k)
+      proof
+        thus thesis by Both, LibRemoveDef;
+      end;
+      Second: (p in C iff p in A & p <> k)
+      proof
+        thus thesis by Both, LibRemoveDef;
+      end;
+      thus thesis by First, Second;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Representative;
+end;
+
+:: Exact graph equality from #206, through PlanGraphEquality.
+:: The last premise of collection_lemmas.miz, line 217, verbatim.
+definition
+  let R, T, A be set;
+  pred LibRowTransferDef: lib_row_transfer(R, T, A) means
+    for x, y being set st x in A & fol_value(R, x, y) holds fol_value(T, x, y);
+end;
+
+:: As in EcFreshRows, bind the value using its own singleton.
+:: This works even when the domain contains none of the stored values.
+definition
+  let y be set;
+  private func LibRowSingletonDef: lib_row_singleton(y) -> set means
+    for z being object holds (z in it iff z = y);
+end;
+
+:: Shape excludes junk objects. No graph condition on the destination is needed.
+theorem PlanGraphForward:
+  for R, T, A being set st fol_graph(R, A) & lib_row_transfer(R, T, A)
+  holds fol_subset(R, T)
+proof
+  let R, T, A be set;
+  assume Input: fol_graph(R, A) & lib_row_transfer(R, T, A);
+  Included: (for p being object st p in R holds p in T)
+  proof
+    let p be object;
+    assume Member: p in R;
+    Shape: (ex x, y being set st x in A & y in lib_row_singleton(y) & p = fol_pair(x, y))
+    proof
+      thus thesis by Input, Member, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for x being set st x in A holds for y being set st y in lib_row_singleton(y)
+      holds p = fol_pair(x, y) implies p in T)
+    proof
+      let x be set;
+      assume Key: x in A;
+      let y be set;
+      assume Guard: y in lib_row_singleton(y);
+      assume Code: p = fol_pair(x, y);
+      Stored: fol_value(R, x, y)
+      proof
+        thus thesis by Member, Code, FolValueDef;
+      end;
+      AtRow: (x in A & ((x in A & fol_value(R, x, y)) implies fol_value(T, x, y)))
+      proof
+        thus thesis by Key, Stored, Input, LibRowTransferDef;
+      end;
+      Copied: (ex v being set st v = y & fol_value(T, x, v))
+      proof
+        take y;
+        thus thesis by Key, Stored, AtRow;
+      end;
+      thus thesis by Code, Copied, FolValueDef;
+    end;
+    thus thesis by Shape, Each;
+  end;
+  thus thesis by Included, FolSubsetDef;
+end;
+
+:: At a key of T, totality supplies a value of R at that same key.
+:: Transfer it to T before invoking functionality. Then reuse the object argument.
+theorem PlanGraphBackward:
+  for R, T, A being set st fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A)
+  holds fol_subset(T, R)
+proof
+  let R, T, A be set;
+  assume Input: fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A);
+  Source: fol_graph(R, A)
+  proof
+    thus thesis by Input;
+  end;
+  Target: fol_graph(T, A)
+  proof
+    thus thesis by Input;
+  end;
+  Rows: (for x, y being set st x in A & fol_value(T, x, y) holds fol_value(R, x, y))
+  proof
+    let x, y be set;
+    assume Row: x in A & fol_value(T, x, y);
+    Found: (ex v being set st v in lib_row_singleton(v) & fol_value(R, x, v))
+    proof
+      thus thesis by Source, Row, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for v being set st v in lib_row_singleton(v) holds
+      fol_value(R, x, v) implies fol_value(R, x, y))
+    proof
+      let v be set;
+      assume Guard: v in lib_row_singleton(v);
+      assume Stored: fol_value(R, x, v);
+      AtRow: (x in A & ((x in A & fol_value(R, x, v)) implies fol_value(T, x, v)))
+      proof
+        thus thesis by Row, Stored, Input, LibRowTransferDef;
+      end;
+      Transferred: fol_value(T, x, v)
+      proof
+        thus thesis by Stored, AtRow;
+      end;
+      Same: (v = y)
+      proof
+        thus thesis by Target, Row, Transferred, FolGraphDef;
+      end;
+      Original: (ex w being set st w = y & fol_value(R, x, w))
+      proof
+        take v;
+        thus thesis by Same, Stored;
+      end;
+      thus thesis by Original;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Reverse: lib_row_transfer(T, R, A)
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Include: ((fol_graph(T, A) & lib_row_transfer(T, R, A)) implies fol_subset(T, R))
+  proof
+    thus thesis by PlanGraphForward;
+  end;
+  thus thesis by Target, Reverse, Include;
+end;
+
+theorem PlanGraphEquality:
+  for R, T, A being set st fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A)
+  holds R = T
+proof
+  let R, T, A be set;
+  assume Input: fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A);
+  Forward: ((fol_graph(R, A) & lib_row_transfer(R, T, A)) implies fol_subset(R, T))
+  proof
+    thus thesis by PlanGraphForward;
+  end;
+  Backward: ((fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A))
+    implies fol_subset(T, R))
+  proof
+    thus thesis by PlanGraphBackward;
+  end;
+  Both: (fol_subset(R, T) & fol_subset(T, R))
+  proof
+    thus thesis by Input, Forward, Backward;
+  end;
+  Representative: (ex S being set st S = R &
+    (for p being object holds (p in S iff p in T)))
+  proof
+    take R;
+    Members: (for p being object holds (p in R iff p in T))
+    proof
+      let p be object;
+      thus thesis by Both, FolSubsetDef;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Representative;
+end;
+
+:: Compare both outputs on the common domain, through the original row.
+theorem PlanRemoveTransfer:
+  for R, A, k, T, B, U being set st lib_remove(R, A, k, T, B) &
+    lib_remove(R, A, k, U, B) holds lib_row_transfer(T, U, B)
+proof
+  let R, A, k, T, B, U be set;
+  assume Both: lib_remove(R, A, k, T, B) & lib_remove(R, A, k, U, B);
+  Rows: (for x, y being set st x in B & fol_value(T, x, y) holds fol_value(U, x, y))
+  proof
+    let x, y be set;
+    assume Row: x in B & fol_value(T, x, y);
+    Source: (x in B & (x in B implies (fol_value(T, x, y) iff fol_value(R, x, y))))
+    proof
+      thus thesis by Row, Both, LibRemoveDef;
+    end;
+    Old: fol_value(R, x, y)
+    proof
+      thus thesis by Row, Source;
+    end;
+    Target: (x in B & (x in B implies (fol_value(U, x, y) iff fol_value(R, x, y))))
+    proof
+      thus thesis by Row, Old, Both, LibRemoveDef;
+    end;
+    Copied: (ex v being set st v = y & fol_value(U, x, v))
+    proof
+      take y;
+      thus thesis by Old, Target;
+    end;
+    thus thesis by Copied;
+  end;
+  thus thesis by Rows, LibRowTransferDef;
+end;
+
+theorem PlanRemoveUnique:
+  for R, A, k being set holds
+    (for T, B, U, C being set st lib_remove(R, A, k, T, B) &
+      lib_remove(R, A, k, U, C) holds T = U & B = C)
+proof
+  let R, A, k be set;
+  let T, B, U, C be set;
+  assume Both: lib_remove(R, A, k, T, B) & lib_remove(R, A, k, U, C);
+  Identify: ((lib_remove(R, A, k, T, B) & lib_remove(R, A, k, U, C)) implies B = C)
+  proof
+    thus thesis by PlanRemoveDomain;
+  end;
+  Domain: (B = C)
+  proof
+    thus thesis by Both, Identify;
+  end;
+  Common: (lib_remove(R, A, k, T, B) & lib_remove(R, A, k, U, B))
+  proof
+    thus thesis by Both, Domain;
+  end;
+  Graphs: (fol_graph(T, B) & fol_graph(U, B))
+  proof
+    thus thesis by Common, LibRemoveDef, LibMapDef;
+  end;
+  Transfer: ((lib_remove(R, A, k, T, B) & lib_remove(R, A, k, U, B)) implies
+    lib_row_transfer(T, U, B))
+  proof
+    thus thesis by PlanRemoveTransfer;
+  end;
+  Equal: ((fol_graph(T, B) & fol_graph(U, B) & lib_row_transfer(T, U, B)) implies T = U)
+  proof
+    thus thesis by PlanGraphEquality;
+  end;
+  Shared: (ex S being set st S = T & S = U)
+  proof
+    take T;
+    thus thesis by Common, Graphs, Transfer, Equal;
+  end;
+  thus thesis by Shared, Domain;
+end;
+
+:: Use the two separations and graph construction of PlanRemoveGraph.
+definition
+  let A, k be set;
+  private func LibWithoutDef: lib_without(A, k) -> set means
+    for p being object holds p in it iff p in A & p <> k;
+end;
+
+:: The separation in collection_lemmas.miz, lines 78-84, needs no order on m.
+definition
+  let R, m be set;
+  private func LibPrefixRowsDef: lib_prefix_rows(R, m) -> set means
+    for p being object holds p in it iff p in R &
+      (ex i being set st i in m & p in R &
+        (ex x being set st fol_value(R, i, x) & x in {i, x} & p = fol_pair(i, x)));
+end;
+
+theorem PlanRemoveExistsUnique:
+  for R, A, k being set st lib_map(R, A) holds
+    (ex T, B being set st lib_remove(R, A, k, T, B)) &
+    (for T, B, U, C being set st lib_remove(R, A, k, T, B) &
+      lib_remove(R, A, k, U, C) holds T = U & B = C)
+proof
+  let R, A, k be set;
+  assume Input: lib_map(R, A);
+  Old: (fol_graph(R, A))
+  proof
+    thus thesis by Input, LibMapDef;
+  end;
+  Keys: (for p being object holds (p in lib_without(A, k) iff p in A & p <> k))
+  proof
+    thus thesis by LibWithoutDef;
+  end;
+  Included: (for i being set st i in lib_without(A, k) holds i in A)
+  proof
+    thus thesis by LibWithoutDef;
+  end;
+  Sets: (fol_set_members(lib_without(A, k)))
+  proof
+    thus thesis by Old, FolGraphDef, FolSetMembersDef, LibWithoutDef;
+  end;
+  Shape: (for a being set st a in lib_without(A, k) holds
+    for b being set st b in {a, b} holds
+      ex i, x being set st i in lib_without(A, k) & fol_pair(a, b) = fol_pair(i, x))
+  proof
+    let a be set;
+    assume Key: a in lib_without(A, k);
+    let b be set;
+    assume Member: b in {a, b};
+    take a, b;
+    thus thesis by Key;
+  end;
+  Rows: (for p being object st p in lib_prefix_rows(R, lib_without(A, k)) holds
+    ex i, x being set st i in lib_without(A, k) & p = fol_pair(i, x))
+  proof
+    thus thesis by Shape, FolValueDef, LibPrefixRowsDef;
+  end;
+  :: A retained key has its old value. Every retained row belongs to R.
+  Graph: (fol_graph(lib_prefix_rows(R, lib_without(A, k)), lib_without(A, k)) &
+    (for i, x being set st i in lib_without(A, k) holds
+      (fol_value(lib_prefix_rows(R, lib_without(A, k)), i, x) iff fol_value(R, i, x))))
+  proof
+    thus thesis by Rows, Sets, Included, Old, FolGraphDef, FolValueDef, LibPrefixRowsDef;
+  end;
+  :: Finiteness concerns this very domain, including when it is empty.
+  Part: fol_subset(lib_without(A, k), A)
+  proof
+    thus thesis by LibWithoutDef, FolSubsetDef;
+  end;
+  Closure: ((fol_finite(A) & fol_subset(lib_without(A, k), A)) implies
+    fol_finite(lib_without(A, k)))
+  proof
+    thus thesis by PlanFiniteSubset;
+  end;
+  Finite: fol_finite(lib_without(A, k))
+  proof
+    thus thesis by Input, LibMapDef, Part, Closure;
+  end;
+  Witness: (ex T, B being set st lib_remove(R, A, k, T, B))
+  proof
+    take lib_prefix_rows(R, lib_without(A, k)), lib_without(A, k);
+    thus thesis by Input, Keys, Graph, Finite, LibMapDef, LibRemoveDef;
+  end;
+  Unique: (for T, B, U, C being set st lib_remove(R, A, k, T, B) &
+    lib_remove(R, A, k, U, C) holds T = U & B = C)
+  proof
+    thus thesis by PlanRemoveUnique;
+  end;
+  thus thesis by Witness, Unique;
+end;
