@@ -1,0 +1,242 @@
+:: ASSURE-06 (#39). Same-entry continuation, see successor_monotone.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 14 and 16.
+
+:: Only the extrema clauses of #193 are needed here. A need not itself be natural.
+theorem PlanNaturalSubsetMinimum:
+  for q, A being set st fol_natural(q) & fol_subset(A, q) & A <> fol_zero holds
+    ex m being set st m in A &
+      (for x being set st x in A holds m = x or m in x)
+proof
+  let q, A be set;
+  assume Input: fol_natural(q) & fol_subset(A, q) & A <> fol_zero;
+  Instance: (fol_natural(q) implies lib_extrema_clause(q, A))
+  proof
+    thus thesis by LibNaturalExtremaClause;
+  end;
+  Clause: lib_extrema_clause(q, A)
+  proof
+    thus thesis by Input, Instance;
+  end;
+  Apply: ((lib_extrema_clause(q, A) & fol_subset(A, q) & A <> fol_zero)
+    implies lib_has_extrema(A))
+  proof
+    thus thesis by LibApplyExtremaClause;
+  end;
+  Extrema: (ex B being set st B = A & lib_has_extrema(B))
+  proof
+    take A;
+    thus thesis by Input, Clause, Apply;
+  end;
+  Both: lib_has_extrema(A)
+  proof
+    thus thesis by Extrema;
+  end;
+  Minimum: (lib_has_extrema(A) implies
+    ex m being set st m in A &
+      (for x being set st x in A holds m = x or m in x))
+  proof
+    thus thesis by LibExtremaMinimum;
+  end;
+  thus thesis by Both, Minimum, LibHasExtremaDef;
+end;
+
+:: Separate the least members so that one membership carries both minimum clauses.
+definition
+  let S be set;
+  private pred PlanInhabitedDef: plan_inhabited(S) means ex m being set st m in S;
+end;
+
+definition
+  let A be set;
+  private func PlanMinimaDef: plan_minima(A) -> set means
+    for z being object holds (z in it iff z in A &
+      (for x being set st x in A holds z = x or z in x));
+end;
+
+theorem PlanStrictCutMinimaInhabited:
+  for a, b, q being set st a in b & fol_successor(b, q) holds
+    plan_inhabited(plan_minima(plan_successor_cut(a, q)))
+proof
+  let a, b, q be set;
+  assume Input: a in b & fol_successor(b, q);
+  Natural: fol_natural(q)
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Minimum: (for n, A being set st fol_natural(n) & fol_subset(A, n) & A <> fol_zero holds
+    ex m being set st m in A &
+      (for x being set st x in A holds m = x or m in x))
+  proof
+    thus thesis by PlanNaturalSubsetMinimum;
+  end;
+  Minima: (for A being set st fol_subset(A, q) & A <> fol_zero holds
+    plan_inhabited(plan_minima(A)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, q) & A <> fol_zero;
+    AtA: (fol_natural(q) & ((fol_natural(q) & fol_subset(A, q) & A <> fol_zero)
+      implies plan_inhabited(plan_minima(A))))
+    proof
+      thus thesis by Natural, Minimum, PlanInhabitedDef, PlanMinimaDef;
+    end;
+    thus thesis by Natural, Part, AtA;
+  end;
+  CutLaw: ((a in b & fol_successor(b, q)) implies
+    (fol_subset(plan_successor_cut(a, q), q) & plan_successor_cut(a, q) <> fol_zero))
+  proof
+    thus thesis by PlanStrictSuccessorCutNonempty;
+  end;
+  Cut: (fol_subset(plan_successor_cut(a, q), q) & plan_successor_cut(a, q) <> fol_zero)
+  proof
+    thus thesis by Input, CutLaw;
+  end;
+  AtCut: ((fol_subset(plan_successor_cut(a, q), q) & plan_successor_cut(a, q) <> fol_zero)
+    implies plan_inhabited(plan_minima(plan_successor_cut(a, q))))
+  proof
+    thus thesis by Minima;
+  end;
+  Result: (ex A being set st A = plan_successor_cut(a, q) & plan_inhabited(plan_minima(A)))
+  proof
+    take plan_successor_cut(a, q);
+    thus thesis by Cut, AtCut;
+  end;
+  thus thesis by Result;
+end;
+
+:: Conversion at the selected m, independent of how the minimum was obtained.
+theorem PlanCutMinimumLeast:
+  for m, a, q being set st m in plan_minima(plan_successor_cut(a, q))
+  holds plan_successor_least(m, a, q)
+  by PlanMinimaDef, PlanSuccessorLeastDef;
+
+theorem PlanStrictSuccessorCutMinimum:
+  for a, b, q being set st a in b & fol_successor(b, q) holds
+    ex m being set st plan_successor_least(m, a, q)
+proof
+  let a, b, q be set;
+  assume Input: a in b & fol_successor(b, q);
+  Law: ((a in b & fol_successor(b, q)) implies
+    plan_inhabited(plan_minima(plan_successor_cut(a, q))))
+  proof
+    thus thesis by PlanStrictCutMinimaInhabited;
+  end;
+  Found: plan_inhabited(plan_minima(plan_successor_cut(a, q)))
+  proof
+    thus thesis by Input, Law;
+  end;
+  Each: (for m being set st m in plan_minima(plan_successor_cut(a, q)) holds
+    ex r being set st plan_successor_least(r, a, q))
+  proof
+    let m be set;
+    assume Key: m in plan_minima(plan_successor_cut(a, q));
+    Convert: (m in plan_minima(plan_successor_cut(a, q)) implies
+      plan_successor_least(m, a, q))
+    proof
+      thus thesis by PlanCutMinimumLeast;
+    end;
+    take m;
+    thus thesis by Key, Convert;
+  end;
+  thus thesis by Found, Each, PlanInhabitedDef;
+end;
+
+:: Eliminate the inhabited separation without mentioning an upper predecessor b.
+theorem PlanSuccessorInFromMinima:
+  for a, p, q being set st fol_natural(q) & fol_successor(a, p) &
+    plan_inhabited(plan_minima(plan_successor_cut(a, q)))
+  holds p in q
+proof
+  let a, p, q be set;
+  assume Data: fol_natural(q) & fol_successor(a, p) &
+    plan_inhabited(plan_minima(plan_successor_cut(a, q)));
+  Each: (for m being set st m in plan_minima(plan_successor_cut(a, q)) holds p in q)
+  proof
+    let m be set;
+    assume Key: m in plan_minima(plan_successor_cut(a, q));
+    Convert: (m in plan_minima(plan_successor_cut(a, q)) implies
+      plan_successor_least(m, a, q))
+    proof
+      thus thesis by PlanCutMinimumLeast;
+    end;
+    Minimum: (ex r being set st r = m & plan_successor_least(r, a, q))
+    proof
+      take m;
+      thus thesis by Key, Convert;
+    end;
+    Apply: ((fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q))
+      implies p in q)
+    proof
+      thus thesis by PlanLeastCutSuccessorIn;
+    end;
+    thus thesis by Data, Minimum, Apply;
+  end;
+  thus thesis by Data, Each, PlanInhabitedDef;
+end;
+
+theorem PlanSuccessorMonotone:
+  for a, p, b, q being set st fol_successor(a, p) & fol_successor(b, q) &
+    (a in b or a = b) holds p in q or p = q
+proof
+  let a, p, b, q be set;
+  assume Data: fol_successor(a, p) & fol_successor(b, q) & (a in b or a = b);
+  First: fol_successor(a, p)
+  proof
+    thus thesis by Data;
+  end;
+  Second: fol_successor(b, q)
+  proof
+    thus thesis by Data;
+  end;
+  Strict: (a in b implies p in q)
+  proof
+    assume Earlier: a in b;
+    Natural: fol_natural(q)
+    proof
+      thus thesis by Second, FolSuccessorDef;
+    end;
+    CutLaw: ((a in b & fol_successor(b, q)) implies
+      plan_inhabited(plan_minima(plan_successor_cut(a, q))))
+    proof
+      thus thesis by PlanStrictCutMinimaInhabited;
+    end;
+    Found: plan_inhabited(plan_minima(plan_successor_cut(a, q)))
+    proof
+      thus thesis by Earlier, Second, CutLaw;
+    end;
+    Apply: ((fol_natural(q) & fol_successor(a, p) &
+      plan_inhabited(plan_minima(plan_successor_cut(a, q)))) implies p in q)
+    proof
+      thus thesis by PlanSuccessorInFromMinima;
+    end;
+    thus thesis by Natural, First, Found, Apply;
+  end;
+  Equal: (a = b implies p = q)
+  proof
+    assume Bases: a = b;
+    Representative: (ex r being set st r = p &
+      (for x being object holds (x in r iff x in q)))
+    proof
+      take p;
+      SameMembers: (for x being object holds (x in p iff x in q))
+      proof
+        let x be object;
+        Left: (x in p iff x in a or x = a)
+        proof
+          thus thesis by First, FolSuccessorDef;
+        end;
+        Right: (x in q iff x in b or x = b)
+        proof
+          thus thesis by Second, FolSuccessorDef;
+        end;
+        thus thesis by Bases, Left, Right;
+      end;
+      thus thesis by SameMembers;
+    end;
+    thus thesis by Representative;
+  end;
+  Cases: (a in b or a = b)
+  proof
+    thus thesis by Data;
+  end;
+  thus thesis by Cases, Strict, Equal;
+end;
