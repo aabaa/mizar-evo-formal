@@ -1,0 +1,342 @@
+:: ASSURE-06 (#39 P0). Exact image at a fixed concatenation stage.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 13, 14 and 16.
+import ..fol.syntax, .integers, .collections;
+
+:: Both branches are bounded. The carrier includes every object in either set.
+definition
+  let A, B be set;
+  private func UnionCarrierDef: union_carrier(A, B) -> set means
+    for x being object holds (x in it iff x in A or x in B);
+end;
+
+:: These five predicates have the bodies of the #117 construction invariant.
+definition
+  let n, i, k be set;
+  private pred ConcatOffsetDef: concat_offset(n, i, k) means
+    ex j being set st j in i & lib_nat_add(n, j, k);
+end;
+
+definition
+  let n, i, c be set;
+  private pred ConcatCoverDef: concat_cover(n, i, c) means
+    for k being set st k in c holds k in n or concat_offset(n, i, k);
+end;
+
+definition
+  let A, n, U, c be set;
+  private pred ConcatLeftDef: concat_left(A, n, U, c) means
+    for k, x being set st k in n holds
+      k in c & (fol_value(U, k, x) iff fol_value(A, k, x));
+end;
+
+definition
+  let n, B, i, U, c be set;
+  private pred ConcatRightDef: concat_right(n, B, i, U, c) means
+    for j, k, x being set st j in i & lib_nat_add(n, j, k) holds
+      k in c & (fol_value(U, k, x) iff fol_value(B, j, x));
+end;
+
+definition
+  let A, n, B, i, U, c be set;
+  private pred ConcatStageDef: concat_stage(A, n, B, i, U, c) means
+    lib_nat_add(n, i, c) & fol_sequence(U, c) & concat_cover(n, i, c) &
+    concat_left(A, n, U, c) & concat_right(n, B, i, U, c);
+end;
+
+:: No distinctness clause. Occurrences in the two sequences may overlap.
+definition
+  let E, n, x be set;
+  private pred UnionOccursDef: union_occurs(E, n, x) means
+    ex k being set st k in n & fol_value(E, k, x);
+end;
+
+:: Coverage is essential in this direction. No existence of shifts is needed.
+theorem PlanUnionCoverage:
+  for E, n, F, m, U, c, x being set st concat_stage(E, n, F, m, U, c) &
+    union_occurs(U, c, x) holds union_occurs(E, n, x) or union_occurs(F, m, x)
+proof
+  let E, n, F, m, U, c, x be set;
+  assume Input: concat_stage(E, n, F, m, U, c) & union_occurs(U, c, x);
+  Cover: concat_cover(n, m, c)
+  proof
+    thus thesis by Input, ConcatStageDef;
+  end;
+  Row: (ex k being set st k in c & fol_value(U, k, x))
+  proof
+    thus thesis by Input, UnionOccursDef;
+  end;
+  Each: (for k being set st k in c holds fol_value(U, k, x) implies
+    union_occurs(E, n, x) or union_occurs(F, m, x))
+  proof
+    let k be set;
+    assume Key: k in c;
+    assume Value: fol_value(U, k, x);
+    Split: (k in n or concat_offset(n, m, k))
+    proof
+      thus thesis by Key, Cover, ConcatCoverDef;
+    end;
+    Left: (k in n implies union_occurs(E, n, x))
+    proof
+      assume Before: k in n;
+      Law: (k in n & (k in n implies k in c & (fol_value(U, k, x) iff fol_value(E, k, x))))
+      proof
+        thus thesis by Before, Input, ConcatStageDef, ConcatLeftDef;
+      end;
+      Found: (ex i being set st i in n & fol_value(E, i, x))
+      proof
+        take k;
+        thus thesis by Before, Value, Law;
+      end;
+      thus thesis by Found, UnionOccursDef;
+    end;
+    Right: (concat_offset(n, m, k) implies union_occurs(F, m, x))
+    proof
+      assume Offset: concat_offset(n, m, k);
+      Back: (for j being set st j in m holds lib_nat_add(n, j, k) implies union_occurs(F, m, x))
+      proof
+        let j be set;
+        assume Before: j in m;
+        assume Sum: lib_nat_add(n, j, k);
+        Law: (j in m & (j in m & lib_nat_add(n, j, k) implies
+          k in c & (fol_value(U, k, x) iff fol_value(F, j, x))))
+        proof
+          thus thesis by Before, Input, ConcatStageDef, ConcatRightDef;
+        end;
+        Found: (ex i being set st i in m & fol_value(F, i, x))
+        proof
+          take j;
+          thus thesis by Before, Sum, Value, Law;
+        end;
+        thus thesis by Found, UnionOccursDef;
+      end;
+      thus thesis by Offset, Back, ConcatOffsetDef;
+    end;
+    thus thesis by Split, Left, Right;
+  end;
+  thus thesis by Row, Each;
+end;
+
+:: Only existence at this n and these j is needed, with no choice of a function.
+definition
+  let n, m be set;
+  private pred UnionShiftsDef: union_shifts(n, m) means
+    for j being set st j in m holds ex k being set st lib_nat_add(n, j, k);
+end;
+
+definition
+  let j, k be set;
+  private func UnionPairDef: union_pair(j, k) -> set means
+    for t being object holds t in it iff t = j or t = k;
+end;
+
+theorem PlanUnionImage:
+  for E, n, F, m, U, c, x being set st concat_stage(E, n, F, m, U, c) &
+    union_shifts(n, m) holds
+    (union_occurs(U, c, x) iff union_occurs(E, n, x) or union_occurs(F, m, x))
+proof
+  let E, n, F, m, U, c, x be set;
+  assume Input: concat_stage(E, n, F, m, U, c) & union_shifts(n, m);
+  Left: (union_occurs(E, n, x) implies union_occurs(U, c, x))
+  proof
+    assume Hit: union_occurs(E, n, x);
+    Keep: (for k being set st k in n holds fol_value(E, k, x) implies union_occurs(U, c, x))
+    proof
+      let k be set;
+      assume Key: k in n;
+      assume Value: fol_value(E, k, x);
+      Law: (k in n & (k in n implies k in c & (fol_value(U, k, x) iff fol_value(E, k, x))))
+      proof
+        thus thesis by Key, Input, ConcatStageDef, ConcatLeftDef;
+      end;
+      Found: (ex i being set st i in c & fol_value(U, i, x))
+      proof
+        take k;
+        thus thesis by Value, Law;
+      end;
+      thus thesis by Found, UnionOccursDef;
+    end;
+    Row: (ex k being set st k in n & fol_value(E, k, x))
+    proof
+      thus thesis by Hit, UnionOccursDef;
+    end;
+    thus thesis by Row, Keep;
+  end;
+  Right: (union_occurs(F, m, x) implies union_occurs(U, c, x))
+  proof
+    assume Hit: union_occurs(F, m, x);
+    Copy: (for j being set st j in m holds fol_value(F, j, x) implies union_occurs(U, c, x))
+    proof
+      let j be set;
+      assume Key: j in m;
+      assume Value: fol_value(F, j, x);
+      :: k in {j,k} is unconditional. Keep the same k throughout the transfer.
+      Offset: (ex k being set st k in union_pair(j, k) & lib_nat_add(n, j, k))
+      proof
+        thus thesis by Key, Input, UnionShiftsDef, UnionPairDef;
+      end;
+      Shift: (for k being set st k in union_pair(j, k) holds
+        lib_nat_add(n, j, k) implies union_occurs(U, c, x))
+      proof
+        let k be set;
+        assume Bound: k in union_pair(j, k);
+        assume Sum: lib_nat_add(n, j, k);
+        Law: (j in m & (j in m & lib_nat_add(n, j, k) implies
+          k in c & (fol_value(U, k, x) iff fol_value(F, j, x))))
+        proof
+          thus thesis by Key, Input, ConcatStageDef, ConcatRightDef;
+        end;
+        Found: (ex i being set st i in c & fol_value(U, i, x))
+        proof
+          take k;
+          thus thesis by Sum, Value, Law;
+        end;
+        thus thesis by Found, UnionOccursDef;
+      end;
+      thus thesis by Offset, Shift;
+    end;
+    Row: (ex j being set st j in m & fol_value(F, j, x))
+    proof
+      thus thesis by Hit, UnionOccursDef;
+    end;
+    thus thesis by Row, Copy;
+  end;
+  Reverse: (concat_stage(E, n, F, m, U, c) & union_occurs(U, c, x) implies
+    union_occurs(E, n, x) or union_occurs(F, m, x))
+  proof
+    thus thesis by PlanUnionCoverage;
+  end;
+  thus thesis by Input, Left, Right, Reverse;
+end;
+
+definition
+  let E, n, A be set;
+  private pred UnionListsDef: union_lists(E, n, A) means
+    fol_sequence(E, n) & (for x being set holds (x in A iff union_occurs(E, n, x)));
+end;
+
+definition
+  let A, B, E, n, F, m be set;
+  private pred UnionSourcesDef: union_sources(A, B, E, n, F, m) means
+    fol_finite(A) & fol_finite(B) & union_lists(E, n, A) & union_lists(F, m, B);
+end;
+
+:: Use the same U and c in the exact image and in FolFiniteDef.
+theorem PlanUnionAtStage:
+  for A, B, E, n, F, m, U, c being set st union_sources(A, B, E, n, F, m) &
+    concat_stage(E, n, F, m, U, c) & union_shifts(n, m) holds
+    union_lists(U, c, union_carrier(A, B)) & lib_union(A, B, union_carrier(A, B))
+proof
+  let A, B, E, n, F, m, U, c be set;
+  assume Input: union_sources(A, B, E, n, F, m) &
+    concat_stage(E, n, F, m, U, c) & union_shifts(n, m);
+  Finite: (fol_finite(A) & fol_finite(B))
+  proof
+    thus thesis by Input, UnionSourcesDef;
+  end;
+  Members: (fol_set_members(A) & fol_set_members(B))
+  proof
+    thus thesis by Finite, FolFiniteDef;
+  end;
+  Sets: fol_set_members(union_carrier(A, B))
+  proof
+    thus thesis by Members, UnionCarrierDef, FolSetMembersDef;
+  end;
+  Stage: (concat_stage(E, n, F, m, U, c) & union_shifts(n, m))
+  proof
+    thus thesis by Input;
+  end;
+  Sequence: fol_sequence(U, c)
+  proof
+    thus thesis by Stage, ConcatStageDef;
+  end;
+  Range: (for x being set holds (x in union_carrier(A, B) iff union_occurs(U, c, x)))
+  proof
+    let x be set;
+    Left: (x in A iff union_occurs(E, n, x))
+    proof
+      thus thesis by Input, UnionSourcesDef, UnionListsDef;
+    end;
+    Right: (x in B iff union_occurs(F, m, x))
+    proof
+      thus thesis by Input, UnionSourcesDef, UnionListsDef;
+    end;
+    Image: (concat_stage(E, n, F, m, U, c) & union_shifts(n, m) implies
+      (union_occurs(U, c, x) iff union_occurs(E, n, x) or union_occurs(F, m, x)))
+    proof
+      thus thesis by PlanUnionImage;
+    end;
+    Exact: (union_occurs(U, c, x) iff union_occurs(E, n, x) or union_occurs(F, m, x))
+    proof
+      thus thesis by Stage, Image;
+    end;
+    thus thesis by Left, Right, Exact, UnionCarrierDef;
+  end;
+  Listing: union_lists(U, c, union_carrier(A, B))
+  proof
+    thus thesis by Sequence, Range, UnionListsDef;
+  end;
+  Witness: (ex T, d being set st union_lists(T, d, union_carrier(A, B)))
+  proof
+    take U, c;
+    thus thesis by Listing;
+  end;
+  Result: fol_finite(union_carrier(A, B))
+  proof
+    thus thesis by Sets, Witness, UnionListsDef, UnionOccursDef, FolFiniteDef;
+  end;
+  thus thesis by Listing, Finite, Result, UnionCarrierDef, LibUnionDef;
+end;
+
+:: Expose precisely the two original listings before asking for a construction.
+theorem PlanUnionInputs:
+  for A, B being set st fol_finite(A) & fol_finite(B) holds
+    (ex E, n being set st union_lists(E, n, A)) &
+    (ex F, m being set st union_lists(F, m, B))
+  by FolFiniteDef, UnionListsDef, UnionOccursDef;
+
+:: ConcatReadyDef with the local pairing operation for its two guards.
+definition
+  let A, n, B, i be set;
+  private pred ConcatReadyDef: concat_ready(A, n, B, i) means
+    ex U, c being set st U in union_pair(A, U) & c in union_pair(U, c) &
+      concat_stage(A, n, B, i, U, c);
+end;
+
+:: This consumes readiness and offset existence only for the supplied listings.
+theorem PlanUnionFromReady:
+  for A, B, E, n, F, m being set st fol_finite(A) & fol_finite(B) &
+    union_lists(E, n, A) & union_lists(F, m, B) &
+    concat_ready(E, n, F, m) & union_shifts(n, m) holds
+    ex C being set st lib_union(A, B, C)
+proof
+  let A, B, E, n, F, m be set;
+  assume Input: fol_finite(A) & fol_finite(B) & union_lists(E, n, A) &
+    union_lists(F, m, B) & concat_ready(E, n, F, m) & union_shifts(n, m);
+  Ready: concat_ready(E, n, F, m)
+  proof
+    thus thesis by Input;
+  end;
+  Sources: (union_sources(A, B, E, n, F, m) & union_shifts(n, m))
+  proof
+    thus thesis by Input, UnionSourcesDef;
+  end;
+  Each: (for U being set st U in union_pair(E, U) holds
+    for c being set st c in union_pair(U, c) holds
+    concat_stage(E, n, F, m, U, c) implies lib_union(A, B, union_carrier(A, B)))
+  proof
+    let U be set;
+    assume Graph: U in union_pair(E, U);
+    let c be set;
+    assume Length: c in union_pair(U, c);
+    assume Stage: concat_stage(E, n, F, m, U, c);
+    Apply: (union_sources(A, B, E, n, F, m) &
+      concat_stage(E, n, F, m, U, c) & union_shifts(n, m) implies
+      union_lists(U, c, union_carrier(A, B)) & lib_union(A, B, union_carrier(A, B)))
+    proof
+      thus thesis by PlanUnionAtStage;
+    end;
+    thus thesis by Sources, Stage, Apply;
+  end;
+  take union_carrier(A, B);
+  thus thesis by Ready, Each, ConcatReadyDef;
+end;
