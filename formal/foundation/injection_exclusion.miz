@@ -1,0 +1,42 @@
+:: ASSURE-06 (#39 P0). Exclude a supplied last value at a retained key.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 14 and 16.
+import ..fol.syntax;
+
+:: The all-row clause of collection_lemmas.miz:409.
+definition
+  let R be set;
+  pred LibRowInjectiveDef: lib_row_injective(R) means
+    for i, j, x being set st fol_value(R, i, x) & fol_value(R, j, x) holds i = j;
+end;
+
+theorem PlanInjectionExcludeLast:
+  for R, i, m, k, y being set st fol_successor(m, k) & i in m &
+    fol_value(R, m, y) & lib_row_injective(R) holds not fol_value(R, i, y)
+proof
+  let R, i, m, k, y be set;
+  assume Input: fol_successor(m, k) & i in m & fol_value(R, m, y) & lib_row_injective(R);
+  LastKey: (fol_natural(k) & m in k)
+  proof
+    Step: (m in k iff m in m or m = m)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Input, Step, FolSuccessorDef;
+  end;
+  Outside: not m in m
+  proof
+    thus thesis by LastKey, FolNaturalDef;
+  end;
+  AtPair: (fol_value(R, m, y) &
+    ((fol_value(R, i, y) & fol_value(R, m, y)) implies i = m))
+  proof
+    thus thesis by Input, LibRowInjectiveDef;
+  end;
+  Collision: (fol_value(R, i, y) implies ex j being set st j in m & j = m)
+  proof
+    assume Row: fol_value(R, i, y);
+    take i;
+    thus thesis by Input, Row, AtPair;
+  end;
+  thus thesis by Collision, Outside;
+end;

@@ -1,0 +1,141 @@
+:: ASSURE-06 (#39 P0). Shrink the target of the supplied subgraph.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 14 and 16.
+import ..fol.syntax, .injection;
+
+:: The private pair constructors of collection_lemmas.miz:118–128.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+:: Only the membership condition of collections.miz:115.
+definition
+  let A, y, B be set;
+  pred LibWithoutValueDef: lib_without_value(A, y, B) means
+    for x being object holds (x in B iff x in A & x <> y);
+end;
+
+theorem PlanInjectionShrink:
+  for R, P, m, k, A, y, B being set st fol_successor(m, k) &
+    fol_graph(P, m) & fol_subset(P, R) & fol_value(R, m, y) &
+    lib_values_in(R, A) & lib_injective(R) & lib_without_value(A, y, B) holds
+      fol_graph(P, m) &
+      (for i, x being set st fol_value(P, i, x) holds x in B) &
+      (for i, j, x being set st fol_value(P, i, x) & fol_value(P, j, x) holds i = j)
+proof
+  let R, P, m, k, A, y, B be set;
+  assume Input: fol_successor(m, k) & fol_graph(P, m) & fol_subset(P, R) &
+    fol_value(R, m, y) & lib_values_in(R, A) & lib_injective(R) & lib_without_value(A, y, B);
+  :: Invert the shape of P at the actual pair, before using any key bound.
+  Rows: (for i, x being set st fol_value(P, i, x) holds i in m & fol_value(R, i, x))
+  proof
+    let i, x be set;
+    assume Row: fol_value(P, i, x);
+    Stored: lib_code(i, x) in P
+    proof
+      thus thesis by Row, FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    AtCode: (lib_code(i, x) in P & (lib_code(i, x) in P implies
+      ex a, b being set st a in m & lib_code(i, x) = fol_pair(a, b)))
+    proof
+      thus thesis by Stored, Input, FolGraphDef;
+    end;
+    Key: i in m
+    proof
+      thus thesis by AtCode, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    Lift: (fol_value(P, i, x) & (fol_value(P, i, x) implies fol_value(R, i, x)))
+    proof
+      thus thesis by Row, Input, FolSubsetDef, FolValueDef;
+    end;
+    thus thesis by Key, Lift;
+  end;
+  Outside: not m in m
+  proof
+    Step: (m in k iff m in m or m = m)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    Key: m in k
+    proof
+      thus thesis by Step;
+    end;
+    LastKey: (fol_natural(k) & m in k)
+    proof
+      thus thesis by Input, Key, FolSuccessorDef;
+    end;
+    thus thesis by LastKey, FolNaturalDef;
+  end;
+  Range: (for i, x being set st fol_value(P, i, x) holds x in B)
+  proof
+    let i, x be set;
+    assume Row: fol_value(P, i, x);
+    Transfer: (fol_value(P, i, x) implies i in m & fol_value(R, i, x))
+    proof
+      thus thesis by Rows;
+    end;
+    Old: (i in m & fol_value(R, i, x))
+    proof
+      thus thesis by Row, Transfer;
+    end;
+    AtRow: (fol_value(R, i, x) & (fol_value(R, i, x) implies x in A))
+    proof
+      thus thesis by Input, Old, LibValuesInDef;
+    end;
+    :: Apply the collision argument of #200 to the transported value.
+    Collision: (x = y implies ex j being set st j in m & j = m)
+    proof
+      assume Same: x = y;
+      Repeated: fol_value(R, i, y)
+      proof
+        thus thesis by Old, Same;
+      end;
+      AtPair: (fol_value(R, m, y) &
+        ((fol_value(R, m, y) & fol_value(R, i, y)) implies m = i))
+      proof
+        thus thesis by Input, LibInjectiveDef;
+      end;
+      take i;
+      thus thesis by Old, Repeated, AtPair;
+    end;
+    Different: x <> y
+    proof
+      thus thesis by Collision, Outside;
+    end;
+    Target: (x in B iff x in A & x <> y)
+    proof
+      thus thesis by Input, LibWithoutValueDef;
+    end;
+    thus thesis by AtRow, Different, Target;
+  end;
+  Distinct: (for i, j, x being set st fol_value(P, i, x) & fol_value(P, j, x) holds i = j)
+  proof
+    let i, j, x be set;
+    assume Both: fol_value(P, i, x) & fol_value(P, j, x);
+    First: (fol_value(P, i, x) implies i in m & fol_value(R, i, x))
+    proof
+      thus thesis by Rows;
+    end;
+    Second: (fol_value(P, j, x) implies j in m & fol_value(R, j, x))
+    proof
+      thus thesis by Rows;
+    end;
+    Old: (fol_value(R, i, x) & fol_value(R, j, x))
+    proof
+      thus thesis by Both, First, Second;
+    end;
+    AtPair: (fol_value(R, i, x) & ((fol_value(R, i, x) & fol_value(R, j, x)) implies i = j))
+    proof
+      thus thesis by Input, Old, LibInjectiveDef;
+    end;
+    thus thesis by Old, AtPair;
+  end;
+  thus thesis by Input, Range, Distinct;
+end;

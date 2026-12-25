@@ -1,0 +1,164 @@
+:: ASSURE-06 (#39 P0). Graph components for the finite injection bound.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 13, 14 and 16.
+import ..fol.syntax, .collections;
+
+:: The range clause of collection_lemmas.miz:408 applies to every row.
+definition
+  let R, A be set;
+  pred LibValuesInDef: lib_values_in(R, A) means
+    for i, x being set st fol_value(R, i, x) holds x in A;
+end;
+
+:: The graph itself supplies the set-member guard on k.
+theorem PlanInjectionEmptyTarget:
+  for A, E, k, R being set st lib_enumerates(E, fol_zero, A) & fol_graph(R, k) &
+    lib_values_in(R, A) holds k = fol_zero
+proof
+  let A, E, k, R be set;
+  assume Input: lib_enumerates(E, fol_zero, A) & fol_graph(R, k) & lib_values_in(R, A);
+  Target: A = fol_zero
+  proof
+    NoValue: (for x being set holds not x in A)
+    proof
+      thus thesis by Input, LibEnumeratesDef, FolZeroDef;
+    end;
+    Sets: fol_set_members(A)
+    proof
+      thus thesis by Input, LibEnumeratesDef;
+    end;
+    Empty: fol_subset(A, fol_zero)
+    proof
+      thus thesis by Sets, NoValue, FolSetMembersDef, FolSubsetDef, FolZeroDef;
+    end;
+    thus thesis by Empty, FolSubsetDef, FolZeroDef;
+  end;
+  Keys: (for i being set st i in k holds i in fol_zero)
+  proof
+    let i be set;
+    assume Key: i in k;
+    :: As in the prefix construction, retain the value with its true pair-set guard.
+    Stored: (ex x being set st fol_value(R, i, x) & x in {i, x})
+    proof
+      thus thesis by Input, Key, FolGraphDef, FolValueDef;
+    end;
+    Each: (for x being set st x in {i, x} holds
+      fol_value(R, i, x) implies (ex y being set st y in A))
+    proof
+      let x be set;
+      assume Member: x in {i, x};
+      assume Row: fol_value(R, i, x);
+      AtRow: (fol_value(R, i, x) & (fol_value(R, i, x) implies x in A))
+      proof
+        thus thesis by Input, Row, LibValuesInDef;
+      end;
+      take x;
+      thus thesis by AtRow;
+    end;
+    thus thesis by Stored, Each, Target, FolZeroDef;
+  end;
+  Domain: fol_subset(k, fol_zero)
+  proof
+    Sets: fol_set_members(k)
+    proof
+      thus thesis by Input, FolGraphDef;
+    end;
+    thus thesis by Sets, Keys, FolSetMembersDef, FolSubsetDef;
+  end;
+  thus thesis by Domain, FolSubsetDef, FolZeroDef;
+end;
+
+definition
+  let R be set;
+  pred LibInjectiveDef: lib_injective(R) means
+    for i, j, x being set st fol_value(R, i, x) & fol_value(R, j, x) holds i = j;
+end;
+
+:: The bounded separation from collection_lemmas.miz:78–84.
+definition
+  let R, m be set;
+  private func LibPrefixRowsDef: lib_prefix_rows(R, m) -> set means
+    for p being object holds p in it iff p in R &
+      (ex i being set st i in m & p in R &
+        (ex x being set st fol_value(R, i, x) & x in {i, x} & p = fol_pair(i, x)));
+end;
+
+:: Restrict the source graph. The target A need not be enumerated.
+theorem PlanInjectionRestrict:
+  for R, k, m, A being set st fol_successor(m, k) & fol_graph(R, k) &
+    lib_values_in(R, A) & lib_injective(R) holds
+      ex P being set st fol_graph(P, m) & fol_subset(P, R) &
+        (for i, x being set st i in m holds (fol_value(P, i, x) iff fol_value(R, i, x))) &
+        (for i, x being set st fol_value(P, i, x) holds x in A) &
+        (for i, j, x being set st fol_value(P, i, x) & fol_value(P, j, x) holds i = j)
+proof
+  let R, k, m, A be set;
+  assume Input: fol_successor(m, k) & fol_graph(R, k) & lib_values_in(R, A) & lib_injective(R);
+  Length: fol_natural(m)
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Keys: (for i being set st i in m holds i in k)
+  proof
+    let i be set;
+    assume Key: i in m;
+    Step: (i in k iff i in m or i = m)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Key, Step;
+  end;
+  Shape: (for a being set st a in m holds for b being set st b in {a, b} holds
+    ex i, x being set st i in m & fol_pair(a, b) = fol_pair(i, x))
+  proof
+    let a be set;
+    assume Key: a in m;
+    let b be set;
+    assume Member: b in {a, b};
+    take a, b;
+    thus thesis by Key;
+  end;
+  Rows: (for p being object st p in lib_prefix_rows(R, m) holds
+    ex i, x being set st i in m & p = fol_pair(i, x))
+  proof
+    thus thesis by Shape, FolValueDef, LibPrefixRowsDef;
+  end;
+  Graph: (fol_graph(lib_prefix_rows(R, m), m) & fol_subset(lib_prefix_rows(R, m), R) &
+    (for i, x being set st i in m holds (fol_value(lib_prefix_rows(R, m), i, x) iff
+      fol_value(R, i, x))))
+  proof
+    thus thesis by Rows, Input, Length, Keys, FolGraphDef, FolNaturalDef,
+      FolTransitiveDef, FolSetMembersDef, FolSubsetDef, FolValueDef, LibPrefixRowsDef;
+  end;
+  :: Membership in R is part of the separation, even before recovering a key.
+  Range: (for i, x being set st fol_value(lib_prefix_rows(R, m), i, x) holds x in A)
+  proof
+    let i, x be set;
+    assume Row: fol_value(lib_prefix_rows(R, m), i, x);
+    Old: fol_value(R, i, x)
+    proof
+      thus thesis by Row, LibPrefixRowsDef, FolValueDef;
+    end;
+    AtRow: (fol_value(R, i, x) & (fol_value(R, i, x) implies x in A))
+    proof
+      thus thesis by Input, Old, LibValuesInDef;
+    end;
+    thus thesis by AtRow;
+  end;
+  Distinct: (for i, j, x being set st fol_value(lib_prefix_rows(R, m), i, x) &
+    fol_value(lib_prefix_rows(R, m), j, x) holds i = j)
+  proof
+    let i, j, x be set;
+    assume Both: fol_value(lib_prefix_rows(R, m), i, x) & fol_value(lib_prefix_rows(R, m), j, x);
+    Old: (fol_value(R, i, x) & fol_value(R, j, x))
+    proof
+      thus thesis by Both, LibPrefixRowsDef, FolValueDef;
+    end;
+    AtPair: (fol_value(R, i, x) & ((fol_value(R, i, x) & fol_value(R, j, x)) implies i = j))
+    proof
+      thus thesis by Input, Old, LibInjectiveDef;
+    end;
+    thus thesis by Old, AtPair;
+  end;
+  take lib_prefix_rows(R, m);
+  thus thesis by Graph, Range, Distinct;
+end;

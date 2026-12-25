@@ -1,0 +1,501 @@
+:: ASSURE-06/v1 (#208). Same-entry continuation, see injection_minimal.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 13, 14 and 16.
+
+:: Separate exactly the witnesses of PlanNaturalMinimalLength inside C.
+:: Each set-valued test is at the very same object x.
+definition
+  let q, C be set;
+  private func PlanFirstLengthsDef: plan_first_lengths(q, C) -> set means
+    for x being object holds (x in it iff x in C & x in q &
+      (ex c being set st x = c & fol_natural(c)) &
+      (ex r being set st x = r & fol_subset(r, q)) &
+      (ex s being set st x = s & (for d being set st d in s holds not d in C)));
+end;
+
+:: The supplied enumeration length itself witnesses nonemptiness.
+theorem PlanInjectionInclusive:
+  for A, E, n, k, R being set st plan_failure(A, E, n, k, R) holds
+    n in plan_bad_lengths(pc_support_succ(n)) &
+    plan_inhabited(plan_first_lengths(pc_support_succ(n), plan_bad_lengths(pc_support_succ(n))))
+proof
+  let A, E, n, k, R be set;
+  assume Failure: plan_failure(A, E, n, k, R);
+  Enumeration: lib_enumerates(E, n, A)
+  proof
+    thus thesis by Failure, PlanFailureDef;
+  end;
+  Nat: fol_natural(n)
+  proof
+    thus thesis by Enumeration, LibEnumeratesDef, FolSequenceDef;
+  end;
+  Length: (fol_natural(pc_support_succ(n)) & n in pc_support_succ(n))
+  proof
+    Law: (fol_natural(n) implies ex t being set st t = pc_support_succ(n) & fol_successor(n, t))
+    proof
+      thus thesis by PcSupportMakeSuccessor;
+    end;
+    Next: fol_successor(n, pc_support_succ(n))
+    proof
+      thus thesis by Law, Nat;
+    end;
+    thus thesis by Next, FolSuccessorDef, PcSupportSuccDef;
+  end;
+  Listed: (ex B, F, m, P being set st B in {n, B} & F in {B, F} & m in {F, m} &
+    P in {m, P} & plan_failure(B, F, n, m, P))
+  proof
+    take A, E, k, R;
+    thus thesis by Failure;
+  end;
+  Here: n in plan_bad_lengths(pc_support_succ(n))
+  proof
+    thus thesis by Length, Listed, PlanListedDef, PlanBadLengthsDef;
+  end;
+  Nonempty: plan_bad_lengths(pc_support_succ(n)) <> fol_zero
+  proof
+    Empty: (plan_bad_lengths(pc_support_succ(n)) = fol_zero implies n in fol_zero)
+    proof
+      assume Same: plan_bad_lengths(pc_support_succ(n)) = fol_zero;
+      thus thesis by Same, Here;
+    end;
+    thus thesis by Empty, FolZeroDef;
+  end;
+  Part: fol_subset(plan_bad_lengths(pc_support_succ(n)), pc_support_succ(n))
+  proof
+    thus thesis by PlanBadLengthsDef, FolSubsetDef;
+  end;
+  Choose: (for q, C being set st fol_natural(q) & fol_subset(C, q) & C <> fol_zero
+    holds plan_inhabited(plan_first_lengths(q, C)))
+  proof
+    let q, C be set;
+    assume Data: fol_natural(q) & fol_subset(C, q) & C <> fol_zero;
+    Minimum: (for t, S being set st fol_natural(t) & fol_subset(S, t) & S <> fol_zero
+      holds ex c being set st c in S & c in t & fol_natural(c) & fol_subset(c, t) &
+        (for d being set st d in c holds not d in S))
+    proof
+      thus thesis by PlanNaturalMinimalLength;
+    end;
+    AtC: (fol_natural(q) & ((fol_natural(q) & fol_subset(C, q) & C <> fol_zero)
+      implies plan_inhabited(plan_first_lengths(q, C))))
+    proof
+      thus thesis by Data, Minimum, PlanFirstLengthsDef, PlanInhabitedDef;
+    end;
+    thus thesis by Data, AtC;
+  end;
+  Apply: ((fol_natural(pc_support_succ(n)) &
+    fol_subset(plan_bad_lengths(pc_support_succ(n)), pc_support_succ(n)) &
+    plan_bad_lengths(pc_support_succ(n)) <> fol_zero) implies
+    plan_inhabited(plan_first_lengths(pc_support_succ(n), plan_bad_lengths(pc_support_succ(n)))))
+  proof
+    thus thesis by Choose;
+  end;
+  thus thesis by Here, Length, Part, Nonempty, Apply;
+end;
+
+:: The outer bound q stays fixed while the two graphs get shorter.
+theorem PlanInjectionExcludeFirst:
+  for q, A, E, c, k, R being set st plan_failure(A, E, c, k, R)
+  holds not c in plan_first_lengths(q, plan_bad_lengths(q))
+proof
+  let q, A, E, c, k, R be set;
+  assume Witness: plan_failure(A, E, c, k, R);
+  Input: (lib_enumerates(E, c, A) & fol_natural(k) & fol_graph(R, k) &
+    lib_values_in(R, A) & lib_injective(R) & not (k in c or k = c))
+  proof
+    thus thesis by Witness, PlanFailureDef;
+  end;
+  Enumeration: lib_enumerates(E, c, A)
+  proof
+    thus thesis by Input;
+  end;
+  Length: fol_natural(c)
+  proof
+    thus thesis by Enumeration, LibEnumeratesDef, FolSequenceDef;
+  end;
+  Domain: fol_natural(k)
+  proof
+    thus thesis by Input;
+  end;
+  Graph: fol_graph(R, k)
+  proof
+    thus thesis by Input;
+  end;
+  Values: lib_values_in(R, A)
+  proof
+    thus thesis by Input;
+  end;
+  Distinct: lib_injective(R)
+  proof
+    thus thesis by Input;
+  end;
+  Bad: not (k in c or k = c)
+  proof
+    thus thesis by Input;
+  end;
+  Empty: (c = fol_zero implies k = c)
+  proof
+    assume None: c = fol_zero;
+    AtZero: ((lib_enumerates(E, fol_zero, A) & fol_graph(R, k) &
+      lib_values_in(R, A)) implies k = fol_zero)
+    proof
+      thus thesis by PlanInjectionEmptyTarget;
+    end;
+    thus thesis by None, Enumeration, Graph, Values, AtZero;
+  end;
+  Positive: c <> fol_zero
+  proof
+    thus thesis by Empty, Bad;
+  end;
+  First: ((fol_natural(c) & c <> fol_zero) implies fol_zero in c)
+  proof
+    thus thesis by PlanNaturalZeroMember;
+  end;
+  EmptyDomain: (k = fol_zero implies k in c)
+  proof
+    assume Zero: k = fol_zero;
+    thus thesis by Zero, First, Positive, Length;
+  end;
+  Nonzero: k <> fol_zero
+  proof
+    thus thesis by Bad, EmptyDomain;
+  end;
+
+  :: Keep #195's two maxima in scope for the constructions below.
+  Exists: (for t being set st fol_natural(t) & t <> fol_zero
+    holds plan_inhabited(lib_maxima(t)))
+  proof
+    let t be set;
+    assume Nat: fol_natural(t) & t <> fol_zero;
+    Maximum: (for S being set st fol_natural(S) & S <> fol_zero holds
+      ex b being set st b in S &
+        (for x being set st x in S holds x = b or x in b))
+    proof
+      thus thesis by PlanNaturalSelfMaximum;
+    end;
+    AtT: (fol_natural(t) & ((fol_natural(t) & t <> fol_zero) implies
+      plan_inhabited(lib_maxima(t))))
+    proof
+      thus thesis by Nat, Maximum, PlanInhabitedDef, LibMaximaDef;
+    end;
+    thus thesis by Nat, AtT;
+  end;
+  Predecessor: (for t, r being set st fol_natural(t) & r in lib_maxima(t)
+    holds r in t & fol_successor(r, t))
+  proof
+    let t, r be set;
+    assume Last: fol_natural(t) & r in lib_maxima(t);
+    Greatest: lib_greatest_member(t, r)
+    proof
+      thus thesis by Last, LibMaximaDef, LibGreatestMemberDef;
+    end;
+    Member: r in t
+    proof
+      thus thesis by Greatest, LibGreatestMemberDef;
+    end;
+    Inherit: ((fol_natural(t) & r in t) implies fol_natural(r))
+    proof
+      thus thesis by PlanNaturalMember;
+    end;
+    Smaller: fol_natural(r)
+    proof
+      thus thesis by Last, Member, Inherit;
+    end;
+    Law: (for b being set st fol_natural(t) & lib_greatest_member(t, b)
+      holds for z being object holds (z in t iff z in b or z = b))
+    proof
+      thus thesis by PlanGreatestMemberSuccessorLaw;
+    end;
+    :: As in #195, specialize the membership law at a later binder.
+    Shapes: (for s being set st fol_natural(t) & lib_greatest_member(t, s)
+      holds lib_successor_shape(t, s))
+    proof
+      let s be set;
+      assume Data: fol_natural(t) & lib_greatest_member(t, s);
+      AtS: (fol_natural(t) & ((fol_natural(t) & lib_greatest_member(t, s))
+        implies lib_successor_shape(t, s)))
+      proof
+        thus thesis by Data, Law, LibGreatestMemberDef, LibSuccessorShapeDef;
+      end;
+      thus thesis by Data, AtS;
+    end;
+    AtR: ((fol_natural(t) & lib_greatest_member(t, r)) implies lib_successor_shape(t, r))
+    proof
+      thus thesis by Shapes;
+    end;
+    Shape: lib_successor_shape(t, r)
+    proof
+      thus thesis by Last, Greatest, AtR;
+    end;
+    thus thesis by Member, Smaller, Last, Shape, LibSuccessorShapeDef, FolSuccessorDef;
+  end;
+  AtN: ((fol_natural(c) & c <> fol_zero) implies plan_inhabited(lib_maxima(c)))
+  proof
+    thus thesis by Exists;
+  end;
+  AtK: ((fol_natural(k) & k <> fol_zero) implies plan_inhabited(lib_maxima(k)))
+  proof
+    thus thesis by Exists;
+  end;
+  Targets: plan_inhabited(lib_maxima(c))
+  proof
+    thus thesis by AtN, Length, Positive;
+  end;
+  Sources: plan_inhabited(lib_maxima(k))
+  proof
+    thus thesis by AtK, Domain, Nonzero;
+  end;
+  EachTarget: (for d being set st d in lib_maxima(c) holds
+    not c in plan_first_lengths(q, plan_bad_lengths(q)))
+  proof
+    let d be set;
+    assume Top: d in lib_maxima(c);
+    AtD: ((fol_natural(c) & d in lib_maxima(c)) implies d in c & fol_successor(d, c))
+    proof
+      thus thesis by Predecessor;
+    end;
+    Target: (d in c & fol_successor(d, c))
+    proof
+      thus thesis by AtD, Length, Top;
+    end;
+    Excluded: (c in plan_first_lengths(q, plan_bad_lengths(q)) implies
+      not d in plan_bad_lengths(q))
+    proof
+      thus thesis by Target, PlanFirstLengthsDef;
+    end;
+    Inserted: (c in plan_first_lengths(q, plan_bad_lengths(q)) implies
+      d in plan_bad_lengths(q))
+    proof
+      assume Minimal: c in plan_first_lengths(q, plan_bad_lengths(q));
+      Inside: fol_subset(c, q)
+      proof
+        thus thesis by Minimal, PlanFirstLengthsDef;
+      end;
+      Below: d in q
+      proof
+        thus thesis by Target, Inside, FolSubsetDef;
+      end;
+      EachSource: (for m being set st m in lib_maxima(k) holds d in plan_bad_lengths(q))
+      proof
+        let m be set;
+        assume Terminal: m in lib_maxima(k);
+        AtM: ((fol_natural(k) & m in lib_maxima(k)) implies m in k & fol_successor(m, k))
+        proof
+          thus thesis by Predecessor;
+        end;
+        Source: (m in k & fol_successor(m, k))
+        proof
+          thus thesis by AtM, Domain, Terminal;
+        end;
+        Natural: fol_natural(m)
+        proof
+          thus thesis by Source, FolSuccessorDef;
+        end;
+        Left: fol_successor(m, k)
+        proof
+          thus thesis by Source;
+        end;
+        Right: fol_successor(d, c)
+        proof
+          thus thesis by Target;
+        end;
+        Lift: ((fol_successor(m, k) & fol_successor(d, c) & (m in d or m = d))
+          implies k in c or k = c)
+        proof
+          thus thesis by PlanSuccessorMonotone;
+        end;
+        Failure: not (m in d or m = d)
+        proof
+          thus thesis by Left, Right, Lift, Bad;
+        end;
+        Cut: ((fol_successor(m, k) & fol_graph(R, k) & lib_injective(R)) implies
+          fol_graph(lib_prefix_rows(R, m), m) & fol_subset(lib_prefix_rows(R, m), R) &
+            lib_injective(lib_prefix_rows(R, m)))
+        proof
+          thus thesis by PlanInjectionPrefixStructure;
+        end;
+        Restricted: (fol_graph(lib_prefix_rows(R, m), m) & fol_subset(lib_prefix_rows(R, m), R) &
+          lib_injective(lib_prefix_rows(R, m)))
+        proof
+          thus thesis by Left, Graph, Distinct, Cut;
+        end;
+        LastLaw: (for S, h, l, C being set st fol_successor(h, l) & fol_graph(S, l) &
+          lib_values_in(S, C) holds ex z being set st fol_value(S, h, z) & z in C)
+        proof
+          thus thesis by PlanInjectionLastExists;
+        end;
+        LastAtM: (fol_successor(m, k) & ((fol_successor(m, k) & fol_graph(R, k) &
+          lib_values_in(R, A)) implies lib_survives_at(R, m, A)))
+        proof
+          thus thesis by Left, LastLaw, LibSurvivesAtDef;
+        end;
+        Stored: lib_survives_at(R, m, A)
+        proof
+          thus thesis by Left, Graph, Values, LastAtM;
+        end;
+        EachValue: (for y being set st y in A holds fol_value(R, m, y) implies
+          d in plan_bad_lengths(q))
+        proof
+          let y be set;
+          assume Member: y in A;
+          assume Row: fol_value(R, m, y);
+          Shrink: ((fol_successor(m, k) & fol_graph(R, k) & lib_values_in(R, A) &
+            lib_injective(R) & fol_value(R, m, y)) implies
+            lib_values_in(lib_prefix_rows(R, m), drop_members(A, y)))
+          proof
+            thus thesis by PlanInjectionPrefixRange;
+          end;
+          Range: lib_values_in(lib_prefix_rows(R, m), drop_members(A, y))
+          proof
+            thus thesis by Left, Graph, Values, Distinct, Row, Shrink;
+          end;
+          Image: (y in A iff lib_has_position(E, c, y))
+          proof
+            thus thesis by Enumeration, LibEnumeratesDef, LibHasPositionDef, LibPositionsDef;
+          end;
+          Found: lib_has_position(E, c, y)
+          proof
+            thus thesis by Member, Image;
+          end;
+          Positions: (for i being set st i in lib_positions(E, c, y) holds
+            d in plan_bad_lengths(q))
+          proof
+            let i be set;
+            assume Key: i in lib_positions(E, c, y);
+            Drop: ((lib_enumerates(E, c, A) & fol_successor(d, c) &
+              i in lib_positions(E, c, y)) implies
+              lib_enumerates(lib_relocate(E, d, i, drop_members(A, y)), d, drop_members(A, y)))
+            proof
+              thus thesis by PlanEnumerationDropAtPosition;
+            end;
+            Shorter: lib_enumerates(lib_relocate(E, d, i, drop_members(A, y)),
+              d, drop_members(A, y))
+            proof
+              thus thesis by Enumeration, Right, Key, Drop;
+            end;
+            Counterexample: plan_failure(drop_members(A, y),
+              lib_relocate(E, d, i, drop_members(A, y)), d, m, lib_prefix_rows(R, m))
+            proof
+              thus thesis by Shorter, Natural, Restricted, Range, Failure, PlanFailureDef;
+            end;
+            :: Insert while i, y, m and d are all in scope.
+            Listed: (ex B, F, h, P being set st B in {d, B} & F in {B, F} &
+              h in {F, h} & P in {h, P} & plan_failure(B, F, d, h, P))
+            proof
+              take drop_members(A, y), lib_relocate(E, d, i, drop_members(A, y)),
+                m, lib_prefix_rows(R, m);
+              thus thesis by Counterexample;
+            end;
+            thus thesis by Below, Listed, PlanListedDef, PlanBadLengthsDef;
+          end;
+          thus thesis by Found, Positions, LibHasPositionDef;
+        end;
+        thus thesis by Stored, EachValue, LibSurvivesAtDef;
+      end;
+      thus thesis by Sources, EachSource, PlanInhabitedDef;
+    end;
+    thus thesis by Excluded, Inserted;
+  end;
+  thus thesis by Targets, EachTarget, PlanInhabitedDef;
+end;
+
+:: Open the four original guards only at a putative minimum.
+theorem PlanInjectionComparison:
+  for A, E, n, k, R being set st lib_enumerates(E, n, A) & fol_natural(k) &
+    fol_graph(R, k) & lib_values_in(R, A) & lib_injective(R) holds k in n or k = n
+proof
+  let A, E, n, k, R be set;
+  assume Input: lib_enumerates(E, n, A) & fol_natural(k) & fol_graph(R, k) &
+    lib_values_in(R, A) & lib_injective(R);
+  None: (for q being set holds not plan_inhabited(plan_first_lengths(q, plan_bad_lengths(q))))
+  proof
+    let q be set;
+    Each: (for c being set st c in plan_first_lengths(q, plan_bad_lengths(q)) holds
+      not c in plan_first_lengths(q, plan_bad_lengths(q)))
+    proof
+      let c be set;
+      assume First: c in plan_first_lengths(q, plan_bad_lengths(q));
+      Here: c in plan_bad_lengths(q)
+      proof
+        thus thesis by First, PlanFirstLengthsDef;
+      end;
+      Listed: plan_listed(c)
+      proof
+        thus thesis by Here, PlanBadLengthsDef;
+      end;
+      Tuples: (for B being set st B in {c, B} holds for F being set st F in {B, F} holds
+        for m being set st m in {F, m} holds for P being set st P in {m, P} holds
+        plan_failure(B, F, c, m, P) implies not c in plan_first_lengths(q, plan_bad_lengths(q)))
+      proof
+        let B be set;
+        assume Carrier: B in {c, B};
+        let F be set;
+        assume Order: F in {B, F};
+        let m be set;
+        assume Domain: m in {F, m};
+        let P be set;
+        assume Relation: P in {m, P};
+        thus thesis by PlanInjectionExcludeFirst;
+      end;
+      thus thesis by Listed, Tuples, PlanListedDef;
+    end;
+    Impossible: (plan_inhabited(plan_first_lengths(q, plan_bad_lengths(q))) implies q in fol_zero)
+    proof
+      thus thesis by Each, PlanInhabitedDef;
+    end;
+    thus thesis by Impossible, FolZeroDef;
+  end;
+  Absent: not plan_inhabited(plan_first_lengths(pc_support_succ(n),
+    plan_bad_lengths(pc_support_succ(n))))
+  proof
+    thus thesis by None;
+  end;
+  Initialize: (plan_failure(A, E, n, k, R) implies
+    n in plan_bad_lengths(pc_support_succ(n)) &
+    plan_inhabited(plan_first_lengths(pc_support_succ(n), plan_bad_lengths(pc_support_succ(n)))))
+  proof
+    thus thesis by PlanInjectionInclusive;
+  end;
+  Valid: not plan_failure(A, E, n, k, R)
+  proof
+    thus thesis by Initialize, Absent;
+  end;
+  Failure: (not (k in n or k = n) implies plan_failure(A, E, n, k, R))
+  proof
+    assume Denied: not (k in n or k = n);
+    thus thesis by Input, Denied, PlanFailureDef;
+  end;
+  Result: (ex t being set st t = k & (t in n or t = n))
+  proof
+    take k;
+    thus thesis by Failure, Valid;
+  end;
+  thus thesis by Result;
+end;
+
+:: The first conjunct is the original closed bound. The two equivalences
+:: hold for arbitrary R and A, independently of any enumeration.
+theorem PlanFiniteInjectionBoundForms:
+  (for A, E, n, k, R being set st lib_enumerates(E, n, A) & fol_natural(k) & fol_graph(R, k) &
+    (for i, x being set st fol_value(R, i, x) holds x in A) &
+    (for i, j, x being set st fol_value(R, i, x) & fol_value(R, j, x) holds i = j) holds
+      k in n or k = n) &
+  (for R, A being set holds
+    (lib_values_in(R, A) iff (for i, x being set st fol_value(R, i, x) holds x in A)) &
+    (lib_injective(R) iff
+      (for i, j, x being set st fol_value(R, i, x) & fol_value(R, j, x) holds i = j)))
+proof
+  Bound: (for A, E, n, k, R being set st lib_enumerates(E, n, A) & fol_natural(k) &
+    fol_graph(R, k) & lib_values_in(R, A) & lib_injective(R) holds k in n or k = n)
+  proof
+    thus thesis by PlanInjectionComparison;
+  end;
+  SameRelation: (for R, A being set holds ex S being set st S = R &
+    (lib_values_in(S, A) iff (for i, x being set st fol_value(R, i, x) holds x in A)) &
+    (lib_injective(S) iff
+      (for i, j, x being set st fol_value(R, i, x) & fol_value(R, j, x) holds i = j)))
+  proof
+    let R, A be set;
+    take R;
+    thus thesis by LibValuesInDef, LibInjectiveDef;
+  end;
+  thus thesis by Bound, SameRelation, LibValuesInDef, LibInjectiveDef;
+end;
