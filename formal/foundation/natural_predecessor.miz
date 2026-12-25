@@ -1,0 +1,156 @@
+:: ASSURE-06 (#39). Restrict FolNaturalDef to any member, including zero.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 14 and 16.
+:: See natural_predecessor.md for the same-module comparison of theorem citations.
+import ..fol.syntax, .natural_extrema, .natural_successor_law;
+
+theorem PlanNaturalMember:
+  for n, i being set st fol_natural(n) & i in n holds fol_natural(i)
+proof
+  let n, i be set;
+  assume Input: fol_natural(n) & i in n;
+  Trans: fol_transitive(i)
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  Sub: fol_subset(i, n)
+  proof
+    thus thesis by Input, FolNaturalDef, FolTransitiveDef;
+  end;
+  Strict: (for x being set st x in i holds fol_transitive(x) & not x in x)
+  proof
+    let x be set;
+    assume Key: x in i;
+    InParent: x in n
+    proof
+      thus thesis by Key, Sub, FolSubsetDef;
+    end;
+    thus thesis by Input, InParent, FolNaturalDef;
+  end;
+  Compare: (for x, y being set st x in i & y in i holds x in y or x = y or y in x)
+  proof
+    let x, y be set;
+    assume Keys: x in i & y in i;
+    Both: (x in n & y in n)
+    proof
+      thus thesis by Keys, Sub, FolSubsetDef;
+    end;
+    AtPair: (fol_transitive(n) &
+      ((x in n & y in n) implies x in y or x = y or y in x))
+    proof
+      thus thesis by Input, FolNaturalDef;
+    end;
+    thus thesis by Both, AtPair;
+  end;
+  :: Keep A fixed when changing the ambient set. Both extrema belong to A.
+  Bounds: (for A being set st fol_subset(A, i) & A <> fol_zero holds lib_has_extrema(A))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, i) & A <> fol_zero;
+    Included: fol_subset(A, n)
+    proof
+      thus thesis by Part, Sub, FolSubsetDef;
+    end;
+    Instance: (fol_natural(n) implies lib_extrema_clause(n, A))
+    proof
+      thus thesis by LibNaturalExtremaClause;
+    end;
+    Clause: lib_extrema_clause(n, A)
+    proof
+      thus thesis by Input, Instance;
+    end;
+    Apply: ((lib_extrema_clause(n, A) & fol_subset(A, n) & A <> fol_zero)
+      implies lib_has_extrema(A))
+    proof
+      thus thesis by LibApplyExtremaClause;
+    end;
+    thus thesis by Clause, Included, Part, Apply;
+  end;
+  Result: (ex j being set st j = i & fol_natural(j))
+  proof
+    take i;
+    thus thesis by Trans, Strict, Compare, Bounds, LibHasExtremaDef, FolNaturalDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: As in EcExtremeSets, express the existential by membership in a separation.
+definition
+  let S be set;
+  pred LibInhabitedDef: lib_inhabited(S) means ex m being set st m in S;
+end;
+
+definition
+  let n be set;
+  private func LibMaximaDef: lib_maxima(n) -> set means
+    for z being object holds (z in it iff z in n &
+      (ex i being set st z = i & (for x being set st x in n holds x = i or x in i)));
+end;
+
+:: Only the membership clause of FolSuccessorDef. Prove both naturalness guards separately.
+definition
+  let n, m be set;
+  pred LibSuccessorShapeDef: lib_successor_shape(n, m) means
+    for z being object holds (z in n iff z in m or z = m);
+end;
+
+theorem PlanNaturalPredecessor:
+  for n being set st fol_natural(n) & n <> fol_zero holds
+    ex m being set st m in n & fol_successor(m, n)
+proof
+  let n be set;
+  assume Input: fol_natural(n) & n <> fol_zero;
+  Maximum: (for A being set st fol_natural(A) & A <> fol_zero holds
+    ex b being set st b in A &
+      (for x being set st x in A holds x = b or x in b))
+  proof
+    thus thesis by PlanNaturalSelfMaximum;
+  end;
+  AtN: (fol_natural(n) &
+    ((fol_natural(n) & n <> fol_zero) implies lib_inhabited(lib_maxima(n))))
+  proof
+    thus thesis by Input, Maximum, LibInhabitedDef, LibMaximaDef;
+  end;
+  Found: lib_inhabited(lib_maxima(n))
+  proof
+    thus thesis by Input, AtN;
+  end;
+  Law: (for b being set st fol_natural(n) & lib_greatest_member(n, b)
+    holds for z being object holds (z in n iff z in b or z = b))
+  proof
+    thus thesis by PlanGreatestMemberSuccessorLaw;
+  end;
+  Each: (for m being set st m in lib_maxima(n) holds
+    ex i being set st i in n & fol_successor(i, n))
+  proof
+    let m be set;
+    assume Last: m in lib_maxima(n);
+    Greatest: lib_greatest_member(n, m)
+    proof
+      thus thesis by Last, LibMaximaDef, LibGreatestMemberDef;
+    end;
+    Member: m in n
+    proof
+      thus thesis by Greatest, LibGreatestMemberDef;
+    end;
+    Inherit: ((fol_natural(n) & m in n) implies fol_natural(m))
+    proof
+      thus thesis by PlanNaturalMember;
+    end;
+    Smaller: fol_natural(m)
+    proof
+      thus thesis by Input, Member, Inherit;
+    end;
+    AtM: (fol_natural(n) &
+      ((fol_natural(n) & lib_greatest_member(n, m)) implies lib_successor_shape(n, m)))
+    proof
+      thus thesis by Input, Law, LibGreatestMemberDef, LibSuccessorShapeDef;
+    end;
+    Shape: lib_successor_shape(n, m)
+    proof
+      thus thesis by Greatest, AtM;
+    end;
+    take m;
+    thus thesis by Member, Smaller, Input, Shape, LibSuccessorShapeDef, FolSuccessorDef;
+  end;
+  thus thesis by Found, Each, LibInhabitedDef;
+end;

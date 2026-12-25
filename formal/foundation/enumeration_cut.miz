@@ -1,0 +1,84 @@
+:: ASSURE-06 (#39 P0). Cut a successor enumeration and move its last row.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 10, 13 and 16.
+import ..fol.syntax, .collections;
+
+:: The private separation from collection_lemmas.miz, lines 78-84.
+definition
+  let R, m be set;
+  private func LibPrefixRowsDef: lib_prefix_rows(R, m) -> set means
+    for p being object holds p in it iff p in R &
+      (ex i being set st i in m & p in R &
+        (ex x being set st fol_value(R, i, x) & x in {i, x} & p = fol_pair(i, x)));
+end;
+
+:: Keep the graph itself available for subsequent constructions.
+theorem PlanEnumerationCut:
+  for E, n, A, m being set st lib_enumerates(E, n, A) & fol_successor(m, n) holds
+    fol_sequence(lib_prefix_rows(E, m), m) &
+    (for k, x being set st k in m holds (fol_value(lib_prefix_rows(E, m), k, x) iff
+      fol_value(E, k, x))) &
+    (for j, k, x being set st j in m & k in m & fol_value(lib_prefix_rows(E, m), j, x) &
+      fol_value(lib_prefix_rows(E, m), k, x) holds j = k)
+proof
+  let E, n, A, m be set;
+  assume Input: lib_enumerates(E, n, A) & fol_successor(m, n);
+  Length: (fol_sequence(E, n) & fol_natural(m) & m in n)
+  proof
+    Last: (m in n iff m in m or m = m)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Input, Last, LibEnumeratesDef, FolSuccessorDef;
+  end;
+  Keys: (for k being set st k in m holds k in n)
+  proof
+    let k be set;
+    assume Key: k in m;
+    Step: (k in n iff k in m or k = m)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Key, Step;
+  end;
+  Shape: (for a being set st a in m holds for b being set st b in {a, b} holds
+    ex i, x being set st i in m & fol_pair(a, b) = fol_pair(i, x))
+  proof
+    let a be set;
+    assume Key: a in m;
+    let b be set;
+    assume Member: b in {a, b};
+    take a, b;
+    thus thesis by Key;
+  end;
+  Rows: (for p being object st p in lib_prefix_rows(E, m) holds
+    ex i, x being set st i in m & p = fol_pair(i, x))
+  proof
+    thus thesis by Shape, FolValueDef, LibPrefixRowsDef;
+  end;
+  Graph: (fol_sequence(lib_prefix_rows(E, m), m) &
+    (for k, x being set st k in m holds (fol_value(lib_prefix_rows(E, m), k, x) iff
+      fol_value(E, k, x))))
+  proof
+    thus thesis by Rows, Length, Keys, FolSequenceDef, FolGraphDef, FolNaturalDef,
+      FolTransitiveDef, FolSetMembersDef, FolSubsetDef, FolValueDef, LibPrefixRowsDef;
+  end;
+  Distinct: (for j, k, x being set st j in m & k in m &
+    fol_value(lib_prefix_rows(E, m), j, x) & fol_value(lib_prefix_rows(E, m), k, x)
+    holds j = k)
+  proof
+    let j, k, x be set;
+    assume Both: j in m & k in m & fol_value(lib_prefix_rows(E, m), j, x) &
+      fol_value(lib_prefix_rows(E, m), k, x);
+    Old: (j in n & k in n & fol_value(E, j, x) & fol_value(E, k, x))
+    proof
+      thus thesis by Both, Keys, LibPrefixRowsDef, FolValueDef;
+    end;
+    AtPair: (j in n & ((j in n & k in n & fol_value(E, j, x) &
+      fol_value(E, k, x)) implies j = k))
+    proof
+      thus thesis by Input, Old, LibEnumeratesDef;
+    end;
+    thus thesis by Old, AtPair;
+  end;
+  thus thesis by Graph, Distinct;
+end;
