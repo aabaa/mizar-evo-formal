@@ -1,0 +1,71 @@
+:: ASSURE-06 (#39). Construct the domain and graph for PlanRemoveExistsUnique.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 10, 13 and 16.
+import ..fol.syntax, .collections;
+
+definition
+  let A, k be set;
+  private func LibWithoutDef: lib_without(A, k) -> set means
+    for p being object holds p in it iff p in A & p <> k;
+end;
+
+:: The separation in collection_lemmas.miz, lines 78-84, needs no order on m.
+definition
+  let R, m be set;
+  private func LibPrefixRowsDef: lib_prefix_rows(R, m) -> set means
+    for p being object holds p in it iff p in R &
+      (ex i being set st i in m & p in R &
+        (ex x being set st fol_value(R, i, x) & x in {i, x} & p = fol_pair(i, x)));
+end;
+
+theorem PlanRemoveGraph:
+  for R, A, k being set st lib_map(R, A) holds
+    ex T, B being set st
+      (for p being object holds (p in B iff p in A & p <> k)) &
+      fol_graph(T, B) &
+      (for i, x being set st i in B holds (fol_value(T, i, x) iff fol_value(R, i, x))) &
+      (lib_remove(R, A, k, T, B) iff fol_finite(B))
+proof
+  let R, A, k be set;
+  assume Input: lib_map(R, A);
+  Old: (fol_graph(R, A))
+  proof
+    thus thesis by Input, LibMapDef;
+  end;
+  Keys: (for p being object holds (p in lib_without(A, k) iff p in A & p <> k))
+  proof
+    thus thesis by LibWithoutDef;
+  end;
+  Included: (for i being set st i in lib_without(A, k) holds i in A)
+  proof
+    thus thesis by LibWithoutDef;
+  end;
+  Sets: (fol_set_members(lib_without(A, k)))
+  proof
+    thus thesis by Old, FolGraphDef, FolSetMembersDef, LibWithoutDef;
+  end;
+  Shape: (for a being set st a in lib_without(A, k) holds
+    for b being set st b in {a, b} holds
+      ex i, x being set st i in lib_without(A, k) & fol_pair(a, b) = fol_pair(i, x))
+  proof
+    let a be set;
+    assume Key: a in lib_without(A, k);
+    let b be set;
+    assume Member: b in {a, b};
+    take a, b;
+    thus thesis by Key;
+  end;
+  Rows: (for p being object st p in lib_prefix_rows(R, lib_without(A, k)) holds
+    ex i, x being set st i in lib_without(A, k) & p = fol_pair(i, x))
+  proof
+    thus thesis by Shape, FolValueDef, LibPrefixRowsDef;
+  end;
+  :: A retained key has its old value. Every retained row belongs to R.
+  Graph: (fol_graph(lib_prefix_rows(R, lib_without(A, k)), lib_without(A, k)) &
+    (for i, x being set st i in lib_without(A, k) holds
+      (fol_value(lib_prefix_rows(R, lib_without(A, k)), i, x) iff fol_value(R, i, x))))
+  proof
+    thus thesis by Rows, Sets, Included, Old, FolGraphDef, FolValueDef, LibPrefixRowsDef;
+  end;
+  take lib_prefix_rows(R, lib_without(A, k)), lib_without(A, k);
+  thus thesis by Input, Keys, Graph, LibMapDef, LibRemoveDef;
+end;
