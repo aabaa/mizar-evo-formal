@@ -1,0 +1,242 @@
+:: Formal #39: recreated candidate using the owner's paper plan in comments
+:: 8029068677 and 8030679844. The unavailable prior candidate with SHA-256
+:: 4778122d6f75b039fe1303c6a272e2c5273735521b3fe015332a9a7d8b016b83
+:: is not reproduced or claimed byte-identical here.
+:: Source interface: Formal 94a252c69d40df8a67623819ed0169b890e5fdd4.
+:: Language authority: upstream 22d63fd0673b9b00e589ef4c363f67ca350277ec,
+:: Appendix A.12, A.14-A.16; Chapter 16.3-16.5.
+:: Drafted proof bodies; acceptance requires the recorded machine checks.
+:: EcNaturalMember, EcGreatestPredecessor and EcNaturalIndex are proof
+:: precedents only. No checker module, unsettled fact or new axiom is used.
+
+import ..fol.syntax;
+
+:: Specialize the nonempty-subset extrema clause to n itself first.
+theorem PlanNaturalMaximum:
+  for n being set st fol_natural(n) & n <> fol_zero holds
+    ex m being set st m in n &
+      (for x being set st x in n holds x = m or x in m)
+proof
+  let n be set;
+  assume Input: fol_natural(n) & n <> fol_zero;
+  SelfWitness: (ex A being set st A = n & fol_subset(A, n))
+  proof
+    take n;
+    thus thesis by FolSubsetDef;
+  end;
+  Self: (fol_subset(n, n))
+  proof
+    thus thesis by SelfWitness;
+  end;
+  Bounds: (for A being set st fol_subset(A, n) & A <> fol_zero holds
+    (ex a being set st a in A &
+      (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A &
+      (for x being set st x in A holds x = b or x in b)))
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  At: ((fol_subset(n, n) & n <> fol_zero) implies
+    (ex a being set st a in n &
+      (for x being set st x in n holds a = x or a in x)) &
+    (ex b being set st b in n &
+      (for x being set st x in n holds x = b or x in b)))
+  proof
+    thus thesis by Bounds;
+  end;
+  thus thesis by Input, Self, At;
+end;
+
+:: Every clause is inherited along i subset n, including BOTH extrema.
+theorem PlanNaturalMember:
+  for n, i being set st fol_natural(n) & i in n holds fol_natural(i)
+proof
+  let n, i be set;
+  assume Input: fol_natural(n) & i in n;
+  Shape: (fol_transitive(n) & (for x being set st x in n holds
+    fol_transitive(x) & not x in x))
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  Trans: (fol_transitive(i))
+  proof
+    thus thesis by Shape, Input;
+  end;
+  Sub: (fol_subset(i, n))
+  proof
+    thus thesis by Shape, Input, FolTransitiveDef;
+  end;
+  Strict: (for x being set st x in i holds fol_transitive(x) & not x in x)
+  proof
+    let x be set;
+    assume Key: x in i;
+    At: (x in n)
+    proof
+      thus thesis by Sub, Key, FolSubsetDef;
+    end;
+    thus thesis by Shape, At;
+  end;
+  Order: (fol_transitive(n) &
+    (for x, y being set st x in n & y in n holds x in y or x = y or y in x))
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  Compare: (for x, y being set st x in i & y in i holds x in y or x = y or y in x)
+  proof
+    let x, y be set;
+    assume Keys: x in i & y in i;
+    Both: (x in n & y in n)
+    proof
+      thus thesis by Keys, Sub, FolSubsetDef;
+    end;
+    AtPair: (fol_transitive(n) &
+      ((x in n & y in n) implies x in y or x = y or y in x))
+    proof
+      thus thesis by Order;
+    end;
+    thus thesis by AtPair, Both;
+  end;
+  Outer: (for A being set st fol_subset(A, n) & A <> fol_zero holds
+    (ex a being set st a in A &
+      (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A &
+      (for x being set st x in A holds x = b or x in b)))
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  Bounds: (for A being set st fol_subset(A, i) & A <> fol_zero holds
+    (ex a being set st a in A &
+      (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A &
+      (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, i) & A <> fol_zero;
+    Included: (fol_subset(A, n))
+    proof
+      Members: (for z being object st z in A holds z in n)
+      proof
+        let z be object;
+        assume Key: z in A;
+        Inner: (z in i)
+        proof
+          thus thesis by Part, Key, FolSubsetDef;
+        end;
+        thus thesis by Inner, Sub, FolSubsetDef;
+      end;
+      thus thesis by Members, FolSubsetDef;
+    end;
+    At: ((fol_subset(A, n) & A <> fol_zero) implies
+      (ex a being set st a in A &
+        (for x being set st x in A holds a = x or a in x)) &
+      (ex b being set st b in A &
+        (for x being set st x in A holds x = b or x in b)))
+    proof
+      thus thesis by Outer;
+    end;
+    thus thesis by Part, Included, At;
+  end;
+  Result: (ex j being set st j = i & fol_natural(j))
+  proof
+    take i;
+    thus thesis by Trans, Strict, Compare, Bounds, FolNaturalDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: The maximum covers every object in n because actual members are sets.
+theorem PlanNaturalGreatestPredecessor:
+  for n, m being set st fol_natural(n) & m in n &
+    (for x being set st x in n holds x = m or x in m)
+  holds m in n & fol_successor(m, n)
+proof
+  let n, m be set;
+  assume Input: fol_natural(n) & m in n &
+    (for x being set st x in n holds x = m or x in m);
+  Member: ((fol_natural(n) & m in n) implies fol_natural(m))
+  proof
+    thus thesis by PlanNaturalMember;
+  end;
+  Smaller: (fol_natural(m))
+  proof
+    thus thesis by Input, Member;
+  end;
+  Trans: (fol_transitive(n))
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  Sub: (fol_subset(m, n))
+  proof
+    thus thesis by Input, Trans, FolTransitiveDef;
+  end;
+  Sets: (for z being object st z in n holds ex x being set st z = x)
+  proof
+    thus thesis by Trans, FolTransitiveDef, FolSetMembersDef;
+  end;
+  Shape: (for z being object holds (z in n iff z in m or z = m))
+  proof
+    let z be object;
+    Forward: (z in n implies z in m or z = m)
+    proof
+      assume Key: z in n;
+      Witness: (ex x being set st z = x)
+      proof
+        thus thesis by Key, Sets;
+      end;
+      thus thesis by Key, Witness, Input;
+    end;
+    Earlier: (z in m implies z in n)
+    proof
+      thus thesis by Sub, FolSubsetDef;
+    end;
+    Top: (z = m implies z in n)
+    proof
+      assume Equal: z = m;
+      thus thesis by Input, Equal;
+    end;
+    thus thesis by Forward, Earlier, Top;
+  end;
+  Result: (ex i being set st i = m & i in n & fol_successor(i, n))
+  proof
+    take m;
+    thus thesis by Input, Smaller, Shape, FolSuccessorDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Exact owner target. Maximum existence remains a preceding proof obligation.
+theorem PlanNaturalPredecessor:
+  for n being set st fol_natural(n) & n <> fol_zero holds
+    ex m being set st m in n & fol_successor(m, n)
+proof
+  let n be set;
+  assume Input: fol_natural(n) & n <> fol_zero;
+  Rule: ((fol_natural(n) & n <> fol_zero) implies
+    ex m being set st m in n &
+      (for x being set st x in n holds x = m or x in m))
+  proof
+    thus thesis by PlanNaturalMaximum;
+  end;
+  Top: (ex m being set st m in n &
+    (for x being set st x in n holds x = m or x in m))
+  proof
+    thus thesis by Input, Rule;
+  end;
+  Each: (for m being set st m in n &
+    (for x being set st x in n holds x = m or x in m) holds
+    ex i being set st i in n & fol_successor(i, n))
+  proof
+    let m be set;
+    assume Last: m in n &
+      (for x being set st x in n holds x = m or x in m);
+    Step: ((fol_natural(n) & m in n &
+      (for x being set st x in n holds x = m or x in m)) implies
+      m in n & fol_successor(m, n))
+    proof
+      thus thesis by PlanNaturalGreatestPredecessor;
+    end;
+    take m;
+    thus thesis by Input, Last, Step;
+  end;
+  thus thesis by Top, Each;
+end;
