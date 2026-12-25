@@ -1,0 +1,396 @@
+:: ASSURE-06 (#39 P0). Same-entry fragment, see finite_product_general.md.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 13, 14 and 16.
+
+:: Image of the first k positions. The listing E itself stays fixed.
+definition
+  let A, E, k be set;
+  private func ProdCutDef: prod_cut(A, E, k) -> set means
+    for p being object holds (p in it iff p in A &
+      (ex x being set st p = x & prod_position(E, k, x)));
+end;
+
+:: Characterize a carrier by all its members so we can substitute for S.
+definition
+  let S, A, E, k be set;
+  private pred ProdCutLawDef: prod_cut_law(S, A, E, k) means
+    for p being object holds (p in S iff p in prod_cut(A, E, k));
+end;
+
+:: No injectivity. A repeated last value may already occur in the shorter cut.
+theorem PlanProductCutAtRow:
+  for E, n, A, m, k, a, S being set st fol_graph(E, n) & m in n &
+    fol_successor(m, k) & fol_value(E, m, a) & a in A & prod_cut_law(S, A, E, k)
+  holds S = prod_adjoin(prod_cut(A, E, m), a)
+proof
+  let E, n, A, m, k, a, S be set;
+  assume Input: fol_graph(E, n) & m in n &
+    fol_successor(m, k) & fol_value(E, m, a) & a in A & prod_cut_law(S, A, E, k);
+  Shape: (for p being object holds (p in k iff p in m or p = m))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  EndKey: m in k
+  proof
+    At: (m in k iff m in m or m = m)
+    proof
+      thus thesis by Shape;
+    end;
+    thus thesis by At;
+  end;
+  Added: prod_position(E, k, a)
+  proof
+    Hit: (ex i being set st i in k & fol_value(E, i, a))
+    proof
+      take m;
+      thus thesis by EndKey, Input;
+    end;
+    thus thesis by Hit, ProdPositionDef;
+  end;
+  Range: (for x being set holds
+    (prod_position(E, k, x) iff prod_position(E, m, x) or x = a))
+  proof
+    let x be set;
+    Each: (for i being set st i in m holds fol_value(E, i, x) implies prod_position(E, k, x))
+    proof
+      let i be set;
+      assume Key: i in m;
+      assume Row: fol_value(E, i, x);
+      At: (i in k iff i in m or i = m)
+      proof
+        thus thesis by Shape;
+      end;
+      Kept: (ex j being set st j in k & fol_value(E, j, x))
+      proof
+        take i;
+        thus thesis by At, Key, Row;
+      end;
+      thus thesis by Kept, ProdPositionDef;
+    end;
+    Keep: (prod_position(E, m, x) implies prod_position(E, k, x))
+    proof
+      assume Old: prod_position(E, m, x);
+      thus thesis by Each, Old, ProdPositionDef;
+    end;
+    Equal: (x = a implies prod_position(E, k, x))
+    proof
+      assume Same: x = a;
+      thus thesis by Same, Added;
+    end;
+    Unique: (fol_value(E, m, x) implies x = a)
+    proof
+      assume Value: fol_value(E, m, x);
+      thus thesis by Input, Value, FolGraphDef;
+    end;
+    FromRow: (for i being set st i in k holds
+      fol_value(E, i, x) implies prod_position(E, m, x) or x = a)
+    proof
+      let i be set;
+      assume Key: i in k;
+      assume Row: fol_value(E, i, x);
+      At: (i in k iff i in m or i = m)
+      proof
+        thus thesis by Shape;
+      end;
+      Old: (i in m implies prod_position(E, m, x))
+      proof
+        assume Earlier: i in m;
+        Hit: (ex j being set st j in m & fol_value(E, j, x))
+        proof
+          take i;
+          thus thesis by Earlier, Row;
+        end;
+        thus thesis by Hit, ProdPositionDef;
+      end;
+      Terminal: (i = m implies x = a)
+      proof
+        assume Same: i = m;
+        AtEnd: fol_value(E, m, x)
+        proof
+          thus thesis by Row, Same;
+        end;
+        thus thesis by AtEnd, Unique;
+      end;
+      thus thesis by At, Key, Old, Terminal;
+    end;
+    Back: (prod_position(E, k, x) implies prod_position(E, m, x) or x = a)
+    proof
+      assume Listed: prod_position(E, k, x);
+      thus thesis by FromRow, Listed, ProdPositionDef;
+    end;
+    thus thesis by Keep, Equal, Back;
+  end;
+  Law: (for p being object holds (p in S iff p in prod_adjoin(prod_cut(A, E, m), a)))
+  proof
+    let p be object;
+    Here: (p in S iff p in prod_cut(A, E, k))
+    proof
+      thus thesis by Input, ProdCutLawDef;
+    end;
+    Point: (for x being set holds
+      (x in prod_cut(A, E, k) iff x in prod_adjoin(prod_cut(A, E, m), a)))
+    proof
+      let x be set;
+      Test: (prod_position(E, k, x) iff prod_position(E, m, x) or x = a)
+      proof
+        thus thesis by Range;
+      end;
+      Valid: (x = a implies x in A)
+      proof
+        assume Same: x = a;
+        thus thesis by Input, Same;
+      end;
+      thus thesis by Test, Valid, ProdCutDef, ProdAdjoinDef;
+    end;
+    AtObject: (p in prod_cut(A, E, k) iff p in prod_adjoin(prod_cut(A, E, m), a))
+    proof
+      thus thesis by Point;
+    end;
+    thus thesis by Here, AtObject;
+  end;
+  thus thesis by Law;
+end;
+
+:: Deleting any specified coordinate yields a shorter enumeration and a
+:: decomposition into the residual grid and one finite strip.
+definition
+  let C, X, Y be set;
+  private pred ProdSplitDef: prod_split(C, X, Y) means
+    for p being object holds (p in C iff p in X or p in Y);
+end;
+
+definition
+  let A, D, y be set;
+  private pred ProdRestoresDef: prod_restores(A, D, y) means
+    for p being object holds (p in A iff p in D or p = y);
+end;
+
+theorem PlanProductDropOne:
+  for E, n, A, m, y, B being set st lib_enumerates(E, n, A) &
+    fol_successor(m, n) & y in A & fol_finite(B)
+  holds (ex F being set st lib_enumerates(F, m, drop_members(A, y))) &
+    fol_finite(lib_grid(lib_members(y, y), B)) &
+    prod_split(lib_grid(A, B), lib_grid(drop_members(A, y), B), lib_grid(lib_members(y, y), B))
+proof
+  let E, n, A, m, y, B be set;
+  assume Input: lib_enumerates(E, n, A) & fol_successor(m, n) & y in A & fol_finite(B);
+  Image: (y in A iff lib_has_position(E, n, y))
+  proof
+    thus thesis by Input, LibEnumeratesDef, LibHasPositionDef, LibPositionsDef;
+  end;
+  Found: lib_has_position(E, n, y)
+  proof
+    thus thesis by Input, Image;
+  end;
+  Positions: (for i being set st i in lib_positions(E, n, y) holds
+    ex F being set st lib_enumerates(F, m, drop_members(A, y)))
+  proof
+    let i be set;
+    assume Key: i in lib_positions(E, n, y);
+    Drop: ((lib_enumerates(E, n, A) & fol_successor(m, n) &
+      i in lib_positions(E, n, y)) implies
+      lib_enumerates(lib_relocate(E, m, i, drop_members(A, y)), m, drop_members(A, y)))
+    proof
+      thus thesis by PlanEnumerationDropAtPosition;
+    end;
+    take lib_relocate(E, m, i, drop_members(A, y));
+    thus thesis by Input, Key, Drop;
+  end;
+  Shorter: (ex F being set st lib_enumerates(F, m, drop_members(A, y)))
+  proof
+    thus thesis by Found, Positions, LibHasPositionDef;
+  end;
+  Source: (ex R, l being set st R in lib_members(R, R) & l in lib_members(R, l) &
+    prod_lists(R, l, B))
+  proof
+    thus thesis by Input, FolFiniteDef, ProdListsDef, LibMembersDef;
+  end;
+  Each: (for R being set st R in lib_members(R, R) holds
+    for l being set st l in lib_members(R, l) holds
+    prod_lists(R, l, B) implies fol_finite(lib_grid(lib_members(y, y), B)))
+  proof
+    let R be set;
+    assume First: R in lib_members(R, R);
+    let l be set;
+    assume Second: l in lib_members(R, l);
+    assume Listing: prod_lists(R, l, B);
+    Lift: (prod_lists(R, l, B) implies
+      prod_lists(prod_lift(y, B, R, l), l, lib_grid(lib_members(y, y), B)) &
+      fol_finite(lib_grid(lib_members(y, y), B)))
+    proof
+      thus thesis by PlanProductListing;
+    end;
+    thus thesis by Listing, Lift;
+  end;
+  Finite: fol_finite(lib_grid(lib_members(y, y), B))
+  proof
+    thus thesis by Source, Each;
+  end;
+  Restore: prod_restores(A, drop_members(A, y), y)
+  proof
+    Law: (for p being object holds (p in A iff p in drop_members(A, y) or p = y))
+    proof
+      let p be object;
+      Valid: (p = y implies p in A)
+      proof
+        assume Same: p = y;
+        thus thesis by Input, Same;
+      end;
+      thus thesis by Valid, DropMembersDef;
+    end;
+    thus thesis by Law, ProdRestoresDef;
+  end;
+  Rebuild: (for D being set st prod_restores(A, D, y) holds
+    prod_split(lib_grid(A, B), lib_grid(D, B), lib_grid(lib_members(y, y), B)))
+  proof
+    let D be set;
+    assume Restored: prod_restores(A, D, y);
+    Equal: (A = prod_adjoin(D, y))
+    proof
+      Law: (for p being object holds (p in A iff p in prod_adjoin(D, y)))
+      proof
+        thus thesis by Restored, ProdRestoresDef, ProdAdjoinDef;
+      end;
+      thus thesis by Law;
+    end;
+    Split: (for p being object holds
+      (p in lib_grid(prod_adjoin(D, y), B) iff
+        p in lib_grid(D, B) or p in lib_grid(lib_members(y, y), B)))
+    proof
+      thus thesis by PlanProductAdjoinLeft;
+    end;
+    thus thesis by Equal, Split, ProdSplitDef;
+  end;
+  AtDrop: (prod_restores(A, drop_members(A, y), y) implies
+    prod_split(lib_grid(A, B), lib_grid(drop_members(A, y), B), lib_grid(lib_members(y, y), B)))
+  proof
+    thus thesis by Rebuild;
+  end;
+  Partition: prod_split(lib_grid(A, B), lib_grid(drop_members(A, y), B), lib_grid(lib_members(y, y), B))
+  proof
+    thus thesis by Restore, AtDrop;
+  end;
+  thus thesis by Shorter, Finite, Partition;
+end;
+
+:: Global finite union closure, independent of products, and the right factor.
+definition
+  let B be set;
+  private pred ProdBasisDef: prod_basis(B) means
+    fol_finite(B) & (for X, Y, C being set st fol_finite(X) & fol_finite(Y) &
+      prod_split(C, X, Y) holds fol_finite(C));
+end;
+
+definition
+  let D, m be set;
+  private pred ProdSizeDef: prod_size(D, m) means
+    ex F being set st lib_enumerates(F, m, D);
+end;
+
+definition
+  let m, B be set;
+  private pred ProdLengthDef: prod_length(m, B) means
+    for D being set st prod_size(D, m) holds fol_finite(lib_grid(D, B));
+end;
+
+definition
+  let A, m, y, B be set;
+  private pred ProdReductionDef: prod_reduction(A, m, y, B) means
+    prod_size(drop_members(A, y), m) & fol_finite(lib_grid(lib_members(y, y), B)) &
+    prod_split(lib_grid(A, B), lib_grid(drop_members(A, y), B), lib_grid(lib_members(y, y), B));
+end;
+
+:: The induction hypothesis ranges over all carriers of the predecessor length.
+theorem PlanProductEnumeratedSuccessor:
+  for E, n, A, m, B being set st lib_enumerates(E, n, A) & fol_successor(m, n) &
+    prod_basis(B) & prod_length(m, B) holds fol_finite(lib_grid(A, B))
+proof
+  let E, n, A, m, B be set;
+  assume Input: lib_enumerates(E, n, A) & fol_successor(m, n) &
+    prod_basis(B) & prod_length(m, B);
+  Source: (lib_enumerates(E, n, A) & fol_successor(m, n))
+  proof
+    thus thesis by Input;
+  end;
+  Right: fol_finite(B)
+  proof
+    thus thesis by Input, ProdBasisDef;
+  end;
+  Law: (for R, l, D, h, x, T being set st lib_enumerates(R, l, D) &
+    fol_successor(h, l) & x in D & fol_finite(T)
+    holds (ex F being set st lib_enumerates(F, h, drop_members(D, x))) &
+      fol_finite(lib_grid(lib_members(x, x), T)) &
+      prod_split(lib_grid(D, T), lib_grid(drop_members(D, x), T), lib_grid(lib_members(x, x), T)))
+  proof
+    thus thesis by PlanProductDropOne;
+  end;
+  Delete: (for y being set st y in A holds fol_finite(lib_grid(A, B)))
+  proof
+    let y be set;
+    assume Member: y in A;
+    AtY: (y in A & ((lib_enumerates(E, n, A) & fol_successor(m, n) & y in A &
+      fol_finite(B)) implies prod_reduction(A, m, y, B)))
+    proof
+      thus thesis by Member, Law, ProdReductionDef, ProdSizeDef;
+    end;
+    Result: prod_reduction(A, m, y, B)
+    proof
+      thus thesis by Source, Right, AtY;
+    end;
+    Smaller: (y in A & (prod_size(drop_members(A, y), m) implies fol_finite(lib_grid(drop_members(A, y), B))))
+    proof
+      thus thesis by Member, Input, ProdLengthDef;
+    end;
+    Old: fol_finite(lib_grid(drop_members(A, y), B))
+    proof
+      thus thesis by Result, Smaller, ProdReductionDef;
+    end;
+    Join: (y in A & ((fol_finite(lib_grid(drop_members(A, y), B)) & fol_finite(lib_grid(lib_members(y, y), B)) &
+      prod_split(lib_grid(A, B), lib_grid(drop_members(A, y), B), lib_grid(lib_members(y, y), B)))
+      implies fol_finite(lib_grid(A, B))))
+    proof
+      thus thesis by Member, Input, ProdBasisDef;
+    end;
+    thus thesis by Old, Result, Join, ProdReductionDef;
+  end;
+  Key: m in n
+  proof
+    At: (m in n iff m in m or m = m)
+    proof
+      thus thesis by Source, FolSuccessorDef;
+    end;
+    thus thesis by At;
+  end;
+  Graph: fol_graph(E, n)
+  proof
+    thus thesis by Source, LibEnumeratesDef, FolSequenceDef;
+  end;
+  Stored: (ex y being set st fol_value(E, m, y) & y in {m, y})
+  proof
+    thus thesis by Graph, Key, FolGraphDef, FolValueDef;
+  end;
+  Each: (for y being set st y in {m, y} holds fol_value(E, m, y) implies fol_finite(lib_grid(A, B)))
+  proof
+    let y be set;
+    assume Guard: y in {m, y};
+    assume Row: fol_value(E, m, y);
+    Image: (y in A iff lib_has_position(E, n, y))
+    proof
+      thus thesis by Source, LibEnumeratesDef, LibHasPositionDef, LibPositionsDef;
+    end;
+    Hit: (ex i being set st i in lib_positions(E, n, y))
+    proof
+      take m;
+      thus thesis by Key, Row, LibPositionsDef;
+    end;
+    Located: lib_has_position(E, n, y)
+    proof
+      thus thesis by Hit, LibHasPositionDef;
+    end;
+    Member: y in A
+    proof
+      thus thesis by Image, Located;
+    end;
+    thus thesis by Member, Delete;
+  end;
+  thus thesis by Stored, Each;
+end;

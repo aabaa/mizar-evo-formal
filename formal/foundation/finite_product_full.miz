@@ -1,0 +1,504 @@
+
+:: ASSURE-06/v1 (#39). Same-entry continuation of PlanFiniteUnion and
+:: PlanProductEnumeratedSuccessor. See finite_product_full.md for slices.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Ch. 9, 10, 13, 14, 16.
+
+:: The witness of PlanFiniteUnion agrees with C on all objects.
+theorem PlanProductFiniteSplit:
+  for X, Y, C being set st fol_finite(X) & fol_finite(Y) &
+    prod_split(C, X, Y) holds fol_finite(C)
+proof
+  let X, Y, C be set;
+  assume Input: fol_finite(X) & fol_finite(Y) & prod_split(C, X, Y);
+  Pair: (fol_finite(X) & fol_finite(Y))
+  proof
+    thus thesis by Input;
+  end;
+  Law: (for A, B being set st fol_finite(A) & fol_finite(B) holds
+    ex D being set st lib_union(A, B, D))
+  proof
+    thus thesis by PlanFiniteUnion;
+  end;
+  Apply: (fol_finite(X) & ((fol_finite(X) & fol_finite(Y)) implies union_exists(X, Y)))
+  proof
+    thus thesis by Pair, Law, UnionExistsDef;
+  end;
+  Exists: (union_exists(X, Y))
+  proof
+    thus thesis by Pair, Apply;
+  end;
+  Witness: (ex U being set st U in lib_row_singleton(U) & lib_union(X, Y, U))
+  proof
+    thus thesis by Exists, UnionExistsDef, LibRowSingletonDef;
+  end;
+  Each: (for U being set st U in lib_row_singleton(U) holds
+    lib_union(X, Y, U) implies fol_finite(C))
+  proof
+    let U be set;
+    assume Guard: U in lib_row_singleton(U);
+    assume Union: lib_union(X, Y, U);
+    Members: (for p being object holds (p in C iff p in U))
+    proof
+      let p be object;
+      Left: (p in C iff p in X or p in Y)
+      proof
+        thus thesis by Input, ProdSplitDef;
+      end;
+      Right: (p in U iff p in X or p in Y)
+      proof
+        thus thesis by Union, LibUnionDef;
+      end;
+      thus thesis by Left, Right;
+    end;
+    Representative: (ex S being set st S = C &
+      (for p being object holds (p in S iff p in U)))
+    proof
+      take C;
+      thus thesis by Members;
+    end;
+    Same: (C = U)
+    proof
+      thus thesis by Representative;
+    end;
+    Finite: (fol_finite(U))
+    proof
+      thus thesis by Union, LibUnionDef;
+    end;
+    thus thesis by Same, Finite;
+  end;
+  thus thesis by Witness, Each;
+end;
+
+theorem PlanProductBasis:
+  for B being set st fol_finite(B) holds prod_basis(B)
+proof
+  let B be set;
+  assume Right: fol_finite(B);
+  Closure: (for X, Y, C being set st fol_finite(X) & fol_finite(Y) &
+    prod_split(C, X, Y) holds fol_finite(C))
+  proof
+    thus thesis by PlanProductFiniteSplit;
+  end;
+  Result: (ex T being set st T = B & prod_basis(T))
+  proof
+    take B;
+    thus thesis by Right, Closure, ProdBasisDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Promote the successor at an actual enumeration to all carriers of length k.
+theorem PlanProductLengthStep:
+  for j, k, B being set st fol_successor(j, k) & prod_basis(B) &
+    prod_length(j, B) holds prod_length(k, B)
+proof
+  let j, k, B be set;
+  assume Input: fol_successor(j, k) & prod_basis(B) & prod_length(j, B);
+  All: (for A being set st prod_size(A, k) holds fol_finite(lib_grid(A, B)))
+  proof
+    let A be set;
+    assume Size: prod_size(A, k);
+    Source: (ex E being set st E in lib_row_singleton(E) & lib_enumerates(E, k, A))
+    proof
+      thus thesis by Size, ProdSizeDef, LibRowSingletonDef;
+    end;
+    Each: (for E being set st E in lib_row_singleton(E) holds
+      lib_enumerates(E, k, A) implies fol_finite(lib_grid(A, B)))
+    proof
+      let E be set;
+      assume Guard: E in lib_row_singleton(E);
+      assume Listing: lib_enumerates(E, k, A);
+      Step: ((lib_enumerates(E, k, A) & fol_successor(j, k) &
+        prod_basis(B) & prod_length(j, B)) implies fol_finite(lib_grid(A, B)))
+      proof
+        thus thesis by PlanProductEnumeratedSuccessor;
+      end;
+      thus thesis by Listing, Input, Step;
+    end;
+    thus thesis by Source, Each;
+  end;
+  Result: (ex h being set st h = k & prod_length(h, B))
+  proof
+    take k;
+    thus thesis by All, ProdLengthDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: No set can be listed at a key in zero. Use set membership to cover objects.
+theorem PlanProductZeroCarrier:
+  for E, A being set st lib_enumerates(E, fol_zero, A) holds A = fol_zero & fol_finite(A)
+proof
+  let E, A be set;
+  assume Enum: lib_enumerates(E, fol_zero, A);
+  Sets: (fol_set_members(A))
+  proof
+    thus thesis by Enum, LibEnumeratesDef;
+  end;
+  Listing: (ex F, n being set st fol_sequence(F, n) &
+    (for x being set holds (x in A iff ex i being set st i in n & fol_value(F, i, x))))
+  proof
+    take E, fol_zero;
+    thus thesis by Enum, LibEnumeratesDef;
+  end;
+  Finite: (fol_finite(A))
+  proof
+    thus thesis by Sets, Listing, FolFiniteDef;
+  end;
+  Each: (for x being set st x in A holds x in fol_zero)
+  proof
+    let x be set;
+    assume InA: x in A;
+    Image: (x in A iff inc_listed(E, fol_zero, x))
+    proof
+      thus thesis by Enum, LibEnumeratesDef, IncListedDef;
+    end;
+    thus thesis by InA, Image, IncListedDef, FolZeroDef;
+  end;
+  Members: (for p being object holds (p in A iff p in fol_zero))
+  proof
+    let p be object;
+    Forward: (p in A implies p in fol_zero)
+    proof
+      assume InA: p in A;
+      SetMember: (ex x being set st p = x & x in A)
+      proof
+        thus thesis by Sets, InA, FolSetMembersDef;
+      end;
+      thus thesis by SetMember, Each;
+    end;
+    thus thesis by Forward, FolZeroDef;
+  end;
+  Empty: (A = fol_zero)
+  proof
+    thus thesis by Members;
+  end;
+  thus thesis by Empty, Finite;
+end;
+
+theorem PlanProductLengthZero:
+  for B being set holds prod_length(fol_zero, B)
+proof
+  let B be set;
+  Members: (for p being object holds (p in lib_grid(fol_zero, B) iff p in fol_zero))
+  proof
+    let p be object;
+    thus thesis by LibGridDef, FolZeroDef;
+  end;
+  Empty: (fol_zero = lib_grid(fol_zero, B))
+  proof
+    thus thesis by Members;
+  end;
+  All: (for A being set st prod_size(A, fol_zero) holds fol_finite(lib_grid(A, B)))
+  proof
+    let A be set;
+    assume Size: prod_size(A, fol_zero);
+    Source: (ex E being set st E in lib_row_singleton(E) & lib_enumerates(E, fol_zero, A))
+    proof
+      thus thesis by Size, ProdSizeDef, LibRowSingletonDef;
+    end;
+    Each: (for E being set st E in lib_row_singleton(E) holds
+      lib_enumerates(E, fol_zero, A) implies fol_finite(lib_grid(A, B)))
+    proof
+      let E be set;
+      assume Guard: E in lib_row_singleton(E);
+      assume Enum: lib_enumerates(E, fol_zero, A);
+      Rule: (lib_enumerates(E, fol_zero, A) implies A = fol_zero & fol_finite(A))
+      proof
+        thus thesis by PlanProductZeroCarrier;
+      end;
+      Data: (A = fol_zero & fol_finite(A))
+      proof
+        thus thesis by Enum, Rule;
+      end;
+      Transfer: (for C, D being set st C = D & fol_finite(C) holds fol_finite(D))
+      proof
+        let C, D be set;
+        assume Premise: C = D & fol_finite(C);
+        thus thesis by Premise;
+      end;
+      AtZero: ((fol_zero = lib_grid(fol_zero, B) & fol_finite(fol_zero))
+        implies fol_finite(lib_grid(fol_zero, B)))
+      proof
+        thus thesis by Transfer;
+      end;
+      thus thesis by Data, Empty, AtZero;
+    end;
+    thus thesis by Source, Each;
+  end;
+  Result: (ex k being set st k = fol_zero & prod_length(k, B))
+  proof
+    take fol_zero;
+    thus thesis by All, ProdLengthDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Separate failures inside an actual natural bound, retaining a set witness.
+definition
+  let B, s be set;
+  private func ProdBadDef: prod_bad(B, s) -> set means
+    for p being object holds (p in it iff p in s &
+      (ex k being set st p = k & not prod_length(k, B)));
+end;
+
+theorem PlanProductBadPredecessor:
+  for B, s, k being set st fol_natural(s) & k in prod_bad(B, s)
+    holds union_has_previous(k)
+proof
+  let B, s, k be set;
+  assume Input: fol_natural(s) & k in prod_bad(B, s);
+  Bad: (k in s & not prod_length(k, B))
+  proof
+    thus thesis by Input, ProdBadDef;
+  end;
+  Initial: (prod_length(fol_zero, B))
+  proof
+    thus thesis by PlanProductLengthZero;
+  end;
+  AtZero: (k = fol_zero implies prod_length(k, B))
+  proof
+    thus thesis by Initial;
+  end;
+  Nonzero: (k <> fol_zero)
+  proof
+    thus thesis by Bad, AtZero;
+  end;
+  Inherit: ((fol_natural(s) & k in s) implies fol_natural(k))
+  proof
+    thus thesis by PlanNaturalMember;
+  end;
+  Natural: (fol_natural(k))
+  proof
+    thus thesis by Input, Bad, Inherit;
+  end;
+  Predecessor: (for n being set st fol_natural(n) & n <> fol_zero holds
+    ex j being set st j in n & fol_successor(j, n))
+  proof
+    thus thesis by PlanNaturalPredecessor;
+  end;
+  Rule: (fol_natural(k) & ((fol_natural(k) & k <> fol_zero) implies union_has_previous(k)))
+  proof
+    thus thesis by Natural, Predecessor, UnionHasPreviousDef;
+  end;
+  Result: (ex i being set st i = k & union_has_previous(i))
+  proof
+    take k;
+    thus thesis by Rule, Nonzero;
+  end;
+  thus thesis by Result;
+end;
+
+:: The contrapositive of the length step gives a smaller failure in the same bound.
+theorem PlanProductBadDescent:
+  for B, s being set st prod_basis(B) & fol_natural(s) holds union_descends(prod_bad(B, s))
+proof
+  let B, s be set;
+  assume Input: prod_basis(B) & fol_natural(s);
+  Descent: (for k being set st k in prod_bad(B, s) holds union_smaller(prod_bad(B, s), k))
+  proof
+    let k be set;
+    assume Bad: k in prod_bad(B, s);
+    Failure: (k in s & not prod_length(k, B))
+    proof
+      thus thesis by Bad, ProdBadDef;
+    end;
+    Apply: ((fol_natural(s) & k in prod_bad(B, s)) implies union_has_previous(k))
+    proof
+      thus thesis by PlanProductBadPredecessor;
+    end;
+    Found: (union_has_previous(k))
+    proof
+      thus thesis by Input, Bad, Apply;
+    end;
+    Part: (fol_subset(k, s))
+    proof
+      thus thesis by Input, Failure, FolNaturalDef, FolTransitiveDef;
+    end;
+    Each: (for j being set st j in k holds
+      fol_successor(j, k) implies union_smaller(prod_bad(B, s), k))
+    proof
+      let j be set;
+      assume Earlier: j in k;
+      assume Next: fol_successor(j, k);
+      Inside: (j in s)
+      proof
+        thus thesis by Part, Earlier, FolSubsetDef;
+      end;
+      Step: ((fol_successor(j, k) & prod_basis(B) & prod_length(j, B))
+        implies prod_length(k, B))
+      proof
+        thus thesis by PlanProductLengthStep;
+      end;
+      Fails: (not prod_length(j, B))
+      proof
+        thus thesis by Input, Next, Step, Failure;
+      end;
+      Witness: (ex i being set st i in k & i in prod_bad(B, s))
+      proof
+        take j;
+        thus thesis by Earlier, Inside, Fails, ProdBadDef;
+      end;
+      thus thesis by Witness, UnionSmallerDef;
+    end;
+    thus thesis by Found, Each, UnionHasPreviousDef;
+  end;
+  thus thesis by Descent, UnionDescendsDef;
+end;
+
+:: The successor bound includes n itself. The minimum argument is
+:: PlanUnionNoDescent, applied here to the product failures.
+theorem PlanProductAllLengths:
+  for n, B being set st fol_natural(n) & fol_finite(B) holds prod_length(n, B)
+proof
+  let n, B be set;
+  assume Input: fol_natural(n) & fol_finite(B);
+  Basis: (fol_finite(B) implies prod_basis(B))
+  proof
+    thus thesis by PlanProductBasis;
+  end;
+  Successor: (fol_natural(n) implies
+    ex s being set st s = pilot_succ(n) & fol_successor(n, s))
+  proof
+    thus thesis by PilotMakeSuccessor;
+  end;
+  Next: (fol_successor(n, pilot_succ(n)))
+  proof
+    thus thesis by Input, Successor;
+  end;
+  Ambient: (fol_natural(pilot_succ(n)))
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  Part: (fol_subset(prod_bad(B, pilot_succ(n)), pilot_succ(n)))
+  proof
+    thus thesis by ProdBadDef, FolSubsetDef;
+  end;
+  Apply: ((prod_basis(B) & fol_natural(pilot_succ(n)))
+    implies union_descends(prod_bad(B, pilot_succ(n))))
+  proof
+    thus thesis by PlanProductBadDescent;
+  end;
+  Down: (union_descends(prod_bad(B, pilot_succ(n))))
+  proof
+    thus thesis by Input, Basis, Ambient, Apply;
+  end;
+  Stop: ((fol_successor(n, pilot_succ(n)) &
+    fol_subset(prod_bad(B, pilot_succ(n)), pilot_succ(n)) &
+    union_descends(prod_bad(B, pilot_succ(n)))) implies prod_bad(B, pilot_succ(n)) = fol_zero)
+  proof
+    thus thesis by PlanUnionNoDescent;
+  end;
+  Empty: (prod_bad(B, pilot_succ(n)) = fol_zero)
+  proof
+    thus thesis by Next, Part, Down, Stop;
+  end;
+  Key: (n in pilot_succ(n))
+  proof
+    thus thesis by PilotSuccDef;
+  end;
+  Failure: (not prod_length(n, B) implies n in fol_zero)
+  proof
+    assume Bad: not prod_length(n, B);
+    Witness: (ex i being set st n = i & not prod_length(i, B))
+    proof
+      take n;
+      thus thesis by Bad;
+    end;
+    Member: (n in prod_bad(B, pilot_succ(n)))
+    proof
+      thus thesis by Key, Witness, ProdBadDef;
+    end;
+    thus thesis by Empty, Member;
+  end;
+  thus thesis by Failure, FolZeroDef;
+end;
+
+theorem PlanProductAtEnumeration:
+  for E, n, A, B being set st lib_enumerates(E, n, A) & fol_finite(B)
+    holds fol_finite(lib_grid(A, B))
+proof
+  let E, n, A, B be set;
+  assume Input: lib_enumerates(E, n, A) & fol_finite(B);
+  Natural: (fol_natural(n))
+  proof
+    thus thesis by Input, LibEnumeratesDef, FolSequenceDef;
+  end;
+  Apply: ((fol_natural(n) & fol_finite(B)) implies prod_length(n, B))
+  proof
+    thus thesis by PlanProductAllLengths;
+  end;
+  Length: (prod_length(n, B))
+  proof
+    thus thesis by Input, Natural, Apply;
+  end;
+  Witness: (ex F being set st lib_enumerates(F, n, A))
+  proof
+    take E;
+    thus thesis by Input;
+  end;
+  Size: (prod_size(A, n))
+  proof
+    thus thesis by Witness, ProdSizeDef;
+  end;
+  AtA: (prod_size(A, n) & (prod_size(A, n) implies fol_finite(lib_grid(A, B))))
+  proof
+    thus thesis by Size, Length, ProdLengthDef;
+  end;
+  thus thesis by AtA;
+end;
+
+:: The same entry contains the #174 construction from a possibly
+:: repeating listing. Only the two original finiteness premises remain.
+theorem PlanFiniteProduct:
+  for A, B being set st fol_finite(A) & fol_finite(B) holds ex C being set st fol_finite(C) &
+    (for z being set holds (z in C iff ex a, b being set st a in A & b in B & z = fol_pair(a, b)))
+proof
+  let A, B be set;
+  assume Input: fol_finite(A) & fol_finite(B);
+  Rule: (for D being set st fol_finite(D) holds
+    ex E, n being set st lib_enumerates(E, n, D))
+  proof
+    thus thesis by EcEnumerationExists;
+  end;
+  Lift: (fol_finite(A) & (fol_finite(A) implies ec_enumerable(A)))
+  proof
+    thus thesis by Rule, Input, EcEnumerableDef;
+  end;
+  Exists: (ec_enumerable(A))
+  proof
+    thus thesis by Lift;
+  end;
+  Source: (ex E, n being set st E in ec_only(E) & n in ec_bits(E, n) &
+    lib_enumerates(E, n, A))
+  proof
+    thus thesis by Exists, EcEnumerableDef, EcOnlyDef, EcBitsDef;
+  end;
+  Each: (for E being set st E in ec_only(E) holds
+    for n being set st n in ec_bits(E, n) holds
+      lib_enumerates(E, n, A) implies fol_finite(lib_grid(A, B)))
+  proof
+    let E be set;
+    assume Graph: E in ec_only(E);
+    let n be set;
+    assume Bound: n in ec_bits(E, n);
+    assume Enum: lib_enumerates(E, n, A);
+    Apply: ((lib_enumerates(E, n, A) & fol_finite(B)) implies fol_finite(lib_grid(A, B)))
+    proof
+      thus thesis by PlanProductAtEnumeration;
+    end;
+    thus thesis by Input, Enum, Apply;
+  end;
+  Finite: (fol_finite(lib_grid(A, B)))
+  proof
+    thus thesis by Source, Each;
+  end;
+  Grid: (fol_set_members(lib_grid(A, B)) &
+    (for z being set holds (z in lib_grid(A, B) iff
+      ex a, b being set st a in A & b in B & z = fol_pair(a, b))))
+  proof
+    thus thesis by PlanProductGrid;
+  end;
+  take lib_grid(A, B);
+  thus thesis by Finite, Grid;
+end;
