@@ -1,0 +1,462 @@
+:: ASSURE-06/v1 #39. Isolated SRC-03/v1 raw codes only.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+import ..fol.syntax;
+
+:: Verbatim from formal/source/types.miz, lines 10-24, 31-34, 125-131.
+definition
+  let p, t be set;
+  func TypAtomDef: typ_atom(p, t) -> set equals
+    fol_atom(p, {fol_pair(fol_zero, t)});
+end;
+
+definition
+  let p be set;
+  func TypPositiveDef: typ_positive(p) -> set equals fol_pair(fol_one, p);
+end;
+
+definition
+  let p be set;
+  func TypNegativeDef: typ_negative(p) -> set equals fol_pair(fol_zero, p);
+end;
+
+definition
+  let t, l be set;
+  func TypFactDef: typ_fact(t, l) -> set equals fol_pair(t, l);
+end;
+
+definition
+  let a, p be set;
+  pred TypFactFormulaDef: typ_fact_formula(a, p) means
+    ex t, q being set st
+      (a = typ_fact(t, typ_positive(q)) & p = typ_atom(q, t)) or
+      (a = typ_fact(t, typ_negative(q)) & p = fol_not(typ_atom(q, t)));
+end;
+
+:: Verbatim from formal/foundation/collection_lemmas.miz, lines 115-146.
+:: A proof-local presentation of the Kuratowski code at object arguments.
+:: Transport membership of an actual fol_pair through the singleton of its
+:: code. This also covers a = b, where the code has only one element.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+theorem PlanPairInjective:
+  for a, b, c, d being set st fol_pair(a, b) = fol_pair(c, d) holds a = c & b = d
+proof
+  let a, b, c, d be set;
+  assume Same: fol_pair(a, b) = fol_pair(c, d);
+  First: (fol_pair(a, b) in lib_members(lib_code(a, b), lib_code(a, b)))
+  proof
+    thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Other: (ex p being set st p = fol_pair(c, d) &
+    p in lib_members(lib_code(a, b), lib_code(a, b)))
+  proof
+    take fol_pair(c, d);
+    thus thesis by Same, First;
+  end;
+  thus thesis by Other, LibCodeDef, LibMembersDef, FolPairDef;
+end;
+
+:: Carry equality through the singleton of the underlying pair.
+theorem TypFactCoordinates:
+  for t, l, u, m being set st typ_fact(t, l) = typ_fact(u, m) holds t = u & l = m
+proof
+  let t, l, u, m be set;
+  assume Same: typ_fact(t, l) = typ_fact(u, m);
+  First: (typ_fact(t, l) in lib_members(fol_pair(t, l), fol_pair(t, l)))
+  proof
+    thus thesis by TypFactDef, LibMembersDef;
+  end;
+  Other: (ex x being set st x = typ_fact(u, m) &
+    x in lib_members(fol_pair(t, l), fol_pair(t, l)))
+  proof
+    take typ_fact(u, m);
+    thus thesis by Same, First;
+  end;
+  Stored: (fol_pair(u, m) in lib_members(fol_pair(t, l), fol_pair(t, l)))
+  proof
+    thus thesis by Other, TypFactDef;
+  end;
+  Codes: (fol_pair(t, l) = fol_pair(u, m))
+  proof
+    thus thesis by Stored, LibMembersDef;
+  end;
+  Decode: (fol_pair(t, l) = fol_pair(u, m) implies t = u & l = m)
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  thus thesis by Codes, Decode;
+end;
+
+:: The second pair records the polarity and symbol.
+theorem TypPositiveFactCoordinates:
+  for t, s, u, r being set st
+    typ_fact(t, typ_positive(s)) = typ_fact(u, typ_positive(r))
+  holds t = u & s = r
+proof
+  let t, s, u, r be set;
+  assume Equal: typ_fact(t, typ_positive(s)) = typ_fact(u, typ_positive(r));
+  Outer: (typ_fact(t, typ_positive(s)) = typ_fact(u, typ_positive(r)) implies
+    t = u & typ_positive(s) = typ_positive(r))
+  proof
+    thus thesis by TypFactCoordinates;
+  end;
+  Fields: (t = u & typ_positive(s) = typ_positive(r))
+  proof
+    thus thesis by Equal, Outer;
+  end;
+  First: (typ_positive(s) in lib_members(fol_pair(fol_one, s), fol_pair(fol_one, s)))
+  proof
+    thus thesis by TypPositiveDef, LibMembersDef;
+  end;
+  Other: (ex x being set st x = typ_positive(r) &
+    x in lib_members(fol_pair(fol_one, s), fol_pair(fol_one, s)))
+  proof
+    take typ_positive(r);
+    thus thesis by Fields, First;
+  end;
+  Stored: (fol_pair(fol_one, r) in lib_members(fol_pair(fol_one, s), fol_pair(fol_one, s)))
+  proof
+    thus thesis by Other, TypPositiveDef;
+  end;
+  Codes: (fol_pair(fol_one, s) = fol_pair(fol_one, r))
+  proof
+    thus thesis by Stored, LibMembersDef;
+  end;
+  Decode: (fol_pair(fol_one, s) = fol_pair(fol_one, r) implies
+    fol_one = fol_one & s = r)
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  thus thesis by Fields, Codes, Decode;
+end;
+
+theorem TypNegativeFactCoordinates:
+  for t, s, u, r being set st
+    typ_fact(t, typ_negative(s)) = typ_fact(u, typ_negative(r))
+  holds t = u & s = r
+proof
+  let t, s, u, r be set;
+  assume Equal: typ_fact(t, typ_negative(s)) = typ_fact(u, typ_negative(r));
+  Outer: (typ_fact(t, typ_negative(s)) = typ_fact(u, typ_negative(r)) implies
+    t = u & typ_negative(s) = typ_negative(r))
+  proof
+    thus thesis by TypFactCoordinates;
+  end;
+  Fields: (t = u & typ_negative(s) = typ_negative(r))
+  proof
+    thus thesis by Equal, Outer;
+  end;
+  First: (typ_negative(s) in lib_members(fol_pair(fol_zero, s), fol_pair(fol_zero, s)))
+  proof
+    thus thesis by TypNegativeDef, LibMembersDef;
+  end;
+  Other: (ex x being set st x = typ_negative(r) &
+    x in lib_members(fol_pair(fol_zero, s), fol_pair(fol_zero, s)))
+  proof
+    take typ_negative(r);
+    thus thesis by Fields, First;
+  end;
+  Stored: (fol_pair(fol_zero, r) in lib_members(fol_pair(fol_zero, s), fol_pair(fol_zero, s)))
+  proof
+    thus thesis by Other, TypNegativeDef;
+  end;
+  Codes: (fol_pair(fol_zero, s) = fol_pair(fol_zero, r))
+  proof
+    thus thesis by Stored, LibMembersDef;
+  end;
+  Decode: (fol_pair(fol_zero, s) = fol_pair(fol_zero, r) implies
+    fol_zero = fol_zero & s = r)
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  thus thesis by Fields, Codes, Decode;
+end;
+
+theorem TypOppositeFactsDistinct:
+  for t, s, u, r being set holds
+    typ_fact(t, typ_positive(s)) <> typ_fact(u, typ_negative(r))
+proof
+  let t, s, u, r be set;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    Here: (fol_zero in {fol_zero})
+    proof
+      thus thesis;
+    end;
+    Member: (fol_zero in fol_one)
+    proof
+      thus thesis by Here, FolOneDef;
+    end;
+    Empty: (fol_zero = fol_one implies ex A being set st A = fol_zero & fol_zero in A)
+    proof
+      assume Same: fol_zero = fol_one;
+      take fol_one;
+      thus thesis by Same, Member;
+    end;
+    thus thesis by Empty, FolZeroDef;
+  end;
+  Collision: (typ_fact(t, typ_positive(s)) = typ_fact(u, typ_negative(r)) implies
+    fol_one = fol_zero)
+  proof
+    assume Equal: typ_fact(t, typ_positive(s)) = typ_fact(u, typ_negative(r));
+    Outer: (typ_fact(t, typ_positive(s)) = typ_fact(u, typ_negative(r)) implies
+      t = u & typ_positive(s) = typ_negative(r))
+    proof
+      thus thesis by TypFactCoordinates;
+    end;
+    Fields: (t = u & typ_positive(s) = typ_negative(r))
+    proof
+      thus thesis by Equal, Outer;
+    end;
+    First: (typ_positive(s) in lib_members(fol_pair(fol_one, s), fol_pair(fol_one, s)))
+    proof
+      thus thesis by TypPositiveDef, LibMembersDef;
+    end;
+    Other: (ex x being set st x = typ_negative(r) &
+      x in lib_members(fol_pair(fol_one, s), fol_pair(fol_one, s)))
+    proof
+      take typ_negative(r);
+      thus thesis by Fields, First;
+    end;
+    Stored: (fol_pair(fol_zero, r) in lib_members(fol_pair(fol_one, s), fol_pair(fol_one, s)))
+    proof
+      thus thesis by Other, TypNegativeDef;
+    end;
+    Codes: (fol_pair(fol_one, s) = fol_pair(fol_zero, r))
+    proof
+      thus thesis by Stored, LibMembersDef;
+    end;
+    Decode: (fol_pair(fol_one, s) = fol_pair(fol_zero, r) implies
+      fol_one = fol_zero & s = r)
+    proof
+      thus thesis by PlanPairInjective;
+    end;
+    thus thesis by Fields, Codes, Decode;
+  end;
+  thus thesis by Distinct, Collision;
+end;
+
+:: Take the original two witnesses to construct the image. Inverting an
+:: arbitrary image uses two distinct membership guards. Every subject u
+:: belongs to {u} and every symbol r to {r, 0}, even when u = r = 0.
+theorem TypPositiveFormula:
+  for t, s, p being set holds
+    (typ_fact_formula(typ_fact(t, typ_positive(s)), p) iff p = typ_atom(s, t))
+proof
+  let t, s, p be set;
+  Construct: (for a, b being set st a = typ_fact(t, typ_positive(s)) & b = typ_atom(s, t)
+    holds typ_fact_formula(a, b))
+  proof
+    let a, b be set;
+    assume Data: a = typ_fact(t, typ_positive(s)) & b = typ_atom(s, t);
+    Witness: (ex u, r being set st
+      (a = typ_fact(u, typ_positive(r)) & b = typ_atom(r, u)) or
+      (a = typ_fact(u, typ_negative(r)) & b = fol_not(typ_atom(r, u))))
+    proof
+      take t, s;
+      thus thesis by Data;
+    end;
+    thus thesis by Witness, TypFactFormulaDef;
+  end;
+  Image: ((typ_fact(t, typ_positive(s)) = typ_fact(t, typ_positive(s)) &
+    typ_atom(s, t) = typ_atom(s, t)) implies
+    typ_fact_formula(typ_fact(t, typ_positive(s)), typ_atom(s, t)))
+  proof
+    thus thesis by Construct;
+  end;
+  Only: (for a being set st a = typ_fact(t, typ_positive(s)) & typ_fact_formula(a, p)
+    holds p = typ_atom(s, t))
+  proof
+    let a be set;
+    assume Data: a = typ_fact(t, typ_positive(s)) & typ_fact_formula(a, p);
+    Code: (a = typ_fact(t, typ_positive(s)))
+    proof
+      thus thesis by Data;
+    end;
+    Input: typ_fact_formula(a, p)
+    proof
+      thus thesis by Data;
+    end;
+    Found: (ex u, r being set st u in lib_members(u, u) & r in lib_members(r, fol_zero) &
+      ((a = typ_fact(u, typ_positive(r)) & p = typ_atom(r, u)) or
+       (a = typ_fact(u, typ_negative(r)) & p = fol_not(typ_atom(r, u)))))
+    proof
+      thus thesis by Input, TypFactFormulaDef, LibMembersDef;
+    end;
+    Each: (for u being set st u in lib_members(u, u) holds
+      for r being set st r in lib_members(r, fol_zero) holds
+      ((typ_fact(t, typ_positive(s)) = typ_fact(u, typ_positive(r)) & p = typ_atom(r, u)) or
+       (typ_fact(t, typ_positive(s)) = typ_fact(u, typ_negative(r)) & p = fol_not(typ_atom(r, u))))
+      implies p = typ_atom(s, t))
+    proof
+      let u be set;
+      assume Subject: u in lib_members(u, u);
+      let r be set;
+      assume Symbol: r in lib_members(r, fol_zero);
+      assume Choice:
+        (typ_fact(t, typ_positive(s)) = typ_fact(u, typ_positive(r)) & p = typ_atom(r, u)) or
+        (typ_fact(t, typ_positive(s)) = typ_fact(u, typ_negative(r)) & p = fol_not(typ_atom(r, u)));
+      Exclude: (typ_fact(t, typ_positive(s)) <> typ_fact(u, typ_negative(r)))
+      proof
+        thus thesis by TypOppositeFactsDistinct;
+      end;
+      Match: (typ_fact(t, typ_positive(s)) = typ_fact(u, typ_positive(r)) & p = typ_atom(r, u))
+      proof
+        thus thesis by Choice, Exclude;
+      end;
+      Decode: (typ_fact(t, typ_positive(s)) = typ_fact(u, typ_positive(r)) implies t = u & s = r)
+      proof
+        thus thesis by TypPositiveFactCoordinates;
+      end;
+      Fields: (t = u & s = r)
+      proof
+        thus thesis by Match, Decode;
+      end;
+      thus thesis by Fields, Match;
+    end;
+    thus thesis by Code, Found, Each;
+  end;
+  Exact: ((typ_fact(t, typ_positive(s)) = typ_fact(t, typ_positive(s)) &
+    typ_fact_formula(typ_fact(t, typ_positive(s)), p)) implies p = typ_atom(s, t))
+  proof
+    thus thesis by Only;
+  end;
+  thus thesis by Exact, Image;
+end;
+
+theorem TypNegativeFormula:
+  for t, s, p being set holds
+    (typ_fact_formula(typ_fact(t, typ_negative(s)), p) iff p = fol_not(typ_atom(s, t)))
+proof
+  let t, s, p be set;
+  Construct: (for a, b being set st a = typ_fact(t, typ_negative(s)) & b = fol_not(typ_atom(s, t))
+    holds typ_fact_formula(a, b))
+  proof
+    let a, b be set;
+    assume Data: a = typ_fact(t, typ_negative(s)) & b = fol_not(typ_atom(s, t));
+    Witness: (ex u, r being set st
+      (a = typ_fact(u, typ_positive(r)) & b = typ_atom(r, u)) or
+      (a = typ_fact(u, typ_negative(r)) & b = fol_not(typ_atom(r, u))))
+    proof
+      take t, s;
+      thus thesis by Data;
+    end;
+    thus thesis by Witness, TypFactFormulaDef;
+  end;
+  Image: ((typ_fact(t, typ_negative(s)) = typ_fact(t, typ_negative(s)) &
+    fol_not(typ_atom(s, t)) = fol_not(typ_atom(s, t))) implies
+    typ_fact_formula(typ_fact(t, typ_negative(s)), fol_not(typ_atom(s, t))))
+  proof
+    thus thesis by Construct;
+  end;
+  Only: (for a being set st a = typ_fact(t, typ_negative(s)) & typ_fact_formula(a, p)
+    holds p = fol_not(typ_atom(s, t)))
+  proof
+    let a be set;
+    assume Data: a = typ_fact(t, typ_negative(s)) & typ_fact_formula(a, p);
+    Code: (a = typ_fact(t, typ_negative(s)))
+    proof
+      thus thesis by Data;
+    end;
+    Input: typ_fact_formula(a, p)
+    proof
+      thus thesis by Data;
+    end;
+    Found: (ex u, r being set st u in lib_members(u, u) & r in lib_members(r, fol_zero) &
+      ((a = typ_fact(u, typ_positive(r)) & p = typ_atom(r, u)) or
+       (a = typ_fact(u, typ_negative(r)) & p = fol_not(typ_atom(r, u)))))
+    proof
+      thus thesis by Input, TypFactFormulaDef, LibMembersDef;
+    end;
+    Each: (for u being set st u in lib_members(u, u) holds
+      for r being set st r in lib_members(r, fol_zero) holds
+      ((typ_fact(t, typ_negative(s)) = typ_fact(u, typ_positive(r)) & p = typ_atom(r, u)) or
+       (typ_fact(t, typ_negative(s)) = typ_fact(u, typ_negative(r)) & p = fol_not(typ_atom(r, u))))
+      implies p = fol_not(typ_atom(s, t)))
+    proof
+      let u be set;
+      assume Subject: u in lib_members(u, u);
+      let r be set;
+      assume Symbol: r in lib_members(r, fol_zero);
+      assume Choice:
+        (typ_fact(t, typ_negative(s)) = typ_fact(u, typ_positive(r)) & p = typ_atom(r, u)) or
+        (typ_fact(t, typ_negative(s)) = typ_fact(u, typ_negative(r)) & p = fol_not(typ_atom(r, u)));
+      Exclude: (typ_fact(u, typ_positive(r)) <> typ_fact(t, typ_negative(s)))
+      proof
+        thus thesis by TypOppositeFactsDistinct;
+      end;
+      Match: (typ_fact(t, typ_negative(s)) = typ_fact(u, typ_negative(r)) & p = fol_not(typ_atom(r, u)))
+      proof
+        thus thesis by Choice, Exclude;
+      end;
+      Decode: (typ_fact(t, typ_negative(s)) = typ_fact(u, typ_negative(r)) implies t = u & s = r)
+      proof
+        thus thesis by TypNegativeFactCoordinates;
+      end;
+      Fields: (t = u & s = r)
+      proof
+        thus thesis by Match, Decode;
+      end;
+      thus thesis by Fields, Match;
+    end;
+    thus thesis by Code, Found, Each;
+  end;
+  Exact: ((typ_fact(t, typ_negative(s)) = typ_fact(t, typ_negative(s)) &
+    typ_fact_formula(typ_fact(t, typ_negative(s)), p)) implies p = fol_not(typ_atom(s, t)))
+  proof
+    thus thesis by Only;
+  end;
+  thus thesis by Exact, Image;
+end;
+
+:: Recover the sign and coordinates from the first image alone.
+theorem TypFactFormulaUnique:
+  for a, p, q being set st typ_fact_formula(a, p) & typ_fact_formula(a, q) holds p = q
+proof
+  let a, p, q be set;
+  assume Both: typ_fact_formula(a, p) & typ_fact_formula(a, q);
+  First: (ex t, s being set st t in lib_members(t, t) & s in lib_members(s, fol_zero) &
+    ((a = typ_fact(t, typ_positive(s)) & p = typ_atom(s, t)) or
+     (a = typ_fact(t, typ_negative(s)) & p = fol_not(typ_atom(s, t)))))
+  proof
+    thus thesis by Both, TypFactFormulaDef, LibMembersDef;
+  end;
+  Second: (ex b being set st b = a & typ_fact_formula(b, q))
+  proof
+    take a;
+    thus thesis by Both;
+  end;
+  Each: (for t being set st t in lib_members(t, t) holds
+    for s being set st s in lib_members(s, fol_zero) holds
+    ((a = typ_fact(t, typ_positive(s)) & p = typ_atom(s, t)) or
+     (a = typ_fact(t, typ_negative(s)) & p = fol_not(typ_atom(s, t)))) implies p = q)
+  proof
+    let t be set;
+    assume Subject: t in lib_members(t, t);
+    let s be set;
+    assume Symbol: s in lib_members(s, fol_zero);
+    assume Choice:
+      (a = typ_fact(t, typ_positive(s)) & p = typ_atom(s, t)) or
+      (a = typ_fact(t, typ_negative(s)) & p = fol_not(typ_atom(s, t)));
+    Positive: (typ_fact_formula(typ_fact(t, typ_positive(s)), q) iff q = typ_atom(s, t))
+    proof
+      thus thesis by TypPositiveFormula;
+    end;
+    Negative: (typ_fact_formula(typ_fact(t, typ_negative(s)), q) iff q = fol_not(typ_atom(s, t)))
+    proof
+      thus thesis by TypNegativeFormula;
+    end;
+    thus thesis by Choice, Second, Positive, Negative;
+  end;
+  thus thesis by First, Each;
+end;
