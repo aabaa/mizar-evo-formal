@@ -1,0 +1,168 @@
+:: ASSURE-06/v1 (#39). Lookup on the original LIB-01 finite maps.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 14 and 16.
+import ..fol.syntax, .integers, .collections;
+
+:: From graph_extensional.miz. A payload belongs to its own singleton
+:: whether or not it is also a key.
+definition
+  let y be set;
+  private func LibRowSingletonDef: lib_row_singleton(y) -> set means
+    for z being object holds (z in it iff z = y);
+end;
+
+:: Unpack the two lookups independently. Functionality compares their
+:: payloads at k before equality is transported through lib_some.
+theorem PlanLookupPresentUnique:
+  for R, A, k, r, s being set st lib_map(R, A) & k in A &
+    lib_lookup(R, A, k, r) & lib_lookup(R, A, k, s) holds r = s
+proof
+  let R, A, k, r, s be set;
+  assume Input: lib_map(R, A) & k in A &
+    lib_lookup(R, A, k, r) & lib_lookup(R, A, k, s);
+  Graph: (fol_graph(R, A) & k in A)
+  proof
+    thus thesis by Input, LibMapDef;
+  end;
+  Left: (ex x being set st x in lib_row_singleton(x) & fol_value(R, k, x) & r = lib_some(x))
+  proof
+    thus thesis by Input, LibLookupDef, LibRowSingletonDef;
+  end;
+  Right: (ex y being set st y in lib_row_singleton(y) & fol_value(R, k, y) & s = lib_some(y))
+  proof
+    thus thesis by Input, LibLookupDef, LibRowSingletonDef;
+  end;
+  Each: (for x being set st x in lib_row_singleton(x) holds
+    for y being set st y in lib_row_singleton(y) holds
+      (fol_value(R, k, x) & fol_value(R, k, y) & r = lib_some(x) & s = lib_some(y))
+      implies r = s)
+  proof
+    let x be set;
+    assume First: x in lib_row_singleton(x);
+    let y be set;
+    assume Second: y in lib_row_singleton(y);
+    assume Rows: fol_value(R, k, x) & fol_value(R, k, y) & r = lib_some(x) & s = lib_some(y);
+    Same: (x = y)
+    proof
+      thus thesis by Graph, Rows, FolGraphDef;
+    end;
+    Tagged: (ex z being set st z = y & lib_some(x) = lib_some(z))
+    proof
+      take x;
+      thus thesis by Same;
+    end;
+    thus thesis by Rows, Tagged;
+  end;
+  thus thesis by Left, Right, Each;
+end;
+
+:: Private names for the existential in LibLookupDef and the first
+:: conjunct of PlanLookupExistsUnique. Neither supplies a witness.
+definition
+  let R, k, r be set;
+  private pred PlanLookupPayloadDef: plan_lookup_payload(R, k, r) means
+    ex x being set st fol_value(R, k, x) & r = lib_some(x);
+end;
+
+definition
+  let R, A, k be set;
+  private pred PlanLookupExistsDef: plan_lookup_exists(R, A, k) means
+    ex r being set st lib_lookup(R, A, k, r);
+end;
+
+theorem PlanLookupExistsUnique:
+  for R, A, k being set st lib_map(R, A) holds
+    (ex r being set st lib_lookup(R, A, k, r)) &
+    (for r, s being set st lib_lookup(R, A, k, r) & lib_lookup(R, A, k, s) holds r = s)
+proof
+  let R, A, k be set;
+  assume Map: lib_map(R, A);
+  Present: (k in A implies plan_lookup_exists(R, A, k))
+  proof
+    assume Key: k in A;
+    Graph: fol_graph(R, A)
+    proof
+      thus thesis by Map, LibMapDef;
+    end;
+    Stored: (ex x being set st x in lib_row_singleton(x) & fol_value(R, k, x))
+    proof
+      thus thesis by Graph, Key, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for x being set st x in lib_row_singleton(x) holds
+      fol_value(R, k, x) implies plan_lookup_exists(R, A, k))
+    proof
+      let x be set;
+      assume Guard: x in lib_row_singleton(x);
+      assume Row: fol_value(R, k, x);
+      :: As in EcMapLookup, first fix the result and supply its payload.
+      Output: (for r being set st r in lib_row_singleton(r) holds
+        r = lib_some(x) implies lib_lookup(R, A, k, r))
+      proof
+        let r be set;
+        assume Bound: r in lib_row_singleton(r);
+        assume Tag: r = lib_some(x);
+        Payload: (ex y being set st fol_value(R, k, y) & r = lib_some(y))
+        proof
+          take x;
+          thus thesis by Row, Tag;
+        end;
+        Tagged: plan_lookup_payload(R, k, r)
+        proof
+          thus thesis by Payload, PlanLookupPayloadDef;
+        end;
+        Law: (lib_lookup(R, A, k, r) iff lib_map(R, A) &
+          ((k in A & plan_lookup_payload(R, k, r)) or (not k in A & r = lib_none)))
+        proof
+          thus thesis by LibLookupDef, PlanLookupPayloadDef;
+        end;
+        thus thesis by Map, Key, Tagged, Law;
+      end;
+      At: (lib_some(x) in lib_row_singleton(lib_some(x)) implies
+        (lib_some(x) = lib_some(x) implies lib_lookup(R, A, k, lib_some(x))))
+      proof
+        thus thesis by Output;
+      end;
+      Result: (ex r being set st lib_lookup(R, A, k, r))
+      proof
+        take lib_some(x);
+        thus thesis by At, LibRowSingletonDef;
+      end;
+      thus thesis by Result, PlanLookupExistsDef;
+    end;
+    thus thesis by Stored, Each;
+  end;
+  Absent: (not k in A implies plan_lookup_exists(R, A, k))
+  proof
+    assume Missing: not k in A;
+    Result: (ex r being set st lib_lookup(R, A, k, r))
+    proof
+      take lib_none;
+      thus thesis by Map, Missing, LibLookupDef;
+    end;
+    thus thesis by Result, PlanLookupExistsDef;
+  end;
+  Exists: plan_lookup_exists(R, A, k)
+  proof
+    thus thesis by Present, Absent;
+  end;
+  Unique: (for r, s being set st lib_lookup(R, A, k, r) & lib_lookup(R, A, k, s) holds r = s)
+  proof
+    let r, s be set;
+    assume Results: lib_lookup(R, A, k, r) & lib_lookup(R, A, k, s);
+    Found: ((lib_map(R, A) & k in A & lib_lookup(R, A, k, r) & lib_lookup(R, A, k, s))
+      implies r = s)
+    proof
+      thus thesis by PlanLookupPresentUnique;
+    end;
+    Outside: (not k in A implies r = s)
+    proof
+      assume Missing: not k in A;
+      Both: (r = lib_none & s = lib_none)
+      proof
+        thus thesis by Results, Missing, LibLookupDef;
+      end;
+      thus thesis by Both;
+    end;
+    thus thesis by Map, Results, Found, Outside;
+  end;
+  thus thesis by Exists, Unique, PlanLookupExistsDef;
+end;
