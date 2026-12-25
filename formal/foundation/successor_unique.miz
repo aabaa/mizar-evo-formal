@@ -1,0 +1,30 @@
+:: #39 P0. Uniqueness for the existing FOL-01 successor relation.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, §§14.5.4, 16.3–5.
+import ..fol.syntax;
+
+theorem PlanSuccessorUnique:
+  for a, p, q being set st fol_successor(a, p) & fol_successor(a, q) holds p = q
+proof
+  let a, p, q be set;
+  assume Steps: fol_successor(a, p) & fol_successor(a, q);
+  Representative: (ex r being set st r = p &
+    (for x being object holds (x in r iff x in q)))
+  proof
+    take p;
+    SameMembers: (for x being object holds (x in p iff x in q))
+    proof
+      let x be object;
+      LeftLaw: (x in p iff x in a or x = a)
+      proof
+        thus thesis by Steps, FolSuccessorDef;
+      end;
+      RightLaw: (x in q iff x in a or x = a)
+      proof
+        thus thesis by Steps, FolSuccessorDef;
+      end;
+      thus thesis by LeftLaw, RightLaw;
+    end;
+    thus thesis by SameMembers;
+  end;
+  thus thesis by Representative;
+end;
