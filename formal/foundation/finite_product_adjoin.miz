@@ -1,0 +1,135 @@
+:: ASSURE-06 (#39). Split the product after adjoining a left coordinate.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 10, 13 and 16.
+:: The import and three private definitions below are from #207.
+import ..fol.syntax;
+
+:: Private Kuratowski code from collection_lemmas.miz, lines 118-128.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+:: Bound both coordinates before selecting any rows.
+definition
+  let m, B be set;
+  private func LibGridDef: lib_grid(m, B) -> set means
+    for p being object holds p in it iff
+      ex j, v being set st j in m & v in B & p = lib_code(j, v);
+end;
+
+definition
+  let A, a be set;
+  private func ProdAdjoinDef: prod_adjoin(A, a) -> set means
+    for p being object holds p in it iff p in A or p = a;
+end;
+
+:: Keep the destination membership intact while opening the source grid.
+definition
+  let p be object;
+  let X, B be set;
+  private pred ProdInDef: prod_in(p, X, B) means
+    p in lib_grid(X, B);
+end;
+
+theorem PlanProductAdjoinLeft:
+  for A, a, B being set holds for p being object holds
+    (p in lib_grid(prod_adjoin(A, a), B) iff
+      p in lib_grid(A, B) or p in lib_grid(lib_members(a, a), B))
+proof
+  let A, a, B be set;
+  let p be object;
+  :: Use the two given coordinates as witnesses in any destination.
+  Place: (for X, x, y being set st x in X & y in B holds
+    prod_in(lib_code(x, y), X, B))
+  proof
+    let X, x, y be set;
+    assume Bounds: x in X & y in B;
+    AtObject: (for q being object st q = lib_code(x, y) holds prod_in(q, X, B))
+    proof
+      let q be object;
+      assume Code: q = lib_code(x, y);
+      Point: (ex j, v being set st j in X & v in B & q = lib_code(j, v))
+      proof
+        take x, y;
+        thus thesis by Bounds, Code;
+      end;
+      thus thesis by Point, ProdInDef, LibGridDef;
+    end;
+    AtCode: (lib_code(x, y) = lib_code(x, y) implies prod_in(lib_code(x, y), X, B))
+    proof
+      thus thesis by AtObject;
+    end;
+    thus thesis by AtCode;
+  end;
+
+  Split: (for x being set st x in prod_adjoin(A, a) holds for y being set st y in B holds
+    prod_in(lib_code(x, y), A, B) or prod_in(lib_code(x, y), lib_members(a, a), B))
+  proof
+    let x be set;
+    assume Left: x in prod_adjoin(A, a);
+    let y be set;
+    assume Right: y in B;
+    Old: ((x in A & y in B) implies prod_in(lib_code(x, y), A, B))
+    proof
+      thus thesis by Place;
+    end;
+    Added: ((x in lib_members(a, a) & y in B) implies
+      prod_in(lib_code(x, y), lib_members(a, a), B))
+    proof
+      thus thesis by Place;
+    end;
+    thus thesis by Left, Right, Old, Added, ProdAdjoinDef, LibMembersDef;
+  end;
+  Forward: (p in lib_grid(prod_adjoin(A, a), B) implies
+    prod_in(p, A, B) or prod_in(p, lib_members(a, a), B))
+  proof
+    thus thesis by Split, LibGridDef;
+  end;
+
+  Keep: (for x being set st x in A holds for y being set st y in B holds
+    prod_in(lib_code(x, y), prod_adjoin(A, a), B))
+  proof
+    let x be set;
+    assume Left: x in A;
+    let y be set;
+    assume Right: y in B;
+    Into: ((x in prod_adjoin(A, a) & y in B) implies
+      prod_in(lib_code(x, y), prod_adjoin(A, a), B))
+    proof
+      thus thesis by Place;
+    end;
+    thus thesis by Left, Right, Into, ProdAdjoinDef;
+  end;
+  FromOld: (p in lib_grid(A, B) implies prod_in(p, prod_adjoin(A, a), B))
+  proof
+    thus thesis by Keep, LibGridDef;
+  end;
+
+  Extend: (for x being set st x in lib_members(a, a) holds for y being set st y in B holds
+    prod_in(lib_code(x, y), prod_adjoin(A, a), B))
+  proof
+    let x be set;
+    assume Left: x in lib_members(a, a);
+    let y be set;
+    assume Right: y in B;
+    Into: ((x in prod_adjoin(A, a) & y in B) implies
+      prod_in(lib_code(x, y), prod_adjoin(A, a), B))
+    proof
+      thus thesis by Place;
+    end;
+    thus thesis by Left, Right, Into, ProdAdjoinDef, LibMembersDef;
+  end;
+  FromSingleton: (p in lib_grid(lib_members(a, a), B) implies
+    prod_in(p, prod_adjoin(A, a), B))
+  proof
+    thus thesis by Extend, LibGridDef;
+  end;
+  thus thesis by Forward, FromOld, FromSingleton, ProdInDef;
+end;
