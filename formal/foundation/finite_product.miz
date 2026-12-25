@@ -1,0 +1,827 @@
+:: ASSURE-06 (#39 P0). Cartesian carriers of set coordinates.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 10, 13 and 16.
+import ..fol.syntax;
+
+:: Private Kuratowski code from collection_lemmas.miz, lines 118-128.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+:: Bound both coordinates before selecting any rows.
+definition
+  let m, B be set;
+  private func LibGridDef: lib_grid(m, B) -> set means
+    for p being object holds p in it iff
+      ex j, v being set st j in m & v in B & p = lib_code(j, v);
+end;
+
+definition
+  let z, A, B be set;
+  private pred ProdPairDef: prod_pair(z, A, B) means
+    ex a, b being set st a in A & b in B & z = fol_pair(a, b);
+end;
+
+theorem PlanProductGrid:
+  for A, B being set holds fol_set_members(lib_grid(A, B)) &
+    (for z being set holds (z in lib_grid(A, B) iff
+      ex a, b being set st a in A & b in B & z = fol_pair(a, b)))
+proof
+  let A, B be set;
+  Shape: (for a being set st a in A holds for b being set st b in B holds
+    ex x, y being set st x in A & y in B & lib_code(a, b) = fol_pair(x, y))
+  proof
+    let a be set;
+    assume Left: a in A;
+    let b be set;
+    assume Right: b in B;
+    take a, b;
+    thus thesis by Left, Right, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Sets: (for a being set st a in A holds for b being set st b in B holds
+    ex t being set st lib_code(a, b) = t)
+  proof
+    let a be set;
+    assume Left: a in A;
+    let b be set;
+    assume Right: b in B;
+    take fol_pair(a, b);
+    thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Members: fol_set_members(lib_grid(A, B))
+  proof
+    thus thesis by Sets, LibGridDef, FolSetMembersDef;
+  end;
+  Include: (for a being set st a in A holds for b being set st b in B holds
+    fol_pair(a, b) in lib_grid(A, B))
+  proof
+    let a be set;
+    assume Left: a in A;
+    let b be set;
+    assume Right: b in B;
+    thus thesis by Left, Right, LibGridDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Law: (for z being set holds (z in lib_grid(A, B) iff prod_pair(z, A, B)))
+  proof
+    let z be set;
+    Forward: (z in lib_grid(A, B) implies prod_pair(z, A, B))
+    proof
+      thus thesis by Shape, LibGridDef, ProdPairDef;
+    end;
+    Reverse: (prod_pair(z, A, B) implies z in lib_grid(A, B))
+    proof
+      thus thesis by Include, ProdPairDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  thus thesis by Members, Law, ProdPairDef;
+end;
+
+theorem PlanProductCarrier:
+  for A, B being set holds ex C being set st fol_set_members(C) &
+    (for z being set holds (z in C iff ex a, b being set st a in A & b in B & z = fol_pair(a, b)))
+proof
+  let A, B be set;
+  take lib_grid(A, B);
+  thus thesis by PlanProductGrid;
+end;
+
+definition
+  let a, B, E, k, z be set;
+  private pred ProdHitDef: prod_hit(a, B, E, k, z) means
+    ex x being set st x in B & fol_value(E, k, x) & z = fol_pair(a, x);
+end;
+
+:: Separate the selected rows inside the product of the domain and the carrier.
+definition
+  let a, B, E, n be set;
+  private func ProdLiftDef: prod_lift(a, B, E, n) -> set means
+    for p being object holds p in it iff p in lib_grid(n, lib_grid(lib_members(a, a), B)) &
+      (ex j, v being set st p = lib_code(j, v) & prod_hit(a, B, E, j, v));
+end;
+
+definition
+  let E, n, B be set;
+  private pred ProdListsDef: prod_lists(E, n, B) means
+    fol_sequence(E, n) &
+      (for x being set holds (x in B iff ex j being set st j in n & fol_value(E, j, x)));
+end;
+
+definition
+  let E, n, x be set;
+  private pred ProdPositionDef: prod_position(E, n, x) means
+    ex j being set st j in n & fol_value(E, j, x);
+end;
+
+definition
+  let F, k be set;
+  private pred ProdOccupiedDef: prod_occupied(F, k) means
+    ex z being set st fol_value(F, k, z);
+end;
+
+theorem PlanProductFunctionalAtKey:
+  for a, B, E, n, k, y, z being set st fol_graph(E, n) & k in n &
+    fol_value(prod_lift(a, B, E, n), k, y) & fol_value(prod_lift(a, B, E, n), k, z)
+    holds y = z
+proof
+  let a, B, E, n, k, y, z be set;
+  assume Input: fol_graph(E, n) & k in n &
+    fol_value(prod_lift(a, B, E, n), k, y) & fol_value(prod_lift(a, B, E, n), k, z);
+  Graph: fol_graph(E, n)
+  proof
+    thus thesis by Input;
+  end;
+  Key: (k in n)
+  proof
+    thus thesis by Input;
+  end;
+  Sources: (prod_hit(a, B, E, k, y) & prod_hit(a, B, E, k, z))
+  proof
+    thus thesis by Input, FolValueDef, ProdLiftDef, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  Agree: (for u being set st u in B holds for v being set st v in B holds
+    (fol_value(E, k, u) & fol_value(E, k, v)) implies fol_pair(a, u) = fol_pair(a, v))
+  proof
+    let u be set;
+    assume Left: u in B;
+    let v be set;
+    assume Right: v in B;
+    assume Both: fol_value(E, k, u) & fol_value(E, k, v);
+    Same: (u = v)
+    proof
+      thus thesis by Graph, Key, Both, FolGraphDef;
+    end;
+    Common: (ex w being set st w = fol_pair(a, u) & w = fol_pair(a, v))
+    proof
+      take fol_pair(a, u);
+      thus thesis by Same;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Sources, Agree, ProdHitDef;
+end;
+
+definition
+  let p be object;
+  let n be set;
+  private pred ProdRowDef: prod_row(p, n) means
+    ex k, z being set st k in n & p = fol_pair(k, z);
+end;
+
+:: A listing may repeat a value. Its length and every position are retained.
+theorem PlanProductListing:
+  for a, B, E, n being set st prod_lists(E, n, B) holds
+    prod_lists(prod_lift(a, B, E, n), n, lib_grid(lib_members(a, a), B)) &
+    fol_finite(lib_grid(lib_members(a, a), B))
+proof
+  let a, B, E, n be set;
+  assume Listing: prod_lists(E, n, B);
+  Original: (fol_natural(n) & fol_graph(E, n))
+  proof
+    thus thesis by Listing, ProdListsDef, FolSequenceDef;
+  end;
+  Domain: fol_set_members(n)
+  proof
+    thus thesis by Original, FolGraphDef;
+  end;
+  Rows: (for p being object st p in prod_lift(a, B, E, n) holds prod_row(p, n))
+  proof
+    let p be object;
+    assume Member: p in prod_lift(a, B, E, n);
+    Bound: (p in lib_grid(n, lib_grid(lib_members(a, a), B)))
+    proof
+      thus thesis by Member, ProdLiftDef;
+    end;
+    AnyCarrier: (for C being set st p in lib_grid(n, C) holds prod_row(p, n))
+    proof
+      let C be set;
+      assume Point: p in lib_grid(n, C);
+      Shape: (for j being set st j in n holds for v being set st v in C holds
+        ex k, z being set st k in n & lib_code(j, v) = fol_pair(k, z))
+      proof
+        let j be set;
+        assume Key: j in n;
+        let v be set;
+        assume Value: v in C;
+        take j, v;
+        thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+      end;
+      thus thesis by Point, Shape, LibGridDef, ProdRowDef;
+    end;
+    Here: (p in lib_grid(n, lib_grid(lib_members(a, a), B)) implies prod_row(p, n))
+    proof
+      thus thesis by AnyCarrier;
+    end;
+    thus thesis by Bound, Here;
+  end;
+
+  AtKeys: (for k being set st k in n holds
+    (ex z being set st fol_value(prod_lift(a, B, E, n), k, z)) &
+    (for y, z being set st fol_value(prod_lift(a, B, E, n), k, y) &
+      fol_value(prod_lift(a, B, E, n), k, z) holds y = z))
+  proof
+    let k be set;
+    assume Index: k in n;
+    Total: (ex z being set st fol_value(prod_lift(a, B, E, n), k, z))
+    proof
+      Input: (prod_lists(E, n, B) & k in n)
+      proof
+        thus thesis by Listing, Index;
+      end;
+      Graph: fol_graph(E, n)
+      proof
+        thus thesis by Input, ProdListsDef, FolSequenceDef;
+      end;
+      Key: (k in n)
+      proof
+        thus thesis by Input;
+      end;
+      :: As in PlanSequencePrefix, retain the very same graph value.
+      Existing: (ex x being set st fol_value(E, k, x) & x in {k, x})
+      proof
+        thus thesis by Graph, Key, FolGraphDef, FolValueDef;
+      end;
+      Each: (for x being set st x in {k, x} holds
+        fol_value(E, k, x) implies prod_occupied(prod_lift(a, B, E, n), k))
+      proof
+        let x be set;
+        assume Member: x in {k, x};
+        assume Old: fol_value(E, k, x);
+        RangeAtX: (x in B iff prod_position(E, n, x))
+        proof
+          thus thesis by Input, ProdListsDef, ProdPositionDef;
+        end;
+        Position: (ex j being set st j in n & fol_value(E, j, x))
+        proof
+          take k;
+          thus thesis by Key, Old;
+        end;
+        Located: prod_position(E, n, x)
+        proof
+          thus thesis by Position, ProdPositionDef;
+        end;
+        Value: (x in B)
+        proof
+          thus thesis by RangeAtX, Located;
+        end;
+        FromX: (for z being set st z = fol_pair(a, x) holds prod_hit(a, B, E, k, z))
+        proof
+          let z be set;
+          assume Pair: z = fol_pair(a, x);
+          Source: (ex y being set st y in B & fol_value(E, k, y) & z = fol_pair(a, y))
+          proof
+            take x;
+            thus thesis by Value, Old, Pair;
+          end;
+          thus thesis by Source, ProdHitDef;
+        end;
+        Hit: prod_hit(a, B, E, k, fol_pair(a, x))
+        proof
+          AtPair: (fol_pair(a, x) = fol_pair(a, x) implies prod_hit(a, B, E, k, fol_pair(a, x)))
+          proof
+            thus thesis by FromX;
+          end;
+          thus thesis by AtPair;
+        end;
+        NewRow: (ex z being set st fol_value(prod_lift(a, B, E, n), k, z))
+        proof
+          take fol_pair(a, x);
+          thus thesis by Key, Value, Hit, FolValueDef, ProdLiftDef, LibGridDef,
+            FolPairDef, LibCodeDef, LibMembersDef;
+        end;
+        thus thesis by NewRow, ProdOccupiedDef;
+      end;
+      Result: prod_occupied(prod_lift(a, B, E, n), k)
+      proof
+        thus thesis by Existing, Each;
+      end;
+      thus thesis by Result, ProdOccupiedDef;
+    end;
+    Single: (for y, z being set st fol_value(prod_lift(a, B, E, n), k, y) &
+      fol_value(prod_lift(a, B, E, n), k, z) holds y = z)
+    proof
+      let y, z be set;
+      assume Both: fol_value(prod_lift(a, B, E, n), k, y) &
+        fol_value(prod_lift(a, B, E, n), k, z);
+      Rule: ((fol_graph(E, n) & k in n & fol_value(prod_lift(a, B, E, n), k, y) &
+        fol_value(prod_lift(a, B, E, n), k, z)) implies y = z)
+      proof
+        thus thesis by PlanProductFunctionalAtKey;
+      end;
+      thus thesis by Original, Index, Both, Rule;
+    end;
+    thus thesis by Total, Single;
+  end;
+  Sequence: fol_sequence(prod_lift(a, B, E, n), n)
+  proof
+    thus thesis by Original, Domain, Rows, AtKeys, ProdRowDef, FolGraphDef, FolSequenceDef;
+  end;
+
+  Grid: (fol_set_members(lib_grid(lib_members(a, a), B)) &
+    (for z being set holds (z in lib_grid(lib_members(a, a), B) iff
+      ex u, x being set st u in lib_members(a, a) & x in B & z = fol_pair(u, x))))
+  proof
+    thus thesis by PlanProductGrid;
+  end;
+  Pairs: (for x being set st x in B holds
+    prod_position(prod_lift(a, B, E, n), n, fol_pair(a, x)))
+  proof
+    let x be set;
+    assume Value: x in B;
+    RangeAtX: (x in B iff prod_position(E, n, x))
+    proof
+      thus thesis by Listing, ProdListsDef, ProdPositionDef;
+    end;
+    Located: prod_position(E, n, x)
+    proof
+      thus thesis by Value, RangeAtX;
+    end;
+    OldPosition: (ex j being set st j in n & fol_value(E, j, x))
+    proof
+      thus thesis by Located, ProdPositionDef;
+    end;
+    Each: (for k being set st k in n holds fol_value(E, k, x) implies
+      prod_position(prod_lift(a, B, E, n), n, fol_pair(a, x)))
+    proof
+      let k be set;
+      assume Key: k in n;
+      assume Old: fol_value(E, k, x);
+      FromX: (for z being set st z = fol_pair(a, x) holds prod_hit(a, B, E, k, z))
+      proof
+        let z be set;
+        assume Pair: z = fol_pair(a, x);
+        Source: (ex y being set st y in B & fol_value(E, k, y) & z = fol_pair(a, y))
+        proof
+          take x;
+          thus thesis by Value, Old, Pair;
+        end;
+        thus thesis by Source, ProdHitDef;
+      end;
+      Hit: prod_hit(a, B, E, k, fol_pair(a, x))
+      proof
+        AtPair: (fol_pair(a, x) = fol_pair(a, x) implies prod_hit(a, B, E, k, fol_pair(a, x)))
+        proof
+          thus thesis by FromX;
+        end;
+        thus thesis by AtPair;
+      end;
+      NewPosition: (ex j being set st j in n &
+        fol_value(prod_lift(a, B, E, n), j, fol_pair(a, x)))
+      proof
+        take k;
+        thus thesis by Key, Value, Hit, FolValueDef, ProdLiftDef, LibGridDef,
+          FolPairDef, LibCodeDef, LibMembersDef;
+      end;
+      thus thesis by NewPosition, ProdPositionDef;
+    end;
+    thus thesis by OldPosition, Each;
+  end;
+  Range: (for z being set holds (z in lib_grid(lib_members(a, a), B) iff
+    prod_position(prod_lift(a, B, E, n), n, z)))
+  proof
+    let z be set;
+    Forward: (z in lib_grid(lib_members(a, a), B) implies
+      prod_position(prod_lift(a, B, E, n), n, z))
+    proof
+      assume Member: z in lib_grid(lib_members(a, a), B);
+      AtZ: (z in lib_grid(lib_members(a, a), B) iff prod_pair(z, lib_members(a, a), B))
+      proof
+        thus thesis by Grid, ProdPairDef;
+      end;
+      Pair: prod_pair(z, lib_members(a, a), B)
+      proof
+        thus thesis by Member, AtZ;
+      end;
+      thus thesis by Pair, Pairs, ProdPairDef, LibMembersDef;
+    end;
+    Reverse: (prod_position(prod_lift(a, B, E, n), n, z) implies
+      z in lib_grid(lib_members(a, a), B))
+    proof
+      thus thesis by ProdPositionDef, FolValueDef, ProdLiftDef, LibGridDef,
+        FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  Lifted: prod_lists(prod_lift(a, B, E, n), n, lib_grid(lib_members(a, a), B))
+  proof
+    thus thesis by Sequence, Range, ProdListsDef, ProdPositionDef;
+  end;
+  Witness: (ex F, l being set st prod_lists(F, l, lib_grid(lib_members(a, a), B)))
+  proof
+    take prod_lift(a, B, E, n), n;
+    thus thesis by Lifted;
+  end;
+  Finite: fol_finite(lib_grid(lib_members(a, a), B))
+  proof
+    thus thesis by Grid, Witness, ProdListsDef, FolFiniteDef;
+  end;
+  thus thesis by Lifted, Finite;
+end;
+
+theorem PlanFiniteProductLeftSingleton:
+  for A, B, a being set st A = {a} & fol_finite(B) holds ex C being set st fol_finite(C) &
+    (for z being set holds (z in C iff ex x, y being set st x in A & y in B & z = fol_pair(x, y)))
+proof
+  let A, B, a be set;
+  assume Input: A = {a} & fol_finite(B);
+  Singleton: (A = lib_members(a, a))
+  proof
+    thus thesis by Input, LibMembersDef;
+  end;
+  :: As in EcEnumerationExists, the guards reduce to reflexive membership.
+  Source: (ex E, n being set st E in lib_members(E, E) & n in lib_members(E, n) &
+    prod_lists(E, n, B))
+  proof
+    thus thesis by Input, FolFiniteDef, ProdListsDef, LibMembersDef;
+  end;
+  Each: (for E being set st E in lib_members(E, E) holds
+    for n being set st n in lib_members(E, n) holds
+    prod_lists(E, n, B) implies fol_finite(lib_grid(lib_members(a, a), B)))
+  proof
+    let E be set;
+    assume First: E in lib_members(E, E);
+    let n be set;
+    assume Second: n in lib_members(E, n);
+    assume Listing: prod_lists(E, n, B);
+    Lift: (prod_lists(E, n, B) implies
+      prod_lists(prod_lift(a, B, E, n), n, lib_grid(lib_members(a, a), B)) &
+      fol_finite(lib_grid(lib_members(a, a), B)))
+    proof
+      thus thesis by PlanProductListing;
+    end;
+    thus thesis by Listing, Lift;
+  end;
+  Finite: fol_finite(lib_grid(lib_members(a, a), B))
+  proof
+    thus thesis by Source, Each;
+  end;
+  Grid: (fol_set_members(lib_grid(A, B)) &
+    (for z being set holds (z in lib_grid(A, B) iff
+      ex x, y being set st x in A & y in B & z = fol_pair(x, y))))
+  proof
+    thus thesis by PlanProductGrid;
+  end;
+  take lib_grid(A, B);
+  thus thesis by Singleton, Finite, Grid;
+end;
+
+:: Fixing the second coordinate changes both the carrier and every stored value.
+definition
+  let b, A, E, k, z be set;
+  private pred ProdRightHitDef: prod_right_hit(b, A, E, k, z) means
+    ex x being set st x in A & fol_value(E, k, x) & z = fol_pair(x, b);
+end;
+
+:: Bound the graph by n times the product with the fixed right factor.
+definition
+  let b, A, E, n be set;
+  private func ProdRightLiftDef: prod_right_lift(b, A, E, n) -> set means
+    for p being object holds p in it iff p in lib_grid(n, lib_grid(A, lib_members(b, b))) &
+      (ex j, v being set st p = lib_code(j, v) & prod_right_hit(b, A, E, j, v));
+end;
+
+theorem PlanProductRightFunctionalAtKey:
+  for b, A, E, n, k, y, z being set st fol_graph(E, n) & k in n &
+    fol_value(prod_right_lift(b, A, E, n), k, y) & fol_value(prod_right_lift(b, A, E, n), k, z)
+    holds y = z
+proof
+  let b, A, E, n, k, y, z be set;
+  assume Input: fol_graph(E, n) & k in n &
+    fol_value(prod_right_lift(b, A, E, n), k, y) & fol_value(prod_right_lift(b, A, E, n), k, z);
+  Graph: fol_graph(E, n)
+  proof
+    thus thesis by Input;
+  end;
+  Key: (k in n)
+  proof
+    thus thesis by Input;
+  end;
+  Sources: (prod_right_hit(b, A, E, k, y) & prod_right_hit(b, A, E, k, z))
+  proof
+    thus thesis by Input, FolValueDef, ProdRightLiftDef, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  Agree: (for u being set st u in A holds for v being set st v in A holds
+    (fol_value(E, k, u) & fol_value(E, k, v)) implies fol_pair(u, b) = fol_pair(v, b))
+  proof
+    let u be set;
+    assume Left: u in A;
+    let v be set;
+    assume Right: v in A;
+    assume Both: fol_value(E, k, u) & fol_value(E, k, v);
+    Same: (u = v)
+    proof
+      thus thesis by Graph, Key, Both, FolGraphDef;
+    end;
+    Common: (ex w being set st w = fol_pair(u, b) & w = fol_pair(v, b))
+    proof
+      take fol_pair(u, b);
+      thus thesis by Same;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Sources, Agree, ProdRightHitDef;
+end;
+
+:: The old value now supplies the first coordinate of the output.
+theorem PlanProductRightListing:
+  for b, A, E, n being set st prod_lists(E, n, A) holds
+    prod_lists(prod_right_lift(b, A, E, n), n, lib_grid(A, lib_members(b, b))) &
+    fol_finite(lib_grid(A, lib_members(b, b)))
+proof
+  let b, A, E, n be set;
+  assume Listing: prod_lists(E, n, A);
+  Original: (fol_natural(n) & fol_graph(E, n))
+  proof
+    thus thesis by Listing, ProdListsDef, FolSequenceDef;
+  end;
+  Domain: fol_set_members(n)
+  proof
+    thus thesis by Original, FolGraphDef;
+  end;
+  Rows: (for p being object st p in prod_right_lift(b, A, E, n) holds prod_row(p, n))
+  proof
+    let p be object;
+    assume Member: p in prod_right_lift(b, A, E, n);
+    Bound: (p in lib_grid(n, lib_grid(A, lib_members(b, b))))
+    proof
+      thus thesis by Member, ProdRightLiftDef;
+    end;
+    AnyCarrier: (for C being set st p in lib_grid(n, C) holds prod_row(p, n))
+    proof
+      let C be set;
+      assume Point: p in lib_grid(n, C);
+      Shape: (for j being set st j in n holds for v being set st v in C holds
+        ex k, z being set st k in n & lib_code(j, v) = fol_pair(k, z))
+      proof
+        let j be set;
+        assume Key: j in n;
+        let v be set;
+        assume Value: v in C;
+        take j, v;
+        thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+      end;
+      thus thesis by Point, Shape, LibGridDef, ProdRowDef;
+    end;
+    Here: (p in lib_grid(n, lib_grid(A, lib_members(b, b))) implies prod_row(p, n))
+    proof
+      thus thesis by AnyCarrier;
+    end;
+    thus thesis by Bound, Here;
+  end;
+
+  AtKeys: (for k being set st k in n holds
+    (ex z being set st fol_value(prod_right_lift(b, A, E, n), k, z)) &
+    (for y, z being set st fol_value(prod_right_lift(b, A, E, n), k, y) &
+      fol_value(prod_right_lift(b, A, E, n), k, z) holds y = z))
+  proof
+    let k be set;
+    assume Index: k in n;
+    Total: (ex z being set st fol_value(prod_right_lift(b, A, E, n), k, z))
+    proof
+      Input: (prod_lists(E, n, A) & k in n)
+      proof
+        thus thesis by Listing, Index;
+      end;
+      Graph: fol_graph(E, n)
+      proof
+        thus thesis by Input, ProdListsDef, FolSequenceDef;
+      end;
+      Key: (k in n)
+      proof
+        thus thesis by Input;
+      end;
+      :: As in PlanSequencePrefix, retain the very same graph value.
+      Existing: (ex x being set st fol_value(E, k, x) & x in {k, x})
+      proof
+        thus thesis by Graph, Key, FolGraphDef, FolValueDef;
+      end;
+      Each: (for x being set st x in {k, x} holds
+        fol_value(E, k, x) implies prod_occupied(prod_right_lift(b, A, E, n), k))
+      proof
+        let x be set;
+        assume Member: x in {k, x};
+        assume Old: fol_value(E, k, x);
+        RangeAtX: (x in A iff prod_position(E, n, x))
+        proof
+          thus thesis by Input, ProdListsDef, ProdPositionDef;
+        end;
+        Position: (ex j being set st j in n & fol_value(E, j, x))
+        proof
+          take k;
+          thus thesis by Key, Old;
+        end;
+        Located: prod_position(E, n, x)
+        proof
+          thus thesis by Position, ProdPositionDef;
+        end;
+        Value: (x in A)
+        proof
+          thus thesis by RangeAtX, Located;
+        end;
+        FromX: (for z being set st z = fol_pair(x, b) holds prod_right_hit(b, A, E, k, z))
+        proof
+          let z be set;
+          assume Pair: z = fol_pair(x, b);
+          Source: (ex y being set st y in A & fol_value(E, k, y) & z = fol_pair(y, b))
+          proof
+            take x;
+            thus thesis by Value, Old, Pair;
+          end;
+          thus thesis by Source, ProdRightHitDef;
+        end;
+        Hit: prod_right_hit(b, A, E, k, fol_pair(x, b))
+        proof
+          AtPair: (fol_pair(x, b) = fol_pair(x, b) implies prod_right_hit(b, A, E, k, fol_pair(x, b)))
+          proof
+            thus thesis by FromX;
+          end;
+          thus thesis by AtPair;
+        end;
+        NewRow: (ex z being set st fol_value(prod_right_lift(b, A, E, n), k, z))
+        proof
+          take fol_pair(x, b);
+          thus thesis by Key, Value, Hit, FolValueDef, ProdRightLiftDef, LibGridDef,
+            FolPairDef, LibCodeDef, LibMembersDef;
+        end;
+        thus thesis by NewRow, ProdOccupiedDef;
+      end;
+      Result: prod_occupied(prod_right_lift(b, A, E, n), k)
+      proof
+        thus thesis by Existing, Each;
+      end;
+      thus thesis by Result, ProdOccupiedDef;
+    end;
+    Single: (for y, z being set st fol_value(prod_right_lift(b, A, E, n), k, y) &
+      fol_value(prod_right_lift(b, A, E, n), k, z) holds y = z)
+    proof
+      let y, z be set;
+      assume Both: fol_value(prod_right_lift(b, A, E, n), k, y) &
+        fol_value(prod_right_lift(b, A, E, n), k, z);
+      Rule: ((fol_graph(E, n) & k in n & fol_value(prod_right_lift(b, A, E, n), k, y) &
+        fol_value(prod_right_lift(b, A, E, n), k, z)) implies y = z)
+      proof
+        thus thesis by PlanProductRightFunctionalAtKey;
+      end;
+      thus thesis by Original, Index, Both, Rule;
+    end;
+    thus thesis by Total, Single;
+  end;
+  Sequence: fol_sequence(prod_right_lift(b, A, E, n), n)
+  proof
+    thus thesis by Original, Domain, Rows, AtKeys, ProdRowDef, FolGraphDef, FolSequenceDef;
+  end;
+
+  Grid: (fol_set_members(lib_grid(A, lib_members(b, b))) &
+    (for z being set holds (z in lib_grid(A, lib_members(b, b)) iff
+      ex x, u being set st x in A & u in lib_members(b, b) & z = fol_pair(x, u))))
+  proof
+    thus thesis by PlanProductGrid;
+  end;
+  Pairs: (for x being set st x in A holds
+    prod_position(prod_right_lift(b, A, E, n), n, fol_pair(x, b)))
+  proof
+    let x be set;
+    assume Value: x in A;
+    RangeAtX: (x in A iff prod_position(E, n, x))
+    proof
+      thus thesis by Listing, ProdListsDef, ProdPositionDef;
+    end;
+    Located: prod_position(E, n, x)
+    proof
+      thus thesis by Value, RangeAtX;
+    end;
+    OldPosition: (ex j being set st j in n & fol_value(E, j, x))
+    proof
+      thus thesis by Located, ProdPositionDef;
+    end;
+    Each: (for k being set st k in n holds fol_value(E, k, x) implies
+      prod_position(prod_right_lift(b, A, E, n), n, fol_pair(x, b)))
+    proof
+      let k be set;
+      assume Key: k in n;
+      assume Old: fol_value(E, k, x);
+      FromX: (for z being set st z = fol_pair(x, b) holds prod_right_hit(b, A, E, k, z))
+      proof
+        let z be set;
+        assume Pair: z = fol_pair(x, b);
+        Source: (ex y being set st y in A & fol_value(E, k, y) & z = fol_pair(y, b))
+        proof
+          take x;
+          thus thesis by Value, Old, Pair;
+        end;
+        thus thesis by Source, ProdRightHitDef;
+      end;
+      Hit: prod_right_hit(b, A, E, k, fol_pair(x, b))
+      proof
+        AtPair: (fol_pair(x, b) = fol_pair(x, b) implies prod_right_hit(b, A, E, k, fol_pair(x, b)))
+        proof
+          thus thesis by FromX;
+        end;
+        thus thesis by AtPair;
+      end;
+      NewPosition: (ex j being set st j in n &
+        fol_value(prod_right_lift(b, A, E, n), j, fol_pair(x, b)))
+      proof
+        take k;
+        thus thesis by Key, Value, Hit, FolValueDef, ProdRightLiftDef, LibGridDef,
+          FolPairDef, LibCodeDef, LibMembersDef;
+      end;
+      thus thesis by NewPosition, ProdPositionDef;
+    end;
+    thus thesis by OldPosition, Each;
+  end;
+  Range: (for z being set holds (z in lib_grid(A, lib_members(b, b)) iff
+    prod_position(prod_right_lift(b, A, E, n), n, z)))
+  proof
+    let z be set;
+    Forward: (z in lib_grid(A, lib_members(b, b)) implies
+      prod_position(prod_right_lift(b, A, E, n), n, z))
+    proof
+      assume Member: z in lib_grid(A, lib_members(b, b));
+      AtZ: (z in lib_grid(A, lib_members(b, b)) iff prod_pair(z, A, lib_members(b, b)))
+      proof
+        thus thesis by Grid, ProdPairDef;
+      end;
+      Pair: prod_pair(z, A, lib_members(b, b))
+      proof
+        thus thesis by Member, AtZ;
+      end;
+      thus thesis by Pair, Pairs, ProdPairDef, LibMembersDef;
+    end;
+    Reverse: (prod_position(prod_right_lift(b, A, E, n), n, z) implies
+      z in lib_grid(A, lib_members(b, b)))
+    proof
+      thus thesis by ProdPositionDef, FolValueDef, ProdRightLiftDef, LibGridDef,
+        FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  Lifted: prod_lists(prod_right_lift(b, A, E, n), n, lib_grid(A, lib_members(b, b)))
+  proof
+    thus thesis by Sequence, Range, ProdListsDef, ProdPositionDef;
+  end;
+  Witness: (ex F, l being set st prod_lists(F, l, lib_grid(A, lib_members(b, b))))
+  proof
+    take prod_right_lift(b, A, E, n), n;
+    thus thesis by Lifted;
+  end;
+  Finite: fol_finite(lib_grid(A, lib_members(b, b)))
+  proof
+    thus thesis by Grid, Witness, ProdListsDef, FolFiniteDef;
+  end;
+  thus thesis by Lifted, Finite;
+end;
+
+theorem PlanFiniteProductRightSingleton:
+  for A, B, b being set st B = {b} & fol_finite(A) holds ex C being set st fol_finite(C) &
+    (for z being set holds (z in C iff ex x, y being set st x in A & y in B & z = fol_pair(x, y)))
+proof
+  let A, B, b be set;
+  assume Input: B = {b} & fol_finite(A);
+  Singleton: (B = lib_members(b, b))
+  proof
+    thus thesis by Input, LibMembersDef;
+  end;
+  :: The two membership guards reduce to true, as in EcEnumerationExists.
+  Source: (ex E, n being set st E in lib_members(E, E) & n in lib_members(E, n) &
+    prod_lists(E, n, A))
+  proof
+    thus thesis by Input, FolFiniteDef, ProdListsDef, LibMembersDef;
+  end;
+  Each: (for E being set st E in lib_members(E, E) holds
+    for n being set st n in lib_members(E, n) holds
+    prod_lists(E, n, A) implies fol_finite(lib_grid(A, lib_members(b, b))))
+  proof
+    let E be set;
+    assume First: E in lib_members(E, E);
+    let n be set;
+    assume Second: n in lib_members(E, n);
+    assume Listing: prod_lists(E, n, A);
+    Lift: (prod_lists(E, n, A) implies
+      prod_lists(prod_right_lift(b, A, E, n), n, lib_grid(A, lib_members(b, b))) &
+      fol_finite(lib_grid(A, lib_members(b, b))))
+    proof
+      thus thesis by PlanProductRightListing;
+    end;
+    thus thesis by Listing, Lift;
+  end;
+  Finite: fol_finite(lib_grid(A, lib_members(b, b)))
+  proof
+    thus thesis by Source, Each;
+  end;
+  Grid: (fol_set_members(lib_grid(A, B)) &
+    (for z being set holds (z in lib_grid(A, B) iff
+      ex x, y being set st x in A & y in B & z = fol_pair(x, y))))
+  proof
+    thus thesis by PlanProductGrid;
+  end;
+  take lib_grid(A, B);
+  thus thesis by Singleton, Finite, Grid;
+end;
