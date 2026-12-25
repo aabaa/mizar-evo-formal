@@ -1,0 +1,30 @@
+:: ASSURE-06 (#39 P0). Existence at the last key of a successor graph.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 14 and 16.
+import ..fol.syntax;
+
+theorem PlanGraphLastValue:
+  for E, n, m being set st fol_graph(E, n) & fol_successor(m, n) holds
+    ex x being set st fol_value(E, m, x)
+proof
+  let E, n, m be set;
+  assume Input: fol_graph(E, n) & fol_successor(m, n);
+  Last: (m in n)
+  proof
+    Step: (m in n iff m in m or m = m)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Step;
+  end;
+  AtLast: ((ex x being set st fol_value(E, m, x)) &
+    (for x, z being set st fol_value(E, m, x) & fol_value(E, m, z) holds x = z))
+  proof
+    thus thesis by Input, Last, FolGraphDef;
+  end;
+  Representative: (ex k being set st k = m & (ex x being set st fol_value(E, k, x)))
+  proof
+    take m;
+    thus thesis by AtLast;
+  end;
+  thus thesis by Representative;
+end;
