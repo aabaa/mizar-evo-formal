@@ -1,0 +1,812 @@
+:: ASSURE-06 (#39 P0). Move the final row to the deleted position.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 10, 13 and 16.
+import ..fol.syntax, .collections;
+
+:: Private Kuratowski code from collection_lemmas.miz, lines 118-128.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+:: Bound both coordinates before selecting any rows.
+definition
+  let m, B be set;
+  private func LibGridDef: lib_grid(m, B) -> set means
+    for p being object holds p in it iff
+      ex j, v being set st j in m & v in B & p = lib_code(j, v);
+end;
+
+:: The value at i comes from key m. If i is outside m, no row moves.
+definition
+  let E, m, i, B be set;
+  private func LibRelocateDef: lib_relocate(E, m, i, B) -> set means
+    for p being object holds p in it iff p in lib_grid(m, B) &
+      (ex j, v being set st p = lib_code(j, v) &
+        ((j = i & fol_value(E, m, v)) or (j <> i & fol_value(E, j, v))));
+end;
+
+:: Object separation from the drop-one draft and position sets from enumeration_position.miz.
+definition
+  let A, y be set;
+  private func DropMembersDef: drop_members(A, y) -> set means
+    for x being object holds x in it iff x in A & x <> y;
+end;
+
+definition
+  let E, n, y be set;
+  private func LibPositionsDef: lib_positions(E, n, y) -> set means
+    for z being object holds (z in it iff z in n &
+      (ex i being set st z = i & fol_value(E, i, y)));
+end;
+
+definition
+  let E, n, y be set;
+  private pred LibHasPositionDef: lib_has_position(E, n, y) means
+    ex k being set st k in lib_positions(E, n, y);
+end;
+
+:: The two directions use the same graph, including when i = m.
+theorem PlanRelocationImage:
+  for E, n, A, m, y, i being set st lib_enumerates(E, n, A) &
+    fol_successor(m, n) & i in n & fol_value(E, i, y) holds
+    for x being set holds (x in drop_members(A, y) iff
+      ex k being set st k in m & fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x))
+proof
+  let E, n, A, m, y, i be set;
+  assume Input: lib_enumerates(E, n, A) & fol_successor(m, n) & i in n & fol_value(E, i, y);
+  Range: (for x being set holds (x in drop_members(A, y) iff
+    lib_has_position(lib_relocate(E, m, i, drop_members(A, y)), m, x)))
+  proof
+    let x be set;
+    Forward: (lib_has_position(lib_relocate(E, m, i, drop_members(A, y)), m, x)
+      implies x in drop_members(A, y))
+    proof
+      thus thesis by LibHasPositionDef, LibPositionsDef, FolValueDef, LibRelocateDef,
+        LibGridDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    Reverse: (x in drop_members(A, y) implies
+      lib_has_position(lib_relocate(E, m, i, drop_members(A, y)), m, x))
+    proof
+      assume Survivor: x in drop_members(A, y);
+      RangeAtX: (x in A iff lib_has_position(E, n, x))
+      proof
+        thus thesis by Input, LibEnumeratesDef, LibHasPositionDef, LibPositionsDef;
+      end;
+      Found: lib_has_position(E, n, x)
+      proof
+        thus thesis by Survivor, RangeAtX, DropMembersDef;
+      end;
+      Each: (for j being set st j in lib_positions(E, n, x) holds
+        lib_has_position(lib_relocate(E, m, i, drop_members(A, y)), m, x))
+      proof
+        let j be set;
+        assume Member: j in lib_positions(E, n, x);
+        Old: (j in n & fol_value(E, j, x))
+        proof
+          thus thesis by Member, LibPositionsDef;
+        end;
+        SameKey: (j = i implies x = y)
+        proof
+          assume Equal: j = i;
+          Both: (i in n & fol_value(E, i, x) & fol_value(E, i, y))
+          proof
+            thus thesis by Input, Equal, Old;
+          end;
+          Graph: fol_graph(E, n)
+          proof
+            thus thesis by Input, LibEnumeratesDef, FolSequenceDef;
+          end;
+          thus thesis by Both, Graph, FolGraphDef;
+        end;
+        Different: (j <> i)
+        proof
+          thus thesis by SameKey, Survivor, DropMembersDef;
+        end;
+        Step: (j in n iff j in m or j = m)
+        proof
+          thus thesis by Input, FolSuccessorDef;
+        end;
+        Earlier: (j in m implies
+          lib_has_position(lib_relocate(E, m, i, drop_members(A, y)), m, x))
+        proof
+          assume Key: j in m;
+          Value: fol_value(E, j, x)
+          proof
+            thus thesis by Old;
+          end;
+          Kept: (ex k being set st k in m &
+            fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x))
+          proof
+            take j;
+            thus thesis by Key, Survivor, Different, Value, FolValueDef, LibRelocateDef,
+              LibGridDef, FolPairDef, LibCodeDef, LibMembersDef;
+          end;
+          thus thesis by Kept, LibHasPositionDef, LibPositionsDef;
+        end;
+        Last: (j = m implies
+          lib_has_position(lib_relocate(E, m, i, drop_members(A, y)), m, x))
+        proof
+          assume EndKey: j = m;
+          Destination: (i in m)
+          proof
+            Split: (i in n iff i in m or i = m)
+            proof
+              thus thesis by Input, FolSuccessorDef;
+            end;
+            Index: (i in n)
+            proof
+              thus thesis by Input;
+            end;
+            thus thesis by Index, Split, EndKey, Different;
+          end;
+          Moved: (ex k being set st k in m &
+            fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x))
+          proof
+            take i;
+            thus thesis by Destination, Survivor, EndKey, Old, FolValueDef, LibRelocateDef,
+              LibGridDef, FolPairDef, LibCodeDef, LibMembersDef;
+          end;
+          thus thesis by Moved, LibHasPositionDef, LibPositionsDef;
+        end;
+        thus thesis by Old, Step, Earlier, Last;
+      end;
+      thus thesis by Found, Each, LibHasPositionDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  thus thesis by Range, LibHasPositionDef, LibPositionsDef;
+end;
+
+theorem PlanEnumerationSurvivor:
+  for E, n, A, t, i, y being set st lib_enumerates(E, n, A) &
+    t in n & i in n & t <> i & fol_value(E, i, y) holds
+    ex x being set st fol_value(E, t, x) & x in drop_members(A, y)
+proof
+  let E, n, A, t, i, y be set;
+  assume Input: lib_enumerates(E, n, A) & t in n & i in n & t <> i & fol_value(E, i, y);
+  Graph: fol_graph(E, n)
+  proof
+    thus thesis by Input, LibEnumeratesDef, FolSequenceDef;
+  end;
+  Index: (t in n)
+  proof
+    thus thesis by Input;
+  end;
+  :: As in the sequence prefix proof, x in {t, x} keeps the same row in scope.
+  Existing: (ex x being set st fol_value(E, t, x) & x in {t, x})
+  proof
+    thus thesis by Graph, Index, FolGraphDef, FolValueDef;
+  end;
+  Each: (for x being set st x in {t, x} holds
+    fol_value(E, t, x) implies x in drop_members(A, y))
+  proof
+    let x be set;
+    assume Member: x in {t, x};
+    assume Row: fol_value(E, t, x);
+    RangeAtX: (x in A iff lib_has_position(E, n, x))
+    proof
+      thus thesis by Input, LibEnumeratesDef, LibHasPositionDef, LibPositionsDef;
+    end;
+    Witness: (ex j being set st j in n & fol_value(E, j, x))
+    proof
+      take t;
+      thus thesis by Index, Row;
+    end;
+    Located: lib_has_position(E, n, x)
+    proof
+      thus thesis by Witness, LibHasPositionDef, LibPositionsDef;
+    end;
+    Collision: (x = y implies t = i)
+    proof
+      assume Equal: x = y;
+      Same: fol_value(E, t, y)
+      proof
+        thus thesis by Row, Equal;
+      end;
+      Hit: (i in n & fol_value(E, i, y))
+      proof
+        thus thesis by Input;
+      end;
+      AtPair: (t in n & ((t in n & i in n & fol_value(E, t, y) &
+        fol_value(E, i, y)) implies t = i))
+      proof
+        thus thesis by Input, Index, LibEnumeratesDef;
+      end;
+      thus thesis by AtPair, Hit, Same;
+    end;
+    Away: (t <> i)
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by RangeAtX, Located, Collision, Away, DropMembersDef;
+  end;
+  thus thesis by Existing, Each, FolValueDef;
+end;
+
+:: Name the two existential conclusions while discharging their guards.
+definition
+  let E, t, B be set;
+  private pred LibSurvivesAtDef: lib_survives_at(E, t, B) means
+    ex x being set st fol_value(E, t, x) & x in B;
+end;
+
+definition
+  let F, k be set;
+  private pred LibOccupiedDef: lib_occupied(F, k) means
+    ex x being set st fol_value(F, k, x);
+end;
+
+theorem PlanRelocationTotalAtKey:
+  for E, n, A, m, y, k, i being set st lib_enumerates(E, n, A) &
+    fol_successor(m, n) & i in n & fol_value(E, i, y) & k in m holds
+    ex x being set st fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x)
+proof
+  let E, n, A, m, y, k, i be set;
+  assume Input: lib_enumerates(E, n, A) & fol_successor(m, n) &
+    i in n & fol_value(E, i, y) & k in m;
+  Key: (k in m)
+  proof
+    thus thesis by Input;
+  end;
+  Source: (lib_enumerates(E, n, A) & i in n & fol_value(E, i, y))
+  proof
+    thus thesis by Input;
+  end;
+  Last: (fol_natural(n) & m in n)
+  proof
+    Step: (m in n iff m in m or m = m)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Input, Step, FolSuccessorDef;
+  end;
+  Outside: not m in m
+  proof
+    thus thesis by Last, FolNaturalDef;
+  end;
+  Law: (for R, l, C, t, d, v being set st lib_enumerates(R, l, C) &
+    t in l & d in l & t <> d & fol_value(R, d, v) holds
+    ex x being set st fol_value(R, t, x) & x in drop_members(C, v))
+  proof
+    thus thesis by PlanEnumerationSurvivor;
+  end;
+  Lookup: (for x being set holds
+    (fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x) iff
+      k in m & x in drop_members(A, y) &
+      ((k = i & fol_value(E, m, x)) or (k <> i & fol_value(E, k, x)))))
+  proof
+    let x be set;
+    thus thesis by FolValueDef, LibRelocateDef, LibGridDef, FolPairDef,
+      LibCodeDef, LibMembersDef;
+  end;
+  Move: (k = i implies lib_occupied(lib_relocate(E, m, i, drop_members(A, y)), k))
+  proof
+    assume Equal: k = i;
+    Different: (m <> i)
+    proof
+      Loop: (m = i implies m in m)
+      proof
+        assume Same: m = i;
+        thus thesis by Key, Equal, Same;
+      end;
+      thus thesis by Loop, Outside;
+    end;
+    AtLast: (m in n & ((lib_enumerates(E, n, A) & m in n & i in n &
+      m <> i & fol_value(E, i, y)) implies lib_survives_at(E, m, drop_members(A, y))))
+    proof
+      thus thesis by Last, Law, LibSurvivesAtDef;
+    end;
+    Found: lib_survives_at(E, m, drop_members(A, y))
+    proof
+      thus thesis by AtLast, Source, Different;
+    end;
+    Each: (for x being set st x in drop_members(A, y) holds fol_value(E, m, x)
+      implies lib_occupied(lib_relocate(E, m, i, drop_members(A, y)), k))
+    proof
+      let x be set;
+      assume Member: x in drop_members(A, y);
+      assume Row: fol_value(E, m, x);
+      AtX: (fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x) iff
+        k in m & x in drop_members(A, y) &
+        ((k = i & fol_value(E, m, x)) or (k <> i & fol_value(E, k, x))))
+      proof
+        thus thesis by Lookup;
+      end;
+      NewRow: (ex v being set st fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, v))
+      proof
+        take x;
+        thus thesis by Key, Member, Equal, Row, AtX;
+      end;
+      thus thesis by NewRow, LibOccupiedDef;
+    end;
+    thus thesis by Found, Each, LibSurvivesAtDef;
+  end;
+  Keep: (k <> i implies lib_occupied(lib_relocate(E, m, i, drop_members(A, y)), k))
+  proof
+    assume Different: k <> i;
+    Earlier: (k in n)
+    proof
+      Step: (k in n iff k in m or k = m)
+      proof
+        thus thesis by Input, FolSuccessorDef;
+      end;
+      thus thesis by Key, Step;
+    end;
+    AtKey: (k in n & ((lib_enumerates(E, n, A) & k in n & i in n &
+      k <> i & fol_value(E, i, y)) implies lib_survives_at(E, k, drop_members(A, y))))
+    proof
+      thus thesis by Earlier, Law, LibSurvivesAtDef;
+    end;
+    Found: lib_survives_at(E, k, drop_members(A, y))
+    proof
+      thus thesis by AtKey, Source, Different;
+    end;
+    Each: (for x being set st x in drop_members(A, y) holds fol_value(E, k, x)
+      implies lib_occupied(lib_relocate(E, m, i, drop_members(A, y)), k))
+    proof
+      let x be set;
+      assume Member: x in drop_members(A, y);
+      assume Row: fol_value(E, k, x);
+      AtX: (fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x) iff
+        k in m & x in drop_members(A, y) &
+        ((k = i & fol_value(E, m, x)) or (k <> i & fol_value(E, k, x))))
+      proof
+        thus thesis by Lookup;
+      end;
+      NewRow: (ex v being set st fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, v))
+      proof
+        take x;
+        thus thesis by Key, Member, Different, Row, AtX;
+      end;
+      thus thesis by NewRow, LibOccupiedDef;
+    end;
+    thus thesis by Found, Each, LibSurvivesAtDef;
+  end;
+  Occupied: lib_occupied(lib_relocate(E, m, i, drop_members(A, y)), k)
+  proof
+    thus thesis by Move, Keep;
+  end;
+  thus thesis by Occupied, LibOccupiedDef;
+end;
+
+theorem PlanRelocationFunctionalAtKey:
+  for E, n, m, i, B, k, x, z being set st fol_graph(E, n) & fol_successor(m, n) &
+    k in m & fol_value(lib_relocate(E, m, i, B), k, x) &
+    fol_value(lib_relocate(E, m, i, B), k, z) holds x = z
+proof
+  let E, n, m, i, B, k, x, z be set;
+  assume Input: fol_graph(E, n) & fol_successor(m, n) & k in m &
+    fol_value(lib_relocate(E, m, i, B), k, x) & fol_value(lib_relocate(E, m, i, B), k, z);
+  Graph: fol_graph(E, n)
+  proof
+    thus thesis by Input;
+  end;
+  Keys: (m in n & k in n)
+  proof
+    Key: (k in m)
+    proof
+      thus thesis by Input;
+    end;
+    Last: (m in n iff m in m or m = m)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    Step: (k in n iff k in m or k = m)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Last, Step, Key;
+  end;
+  Lookup: (for v being set holds (fol_value(lib_relocate(E, m, i, B), k, v) iff
+    k in m & v in B &
+    ((k = i & fol_value(E, m, v)) or (k <> i & fol_value(E, k, v)))))
+  proof
+    let v be set;
+    thus thesis by FolValueDef, LibRelocateDef, LibGridDef, FolPairDef,
+      LibCodeDef, LibMembersDef;
+  end;
+  Left: ((k = i & fol_value(E, m, x)) or (k <> i & fol_value(E, k, x)))
+  proof
+    Row: fol_value(lib_relocate(E, m, i, B), k, x)
+    proof
+      thus thesis by Input;
+    end;
+    AtX: (fol_value(lib_relocate(E, m, i, B), k, x) iff k in m & x in B &
+      ((k = i & fol_value(E, m, x)) or (k <> i & fol_value(E, k, x))))
+    proof
+      thus thesis by Lookup;
+    end;
+    thus thesis by Row, AtX;
+  end;
+  Right: ((k = i & fol_value(E, m, z)) or (k <> i & fol_value(E, k, z)))
+  proof
+    Row: fol_value(lib_relocate(E, m, i, B), k, z)
+    proof
+      thus thesis by Input;
+    end;
+    AtZ: (fol_value(lib_relocate(E, m, i, B), k, z) iff k in m & z in B &
+      ((k = i & fol_value(E, m, z)) or (k <> i & fol_value(E, k, z))))
+    proof
+      thus thesis by Lookup;
+    end;
+    thus thesis by Row, AtZ;
+  end;
+  Moved: (k = i implies x = z)
+  proof
+    assume Equal: k = i;
+    Old: (m in n & fol_value(E, m, x) & fol_value(E, m, z))
+    proof
+      thus thesis by Keys, Left, Right, Equal;
+    end;
+    thus thesis by Old, Graph, FolGraphDef;
+  end;
+  Kept: (k <> i implies x = z)
+  proof
+    assume Different: k <> i;
+    Old: (k in n & fol_value(E, k, x) & fol_value(E, k, z))
+    proof
+      thus thesis by Keys, Left, Right, Different;
+    end;
+    thus thesis by Old, Graph, FolGraphDef;
+  end;
+  Common: (ex v being set st v = x & v = z)
+  proof
+    take x;
+    thus thesis by Moved, Kept;
+  end;
+  thus thesis by Common;
+end;
+
+theorem PlanEnumerationFreshAtKey:
+  for E, n, A, m, k, z being set st lib_enumerates(E, n, A) &
+    fol_successor(m, n) & k in m & fol_value(E, m, z) holds not fol_value(E, k, z)
+proof
+  let E, n, A, m, k, z be set;
+  assume Input: lib_enumerates(E, n, A) & fol_successor(m, n) & k in m & fol_value(E, m, z);
+  Last: (fol_natural(n) & m in n)
+  proof
+    Step: (m in n iff m in m or m = m)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Input, Step, FolSuccessorDef;
+  end;
+  Outside: not m in m
+  proof
+    thus thesis by Last, FolNaturalDef;
+  end;
+  Earlier: (k in n)
+  proof
+    Step: (k in n iff k in m or k = m)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by Input, Step;
+  end;
+  AtPair: (m in n & ((m in n & k in n & fol_value(E, m, z) &
+    fol_value(E, k, z)) implies m = k))
+  proof
+    thus thesis by Input, Last, LibEnumeratesDef;
+  end;
+  Collision: (fol_value(E, k, z) implies ex j being set st j in m & j = m)
+  proof
+    assume Row: fol_value(E, k, z);
+    EndRow: (m in n & fol_value(E, m, z))
+    proof
+      thus thesis by Last, Input;
+    end;
+    Same: (k = m)
+    proof
+      thus thesis by AtPair, Earlier, EndRow, Row;
+    end;
+    take k;
+    thus thesis by Input, Same;
+  end;
+  thus thesis by Collision, Outside;
+end;
+
+theorem PlanRelocationInjective:
+  for E, n, A, m, i, B, j, k, x being set st lib_enumerates(E, n, A) &
+    fol_successor(m, n) & j in m & k in m &
+    fol_value(lib_relocate(E, m, i, B), j, x) &
+    fol_value(lib_relocate(E, m, i, B), k, x) holds j = k
+proof
+  let E, n, A, m, i, B, j, k, x be set;
+  assume Input: lib_enumerates(E, n, A) & fol_successor(m, n) & j in m & k in m &
+    fol_value(lib_relocate(E, m, i, B), j, x) & fol_value(lib_relocate(E, m, i, B), k, x);
+  Source: (lib_enumerates(E, n, A) & fol_successor(m, n))
+  proof
+    thus thesis by Input;
+  end;
+  Keys: (j in m & k in m)
+  proof
+    thus thesis by Input;
+  end;
+  Lookup: (for t being set holds (fol_value(lib_relocate(E, m, i, B), t, x) iff
+    t in m & x in B &
+    ((t = i & fol_value(E, m, x)) or (t <> i & fol_value(E, t, x)))))
+  proof
+    let t be set;
+    thus thesis by FolValueDef, LibRelocateDef, LibGridDef, FolPairDef,
+      LibCodeDef, LibMembersDef;
+  end;
+  Left: ((j = i & fol_value(E, m, x)) or (j <> i & fol_value(E, j, x)))
+  proof
+    Row: fol_value(lib_relocate(E, m, i, B), j, x)
+    proof
+      thus thesis by Input;
+    end;
+    AtJ: (fol_value(lib_relocate(E, m, i, B), j, x) iff j in m & x in B &
+      ((j = i & fol_value(E, m, x)) or (j <> i & fol_value(E, j, x))))
+    proof
+      thus thesis by Lookup;
+    end;
+    thus thesis by Row, AtJ;
+  end;
+  Right: ((k = i & fol_value(E, m, x)) or (k <> i & fol_value(E, k, x)))
+  proof
+    Row: fol_value(lib_relocate(E, m, i, B), k, x)
+    proof
+      thus thesis by Input;
+    end;
+    AtK: (fol_value(lib_relocate(E, m, i, B), k, x) iff k in m & x in B &
+      ((k = i & fol_value(E, m, x)) or (k <> i & fol_value(E, k, x))))
+    proof
+      thus thesis by Lookup;
+    end;
+    thus thesis by Row, AtK;
+  end;
+  :: If x comes from the last key, neither output can be a retained row.
+  Moved: (fol_value(E, m, x) implies j = k)
+  proof
+    assume Last: fol_value(E, m, x);
+    FreshJ: not fol_value(E, j, x)
+    proof
+      Apply: ((lib_enumerates(E, n, A) & fol_successor(m, n) & j in m &
+        fol_value(E, m, x)) implies not fol_value(E, j, x))
+      proof
+        thus thesis by PlanEnumerationFreshAtKey;
+      end;
+      thus thesis by Source, Keys, Last, Apply;
+    end;
+    FreshK: not fol_value(E, k, x)
+    proof
+      Apply: ((lib_enumerates(E, n, A) & fol_successor(m, n) & k in m &
+        fol_value(E, m, x)) implies not fol_value(E, k, x))
+      proof
+        thus thesis by PlanEnumerationFreshAtKey;
+      end;
+      thus thesis by Source, Keys, Last, Apply;
+    end;
+    Destination: (ex d being set st d = j & d = k)
+    proof
+      take i;
+      thus thesis by Left, Right, FreshJ, FreshK;
+    end;
+    thus thesis by Destination;
+  end;
+  Kept: (not fol_value(E, m, x) implies j = k)
+  proof
+    assume Other: not fol_value(E, m, x);
+    Earlier: (j in n & k in n)
+    proof
+      First: (j in n iff j in m or j = m)
+      proof
+        thus thesis by Source, FolSuccessorDef;
+      end;
+      Second: (k in n iff k in m or k = m)
+      proof
+        thus thesis by Source, FolSuccessorDef;
+      end;
+      thus thesis by Keys, First, Second;
+    end;
+    Old: (fol_value(E, j, x) & fol_value(E, k, x))
+    proof
+      thus thesis by Left, Right, Other;
+    end;
+    AtPair: (j in n & ((j in n & k in n & fol_value(E, j, x) &
+      fol_value(E, k, x)) implies j = k))
+    proof
+      thus thesis by Source, Earlier, LibEnumeratesDef;
+    end;
+    thus thesis by Earlier, Old, AtPair;
+  end;
+  thus thesis by Moved, Kept;
+end;
+
+:: Keep the quantified image intact when specializing PlanRelocationImage.
+definition
+  let F, m, B be set;
+  private pred LibImageDef: lib_image(F, m, B) means
+    for x being set holds (x in B iff ex k being set st k in m & fol_value(F, k, x));
+end;
+
+:: Group the two source conditions for the application at a pair of keys.
+definition
+  let E, n, A, m be set;
+  private pred LibSuccessorEnumerationDef: lib_successor_enumeration(E, n, A, m) means
+    lib_enumerates(E, n, A) & fol_successor(m, n);
+end;
+
+theorem PlanEnumerationDropOne:
+  for E, n, A, m, y being set st lib_enumerates(E, n, A) &
+    fol_successor(m, n) & y in A holds
+      ex B, F being set st
+        (for x being object holds (x in B iff x in A & x <> y)) &
+        lib_enumerates(F, m, B)
+proof
+  let E, n, A, m, y be set;
+  assume Input: lib_enumerates(E, n, A) & fol_successor(m, n) & y in A;
+  Source: (lib_enumerates(E, n, A) & fol_successor(m, n))
+  proof
+    thus thesis by Input;
+  end;
+  Graph: fol_graph(E, n)
+  proof
+    thus thesis by Source, LibEnumeratesDef, FolSequenceDef;
+  end;
+  Length: (fol_natural(m) & fol_set_members(m))
+  proof
+    thus thesis by Source, FolSuccessorDef, FolNaturalDef, FolTransitiveDef;
+  end;
+  Members: fol_set_members(drop_members(A, y))
+  proof
+    Carrier: fol_set_members(A)
+    proof
+      thus thesis by Source, LibEnumeratesDef;
+    end;
+    thus thesis by Carrier, DropMembersDef, FolSetMembersDef;
+  end;
+
+  :: Only the existence part of the position proof is needed here.
+  RangeAtY: (y in A iff lib_has_position(E, n, y))
+  proof
+    thus thesis by Input, LibEnumeratesDef, LibHasPositionDef, LibPositionsDef;
+  end;
+  Found: lib_has_position(E, n, y)
+  proof
+    thus thesis by Input, RangeAtY;
+  end;
+  Each: (for i being set st i in lib_positions(E, n, y) holds
+    ex B, F being set st
+      (for x being object holds (x in B iff x in A & x <> y)) &
+      lib_enumerates(F, m, B))
+  proof
+    let i be set;
+    assume Position: i in lib_positions(E, n, y);
+    Hit: (i in n & fol_value(E, i, y))
+    proof
+      thus thesis by Position, LibPositionsDef;
+    end;
+
+    :: The two coordinates of every row come from the bounding product.
+    Shape: (for j being set st j in m holds for v being set st v in drop_members(A, y) holds
+      ex k, x being set st k in m & lib_code(j, v) = fol_pair(k, x))
+    proof
+      let j be set;
+      assume Key: j in m;
+      let v be set;
+      assume Value: v in drop_members(A, y);
+      take j, v;
+      thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    Rows: (for p being object st p in lib_relocate(E, m, i, drop_members(A, y)) holds
+      ex k, x being set st k in m & p = fol_pair(k, x))
+    proof
+      let p be object;
+      assume Member: p in lib_relocate(E, m, i, drop_members(A, y));
+      Bound: (p in lib_grid(m, drop_members(A, y)))
+      proof
+        thus thesis by Member, LibRelocateDef;
+      end;
+      thus thesis by Bound, Shape, LibGridDef;
+    end;
+
+    TotalLaw: (for R, l, C, h, v, t, d being set st lib_enumerates(R, l, C) &
+      fol_successor(h, l) & d in l & fol_value(R, d, v) & t in h holds
+      ex x being set st fol_value(lib_relocate(R, h, d, drop_members(C, v)), t, x))
+    proof
+      thus thesis by PlanRelocationTotalAtKey;
+    end;
+    AtKeys: (for k being set st k in m holds
+      (ex x being set st fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x)) &
+      (for x, z being set st fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x) &
+        fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, z) holds x = z))
+    proof
+      let k be set;
+      assume Key: k in m;
+      Total: lib_occupied(lib_relocate(E, m, i, drop_members(A, y)), k)
+      proof
+        AtKey: (k in m & ((lib_enumerates(E, n, A) & fol_successor(m, n) &
+          i in n & fol_value(E, i, y) & k in m) implies
+          lib_occupied(lib_relocate(E, m, i, drop_members(A, y)), k)))
+        proof
+          thus thesis by Key, TotalLaw, LibOccupiedDef;
+        end;
+        thus thesis by Source, Hit, AtKey;
+      end;
+      Single: (for x, z being set st fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x) &
+        fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, z) holds x = z)
+      proof
+        let x, z be set;
+        assume Both: fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x) &
+          fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, z);
+        Step: fol_successor(m, n)
+        proof
+          thus thesis by Source;
+        end;
+        Apply: ((fol_graph(E, n) & fol_successor(m, n) & k in m &
+          fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x) &
+          fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, z)) implies x = z)
+        proof
+          thus thesis by PlanRelocationFunctionalAtKey;
+        end;
+        thus thesis by Graph, Step, Key, Both, Apply;
+      end;
+      thus thesis by Total, Single, LibOccupiedDef;
+    end;
+    Sequence: fol_sequence(lib_relocate(E, m, i, drop_members(A, y)), m)
+    proof
+      thus thesis by Length, Rows, AtKeys, FolGraphDef, FolSequenceDef;
+    end;
+
+    ImageLaw: (for R, l, C, h, v, d being set st lib_enumerates(R, l, C) &
+      fol_successor(h, l) & d in l & fol_value(R, d, v) holds
+      for x being set holds (x in drop_members(C, v) iff
+        ex k being set st k in h & fol_value(lib_relocate(R, h, d, drop_members(C, v)), k, x)))
+    proof
+      thus thesis by PlanRelocationImage;
+    end;
+    Image: lib_image(lib_relocate(E, m, i, drop_members(A, y)), m, drop_members(A, y))
+    proof
+      AtIndex: (i in n & ((lib_enumerates(E, n, A) & fol_successor(m, n) &
+        i in n & fol_value(E, i, y)) implies
+        lib_image(lib_relocate(E, m, i, drop_members(A, y)), m, drop_members(A, y))))
+      proof
+        thus thesis by Hit, ImageLaw, LibImageDef;
+      end;
+      thus thesis by Source, Hit, AtIndex;
+    end;
+
+    InjectionLaw: (for R, l, C, h, d, B, a, b, v being set st lib_enumerates(R, l, C) &
+      fol_successor(h, l) & a in h & b in h & fol_value(lib_relocate(R, h, d, B), a, v) &
+      fol_value(lib_relocate(R, h, d, B), b, v) holds a = b)
+    proof
+      thus thesis by PlanRelocationInjective;
+    end;
+    Distinct: (for j, k, x being set st j in m & k in m &
+      fol_value(lib_relocate(E, m, i, drop_members(A, y)), j, x) &
+      fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x) holds j = k)
+    proof
+      let j, k, x be set;
+      assume Both: j in m & k in m &
+        fol_value(lib_relocate(E, m, i, drop_members(A, y)), j, x) &
+        fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x);
+      Original: lib_successor_enumeration(E, n, A, m)
+      proof
+        thus thesis by Source, LibSuccessorEnumerationDef;
+      end;
+      AtPair: (j in m & ((lib_successor_enumeration(E, n, A, m) & j in m & k in m &
+        fol_value(lib_relocate(E, m, i, drop_members(A, y)), j, x) &
+        fol_value(lib_relocate(E, m, i, drop_members(A, y)), k, x)) implies j = k))
+      proof
+        thus thesis by Both, InjectionLaw, LibSuccessorEnumerationDef;
+      end;
+      thus thesis by Original, Both, AtPair;
+    end;
+    Enumeration: lib_enumerates(lib_relocate(E, m, i, drop_members(A, y)), m, drop_members(A, y))
+    proof
+      thus thesis by Members, Sequence, Image, Distinct, LibImageDef, LibEnumeratesDef;
+    end;
+    take drop_members(A, y), lib_relocate(E, m, i, drop_members(A, y));
+    thus thesis by Enumeration, DropMembersDef;
+  end;
+  thus thesis by Found, Each, LibHasPositionDef;
+end;
