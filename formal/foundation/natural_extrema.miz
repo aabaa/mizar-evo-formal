@@ -40,3 +40,47 @@ theorem LibExtremaMaximum:
     ex b being set st b in A &
       (for x being set st x in A holds x = b or x in b)
   by LibHasExtremaDef;
+
+theorem PlanNaturalSubsetReflexive: for n being set holds fol_subset(n, n) by FolSubsetDef;
+
+theorem PlanNaturalSelfMaximum:
+  for n being set st fol_natural(n) & n <> fol_zero holds
+    ex b being set st b in n &
+      (for x being set st x in n holds x = b or x in b)
+proof
+  let n be set;
+  assume Input: fol_natural(n) & n <> fol_zero;
+  SelfSubset: fol_subset(n, n)
+  proof
+    thus thesis by PlanNaturalSubsetReflexive;
+  end;
+  InstanceAtN: (fol_natural(n) implies lib_extrema_clause(n, n))
+  proof
+    thus thesis by LibNaturalExtremaClause;
+  end;
+  Clause: lib_extrema_clause(n, n)
+  proof
+    thus thesis by Input, InstanceAtN;
+  end;
+  ApplyAtN: ((lib_extrema_clause(n, n) & fol_subset(n, n) & n <> fol_zero)
+    implies lib_has_extrema(n))
+  proof
+    thus thesis by LibApplyExtremaClause;
+  end;
+  ExtremaAtN: (ex A being set st A = n & lib_has_extrema(A))
+  proof
+    take n;
+    thus thesis by Input, SelfSubset, Clause, ApplyAtN;
+  end;
+  Both: lib_has_extrema(n)
+  proof
+    thus thesis by ExtremaAtN;
+  end;
+  MaximumAtN: (lib_has_extrema(n) implies
+    ex b being set st b in n &
+      (for x being set st x in n holds x = b or x in b))
+  proof
+    thus thesis by LibExtremaMaximum;
+  end;
+  thus thesis by Both, MaximumAtN, LibHasExtremaDef;
+end;
