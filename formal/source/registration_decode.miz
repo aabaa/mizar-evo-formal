@@ -1,0 +1,1418 @@
+:: ASSURE-06/v1 #39, SRC-03/v1. Set codes only. Assembly in registration_decode.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: Distinct below is the argument from foundation/examples.miz, lines 241-258.
+
+theorem RegKindTags:
+  fol_zero <> fol_one & fol_zero <> fol_two & fol_one <> fol_two
+proof
+  Keys: (fol_zero in fol_two & fol_one in fol_two)
+  proof
+    Both: (fol_zero in {fol_zero, fol_one} & fol_one in {fol_zero, fol_one})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Both, FolTwoDef;
+  end;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    Here: (fol_zero in {fol_zero})
+    proof
+      thus thesis;
+    end;
+    Member: (fol_zero in fol_one)
+    proof
+      thus thesis by Here, FolOneDef;
+    end;
+    Empty: (fol_zero = fol_one implies ex A being set st A = fol_zero & fol_zero in A)
+    proof
+      assume Same: fol_zero = fol_one;
+      take fol_one;
+      thus thesis by Same, Member;
+    end;
+    thus thesis by Empty, FolZeroDef;
+  end;
+  NotEmpty: (fol_zero = fol_two implies fol_zero in fol_zero)
+  proof
+    assume Same: fol_zero = fol_two;
+    thus thesis by Keys, Same;
+  end;
+  Singleton: (fol_one = lib_members(fol_zero, fol_zero))
+  proof
+    thus thesis by FolOneDef, LibMembersDef;
+  end;
+  NotSingle: (fol_one = fol_two implies fol_one = fol_zero)
+  proof
+    assume Same: fol_one = fol_two;
+    Here: (fol_one in fol_one)
+    proof
+      thus thesis by Keys, Same;
+    end;
+    Hit: (fol_one in lib_members(fol_zero, fol_zero))
+    proof
+      thus thesis by Here, Singleton;
+    end;
+    thus thesis by Hit, LibMembersDef;
+  end;
+  thus thesis by Distinct, NotEmpty, NotSingle, FolZeroDef;
+end;
+
+theorem RegExistsNotConditional:
+  for i, T, j, U, C, D being set holds
+    typ_exists_registration(i, T) <> typ_conditional_registration(j, U, C, D)
+proof
+  let i, T, j, U, C, D be set;
+  Tags: (fol_zero <> fol_one & fol_zero <> fol_two & fol_one <> fol_two)
+  proof
+    thus thesis by RegKindTags;
+  end;
+  Collision: (typ_exists_registration(i, T) = typ_conditional_registration(j, U, C, D)
+    implies fol_zero = fol_one)
+  proof
+    assume Same: typ_exists_registration(i, T) = typ_conditional_registration(j, U, C, D);
+    First: (typ_exists_registration(i, T) in lib_members(
+      fol_pair(fol_zero, fol_pair(i, T)),
+      fol_pair(fol_zero, fol_pair(i, T))))
+    proof
+      thus thesis by TypExistsRegistrationDef, LibMembersDef;
+    end;
+    Other: (ex z being set st z = typ_conditional_registration(j, U, C, D) & z in lib_members(
+      fol_pair(fol_zero, fol_pair(i, T)),
+      fol_pair(fol_zero, fol_pair(i, T))))
+    proof
+      take typ_conditional_registration(j, U, C, D);
+      thus thesis by Same, First;
+    end;
+    Stored: (fol_pair(fol_one, fol_pair(j, fol_pair(U, fol_pair(C, D)))) in
+      lib_members(
+        fol_pair(fol_zero, fol_pair(i, T)),
+        fol_pair(fol_zero, fol_pair(i, T))))
+    proof
+      thus thesis by Other, TypConditionalRegistrationDef;
+    end;
+    Codes: (fol_pair(fol_zero, fol_pair(i, T)) =
+      fol_pair(fol_one, fol_pair(j, fol_pair(U, fol_pair(C, D)))))
+    proof
+      thus thesis by Stored, LibMembersDef;
+    end;
+    Tag: (fol_pair(fol_zero, fol_pair(i, T)) =
+      fol_pair(fol_one, fol_pair(j, fol_pair(U, fol_pair(C, D))))
+      implies fol_zero = fol_one & fol_pair(i, T) = fol_pair(j, fol_pair(U, fol_pair(C, D))))
+    proof
+      thus thesis by PlanPairInjective;
+    end;
+    thus thesis by Codes, Tag;
+  end;
+  thus thesis by Tags, Collision;
+end;
+
+theorem RegExistsNotFunctor:
+  for i, T, j, u, U, D being set holds
+    typ_exists_registration(i, T) <> typ_functor_registration(j, u, U, D)
+proof
+  let i, T, j, u, U, D be set;
+  Tags: (fol_zero <> fol_one & fol_zero <> fol_two & fol_one <> fol_two)
+  proof
+    thus thesis by RegKindTags;
+  end;
+  Collision: (typ_exists_registration(i, T) = typ_functor_registration(j, u, U, D)
+    implies fol_zero = fol_two)
+  proof
+    assume Same: typ_exists_registration(i, T) = typ_functor_registration(j, u, U, D);
+    First: (typ_exists_registration(i, T) in lib_members(
+      fol_pair(fol_zero, fol_pair(i, T)),
+      fol_pair(fol_zero, fol_pair(i, T))))
+    proof
+      thus thesis by TypExistsRegistrationDef, LibMembersDef;
+    end;
+    Other: (ex z being set st z = typ_functor_registration(j, u, U, D) & z in lib_members(
+      fol_pair(fol_zero, fol_pair(i, T)),
+      fol_pair(fol_zero, fol_pair(i, T))))
+    proof
+      take typ_functor_registration(j, u, U, D);
+      thus thesis by Same, First;
+    end;
+    Stored: (fol_pair(fol_two, fol_pair(j, fol_pair(u, fol_pair(U, D)))) in
+      lib_members(
+        fol_pair(fol_zero, fol_pair(i, T)),
+        fol_pair(fol_zero, fol_pair(i, T))))
+    proof
+      thus thesis by Other, TypFunctorRegistrationDef;
+    end;
+    Codes: (fol_pair(fol_zero, fol_pair(i, T)) =
+      fol_pair(fol_two, fol_pair(j, fol_pair(u, fol_pair(U, D)))))
+    proof
+      thus thesis by Stored, LibMembersDef;
+    end;
+    Tag: (fol_pair(fol_zero, fol_pair(i, T)) =
+      fol_pair(fol_two, fol_pair(j, fol_pair(u, fol_pair(U, D))))
+      implies fol_zero = fol_two & fol_pair(i, T) = fol_pair(j, fol_pair(u, fol_pair(U, D))))
+    proof
+      thus thesis by PlanPairInjective;
+    end;
+    thus thesis by Codes, Tag;
+  end;
+  thus thesis by Tags, Collision;
+end;
+
+theorem RegConditionalNotFunctor:
+  for i, T, A, B, j, u, U, D being set holds
+    typ_conditional_registration(i, T, A, B) <> typ_functor_registration(j, u, U, D)
+proof
+  let i, T, A, B, j, u, U, D be set;
+  Tags: (fol_zero <> fol_one & fol_zero <> fol_two & fol_one <> fol_two)
+  proof
+    thus thesis by RegKindTags;
+  end;
+  Collision: (typ_conditional_registration(i, T, A, B) = typ_functor_registration(j, u, U, D)
+    implies fol_one = fol_two)
+  proof
+    assume Same: typ_conditional_registration(i, T, A, B) = typ_functor_registration(j, u, U, D);
+    First: (typ_conditional_registration(i, T, A, B) in lib_members(
+      fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B)))),
+      fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B))))))
+    proof
+      thus thesis by TypConditionalRegistrationDef, LibMembersDef;
+    end;
+    Other: (ex z being set st z = typ_functor_registration(j, u, U, D) & z in lib_members(
+      fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B)))),
+      fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B))))))
+    proof
+      take typ_functor_registration(j, u, U, D);
+      thus thesis by Same, First;
+    end;
+    Stored: (fol_pair(fol_two, fol_pair(j, fol_pair(u, fol_pair(U, D)))) in
+      lib_members(
+        fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B)))),
+        fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B))))))
+    proof
+      thus thesis by Other, TypFunctorRegistrationDef;
+    end;
+    Codes: (fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B)))) =
+      fol_pair(fol_two, fol_pair(j, fol_pair(u, fol_pair(U, D)))))
+    proof
+      thus thesis by Stored, LibMembersDef;
+    end;
+    Tag: (fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B)))) =
+      fol_pair(fol_two, fol_pair(j, fol_pair(u, fol_pair(U, D))))
+      implies fol_one = fol_two & fol_pair(i, fol_pair(T, fol_pair(A, B))) = fol_pair(j, fol_pair(u, fol_pair(U, D))))
+    proof
+      thus thesis by PlanPairInjective;
+    end;
+    thus thesis by Codes, Tag;
+  end;
+  thus thesis by Tags, Collision;
+end;
+
+theorem RegExistsFields:
+  for i, T, j, U being set st
+    typ_exists_registration(i, T) = typ_exists_registration(j, U)
+  holds i = j & T = U
+proof
+  let i, T, j, U be set;
+  assume Same: typ_exists_registration(i, T) = typ_exists_registration(j, U);
+  First: (typ_exists_registration(i, T) in lib_members(
+    fol_pair(fol_zero, fol_pair(i, T)),
+    fol_pair(fol_zero, fol_pair(i, T))))
+  proof
+    thus thesis by TypExistsRegistrationDef, LibMembersDef;
+  end;
+  Other: (ex z being set st z = typ_exists_registration(j, U) & z in lib_members(
+    fol_pair(fol_zero, fol_pair(i, T)),
+    fol_pair(fol_zero, fol_pair(i, T))))
+  proof
+    take typ_exists_registration(j, U);
+    thus thesis by Same, First;
+  end;
+  Stored: (fol_pair(fol_zero, fol_pair(j, U)) in
+    lib_members(
+      fol_pair(fol_zero, fol_pair(i, T)),
+      fol_pair(fol_zero, fol_pair(i, T))))
+  proof
+    thus thesis by Other, TypExistsRegistrationDef;
+  end;
+  Codes: (fol_pair(fol_zero, fol_pair(i, T)) =
+    fol_pair(fol_zero, fol_pair(j, U)))
+  proof
+    thus thesis by Stored, LibMembersDef;
+  end;
+  Tag: (fol_pair(fol_zero, fol_pair(i, T)) = fol_pair(fol_zero, fol_pair(j, U))
+    implies fol_zero = fol_zero & fol_pair(i, T) = fol_pair(j, U))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  AfterTag: (fol_pair(i, T) = fol_pair(j, U))
+  proof
+    thus thesis by Codes, Tag;
+  end;
+  Identity: (fol_pair(i, T) = fol_pair(j, U)
+    implies i = j & T = U)
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  thus thesis by AfterTag, Identity;
+end;
+
+theorem RegConditionalFields:
+  for i, T, A, B, j, U, C, D being set st
+    typ_conditional_registration(i, T, A, B) = typ_conditional_registration(j, U, C, D)
+  holds i = j & T = U & A = C & B = D
+proof
+  let i, T, A, B, j, U, C, D be set;
+  assume Same: typ_conditional_registration(i, T, A, B) = typ_conditional_registration(j, U, C, D);
+  First: (typ_conditional_registration(i, T, A, B) in lib_members(
+    fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B)))),
+    fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B))))))
+  proof
+    thus thesis by TypConditionalRegistrationDef, LibMembersDef;
+  end;
+  Other: (ex z being set st z = typ_conditional_registration(j, U, C, D) & z in lib_members(
+    fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B)))),
+    fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B))))))
+  proof
+    take typ_conditional_registration(j, U, C, D);
+    thus thesis by Same, First;
+  end;
+  Stored: (fol_pair(fol_one, fol_pair(j, fol_pair(U, fol_pair(C, D)))) in
+    lib_members(
+      fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B)))),
+      fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B))))))
+  proof
+    thus thesis by Other, TypConditionalRegistrationDef;
+  end;
+  Codes: (fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B)))) =
+    fol_pair(fol_one, fol_pair(j, fol_pair(U, fol_pair(C, D)))))
+  proof
+    thus thesis by Stored, LibMembersDef;
+  end;
+  Tag: (fol_pair(fol_one, fol_pair(i, fol_pair(T, fol_pair(A, B)))) =
+    fol_pair(fol_one, fol_pair(j, fol_pair(U, fol_pair(C, D))))
+    implies fol_one = fol_one & fol_pair(i, fol_pair(T, fol_pair(A, B))) = fol_pair(j, fol_pair(U, fol_pair(C, D))))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  AfterTag: (fol_pair(i, fol_pair(T, fol_pair(A, B))) = fol_pair(j, fol_pair(U, fol_pair(C, D))))
+  proof
+    thus thesis by Codes, Tag;
+  end;
+  Identity: (fol_pair(i, fol_pair(T, fol_pair(A, B))) = fol_pair(j, fol_pair(U, fol_pair(C, D)))
+    implies i = j & fol_pair(T, fol_pair(A, B)) = fol_pair(U, fol_pair(C, D)))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  AfterIdentity: (i = j & fol_pair(T, fol_pair(A, B)) = fol_pair(U, fol_pair(C, D)))
+  proof
+    thus thesis by AfterTag, Identity;
+  end;
+  Body: (fol_pair(T, fol_pair(A, B)) = fol_pair(U, fol_pair(C, D))
+    implies T = U & fol_pair(A, B) = fol_pair(C, D))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  AfterBody: (i = j & T = U & fol_pair(A, B) = fol_pair(C, D))
+  proof
+    thus thesis by AfterIdentity, Body;
+  end;
+  Tail: (fol_pair(A, B) = fol_pair(C, D)
+    implies A = C & B = D)
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  thus thesis by AfterBody, Tail;
+end;
+
+theorem RegFunctorFields:
+  for i, t, T, B, j, u, U, D being set st
+    typ_functor_registration(i, t, T, B) = typ_functor_registration(j, u, U, D)
+  holds i = j & t = u & T = U & B = D
+proof
+  let i, t, T, B, j, u, U, D be set;
+  assume Same: typ_functor_registration(i, t, T, B) = typ_functor_registration(j, u, U, D);
+  First: (typ_functor_registration(i, t, T, B) in lib_members(
+    fol_pair(fol_two, fol_pair(i, fol_pair(t, fol_pair(T, B)))),
+    fol_pair(fol_two, fol_pair(i, fol_pair(t, fol_pair(T, B))))))
+  proof
+    thus thesis by TypFunctorRegistrationDef, LibMembersDef;
+  end;
+  Other: (ex z being set st z = typ_functor_registration(j, u, U, D) & z in lib_members(
+    fol_pair(fol_two, fol_pair(i, fol_pair(t, fol_pair(T, B)))),
+    fol_pair(fol_two, fol_pair(i, fol_pair(t, fol_pair(T, B))))))
+  proof
+    take typ_functor_registration(j, u, U, D);
+    thus thesis by Same, First;
+  end;
+  Stored: (fol_pair(fol_two, fol_pair(j, fol_pair(u, fol_pair(U, D)))) in
+    lib_members(
+      fol_pair(fol_two, fol_pair(i, fol_pair(t, fol_pair(T, B)))),
+      fol_pair(fol_two, fol_pair(i, fol_pair(t, fol_pair(T, B))))))
+  proof
+    thus thesis by Other, TypFunctorRegistrationDef;
+  end;
+  Codes: (fol_pair(fol_two, fol_pair(i, fol_pair(t, fol_pair(T, B)))) =
+    fol_pair(fol_two, fol_pair(j, fol_pair(u, fol_pair(U, D)))))
+  proof
+    thus thesis by Stored, LibMembersDef;
+  end;
+  Tag: (fol_pair(fol_two, fol_pair(i, fol_pair(t, fol_pair(T, B)))) =
+    fol_pair(fol_two, fol_pair(j, fol_pair(u, fol_pair(U, D))))
+    implies fol_two = fol_two & fol_pair(i, fol_pair(t, fol_pair(T, B))) = fol_pair(j, fol_pair(u, fol_pair(U, D))))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  AfterTag: (fol_pair(i, fol_pair(t, fol_pair(T, B))) = fol_pair(j, fol_pair(u, fol_pair(U, D))))
+  proof
+    thus thesis by Codes, Tag;
+  end;
+  Identity: (fol_pair(i, fol_pair(t, fol_pair(T, B))) = fol_pair(j, fol_pair(u, fol_pair(U, D)))
+    implies i = j & fol_pair(t, fol_pair(T, B)) = fol_pair(u, fol_pair(U, D)))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  AfterIdentity: (i = j & fol_pair(t, fol_pair(T, B)) = fol_pair(u, fol_pair(U, D)))
+  proof
+    thus thesis by AfterTag, Identity;
+  end;
+  Body: (fol_pair(t, fol_pair(T, B)) = fol_pair(u, fol_pair(U, D))
+    implies t = u & fol_pair(T, B) = fol_pair(U, D))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  AfterBody: (i = j & t = u & fol_pair(T, B) = fol_pair(U, D))
+  proof
+    thus thesis by AfterIdentity, Body;
+  end;
+  Tail: (fol_pair(T, B) = fol_pair(U, D)
+    implies T = U & B = D)
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  thus thesis by AfterBody, Tail;
+end;
+
+:: Each disjunct of TypRegistrationIdDef places the ID in the same slot.
+:: The converse for a bare pair would be false. The tag and tail still matter.
+definition
+  let r, i be set;
+  private pred RegHeaderDef: reg_header(r, i) means
+    ex g, X being set st r = fol_pair(g, fol_pair(i, X));
+end;
+
+:: The three abbreviations keep the existential scopes separate.
+definition
+  let r, i be set;
+  private pred RegExistsIdDef: reg_exists_id(r, i) means
+    ex T being set st r = typ_exists_registration(i, T);
+end;
+
+definition
+  let r, i be set;
+  private pred RegConditionalIdDef: reg_conditional_id(r, i) means
+    ex T, A, B being set st r = typ_conditional_registration(i, T, A, B);
+end;
+
+definition
+  let r, i be set;
+  private pred RegFunctorIdDef: reg_functor_id(r, i) means
+    ex t, T, B being set st r = typ_functor_registration(i, t, T, B);
+end;
+
+:: The membership guards below are reflexive even for empty or equal fields.
+theorem RegIdHeader:
+  for r, i being set st typ_registration_id(r, i) holds reg_header(r, i)
+proof
+  let r, i be set;
+  assume Input: typ_registration_id(r, i);
+  Cases: (typ_registration_id(r, i) iff
+    reg_exists_id(r, i) or reg_conditional_id(r, i) or reg_functor_id(r, i))
+  proof
+    thus thesis by TypRegistrationIdDef, RegExistsIdDef, RegConditionalIdDef, RegFunctorIdDef;
+  end;
+  Exists: (reg_exists_id(r, i) implies reg_header(r, i))
+  proof
+    assume Data: reg_exists_id(r, i);
+    Found: (ex T being set st T in lib_members(T, T) & r = typ_exists_registration(i, T))
+    proof
+      thus thesis by Data, RegExistsIdDef, LibMembersDef;
+    end;
+    Each: (for T being set st T in lib_members(T, T) holds
+      r = typ_exists_registration(i, T) implies reg_header(r, i))
+    proof
+      let T be set;
+      assume Field: T in lib_members(T, T);
+      assume Code: r = typ_exists_registration(i, T);
+      Pair: (ex g, X being set st r = fol_pair(g, fol_pair(i, X)))
+      proof
+        take fol_zero, T;
+        thus thesis by Code, TypExistsRegistrationDef;
+      end;
+      thus thesis by Pair, RegHeaderDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Conditional: (reg_conditional_id(r, i) implies reg_header(r, i))
+  proof
+    assume Data: reg_conditional_id(r, i);
+    Found: (ex T, A, B being set st T in lib_members(T, T) &
+      A in lib_members(A, fol_zero) & B in lib_members(B, fol_one) &
+      r = typ_conditional_registration(i, T, A, B))
+    proof
+      thus thesis by Data, RegConditionalIdDef, LibMembersDef;
+    end;
+    Each: (for T being set st T in lib_members(T, T) holds
+      for A being set st A in lib_members(A, fol_zero) holds
+      for B being set st B in lib_members(B, fol_one) holds
+      r = typ_conditional_registration(i, T, A, B) implies reg_header(r, i))
+    proof
+      let T be set;
+      assume TypeField: T in lib_members(T, T);
+      let A be set;
+      assume Antecedent: A in lib_members(A, fol_zero);
+      let B be set;
+      assume Consequent: B in lib_members(B, fol_one);
+      assume Code: r = typ_conditional_registration(i, T, A, B);
+      Pair: (ex g, X being set st r = fol_pair(g, fol_pair(i, X)))
+      proof
+        take fol_one, fol_pair(T, fol_pair(A, B));
+        thus thesis by Code, TypConditionalRegistrationDef;
+      end;
+      thus thesis by Pair, RegHeaderDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Functor: (reg_functor_id(r, i) implies reg_header(r, i))
+  proof
+    assume Data: reg_functor_id(r, i);
+    Found: (ex t, T, B being set st t in lib_members(t, t) &
+      T in lib_members(T, fol_zero) & B in lib_members(B, fol_one) &
+      r = typ_functor_registration(i, t, T, B))
+    proof
+      thus thesis by Data, RegFunctorIdDef, LibMembersDef;
+    end;
+    Each: (for t being set st t in lib_members(t, t) holds
+      for T being set st T in lib_members(T, fol_zero) holds
+      for B being set st B in lib_members(B, fol_one) holds
+      r = typ_functor_registration(i, t, T, B) implies reg_header(r, i))
+    proof
+      let t be set;
+      assume TermField: t in lib_members(t, t);
+      let T be set;
+      assume TypeField: T in lib_members(T, fol_zero);
+      let B be set;
+      assume Consequent: B in lib_members(B, fol_one);
+      assume Code: r = typ_functor_registration(i, t, T, B);
+      Pair: (ex g, X being set st r = fol_pair(g, fol_pair(i, X)))
+      proof
+        take fol_two, fol_pair(t, fol_pair(T, B));
+        thus thesis by Code, TypFunctorRegistrationDef;
+      end;
+      thus thesis by Pair, RegHeaderDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Input, Cases, Exists, Conditional, Functor;
+end;
+
+theorem RegIdUnique:
+  for r, i, j being set st typ_registration_id(r, i) & typ_registration_id(r, j)
+  holds i = j
+proof
+  let r, i, j be set;
+  assume Both: typ_registration_id(r, i) & typ_registration_id(r, j);
+  Left: (typ_registration_id(r, i) implies reg_header(r, i))
+  proof
+    thus thesis by RegIdHeader;
+  end;
+  Right: (typ_registration_id(r, j) implies reg_header(r, j))
+  proof
+    thus thesis by RegIdHeader;
+  end;
+  Headers: (reg_header(r, i) & reg_header(r, j))
+  proof
+    thus thesis by Both, Left, Right;
+  end;
+  First: (ex g, X being set st g in lib_members(g, g) & X in lib_members(X, fol_zero) &
+    r = fol_pair(g, fol_pair(i, X)))
+  proof
+    thus thesis by Headers, RegHeaderDef, LibMembersDef;
+  end;
+  Second: (ex h, Y being set st h in lib_members(h, fol_one) & Y in lib_members(Y, fol_two) &
+    r = fol_pair(h, fol_pair(j, Y)))
+  proof
+    thus thesis by Headers, RegHeaderDef, LibMembersDef;
+  end;
+  Each: (for g being set st g in lib_members(g, g) holds
+    for X being set st X in lib_members(X, fol_zero) holds
+    for h being set st h in lib_members(h, fol_one) holds
+    for Y being set st Y in lib_members(Y, fol_two) holds
+    fol_pair(g, fol_pair(i, X)) = fol_pair(h, fol_pair(j, Y)) implies i = j)
+  proof
+    let g be set;
+    assume LeftTag: g in lib_members(g, g);
+    let X be set;
+    assume LeftTail: X in lib_members(X, fol_zero);
+    let h be set;
+    assume RightTag: h in lib_members(h, fol_one);
+    let Y be set;
+    assume RightTail: Y in lib_members(Y, fol_two);
+    assume Same: fol_pair(g, fol_pair(i, X)) = fol_pair(h, fol_pair(j, Y));
+    Common: (ex s being set st s = fol_pair(g, fol_pair(i, X)) &
+      s = fol_pair(h, fol_pair(j, Y)))
+    proof
+      take fol_pair(g, fol_pair(i, X));
+      thus thesis by Same;
+    end;
+    Outer: (fol_pair(g, fol_pair(i, X)) = fol_pair(h, fol_pair(j, Y))
+      implies g = h & fol_pair(i, X) = fol_pair(j, Y))
+    proof
+      thus thesis by PlanPairInjective;
+    end;
+    Inner: (fol_pair(i, X) = fol_pair(j, Y) implies i = j & X = Y)
+    proof
+      thus thesis by PlanPairInjective;
+    end;
+    thus thesis by Common, Outer, Inner;
+  end;
+  thus thesis by First, Second, Each;
+end;
+
+:: Recover the original ID even when the remaining fields are malformed.
+theorem RegExistsId:
+  for i, T, j being set holds
+    (typ_registration_id(typ_exists_registration(i, T), j) iff i = j)
+proof
+  let i, T, j be set;
+  Construct: (for r being set st r = typ_exists_registration(i, T) holds typ_registration_id(r, i))
+  proof
+    let r be set;
+    assume Code: r = typ_exists_registration(i, T);
+    Witness: (ex U being set st r = typ_exists_registration(i, U))
+    proof
+      take T;
+      thus thesis by Code;
+    end;
+    Branch: (reg_exists_id(r, i))
+    proof
+      thus thesis by Witness, RegExistsIdDef;
+    end;
+    Cases: (typ_registration_id(r, i) iff
+      reg_exists_id(r, i) or reg_conditional_id(r, i) or reg_functor_id(r, i))
+    proof
+      thus thesis by TypRegistrationIdDef, RegExistsIdDef, RegConditionalIdDef, RegFunctorIdDef;
+    end;
+    thus thesis by Branch, Cases;
+  end;
+  Image: (typ_exists_registration(i, T) = typ_exists_registration(i, T)
+    implies typ_registration_id(typ_exists_registration(i, T), i))
+  proof
+    thus thesis by Construct;
+  end;
+  Unique: ((typ_registration_id(typ_exists_registration(i, T), i) &
+    typ_registration_id(typ_exists_registration(i, T), j)) implies i = j)
+  proof
+    thus thesis by RegIdUnique;
+  end;
+  thus thesis by Image, Unique;
+end;
+
+theorem RegConditionalId:
+  for i, T, A, B, j being set holds
+    (typ_registration_id(typ_conditional_registration(i, T, A, B), j) iff i = j)
+proof
+  let i, T, A, B, j be set;
+  Construct: (for r being set st r = typ_conditional_registration(i, T, A, B) holds typ_registration_id(r, i))
+  proof
+    let r be set;
+    assume Code: r = typ_conditional_registration(i, T, A, B);
+    Witness: (ex U, C, D being set st r = typ_conditional_registration(i, U, C, D))
+    proof
+      take T, A, B;
+      thus thesis by Code;
+    end;
+    Branch: (reg_conditional_id(r, i))
+    proof
+      thus thesis by Witness, RegConditionalIdDef;
+    end;
+    Cases: (typ_registration_id(r, i) iff
+      reg_exists_id(r, i) or reg_conditional_id(r, i) or reg_functor_id(r, i))
+    proof
+      thus thesis by TypRegistrationIdDef, RegExistsIdDef, RegConditionalIdDef, RegFunctorIdDef;
+    end;
+    thus thesis by Branch, Cases;
+  end;
+  Image: (typ_conditional_registration(i, T, A, B) = typ_conditional_registration(i, T, A, B)
+    implies typ_registration_id(typ_conditional_registration(i, T, A, B), i))
+  proof
+    thus thesis by Construct;
+  end;
+  Unique: ((typ_registration_id(typ_conditional_registration(i, T, A, B), i) &
+    typ_registration_id(typ_conditional_registration(i, T, A, B), j)) implies i = j)
+  proof
+    thus thesis by RegIdUnique;
+  end;
+  thus thesis by Image, Unique;
+end;
+
+theorem RegFunctorId:
+  for i, t, T, B, j being set holds
+    (typ_registration_id(typ_functor_registration(i, t, T, B), j) iff i = j)
+proof
+  let i, t, T, B, j be set;
+  Construct: (for r being set st r = typ_functor_registration(i, t, T, B) holds typ_registration_id(r, i))
+  proof
+    let r be set;
+    assume Code: r = typ_functor_registration(i, t, T, B);
+    Witness: (ex u, U, D being set st r = typ_functor_registration(i, u, U, D))
+    proof
+      take t, T, B;
+      thus thesis by Code;
+    end;
+    Branch: (reg_functor_id(r, i))
+    proof
+      thus thesis by Witness, RegFunctorIdDef;
+    end;
+    Cases: (typ_registration_id(r, i) iff
+      reg_exists_id(r, i) or reg_conditional_id(r, i) or reg_functor_id(r, i))
+    proof
+      thus thesis by TypRegistrationIdDef, RegExistsIdDef, RegConditionalIdDef, RegFunctorIdDef;
+    end;
+    thus thesis by Branch, Cases;
+  end;
+  Image: (typ_functor_registration(i, t, T, B) = typ_functor_registration(i, t, T, B)
+    implies typ_registration_id(typ_functor_registration(i, t, T, B), i))
+  proof
+    thus thesis by Construct;
+  end;
+  Unique: ((typ_registration_id(typ_functor_registration(i, t, T, B), i) &
+    typ_registration_id(typ_functor_registration(i, t, T, B), j)) implies i = j)
+  proof
+    thus thesis by RegIdUnique;
+  end;
+  thus thesis by Image, Unique;
+end;
+
+:: A common witness exposes the exact set D tested for opposition. X is
+:: the radix, type or term respectively. Y is unused in the first case.
+definition
+  let r, j, X, Y, D be set;
+  private pred RegCauseDef: reg_cause(r, j, X, Y, D) means
+    typ_opposed(D) &
+    (r = typ_exists_registration(j, typ_type(X, D)) or
+     r = typ_conditional_registration(j, X, Y, D) or
+     r = typ_functor_registration(j, X, Y, D));
+end;
+
+definition
+  let r be set;
+  private pred RegHasCauseDef: reg_has_cause(r) means
+    ex j, X, Y, D being set st reg_cause(r, j, X, Y, D);
+end;
+
+:: Individual disjuncts of TypStaticConflictDef.
+definition
+  let r be set;
+  private pred RegExistsClashDef: reg_exists_clash(r) means
+    ex j, X, D being set st r = typ_exists_registration(j, typ_type(X, D)) & typ_opposed(D);
+end;
+
+definition
+  let r be set;
+  private pred RegConditionalClashDef: reg_conditional_clash(r) means
+    ex j, X, Y, D being set st r = typ_conditional_registration(j, X, Y, D) & typ_opposed(D);
+end;
+
+definition
+  let r be set;
+  private pred RegFunctorClashDef: reg_functor_clash(r) means
+    ex j, X, Y, D being set st r = typ_functor_registration(j, X, Y, D) & typ_opposed(D);
+end;
+
+theorem RegStaticWitness:
+  for r being set holds (typ_static_conflict(r) iff reg_has_cause(r))
+proof
+  let r be set;
+  Cases: (typ_static_conflict(r) iff
+    reg_exists_clash(r) or reg_conditional_clash(r) or reg_functor_clash(r))
+  proof
+    thus thesis by TypStaticConflictDef, RegExistsClashDef, RegConditionalClashDef,
+      RegFunctorClashDef;
+  end;
+  ExistsCase: (reg_exists_clash(r) implies reg_has_cause(r))
+  proof
+    assume Given: reg_exists_clash(r);
+    Found: (ex j, X, D being set st
+      j in lib_members(j, j) & X in lib_members(X, fol_zero) &
+      D in lib_members(D, fol_two) &
+      r = typ_exists_registration(j, typ_type(X, D)) & typ_opposed(D))
+    proof
+      thus thesis by Given, RegExistsClashDef, LibMembersDef;
+    end;
+    Each: (for j being set st j in lib_members(j, j) holds
+      for X being set st X in lib_members(X, fol_zero) holds
+      for D being set st D in lib_members(D, fol_two) holds
+      (r = typ_exists_registration(j, typ_type(X, D)) & typ_opposed(D)) implies reg_has_cause(r))
+    proof
+      let j be set;
+      assume IdField: j in lib_members(j, j);
+      let X be set;
+      assume FirstField: X in lib_members(X, fol_zero);
+      let D be set;
+      assume NextField: D in lib_members(D, fol_two);
+      assume Data: r = typ_exists_registration(j, typ_type(X, D)) & typ_opposed(D);
+      Row: (ex i, a, b, c being set st reg_cause(r, i, a, b, c))
+      proof
+        take j, X, fol_zero, D;
+        thus thesis by Data, RegCauseDef;
+      end;
+      thus thesis by Row, RegHasCauseDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  ConditionalCase: (reg_conditional_clash(r) implies reg_has_cause(r))
+  proof
+    assume Given: reg_conditional_clash(r);
+    Found: (ex j, X, Y, D being set st
+      j in lib_members(j, j) & X in lib_members(X, fol_zero) &
+      Y in lib_members(Y, fol_one) & D in lib_members(D, fol_two) &
+      r = typ_conditional_registration(j, X, Y, D) & typ_opposed(D))
+    proof
+      thus thesis by Given, RegConditionalClashDef, LibMembersDef;
+    end;
+    Each: (for j being set st j in lib_members(j, j) holds
+      for X being set st X in lib_members(X, fol_zero) holds
+      for Y being set st Y in lib_members(Y, fol_one) holds
+      for D being set st D in lib_members(D, fol_two) holds
+      (r = typ_conditional_registration(j, X, Y, D) & typ_opposed(D)) implies reg_has_cause(r))
+    proof
+      let j be set;
+      assume IdField: j in lib_members(j, j);
+      let X be set;
+      assume FirstField: X in lib_members(X, fol_zero);
+      let Y be set;
+      assume NextField: Y in lib_members(Y, fol_one);
+      let D be set;
+      assume LastField: D in lib_members(D, fol_two);
+      assume Data: r = typ_conditional_registration(j, X, Y, D) & typ_opposed(D);
+      Row: (ex i, a, b, c being set st reg_cause(r, i, a, b, c))
+      proof
+        take j, X, Y, D;
+        thus thesis by Data, RegCauseDef;
+      end;
+      thus thesis by Row, RegHasCauseDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  FunctorCase: (reg_functor_clash(r) implies reg_has_cause(r))
+  proof
+    assume Given: reg_functor_clash(r);
+    Found: (ex j, X, Y, D being set st
+      j in lib_members(j, j) & X in lib_members(X, fol_zero) &
+      Y in lib_members(Y, fol_one) & D in lib_members(D, fol_two) &
+      r = typ_functor_registration(j, X, Y, D) & typ_opposed(D))
+    proof
+      thus thesis by Given, RegFunctorClashDef, LibMembersDef;
+    end;
+    Each: (for j being set st j in lib_members(j, j) holds
+      for X being set st X in lib_members(X, fol_zero) holds
+      for Y being set st Y in lib_members(Y, fol_one) holds
+      for D being set st D in lib_members(D, fol_two) holds
+      (r = typ_functor_registration(j, X, Y, D) & typ_opposed(D)) implies reg_has_cause(r))
+    proof
+      let j be set;
+      assume IdField: j in lib_members(j, j);
+      let X be set;
+      assume FirstField: X in lib_members(X, fol_zero);
+      let Y be set;
+      assume NextField: Y in lib_members(Y, fol_one);
+      let D be set;
+      assume LastField: D in lib_members(D, fol_two);
+      assume Data: r = typ_functor_registration(j, X, Y, D) & typ_opposed(D);
+      Row: (ex i, a, b, c being set st reg_cause(r, i, a, b, c))
+      proof
+        take j, X, Y, D;
+        thus thesis by Data, RegCauseDef;
+      end;
+      thus thesis by Row, RegHasCauseDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Back: (reg_has_cause(r) implies typ_static_conflict(r))
+  proof
+    assume Given: reg_has_cause(r);
+    Found: (ex j, X, Y, D being set st
+      j in lib_members(j, j) & X in lib_members(X, fol_zero) &
+      Y in lib_members(Y, fol_one) & D in lib_members(D, fol_two) &
+      reg_cause(r, j, X, Y, D))
+    proof
+      thus thesis by Given, RegHasCauseDef, LibMembersDef;
+    end;
+    Each: (for j being set st j in lib_members(j, j) holds
+      for X being set st X in lib_members(X, fol_zero) holds
+      for Y being set st Y in lib_members(Y, fol_one) holds
+      for D being set st D in lib_members(D, fol_two) holds
+      reg_cause(r, j, X, Y, D) implies typ_static_conflict(r))
+    proof
+      let j be set;
+      assume IdField: j in lib_members(j, j);
+      let X be set;
+      assume FirstField: X in lib_members(X, fol_zero);
+      let Y be set;
+      assume NextField: Y in lib_members(Y, fol_one);
+      let D be set;
+      assume LastField: D in lib_members(D, fol_two);
+      assume Data: reg_cause(r, j, X, Y, D);
+      ExistsRow: (r = typ_exists_registration(j, typ_type(X, D)) implies reg_exists_clash(r))
+      proof
+        assume Code: r = typ_exists_registration(j, typ_type(X, D));
+        Witness: (ex i, a, c being set st
+          r = typ_exists_registration(i, typ_type(a, c)) & typ_opposed(c))
+        proof
+          take j, X, D;
+          thus thesis by Code, Data, RegCauseDef;
+        end;
+        thus thesis by Witness, RegExistsClashDef;
+      end;
+      ConditionalRow: (r = typ_conditional_registration(j, X, Y, D) implies reg_conditional_clash(r))
+      proof
+        assume Code: r = typ_conditional_registration(j, X, Y, D);
+        Witness: (ex i, a, b, c being set st
+          r = typ_conditional_registration(i, a, b, c) & typ_opposed(c))
+        proof
+          take j, X, Y, D;
+          thus thesis by Code, Data, RegCauseDef;
+        end;
+        thus thesis by Witness, RegConditionalClashDef;
+      end;
+      FunctorRow: (r = typ_functor_registration(j, X, Y, D) implies reg_functor_clash(r))
+      proof
+        assume Code: r = typ_functor_registration(j, X, Y, D);
+        Witness: (ex i, a, b, c being set st
+          r = typ_functor_registration(i, a, b, c) & typ_opposed(c))
+        proof
+          take j, X, Y, D;
+          thus thesis by Code, Data, RegCauseDef;
+        end;
+        thus thesis by Witness, RegFunctorClashDef;
+      end;
+      Disjunction: (reg_exists_clash(r) or reg_conditional_clash(r) or reg_functor_clash(r))
+      proof
+        Shape: (r = typ_exists_registration(j, typ_type(X, D)) or
+          r = typ_conditional_registration(j, X, Y, D) or
+          r = typ_functor_registration(j, X, Y, D))
+        proof
+          thus thesis by Data, RegCauseDef;
+        end;
+        thus thesis by Shape, ExistsRow, ConditionalRow, FunctorRow;
+      end;
+      thus thesis by Cases, Disjunction;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Cases, ExistsCase, ConditionalCase, FunctorCase, Back;
+end;
+
+:: Preserve the shape test on arbitrary T, including sets outside the image.
+definition
+  let T be set;
+  private pred RegOpposedTypeDef: reg_opposed_type(T) means
+    ex q, L being set st T = typ_type(q, L) & typ_opposed(L);
+end;
+
+theorem RegExistsConflict:
+  for i, T being set holds
+    (typ_static_conflict(typ_exists_registration(i, T)) iff reg_opposed_type(T))
+proof
+  let i, T be set;
+  Law: (typ_static_conflict(typ_exists_registration(i, T)) iff
+    reg_has_cause(typ_exists_registration(i, T)))
+  proof
+    thus thesis by RegStaticWitness;
+  end;
+  Forward: (reg_has_cause(typ_exists_registration(i, T)) implies reg_opposed_type(T))
+  proof
+    assume Given: reg_has_cause(typ_exists_registration(i, T));
+    Found: (ex j, X, Y, D being set st
+      j in lib_members(j, j) & X in lib_members(X, fol_zero) &
+      Y in lib_members(Y, fol_one) & D in lib_members(D, fol_two) &
+      reg_cause(typ_exists_registration(i, T), j, X, Y, D))
+    proof
+      thus thesis by Given, RegHasCauseDef, LibMembersDef;
+    end;
+    Each: (for j being set st j in lib_members(j, j) holds
+      for X being set st X in lib_members(X, fol_zero) holds
+      for Y being set st Y in lib_members(Y, fol_one) holds
+      for D being set st D in lib_members(D, fol_two) holds
+      reg_cause(typ_exists_registration(i, T), j, X, Y, D) implies reg_opposed_type(T))
+    proof
+      let j be set;
+      assume IdField: j in lib_members(j, j);
+      let X be set;
+      assume FirstField: X in lib_members(X, fol_zero);
+      let Y be set;
+      assume NextField: Y in lib_members(Y, fol_one);
+      let D be set;
+      assume LastField: D in lib_members(D, fol_two);
+      assume Data: reg_cause(typ_exists_registration(i, T), j, X, Y, D);
+      NotConditional: (typ_exists_registration(i, T) <>
+        typ_conditional_registration(j, X, Y, D))
+      proof
+        thus thesis by RegExistsNotConditional;
+      end;
+      NotFunctor: (typ_exists_registration(i, T) <>
+        typ_functor_registration(j, X, Y, D))
+      proof
+        thus thesis by RegExistsNotFunctor;
+      end;
+      Same: (typ_exists_registration(i, T) =
+        typ_exists_registration(j, typ_type(X, D)))
+      proof
+        thus thesis by Data, RegCauseDef, NotConditional, NotFunctor;
+      end;
+      Decode: (typ_exists_registration(i, T) =
+        typ_exists_registration(j, typ_type(X, D)) implies i = j & T = typ_type(X, D))
+      proof
+        thus thesis by RegExistsFields;
+      end;
+      Fields: (i = j & T = typ_type(X, D))
+      proof
+        thus thesis by Same, Decode;
+      end;
+      TypeWitness: (ex q, L being set st T = typ_type(q, L) & typ_opposed(L))
+      proof
+        take X, D;
+        thus thesis by Fields, Data, RegCauseDef;
+      end;
+      thus thesis by TypeWitness, RegOpposedTypeDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Back: (reg_opposed_type(T) implies reg_has_cause(typ_exists_registration(i, T)))
+  proof
+    assume Given: reg_opposed_type(T);
+    Found: (ex q, L being set st q in lib_members(q, q) & L in lib_members(L, fol_zero) &
+      T = typ_type(q, L) & typ_opposed(L))
+    proof
+      thus thesis by Given, RegOpposedTypeDef, LibMembersDef;
+    end;
+    Each: (for q being set st q in lib_members(q, q) holds
+      for L being set st L in lib_members(L, fol_zero) holds
+      (T = typ_type(q, L) & typ_opposed(L)) implies reg_has_cause(typ_exists_registration(i, T)))
+    proof
+      let q be set;
+      assume Radix: q in lib_members(q, q);
+      let L be set;
+      assume Attributes: L in lib_members(L, fol_zero);
+      assume Data: T = typ_type(q, L) & typ_opposed(L);
+      Row: (ex j, X, Y, D being set st reg_cause(typ_exists_registration(i, T), j, X, Y, D))
+      proof
+        take i, q, fol_zero, L;
+        thus thesis by Data, RegCauseDef;
+      end;
+      thus thesis by Row, RegHasCauseDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Law, Forward, Back;
+end;
+
+theorem RegConditionalConflict:
+  for i, T, A, B being set holds
+    (typ_static_conflict(typ_conditional_registration(i, T, A, B)) iff typ_opposed(B))
+proof
+  let i, T, A, B be set;
+  Law: (typ_static_conflict(typ_conditional_registration(i, T, A, B)) iff
+    reg_has_cause(typ_conditional_registration(i, T, A, B)))
+  proof
+    thus thesis by RegStaticWitness;
+  end;
+  Forward: (reg_has_cause(typ_conditional_registration(i, T, A, B)) implies typ_opposed(B))
+  proof
+    assume Given: reg_has_cause(typ_conditional_registration(i, T, A, B));
+    Found: (ex j, X, Y, D being set st
+      j in lib_members(j, j) & X in lib_members(X, fol_zero) &
+      Y in lib_members(Y, fol_one) & D in lib_members(D, fol_two) &
+      reg_cause(typ_conditional_registration(i, T, A, B), j, X, Y, D))
+    proof
+      thus thesis by Given, RegHasCauseDef, LibMembersDef;
+    end;
+    Each: (for j being set st j in lib_members(j, j) holds
+      for X being set st X in lib_members(X, fol_zero) holds
+      for Y being set st Y in lib_members(Y, fol_one) holds
+      for D being set st D in lib_members(D, fol_two) holds
+      reg_cause(typ_conditional_registration(i, T, A, B), j, X, Y, D) implies typ_opposed(B))
+    proof
+      let j be set;
+      assume IdField: j in lib_members(j, j);
+      let X be set;
+      assume FirstField: X in lib_members(X, fol_zero);
+      let Y be set;
+      assume NextField: Y in lib_members(Y, fol_one);
+      let D be set;
+      assume LastField: D in lib_members(D, fol_two);
+      assume Data: reg_cause(typ_conditional_registration(i, T, A, B), j, X, Y, D);
+      NotExists: (typ_exists_registration(j, typ_type(X, D)) <>
+        typ_conditional_registration(i, T, A, B))
+      proof
+        thus thesis by RegExistsNotConditional;
+      end;
+      NotFunctor: (typ_conditional_registration(i, T, A, B) <>
+        typ_functor_registration(j, X, Y, D))
+      proof
+        thus thesis by RegConditionalNotFunctor;
+      end;
+      Same: (typ_conditional_registration(i, T, A, B) =
+        typ_conditional_registration(j, X, Y, D))
+      proof
+        thus thesis by Data, RegCauseDef, NotExists, NotFunctor;
+      end;
+      Decode: (typ_conditional_registration(i, T, A, B) =
+        typ_conditional_registration(j, X, Y, D) implies i = j & T = X & A = Y & B = D)
+      proof
+        thus thesis by RegConditionalFields;
+      end;
+      Fields: (i = j & T = X & A = Y & B = D)
+      proof
+        thus thesis by Same, Decode;
+      end;
+      thus thesis by Data, RegCauseDef, Fields;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Back: (typ_opposed(B) implies reg_has_cause(typ_conditional_registration(i, T, A, B)))
+  proof
+    assume Given: typ_opposed(B);
+    Row: (ex j, X, Y, D being set st reg_cause(typ_conditional_registration(i, T, A, B), j, X, Y, D))
+    proof
+      take i, T, A, B;
+      thus thesis by Given, RegCauseDef;
+    end;
+    thus thesis by Row, RegHasCauseDef;
+  end;
+  thus thesis by Law, Forward, Back;
+end;
+
+theorem RegFunctorConflict:
+  for i, t, T, B being set holds
+    (typ_static_conflict(typ_functor_registration(i, t, T, B)) iff typ_opposed(B))
+proof
+  let i, t, T, B be set;
+  Law: (typ_static_conflict(typ_functor_registration(i, t, T, B)) iff
+    reg_has_cause(typ_functor_registration(i, t, T, B)))
+  proof
+    thus thesis by RegStaticWitness;
+  end;
+  Forward: (reg_has_cause(typ_functor_registration(i, t, T, B)) implies typ_opposed(B))
+  proof
+    assume Given: reg_has_cause(typ_functor_registration(i, t, T, B));
+    Found: (ex j, X, Y, D being set st
+      j in lib_members(j, j) & X in lib_members(X, fol_zero) &
+      Y in lib_members(Y, fol_one) & D in lib_members(D, fol_two) &
+      reg_cause(typ_functor_registration(i, t, T, B), j, X, Y, D))
+    proof
+      thus thesis by Given, RegHasCauseDef, LibMembersDef;
+    end;
+    Each: (for j being set st j in lib_members(j, j) holds
+      for X being set st X in lib_members(X, fol_zero) holds
+      for Y being set st Y in lib_members(Y, fol_one) holds
+      for D being set st D in lib_members(D, fol_two) holds
+      reg_cause(typ_functor_registration(i, t, T, B), j, X, Y, D) implies typ_opposed(B))
+    proof
+      let j be set;
+      assume IdField: j in lib_members(j, j);
+      let X be set;
+      assume FirstField: X in lib_members(X, fol_zero);
+      let Y be set;
+      assume NextField: Y in lib_members(Y, fol_one);
+      let D be set;
+      assume LastField: D in lib_members(D, fol_two);
+      assume Data: reg_cause(typ_functor_registration(i, t, T, B), j, X, Y, D);
+      NotExists: (typ_exists_registration(j, typ_type(X, D)) <>
+        typ_functor_registration(i, t, T, B))
+      proof
+        thus thesis by RegExistsNotFunctor;
+      end;
+      NotConditional: (typ_conditional_registration(j, X, Y, D) <>
+        typ_functor_registration(i, t, T, B))
+      proof
+        thus thesis by RegConditionalNotFunctor;
+      end;
+      Same: (typ_functor_registration(i, t, T, B) =
+        typ_functor_registration(j, X, Y, D))
+      proof
+        thus thesis by Data, RegCauseDef, NotExists, NotConditional;
+      end;
+      Decode: (typ_functor_registration(i, t, T, B) =
+        typ_functor_registration(j, X, Y, D) implies i = j & t = X & T = Y & B = D)
+      proof
+        thus thesis by RegFunctorFields;
+      end;
+      Fields: (i = j & t = X & T = Y & B = D)
+      proof
+        thus thesis by Same, Decode;
+      end;
+      thus thesis by Data, RegCauseDef, Fields;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Back: (typ_opposed(B) implies reg_has_cause(typ_functor_registration(i, t, T, B)))
+  proof
+    assume Given: typ_opposed(B);
+    Row: (ex j, X, Y, D being set st reg_cause(typ_functor_registration(i, t, T, B), j, X, Y, D))
+    proof
+      take i, t, T, B;
+      thus thesis by Given, RegCauseDef;
+    end;
+    thus thesis by Row, RegHasCauseDef;
+  end;
+  thus thesis by Law, Forward, Back;
+end;
+
+:: The domain is the union of the three images, with no type requirement.
+definition
+  let r be set;
+  private pred RegEncodedDef: reg_encoded(r) means
+    ex i being set st reg_exists_id(r, i) or reg_conditional_id(r, i) or reg_functor_id(r, i);
+end;
+
+definition
+  let r be set;
+  private pred RegIdentifiedDef: reg_identified(r) means
+    ex i being set st typ_registration_id(r, i) &
+      (for j being set st typ_registration_id(r, j) holds i = j);
+end;
+
+theorem RegIdDomain:
+  for r being set holds (reg_encoded(r) iff reg_identified(r))
+proof
+  let r be set;
+  Forward: (reg_encoded(r) implies reg_identified(r))
+  proof
+    assume Code: reg_encoded(r);
+    Found: (ex i being set st i in lib_members(i, i) &
+      (reg_exists_id(r, i) or reg_conditional_id(r, i) or reg_functor_id(r, i)))
+    proof
+      thus thesis by Code, RegEncodedDef, LibMembersDef;
+    end;
+    Each: (for i being set st i in lib_members(i, i) holds
+      (reg_exists_id(r, i) or reg_conditional_id(r, i) or reg_functor_id(r, i))
+        implies reg_identified(r))
+    proof
+      let i be set;
+      assume Field: i in lib_members(i, i);
+      assume Shape: reg_exists_id(r, i) or reg_conditional_id(r, i) or reg_functor_id(r, i);
+      Cases: (typ_registration_id(r, i) iff
+        reg_exists_id(r, i) or reg_conditional_id(r, i) or reg_functor_id(r, i))
+      proof
+        thus thesis by TypRegistrationIdDef, RegExistsIdDef, RegConditionalIdDef, RegFunctorIdDef;
+      end;
+      Read: (typ_registration_id(r, i))
+      proof
+        thus thesis by Shape, Cases;
+      end;
+      Only: (for j being set st typ_registration_id(r, j) holds i = j)
+      proof
+        let j be set;
+        assume Also: typ_registration_id(r, j);
+        Unique: ((typ_registration_id(r, i) & typ_registration_id(r, j)) implies i = j)
+        proof
+          thus thesis by RegIdUnique;
+        end;
+        thus thesis by Read, Also, Unique;
+      end;
+      Witness: (ex k being set st typ_registration_id(r, k) &
+        (for j being set st typ_registration_id(r, j) holds k = j))
+      proof
+        take i;
+        thus thesis by Read, Only;
+      end;
+      thus thesis by Witness, RegIdentifiedDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Back: (reg_identified(r) implies reg_encoded(r))
+  proof
+    assume Data: reg_identified(r);
+    Found: (ex i being set st i in lib_members(i, i) & typ_registration_id(r, i) &
+      (for j being set st typ_registration_id(r, j) holds i = j))
+    proof
+      thus thesis by Data, RegIdentifiedDef, LibMembersDef;
+    end;
+    Each: (for i being set st i in lib_members(i, i) holds
+      typ_registration_id(r, i) implies reg_encoded(r))
+    proof
+      let i be set;
+      assume Field: i in lib_members(i, i);
+      assume Read: typ_registration_id(r, i);
+      Cases: (typ_registration_id(r, i) iff
+        reg_exists_id(r, i) or reg_conditional_id(r, i) or reg_functor_id(r, i))
+      proof
+        thus thesis by TypRegistrationIdDef, RegExistsIdDef, RegConditionalIdDef, RegFunctorIdDef;
+      end;
+      Witness: (ex k being set st
+        reg_exists_id(r, k) or reg_conditional_id(r, k) or reg_functor_id(r, k))
+      proof
+        take i;
+        thus thesis by Read, Cases;
+      end;
+      thus thesis by Witness, RegEncodedDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+:: Empty code versus empty payload. The latter still has an ID, but there
+:: is no type pair to witness a conflict. Neither test certifies admission.
+theorem RegEmptyBoundary:
+  for i, j being set holds
+    not typ_registration_id(fol_zero, j) &
+    (typ_registration_id(typ_exists_registration(i, fol_zero), j) iff i = j) &
+    not typ_static_conflict(typ_exists_registration(i, fol_zero))
+proof
+  let i, j be set;
+  Nonempty: (for a, b being set holds {a} in fol_pair(a, b))
+  proof
+    let a, b be set;
+    Item: ({a} in {{a}, {a, b}})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Item, FolPairDef;
+  end;
+  Empty: (not fol_zero in fol_zero)
+  proof
+    thus thesis by FolZeroDef;
+  end;
+  NoHeader: (reg_header(fol_zero, j) implies fol_zero in fol_zero)
+  proof
+    assume Data: reg_header(fol_zero, j);
+    Found: (ex g, X being set st g in lib_members(g, g) & X in lib_members(X, fol_zero) &
+      fol_zero = fol_pair(g, fol_pair(j, X)))
+    proof
+      thus thesis by Data, RegHeaderDef, LibMembersDef;
+    end;
+    Each: (for g being set st g in lib_members(g, g) holds
+      for X being set st X in lib_members(X, fol_zero) holds
+      fol_zero = fol_pair(g, fol_pair(j, X)) implies fol_zero in fol_zero)
+    proof
+      let g be set;
+      assume Tag: g in lib_members(g, g);
+      let X be set;
+      assume Tail: X in lib_members(X, fol_zero);
+      assume Code: fol_zero = fol_pair(g, fol_pair(j, X));
+      Item: ({g} in fol_pair(g, fol_pair(j, X)))
+      proof
+        thus thesis by Nonempty;
+      end;
+      Hit: (ex A being set st A = fol_zero & {g} in A)
+      proof
+        take fol_pair(g, fol_pair(j, X));
+        thus thesis by Code, Item;
+      end;
+      thus thesis by Hit, FolZeroDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  NoType: (reg_opposed_type(fol_zero) implies fol_zero in fol_zero)
+  proof
+    assume Data: reg_opposed_type(fol_zero);
+    Found: (ex q, L being set st q in lib_members(q, q) & L in lib_members(L, fol_zero) &
+      fol_zero = typ_type(q, L) & typ_opposed(L))
+    proof
+      thus thesis by Data, RegOpposedTypeDef, LibMembersDef;
+    end;
+    Each: (for q being set st q in lib_members(q, q) holds
+      for L being set st L in lib_members(L, fol_zero) holds
+      fol_zero = typ_type(q, L) implies fol_zero in fol_zero)
+    proof
+      let q be set;
+      assume Radix: q in lib_members(q, q);
+      let L be set;
+      assume Attributes: L in lib_members(L, fol_zero);
+      assume Code: fol_zero = typ_type(q, L);
+      Item: ({q} in fol_pair(q, L))
+      proof
+        thus thesis by Nonempty;
+      end;
+      Member: ({q} in typ_type(q, L))
+      proof
+        thus thesis by Item, TypTypeDef;
+      end;
+      Hit: (ex A being set st A = fol_zero & {q} in A)
+      proof
+        take typ_type(q, L);
+        thus thesis by Code, Member;
+      end;
+      thus thesis by Hit, FolZeroDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Header: (typ_registration_id(fol_zero, j) implies reg_header(fol_zero, j))
+  proof
+    thus thesis by RegIdHeader;
+  end;
+  Missing: (not typ_registration_id(fol_zero, j))
+  proof
+    thus thesis by Header, NoHeader, Empty;
+  end;
+  Present: (typ_registration_id(typ_exists_registration(i, fol_zero), j) iff i = j)
+  proof
+    thus thesis by RegExistsId;
+  end;
+  Law: (typ_static_conflict(typ_exists_registration(i, fol_zero)) iff reg_opposed_type(fol_zero))
+  proof
+    thus thesis by RegExistsConflict;
+  end;
+  Clear: (not typ_static_conflict(typ_exists_registration(i, fol_zero)))
+  proof
+    thus thesis by Law, NoType, Empty;
+  end;
+  thus thesis by Missing, Present, Clear;
+end;
+
+:: An opposed antecedent alone does not trigger the static test. Moving
+:: both signs to B does, even with arbitrary type and term fields.
+theorem RegConsequentBoundary:
+  for i, T, t, p being set holds
+    not typ_static_conflict(typ_conditional_registration(i, T,
+      {typ_positive(p), typ_negative(p)}, fol_zero)) &
+    typ_static_conflict(typ_conditional_registration(i, T, fol_zero,
+      {typ_positive(p), typ_negative(p)})) &
+    not typ_static_conflict(typ_functor_registration(i, t, T, fol_zero)) &
+    typ_static_conflict(typ_functor_registration(i, t, T, {typ_positive(p), typ_negative(p)}))
+proof
+  let i, T, t, p be set;
+  Empty: (not typ_opposed(fol_zero))
+  proof
+    thus thesis by TypOpposedDef, FolZeroDef;
+  end;
+  Signed: (ex q being set st typ_positive(q) in {typ_positive(p), typ_negative(p)} &
+    typ_negative(q) in {typ_positive(p), typ_negative(p)})
+  proof
+    take p;
+    thus thesis;
+  end;
+  Opposed: (typ_opposed({typ_positive(p), typ_negative(p)}))
+  proof
+    thus thesis by Signed, TypOpposedDef;
+  end;
+  Antecedent: (typ_static_conflict(typ_conditional_registration(i, T,
+    {typ_positive(p), typ_negative(p)}, fol_zero)) iff typ_opposed(fol_zero))
+  proof
+    thus thesis by RegConditionalConflict;
+  end;
+  Consequent: (typ_static_conflict(typ_conditional_registration(i, T, fol_zero,
+    {typ_positive(p), typ_negative(p)})) iff typ_opposed({typ_positive(p), typ_negative(p)}))
+  proof
+    thus thesis by RegConditionalConflict;
+  end;
+  Without: (typ_static_conflict(typ_functor_registration(i, t, T, fol_zero)) iff
+    typ_opposed(fol_zero))
+  proof
+    thus thesis by RegFunctorConflict;
+  end;
+  WithSigns: (typ_static_conflict(typ_functor_registration(i, t, T,
+    {typ_positive(p), typ_negative(p)})) iff typ_opposed({typ_positive(p), typ_negative(p)}))
+  proof
+    thus thesis by RegFunctorConflict;
+  end;
+  thus thesis by Empty, Opposed, Antecedent, Consequent, Without, WithSigns;
+end;
