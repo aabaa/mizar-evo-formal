@@ -1,0 +1,383 @@
+:: Formal #39, Q/X-NUM, LIB-01/v1. Linked comparison only.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§10.3, 13.4, 16.2–5.
+
+:: Keep both additions and the comparison at the same two endpoints.
+definition
+  let x, k, y be set;
+  private pred IntShiftDef: int_shift(x, k, y) means
+    lib_int_le(x, y) & lib_int_add(x, k, y) & lib_int_add(y, lib_negative(k), x);
+end;
+
+:: From a + b = c move up by b on either side of zero, or
+:: move from -a to b by the full distance c.
+theorem ShiftSigns:
+  for a, b, c being set st lib_nat_add(a, b, c) holds
+    int_shift(a, b, c) & int_shift(lib_negative(c), b, lib_negative(a)) &
+    int_shift(lib_negative(a), c, b)
+proof
+  let a, b, c be set;
+  assume Sum: lib_nat_add(a, b, c);
+  Natural: (fol_natural(a) & fol_natural(b) & fol_natural(c))
+  proof
+    thus thesis by Sum, LibNatAddDef;
+  end;
+  Reverse: (lib_nat_add(b, a, c))
+  proof
+    Law: (lib_nat_add(a, b, c) implies lib_nat_add(b, a, c))
+    proof
+      thus thesis by SumCommutative;
+    end;
+    thus thesis by Sum, Law;
+  end;
+  Zero: (fol_natural(fol_zero))
+  proof
+    thus thesis by IntZeroNatural;
+  end;
+  ZeroSum: (lib_nat_add(fol_zero, fol_zero, fol_zero))
+  proof
+    Law: (fol_natural(fol_zero) implies lib_nat_add(fol_zero, fol_zero, fol_zero))
+    proof
+      thus thesis by SumRightZero;
+    end;
+    thus thesis by Zero, Law;
+  end;
+  RightA: (lib_nat_add(a, fol_zero, a))
+  proof
+    Law: (fol_natural(a) implies lib_nat_add(a, fol_zero, a))
+    proof
+      thus thesis by SumRightZero;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  LeftA: (lib_nat_add(fol_zero, a, a))
+  proof
+    Law: (fol_natural(a) implies lib_nat_add(fol_zero, a, a))
+    proof
+      thus thesis by IntAddLeftZero;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  RightB: (lib_nat_add(b, fol_zero, b))
+  proof
+    Law: (fol_natural(b) implies lib_nat_add(b, fol_zero, b))
+    proof
+      thus thesis by SumRightZero;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  LeftB: (lib_nat_add(fol_zero, b, b))
+  proof
+    Law: (fol_natural(b) implies lib_nat_add(fol_zero, b, b))
+    proof
+      thus thesis by IntAddLeftZero;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  RightC: (lib_nat_add(c, fol_zero, c))
+  proof
+    Law: (fol_natural(c) implies lib_nat_add(c, fol_zero, c))
+    proof
+      thus thesis by SumRightZero;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  LeftC: (lib_nat_add(fol_zero, c, c))
+  proof
+    Law: (fol_natural(c) implies lib_nat_add(fol_zero, c, c))
+    proof
+      thus thesis by IntAddLeftZero;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  Bound: (a = c or a in c)
+  proof
+    Law: (lib_nat_add(a, b, c) implies
+      fol_natural(a) & fol_natural(c) & fol_natural(b) & (a = c or a in c))
+    proof
+      thus thesis by DifferenceOrder;
+    end;
+    Tests: (fol_natural(a) & fol_natural(c) & fol_natural(b) & (a = c or a in c))
+    proof
+      thus thesis by Sum, Law;
+    end;
+    thus thesis by Tests;
+  end;
+  Origin: (fol_zero = c or fol_zero in c)
+  proof
+    Law: (lib_nat_add(fol_zero, c, c) implies
+      fol_natural(fol_zero) & fol_natural(c) & fol_natural(c) & (fol_zero = c or fol_zero in c))
+    proof
+      thus thesis by DifferenceOrder;
+    end;
+    Tests: (fol_natural(fol_zero) & fol_natural(c) & fol_natural(c) & (fol_zero = c or fol_zero in c))
+    proof
+      thus thesis by LeftC, Law;
+    end;
+    thus thesis by Tests;
+  end;
+  First: (lib_integer(a) & lib_int_parts(a, a, fol_zero) &
+    lib_integer(lib_negative(a)) & lib_int_parts(lib_negative(a), fol_zero, a))
+  proof
+    Law: (fol_natural(a) implies lib_integer(a) & lib_int_parts(a, a, fol_zero) &
+      lib_integer(lib_negative(a)) & lib_int_parts(lib_negative(a), fol_zero, a))
+    proof
+      thus thesis by BalanceSigns;
+    end;
+    Nat: (fol_natural(a))
+    proof
+      thus thesis by Natural;
+    end;
+    thus thesis by Nat, Law;
+  end;
+  Second: (lib_integer(b) & lib_int_parts(b, b, fol_zero) &
+    lib_integer(lib_negative(b)) & lib_int_parts(lib_negative(b), fol_zero, b))
+  proof
+    Law: (fol_natural(b) implies lib_integer(b) & lib_int_parts(b, b, fol_zero) &
+      lib_integer(lib_negative(b)) & lib_int_parts(lib_negative(b), fol_zero, b))
+    proof
+      thus thesis by BalanceSigns;
+    end;
+    Nat: (fol_natural(b))
+    proof
+      thus thesis by Natural;
+    end;
+    thus thesis by Nat, Law;
+  end;
+  Result: (lib_integer(c) & lib_int_parts(c, c, fol_zero) &
+    lib_integer(lib_negative(c)) & lib_int_parts(lib_negative(c), fol_zero, c))
+  proof
+    Law: (fol_natural(c) implies lib_integer(c) & lib_int_parts(c, c, fol_zero) &
+      lib_integer(lib_negative(c)) & lib_int_parts(lib_negative(c), fol_zero, c))
+    proof
+      thus thesis by BalanceSigns;
+    end;
+    Nat: (fol_natural(c))
+    proof
+      thus thesis by Natural;
+    end;
+    thus thesis by Nat, Law;
+  end;
+  Positive: (int_shift(a, b, c))
+  proof
+    Order: (lib_int_le(a, c))
+    proof
+      Witness: (ex p, n, q, m, u, v being set st
+        lib_int_parts(a, p, n) & lib_int_parts(c, q, m) &
+        lib_nat_add(p, m, u) & lib_nat_add(q, n, v) & (u = v or u in v))
+      proof
+        take a, fol_zero, c, fol_zero, a, c;
+        thus thesis by First, Second, Result, RightA, RightC, Bound;
+      end;
+      thus thesis by First, Second, Result, Witness, LibIntLeDef;
+    end;
+    Up: (lib_int_add(a, b, c))
+    proof
+      Witness: (ex p, n, q, m, r, s, u, v, w being set st
+        lib_int_parts(a, p, n) & lib_int_parts(b, q, m) &
+        lib_int_parts(c, r, s) & lib_nat_add(p, q, u) & lib_nat_add(n, m, v) &
+        lib_nat_add(u, s, w) & lib_nat_add(v, r, w))
+      proof
+        take a, fol_zero, b, fol_zero, c, fol_zero, c, fol_zero, c;
+        thus thesis by First, Second, Result, Sum, ZeroSum, RightC, LeftC;
+      end;
+      thus thesis by First, Second, Result, Witness, LibIntAddDef;
+    end;
+    Down: (lib_int_add(c, lib_negative(b), a))
+    proof
+      Witness: (ex p, n, q, m, r, s, u, v, w being set st
+        lib_int_parts(c, p, n) & lib_int_parts(lib_negative(b), q, m) &
+        lib_int_parts(a, r, s) & lib_nat_add(p, q, u) & lib_nat_add(n, m, v) &
+        lib_nat_add(u, s, w) & lib_nat_add(v, r, w))
+      proof
+        take c, fol_zero, fol_zero, b, a, fol_zero, c, b, c;
+        thus thesis by First, Second, Result, RightC, LeftB, Reverse;
+      end;
+      thus thesis by First, Second, Result, Witness, LibIntAddDef;
+    end;
+    thus thesis by Order, Up, Down, IntShiftDef;
+  end;
+  Negative: (int_shift(lib_negative(c), b, lib_negative(a)))
+  proof
+    Order: (lib_int_le(lib_negative(c), lib_negative(a)))
+    proof
+      Witness: (ex p, n, q, m, u, v being set st
+        lib_int_parts(lib_negative(c), p, n) & lib_int_parts(lib_negative(a), q, m) &
+        lib_nat_add(p, m, u) & lib_nat_add(q, n, v) & (u = v or u in v))
+      proof
+        take fol_zero, c, fol_zero, a, a, c;
+        thus thesis by First, Second, Result, LeftA, LeftC, Bound;
+      end;
+      thus thesis by First, Second, Result, Witness, LibIntLeDef;
+    end;
+    Up: (lib_int_add(lib_negative(c), b, lib_negative(a)))
+    proof
+      Witness: (ex p, n, q, m, r, s, u, v, w being set st
+        lib_int_parts(lib_negative(c), p, n) & lib_int_parts(b, q, m) &
+        lib_int_parts(lib_negative(a), r, s) & lib_nat_add(p, q, u) & lib_nat_add(n, m, v) &
+        lib_nat_add(u, s, w) & lib_nat_add(v, r, w))
+      proof
+        take fol_zero, c, b, fol_zero, fol_zero, a, b, c, c;
+        thus thesis by First, Second, Result, LeftB, RightC, Reverse;
+      end;
+      thus thesis by First, Second, Result, Witness, LibIntAddDef;
+    end;
+    Down: (lib_int_add(lib_negative(a), lib_negative(b), lib_negative(c)))
+    proof
+      Witness: (ex p, n, q, m, r, s, u, v, w being set st
+        lib_int_parts(lib_negative(a), p, n) & lib_int_parts(lib_negative(b), q, m) &
+        lib_int_parts(lib_negative(c), r, s) & lib_nat_add(p, q, u) & lib_nat_add(n, m, v) &
+        lib_nat_add(u, s, w) & lib_nat_add(v, r, w))
+      proof
+        take fol_zero, a, fol_zero, b, fol_zero, c, fol_zero, c, c;
+        thus thesis by First, Second, Result, ZeroSum, Sum, LeftC, RightC;
+      end;
+      thus thesis by First, Second, Result, Witness, LibIntAddDef;
+    end;
+    thus thesis by Order, Up, Down, IntShiftDef;
+  end;
+  Across: (int_shift(lib_negative(a), c, b))
+  proof
+    Order: (lib_int_le(lib_negative(a), b))
+    proof
+      Witness: (ex p, n, q, m, u, v being set st
+        lib_int_parts(lib_negative(a), p, n) & lib_int_parts(b, q, m) &
+        lib_nat_add(p, m, u) & lib_nat_add(q, n, v) & (u = v or u in v))
+      proof
+        take fol_zero, a, b, fol_zero, fol_zero, c;
+        thus thesis by First, Second, Result, ZeroSum, Reverse, Origin;
+      end;
+      thus thesis by First, Second, Result, Witness, LibIntLeDef;
+    end;
+    Up: (lib_int_add(lib_negative(a), c, b))
+    proof
+      Witness: (ex p, n, q, m, r, s, u, v, w being set st
+        lib_int_parts(lib_negative(a), p, n) & lib_int_parts(c, q, m) &
+        lib_int_parts(b, r, s) & lib_nat_add(p, q, u) & lib_nat_add(n, m, v) &
+        lib_nat_add(u, s, w) & lib_nat_add(v, r, w))
+      proof
+        take fol_zero, a, c, fol_zero, b, fol_zero, c, a, c;
+        thus thesis by First, Second, Result, LeftC, RightA, RightC, Sum;
+      end;
+      thus thesis by First, Second, Result, Witness, LibIntAddDef;
+    end;
+    Down: (lib_int_add(b, lib_negative(c), lib_negative(a)))
+    proof
+      Witness: (ex p, n, q, m, r, s, u, v, w being set st
+        lib_int_parts(b, p, n) & lib_int_parts(lib_negative(c), q, m) &
+        lib_int_parts(lib_negative(a), r, s) & lib_nat_add(p, q, u) & lib_nat_add(n, m, v) &
+        lib_nat_add(u, s, w) & lib_nat_add(v, r, w))
+      proof
+        take b, fol_zero, fol_zero, c, fol_zero, a, b, c, c;
+        thus thesis by First, Second, Result, RightB, LeftC, Reverse, RightC;
+      end;
+      thus thesis by First, Second, Result, Witness, LibIntAddDef;
+    end;
+    thus thesis by Order, Up, Down, IntShiftDef;
+  end;
+  thus thesis by Positive, Negative, Across;
+end;
+
+definition
+  let x, k be set;
+  private pred ShiftUpDef: shift_up(x, k) means
+    ex y being set st lib_int_le(x, y) & lib_int_add(x, k, y) &
+      lib_int_add(y, lib_negative(k), x);
+end;
+
+definition
+  let x, k be set;
+  private pred ShiftDownDef: shift_down(x, k) means
+    ex z being set st lib_int_le(z, x) & lib_int_add(x, lib_negative(k), z) &
+      lib_int_add(z, k, x);
+end;
+
+:: Choose endpoints for the three ways to read a + b = c.
+:: Interchanging a and b supplies the second crossing of zero.
+theorem ShiftChoices:
+  for a, b, c being set st lib_nat_add(a, b, c) holds
+    shift_up(a, b) & shift_down(lib_negative(a), b) &
+    shift_down(c, b) & shift_up(lib_negative(c), b) &
+    shift_down(a, c) & shift_up(lib_negative(a), c)
+proof
+  let a, b, c be set;
+  assume Sum: lib_nat_add(a, b, c);
+  Reverse: (lib_nat_add(b, a, c))
+  proof
+    Law: (lib_nat_add(a, b, c) implies lib_nat_add(b, a, c))
+    proof
+      thus thesis by SumCommutative;
+    end;
+    thus thesis by Sum, Law;
+  end;
+  Table: (int_shift(a, b, c) & int_shift(lib_negative(c), b, lib_negative(a)) &
+    int_shift(lib_negative(a), c, b))
+  proof
+    Law: (lib_nat_add(a, b, c) implies
+      int_shift(a, b, c) & int_shift(lib_negative(c), b, lib_negative(a)) &
+      int_shift(lib_negative(a), c, b))
+    proof
+      thus thesis by ShiftSigns;
+    end;
+    thus thesis by Sum, Law;
+  end;
+  Other: (int_shift(b, a, c) & int_shift(lib_negative(c), a, lib_negative(b)) &
+    int_shift(lib_negative(b), c, a))
+  proof
+    Law: (lib_nat_add(b, a, c) implies
+      int_shift(b, a, c) & int_shift(lib_negative(c), a, lib_negative(b)) &
+      int_shift(lib_negative(b), c, a))
+    proof
+      thus thesis by ShiftSigns;
+    end;
+    thus thesis by Reverse, Law;
+  end;
+  Higher: (ex y being set st lib_int_le(a, y) & lib_int_add(a, b, y) &
+    lib_int_add(y, lib_negative(b), a))
+  proof
+    take c;
+    thus thesis by Table, IntShiftDef;
+  end;
+  Lower: (ex z being set st lib_int_le(z, lib_negative(a)) &
+    lib_int_add(lib_negative(a), lib_negative(b), z) & lib_int_add(z, b, lib_negative(a)))
+  proof
+    take lib_negative(c);
+    thus thesis by Table, IntShiftDef;
+  end;
+  Below: (ex z being set st lib_int_le(z, c) & lib_int_add(c, lib_negative(b), z) &
+    lib_int_add(z, b, c))
+  proof
+    take a;
+    thus thesis by Table, IntShiftDef;
+  end;
+  Above: (ex y being set st lib_int_le(lib_negative(c), y) &
+    lib_int_add(lib_negative(c), b, y) & lib_int_add(y, lib_negative(b), lib_negative(c)))
+  proof
+    take lib_negative(a);
+    thus thesis by Table, IntShiftDef;
+  end;
+  ToNegative: (ex z being set st lib_int_le(z, a) & lib_int_add(a, lib_negative(c), z) &
+    lib_int_add(z, c, a))
+  proof
+    take lib_negative(b);
+    thus thesis by Other, IntShiftDef;
+  end;
+  ToNatural: (ex y being set st lib_int_le(lib_negative(a), y) &
+    lib_int_add(lib_negative(a), c, y) & lib_int_add(y, lib_negative(c), lib_negative(a)))
+  proof
+    take b;
+    thus thesis by Table, IntShiftDef;
+  end;
+  Outward: (shift_up(a, b) & shift_down(lib_negative(a), b))
+  proof
+    thus thesis by Higher, Lower, ShiftUpDef, ShiftDownDef;
+  end;
+  Inward: (shift_down(c, b) & shift_up(lib_negative(c), b))
+  proof
+    thus thesis by Below, Above, ShiftUpDef, ShiftDownDef;
+  end;
+  Across: (shift_down(a, c) & shift_up(lib_negative(a), c))
+  proof
+    thus thesis by ToNegative, ToNatural, ShiftUpDef, ShiftDownDef;
+  end;
+  thus thesis by Outward, Inward, Across;
+end;
