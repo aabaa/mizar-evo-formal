@@ -1,0 +1,309 @@
+:: #56, TR-05/v1. Comparison fragment after PlanPairInjective.
+:: The basis witnesses must decode to the actual row, including its provenance.
+theorem TvRowCoordinates:
+  for G, A, p, K, o, J, C, q, L, u being set st
+    tr_row(G, A, p, K, o) = tr_row(J, C, q, L, u)
+  holds G = J & A = C & p = q & K = L & o = u
+proof
+  let G, A, p, K, o, J, C, q, L, u be set;
+  assume Same: tr_row(G, A, p, K, o) = tr_row(J, C, q, L, u);
+  First: (tr_row(G, A, p, K, o) in lib_members(
+    fol_pair(G, fol_pair(A, fol_pair(p, fol_pair(K, o)))),
+    fol_pair(G, fol_pair(A, fol_pair(p, fol_pair(K, o))))))
+  proof
+    thus thesis by TrRowDef, LibMembersDef;
+  end;
+  Other: (ex x being set st x = tr_row(J, C, q, L, u) & x in lib_members(
+    fol_pair(G, fol_pair(A, fol_pair(p, fol_pair(K, o)))),
+    fol_pair(G, fol_pair(A, fol_pair(p, fol_pair(K, o))))))
+  proof
+    take tr_row(J, C, q, L, u);
+    thus thesis by Same, First;
+  end;
+  Stored: (fol_pair(J, fol_pair(C, fol_pair(q, fol_pair(L, u)))) in lib_members(
+    fol_pair(G, fol_pair(A, fol_pair(p, fol_pair(K, o)))),
+    fol_pair(G, fol_pair(A, fol_pair(p, fol_pair(K, o))))))
+  proof
+    thus thesis by Other, TrRowDef;
+  end;
+  Codes: (fol_pair(G, fol_pair(A, fol_pair(p, fol_pair(K, o)))) =
+    fol_pair(J, fol_pair(C, fol_pair(q, fol_pair(L, u)))))
+  proof
+    thus thesis by Stored, LibMembersDef;
+  end;
+  Outer: (fol_pair(G, fol_pair(A, fol_pair(p, fol_pair(K, o)))) =
+    fol_pair(J, fol_pair(C, fol_pair(q, fol_pair(L, u)))) implies
+      G = J & fol_pair(A, fol_pair(p, fol_pair(K, o))) = fol_pair(C, fol_pair(q, fol_pair(L, u))))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  Context: (G = J & fol_pair(A, fol_pair(p, fol_pair(K, o))) = fol_pair(C, fol_pair(q, fol_pair(L, u))))
+  proof
+    thus thesis by Codes, Outer;
+  end;
+  Premises: (fol_pair(A, fol_pair(p, fol_pair(K, o))) = fol_pair(C, fol_pair(q, fol_pair(L, u))) implies
+    A = C & fol_pair(p, fol_pair(K, o)) = fol_pair(q, fol_pair(L, u)))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  Middle: (A = C & fol_pair(p, fol_pair(K, o)) = fol_pair(q, fol_pair(L, u)))
+  proof
+    thus thesis by Context, Premises;
+  end;
+  Goal: (fol_pair(p, fol_pair(K, o)) = fol_pair(q, fol_pair(L, u)) implies
+    p = q & fol_pair(K, o) = fol_pair(L, u))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  Tail: (p = q & fol_pair(K, o) = fol_pair(L, u))
+  proof
+    thus thesis by Middle, Goal;
+  end;
+  Last: (fol_pair(K, o) = fol_pair(L, u) implies K = L & o = u)
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  Identity: (K = L & o = u)
+  proof
+    thus thesis by Tail, Last;
+  end;
+  Front: (G = J & A = C & p = q)
+  proof
+    thus thesis by Context, Middle, Tail;
+  end;
+  thus thesis by Front, Identity;
+end;
+
+:: Decode the payload under the conjunction tag, in order.
+theorem TvAndCoordinates:
+  for p, q, r, s being set st fol_and(p, q) = fol_and(r, s) holds p = r & q = s
+proof
+  let p, q, r, s be set;
+  assume Equal: fol_and(p, q) = fol_and(r, s);
+  First: (fol_and(p, q) in lib_members(fol_pair(fol_tag_and, fol_pair(p, q)),
+    fol_pair(fol_tag_and, fol_pair(p, q))))
+  proof
+    thus thesis by FolAndDef, LibMembersDef;
+  end;
+  Other: (ex x being set st x = fol_and(r, s) &
+    x in lib_members(fol_pair(fol_tag_and, fol_pair(p, q)), fol_pair(fol_tag_and, fol_pair(p, q))))
+  proof
+    take fol_and(r, s);
+    thus thesis by Equal, First;
+  end;
+  Stored: (fol_pair(fol_tag_and, fol_pair(r, s)) in
+    lib_members(fol_pair(fol_tag_and, fol_pair(p, q)), fol_pair(fol_tag_and, fol_pair(p, q))))
+  proof
+    thus thesis by Other, FolAndDef;
+  end;
+  Codes: (fol_pair(fol_tag_and, fol_pair(p, q)) = fol_pair(fol_tag_and, fol_pair(r, s)))
+  proof
+    thus thesis by Stored, LibMembersDef;
+  end;
+  Tag: (fol_pair(fol_tag_and, fol_pair(p, q)) = fol_pair(fol_tag_and, fol_pair(r, s))
+    implies fol_tag_and = fol_tag_and & fol_pair(p, q) = fol_pair(r, s))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  Payload: (fol_pair(p, q) = fol_pair(r, s))
+  proof
+    thus thesis by Codes, Tag;
+  end;
+  Decode: (fol_pair(p, q) = fol_pair(r, s) implies p = r & q = s)
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  thus thesis by Payload, Decode;
+end;
+
+:: Separate the two equations inside the existential in TvGoalRuleDef.
+definition
+  let p, r, q be set;
+  private pred TvSplitDef: tv_split(p, r, q) means
+    p = fol_and(r, q) or p = fol_and(q, r);
+end;
+
+definition
+  let p, r be set;
+  private pred TvProjectionDef: tv_projection(p, r) means
+    ex q being set st tv_split(p, r, q);
+end;
+
+theorem TvAndAlternatives:
+  for p, q, r being set holds (tv_projection(fol_and(p, q), r) iff p = r or q = r)
+proof
+  let p, q, r be set;
+  Forward: (tv_projection(fol_and(p, q), r) implies p = r or q = r)
+  proof
+    assume Witness: tv_projection(fol_and(p, q), r);
+    Found: (ex s being set st s in lib_members(s, s) &
+      tv_split(fol_and(p, q), r, s))
+    proof
+      thus thesis by Witness, TvProjectionDef, LibMembersDef;
+    end;
+    Each: (for s being set st s in lib_members(s, s) holds
+      tv_split(fol_and(p, q), r, s) implies p = r or q = r)
+    proof
+      let s be set;
+      assume Guard: s in lib_members(s, s);
+      assume Split: tv_split(fol_and(p, q), r, s);
+      Match: (fol_and(p, q) = fol_and(r, s) or fol_and(p, q) = fol_and(s, r))
+      proof
+        thus thesis by Split, TvSplitDef;
+      end;
+      Left: (fol_and(p, q) = fol_and(r, s) implies p = r & q = s)
+      proof
+        thus thesis by TvAndCoordinates;
+      end;
+      Right: (fol_and(p, q) = fol_and(s, r) implies p = s & q = r)
+      proof
+        thus thesis by TvAndCoordinates;
+      end;
+      thus thesis by Match, Left, Right;
+    end;
+    thus thesis by Found, Each;
+  end;
+  First: (p = r implies tv_projection(fol_and(p, q), r))
+  proof
+    assume LeftChild: p = r;
+    EqualLeft: (fol_and(p, q) = fol_and(r, q))
+    proof
+      thus thesis by LeftChild;
+    end;
+    UseRight: (ex s being set st tv_split(fol_and(p, q), r, s))
+    proof
+      take q;
+      thus thesis by EqualLeft, TvSplitDef;
+    end;
+    thus thesis by UseRight, TvProjectionDef;
+  end;
+  Second: (q = r implies tv_projection(fol_and(p, q), r))
+  proof
+    assume RightChild: q = r;
+    EqualRight: (fol_and(p, q) = fol_and(p, r))
+    proof
+      thus thesis by RightChild;
+    end;
+    UseLeft: (ex s being set st tv_split(fol_and(p, q), r, s))
+    proof
+      take p;
+      thus thesis by EqualRight, TvSplitDef;
+    end;
+    thus thesis by UseLeft, TvProjectionDef;
+  end;
+  thus thesis by Forward, First, Second;
+end;
+
+:: Two projections cannot in general be replaced by a single goal check.
+:: Repeat the same child on both sides. Its right operand p differs from q.
+theorem TvProjectionDepth:
+  for p, q being set st p <> q holds
+    tv_projection(fol_and(fol_and(p, q), p), fol_and(p, q)) &
+    tv_projection(fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)), fol_and(fol_and(p, q), p)) &
+    fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)) <> fol_and(p, q) &
+    not tv_projection(fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)), fol_and(p, q))
+proof
+  let p, q be set;
+  assume Different: p <> q;
+  First: (tv_projection(fol_and(fol_and(p, q), p), fol_and(p, q)))
+  proof
+    Low: (fol_and(fol_and(p, q), p) = fol_and(fol_and(p, q), p))
+    proof
+      thus thesis;
+    end;
+    Lower: (ex s being set st tv_split(fol_and(fol_and(p, q), p), fol_and(p, q), s))
+    proof
+      take p;
+      thus thesis by Low, TvSplitDef;
+    end;
+    thus thesis by Lower, TvProjectionDef;
+  end;
+  Second: (tv_projection(fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)), fol_and(fol_and(p, q), p)))
+  proof
+    High: (fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)) = fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)))
+    proof
+      thus thesis;
+    end;
+    Upper: (ex s being set st tv_split(fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)), fol_and(fol_and(p, q), p), s))
+    proof
+      take fol_and(fol_and(p, q), p);
+      thus thesis by High, TvSplitDef;
+    end;
+    thus thesis by Upper, TvProjectionDef;
+  end;
+  Distinct: (fol_and(fol_and(p, q), p) <> fol_and(p, q))
+  proof
+    Inner: (fol_and(fol_and(p, q), p) = fol_and(p, q) implies fol_and(p, q) = p & p = q)
+    proof
+      thus thesis by TvAndCoordinates;
+    end;
+    thus thesis by Inner, Different;
+  end;
+  Collision: (fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)) = fol_and(p, q) implies p = q)
+  proof
+    assume Equal: fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)) = fol_and(p, q);
+    Decode: (fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)) = fol_and(p, q) implies fol_and(fol_and(p, q), p) = p & fol_and(fol_and(p, q), p) = q)
+    proof
+      thus thesis by TvAndCoordinates;
+    end;
+    Payload: (fol_and(fol_and(p, q), p) = p & fol_and(fol_and(p, q), p) = q)
+    proof
+      thus thesis by Equal, Decode;
+    end;
+    Common: (ex z being set st z = p & z = q)
+    proof
+      take fol_and(fol_and(p, q), p);
+      thus thesis by Payload;
+    end;
+    thus thesis by Common;
+  end;
+  NoIdentity: (fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)) <> fol_and(p, q))
+  proof
+    thus thesis by Collision, Different;
+  end;
+  Direct: (tv_projection(fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)), fol_and(p, q)) implies fol_and(fol_and(p, q), p) = fol_and(p, q))
+  proof
+    assume Witness: tv_projection(fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)), fol_and(p, q));
+    Found: (ex s being set st s in lib_members(s, s) &
+      tv_split(fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)), fol_and(p, q), s))
+    proof
+      thus thesis by Witness, TvProjectionDef, LibMembersDef;
+    end;
+    Each: (for s being set st s in lib_members(s, s) holds
+      tv_split(fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)), fol_and(p, q), s) implies fol_and(fol_and(p, q), p) = fol_and(p, q))
+    proof
+      let s be set;
+      assume Guard: s in lib_members(s, s);
+      assume Split: tv_split(fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)), fol_and(p, q), s);
+      Match: (fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)) = fol_and(fol_and(p, q), s) or
+        fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)) = fol_and(s, fol_and(p, q)))
+      proof
+        thus thesis by Split, TvSplitDef;
+      end;
+      Left: (fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)) = fol_and(fol_and(p, q), s) implies
+        fol_and(fol_and(p, q), p) = fol_and(p, q) & fol_and(fol_and(p, q), p) = s)
+      proof
+        thus thesis by TvAndCoordinates;
+      end;
+      Right: (fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)) = fol_and(s, fol_and(p, q)) implies
+        fol_and(fol_and(p, q), p) = s & fol_and(fol_and(p, q), p) = fol_and(p, q))
+      proof
+        thus thesis by TvAndCoordinates;
+      end;
+      thus thesis by Match, Left, Right;
+    end;
+    thus thesis by Found, Each;
+  end;
+  NoChild: (not tv_projection(fol_and(fol_and(fol_and(p, q), p), fol_and(fol_and(p, q), p)), fol_and(p, q)))
+  proof
+    thus thesis by Direct, Distinct;
+  end;
+  thus thesis by First, Second, NoIdentity, NoChild;
+end;
+
+:: Identity is available exactly on formed goals. Raw equality alone
+:: cannot admit an ill-formed code, even if it is a conjunction.
+theorem TvGoalIdentityDomain:
+  for S being FolSignature, G, p being set holds
+    (tv_goal_rule(S, G, p, p) iff fol_wf_formula(S, G, fol_zero, p))
+  by TvGoalRuleDef;
