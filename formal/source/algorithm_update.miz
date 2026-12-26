@@ -1,0 +1,376 @@
+:: SRC-07/v1, #39. Independent comparison entry. See algorithm_update.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 13, 16 and 20.
+import ..fol.syntax;
+
+:: Private Kuratowski code from collection_lemmas.miz, lines 118-128.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+:: Separate inside R before adjoining the new row. As in LibPrefixRowsDef,
+:: the true guard x in {i,x} keeps the value available for the shape proof.
+definition
+  let R, A, k be set;
+  private func LibKeptDef: lib_kept(R, A, k) -> set means
+    for p being object holds p in it iff p in R &
+      (ex i, x being set st i in A & i <> k & x in {i, x} & p = lib_code(i, x));
+end;
+
+definition
+  let R, A, k, v be set;
+  private func LibWriteDef: lib_write(R, A, k, v) -> set means
+    for p being object holds p in it iff p in lib_kept(R, A, k) or p = lib_code(k, v);
+end;
+
+definition
+  let p be object;
+  let B be set;
+  private pred LibShapedDef: lib_shaped(p, B) means
+    ex i, x being set st i in B & p = fol_pair(i, x);
+end;
+
+definition
+  let T, i be set;
+  private pred LibFilledDef: lib_filled(T, i) means
+    ex x being set st fol_value(T, i, x);
+end;
+
+definition
+  let D, G, g be set;
+  pred FolAssignmentDef: fol_assignment(D, G, g) means
+    fol_context(G) & fol_graph(g, G) &
+    (for a, v being set st a in G & fol_value(g, a, v) holds v in D);
+end;
+
+definition
+  let D, G, g, x, v, h be set;
+  pred AlgUpdateDef: alg_update(D, G, g, x, v, h) means
+    x in G & v in D & fol_assignment(D, G, g) & fol_assignment(D, G, h) &
+    fol_value(h, x, v) &
+    (for a, w being set st a in G & a <> x & fol_value(g, a, w) holds fol_value(h, a, w));
+end;
+
+:: Reading back a proposed write on the unchanged graph.
+theorem AlgUpdateInPlace:
+  for D, G, g, x, v being set st fol_assignment(D, G, g) & x in G & v in D holds
+    (alg_update(D, G, g, x, v, g) iff fol_value(g, x, v))
+  by AlgUpdateDef;
+
+:: The same output can be written again. For any other candidate
+:: the old and new stores give separate tests for a legal write.
+theorem AlgUpdateRepeat:
+  for D, G, g, x, v, h being set st alg_update(D, G, g, x, v, h) holds
+    alg_update(D, G, h, x, v, h) &
+    (for w being set st w in D holds
+      (alg_update(D, G, g, x, w, g) iff fol_value(g, x, w)) &
+      (alg_update(D, G, g, x, w, h) iff fol_value(h, x, w)))
+  by AlgUpdateDef;
+
+:: Specialize the PlanPutGraph construction to the unchanged domain G.
+:: The x in G premise supplies the key of the new pair.
+theorem AlgWriteAssignment:
+  for D, G, g, x, v being set st fol_assignment(D, G, g) & x in G & v in D holds
+    alg_update(D, G, g, x, v, lib_write(g, G, x, v))
+proof
+  let D, G, g, x, v be set;
+  assume Input: fol_assignment(D, G, g) & x in G & v in D;
+  Old: (fol_graph(g, G))
+  proof
+    thus thesis by Input, FolAssignmentDef;
+  end;
+  Sets: (fol_set_members(G))
+  proof
+    thus thesis by Old, FolGraphDef;
+  end;
+  Rows: (for p being object st p in lib_write(g, G, x, v) holds
+    ex i, w being set st i in G & p = fol_pair(i, w))
+  proof
+    let p be object;
+    assume Member: p in lib_write(g, G, x, v);
+    Cases: (p in lib_kept(g, G, x) or p = lib_code(x, v))
+    proof
+      thus thesis by Member, LibWriteDef;
+    end;
+    Kept: (p in lib_kept(g, G, x) implies lib_shaped(p, G))
+    proof
+      assume Prior: p in lib_kept(g, G, x);
+      Reuse: (for a being set st a in G holds for b being set st b in {a, b} holds
+        ex i, w being set st i in G & lib_code(a, b) = fol_pair(i, w))
+      proof
+        let a be set;
+        assume Key: a in G;
+        let b be set;
+        assume Guard: b in {a, b};
+        take a, b;
+        thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+      end;
+      thus thesis by Prior, Reuse, LibKeptDef, LibShapedDef;
+    end;
+    Added: (p = lib_code(x, v) implies lib_shaped(p, G))
+    proof
+      assume Pair: p = lib_code(x, v);
+      Witness: (ex i, w being set st i in G & p = fol_pair(i, w))
+      proof
+        take x, v;
+        thus thesis by Pair, Input, LibCodeDef, LibMembersDef, FolPairDef;
+      end;
+      thus thesis by Witness, LibShapedDef;
+    end;
+    Form: (lib_shaped(p, G))
+    proof
+      thus thesis by Cases, Kept, Added;
+    end;
+    thus thesis by Form, LibShapedDef;
+  end;
+  :: Inverting the ordered codes excludes every stale value at x.
+  Law: (for i, w being set holds (fol_value(lib_write(g, G, x, v), i, w) iff
+    (i in G & i <> x & fol_value(g, i, w)) or (i = x & w = v)))
+  proof
+    let i, w be set;
+    Guard: (w in {i, w})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Guard, FolValueDef, LibWriteDef, LibKeptDef, LibCodeDef,
+      LibMembersDef, FolPairDef;
+  end;
+  Written: (fol_value(lib_write(g, G, x, v), x, v))
+  proof
+    thus thesis by FolValueDef, LibWriteDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Total: (for i being set st i in G holds
+    ex w being set st fol_value(lib_write(g, G, x, v), i, w))
+  proof
+    let i be set;
+    assume Key: i in G;
+    AtKey: (i = x implies lib_filled(lib_write(g, G, x, v), i))
+    proof
+      assume Here: i = x;
+      Row: (ex w being set st fol_value(lib_write(g, G, x, v), i, w))
+      proof
+        take v;
+        thus thesis by Written, Here;
+      end;
+      thus thesis by Row, LibFilledDef;
+    end;
+    Before: (i <> x implies lib_filled(lib_write(g, G, x, v), i))
+    proof
+      assume Away: i <> x;
+      Existing: (ex w being set st fol_value(g, i, w) & w in {i, w})
+      proof
+        thus thesis by Key, Old, FolGraphDef, FolValueDef;
+      end;
+      Copy: (for w being set st w in {i, w} holds
+        fol_value(g, i, w) implies lib_filled(lib_write(g, G, x, v), i))
+      proof
+        let w be set;
+        assume Guard: w in {i, w};
+        assume Prior: fol_value(g, i, w);
+        AtRow: (fol_value(lib_write(g, G, x, v), i, w) iff
+          (i in G & i <> x & fol_value(g, i, w)) or (i = x & w = v))
+        proof
+          thus thesis by Law;
+        end;
+        Row: (ex y being set st fol_value(lib_write(g, G, x, v), i, y))
+        proof
+          take w;
+          thus thesis by AtRow, Key, Away, Prior;
+        end;
+        thus thesis by Row, LibFilledDef;
+      end;
+      thus thesis by Existing, Copy;
+    end;
+    Filled: (lib_filled(lib_write(g, G, x, v), i))
+    proof
+      thus thesis by AtKey, Before;
+    end;
+    thus thesis by Filled, LibFilledDef;
+  end;
+  Single: (for i being set st i in G holds for w, y being set st
+    fol_value(lib_write(g, G, x, v), i, w) & fol_value(lib_write(g, G, x, v), i, y)
+    holds w = y)
+  proof
+    let i be set;
+    assume Key: i in G;
+    let w, y be set;
+    assume Pair: fol_value(lib_write(g, G, x, v), i, w) & fol_value(lib_write(g, G, x, v), i, y);
+    Left: (fol_value(lib_write(g, G, x, v), i, w) iff
+      (i in G & i <> x & fol_value(g, i, w)) or (i = x & w = v))
+    proof
+      thus thesis by Law;
+    end;
+    Right: (fol_value(lib_write(g, G, x, v), i, y) iff
+      (i in G & i <> x & fol_value(g, i, y)) or (i = x & y = v))
+    proof
+      thus thesis by Law;
+    end;
+    New: (i = x implies w = y)
+    proof
+      assume Here: i = x;
+      Values: (w = v & y = v)
+      proof
+        thus thesis by Pair, Here, Left, Right;
+      end;
+      thus thesis by Values;
+    end;
+    Prior: (i <> x implies w = y)
+    proof
+      assume Away: i <> x;
+      First: (fol_value(g, i, w))
+      proof
+        thus thesis by Pair, Away, Left;
+      end;
+      Second: (fol_value(g, i, y))
+      proof
+        thus thesis by Pair, Away, Right;
+      end;
+      thus thesis by Old, Key, First, Second, FolGraphDef;
+    end;
+    thus thesis by New, Prior;
+  end;
+  Graph: (fol_graph(lib_write(g, G, x, v), G))
+  proof
+    thus thesis by Sets, Rows, Total, Single, FolGraphDef;
+  end;
+  :: Transfer the range separately at the written and surviving rows.
+  OldRange: (for i, w being set st i in G & fol_value(g, i, w) holds w in D)
+  proof
+    thus thesis by Input, FolAssignmentDef;
+  end;
+  NewRange: (for i, w being set st i in G & fol_value(lib_write(g, G, x, v), i, w)
+    holds w in D)
+  proof
+    let i, w be set;
+    assume Row: i in G & fol_value(lib_write(g, G, x, v), i, w);
+    Cases: (fol_value(lib_write(g, G, x, v), i, w) iff
+      (i in G & i <> x & fol_value(g, i, w)) or (i = x & w = v))
+    proof
+      thus thesis by Law;
+    end;
+    Prior: ((i in G & fol_value(g, i, w)) implies w in D)
+    proof
+      thus thesis by OldRange;
+    end;
+    Here: (w = v implies w in D)
+    proof
+      assume Same: w = v;
+      Value: (ex u being set st u = w & u in D)
+      proof
+        take v;
+        thus thesis by Input, Same;
+      end;
+      thus thesis by Value;
+    end;
+    thus thesis by Row, Cases, Prior, Here;
+  end;
+  Frame: (for i, w being set st i in G & i <> x & fol_value(g, i, w)
+    holds fol_value(lib_write(g, G, x, v), i, w))
+  proof
+    let i, w be set;
+    assume Row: i in G & i <> x & fol_value(g, i, w);
+    Cases: (fol_value(lib_write(g, G, x, v), i, w) iff
+      (i in G & i <> x & fol_value(g, i, w)) or (i = x & w = v))
+    proof
+      thus thesis by Law;
+    end;
+    thus thesis by Row, Cases;
+  end;
+  Output: (fol_assignment(D, G, lib_write(g, G, x, v)))
+  proof
+    thus thesis by Input, Graph, NewRange, FolAssignmentDef;
+  end;
+  thus thesis by Input, Written, Output, Frame, AlgUpdateDef;
+end;
+
+theorem AlgUpdateExists:
+  for D, G, g, x, v being set st fol_assignment(D, G, g) & x in G & v in D holds
+    ex h being set st alg_update(D, G, g, x, v, h)
+proof
+  let D, G, g, x, v be set;
+  assume Input: fol_assignment(D, G, g) & x in G & v in D;
+  Write: ((fol_assignment(D, G, g) & x in G & v in D) implies
+    alg_update(D, G, g, x, v, lib_write(g, G, x, v)))
+  proof
+    thus thesis by AlgWriteAssignment;
+  end;
+  take lib_write(g, G, x, v);
+  thus thesis by Input, Write;
+end;
+
+:: One successor for all reads, including queries outside G.
+:: Off the written key, a row exists exactly when the old graph had it
+:: at a key in G. At the written key the only value is v.
+theorem AlgUpdateWithReads:
+  for D, G, g, x, v being set st fol_assignment(D, G, g) & x in G & v in D holds
+    ex h being set st alg_update(D, G, g, x, v, h) &
+      (for i, w being set holds (fol_value(h, i, w) iff
+        (i in G & i <> x & fol_value(g, i, w)) or (i = x & w = v)))
+proof
+  let D, G, g, x, v be set;
+  assume Input: fol_assignment(D, G, g) & x in G & v in D;
+  Write: ((fol_assignment(D, G, g) & x in G & v in D) implies
+    alg_update(D, G, g, x, v, lib_write(g, G, x, v)))
+  proof
+    thus thesis by AlgWriteAssignment;
+  end;
+  Law: (for i, w being set holds (fol_value(lib_write(g, G, x, v), i, w) iff
+    (i in G & i <> x & fol_value(g, i, w)) or (i = x & w = v)))
+  proof
+    let i, w be set;
+    Guard: (w in {i, w})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Guard, FolValueDef, LibWriteDef, LibKeptDef, LibCodeDef,
+      LibMembersDef, FolPairDef;
+  end;
+  take lib_write(g, G, x, v);
+  thus thesis by Input, Write, Law;
+end;
+
+:: For any legal successor, a second write from the same input can
+:: produce that successor exactly when its proposed value agrees.
+theorem AlgUpdateValue:
+  for D, G, g, x, v, h, w being set st alg_update(D, G, g, x, v, h) holds
+    (fol_value(h, x, w) iff w = v) &
+    (alg_update(D, G, g, x, w, h) iff w = v)
+proof
+  let D, G, g, x, v, h, w be set;
+  assume Input: alg_update(D, G, g, x, v, h);
+  Graph: (fol_graph(h, G))
+  proof
+    thus thesis by Input, AlgUpdateDef, FolAssignmentDef;
+  end;
+  Written: (x in G & fol_value(h, x, v))
+  proof
+    thus thesis by Input, AlgUpdateDef;
+  end;
+  Single: (fol_value(h, x, w) implies w = v)
+  proof
+    assume Row: fol_value(h, x, w);
+    thus thesis by Written, Row, Graph, FolGraphDef;
+  end;
+  Candidate: (alg_update(D, G, g, x, w, h) implies fol_value(h, x, w))
+  proof
+    thus thesis by AlgUpdateDef;
+  end;
+  Same: (w = v implies fol_value(h, x, w) & alg_update(D, G, g, x, w, h))
+  proof
+    assume Equal: w = v;
+    Witness: (ex u being set st u = w & fol_value(h, x, u) & alg_update(D, G, g, x, u, h))
+    proof
+      take v;
+      thus thesis by Equal, Written, Input;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Single, Candidate, Same;
+end;
