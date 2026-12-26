@@ -1,0 +1,47 @@
+:: Formal #39, SRC-05/v1. Comparison continuation for RedChainDef.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, §§16.2-5, 17.6.4, 17.9.4.
+:: See reduction_chain.md for the exact prefix and field correspondence.
+
+:: Invert the two nested codes before examining any argument graph.
+theorem RedAppFields:
+  for f, A, g, B being set st fol_app(f, A) = fol_app(g, B)
+  holds f = g & A = B
+proof
+  let f, A, g, B be set;
+  assume Both: fol_app(f, A) = fol_app(g, B);
+  Encoded: (fol_pair(fol_tag_app, fol_pair(f, A)) in
+    pilot_members(pilot_code(fol_tag_app, fol_pair(f, A)), pilot_code(fol_tag_app, fol_pair(f, A))))
+  proof
+    thus thesis by PilotCodeDef, PilotMembersDef, FolPairDef;
+  end;
+  First: (fol_app(f, A) in
+    pilot_members(pilot_code(fol_tag_app, fol_pair(f, A)), pilot_code(fol_tag_app, fol_pair(f, A))))
+  proof
+    thus thesis by Encoded, FolAppDef;
+  end;
+  Other: (fol_app(g, B) in
+    pilot_members(pilot_code(fol_tag_app, fol_pair(f, A)), pilot_code(fol_tag_app, fol_pair(f, A))))
+  proof
+    thus thesis by First, Both;
+  end;
+  Pair: (fol_pair(fol_tag_app, fol_pair(g, B)) in
+    pilot_members(pilot_code(fol_tag_app, fol_pair(f, A)), pilot_code(fol_tag_app, fol_pair(f, A))))
+  proof
+    thus thesis by Other, FolAppDef;
+  end;
+  Parts: (fol_pair(f, A) = fol_pair(g, B))
+  proof
+    thus thesis by Pair, PilotCodeDef, PilotMembersDef, FolPairDef;
+  end;
+  Inner: (fol_pair(f, A) in pilot_members(pilot_code(f, A), pilot_code(f, A)))
+  proof
+    thus thesis by PilotCodeDef, PilotMembersDef, FolPairDef;
+  end;
+  Payload: (ex p being set st p = fol_pair(g, B) &
+    p in pilot_members(pilot_code(f, A), pilot_code(f, A)))
+  proof
+    take fol_pair(g, B);
+    thus thesis by Inner, Parts;
+  end;
+  thus thesis by Payload, PilotCodeDef, PilotMembersDef, FolPairDef;
+end;
