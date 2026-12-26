@@ -1,0 +1,367 @@
+:: #39 N, SRC-05/v1. Comparison suffix after the spans in template_actual.md.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, §§16.2–5, 18.2.5–6, 18.10.
+:: Mapped case only. F witnesses the structural part of the actual's
+:: term shift by i, starting at cutoff zero. Formation is separate.
+definition
+  let A, R, i, x, y be set;
+  private pred TplHitDef: tpl_hit(A, R, i, x, y) means
+    fol_natural(i) &
+    (ex a, r, F being set st fol_natural(a) & x = fol_free(a) & a in A &
+      fol_value(R, a, r) & binding_shifting_graph(F, i, fol_zero, r, y));
+end;
+
+:: The actual graph has exactly the parameter key 0. At any local depth
+:: c the inserted term is the result of shifting r, never of reapplying R.
+theorem TplActualRead:
+  for F, c, r, u being set st fol_natural(c) & binding_shifting_graph(F, c, fol_zero, r, u)
+  holds fol_context(lib_row_singleton(fol_zero)) &
+    fol_graph(binding_unary(r), lib_row_singleton(fol_zero)) &
+    tpl_hit(lib_row_singleton(fol_zero), binding_unary(r), c, fol_free(fol_zero), u)
+proof
+  let F, c, r, u be set;
+  assume Input: fol_natural(c) & binding_shifting_graph(F, c, fol_zero, r, u);
+  Empty: fol_sequence(fol_zero, fol_zero)
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Zero: fol_natural(fol_zero)
+  proof
+    thus thesis by Empty, FolSequenceDef;
+  end;
+  Listing: (fol_successor(fol_zero, lib_row_singleton(fol_zero)) &
+    fol_sequence(lib_row_singleton(pilot_code(fol_zero, fol_zero)), lib_row_singleton(fol_zero)) &
+    fol_value(lib_row_singleton(pilot_code(fol_zero, fol_zero)), fol_zero, fol_zero) &
+    fol_finite(lib_row_singleton(fol_zero)))
+  proof
+    thus thesis by BindingListing;
+  end;
+  Keys: (for a being set st a in lib_row_singleton(fol_zero) holds fol_natural(a))
+  proof
+    let a be set;
+    assume Key: a in lib_row_singleton(fol_zero);
+    thus thesis by Key, Zero, LibRowSingletonDef;
+  end;
+  Domain: fol_context(lib_row_singleton(fol_zero))
+  proof
+    thus thesis by Listing, Keys, FolContextDef;
+  end;
+  Table: (fol_sequence(binding_unary(r), lib_row_singleton(fol_zero)) &
+    fol_value(binding_unary(r), fol_zero, r))
+  proof
+    thus thesis by BindingUnaryList;
+  end;
+  Graph: fol_graph(binding_unary(r), lib_row_singleton(fol_zero))
+  proof
+    thus thesis by Table, FolSequenceDef;
+  end;
+  Key: fol_zero in lib_row_singleton(fol_zero)
+  proof
+    thus thesis by LibRowSingletonDef;
+  end;
+  Image: (ex a, v, G being set st fol_natural(a) & fol_free(fol_zero) = fol_free(a) &
+    a in lib_row_singleton(fol_zero) & fol_value(binding_unary(r), a, v) &
+    binding_shifting_graph(G, c, fol_zero, v, u))
+  proof
+    take fol_zero, r, F;
+    thus thesis by Zero, Key, Table, Input;
+  end;
+  Hit: tpl_hit(lib_row_singleton(fol_zero), binding_unary(r), c, fol_free(fol_zero), u)
+  proof
+    thus thesis by Input, Image, TplHitDef;
+  end;
+  thus thesis by Domain, Graph, Hit;
+end;
+
+:: Generalize BindingSkipTrace to an actual replacement u. The row
+:: is terminal even when u itself contains the input parameter.
+theorem TplInsertTrace:
+  for E, c, t, u, r being set st binding_argument(E, c, t, u) &
+    r = fol_rewrite_row(fol_zero, c, t, u) holds fol_rebuild(E, fol_zero, c, t, u)
+proof
+  let E, c, t, u, r be set;
+  assume Given: binding_argument(E, c, t, u) & r = fol_rewrite_row(fol_zero, c, t, u);
+  Listing: (fol_successor(fol_zero, lib_row_singleton(fol_zero)) &
+    fol_sequence(lib_row_singleton(pilot_code(fol_zero, r)), lib_row_singleton(fol_zero)) &
+    fol_value(lib_row_singleton(pilot_code(fol_zero, r)), fol_zero, r) &
+    fol_finite(lib_row_singleton(r)))
+  proof
+    thus thesis by BindingListing;
+  end;
+  Length: fol_successor(fol_zero, lib_row_singleton(fol_zero))
+  proof
+    thus thesis by Listing;
+  end;
+  List: (fol_sequence(binding_unary(r), lib_row_singleton(fol_zero)) &
+    fol_value(binding_unary(r), fol_zero, r))
+  proof
+    thus thesis by BindingUnaryList;
+  end;
+  Read: fol_value(binding_unary(r), fol_zero, fol_rewrite_row(fol_zero, c, t, u))
+  proof
+    thus thesis by List, Given;
+  end;
+  Table: binding_argument(E, c, t, u)
+  proof
+    thus thesis by Given;
+  end;
+  Natural: fol_natural(c)
+  proof
+    thus thesis by Table, BindingArgumentDef;
+  end;
+  Leaf: (binding_variable(t) & fol_value(E, fol_pair(c, t), u))
+  proof
+    thus thesis by Table, BindingArgumentDef;
+  end;
+  Rule: ((fol_natural(c) & binding_variable(t) & fol_value(E, fol_pair(c, t), u) &
+    fol_value(binding_unary(r), fol_zero, fol_rewrite_row(fol_zero, c, t, u))) implies
+    fol_rewrite_step(E, binding_unary(r), fol_zero))
+  proof
+    thus thesis by BindingVariableRow;
+  end;
+  First: fol_rewrite_step(E, binding_unary(r), fol_zero)
+  proof
+    thus thesis by Natural, Leaf, Read, Rule;
+  end;
+  Steps: (for i being set st i in lib_row_singleton(fol_zero)
+    holds fol_rewrite_step(E, binding_unary(r), i))
+  proof
+    let i be set;
+    assume Key: i in lib_row_singleton(fol_zero);
+    thus thesis by Key, First, LibRowSingletonDef;
+  end;
+  Run: (ex P, j, n being set st fol_successor(j, n) & fol_sequence(P, n) &
+    (for i being set st i in n holds fol_rewrite_step(E, P, i)) &
+    fol_value(P, j, fol_rewrite_row(fol_zero, c, t, u)))
+  proof
+    take binding_unary(r), fol_zero, lib_row_singleton(fol_zero);
+    thus thesis by Length, List, Steps, Read;
+  end;
+  Finite: binding_finite(E)
+  proof
+    thus thesis by Table, BindingArgumentDef;
+  end;
+  thus thesis by Finite, Natural, Run, BindingFiniteDef, FolRebuildDef;
+end;
+
+:: E serves both the parameter and a term containing that parameter.
+definition
+  let A, R, E, c, h, t, u be set;
+  private pred TplInsertionDef: tpl_insertion(A, R, E, c, h, t, u) means
+    fol_rebuild(E, fol_zero, c, t, u) &
+    fol_rebuild(E, fol_zero, c, fol_app(h, binding_unary(t)), fol_app(h, binding_unary(u))) &
+    (for i, x, y being set st fol_value(E, fol_pair(i, x), y) holds tpl_hit(A, R, i, x, y)) &
+    (for z being object st z in E holds ex i, x, y being set st z = fol_pair(fol_pair(i, x), y));
+end;
+
+:: As in BindingUnaryShiftAt, check all paired reads and every object.
+:: Here the lookup rule is the mapped parameter case with its own shift.
+theorem TplInsertAt:
+  for A, R, c, h, t, u being set st fol_natural(c) & binding_variable(t) &
+    tpl_hit(A, R, c, t, u) holds
+    tpl_insertion(A, R, lib_row_singleton(pilot_code(fol_pair(c, t), u)), c, h, t, u)
+proof
+  let A, R, c, h, t, u be set;
+  assume Input: fol_natural(c) & binding_variable(t) & tpl_hit(A, R, c, t, u);
+  Table: (binding_finite(lib_row_singleton(pilot_code(fol_pair(c, t), u))) &
+    fol_value(lib_row_singleton(pilot_code(fol_pair(c, t), u)), fol_pair(c, t), u) &
+    (for i, x, y being set st
+      fol_value(lib_row_singleton(pilot_code(fol_pair(c, t), u)), fol_pair(i, x), y)
+      holds i = c & x = t & y = u) &
+    (for z being object st z in lib_row_singleton(pilot_code(fol_pair(c, t), u))
+      holds ex i, x, y being set st z = fol_pair(fol_pair(i, x), y)))
+  proof
+    thus thesis by BindingLeafGraph;
+  end;
+  Data: (binding_finite(lib_row_singleton(pilot_code(fol_pair(c, t), u))) &
+    fol_value(lib_row_singleton(pilot_code(fol_pair(c, t), u)), fol_pair(c, t), u))
+  proof
+    thus thesis by Table;
+  end;
+  Leaf: binding_argument(lib_row_singleton(pilot_code(fol_pair(c, t), u)), c, t, u)
+  proof
+    thus thesis by Data, Input, BindingArgumentDef;
+  end;
+  Use: ((binding_argument(lib_row_singleton(pilot_code(fol_pair(c, t), u)), c, t, u) &
+    fol_rewrite_row(fol_zero, c, t, u) = fol_rewrite_row(fol_zero, c, t, u)) implies
+    fol_rebuild(lib_row_singleton(pilot_code(fol_pair(c, t), u)), fol_zero, c, t, u))
+  proof
+    thus thesis by TplInsertTrace;
+  end;
+  Insert: fol_rebuild(lib_row_singleton(pilot_code(fol_pair(c, t), u)), fol_zero, c, t, u)
+  proof
+    thus thesis by Leaf, Use;
+  end;
+  Build: (binding_argument(lib_row_singleton(pilot_code(fol_pair(c, t), u)), c, t, u) implies
+    fol_rebuild(lib_row_singleton(pilot_code(fol_pair(c, t), u)), fol_zero, c,
+      fol_app(h, binding_unary(t)), fol_app(h, binding_unary(u))))
+  proof
+    thus thesis by BindingUnaryRebuild;
+  end;
+  Rebuilt: fol_rebuild(lib_row_singleton(pilot_code(fol_pair(c, t), u)), fol_zero, c,
+    fol_app(h, binding_unary(t)), fol_app(h, binding_unary(u)))
+  proof
+    thus thesis by Leaf, Build;
+  end;
+  Exact: (for i, x, y being set st
+    fol_value(lib_row_singleton(pilot_code(fol_pair(c, t), u)), fol_pair(i, x), y)
+    holds i = c & x = t & y = u)
+  proof
+    thus thesis by Table;
+  end;
+  All: (for i, x, y being set st
+    fol_value(lib_row_singleton(pilot_code(fol_pair(c, t), u)), fol_pair(i, x), y)
+    holds tpl_hit(A, R, i, x, y))
+  proof
+    let i, x, y be set;
+    assume Row: fol_value(lib_row_singleton(pilot_code(fol_pair(c, t), u)), fol_pair(i, x), y);
+    Read: (fol_value(lib_row_singleton(pilot_code(fol_pair(c, t), u)), fol_pair(i, x), y)
+      implies i = c & x = t & y = u)
+    proof
+      thus thesis by Exact;
+    end;
+    Same: (i = c & x = t & y = u)
+    proof
+      thus thesis by Row, Read;
+    end;
+    Hit: tpl_hit(A, R, c, t, u)
+    proof
+      thus thesis by Input;
+    end;
+    Witness: (ex j, v, w being set st j = i & v = x & w = y & tpl_hit(A, R, j, v, w))
+    proof
+      take c, t, u;
+      thus thesis by Same, Hit;
+    end;
+    thus thesis by Witness;
+  end;
+  Shape: (for z being object st z in lib_row_singleton(pilot_code(fol_pair(c, t), u))
+    holds ex i, x, y being set st z = fol_pair(fol_pair(i, x), y))
+  proof
+    thus thesis by Table;
+  end;
+  thus thesis by Insert, Rebuilt, All, Shape, TplInsertionDef;
+end;
+
+:: Keep the same R for the actual and all uses in E. No table or
+:: reconstruction of the template term is supplied by the caller.
+definition
+  let c, h, r, u be set;
+  private pred TplOneActualDef: tpl_one_actual(c, h, r, u) means
+    ex R, E being set st fol_context(lib_row_singleton(fol_zero)) &
+      fol_graph(R, lib_row_singleton(fol_zero)) & fol_value(R, fol_zero, r) &
+      tpl_insertion(lib_row_singleton(fol_zero), R, E, c, h, fol_free(fol_zero), u);
+end;
+
+theorem TplActualInsertion:
+  for F, c, h, r, u being set st fol_natural(c) & binding_shifting_graph(F, c, fol_zero, r, u)
+  holds tpl_one_actual(c, h, r, u)
+proof
+  let F, c, h, r, u be set;
+  assume Input: fol_natural(c) & binding_shifting_graph(F, c, fol_zero, r, u);
+  Read: ((fol_natural(c) & binding_shifting_graph(F, c, fol_zero, r, u)) implies
+    fol_context(lib_row_singleton(fol_zero)) &
+    fol_graph(binding_unary(r), lib_row_singleton(fol_zero)) &
+    tpl_hit(lib_row_singleton(fol_zero), binding_unary(r), c, fol_free(fol_zero), u))
+  proof
+    thus thesis by TplActualRead;
+  end;
+  Data: (fol_context(lib_row_singleton(fol_zero)) &
+    fol_graph(binding_unary(r), lib_row_singleton(fol_zero)) &
+    tpl_hit(lib_row_singleton(fol_zero), binding_unary(r), c, fol_free(fol_zero), u))
+  proof
+    thus thesis by Input, Read;
+  end;
+  Table: (fol_sequence(binding_unary(r), lib_row_singleton(fol_zero)) &
+    fol_value(binding_unary(r), fol_zero, r))
+  proof
+    thus thesis by BindingUnaryList;
+  end;
+  Empty: fol_sequence(fol_zero, fol_zero)
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Zero: fol_natural(fol_zero)
+  proof
+    thus thesis by Empty, FolSequenceDef;
+  end;
+  Serial: (ex k being set st fol_natural(k) &
+    (fol_free(fol_zero) = fol_free(k) or fol_free(fol_zero) = fol_bound(k)))
+  proof
+    take fol_zero;
+    thus thesis by Zero;
+  end;
+  Parameter: binding_variable(fol_free(fol_zero))
+  proof
+    thus thesis by Serial, BindingVariableDef;
+  end;
+  Apply: ((fol_natural(c) & binding_variable(fol_free(fol_zero)) &
+    tpl_hit(lib_row_singleton(fol_zero), binding_unary(r), c, fol_free(fol_zero), u)) implies
+    tpl_insertion(lib_row_singleton(fol_zero), binding_unary(r),
+      lib_row_singleton(pilot_code(fol_pair(c, fol_free(fol_zero)), u)), c, h, fol_free(fol_zero), u))
+  proof
+    thus thesis by TplInsertAt;
+  end;
+  Ready: (fol_natural(c) & binding_variable(fol_free(fol_zero)) &
+    tpl_hit(lib_row_singleton(fol_zero), binding_unary(r), c, fol_free(fol_zero), u))
+  proof
+    thus thesis by Input, Parameter, Data;
+  end;
+  Done: tpl_insertion(lib_row_singleton(fol_zero), binding_unary(r),
+    lib_row_singleton(pilot_code(fol_pair(c, fol_free(fol_zero)), u)), c, h, fol_free(fol_zero), u)
+  proof
+    thus thesis by Ready, Apply;
+  end;
+  Witness: (ex R, E being set st fol_context(lib_row_singleton(fol_zero)) &
+    fol_graph(R, lib_row_singleton(fol_zero)) & fol_value(R, fol_zero, r) &
+    tpl_insertion(lib_row_singleton(fol_zero), R, E, c, h, fol_free(fol_zero), u))
+  proof
+    take binding_unary(r), lib_row_singleton(pilot_code(fol_pair(c, fol_free(fol_zero)), u));
+    thus thesis by Data, Table, Done;
+  end;
+  thus thesis by Witness, TplOneActualDef;
+end;
+
+:: Lift one actual from its elementary shift. Keep the input and
+:: output variable distinct so this also permits displaced bound indices.
+theorem TplUnaryActual:
+  for c, h, f, t, v being set st fol_natural(c) & binding_variable(t) &
+    fol_shift_leaf(c, fol_zero, t, v)
+  holds ex F being set st
+    binding_shifting_graph(F, c, fol_zero, fol_app(f, binding_unary(t)), fol_app(f, binding_unary(v))) &
+    tpl_one_actual(c, h, fol_app(f, binding_unary(t)), fol_app(f, binding_unary(v)))
+proof
+  let c, h, f, t, v be set;
+  assume Input: fol_natural(c) & binding_variable(t) & fol_shift_leaf(c, fol_zero, t, v);
+  Empty: fol_sequence(fol_zero, fol_zero)
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Zero: fol_natural(fol_zero)
+  proof
+    thus thesis by Empty, FolSequenceDef;
+  end;
+  Build: ((fol_natural(fol_zero) & binding_variable(t) & fol_shift_leaf(c, fol_zero, t, v)) implies
+    binding_shifting_graph(lib_row_singleton(pilot_code(fol_pair(fol_zero, t), v)),
+      c, fol_zero, fol_app(f, binding_unary(t)), fol_app(f, binding_unary(v))))
+  proof
+    thus thesis by BindingUnaryShiftAt;
+  end;
+  Shift: binding_shifting_graph(lib_row_singleton(pilot_code(fol_pair(fol_zero, t), v)),
+    c, fol_zero, fol_app(f, binding_unary(t)), fol_app(f, binding_unary(v)))
+  proof
+    thus thesis by Zero, Input, Build;
+  end;
+  Insert: ((fol_natural(c) &
+    binding_shifting_graph(lib_row_singleton(pilot_code(fol_pair(fol_zero, t), v)),
+      c, fol_zero, fol_app(f, binding_unary(t)), fol_app(f, binding_unary(v)))) implies
+    tpl_one_actual(c, h, fol_app(f, binding_unary(t)), fol_app(f, binding_unary(v))))
+  proof
+    thus thesis by TplActualInsertion;
+  end;
+  Instance: tpl_one_actual(c, h, fol_app(f, binding_unary(t)), fol_app(f, binding_unary(v)))
+  proof
+    thus thesis by Input, Shift, Insert;
+  end;
+  take lib_row_singleton(pilot_code(fol_pair(fol_zero, t), v));
+  thus thesis by Shift, Instance;
+end;
