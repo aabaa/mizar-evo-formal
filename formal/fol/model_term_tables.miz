@@ -1,0 +1,1291 @@
+:: FOL-03/v1, #39 B. Comparison suffix assembled as in model_term_tables.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: The source lookup is local to this environment. T and x may both
+:: vary with the environment, whereas W stays fixed.
+definition
+  let D, W, g, b, T, x be set;
+  private pred TermSourceDef: term_source(D, W, g, b, T, x) means
+    for v being set holds (fol_value(W, fol_pair(g, b), v) iff
+      v in D & fol_value(T, x, v));
+end;
+
+theorem ModelSourceRead:
+  for D, W, g, b, T, x being set st model_output(D, T, x) & term_source(D, W, g, b, T, x)
+  holds model_read(W, g, b)
+proof
+  let D, W, g, b, T, x be set;
+  assume Input: model_output(D, T, x) &
+    term_source(D, W, g, b, T, x);
+  Found: (ex v being set st v in model_holder(v) & fol_value(T, x, v) & v in D)
+  proof
+    thus thesis by Input, ModelOutputDef, ModelHolderDef;
+  end;
+  Each: (for v being set st v in model_holder(v) holds (fol_value(T, x, v) & v in D) implies
+    model_index_total(W, fol_pair(g, b)))
+  proof
+    let v be set;
+    assume Guard: v in model_holder(v);
+    assume Row: fol_value(T, x, v) & v in D;
+    Lookup: (fol_value(W, fol_pair(g, b), v) iff v in D & fol_value(T, x, v))
+    proof
+      thus thesis by Input, TermSourceDef;
+    end;
+    Stored: (ex y being set st fol_value(W, fol_pair(g, b), y))
+    proof
+      take v;
+      thus thesis by Row, Lookup;
+    end;
+    thus thesis by Stored, ModelIndexTotalDef;
+  end;
+  Total: model_index_total(W, fol_pair(g, b))
+  proof
+    thus thesis by Found, Each;
+  end;
+  Single: (for v, w being set st
+    fol_value(W, fol_pair(g, b), v) &
+    fol_value(W, fol_pair(g, b), w) holds v = w)
+  proof
+    let v, w be set;
+    assume Both: fol_value(W, fol_pair(g, b), v) &
+      fol_value(W, fol_pair(g, b), w);
+    Left: (fol_value(W, fol_pair(g, b), v) iff v in D & fol_value(T, x, v))
+    proof
+      thus thesis by Input, TermSourceDef;
+    end;
+    Right: (fol_value(W, fol_pair(g, b), w) iff w in D & fol_value(T, x, w))
+    proof
+      thus thesis by Input, TermSourceDef;
+    end;
+    Values: (fol_value(T, x, v) & fol_value(T, x, w))
+    proof
+      thus thesis by Both, Left, Right;
+    end;
+    thus thesis by Input, Values, ModelOutputDef;
+  end;
+  thus thesis by Total, Single, ModelIndexTotalDef, ModelReadDef;
+end;
+
+:: Every member of C times D has the shape of a semantic term cell.
+:: First open the key using the exact carrier, then use both grid bounds.
+definition
+  let z be object;
+  let D, G, d be set;
+  private pred TermTripleDef: term_triple(z, D, G, d) means
+    ex g, b, v being set st z = fol_pair(fol_pair(g, b), v) &
+      fol_environment(D, G, d, g, b) & v in D;
+end;
+
+theorem ModelTermGrid:
+  for C, D, G, d being set st eval_space(D, G, d, C)
+  holds model_term_shape(D, G, d, lib_grid(C, D))
+proof
+  let C, D, G, d be set;
+  assume Space: eval_space(D, G, d, C);
+  Shape: (for x being set st x in C holds for v being set st v in D holds
+    term_triple(lib_code(x, v), D, G, d))
+  proof
+    let x be set;
+    assume Key: x in C;
+    let v be set;
+    assume Value: v in D;
+    Law: (x in C iff eval_environment(x, D, G, d))
+    proof
+      thus thesis by Space, EvalSpaceDef;
+    end;
+    Valid: eval_environment(x, D, G, d)
+    proof
+      thus thesis by Key, Law;
+    end;
+    Pair: (ex g, b being set st g in model_holder(g) & b in model_second(g, b) &
+      x = fol_pair(g, b) & fol_environment(D, G, d, g, b))
+    proof
+      thus thesis by Valid, EvalEnvironmentDef, ModelHolderDef, ModelSecondDef;
+    end;
+    Each: (for g being set st g in model_holder(g) holds for b being set st
+      b in model_second(g, b) holds (x = fol_pair(g, b) & fol_environment(D, G, d, g, b))
+        implies term_triple(lib_code(x, v), D, G, d))
+    proof
+      let g be set;
+      assume First: g in model_holder(g);
+      let b be set;
+      assume Second: b in model_second(g, b);
+      assume Env: x = fol_pair(g, b) & fol_environment(D, G, d, g, b);
+      Same: (lib_code(x, v) = fol_pair(x, v))
+      proof
+        thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+      end;
+      Triple: (ex h, c, w being set st lib_code(x, v) = fol_pair(fol_pair(h, c), w) &
+        fol_environment(D, G, d, h, c) & w in D)
+      proof
+        take g, b, v;
+        thus thesis by Same, Env, Value;
+      end;
+      thus thesis by Triple, TermTripleDef;
+    end;
+    thus thesis by Pair, Each;
+  end;
+  Rows: (for z being object st z in lib_grid(C, D) holds term_triple(z, D, G, d))
+  proof
+    let z be object;
+    assume Member: z in lib_grid(C, D);
+    thus thesis by Member, Shape, LibGridDef;
+  end;
+  thus thesis by Rows, TermTripleDef, ModelTermShapeDef;
+end;
+
+:: A right witness fixes the test at every matching strict left child.
+:: In particular a false child gives an actual zero prior.
+theorem ModelChildImage:
+  for E, H, i, F, J, k, j, e, p, g, c, V, w being set st
+    model_formula_values(E, H, i, F, J, k, e, p, g, c) &
+    fol_semantic_prior(F, J, k, fol_one, e, p, g, c, w) &
+    j in i & fol_value(E, j, fol_judgement(fol_one, e, p)) & fol_value(H, j, V)
+  holds (fol_pair(g, c) in V iff w = fol_one)
+proof
+  let E, H, i, F, J, k, j, e, p, g, c, V, w be set;
+  assume Input: model_formula_values(E, H, i, F, J, k, e, p, g, c) &
+    fol_semantic_prior(F, J, k, fol_one, e, p, g, c, w) &
+    j in i & fol_value(E, j, fol_judgement(fol_one, e, p)) & fol_value(H, j, V);
+  Compare: (model_formula_values(E, H, i, F, J, k, e, p, g, c) &
+    fol_semantic_prior(F, J, k, fol_one, e, p, g, c, w))
+  proof
+    thus thesis by Input;
+  end;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  Yes: (fol_pair(g, c) in V implies w = fol_one)
+  proof
+    assume Hit: fol_pair(g, c) in V;
+    Read: fol_table_value(V, fol_one, g, c, fol_one)
+    proof
+      thus thesis by Hit, FolTableValueDef;
+    end;
+    Stored: (ex h, T being set st h in i & fol_value(E, h, fol_judgement(fol_one, e, p)) &
+      fol_value(H, h, T) & fol_table_value(T, fol_one, g, c, fol_one))
+    proof
+      take j, V;
+      thus thesis by Input, Read;
+    end;
+    Left: fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one)
+    proof
+      thus thesis by Stored, FolSemanticPriorDef;
+    end;
+    thus thesis by Compare, Left, ModelFormulaValuesDef;
+  end;
+  No: (not fol_pair(g, c) in V implies w = fol_zero)
+  proof
+    assume Miss: not fol_pair(g, c) in V;
+    Read: fol_table_value(V, fol_one, g, c, fol_zero)
+    proof
+      thus thesis by Miss, FolTableValueDef;
+    end;
+    Stored: (ex h, T being set st h in i & fol_value(E, h, fol_judgement(fol_one, e, p)) &
+      fol_value(H, h, T) & fol_table_value(T, fol_one, g, c, fol_zero))
+    proof
+      take j, V;
+      thus thesis by Input, Read;
+    end;
+    Left: fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_zero)
+    proof
+      thus thesis by Stored, FolSemanticPriorDef;
+    end;
+    thus thesis by Compare, Left, ModelFormulaValuesDef;
+  end;
+  thus thesis by Yes, No, Distinct;
+end;
+
+:: Compose the argument graph Q with the interpretation table T.
+:: Separation needs no set of all possible tuples.
+definition
+  let Q, T, x, v be set;
+  private pred TermPathDef: term_path(Q, T, x, v) means
+    ex r being set st fol_value(Q, x, r) & fol_value(T, r, v);
+end;
+
+definition
+  let C, D, Q, T be set;
+  private func TermCompositionDef: term_composition(C, D, Q, T) -> set means
+    for z being object holds z in it iff z in lib_grid(C, D) &
+      (ex x, v being set st z = lib_code(x, v) & term_path(Q, T, x, v));
+end;
+
+theorem ModelCompositionCell:
+  for C, D, Q, T, x, v being set holds
+    (fol_value(term_composition(C, D, Q, T), x, v) iff
+      x in C & v in D & term_path(Q, T, x, v))
+  by FolValueDef, TermCompositionDef, LibGridDef, FolPairDef, LibCodeDef, LibMembersDef;
+
+theorem ModelCompositionPath:
+  for C, Q, T, x, r, v being set st fol_graph(Q, C) & x in C & fol_value(Q, x, r)
+  holds (term_path(Q, T, x, v) iff fol_value(T, r, v))
+proof
+  let C, Q, T, x, r, v be set;
+  assume Input: fol_graph(Q, C) & x in C & fol_value(Q, x, r);
+  Forward: (term_path(Q, T, x, v) implies fol_value(T, r, v))
+  proof
+    assume Path: term_path(Q, T, x, v);
+    Found: (ex s being set st s in model_holder(s) & fol_value(Q, x, s) & fol_value(T, s, v))
+    proof
+      thus thesis by Path, TermPathDef, ModelHolderDef;
+    end;
+    Each: (for s being set st s in model_holder(s) holds
+      (fol_value(Q, x, s) & fol_value(T, s, v)) implies fol_value(T, r, v))
+    proof
+      let s be set;
+      assume Guard: s in model_holder(s);
+      assume Other: fol_value(Q, x, s) & fol_value(T, s, v);
+      Same: (s = r)
+      proof
+        thus thesis by Input, Other, FolGraphDef;
+      end;
+      thus thesis by Other, Same;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Back: (fol_value(T, r, v) implies term_path(Q, T, x, v))
+  proof
+    assume Row: fol_value(T, r, v);
+    Witness: (ex s being set st fol_value(Q, x, s) & fol_value(T, s, v))
+    proof
+      take r;
+      thus thesis by Input, Row;
+    end;
+    thus thesis by Witness, TermPathDef;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+:: Introduce a cell from the actual tuple and the function output.
+theorem ModelComposedTotal:
+  for C, D, Q, T, n, x, r being set st x in C &
+    fol_value(Q, x, r) & fol_tuple(D, n, r) & fol_function_table(D, n, T)
+  holds model_index_total(term_composition(C, D, Q, T), x)
+proof
+  let C, D, Q, T, n, x, r be set;
+  assume Input: x in C & fol_value(Q, x, r) & fol_tuple(D, n, r) & fol_function_table(D, n, T);
+  Key: (x in C)
+  proof
+    thus thesis by Input;
+  end;
+  Argument: fol_value(Q, x, r)
+  proof
+    thus thesis by Input;
+  end;
+  Domain: (fol_function_table(D, n, T) & fol_tuple(D, n, r))
+  proof
+    thus thesis by Input;
+  end;
+  Law: ((fol_function_table(D, n, T) & fol_tuple(D, n, r)) implies model_output(D, T, r))
+  proof
+    thus thesis by ModelFunctionRead;
+  end;
+  Read: model_output(D, T, r)
+  proof
+    thus thesis by Domain, Law;
+  end;
+  Found: (ex v being set st v in model_holder(v) & fol_value(T, r, v) & v in D)
+  proof
+    thus thesis by Read, ModelOutputDef, ModelHolderDef;
+  end;
+  Each: (for v being set st v in model_holder(v) holds (fol_value(T, r, v) & v in D)
+    implies model_index_total(term_composition(C, D, Q, T), x))
+  proof
+    let v be set;
+    assume Guard: v in model_holder(v);
+    assume Row: fol_value(T, r, v) & v in D;
+    Witness: (ex s being set st fol_value(Q, x, s) & fol_value(T, s, v))
+    proof
+      take r;
+      thus thesis by Argument, Row;
+    end;
+    Hit: term_path(Q, T, x, v)
+    proof
+      thus thesis by Witness, TermPathDef;
+    end;
+    Lookup: (fol_value(term_composition(C, D, Q, T), x, v) iff
+      x in C & v in D & term_path(Q, T, x, v))
+    proof
+      thus thesis by ModelCompositionCell;
+    end;
+    Stored: (ex w being set st fol_value(term_composition(C, D, Q, T), x, w))
+    proof
+      take v;
+      thus thesis by Key, Row, Hit, Lookup;
+    end;
+    thus thesis by Stored, ModelIndexTotalDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem ModelComposedSingle:
+  for C, D, Q, T, n, x, r being set st fol_graph(Q, C) & x in C &
+    fol_value(Q, x, r) & fol_tuple(D, n, r) & fol_function_table(D, n, T)
+  holds model_functional(term_composition(C, D, Q, T), x)
+proof
+  let C, D, Q, T, n, x, r be set;
+  assume Input: fol_graph(Q, C) & x in C & fol_value(Q, x, r) &
+    fol_tuple(D, n, r) & fol_function_table(D, n, T);
+  Index: (fol_graph(Q, C) & x in C & fol_value(Q, x, r))
+  proof
+    thus thesis by Input;
+  end;
+  Domain: (fol_function_table(D, n, T) & fol_tuple(D, n, r))
+  proof
+    thus thesis by Input;
+  end;
+  Output: model_output(D, T, r)
+  proof
+    Law: ((fol_function_table(D, n, T) & fol_tuple(D, n, r)) implies model_output(D, T, r))
+    proof
+      thus thesis by ModelFunctionRead;
+    end;
+    thus thesis by Domain, Law;
+  end;
+  ToTable: (for v being set st fol_value(term_composition(C, D, Q, T), x, v)
+    holds fol_value(T, r, v))
+  proof
+    let v be set;
+    assume Row: fol_value(term_composition(C, D, Q, T), x, v);
+    Lookup: (fol_value(term_composition(C, D, Q, T), x, v) iff
+      x in C & v in D & term_path(Q, T, x, v))
+    proof
+      thus thesis by ModelCompositionCell;
+    end;
+    Hit: term_path(Q, T, x, v)
+    proof
+      thus thesis by Row, Lookup;
+    end;
+    Found: (ex s being set st s in model_holder(s) & fol_value(Q, x, s) & fol_value(T, s, v))
+    proof
+      thus thesis by Hit, TermPathDef, ModelHolderDef;
+    end;
+    Each: (for s being set st s in model_holder(s) holds
+      (fol_value(Q, x, s) & fol_value(T, s, v)) implies fol_value(T, r, v))
+    proof
+      let s be set;
+      assume Guard: s in model_holder(s);
+      assume Other: fol_value(Q, x, s) & fol_value(T, s, v);
+      Same: (s = r)
+      proof
+        thus thesis by Index, Other, FolGraphDef;
+      end;
+      thus thesis by Other, Same;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Single: (for v, w being set st fol_value(term_composition(C, D, Q, T), x, v) &
+    fol_value(term_composition(C, D, Q, T), x, w) holds v = w)
+  proof
+    let v, w be set;
+    assume Both: fol_value(term_composition(C, D, Q, T), x, v) &
+      fol_value(term_composition(C, D, Q, T), x, w);
+    Left: (fol_value(term_composition(C, D, Q, T), x, v) implies fol_value(T, r, v))
+    proof
+      thus thesis by ToTable;
+    end;
+    Right: (fol_value(term_composition(C, D, Q, T), x, w) implies fol_value(T, r, w))
+    proof
+      thus thesis by ToTable;
+    end;
+    Values: (fol_value(T, r, v) & fol_value(T, r, w))
+    proof
+      thus thesis by Both, Left, Right;
+    end;
+    thus thesis by Output, Values, ModelOutputDef;
+  end;
+  Point: (ex V being set st V = term_composition(C, D, Q, T) & model_functional(V, x))
+  proof
+    take term_composition(C, D, Q, T);
+    thus thesis by Single, ModelFunctionalDef;
+  end;
+  thus thesis by Point;
+end;
+
+:: Q stores only arguments, never the requested output. The length and
+:: range condition applies to every row, including at zero arity.
+definition
+  let C, D, Q, n be set;
+  private pred TermTupleGraphDef: term_tuple_graph(C, D, Q, n) means
+    fol_graph(Q, C) &
+    (for x, r being set st x in C & fol_value(Q, x, r) holds fol_tuple(D, n, r));
+end;
+
+theorem ModelCompositionGraph:
+  for C, D, Q, T, n being set st term_tuple_graph(C, D, Q, n) & fol_function_table(D, n, T)
+  holds fol_graph(term_composition(C, D, Q, T), C)
+proof
+  let C, D, Q, T, n be set;
+  assume Input: term_tuple_graph(C, D, Q, n) & fol_function_table(D, n, T);
+  Source: fol_graph(Q, C)
+  proof
+    thus thesis by Input, TermTupleGraphDef;
+  end;
+  Table: fol_function_table(D, n, T)
+  proof
+    thus thesis by Input;
+  end;
+  Members: fol_set_members(C)
+  proof
+    thus thesis by Source, FolGraphDef;
+  end;
+  Shape: (for x being set st x in C holds for v being set st v in D holds
+    ex k, y being set st k in C & lib_code(x, v) = fol_pair(k, y))
+  proof
+    let x be set;
+    assume Key: x in C;
+    let v be set;
+    assume Value: v in D;
+    take x, v;
+    thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Rows: (for z being object st z in term_composition(C, D, Q, T) holds
+    ex k, y being set st k in C & z = fol_pair(k, y))
+  proof
+    let z be object;
+    assume Member: z in term_composition(C, D, Q, T);
+    Bound: (z in lib_grid(C, D))
+    proof
+      thus thesis by Member, TermCompositionDef;
+    end;
+    thus thesis by Bound, Shape, LibGridDef;
+  end;
+  Cells: (for x being set st x in C holds
+    model_index_total(term_composition(C, D, Q, T), x) &
+    model_functional(term_composition(C, D, Q, T), x))
+  proof
+    let x be set;
+    assume Key: x in C;
+    Found: (ex r being set st r in model_holder(r) & fol_value(Q, x, r))
+    proof
+      thus thesis by Key, Source, FolGraphDef, ModelHolderDef;
+    end;
+    Each: (for r being set st r in model_holder(r) holds fol_value(Q, x, r) implies
+      model_index_total(term_composition(C, D, Q, T), x) &
+      model_functional(term_composition(C, D, Q, T), x))
+    proof
+      let r be set;
+      assume Guard: r in model_holder(r);
+      assume Row: fol_value(Q, x, r);
+      At: (x in C & ((x in C & fol_value(Q, x, r)) implies fol_tuple(D, n, r)))
+      proof
+        thus thesis by Input, Key, TermTupleGraphDef;
+      end;
+      Tuple: fol_tuple(D, n, r)
+      proof
+        thus thesis by At, Row;
+      end;
+      Total: ((x in C & fol_value(Q, x, r) & fol_tuple(D, n, r) & fol_function_table(D, n, T))
+        implies model_index_total(term_composition(C, D, Q, T), x))
+      proof
+        thus thesis by ModelComposedTotal;
+      end;
+      Single: ((fol_graph(Q, C) & x in C & fol_value(Q, x, r) & fol_tuple(D, n, r) &
+        fol_function_table(D, n, T)) implies model_functional(term_composition(C, D, Q, T), x))
+      proof
+        thus thesis by ModelComposedSingle;
+      end;
+      Exists: model_index_total(term_composition(C, D, Q, T), x)
+      proof
+        thus thesis by Key, Row, Tuple, Table, Total;
+      end;
+      Unique: model_functional(term_composition(C, D, Q, T), x)
+      proof
+        thus thesis by Source, Key, Row, Tuple, Table, Single;
+      end;
+      thus thesis by Exists, Unique;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Members, Rows, Cells, ModelIndexTotalDef, ModelFunctionalDef, FolGraphDef;
+end;
+
+:: A particular interpretation lookup supplies a strict term prior in
+:: the actual pushed graph. Other matching prior witnesses may exist.
+theorem ModelCompositionPrior:
+  for C, D, Q, T, E, H, i, d, t, g, b, x, r, v being set st
+    fol_value(E, i, fol_judgement(fol_zero, d, t)) &
+    x = fol_pair(g, b) & x in C & fol_value(Q, x, r) & fol_value(T, r, v) & v in D
+  holds fol_semantic_prior(E, pilot_push(H, i, term_composition(C, D, Q, T)),
+    pilot_succ(i), fol_zero, d, t, g, b, v)
+proof
+  let C, D, Q, T, E, H, i, d, t, g, b, x, r, v be set;
+  assume Input: fol_value(E, i, fol_judgement(fol_zero, d, t)) &
+    x = fol_pair(g, b) & x in C & fol_value(Q, x, r) & fol_value(T, r, v) & v in D;
+  Syntax: fol_value(E, i, fol_judgement(fol_zero, d, t))
+  proof
+    thus thesis by Input;
+  end;
+  Key: (x = fol_pair(g, b) & x in C & v in D)
+  proof
+    thus thesis by Input;
+  end;
+  Path: (ex s being set st fol_value(Q, x, s) & fol_value(T, s, v))
+  proof
+    take r;
+    thus thesis by Input;
+  end;
+  Hit: term_path(Q, T, x, v)
+  proof
+    thus thesis by Path, TermPathDef;
+  end;
+  Lookup: (fol_value(term_composition(C, D, Q, T), x, v) iff
+    x in C & v in D & term_path(Q, T, x, v))
+  proof
+    thus thesis by ModelCompositionCell;
+  end;
+  Cell: fol_value(term_composition(C, D, Q, T), fol_pair(g, b), v)
+  proof
+    thus thesis by Key, Hit, Lookup;
+  end;
+  Read: fol_table_value(term_composition(C, D, Q, T), fol_zero, g, b, v)
+  proof
+    thus thesis by Cell, FolTableValueDef;
+  end;
+  At: fol_value(pilot_push(H, i, term_composition(C, D, Q, T)), i, term_composition(C, D, Q, T))
+  proof
+    thus thesis by FolValueDef, FolPairDef, PilotPushDef, PilotCodeDef, PilotMembersDef;
+  end;
+  Before: (i in pilot_succ(i))
+  proof
+    thus thesis by PilotSuccDef;
+  end;
+  Witness: (ex j, W being set st j in pilot_succ(i) &
+    fol_value(E, j, fol_judgement(fol_zero, d, t)) &
+    fol_value(pilot_push(H, i, term_composition(C, D, Q, T)), j, W) &
+    fol_table_value(W, fol_zero, g, b, v))
+  proof
+    take i, term_composition(C, D, Q, T);
+    thus thesis by Before, Syntax, At, Read;
+  end;
+  thus thesis by Witness, FolSemanticPriorDef;
+end;
+
+:: Recover the interpretation read for the specified argument tuple
+:: from any actual read of the result. The key need not be assumed in C.
+theorem ModelCompositionRead:
+  for C, D, Q, T, g, b, x, r, v being set st fol_graph(Q, C) &
+    x = fol_pair(g, b) & fol_value(Q, x, r) &
+    fol_table_value(term_composition(C, D, Q, T), fol_zero, g, b, v)
+  holds x in C & v in D & fol_value(T, r, v)
+proof
+  let C, D, Q, T, g, b, x, r, v be set;
+  assume Input: fol_graph(Q, C) & x = fol_pair(g, b) & fol_value(Q, x, r) &
+    fol_table_value(term_composition(C, D, Q, T), fol_zero, g, b, v);
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  Pair: fol_value(term_composition(C, D, Q, T), fol_pair(g, b), v)
+  proof
+    thus thesis by Input, Distinct, FolTableValueDef;
+  end;
+  Key: fol_value(term_composition(C, D, Q, T), x, v)
+  proof
+    thus thesis by Input, Pair;
+  end;
+  Lookup: (fol_value(term_composition(C, D, Q, T), x, v) iff
+    x in C & v in D & term_path(Q, T, x, v))
+  proof
+    thus thesis by ModelCompositionCell;
+  end;
+  Bound: (x in C & v in D)
+  proof
+    thus thesis by Key, Lookup;
+  end;
+  Index: (fol_graph(Q, C) & x in C & fol_value(Q, x, r))
+  proof
+    thus thesis by Input, Bound;
+  end;
+  Hit: term_path(Q, T, x, v)
+  proof
+    thus thesis by Key, Lookup;
+  end;
+  Found: (ex s being set st s in model_holder(s) & fol_value(Q, x, s) & fol_value(T, s, v))
+  proof
+    thus thesis by Hit, TermPathDef, ModelHolderDef;
+  end;
+  Each: (for s being set st s in model_holder(s) holds
+    (fol_value(Q, x, s) & fol_value(T, s, v)) implies fol_value(T, r, v))
+  proof
+    let s be set;
+    assume Guard: s in model_holder(s);
+    assume Other: fol_value(Q, x, s) & fol_value(T, s, v);
+    Same: (s = r)
+    proof
+      thus thesis by Index, Other, FolGraphDef;
+    end;
+    thus thesis by Other, Same;
+  end;
+  Value: fol_value(T, r, v)
+  proof
+    thus thesis by Found, Each;
+  end;
+  Actual: (ex y being set st y = v & x in C & y in D & fol_value(T, r, y))
+  proof
+    take v;
+    thus thesis by Bound, Value;
+  end;
+  thus thesis by Actual;
+end;
+
+:: The third disjunct of ModelTermTestDef is witnessed in the extended
+:: history, at the original strict cut. No agreement assumption is used.
+theorem ModelWrittenApplication:
+  for D, U, E, H, i, d, g, b, f, a, n, r, T, t, v, V being set st
+    t = fol_app(f, a) & fol_value(U, f, T) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n, r) & fol_value(T, r, v)
+  holds model_term_test(D, U, E, pilot_push(H, i, V), i, d, g, b, t, v)
+proof
+  let D, U, E, H, i, d, g, b, f, a, n, r, T, t, v, V be set;
+  assume Input: t = fol_app(f, a) & fol_value(U, f, T) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n, r) & fol_value(T, r, v);
+  Symbol: (t = fol_app(f, a) & fol_value(U, f, T) & fol_value(T, r, v))
+  proof
+    thus thesis by Input;
+  end;
+  Args: fol_semantic_args(D, E, H, i, d, g, b, a, n, r)
+  proof
+    thus thesis by Input;
+  end;
+  List: fol_sequence(a, n)
+  proof
+    thus thesis by Args, FolSemanticArgsDef;
+  end;
+  Rows: (for j, W being set st j in i & fol_value(H, j, W) holds
+    fol_value(pilot_push(H, i, V), j, W))
+  proof
+    let j, W be set;
+    assume Old: j in i & fol_value(H, j, W);
+    thus thesis by Old, FolValueDef, PilotPushDef;
+  end;
+  Copy: lib_row_transfer(H, pilot_push(H, i, V), i)
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Self: fol_subset(i, i)
+  proof
+    thus thesis by FolSubsetDef;
+  end;
+  Law: ((lib_row_transfer(H, pilot_push(H, i, V), i) & fol_subset(i, i) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n, r)) implies
+    fol_semantic_args(D, E, pilot_push(H, i, V), i, d, g, b, a, n, r))
+  proof
+    thus thesis by ModelArgsTransfer;
+  end;
+  New: fol_semantic_args(D, E, pilot_push(H, i, V), i, d, g, b, a, n, r)
+  proof
+    thus thesis by Copy, Self, Args, Law;
+  end;
+  Witness: (ex h, c, m, s, W being set st t = fol_app(h, c) &
+    fol_sequence(c, m) & fol_value(U, h, W) &
+    fol_semantic_args(D, E, pilot_push(H, i, V), i, d, g, b, c, m, s) & fol_value(W, s, v))
+  proof
+    take f, a, n, r, T;
+    thus thesis by Symbol, List, New;
+  end;
+  thus thesis by Witness, ModelTermTestDef;
+end;
+
+:: Supply the selected tuple in Q at this key. Recover all the data
+:: needed for comparing this read with an independent application.
+theorem ModelSelectedApplication:
+  for C, D, G, Q, U, E, H, i, d, g, b, x, f, a, n, T, t, v being set st
+    model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, i, d, a, n) & t = fol_app(f, a) & fol_value(U, f, T) &
+    fol_graph(Q, C) & x = fol_pair(g, b) &
+    fol_value(Q, x, model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)) &
+    fol_table_value(term_composition(C, D, Q, T), fol_zero, g, b, v)
+  holds ex V, r being set st V = term_composition(C, D, Q, T) &
+    r = model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n, r) & fol_value(T, r, v) & v in D &
+    model_term_test(D, U, E, pilot_push(H, i, V), i, d, g, b, t, v)
+proof
+  let C, D, G, Q, U, E, H, i, d, g, b, x, f, a, n, T, t, v be set;
+  assume Input: model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, i, d, a, n) & t = fol_app(f, a) & fol_value(U, f, T) &
+    fol_graph(Q, C) & x = fol_pair(g, b) &
+    fol_value(Q, x, model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)) &
+    fol_table_value(term_composition(C, D, Q, T), fol_zero, g, b, v);
+  Coverage: (model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, i, d, a, n))
+  proof
+    thus thesis by Input;
+  end;
+  Construct: ((model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, i, d, a, n)) implies fol_semantic_args(D, E, H, i, d, g, b, a, n,
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)))
+  proof
+    thus thesis by ModelConstructArguments;
+  end;
+  Args: fol_semantic_args(D, E, H, i, d, g, b, a, n,
+    model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n))
+  proof
+    thus thesis by Coverage, Construct;
+  end;
+  Data: (fol_graph(Q, C) & x = fol_pair(g, b) &
+    fol_value(Q, x, model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)) &
+    fol_table_value(term_composition(C, D, Q, T), fol_zero, g, b, v))
+  proof
+    thus thesis by Input;
+  end;
+  Lookup: ((fol_graph(Q, C) & x = fol_pair(g, b) &
+    fol_value(Q, x, model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)) &
+    fol_table_value(term_composition(C, D, Q, T), fol_zero, g, b, v)) implies
+    x in C & v in D & fol_value(T, model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n), v))
+  proof
+    thus thesis by ModelCompositionRead;
+  end;
+  Output: (v in D & fol_value(T, model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n), v))
+  proof
+    thus thesis by Data, Lookup;
+  end;
+  Symbol: (t = fol_app(f, a) & fol_value(U, f, T))
+  proof
+    thus thesis by Input;
+  end;
+  Law: ((t = fol_app(f, a) & fol_value(U, f, T) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n,
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)) &
+    fol_value(T, model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n), v)) implies
+    model_term_test(D, U, E, pilot_push(H, i, term_composition(C, D, Q, T)), i, d, g, b, t, v))
+  proof
+    thus thesis by ModelWrittenApplication;
+  end;
+  take term_composition(C, D, Q, T), model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n);
+  thus thesis by Symbol, Args, Output, Law;
+end;
+
+:: The argument graphs may use different occurrences at every position.
+:: This is a condition on the inputs to composition, before applying T.
+definition
+  let C, Q, D, E, H, i, d, a, n be set;
+  private pred TermArgumentsDef: term_arguments(C, Q, D, E, H, i, d, a, n) means
+    fol_graph(Q, C) &
+    (for x, g, b, r being set st x in C & x = fol_pair(g, b) & fol_value(Q, x, r)
+      holds fol_semantic_args(D, E, H, i, d, g, b, a, n, r));
+end;
+
+theorem ModelArgumentGraphCell:
+  for C, Q, R, D, G, E, H, i, F, J, k, d, a, n, x, r, s being set st
+    eval_space(D, G, d, C) & model_inputs(D, G, E, H, i, F, J, k) &
+    term_arguments(C, Q, D, E, H, i, d, a, n) &
+    term_arguments(C, R, D, F, J, k, d, a, n) &
+    x in C & fol_value(Q, x, r) & fol_value(R, x, s)
+  holds r = s
+proof
+  let C, Q, R, D, G, E, H, i, F, J, k, d, a, n, x, r, s be set;
+  assume Input: eval_space(D, G, d, C) & model_inputs(D, G, E, H, i, F, J, k) &
+    term_arguments(C, Q, D, E, H, i, d, a, n) &
+    term_arguments(C, R, D, F, J, k, d, a, n) &
+    x in C & fol_value(Q, x, r) & fol_value(R, x, s);
+  Earlier: model_inputs(D, G, E, H, i, F, J, k)
+  proof
+    thus thesis by Input;
+  end;
+  Left: term_arguments(C, Q, D, E, H, i, d, a, n)
+  proof
+    thus thesis by Input;
+  end;
+  Right: term_arguments(C, R, D, F, J, k, d, a, n)
+  proof
+    thus thesis by Input;
+  end;
+  Rows: (x in C & fol_value(Q, x, r) & fol_value(R, x, s))
+  proof
+    thus thesis by Input;
+  end;
+  Key: (x in C iff eval_environment(x, D, G, d))
+  proof
+    thus thesis by Input, EvalSpaceDef;
+  end;
+  Valid: eval_environment(x, D, G, d)
+  proof
+    thus thesis by Rows, Key;
+  end;
+  Pair: (ex g, b being set st g in model_holder(g) & b in model_second(g, b) &
+    x = fol_pair(g, b) & fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by Valid, EvalEnvironmentDef, ModelHolderDef, ModelSecondDef;
+  end;
+  Each: (for g being set st g in model_holder(g) holds for b being set st
+    b in model_second(g, b) holds (x = fol_pair(g, b) & fol_environment(D, G, d, g, b))
+      implies r = s)
+  proof
+    let g be set;
+    assume First: g in model_holder(g);
+    let b be set;
+    assume Second: b in model_second(g, b);
+    assume Env: x = fol_pair(g, b) & fol_environment(D, G, d, g, b);
+    At: (fol_environment(D, G, d, g, b) &
+      (fol_environment(D, G, d, g, b) implies model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+        model_formula_rows(E, H, i, F, J, k, d, a, g, b)))
+    proof
+      thus thesis by Earlier, Env, ModelInputsDef;
+    end;
+    Strict: model_prior_agreement(E, H, i, F, J, k, d, g, b)
+    proof
+      thus thesis by At;
+    end;
+    One: (x in C & ((x in C & x = fol_pair(g, b) & fol_value(Q, x, r)) implies
+      fol_semantic_args(D, E, H, i, d, g, b, a, n, r)))
+    proof
+      thus thesis by Rows, Left, TermArgumentsDef;
+    end;
+    Other: (x in C & ((x in C & x = fol_pair(g, b) & fol_value(R, x, s)) implies
+      fol_semantic_args(D, F, J, k, d, g, b, a, n, s)))
+    proof
+      thus thesis by Rows, Right, TermArgumentsDef;
+    end;
+    Args: (fol_semantic_args(D, E, H, i, d, g, b, a, n, r) &
+      fol_semantic_args(D, F, J, k, d, g, b, a, n, s))
+    proof
+      thus thesis by Rows, Env, One, Other;
+    end;
+    Rule: ((model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+      fol_semantic_args(D, E, H, i, d, g, b, a, n, r) &
+      fol_semantic_args(D, F, J, k, d, g, b, a, n, s)) implies r = s)
+    proof
+      thus thesis by ModelSemanticArgsAgreement;
+    end;
+    Same: (ex y being set st y = r & y = s)
+    proof
+      take r;
+      thus thesis by Strict, Args, Rule;
+    end;
+    thus thesis by Same;
+  end;
+  thus thesis by Pair, Each;
+end;
+
+:: Read a second interpretation witness at the right input tuple.
+:: Transport it into a strict prior for the left application. Compare
+:: against every read of the new table, without quantifying over older
+:: occurrences of the application itself.
+theorem ModelTransportOutput:
+  for C, Q, D, U, A, f, T, W, n, E, H, i, d, a, g, b, x, r, w being set st
+    fol_value(E, i, fol_judgement(fol_zero, d, fol_app(f, a))) &
+    fol_graph(U, A) & fol_value(U, f, T) & fol_value(U, f, W) &
+    fol_function_table(D, n, T) & fol_value(W, r, w) &
+    fol_graph(Q, C) & x = fol_pair(g, b) & x in C & fol_value(Q, x, r)
+  holds ex V being set st V = term_composition(C, D, Q, T) & w in D &
+    fol_semantic_prior(E, pilot_push(H, i, V), pilot_succ(i), fol_zero, d, fol_app(f, a), g, b, w) &
+    (for v being set st fol_table_value(V, fol_zero, g, b, v) holds v = w)
+proof
+  let C, Q, D, U, A, f, T, W, n, E, H, i, d, a, g, b, x, r, w be set;
+  assume Input: fol_value(E, i, fol_judgement(fol_zero, d, fol_app(f, a))) &
+    fol_graph(U, A) & fol_value(U, f, T) & fol_value(U, f, W) &
+    fol_function_table(D, n, T) & fol_value(W, r, w) &
+    fol_graph(Q, C) & x = fol_pair(g, b) & x in C & fol_value(Q, x, r);
+  Symbol: (fol_graph(U, A) & fol_value(U, f, T) & fol_value(U, f, W))
+  proof
+    thus thesis by Input;
+  end;
+  Lookup: (fol_graph(U, A) implies (fol_value(U, f, T) implies f in A) &
+    ((fol_value(U, f, T) & fol_value(U, f, W)) implies T = W))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Same: (T = W)
+  proof
+    thus thesis by Symbol, Lookup;
+  end;
+  Other: fol_value(W, r, w)
+  proof
+    thus thesis by Input;
+  end;
+  Actual: (ex S being set st S = T & fol_value(S, r, w))
+  proof
+    take W;
+    thus thesis by Other, Same;
+  end;
+  Row: fol_value(T, r, w)
+  proof
+    thus thesis by Actual;
+  end;
+  Table: fol_function_table(D, n, T)
+  proof
+    thus thesis by Input;
+  end;
+  Output: (fol_function_table(D, n, T) & fol_value(T, r, w))
+  proof
+    thus thesis by Table, Row;
+  end;
+  Cell: ((fol_function_table(D, n, T) & fol_value(T, r, w)) implies
+    fol_tuple(D, n, r) & w in D)
+  proof
+    thus thesis by ModelFunctionCell;
+  end;
+  Range: (fol_tuple(D, n, r) & w in D)
+  proof
+    thus thesis by Output, Cell;
+  end;
+  Data: (fol_graph(Q, C) & x = fol_pair(g, b) & fol_value(Q, x, r))
+  proof
+    thus thesis by Input;
+  end;
+  Syntax: (fol_value(E, i, fol_judgement(fol_zero, d, fol_app(f, a))) & x in C)
+  proof
+    thus thesis by Input;
+  end;
+  Point: (fol_value(E, i, fol_judgement(fol_zero, d, fol_app(f, a))) &
+    x = fol_pair(g, b) & x in C & fol_value(Q, x, r) & fol_value(T, r, w) & w in D)
+  proof
+    thus thesis by Syntax, Data, Row, Range;
+  end;
+  Write: ((fol_value(E, i, fol_judgement(fol_zero, d, fol_app(f, a))) &
+    x = fol_pair(g, b) & x in C & fol_value(Q, x, r) & fol_value(T, r, w) & w in D) implies
+    fol_semantic_prior(E, pilot_push(H, i, term_composition(C, D, Q, T)),
+      pilot_succ(i), fol_zero, d, fol_app(f, a), g, b, w))
+  proof
+    thus thesis by ModelCompositionPrior;
+  end;
+  Prior: fol_semantic_prior(E, pilot_push(H, i, term_composition(C, D, Q, T)),
+    pilot_succ(i), fol_zero, d, fol_app(f, a), g, b, w)
+  proof
+    thus thesis by Point, Write;
+  end;
+  Unique: (for v being set st fol_table_value(term_composition(C, D, Q, T), fol_zero, g, b, v)
+    holds v = w)
+  proof
+    let v be set;
+    assume Read: fol_table_value(term_composition(C, D, Q, T), fol_zero, g, b, v);
+    Rule: ((fol_graph(Q, C) & x = fol_pair(g, b) & fol_value(Q, x, r) &
+      fol_table_value(term_composition(C, D, Q, T), fol_zero, g, b, v)) implies
+      x in C & v in D & fol_value(T, r, v))
+    proof
+      thus thesis by ModelCompositionRead;
+    end;
+    Value: fol_value(T, r, v)
+    proof
+      thus thesis by Data, Read, Rule;
+    end;
+    Function: ((fol_function_table(D, n, T) & fol_tuple(D, n, r)) implies model_output(D, T, r))
+    proof
+      thus thesis by ModelFunctionRead;
+    end;
+    At: model_output(D, T, r)
+    proof
+      thus thesis by Output, Range, Function;
+    end;
+    thus thesis by At, Row, Value, ModelOutputDef;
+  end;
+  take term_composition(C, D, Q, T);
+  thus thesis by Prior, Range, Unique;
+end;
+
+:: Independent variable rows need only agree with the source at this
+:: key. Neither candidate has to be functional elsewhere.
+definition
+  let D, V, W, g, b, T, x be set;
+  private pred TermSharedDef: term_shared(D, V, W, g, b, T, x) means
+    ex v being set st v in D & fol_value(T, x, v) &
+      fol_table_value(V, fol_zero, g, b, v) & fol_table_value(W, fol_zero, g, b, v);
+end;
+
+theorem ModelSourceAgreement:
+  for D, V, W, g, b, T, x being set st model_output(D, T, x) &
+    term_source(D, V, g, b, T, x) & term_source(D, W, g, b, T, x)
+  holds (ex v being set st v in D & fol_value(T, x, v) &
+      fol_table_value(V, fol_zero, g, b, v) & fol_table_value(W, fol_zero, g, b, v)) &
+    (for v, w being set st fol_table_value(V, fol_zero, g, b, v) &
+      fol_table_value(W, fol_zero, g, b, w) holds v = w)
+proof
+  let D, V, W, g, b, T, x be set;
+  assume Input: model_output(D, T, x) &
+    term_source(D, V, g, b, T, x) & term_source(D, W, g, b, T, x);
+  Output: model_output(D, T, x)
+  proof
+    thus thesis by Input;
+  end;
+  First: term_source(D, V, g, b, T, x)
+  proof
+    thus thesis by Input;
+  end;
+  Second: term_source(D, W, g, b, T, x)
+  proof
+    thus thesis by Input;
+  end;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  Found: (ex v being set st v in model_holder(v) & fol_value(T, x, v) & v in D)
+  proof
+    thus thesis by Output, ModelOutputDef, ModelHolderDef;
+  end;
+  Each: (for v being set st v in model_holder(v) holds (fol_value(T, x, v) & v in D) implies
+    term_shared(D, V, W, g, b, T, x))
+  proof
+    let v be set;
+    assume Guard: v in model_holder(v);
+    assume Row: fol_value(T, x, v) & v in D;
+    Left: (fol_value(V, fol_pair(g, b), v) iff v in D & fol_value(T, x, v))
+    proof
+      thus thesis by First, TermSourceDef;
+    end;
+    Right: (fol_value(W, fol_pair(g, b), v) iff v in D & fol_value(T, x, v))
+    proof
+      thus thesis by Second, TermSourceDef;
+    end;
+    Both: (fol_value(V, fol_pair(g, b), v) & fol_value(W, fol_pair(g, b), v))
+    proof
+      thus thesis by Row, Left, Right;
+    end;
+    Witness: (ex y being set st y in D & fol_value(T, x, y) &
+      fol_table_value(V, fol_zero, g, b, y) & fol_table_value(W, fol_zero, g, b, y))
+    proof
+      take v;
+      thus thesis by Row, Both, FolTableValueDef;
+    end;
+    thus thesis by Witness, TermSharedDef;
+  end;
+  Exists: term_shared(D, V, W, g, b, T, x)
+  proof
+    thus thesis by Found, Each;
+  end;
+  Unique: (for v, w being set st fol_table_value(V, fol_zero, g, b, v) &
+    fol_table_value(W, fol_zero, g, b, w) holds v = w)
+  proof
+    let v, w be set;
+    assume Both: fol_table_value(V, fol_zero, g, b, v) & fol_table_value(W, fol_zero, g, b, w);
+    Rows: (fol_value(V, fol_pair(g, b), v) & fol_value(W, fol_pair(g, b), w))
+    proof
+      thus thesis by Both, Distinct, FolTableValueDef;
+    end;
+    Left: (fol_value(V, fol_pair(g, b), v) iff v in D & fol_value(T, x, v))
+    proof
+      thus thesis by First, TermSourceDef;
+    end;
+    Right: (fol_value(W, fol_pair(g, b), w) iff w in D & fol_value(T, x, w))
+    proof
+      thus thesis by Second, TermSourceDef;
+    end;
+    Values: (fol_value(T, x, v) & fol_value(T, x, w))
+    proof
+      thus thesis by Rows, Left, Right;
+    end;
+    thus thesis by Output, Values, ModelOutputDef;
+  end;
+  thus thesis by Exists, Unique, TermSharedDef;
+end;
+
+:: The keys of the interpretation table bound the selected tuples.
+:: This projection uses T, never a semantic term table.
+theorem ModelTupleKey:
+  for D, n, T, r being set st fol_function_table(D, n, T) & fol_tuple(D, n, r)
+  holds r in model_keys(T)
+proof
+  let D, n, T, r be set;
+  assume Input: fol_function_table(D, n, T) & fol_tuple(D, n, r);
+  Law: ((fol_function_table(D, n, T) & fol_tuple(D, n, r)) implies model_output(D, T, r))
+  proof
+    thus thesis by ModelFunctionRead;
+  end;
+  Read: model_output(D, T, r)
+  proof
+    thus thesis by Input, Law;
+  end;
+  Found: (ex v being set st v in model_holder(v) & fol_value(T, r, v) & v in D)
+  proof
+    thus thesis by Read, ModelOutputDef, ModelHolderDef;
+  end;
+  Each: (for v being set st v in model_holder(v) holds (fol_value(T, r, v) & v in D)
+    implies r in model_keys(T))
+  proof
+    let v be set;
+    assume Guard: v in model_holder(v);
+    assume Row: fol_value(T, r, v) & v in D;
+    Stored: (ex w being set st lib_code(r, w) in T)
+    proof
+      take v;
+      thus thesis by Row, FolValueDef, LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    thus thesis by Stored, ModelKeysDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+definition
+  let D, R, H, i, n, x, r be set;
+  private pred TermPickDef: term_pick(D, R, H, i, n, x, r) means
+    ex g, b being set st x = lib_code(g, b) & r = model_arguments(D, R, H, i, g, b, n);
+end;
+
+definition
+  let C, D, R, H, i, n, T be set;
+  private func TermInputsDef: term_inputs(C, D, R, H, i, n, T) -> set means
+    for z being object holds z in it iff z in lib_grid(C, model_keys(T)) &
+      (ex x, r being set st z = lib_code(x, r) & term_pick(D, R, H, i, n, x, r));
+end;
+
+theorem ModelInputCell:
+  for C, D, R, H, i, n, T, x, r being set holds
+    (fol_value(term_inputs(C, D, R, H, i, n, T), x, r) iff
+      x in C & r in model_keys(T) & term_pick(D, R, H, i, n, x, r))
+  by FolValueDef, TermInputsDef, LibGridDef, FolPairDef, LibCodeDef, LibMembersDef;
+
+theorem ModelPickedTuple:
+  for D, R, H, i, n, g, b, r being set holds
+    (term_pick(D, R, H, i, n, fol_pair(g, b), r) iff r = model_arguments(D, R, H, i, g, b, n))
+  by TermPickDef, LibCodeDef, LibMembersDef, FolPairDef;
+
+:: Given a single valid key and the selected tuple, prove exact lookup
+:: of that tuple including absence of every other row at this key.
+theorem ModelInputAt:
+  for C, D, R, H, i, n, T, x, g, b, r being set st x in C & x = fol_pair(g, b) &
+    r = model_arguments(D, R, H, i, g, b, n) & fol_tuple(D, n, r) & fol_function_table(D, n, T)
+  holds fol_value(term_inputs(C, D, R, H, i, n, T), x, r) &
+    (for s being set st fol_value(term_inputs(C, D, R, H, i, n, T), x, s) holds s = r)
+proof
+  let C, D, R, H, i, n, T, x, g, b, r be set;
+  assume Input: x in C & x = fol_pair(g, b) & r = model_arguments(D, R, H, i, g, b, n) &
+    fol_tuple(D, n, r) & fol_function_table(D, n, T);
+  Key: (x in C & x = fol_pair(g, b))
+  proof
+    thus thesis by Input;
+  end;
+  Choice: (r = model_arguments(D, R, H, i, g, b, n))
+  proof
+    thus thesis by Input;
+  end;
+  Bound: (r in model_keys(T))
+  proof
+    Law: ((fol_function_table(D, n, T) & fol_tuple(D, n, r)) implies r in model_keys(T))
+    proof
+      thus thesis by ModelTupleKey;
+    end;
+    thus thesis by Input, Law;
+  end;
+  Pick: (term_pick(D, R, H, i, n, fol_pair(g, b), r) iff r = model_arguments(D, R, H, i, g, b, n))
+  proof
+    thus thesis by ModelPickedTuple;
+  end;
+  Selected: term_pick(D, R, H, i, n, x, r)
+  proof
+    thus thesis by Pick, Key, Choice;
+  end;
+  Lookup: (fol_value(term_inputs(C, D, R, H, i, n, T), x, r) iff
+    x in C & r in model_keys(T) & term_pick(D, R, H, i, n, x, r))
+  proof
+    thus thesis by ModelInputCell;
+  end;
+  Stored: fol_value(term_inputs(C, D, R, H, i, n, T), x, r)
+  proof
+    thus thesis by Key, Bound, Selected, Lookup;
+  end;
+  Only: (for s being set st fol_value(term_inputs(C, D, R, H, i, n, T), x, s) holds s = r)
+  proof
+    let s be set;
+    assume Row: fol_value(term_inputs(C, D, R, H, i, n, T), x, s);
+    Cell: (fol_value(term_inputs(C, D, R, H, i, n, T), x, s) iff
+      x in C & s in model_keys(T) & term_pick(D, R, H, i, n, x, s))
+    proof
+      thus thesis by ModelInputCell;
+    end;
+    Other: term_pick(D, R, H, i, n, fol_pair(g, b), s)
+    proof
+      thus thesis by Row, Cell, Key;
+    end;
+    Rule: (term_pick(D, R, H, i, n, fol_pair(g, b), s) iff s = model_arguments(D, R, H, i, g, b, n))
+    proof
+      thus thesis by ModelPickedTuple;
+    end;
+    Common: (ex y being set st y = s & y = r)
+    proof
+      take model_arguments(D, R, H, i, g, b, n);
+      thus thesis by Other, Rule, Choice;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Stored, Only;
+end;
+
+definition
+  let D, T, r, E, H, i, V, d, t, g, b be set;
+  private pred TermGeneratedDef: term_generated(D, T, r, E, H, i, V, d, t, g, b) means
+    ex v being set st v in D & fol_value(T, r, v) &
+      fol_semantic_prior(E, pilot_push(H, i, V), pilot_succ(i), fol_zero, d, t, g, b, v);
+end;
+
+:: Construct a prior without a supplied tuple graph or output value.
+:: The selected r must be a tuple, as supplied by ModelConstructArguments
+:: for the least indices under its coverage and environment premises.
+theorem ModelGeneratedPrior:
+  for C, D, R, H, i, n, T, E, d, t, g, b, x, r being set st
+    fol_value(E, i, fol_judgement(fol_zero, d, t)) & x in C & x = fol_pair(g, b) &
+    r = model_arguments(D, R, H, i, g, b, n) & fol_tuple(D, n, r) & fol_function_table(D, n, T)
+  holds ex v being set st v in D & fol_value(T, r, v) &
+    fol_semantic_prior(E, pilot_push(H, i, term_composition(C, D, term_inputs(C, D, R, H, i, n, T), T)),
+      pilot_succ(i), fol_zero, d, t, g, b, v)
+proof
+  let C, D, R, H, i, n, T, E, d, t, g, b, x, r be set;
+  assume Input: fol_value(E, i, fol_judgement(fol_zero, d, t)) & x in C & x = fol_pair(g, b) &
+    r = model_arguments(D, R, H, i, g, b, n) & fol_tuple(D, n, r) & fol_function_table(D, n, T);
+  Data: (x in C & x = fol_pair(g, b) & r = model_arguments(D, R, H, i, g, b, n) &
+    fol_tuple(D, n, r) & fol_function_table(D, n, T))
+  proof
+    thus thesis by Input;
+  end;
+  Key: (fol_value(E, i, fol_judgement(fol_zero, d, t)) & x = fol_pair(g, b) & x in C)
+  proof
+    thus thesis by Input;
+  end;
+  Pick: ((x in C & x = fol_pair(g, b) & r = model_arguments(D, R, H, i, g, b, n) &
+    fol_tuple(D, n, r) & fol_function_table(D, n, T)) implies
+    fol_value(term_inputs(C, D, R, H, i, n, T), x, r) &
+    (for s being set st fol_value(term_inputs(C, D, R, H, i, n, T), x, s) holds s = r))
+  proof
+    thus thesis by ModelInputAt;
+  end;
+  Stored: fol_value(term_inputs(C, D, R, H, i, n, T), x, r)
+  proof
+    thus thesis by Data, Pick;
+  end;
+  Domain: (fol_function_table(D, n, T) & fol_tuple(D, n, r))
+  proof
+    thus thesis by Data;
+  end;
+  Law: ((fol_function_table(D, n, T) & fol_tuple(D, n, r)) implies model_output(D, T, r))
+  proof
+    thus thesis by ModelFunctionRead;
+  end;
+  Output: model_output(D, T, r)
+  proof
+    thus thesis by Domain, Law;
+  end;
+  Found: (ex v being set st v in model_holder(v) & fol_value(T, r, v) & v in D)
+  proof
+    thus thesis by Output, ModelOutputDef, ModelHolderDef;
+  end;
+  Each: (for v being set st v in model_holder(v) holds (fol_value(T, r, v) & v in D) implies
+    term_generated(D, T, r, E, H, i, term_composition(C, D, term_inputs(C, D, R, H, i, n, T), T), d, t, g, b))
+  proof
+    let v be set;
+    assume Guard: v in model_holder(v);
+    assume Row: fol_value(T, r, v) & v in D;
+    Write: ((fol_value(E, i, fol_judgement(fol_zero, d, t)) &
+      x = fol_pair(g, b) & x in C & fol_value(term_inputs(C, D, R, H, i, n, T), x, r) &
+      fol_value(T, r, v) & v in D) implies
+      fol_semantic_prior(E, pilot_push(H, i, term_composition(C, D, term_inputs(C, D, R, H, i, n, T), T)),
+        pilot_succ(i), fol_zero, d, t, g, b, v))
+    proof
+      thus thesis by ModelCompositionPrior;
+    end;
+    Witness: (ex y being set st y in D & fol_value(T, r, y) &
+      fol_semantic_prior(E, pilot_push(H, i, term_composition(C, D, term_inputs(C, D, R, H, i, n, T), T)),
+        pilot_succ(i), fol_zero, d, t, g, b, y))
+    proof
+      take v;
+      thus thesis by Key, Stored, Row, Write;
+    end;
+    thus thesis by Witness, TermGeneratedDef;
+  end;
+  Result: term_generated(D, T, r, E, H, i, term_composition(C, D, term_inputs(C, D, R, H, i, n, T), T), d, t, g, b)
+  proof
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Result, TermGeneratedDef;
+end;
