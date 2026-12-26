@@ -1,0 +1,166 @@
+:: #39. Comparison only. See base_correspondence.md for sources and scope.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, §§13–16.
+import ..fol.syntax;
+
+:: Base ca3074d17cee8fbc40600fc5a8e624cb906375c1, foundation/src/relations.miz.
+definition
+  let A, B be set;
+  func SetIntersectionDef: set_intersection(A,B) -> set means
+    for x being object holds x in it iff x in A & x in B;
+  commutativity;
+  idempotence;
+end;
+definition
+  let a, b be object;
+  func UnorderedPairDef: unordered_pair(a,b) -> set means
+    for x being object holds x in it iff x = a or x = b;
+end;
+
+definition
+  let a, b be object;
+  func OrderedPairDef: ordered_pair(a,b) -> set equals
+    unordered_pair(unordered_pair(a,b),unordered_pair(a,a));
+end;
+
+definition
+  let A, B be set;
+  func CartesianProductDef: cartesian_product(A,B) -> set means
+    for p being object holds p in it iff
+      ex a, b being object st a in A & b in B & p = ordered_pair(a,b);
+end;
+definition
+  let R be set;
+  func GraphRangeDef: graph_range(R) -> set means
+    for b being object holds b in it iff
+      ex a being object st ordered_pair(a,b) in R;
+end;
+
+:: Exact private definitions from collection_lemmas.miz at d1f29c6.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+definition
+  let R, A be set;
+  private func LibRowsDef: lib_rows(R, A) -> set means
+    for p being object holds p in it iff p in R &
+      (ex k, v being set st k in A & p = fol_pair(k, v));
+end;
+
+definition
+  let m, B be set;
+  private func LibGridDef: lib_grid(m, B) -> set means
+    for p being object holds p in it iff
+      ex j, v being set st j in m & v in B & p = lib_code(j, v);
+end;
+
+definition
+  let a, b be object;
+  private func EcBitsDef: ec_bits(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func EcLiteralDef: ec_literal(a, b) -> set equals
+    ec_bits(ec_bits(a, b), ec_bits(a, a));
+end;
+
+definition
+  let E be set;
+  private func EcImageDef: ec_image(E) -> set means
+    for x being object holds (x in it iff ex t being object st ec_literal(t, x) in E);
+end;
+
+:: Neither projection requires a well-formed graph. In each direction
+:: the witness for the first coordinate is still an arbitrary object.
+theorem BaseRangeImage:
+  for R being set holds graph_range(R) = ec_image(R)
+proof
+  let R be set;
+  Representative: (ex S being set st S = graph_range(R) &
+    (for x being object holds (x in S iff x in ec_image(R))))
+  proof
+    take graph_range(R);
+    Members: (for x being object holds (x in graph_range(R) iff x in ec_image(R)))
+    proof
+      let x be object;
+      thus thesis by GraphRangeDef, EcImageDef, OrderedPairDef, UnorderedPairDef,
+        EcLiteralDef, EcBitsDef;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Representative;
+end;
+
+:: Base quantifies over objects, lib_grid over sets. Require set witnesses
+:: from both carriers, without requiring either carrier to be finite.
+theorem BaseProductGrid:
+  for A, B being set st fol_set_members(A) & fol_set_members(B) holds
+    cartesian_product(A, B) = lib_grid(A, B)
+proof
+  let A, B be set;
+  assume Carriers: fol_set_members(A) & fol_set_members(B);
+  Representative: (ex S being set st S = cartesian_product(A, B) &
+    (for p being object holds (p in S iff p in lib_grid(A, B))))
+  proof
+    take cartesian_product(A, B);
+    Members: (for p being object holds (p in cartesian_product(A, B) iff p in lib_grid(A, B)))
+    proof
+      let p be object;
+      thus thesis by Carriers, FolSetMembersDef, CartesianProductDef, LibGridDef,
+        OrderedPairDef, UnorderedPairDef, LibCodeDef, LibMembersDef;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Representative;
+end;
+
+:: A member of the intersection is an old row, hence has set
+:: coordinates. Conversely each retained row supplies its own range
+:: witness. Equality alone does not require B to be a subdomain.
+theorem BaseRestrictionRows:
+  for R, A, B being set st fol_graph(R, A) holds
+    set_intersection(R, cartesian_product(B, graph_range(R))) = lib_rows(R, B)
+proof
+  let R, A, B be set;
+  assume Graph: fol_graph(R, A);
+  Representative: (ex S being set st S = set_intersection(R, cartesian_product(B, graph_range(R))) &
+    (for p being object holds (p in S iff p in lib_rows(R, B))))
+  proof
+    take set_intersection(R, cartesian_product(B, graph_range(R)));
+    Members: (for p being object holds
+      (p in set_intersection(R, cartesian_product(B, graph_range(R))) iff p in lib_rows(R, B)))
+    proof
+      let p be object;
+      thus thesis by Graph, FolGraphDef, FolPairDef, LibRowsDef, SetIntersectionDef,
+        CartesianProductDef, GraphRangeDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Representative;
+end;
+
+:: On a subdomain the common cut is total and single-valued. The
+:: biconditional also excludes every old value at a discarded key.
+theorem BaseRestrictionGraph:
+  for R, A, B being set st fol_graph(R, A) & fol_subset(B, A) holds
+    ex T being set st T = set_intersection(R, cartesian_product(B, graph_range(R))) &
+      fol_graph(T, B) &
+      (for i, x being set holds (fol_value(T, i, x) iff i in B & fol_value(R, i, x)))
+proof
+  let R, A, B be set;
+  assume Input: fol_graph(R, A) & fol_subset(B, A);
+  take set_intersection(R, cartesian_product(B, graph_range(R)));
+  thus thesis by Input, FolGraphDef, FolSetMembersDef, FolSubsetDef, FolValueDef,
+    FolPairDef, SetIntersectionDef, CartesianProductDef, GraphRangeDef,
+    OrderedPairDef, UnorderedPairDef;
+end;
