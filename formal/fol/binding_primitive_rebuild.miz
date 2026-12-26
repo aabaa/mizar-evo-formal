@@ -1,0 +1,343 @@
+:: ASSURE-06/v1 (#39), FOL-02/v1. Assembly in binding_primitive_rebuild.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 12-14, 16.
+import .syntax;
+import .binding;
+import ..foundation.integers;
+import ..foundation.collections;
+
+:: The only position is zero. A constructor must justify this row
+:: independently of any earlier judgements.
+definition
+  let s, c, t be set;
+  private pred BindingPrimitiveStartDef: binding_primitive_start(s, c, t) means
+    for D being set st fol_value(D, fol_zero, fol_rewrite_row(s, c, t, t))
+      holds fol_rewrite_step(fol_zero, D, fol_zero);
+end;
+
+theorem BindingPrimitiveTrace:
+  for s, c, t being set st fol_natural(c) & binding_primitive_start(s, c, t)
+  holds fol_rebuild(fol_zero, s, c, t, t)
+proof
+  let s, c, t be set;
+  assume Input: fol_natural(c) & binding_primitive_start(s, c, t);
+  Empty: (fol_sequence(fol_zero, fol_zero))
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Base: ((fol_set_members(fol_zero) & not sub_inhabited(fol_zero)) implies fol_finite(fol_zero))
+  proof
+    thus thesis by PlanFiniteEmpty;
+  end;
+  Finite: (fol_finite(fol_zero))
+  proof
+    thus thesis by Base, FolSetMembersDef, SubInhabitedDef, FolZeroDef;
+  end;
+  Domain: (ex K being set st fol_finite(K) & fol_graph(fol_zero, K))
+  proof
+    take fol_zero;
+    thus thesis by Finite, Empty, FolSequenceDef;
+  end;
+  Row: (for D being set st fol_value(D, fol_zero, fol_rewrite_row(s, c, t, t))
+    holds fol_rewrite_step(fol_zero, D, fol_zero))
+  proof
+    let D be set;
+    assume Stored: fol_value(D, fol_zero, fol_rewrite_row(s, c, t, t));
+    AtRow: (fol_natural(c) & (fol_value(D, fol_zero, fol_rewrite_row(s, c, t, t))
+      implies fol_rewrite_step(fol_zero, D, fol_zero)))
+    proof
+      thus thesis by Input, BindingPrimitiveStartDef;
+    end;
+    thus thesis by Stored, AtRow;
+  end;
+  Listing: (fol_successor(fol_zero, lib_row_singleton(fol_zero)) &
+    fol_sequence(lib_row_singleton(pilot_code(fol_zero, fol_rewrite_row(s, c, t, t))),
+      lib_row_singleton(fol_zero)) &
+    fol_value(lib_row_singleton(pilot_code(fol_zero, fol_rewrite_row(s, c, t, t))),
+      fol_zero, fol_rewrite_row(s, c, t, t)) &
+    fol_finite(lib_row_singleton(fol_rewrite_row(s, c, t, t))))
+  proof
+    thus thesis by BindingListing;
+  end;
+  Trace: (ex D, k, n being set st fol_successor(k, n) & fol_sequence(D, n) &
+    (for i being set st i in n holds fol_rewrite_step(fol_zero, D, i)) &
+    fol_value(D, k, fol_rewrite_row(s, c, t, t)))
+  proof
+    take lib_row_singleton(pilot_code(fol_zero, fol_rewrite_row(s, c, t, t))),
+      fol_zero, lib_row_singleton(fol_zero);
+    Apply: (fol_value(lib_row_singleton(pilot_code(fol_zero, fol_rewrite_row(s, c, t, t))),
+      fol_zero, fol_rewrite_row(s, c, t, t)) implies
+      fol_rewrite_step(fol_zero, lib_row_singleton(pilot_code(fol_zero, fol_rewrite_row(s, c, t, t))),
+        fol_zero))
+    proof
+      thus thesis by Row;
+    end;
+    AtZero: fol_rewrite_step(fol_zero,
+      lib_row_singleton(pilot_code(fol_zero, fol_rewrite_row(s, c, t, t))), fol_zero)
+    proof
+      thus thesis by Listing, Apply;
+    end;
+    AllRows: (for i being set st i in lib_row_singleton(fol_zero) holds
+      fol_rewrite_step(fol_zero, lib_row_singleton(pilot_code(fol_zero, fol_rewrite_row(s, c, t, t))), i))
+    proof
+      thus thesis by AtZero, LibRowSingletonDef;
+    end;
+    thus thesis by Listing, AllRows;
+  end;
+  thus thesis by Domain, Input, Trace, FolRebuildDef;
+end;
+
+theorem BindingPrimitiveFalse:
+  for c being set st fol_natural(c) holds
+    fol_rebuild(fol_zero, fol_one, c, fol_false, fol_false)
+proof
+  let c be set;
+  assume Natural: fol_natural(c);
+  Row: (for D being set st fol_value(D, fol_zero, fol_rewrite_row(fol_one, c, fol_false, fol_false))
+    holds fol_rewrite_step(fol_zero, D, fol_zero))
+  proof
+    let D be set;
+    assume EndRow: fol_value(D, fol_zero, fol_rewrite_row(fol_one, c, fol_false, fol_false));
+    Formula: fol_rewrite_formula_step(D, fol_zero, c, fol_false, fol_false)
+    proof
+      thus thesis by FolRewriteFormulaStepDef;
+    end;
+    Step: (ex d, x, y being set st fol_natural(d) &
+      ((fol_value(D, fol_zero, fol_rewrite_row(fol_zero, d, x, y)) &
+        fol_rewrite_term_step(fol_zero, D, fol_zero, d, x, y)) or
+       (fol_value(D, fol_zero, fol_rewrite_row(fol_one, d, x, y)) &
+        fol_rewrite_formula_step(D, fol_zero, d, x, y))))
+    proof
+      take c, fol_false, fol_false;
+      thus thesis by Natural, EndRow, Formula;
+    end;
+    thus thesis by Step, FolRewriteStepDef;
+  end;
+  Start: (binding_primitive_start(fol_one, c, fol_false))
+  proof
+    thus thesis by Row, BindingPrimitiveStartDef;
+  end;
+  Build: ((fol_natural(c) & binding_primitive_start(fol_one, c, fol_false))
+    implies fol_rebuild(fol_zero, fol_one, c, fol_false, fol_false))
+  proof
+    thus thesis by BindingPrimitiveTrace;
+  end;
+  thus thesis by Natural, Start, Build;
+end;
+
+:: Both lists have length zero, so no earlier term row is required.
+theorem BindingPrimitiveArgs:
+  for D, i, c being set holds fol_rewrite_args(D, i, c, fol_zero, fol_zero)
+proof
+  let D, i, c be set;
+  Empty: (fol_sequence(fol_zero, fol_zero))
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Slots: (for j being set st j in fol_zero holds ex t, u being set st
+    fol_value(fol_zero, j, t) & fol_value(fol_zero, j, u) &
+    fol_rewrite_prior(D, i, fol_zero, c, t, u))
+  proof
+    thus thesis by FolZeroDef;
+  end;
+  Lists: (ex n being set st fol_sequence(fol_zero, n) & fol_sequence(fol_zero, n) &
+    (for j being set st j in n holds ex t, u being set st
+      fol_value(fol_zero, j, t) & fol_value(fol_zero, j, u) &
+      fol_rewrite_prior(D, i, fol_zero, c, t, u)))
+  proof
+    take fol_zero;
+    thus thesis by Empty, Slots;
+  end;
+  thus thesis by Lists, FolRewriteArgsDef;
+end;
+
+theorem BindingPrimitiveApp:
+  for c, h being set st fol_natural(c) holds
+    fol_rebuild(fol_zero, fol_zero, c, fol_app(h, fol_zero), fol_app(h, fol_zero))
+proof
+  let c, h be set;
+  assume Natural: fol_natural(c);
+  Row: (for D being set st fol_value(D, fol_zero,
+    fol_rewrite_row(fol_zero, c, fol_app(h, fol_zero), fol_app(h, fol_zero)))
+    holds fol_rewrite_step(fol_zero, D, fol_zero))
+  proof
+    let D be set;
+    assume EndRow: fol_value(D, fol_zero,
+      fol_rewrite_row(fol_zero, c, fol_app(h, fol_zero), fol_app(h, fol_zero)));
+    Args: fol_rewrite_args(D, fol_zero, c, fol_zero, fol_zero)
+    proof
+      thus thesis by BindingPrimitiveArgs;
+    end;
+    Introduce: (for t being set st t = fol_app(h, fol_zero)
+      holds fol_rewrite_term_step(fol_zero, D, fol_zero, c, t, t))
+    proof
+      let t be set;
+      assume Code: t = fol_app(h, fol_zero);
+      Application: (ex f, a, b being set st t = fol_app(f, a) &
+        t = fol_app(f, b) & fol_rewrite_args(D, fol_zero, c, a, b))
+      proof
+        take h, fol_zero, fol_zero;
+        thus thesis by Code, Args;
+      end;
+      thus thesis by Application, FolRewriteTermStepDef;
+    end;
+    At: (fol_app(h, fol_zero) = fol_app(h, fol_zero) implies
+      fol_rewrite_term_step(fol_zero, D, fol_zero, c, fol_app(h, fol_zero), fol_app(h, fol_zero)))
+    proof
+      thus thesis by Introduce;
+    end;
+    Term: fol_rewrite_term_step(fol_zero, D, fol_zero, c,
+      fol_app(h, fol_zero), fol_app(h, fol_zero))
+    proof
+      thus thesis by At;
+    end;
+    Step: (ex d, x, y being set st fol_natural(d) &
+      ((fol_value(D, fol_zero, fol_rewrite_row(fol_zero, d, x, y)) &
+        fol_rewrite_term_step(fol_zero, D, fol_zero, d, x, y)) or
+       (fol_value(D, fol_zero, fol_rewrite_row(fol_one, d, x, y)) &
+        fol_rewrite_formula_step(D, fol_zero, d, x, y))))
+    proof
+      take c, fol_app(h, fol_zero), fol_app(h, fol_zero);
+      thus thesis by Natural, EndRow, Term;
+    end;
+    thus thesis by Step, FolRewriteStepDef;
+  end;
+  Start: (binding_primitive_start(fol_zero, c, fol_app(h, fol_zero)))
+  proof
+    thus thesis by Row, BindingPrimitiveStartDef;
+  end;
+  Build: ((fol_natural(c) & binding_primitive_start(fol_zero, c, fol_app(h, fol_zero)))
+    implies fol_rebuild(fol_zero, fol_zero, c, fol_app(h, fol_zero), fol_app(h, fol_zero)))
+  proof
+    thus thesis by BindingPrimitiveTrace;
+  end;
+  thus thesis by Natural, Start, Build;
+end;
+
+theorem BindingPrimitiveAtom:
+  for c, h being set st fol_natural(c) holds
+    fol_rebuild(fol_zero, fol_one, c, fol_atom(h, fol_zero), fol_atom(h, fol_zero))
+proof
+  let c, h be set;
+  assume Natural: fol_natural(c);
+  Row: (for D being set st fol_value(D, fol_zero,
+    fol_rewrite_row(fol_one, c, fol_atom(h, fol_zero), fol_atom(h, fol_zero)))
+    holds fol_rewrite_step(fol_zero, D, fol_zero))
+  proof
+    let D be set;
+    assume EndRow: fol_value(D, fol_zero,
+      fol_rewrite_row(fol_one, c, fol_atom(h, fol_zero), fol_atom(h, fol_zero)));
+    Args: fol_rewrite_args(D, fol_zero, c, fol_zero, fol_zero)
+    proof
+      thus thesis by BindingPrimitiveArgs;
+    end;
+    Introduce: (for t being set st t = fol_atom(h, fol_zero)
+      holds fol_rewrite_formula_step(D, fol_zero, c, t, t))
+    proof
+      let t be set;
+      assume Code: t = fol_atom(h, fol_zero);
+      Atom: (ex f, a, b being set st t = fol_atom(f, a) &
+        t = fol_atom(f, b) & fol_rewrite_args(D, fol_zero, c, a, b))
+      proof
+        take h, fol_zero, fol_zero;
+        thus thesis by Code, Args;
+      end;
+      Case: binding_atom_case(D, fol_zero, c, t, t)
+      proof
+        thus thesis by Atom, BindingAtomCaseDef, BindingAtomDef, LibRowSingletonDef, LibMembersDef;
+      end;
+      Rule: (fol_rewrite_formula_step(D, fol_zero, c, t, t) iff
+        binding_alternatives(D, fol_zero, c, t, t))
+      proof
+        thus thesis by BindingAlternativesDef, BindingSimpleDef, FolRewriteFormulaStepDef,
+          BindingAtomCaseDef, BindingAtomDef, BindingEqCaseDef, BindingEquationDef,
+          BindingNegCaseDef, BindingNegationDef, BindingBinaryCaseDef, BindingConnectiveDef,
+          BindingConnectiveCodesDef, BindingQuantifiedCaseDef, BindingQuantifierDef,
+          BindingBinderDef, LibRowSingletonDef, LibMembersDef;
+      end;
+      Simple: binding_simple(D, fol_zero, c, t, t)
+      proof
+        thus thesis by Case, BindingSimpleDef;
+      end;
+      Alternatives: binding_alternatives(D, fol_zero, c, t, t)
+      proof
+        thus thesis by Simple, BindingAlternativesDef;
+      end;
+      thus thesis by Alternatives, Rule;
+    end;
+    At: (fol_atom(h, fol_zero) = fol_atom(h, fol_zero) implies
+      fol_rewrite_formula_step(D, fol_zero, c, fol_atom(h, fol_zero), fol_atom(h, fol_zero)))
+    proof
+      thus thesis by Introduce;
+    end;
+    Formula: fol_rewrite_formula_step(D, fol_zero, c,
+      fol_atom(h, fol_zero), fol_atom(h, fol_zero))
+    proof
+      thus thesis by At;
+    end;
+    Step: (ex d, x, y being set st fol_natural(d) &
+      ((fol_value(D, fol_zero, fol_rewrite_row(fol_zero, d, x, y)) &
+        fol_rewrite_term_step(fol_zero, D, fol_zero, d, x, y)) or
+       (fol_value(D, fol_zero, fol_rewrite_row(fol_one, d, x, y)) &
+        fol_rewrite_formula_step(D, fol_zero, d, x, y))))
+    proof
+      take c, fol_atom(h, fol_zero), fol_atom(h, fol_zero);
+      thus thesis by Natural, EndRow, Formula;
+    end;
+    thus thesis by Step, FolRewriteStepDef;
+  end;
+  Start: (binding_primitive_start(fol_one, c, fol_atom(h, fol_zero)))
+  proof
+    thus thesis by Row, BindingPrimitiveStartDef;
+  end;
+  Build: ((fol_natural(c) & binding_primitive_start(fol_one, c, fol_atom(h, fol_zero)))
+    implies fol_rebuild(fol_zero, fol_one, c, fol_atom(h, fol_zero), fol_atom(h, fol_zero)))
+  proof
+    thus thesis by BindingPrimitiveTrace;
+  end;
+  thus thesis by Natural, Start, Build;
+end;
+
+:: One empty leaf graph serves all three roots and both lookup rules.
+:: Only the graph clauses are asserted. Formation is a separate obligation.
+theorem BindingPrimitiveRoots:
+  for n, a, f, p being set holds ex E being set st E = fol_zero &
+    fol_rebuild(E, fol_one, fol_zero, fol_false, fol_false) &
+    fol_rebuild(E, fol_zero, fol_zero, fol_app(f, fol_zero), fol_app(f, fol_zero)) &
+    fol_rebuild(E, fol_one, fol_zero, fol_atom(p, fol_zero), fol_atom(p, fol_zero)) &
+    (for c, v, w being set st fol_value(E, fol_pair(c, v), w) holds fol_shift_leaf(n, c, v, w)) &
+    (for c, v, w being set st fol_value(E, fol_pair(c, v), w) holds fol_close_leaf(a, c, v, w)) &
+    (for z being object st z in E holds ex c, v, w being set st z = fol_pair(fol_pair(c, v), w))
+proof
+  let n, a, f, p be set;
+  Empty: (fol_sequence(fol_zero, fol_zero))
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Root: (fol_natural(fol_zero))
+  proof
+    thus thesis by Empty, FolSequenceDef;
+  end;
+  Constant: (fol_natural(fol_zero) implies
+    fol_rebuild(fol_zero, fol_one, fol_zero, fol_false, fol_false))
+  proof
+    thus thesis by BindingPrimitiveFalse;
+  end;
+  Term: (fol_natural(fol_zero) implies
+    fol_rebuild(fol_zero, fol_zero, fol_zero, fol_app(f, fol_zero), fol_app(f, fol_zero)))
+  proof
+    thus thesis by BindingPrimitiveApp;
+  end;
+  Formula: (fol_natural(fol_zero) implies
+    fol_rebuild(fol_zero, fol_one, fol_zero, fol_atom(p, fol_zero), fol_atom(p, fol_zero)))
+  proof
+    thus thesis by BindingPrimitiveAtom;
+  end;
+  Nodes: (fol_rebuild(fol_zero, fol_one, fol_zero, fol_false, fol_false) &
+    fol_rebuild(fol_zero, fol_zero, fol_zero, fol_app(f, fol_zero), fol_app(f, fol_zero)) &
+    fol_rebuild(fol_zero, fol_one, fol_zero, fol_atom(p, fol_zero), fol_atom(p, fol_zero)))
+  proof
+    thus thesis by Root, Constant, Term, Formula;
+  end;
+  take fol_zero;
+  thus thesis by Nodes, FolValueDef, FolZeroDef;
+end;
