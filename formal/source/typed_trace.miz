@@ -1,0 +1,22 @@
+:: ASSURE-06/v1 (#39), SRC-03/v1. Linked comparison entry.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 14, 16 and 17.
+import ..fol.syntax;
+import .types, .registrations;
+
+:: All fields are arbitrary. No projection or reconstruction law is assumed.
+theorem TypTraceSeed:
+  for f, p, h, r, o, t, C, A, I, G, R, W, F, D, k being set st
+    typ_trace(FolSignature(functions: f, predicates: p,
+        function_arities: h, predicate_arities: r),
+      TypVocabulary(object_symbol: o, set_symbol: t,
+        attribute_symbols: C, attribute_bases: A, identities: I), G, R, W, F, D, k)
+  holds fol_value(D, fol_zero, F) &
+    typ_database(FolSignature(functions: f, predicates: p,
+        function_arities: h, predicate_arities: r),
+      TypVocabulary(object_symbol: o, set_symbol: t,
+        attribute_symbols: C, attribute_bases: A, identities: I), R) &
+    typ_state(FolSignature(functions: f, predicates: p,
+        function_arities: h, predicate_arities: r),
+      TypVocabulary(object_symbol: o, set_symbol: t,
+        attribute_symbols: C, attribute_bases: A, identities: I), G, W, F)
+  by TypTraceDef;

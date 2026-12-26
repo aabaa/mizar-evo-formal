@@ -1,0 +1,146 @@
+:: ASSURE-06/v1 (#39), SRC-02/v2. Linked comparison entry.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, sections 4.6 and 14.4.
+import ..fol.syntax, .syntax as SrcSyntax, .environments;
+
+:: environment_examples.miz 265-268. Choose the given quantifier and its
+:: body in slot one. Only the first visibility alternative is needed.
+theorem EnvQuantifierBodyVisible:
+  for N, d, q, body, u being set st
+    (env_quantified(N, d, q)) & (env_slot(N, q, fol_one, body)) &
+    (env_descendant(N, body, u)) holds (env_visible(N, d, env_variable, u))
+proof
+  let N, d, q, body, u be set;
+  assume Scope: (env_quantified(N, d, q)) & (env_slot(N, q, fol_one, body)) &
+    (env_descendant(N, body, u));
+  Quantifier: (ex a, b being set st env_quantified(N, d, a) &
+    env_slot(N, a, fol_one, b) & env_descendant(N, b, u))
+  proof
+    take q, body;
+    thus thesis by Scope;
+  end;
+  Local: ((ex a, b being set st env_quantified(N, d, a) &
+    env_slot(N, a, fol_one, b) & env_descendant(N, b, u)) or
+    (ex p, statement, j, h, later being set st
+      env_proof_declaration(N, d, env_variable, p, statement, j) & j in h &
+      env_slot(N, p, h, later) & env_descendant(N, later, u)))
+  proof
+    thus thesis by Quantifier;
+  end;
+  thus thesis by Local, EnvVisibleDef;
+end;
+
+:: Verbatim from foundation/collection_lemmas.miz 115-146.
+:: A proof-local presentation of the Kuratowski code at object arguments.
+:: Transport membership of an actual fol_pair through the singleton of its
+:: code. This also covers a = b, where the code has only one element.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+theorem PlanPairInjective:
+  for a, b, c, d being set st fol_pair(a, b) = fol_pair(c, d) holds a = c & b = d
+proof
+  let a, b, c, d be set;
+  assume Same: fol_pair(a, b) = fol_pair(c, d);
+  First: (fol_pair(a, b) in lib_members(lib_code(a, b), lib_code(a, b)))
+  proof
+    thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Other: (ex p being set st p = fol_pair(c, d) &
+    p in lib_members(lib_code(a, b), lib_code(a, b)))
+  proof
+    take fol_pair(c, d);
+    thus thesis by Same, First;
+  end;
+  thus thesis by Other, LibCodeDef, LibMembersDef, FolPairDef;
+end;
+
+:: Transport the outer pair through the actual local identifier, then
+:: recover the source and occurrence from its payload.
+theorem EnvLocalIdCoordinates:
+  for s, d, t, e being set st env_local_id(s, d) = env_local_id(t, e)
+  holds s = t & d = e
+proof
+  let s, d, t, e be set;
+  assume Same: env_local_id(s, d) = env_local_id(t, e);
+  First: (env_local_id(s, d) in lib_members(fol_pair(env_local_tag, fol_pair(s, d)),
+    fol_pair(env_local_tag, fol_pair(s, d))))
+  proof
+    thus thesis by EnvLocalIdDef, LibMembersDef;
+  end;
+  Other: (ex v being set st v = env_local_id(t, e) &
+    v in lib_members(fol_pair(env_local_tag, fol_pair(s, d)),
+      fol_pair(env_local_tag, fol_pair(s, d))))
+  proof
+    take env_local_id(t, e);
+    thus thesis by Same, First;
+  end;
+  Stored: (fol_pair(env_local_tag, fol_pair(t, e)) in
+    lib_members(fol_pair(env_local_tag, fol_pair(s, d)),
+      fol_pair(env_local_tag, fol_pair(s, d))))
+  proof
+    thus thesis by Other, EnvLocalIdDef;
+  end;
+  Outer: (fol_pair(env_local_tag, fol_pair(s, d)) =
+    fol_pair(env_local_tag, fol_pair(t, e)))
+  proof
+    thus thesis by Stored, LibMembersDef;
+  end;
+  Payload: (fol_pair(env_local_tag, fol_pair(s, d)) =
+    fol_pair(env_local_tag, fol_pair(t, e)) implies
+    env_local_tag = env_local_tag & fol_pair(s, d) = fol_pair(t, e))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  Coordinates: (fol_pair(s, d) = fol_pair(t, e) implies s = t & d = e)
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  thus thesis by Outer, Payload, Coordinates;
+end;
+
+:: environment_examples.miz 252-259.
+theorem EnvIdentityIgnoresSpelling:
+  for s, d, e being set st (src_identity(s)) &
+    (fol_natural(d)) & (fol_natural(e)) & d <> e holds
+    env_local_id(s, d) <> env_local_id(s, e)
+proof
+  let s, d, e be set;
+  assume Input: (src_identity(s)) & (fol_natural(d)) & (fol_natural(e)) & d <> e;
+  Decode: (env_local_id(s, d) = env_local_id(s, e) implies s = s & d = e)
+  proof
+    thus thesis by EnvLocalIdCoordinates;
+  end;
+  Separate: (ex a being set st a = d & env_local_id(s, a) <> env_local_id(s, e))
+  proof
+    take d;
+    thus thesis by Input, Decode;
+  end;
+  thus thesis by Separate;
+end;
+
+theorem EnvSourceIdentitySeparated:
+  for s, t, d being set st s <> t holds
+    env_local_id(s, d) <> env_local_id(t, d)
+proof
+  let s, t, d be set;
+  assume Different: s <> t;
+  Decode: (env_local_id(s, d) = env_local_id(t, d) implies s = t & d = d)
+  proof
+    thus thesis by EnvLocalIdCoordinates;
+  end;
+  Separate: (ex a being set st a = d & env_local_id(s, a) <> env_local_id(t, d))
+  proof
+    take d;
+    thus thesis by Different, Decode;
+  end;
+  thus thesis by Separate;
+end;
