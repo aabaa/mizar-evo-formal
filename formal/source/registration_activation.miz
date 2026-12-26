@@ -1,0 +1,215 @@
+:: ASSURE-06/v1 (#39). Set-only comparison entry for SRC-03/v1.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, §§16.1-5 and 17.1.
+import ..fol.syntax;
+
+:: registrations.miz, lines 100-120.
+definition
+  let R, imported, P be set;
+  pred TypOrderDef: typ_order(R, imported, P) means
+    fol_finite(R) & fol_subset(imported, R) &
+    (ex L being set st fol_finite(L) &
+      (for r being set holds (r in L iff r in R & not r in imported)) & fol_graph(P, L)) &
+    (for r, i being set st fol_value(P, r, i) holds fol_natural(i)) &
+    (for r, s, i being set st fol_value(P, r, i) & fol_value(P, s, i) holds r = s);
+end;
+
+:: J is an explicit external correctness-evidence premise, not a status
+:: produced by this draft. Sound use also requires typ_justified on A.
+definition
+  let R, J, imported, P, site, A be set;
+  pred TypActivationDef: typ_activation(R, J, imported, P, site, A) means
+    typ_order(R, imported, P) & fol_finite(J) & fol_subset(J, R) &
+    fol_natural(site) & fol_finite(A) &
+    (for r being set holds (r in A iff r in J &
+      (r in imported or ex i being set st fol_value(P, r, i) & i in site)));
+end;
+
+:: Same-entry graph proof from collection_lemmas.miz, lines 115-188.
+:: A proof-local presentation of the Kuratowski code at object arguments.
+:: Transport membership of an actual fol_pair through the singleton of its
+:: code. This also covers a = b, where the code has only one element.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+theorem PlanPairInjective:
+  for a, b, c, d being set st fol_pair(a, b) = fol_pair(c, d) holds a = c & b = d
+proof
+  let a, b, c, d be set;
+  assume Same: fol_pair(a, b) = fol_pair(c, d);
+  First: (fol_pair(a, b) in lib_members(lib_code(a, b), lib_code(a, b)))
+  proof
+    thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Other: (ex p being set st p = fol_pair(c, d) &
+    p in lib_members(lib_code(a, b), lib_code(a, b)))
+  proof
+    take fol_pair(c, d);
+    thus thesis by Same, First;
+  end;
+  thus thesis by Other, LibCodeDef, LibMembersDef, FolPairDef;
+end;
+
+:: Separate the rows whose first coordinates are in A. The shape clause
+:: proves that this cut contains every member of the original graph.
+definition
+  let R, A be set;
+  private func LibRowsDef: lib_rows(R, A) -> set means
+    for p being object holds p in it iff p in R &
+      (ex k, v being set st k in A & p = fol_pair(k, v));
+end;
+
+theorem PlanGraphLookup:
+  for R, A, x, y, z being set st fol_graph(R, A) holds
+    (fol_value(R, x, y) implies x in A) &
+    ((fol_value(R, x, y) & fol_value(R, x, z)) implies y = z)
+proof
+  let R, A, x, y, z be set;
+  assume Graph: fol_graph(R, A);
+  Shape: (ex T being set st T = R & T = lib_rows(R, A))
+  proof
+    take R;
+    thus thesis by Graph, FolGraphDef, LibRowsDef;
+  end;
+  Domain: (fol_value(R, x, y) implies x in A)
+  proof
+    assume Row: fol_value(R, x, y);
+    Stored: (lib_code(x, y) in lib_rows(R, A))
+    proof
+      thus thesis by Shape, Row, FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    thus thesis by Stored, FolPairDef, LibCodeDef, LibMembersDef, LibRowsDef;
+  end;
+  Values: (fol_value(R, x, y) & fol_value(R, x, z) implies y = z)
+  proof
+    assume Both: fol_value(R, x, y) & fol_value(R, x, z);
+    Key: (x in A)
+    proof
+      thus thesis by Both, Domain;
+    end;
+    thus thesis by Graph, Both, Key, FolGraphDef;
+  end;
+  thus thesis by Domain, Values;
+end;
+
+:: Name the membership law inside TypOrderDef and the local alternative
+:: inside TypActivationDef. Both witnesses stay within the proof.
+definition
+  let R, imported, L be set;
+  private pred RegLocalKeysDef: reg_local_keys(R, imported, L) means
+    for r being set holds (r in L iff r in R & not r in imported);
+end;
+
+definition
+  let P, r, site be set;
+  private pred RegEarlierDef: reg_earlier(P, r, site) means
+    ex j being set st fol_value(P, r, j) & j in site;
+end;
+
+theorem TypActivationNoRetroactivity:
+  for R, J, imported, P, site, A, r, i being set st
+    typ_activation(R, J, imported, P, site, A) & fol_value(P, r, i) &
+    not i in site holds not r in A
+proof
+  let R, J, imported, P, site, A, r, i be set;
+  assume Input: typ_activation(R, J, imported, P, site, A) & fol_value(P, r, i) &
+    not i in site;
+  Order: (typ_order(R, imported, P))
+  proof
+    thus thesis by Input, TypActivationDef;
+  end;
+  Stored: (fol_value(P, r, i))
+  proof
+    thus thesis by Input;
+  end;
+  Active: (r in A iff r in J & (r in imported or reg_earlier(P, r, site)))
+  proof
+    thus thesis by Input, TypActivationDef, RegEarlierDef;
+  end;
+  :: The guard L in {L} holds for every set, including the empty domain.
+  Domain: (ex L being set st L in lib_members(L, L) & fol_finite(L) &
+    reg_local_keys(R, imported, L) & fol_graph(P, L))
+  proof
+    thus thesis by Order, TypOrderDef, RegLocalKeysDef, LibMembersDef;
+  end;
+  Early: (r in A implies i in site)
+  proof
+    assume Used: r in A;
+    EachDomain: (for L being set st L in lib_members(L, L) holds
+      (reg_local_keys(R, imported, L) & fol_graph(P, L)) implies i in site)
+    proof
+      let L be set;
+      assume Bound: L in lib_members(L, L);
+      assume Local: reg_local_keys(R, imported, L) & fol_graph(P, L);
+      Graph: (fol_graph(P, L))
+      proof
+        thus thesis by Local;
+      end;
+      Lookup: (fol_graph(P, L) implies
+        (fol_value(P, r, i) implies r in L) &
+        ((fol_value(P, r, i) & fol_value(P, r, i)) implies i = i))
+      proof
+        thus thesis by PlanGraphLookup;
+      end;
+      Key: (r in L)
+      proof
+        thus thesis by Graph, Stored, Lookup;
+      end;
+      Keys: (r in L iff r in R & not r in imported)
+      proof
+        thus thesis by Local, RegLocalKeysDef;
+      end;
+      Excluded: (not r in imported)
+      proof
+        thus thesis by Key, Keys;
+      end;
+      Earlier: (reg_earlier(P, r, site))
+      proof
+        thus thesis by Used, Active, Excluded;
+      end;
+      Position: (ex j being set st j in lib_members(j, j) &
+        fol_value(P, r, j) & j in site)
+      proof
+        thus thesis by Earlier, RegEarlierDef, LibMembersDef;
+      end;
+      EachPosition: (for j being set st j in lib_members(j, j) holds
+        (fol_value(P, r, j) & j in site) implies i in site)
+      proof
+        let j be set;
+        assume Guard: j in lib_members(j, j);
+        assume Row: fol_value(P, r, j) & j in site;
+        Both: (fol_value(P, r, i) & fol_value(P, r, j))
+        proof
+          thus thesis by Stored, Row;
+        end;
+        Compare: (fol_graph(P, L) implies
+          (fol_value(P, r, i) implies r in L) &
+          ((fol_value(P, r, i) & fol_value(P, r, j)) implies i = j))
+        proof
+          thus thesis by PlanGraphLookup;
+        end;
+        Same: (i = j)
+        proof
+          thus thesis by Graph, Both, Compare;
+        end;
+        Witness: (ex k being set st k = i & k in site)
+        proof
+          take j;
+          thus thesis by Same, Row;
+        end;
+        thus thesis by Witness;
+      end;
+      thus thesis by Position, EachPosition;
+    end;
+    thus thesis by Domain, EachDomain;
+  end;
+  thus thesis by Input, Early;
+end;
