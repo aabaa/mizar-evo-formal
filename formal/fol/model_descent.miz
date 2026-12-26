@@ -1,0 +1,195 @@
+:: FOL-03/v1, #39. Same-entry continuation of 10-negation.
+:: L and R bound the two histories independently. A dispute ranges over
+:: every common environment, including environments of deeper bodies.
+definition
+  let E, H, i, F, J, k, d, t, g, b, v, w be set;
+  private pred ModelPairedDef: model_paired(E, H, i, F, J, k, d, t, g, b, v, w) means
+    (model_term_occurrence(E, H, i, d, t, g, b, v) &
+      model_term_occurrence(F, J, k, d, t, g, b, w)) or
+    (model_formula_occurrence(E, H, i, d, t, g, b, v) &
+      model_formula_occurrence(F, J, k, d, t, g, b, w));
+end;
+
+definition
+  let D, G, E, H, i, F, J, R be set;
+  private pred ModelAgreesDef: model_agrees(D, G, E, H, i, F, J, R) means
+    for k, d, t, g, b, v, w being set st k in R & fol_environment(D, G, d, g, b) &
+      model_paired(E, H, i, F, J, k, d, t, g, b, v, w) holds v = w;
+end;
+
+definition
+  let D, G, E, H, L, F, J, R be set;
+  private func ModelDisputesDef: model_disputes(D, G, E, H, L, F, J, R) -> set means
+    for z being object holds z in it iff z in L &
+      (ex i being set st z = i & not model_agrees(D, G, E, H, i, F, J, R));
+end;
+
+theorem ModelDisputeIndex:
+  for D, G, E, H, L, F, J, R, i being set holds
+    (i in model_disputes(D, G, E, H, L, F, J, R) iff
+      i in L & not model_agrees(D, G, E, H, i, F, J, R))
+  by ModelDisputesDef;
+
+theorem ModelFirstDispute:
+  for D, G, E, H, L, F, J, R, i being set st fol_natural(L) & i in L &
+    not model_agrees(D, G, E, H, i, F, J, R)
+  holds plan_inhabited(plan_minima(model_disputes(D, G, E, H, L, F, J, R)))
+proof
+  let D, G, E, H, L, F, J, R, i be set;
+  assume Input: fol_natural(L) & i in L & not model_agrees(D, G, E, H, i, F, J, R);
+  Member: i in model_disputes(D, G, E, H, L, F, J, R)
+  proof
+    thus thesis by Input, ModelDisputesDef;
+  end;
+  Sub: fol_subset(model_disputes(D, G, E, H, L, F, J, R), L)
+  proof
+    thus thesis by FolSubsetDef, ModelDisputesDef;
+  end;
+  General: (for C, z being set st z in C holds C <> fol_zero)
+  proof
+    let C, z be set;
+    assume Occupied: z in C;
+    EmptyLaw: (C = fol_zero implies not z in C)
+    proof
+      assume Empty: C = fol_zero;
+      thus thesis by Empty, FolZeroDef;
+    end;
+    thus thesis by Occupied, EmptyLaw;
+  end;
+  AtSet: (i in model_disputes(D, G, E, H, L, F, J, R) implies
+    model_disputes(D, G, E, H, L, F, J, R) <> fol_zero)
+  proof
+    thus thesis by General;
+  end;
+  Nonempty: model_disputes(D, G, E, H, L, F, J, R) <> fol_zero
+  proof
+    thus thesis by Member, AtSet;
+  end;
+  Minimum: (for n, A being set st fol_natural(n) & fol_subset(A, n) & A <> fol_zero holds
+    ex m being set st m in A &
+      (for x being set st x in A holds m = x or m in x))
+  proof
+    thus thesis by PlanNaturalSubsetMinimum;
+  end;
+  Minima: (for A being set st fol_subset(A, L) & A <> fol_zero holds
+    plan_inhabited(plan_minima(A)))
+  proof
+    let A be set;
+    assume Bound: fol_subset(A, L) & A <> fol_zero;
+    AtA: (fol_natural(L) & ((fol_natural(L) & fol_subset(A, L) & A <> fol_zero)
+      implies plan_inhabited(plan_minima(A))))
+    proof
+      thus thesis by Input, Minimum, PlanInhabitedDef, PlanMinimaDef;
+    end;
+    thus thesis by Bound, AtA;
+  end;
+  Apply: ((fol_subset(model_disputes(D, G, E, H, L, F, J, R), L) &
+    model_disputes(D, G, E, H, L, F, J, R) <> fol_zero)
+    implies plan_inhabited(plan_minima(model_disputes(D, G, E, H, L, F, J, R))))
+  proof
+    thus thesis by Minima;
+  end;
+  Chosen: (ex A being set st A = model_disputes(D, G, E, H, L, F, J, R) &
+    plan_inhabited(plan_minima(A)))
+  proof
+    take model_disputes(D, G, E, H, L, F, J, R);
+    thus thesis by Sub, Nonempty, Apply;
+  end;
+  thus thesis by Chosen;
+end;
+
+:: Introduce a dispute using actual rows of either sort.
+theorem ModelUnequalPair:
+  for D, G, E, H, i, F, J, R, k, d, t, g, b, v, w being set st
+    k in R & fol_environment(D, G, d, g, b) &
+    model_paired(E, H, i, F, J, k, d, t, g, b, v, w) & v <> w
+  holds not model_agrees(D, G, E, H, i, F, J, R)
+proof
+  let D, G, E, H, i, F, J, R, k, d, t, g, b, v, w be set;
+  assume Input: k in R & fol_environment(D, G, d, g, b) &
+    model_paired(E, H, i, F, J, k, d, t, g, b, v, w) & v <> w;
+  Equal: (model_agrees(D, G, E, H, i, F, J, R) implies v = w)
+  proof
+    assume Good: model_agrees(D, G, E, H, i, F, J, R);
+    Law: (k in R & ((k in R & fol_environment(D, G, d, g, b) &
+      model_paired(E, H, i, F, J, k, d, t, g, b, v, w)) implies v = w))
+    proof
+      thus thesis by Input, Good, ModelAgreesDef;
+    end;
+    Common: (ex y being set st y = v & y = w)
+    proof
+      take v;
+      thus thesis by Input, Law;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Input, Equal;
+end;
+
+:: The least dispute itself fails. Every strict predecessor agrees
+:: with the entire right history, independently of the chosen right key.
+theorem ModelDisputeDescent:
+  for D, G, E, H, L, F, J, R, i being set st fol_natural(L) &
+    i in plan_minima(model_disputes(D, G, E, H, L, F, J, R))
+  holds i in L & not model_agrees(D, G, E, H, i, F, J, R) &
+    (for j being set st j in i holds model_agrees(D, G, E, H, j, F, J, R))
+proof
+  let D, G, E, H, L, F, J, R, i be set;
+  assume Input: fol_natural(L) &
+    i in plan_minima(model_disputes(D, G, E, H, L, F, J, R));
+  Here: i in model_disputes(D, G, E, H, L, F, J, R)
+  proof
+    thus thesis by Input, PlanMinimaDef;
+  end;
+  Bad: (i in L & not model_agrees(D, G, E, H, i, F, J, R))
+  proof
+    thus thesis by Here, ModelDisputesDef;
+  end;
+  Closed: (fol_transitive(i) & not i in i & fol_subset(i, L))
+  proof
+    thus thesis by Input, Bad, FolNaturalDef, FolTransitiveDef;
+  end;
+  Earlier: (for j being set st j in i holds model_agrees(D, G, E, H, j, F, J, R))
+  proof
+    let j be set;
+    assume Before: j in i;
+    Key: j in L
+    proof
+      thus thesis by Before, Closed, FolSubsetDef;
+    end;
+    Sub: fol_subset(j, i)
+    proof
+      thus thesis by Closed, Before, FolTransitiveDef;
+    end;
+    Loop: (i in j implies i in i)
+    proof
+      thus thesis by Sub, FolSubsetDef;
+    end;
+    Coincide: (i = j implies i in i)
+    proof
+      assume Same: i = j;
+      thus thesis by Before, Same;
+    end;
+    First: (j in model_disputes(D, G, E, H, L, F, J, R) implies i = j or i in j)
+    proof
+      assume Also: j in model_disputes(D, G, E, H, L, F, J, R);
+      thus thesis by Input, Also, PlanMinimaDef;
+    end;
+    Excluded: (not j in model_disputes(D, G, E, H, L, F, J, R))
+    proof
+      thus thesis by First, Coincide, Loop, Closed;
+    end;
+    Test: (j in model_disputes(D, G, E, H, L, F, J, R) iff
+      j in L & not model_agrees(D, G, E, H, j, F, J, R))
+    proof
+      thus thesis by ModelDisputeIndex;
+    end;
+    Good: (ex x being set st x = j & model_agrees(D, G, E, H, x, F, J, R))
+    proof
+      take j;
+      thus thesis by Test, Key, Excluded;
+    end;
+    thus thesis by Good;
+  end;
+  thus thesis by Bad, Earlier;
+end;
