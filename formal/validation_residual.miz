@@ -1,0 +1,259 @@
+:: #56, TR-05/v1. The set-quantified premise clause of TvLocalRuleDef.
+definition
+  let A, B, H be set;
+  private pred TvCoverDef: tv_cover(A, B, H) means
+    for a being set st a in A holds a in H or a in B;
+end;
+
+:: B need not be finite. Every object in the residual is a set because
+:: the original production premises have set members.
+theorem TvLeastCover:
+  for A, B being set st fol_finite(A) holds
+    ex C being set st C = trc_difference(A, B) & fol_finite(C) &
+      fol_subset(C, A) & tv_cover(A, B, C) &
+      (for H being set holds (tv_cover(A, B, H) iff fol_subset(C, H)))
+proof
+  let A, B be set;
+  assume Finite: fol_finite(A);
+  Members: fol_set_members(A)
+  proof
+    thus thesis by Finite, FolFiniteDef;
+  end;
+  Part: fol_subset(trc_difference(A, B), A)
+  proof
+    thus thesis by TrcDifferenceDef, FolSubsetDef;
+  end;
+  Restrict: ((fol_finite(A) & fol_subset(trc_difference(A, B), A)) implies
+    fol_finite(trc_difference(A, B)))
+  proof
+    thus thesis by PlanFiniteSubset;
+  end;
+  Small: fol_finite(trc_difference(A, B))
+  proof
+    thus thesis by Finite, Part, Restrict;
+  end;
+  Enough: tv_cover(A, B, trc_difference(A, B))
+  proof
+    Split: (for a being set st a in A holds a in trc_difference(A, B) or a in B)
+    proof
+      let a be set;
+      assume Key: a in A;
+      At: (a in trc_difference(A, B) iff a in A & not a in B)
+      proof
+        thus thesis by TrcDifferenceDef;
+      end;
+      thus thesis by Key, At;
+    end;
+    thus thesis by Split, TvCoverDef;
+  end;
+  Least: (for H being set holds
+    (tv_cover(A, B, H) iff fol_subset(trc_difference(A, B), H)))
+  proof
+    let H be set;
+    Need: (tv_cover(A, B, H) implies fol_subset(trc_difference(A, B), H))
+    proof
+      assume Cover: tv_cover(A, B, H);
+      Required: (for a being set st a in A holds not a in B implies a in H)
+      proof
+        let a be set;
+        assume Key: a in A;
+        Step: (a in H or a in B)
+        proof
+          thus thesis by Key, Cover, TvCoverDef;
+        end;
+        thus thesis by Step;
+      end;
+      Each: (for x being object st x in trc_difference(A, B) holds x in H)
+      proof
+        let x be object;
+        assume Entry: x in trc_difference(A, B);
+        Data: (x in A & not x in B)
+        proof
+          thus thesis by Entry, TrcDifferenceDef;
+        end;
+        Found: (ex a being set st a in A & x = a)
+        proof
+          thus thesis by Members, Data, FolSetMembersDef;
+        end;
+        All: (for a being set st a in A holds x = a implies x in H)
+        proof
+          let a be set;
+          assume Key: a in A;
+          assume Equal: x = a;
+          Diff: (not a in B)
+          proof
+            thus thesis by Data, Equal;
+          end;
+          Hit: (a in H)
+          proof
+            thus thesis by Key, Diff, Required;
+          end;
+          thus thesis by Hit, Equal;
+        end;
+        thus thesis by Found, All;
+      end;
+      thus thesis by Each, FolSubsetDef;
+    end;
+    Use: (fol_subset(trc_difference(A, B), H) implies tv_cover(A, B, H))
+    proof
+      assume Contain: fol_subset(trc_difference(A, B), H);
+      All: (for a being set st a in A holds a in H or a in B)
+      proof
+        let a be set;
+        assume Key: a in A;
+        At: (a in trc_difference(A, B) iff a in A & not a in B)
+        proof
+          thus thesis by TrcDifferenceDef;
+        end;
+        Add: (a in trc_difference(A, B) implies a in H)
+        proof
+          thus thesis by Contain, FolSubsetDef;
+        end;
+        thus thesis by Key, At, Add;
+      end;
+      thus thesis by All, TvCoverDef;
+    end;
+    thus thesis by Need, Use;
+  end;
+  take trc_difference(A, B);
+  thus thesis by Part, Small, Enough, Least;
+end;
+
+:: Conversely, keep H fixed. Partition the finite production premises
+:: into the largest covered part and the exact set of excluded formulas.
+:: This is a characterization of the gate, never permission to drop rows.
+theorem TvCoverPartition:
+  for A, B, H being set st fol_finite(A) holds
+    ex C, D being set st fol_finite(C) & fol_finite(D) &
+      (for x being object holds (x in C iff x in A & (x in H or x in B))) &
+      (for x being object holds (x in D iff x in A & not x in H & not x in B)) &
+      tv_cover(C, B, H) &
+      (for K being set holds (fol_subset(K, C) iff fol_subset(K, A) & tv_cover(K, B, H)))
+proof
+  let A, B, H be set;
+  assume Finite: fol_finite(A);
+  Members: fol_set_members(A)
+  proof
+    thus thesis by Finite, FolFiniteDef;
+  end;
+  Outside: (for x being object holds
+    (x in trc_difference(A, trc_union(H, B)) iff x in A & not x in H & not x in B))
+  proof
+    thus thesis by TrcDifferenceDef, TrcUnionDef;
+  end;
+  Inside: (for x being object holds
+    (x in trc_difference(A, trc_difference(A, trc_union(H, B))) iff x in A & (x in H or x in B)))
+  proof
+    thus thesis by TrcDifferenceDef, TrcUnionDef;
+  end;
+  Bounds: (fol_subset(trc_difference(A, trc_union(H, B)), A) &
+    fol_subset(trc_difference(A, trc_difference(A, trc_union(H, B))), A))
+  proof
+    thus thesis by TrcDifferenceDef, FolSubsetDef;
+  end;
+  First: ((fol_finite(A) & fol_subset(trc_difference(A, trc_union(H, B)), A))
+    implies fol_finite(trc_difference(A, trc_union(H, B))))
+  proof
+    thus thesis by PlanFiniteSubset;
+  end;
+  Second: ((fol_finite(A) & fol_subset(trc_difference(A, trc_difference(A, trc_union(H, B))), A))
+    implies fol_finite(trc_difference(A, trc_difference(A, trc_union(H, B)))))
+  proof
+    thus thesis by PlanFiniteSubset;
+  end;
+  Both: (fol_finite(trc_difference(A, trc_difference(A, trc_union(H, B)))) &
+    fol_finite(trc_difference(A, trc_union(H, B))))
+  proof
+    thus thesis by Finite, Bounds, First, Second;
+  end;
+  Good: (tv_cover(trc_difference(A, trc_difference(A, trc_union(H, B))), B, H))
+  proof
+    Split: (for a being set st a in trc_difference(A, trc_difference(A, trc_union(H, B)))
+      holds a in H or a in B)
+    proof
+      let a be set;
+      assume Key: a in trc_difference(A, trc_difference(A, trc_union(H, B)));
+      At: (a in trc_difference(A, trc_difference(A, trc_union(H, B))) iff
+        a in A & (a in H or a in B))
+      proof
+        thus thesis by Inside;
+      end;
+      thus thesis by Key, At;
+    end;
+    thus thesis by Split, TvCoverDef;
+  end;
+  Largest: (for K being set holds
+    (fol_subset(K, trc_difference(A, trc_difference(A, trc_union(H, B)))) iff
+      fol_subset(K, A) & tv_cover(K, B, H)))
+  proof
+    let K be set;
+    Forward: (fol_subset(K, trc_difference(A, trc_difference(A, trc_union(H, B)))) implies
+      fol_subset(K, A) & tv_cover(K, B, H))
+    proof
+      assume Part: fol_subset(K, trc_difference(A, trc_difference(A, trc_union(H, B))));
+      InPool: fol_subset(K, A)
+      proof
+        thus thesis by Part, Bounds, FolSubsetDef;
+      end;
+      Each: (for a being set st a in K holds a in H or a in B)
+      proof
+        let a be set;
+        assume Key: a in K;
+        Entry: (a in trc_difference(A, trc_difference(A, trc_union(H, B))))
+        proof
+          thus thesis by Key, Part, FolSubsetDef;
+        end;
+        thus thesis by Good, Entry, TvCoverDef;
+      end;
+      thus thesis by InPool, Each, TvCoverDef;
+    end;
+    Reverse: (fol_subset(K, A) & tv_cover(K, B, H) implies
+      fol_subset(K, trc_difference(A, trc_difference(A, trc_union(H, B)))))
+    proof
+      assume Input: fol_subset(K, A) & tv_cover(K, B, H);
+      Sets: fol_set_members(K)
+      proof
+        thus thesis by Input, Members, FolSubsetDef, FolSetMembersDef;
+      end;
+      Each: (for x being object st x in K holds
+        x in trc_difference(A, trc_difference(A, trc_union(H, B))))
+      proof
+        let x be object;
+        assume Entry: x in K;
+        Pool: (x in A)
+        proof
+          thus thesis by Entry, Input, FolSubsetDef;
+        end;
+        Found: (ex a being set st a in K & x = a)
+        proof
+          thus thesis by Sets, Entry, FolSetMembersDef;
+        end;
+        All: (for a being set st a in K holds x = a implies x in H or x in B)
+        proof
+          let a be set;
+          assume Key: a in K;
+          assume Equal: x = a;
+          Hit: (a in H or a in B)
+          proof
+            thus thesis by Key, Input, TvCoverDef;
+          end;
+          thus thesis by Hit, Equal;
+        end;
+        Covered: (x in H or x in B)
+        proof
+          thus thesis by Found, All;
+        end;
+        At: (x in trc_difference(A, trc_difference(A, trc_union(H, B))) iff
+          x in A & (x in H or x in B))
+        proof
+          thus thesis by Inside;
+        end;
+        thus thesis by Pool, Covered, At;
+      end;
+      thus thesis by Each, FolSubsetDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  take trc_difference(A, trc_difference(A, trc_union(H, B))), trc_difference(A, trc_union(H, B));
+  thus thesis by Both, Inside, Outside, Good, Largest;
+end;
