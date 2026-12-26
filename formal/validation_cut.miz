@@ -1,0 +1,50 @@
+:: #56. Cut both histories at the row used for an immediate conjunct.
+:: FOL-01/03 v1. See validation_cut.md for the linked excerpt.
+
+:: A restriction to a natural subdomain gives an exact read law even
+:: outside the cut. No ordinal comparison of m with n is required.
+theorem TvCutSequence:
+  for R, n, m being set st fol_sequence(R, n) & fol_natural(m) & fol_subset(m, n)
+  holds fol_sequence(pilot_rows(R, m), m) &
+    (for i, x being set holds
+      (fol_value(pilot_rows(R, m), i, x) iff i in m & fol_value(R, i, x)))
+proof
+  let R, n, m be set;
+  assume Input: fol_sequence(R, n) & fol_natural(m) & fol_subset(m, n);
+  Shape: (for a being set st a in m holds for b being set st b in {a, b} holds
+    ex i, x being set st i in m & fol_pair(a, b) = fol_pair(i, x))
+  proof
+    let a be set;
+    assume Key: a in m;
+    let b be set;
+    assume Member: b in {a, b};
+    take a, b;
+    thus thesis by Key;
+  end;
+  Rows: (for p being object st p in pilot_rows(R, m) holds
+    ex i, x being set st i in m & p = fol_pair(i, x))
+  proof
+    thus thesis by Shape, FolValueDef, PilotRowsDef;
+  end;
+  Sequence: (fol_sequence(pilot_rows(R, m), m))
+  proof
+    thus thesis by Rows, Input, FolSequenceDef, FolGraphDef, FolNaturalDef, FolTransitiveDef,
+      FolSetMembersDef, FolSubsetDef, FolValueDef, PilotRowsDef;
+  end;
+  Read: (for i, x being set holds
+    (fol_value(pilot_rows(R, m), i, x) iff i in m & fol_value(R, i, x)))
+  proof
+    let i, x be set;
+    Key: (fol_value(pilot_rows(R, m), i, x) implies i in m)
+    proof
+      assume Hit: fol_value(pilot_rows(R, m), i, x);
+      Stored: (pilot_code(i, x) in pilot_rows(R, m))
+      proof
+        thus thesis by Hit, FolValueDef, FolPairDef, PilotCodeDef, PilotMembersDef;
+      end;
+      thus thesis by Stored, FolPairDef, PilotCodeDef, PilotMembersDef, PilotRowsDef, FolValueDef;
+    end;
+    thus thesis by Key, FolValueDef, PilotRowsDef;
+  end;
+  thus thesis by Sequence, Read;
+end;
