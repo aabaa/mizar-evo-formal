@@ -1,0 +1,600 @@
+:: FOL-03/v1, #39. Comparison suffix assembled as in model_formula_agreement.md.
+:: Coverage locates the actual syntax and history rows. It says nothing
+:: about membership of a particular environment in the stored truth set.
+definition
+  let E, H, i, d, p be set;
+  private pred ModelFormulaCoveredDef: model_formula_covered(E, H, i, d, p) means
+    ex j, V being set st j in i & fol_value(E, j, fol_judgement(fol_one, d, p)) &
+      fol_value(H, j, V);
+end;
+
+definition
+  let E, H, i, d, p, g, b be set;
+  private pred ModelFormulaAvailableDef: model_formula_available(E, H, i, d, p, g, b) means
+    ex v being set st v in fol_two & fol_semantic_prior(E, H, i, fol_one, d, p, g, b, v);
+end;
+
+theorem ModelCoveredFormulaRead:
+  for E, H, i, d, p, g, b being set st model_formula_covered(E, H, i, d, p)
+  holds model_formula_available(E, H, i, d, p, g, b)
+proof
+  let E, H, i, d, p, g, b be set;
+  assume Coverage: model_formula_covered(E, H, i, d, p);
+  Found: (ex j, V being set st j in i & V in model_holder(V) &
+    fol_value(E, j, fol_judgement(fol_one, d, p)) & fol_value(H, j, V))
+  proof
+    thus thesis by Coverage, ModelFormulaCoveredDef, ModelHolderDef;
+  end;
+  Each: (for j being set st j in i holds for V being set st V in model_holder(V) holds
+    (fol_value(E, j, fol_judgement(fol_one, d, p)) & fol_value(H, j, V)) implies
+      model_formula_available(E, H, i, d, p, g, b))
+  proof
+    let j be set;
+    assume Before: j in i;
+    let V be set;
+    assume Guard: V in model_holder(V);
+    assume Row: fol_value(E, j, fol_judgement(fol_one, d, p)) & fol_value(H, j, V);
+    Read: ((ex v being set st fol_table_value(V, fol_one, g, b, v) & v in fol_two) &
+      (for v, w being set st fol_table_value(V, fol_one, g, b, v) &
+        fol_table_value(V, fol_one, g, b, w) holds v = w) &
+      (fol_table_value(V, fol_one, g, b, fol_one) iff fol_pair(g, b) in V) &
+      (fol_table_value(V, fol_one, g, b, fol_zero) iff not fol_pair(g, b) in V))
+    proof
+      thus thesis by ModelFormulaBoolean;
+    end;
+    Bit: (ex v being set st fol_table_value(V, fol_one, g, b, v) & v in fol_two)
+    proof
+      thus thesis by Read;
+    end;
+    Use: (for v being set st v in fol_two holds fol_table_value(V, fol_one, g, b, v)
+      implies model_formula_available(E, H, i, d, p, g, b))
+    proof
+      let v be set;
+      assume Boolean: v in fol_two;
+      assume Value: fol_table_value(V, fol_one, g, b, v);
+      Stored: (ex h, T being set st h in i & fol_value(E, h, fol_judgement(fol_one, d, p)) &
+        fol_value(H, h, T) & fol_table_value(T, fol_one, g, b, v))
+      proof
+        take j, V;
+        thus thesis by Before, Row, Value;
+      end;
+      Prior: fol_semantic_prior(E, H, i, fol_one, d, p, g, b, v)
+      proof
+        thus thesis by Stored, FolSemanticPriorDef;
+      end;
+      Witness: (ex w being set st w in fol_two &
+        fol_semantic_prior(E, H, i, fol_one, d, p, g, b, w))
+      proof
+        take v;
+        thus thesis by Boolean, Prior;
+      end;
+      thus thesis by Witness, ModelFormulaAvailableDef;
+    end;
+    thus thesis by Bit, Use;
+  end;
+  thus thesis by Found, Each;
+end;
+
+definition
+  let E, H, j, d, p, g, b, v be set;
+  private pred ModelFormulaOccurrenceDef: model_formula_occurrence(E, H, j, d, p, g, b, v) means
+    fol_value(E, j, fol_judgement(fol_one, d, p)) &
+    model_at_row(H, j, fol_one, g, b, v);
+end;
+
+definition
+  let E, H, i, d, p, g, b, v be set;
+  private pred ModelEarlierFormulaDef: model_earlier_formula(E, H, i, d, p, g, b, v) means
+    ex j being set st j in i & model_formula_occurrence(E, H, j, d, p, g, b, v);
+end;
+
+theorem ModelFormulaPriorOccurrence:
+  for E, H, i, d, p, g, b, v being set st
+    fol_semantic_prior(E, H, i, fol_one, d, p, g, b, v)
+  holds model_earlier_formula(E, H, i, d, p, g, b, v)
+proof
+  let E, H, i, d, p, g, b, v be set;
+  assume Prior: fol_semantic_prior(E, H, i, fol_one, d, p, g, b, v);
+  Found: (ex j, V being set st j in i & V in model_holder(V) &
+    fol_value(E, j, fol_judgement(fol_one, d, p)) & fol_value(H, j, V) &
+    fol_table_value(V, fol_one, g, b, v))
+  proof
+    thus thesis by Prior, FolSemanticPriorDef, ModelHolderDef;
+  end;
+  Each: (for j being set st j in i holds for V being set st V in model_holder(V) holds
+    (fol_value(E, j, fol_judgement(fol_one, d, p)) & fol_value(H, j, V) &
+      fol_table_value(V, fol_one, g, b, v)) implies
+        model_earlier_formula(E, H, i, d, p, g, b, v))
+  proof
+    let j be set;
+    assume Before: j in i;
+    let V be set;
+    assume Guard: V in model_holder(V);
+    assume Row: fol_value(E, j, fol_judgement(fol_one, d, p)) &
+      fol_value(H, j, V) & fol_table_value(V, fol_one, g, b, v);
+    Table: (ex T being set st fol_value(H, j, T) & fol_table_value(T, fol_one, g, b, v))
+    proof
+      take V;
+      thus thesis by Row;
+    end;
+    Read: model_at_row(H, j, fol_one, g, b, v)
+    proof
+      thus thesis by Table, ModelAtRowDef;
+    end;
+    Witness: (ex h being set st h in i & model_formula_occurrence(E, H, h, d, p, g, b, v))
+    proof
+      take j;
+      thus thesis by Before, Row, Read, ModelFormulaOccurrenceDef;
+    end;
+    thus thesis by Witness, ModelEarlierFormulaDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+definition
+  let E, H, i, F, J, k, d, p, g, b be set;
+  private pred ModelFormulaValuesDef: model_formula_values(E, H, i, F, J, k, d, p, g, b) means
+    for v, w being set st fol_semantic_prior(E, H, i, fol_one, d, p, g, b, v) &
+      fol_semantic_prior(F, J, k, fol_one, d, p, g, b, w) holds v = w;
+end;
+
+:: This hypothesis is restricted to j in i and h in k. It still has to
+:: be established from the semantic steps in an actual induction.
+definition
+  let E, H, i, F, J, k, d, p, g, b be set;
+  private pred ModelFormulaRowsDef: model_formula_rows(E, H, i, F, J, k, d, p, g, b) means
+    for j, h, v, w being set st j in i & h in k &
+      model_formula_occurrence(E, H, j, d, p, g, b, v) &
+      model_formula_occurrence(F, J, h, d, p, g, b, w) holds v = w;
+end;
+
+theorem ModelFormulaOccurrenceAgreement:
+  for E, H, i, F, J, k, d, p, g, b being set st
+    model_formula_rows(E, H, i, F, J, k, d, p, g, b)
+  holds model_formula_values(E, H, i, F, J, k, d, p, g, b)
+proof
+  let E, H, i, F, J, k, d, p, g, b be set;
+  assume Earlier: model_formula_rows(E, H, i, F, J, k, d, p, g, b);
+  Agreement: (for v, w being set st fol_semantic_prior(E, H, i, fol_one, d, p, g, b, v) &
+    fol_semantic_prior(F, J, k, fol_one, d, p, g, b, w) holds v = w)
+  proof
+    let v, w be set;
+    assume Both: fol_semantic_prior(E, H, i, fol_one, d, p, g, b, v) &
+      fol_semantic_prior(F, J, k, fol_one, d, p, g, b, w);
+    Left: (fol_semantic_prior(E, H, i, fol_one, d, p, g, b, v) implies
+      model_earlier_formula(E, H, i, d, p, g, b, v))
+    proof
+      thus thesis by ModelFormulaPriorOccurrence;
+    end;
+    Right: (fol_semantic_prior(F, J, k, fol_one, d, p, g, b, w) implies
+      model_earlier_formula(F, J, k, d, p, g, b, w))
+    proof
+      thus thesis by ModelFormulaPriorOccurrence;
+    end;
+    First: model_earlier_formula(E, H, i, d, p, g, b, v)
+    proof
+      thus thesis by Both, Left;
+    end;
+    Second: model_earlier_formula(F, J, k, d, p, g, b, w)
+    proof
+      thus thesis by Both, Right;
+    end;
+    Each: (for j being set st j in i holds
+      model_formula_occurrence(E, H, j, d, p, g, b, v) implies v = w)
+    proof
+      let j be set;
+      assume Before: j in i;
+      assume Source: model_formula_occurrence(E, H, j, d, p, g, b, v);
+      Compare: (for h being set st h in k holds
+        model_formula_occurrence(F, J, h, d, p, g, b, w) implies v = w)
+      proof
+        let h be set;
+        assume Prior: h in k;
+        assume Target: model_formula_occurrence(F, J, h, d, p, g, b, w);
+        Law: (j in i & ((j in i & h in k &
+          model_formula_occurrence(E, H, j, d, p, g, b, v) &
+          model_formula_occurrence(F, J, h, d, p, g, b, w)) implies v = w))
+        proof
+          thus thesis by Before, Earlier, ModelFormulaRowsDef;
+        end;
+        Common: (ex y being set st y = v & y = w)
+        proof
+          take v;
+          thus thesis by Law, Prior, Source, Target;
+        end;
+        thus thesis by Common;
+      end;
+      thus thesis by Second, Compare, ModelEarlierFormulaDef;
+    end;
+    thus thesis by First, Each, ModelEarlierFormulaDef;
+  end;
+  thus thesis by Agreement, ModelFormulaValuesDef;
+end;
+
+:: The other read exists independently of the proposed value x.
+theorem ModelFormulaPriorAgreement:
+  for E, H, i, F, J, k, d, p, g, b, x being set st
+    model_formula_rows(E, H, i, F, J, k, d, p, g, b) &
+    model_formula_covered(E, H, i, d, p) & model_formula_covered(F, J, k, d, p)
+  holds (fol_semantic_prior(E, H, i, fol_one, d, p, g, b, x) iff
+    fol_semantic_prior(F, J, k, fol_one, d, p, g, b, x))
+proof
+  let E, H, i, F, J, k, d, p, g, b, x be set;
+  assume Input: model_formula_rows(E, H, i, F, J, k, d, p, g, b) &
+    model_formula_covered(E, H, i, d, p) & model_formula_covered(F, J, k, d, p);
+  Law: (model_formula_rows(E, H, i, F, J, k, d, p, g, b) implies
+    model_formula_values(E, H, i, F, J, k, d, p, g, b))
+  proof
+    thus thesis by ModelFormulaOccurrenceAgreement;
+  end;
+  Compare: model_formula_values(E, H, i, F, J, k, d, p, g, b)
+  proof
+    thus thesis by Input, Law;
+  end;
+  Forward: (fol_semantic_prior(E, H, i, fol_one, d, p, g, b, x) implies
+    fol_semantic_prior(F, J, k, fol_one, d, p, g, b, x))
+  proof
+    assume Left: fol_semantic_prior(E, H, i, fol_one, d, p, g, b, x);
+    Read: (model_formula_covered(F, J, k, d, p) implies
+      model_formula_available(F, J, k, d, p, g, b))
+    proof
+      thus thesis by ModelCoveredFormulaRead;
+    end;
+    Found: model_formula_available(F, J, k, d, p, g, b)
+    proof
+      thus thesis by Input, Read;
+    end;
+    Each: (for w being set st w in fol_two holds
+      fol_semantic_prior(F, J, k, fol_one, d, p, g, b, w) implies
+      fol_semantic_prior(F, J, k, fol_one, d, p, g, b, x))
+    proof
+      let w be set;
+      assume Bit: w in fol_two;
+      assume Right: fol_semantic_prior(F, J, k, fol_one, d, p, g, b, w);
+      Same: (x = w)
+      proof
+        thus thesis by Left, Right, Compare, ModelFormulaValuesDef;
+      end;
+      Witness: (ex y being set st y = x & fol_semantic_prior(F, J, k, fol_one, d, p, g, b, y))
+      proof
+        take w;
+        thus thesis by Same, Right;
+      end;
+      thus thesis by Witness;
+    end;
+    thus thesis by Found, Each, ModelFormulaAvailableDef;
+  end;
+  Backward: (fol_semantic_prior(F, J, k, fol_one, d, p, g, b, x) implies
+    fol_semantic_prior(E, H, i, fol_one, d, p, g, b, x))
+  proof
+    assume Right: fol_semantic_prior(F, J, k, fol_one, d, p, g, b, x);
+    Read: (model_formula_covered(E, H, i, d, p) implies
+      model_formula_available(E, H, i, d, p, g, b))
+    proof
+      thus thesis by ModelCoveredFormulaRead;
+    end;
+    Found: model_formula_available(E, H, i, d, p, g, b)
+    proof
+      thus thesis by Input, Read;
+    end;
+    Each: (for v being set st v in fol_two holds
+      fol_semantic_prior(E, H, i, fol_one, d, p, g, b, v) implies
+      fol_semantic_prior(E, H, i, fol_one, d, p, g, b, x))
+    proof
+      let v be set;
+      assume Bit: v in fol_two;
+      assume Left: fol_semantic_prior(E, H, i, fol_one, d, p, g, b, v);
+      Same: (v = x)
+      proof
+        thus thesis by Left, Right, Compare, ModelFormulaValuesDef;
+      end;
+      Witness: (ex y being set st y = x & fol_semantic_prior(E, H, i, fol_one, d, p, g, b, y))
+      proof
+        take v;
+        thus thesis by Same, Left;
+      end;
+      thus thesis by Witness;
+    end;
+    thus thesis by Found, Each, ModelFormulaAvailableDef;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+:: Use only the induction instances at actual pushes of this stack.
+definition
+  let D, E, H, i, F, J, k, d, e, p, g, b be set;
+  private pred ModelBodyRowsDef: model_body_rows(D, E, H, i, F, J, k, d, e, p, g, b) means
+    fol_successor(d, e) &
+    model_formula_covered(E, H, i, e, p) & model_formula_covered(F, J, k, e, p) &
+    (for v, c being set st fol_push(D, d, b, v, c) holds
+      model_formula_rows(E, H, i, F, J, k, e, p, g, c));
+end;
+
+definition
+  let D, E, H, i, d, e, p, g, b, v be set;
+  private pred ModelPushedTruthDef: model_pushed_truth(D, E, H, i, d, e, p, g, b, v) means
+    ex c being set st fol_push(D, d, b, v, c) &
+      fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one);
+end;
+
+theorem ModelPushedTruthAgreement:
+  for D, E, H, i, F, J, k, d, e, p, g, b, v being set st
+    model_body_rows(D, E, H, i, F, J, k, d, e, p, g, b)
+  holds (model_pushed_truth(D, E, H, i, d, e, p, g, b, v) iff
+    model_pushed_truth(D, F, J, k, d, e, p, g, b, v))
+proof
+  let D, E, H, i, F, J, k, d, e, p, g, b, v be set;
+  assume Input: model_body_rows(D, E, H, i, F, J, k, d, e, p, g, b);
+  Coverage: (model_formula_covered(E, H, i, e, p) & model_formula_covered(F, J, k, e, p))
+  proof
+    thus thesis by Input, ModelBodyRowsDef;
+  end;
+  Forward: (model_pushed_truth(D, E, H, i, d, e, p, g, b, v) implies
+    model_pushed_truth(D, F, J, k, d, e, p, g, b, v))
+  proof
+    assume Source: model_pushed_truth(D, E, H, i, d, e, p, g, b, v);
+    Found: (ex c being set st c in model_holder(c) & fol_push(D, d, b, v, c) &
+      fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one))
+    proof
+      thus thesis by Source, ModelPushedTruthDef, ModelHolderDef;
+    end;
+    Each: (for c being set st c in model_holder(c) holds
+      (fol_push(D, d, b, v, c) & fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one))
+      implies model_pushed_truth(D, F, J, k, d, e, p, g, b, v))
+    proof
+      let c be set;
+      assume Guard: c in model_holder(c);
+      assume Given: fol_push(D, d, b, v, c) & fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one);
+      Instance: (fol_push(D, d, b, v, c) & (fol_push(D, d, b, v, c) implies
+        model_formula_rows(E, H, i, F, J, k, e, p, g, c)))
+      proof
+        thus thesis by Input, Given, ModelBodyRowsDef;
+      end;
+      Law: ((model_formula_rows(E, H, i, F, J, k, e, p, g, c) &
+        model_formula_covered(E, H, i, e, p) & model_formula_covered(F, J, k, e, p)) implies
+        (fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one) iff
+          fol_semantic_prior(F, J, k, fol_one, e, p, g, c, fol_one)))
+      proof
+        thus thesis by ModelFormulaPriorAgreement;
+      end;
+      Target: fol_semantic_prior(F, J, k, fol_one, e, p, g, c, fol_one)
+      proof
+        thus thesis by Given, Instance, Coverage, Law;
+      end;
+      Witness: (ex a being set st fol_push(D, d, b, v, a) &
+        fol_semantic_prior(F, J, k, fol_one, e, p, g, a, fol_one))
+      proof
+        take c;
+        thus thesis by Given, Target;
+      end;
+      thus thesis by Witness, ModelPushedTruthDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Backward: (model_pushed_truth(D, F, J, k, d, e, p, g, b, v) implies
+    model_pushed_truth(D, E, H, i, d, e, p, g, b, v))
+  proof
+    assume Source: model_pushed_truth(D, F, J, k, d, e, p, g, b, v);
+    Found: (ex c being set st c in model_holder(c) & fol_push(D, d, b, v, c) &
+      fol_semantic_prior(F, J, k, fol_one, e, p, g, c, fol_one))
+    proof
+      thus thesis by Source, ModelPushedTruthDef, ModelHolderDef;
+    end;
+    Each: (for c being set st c in model_holder(c) holds
+      (fol_push(D, d, b, v, c) & fol_semantic_prior(F, J, k, fol_one, e, p, g, c, fol_one))
+      implies model_pushed_truth(D, E, H, i, d, e, p, g, b, v))
+    proof
+      let c be set;
+      assume Guard: c in model_holder(c);
+      assume Given: fol_push(D, d, b, v, c) & fol_semantic_prior(F, J, k, fol_one, e, p, g, c, fol_one);
+      Instance: (fol_push(D, d, b, v, c) & (fol_push(D, d, b, v, c) implies
+        model_formula_rows(E, H, i, F, J, k, e, p, g, c)))
+      proof
+        thus thesis by Input, Given, ModelBodyRowsDef;
+      end;
+      Law: ((model_formula_rows(E, H, i, F, J, k, e, p, g, c) &
+        model_formula_covered(E, H, i, e, p) & model_formula_covered(F, J, k, e, p)) implies
+        (fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one) iff
+          fol_semantic_prior(F, J, k, fol_one, e, p, g, c, fol_one)))
+      proof
+        thus thesis by ModelFormulaPriorAgreement;
+      end;
+      Target: fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one)
+      proof
+        thus thesis by Given, Instance, Coverage, Law;
+      end;
+      Witness: (ex a being set st fol_push(D, d, b, v, a) &
+        fol_semantic_prior(E, H, i, fol_one, e, p, g, a, fol_one))
+      proof
+        take c;
+        thus thesis by Given, Target;
+      end;
+      thus thesis by Witness, ModelPushedTruthDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+:: FolTruthClauseDef, lines 153–156, with p and e fixed.
+definition
+  let D, E, H, i, d, e, p, g, b be set;
+  private pred ModelAllBodyDef: model_all_body(D, E, H, i, d, e, p, g, b) means
+    for v being set st v in D holds model_pushed_truth(D, E, H, i, d, e, p, g, b, v);
+end;
+
+theorem ModelAllBodyAgreement:
+  for D, E, H, i, F, J, k, d, e, p, g, b being set st
+    model_body_rows(D, E, H, i, F, J, k, d, e, p, g, b)
+  holds (model_all_body(D, E, H, i, d, e, p, g, b) iff
+    model_all_body(D, F, J, k, d, e, p, g, b))
+proof
+  let D, E, H, i, F, J, k, d, e, p, g, b be set;
+  assume Input: model_body_rows(D, E, H, i, F, J, k, d, e, p, g, b);
+  Forward: (model_all_body(D, E, H, i, d, e, p, g, b)
+    implies model_all_body(D, F, J, k, d, e, p, g, b))
+  proof
+    assume Source: model_all_body(D, E, H, i, d, e, p, g, b);
+    AllValues: (for v being set st v in D holds
+      model_pushed_truth(D, F, J, k, d, e, p, g, b, v))
+    proof
+      let v be set;
+      assume Member: v in D;
+      Here: model_pushed_truth(D, E, H, i, d, e, p, g, b, v)
+      proof
+        thus thesis by Source, Member, ModelAllBodyDef;
+      end;
+      Law: (model_body_rows(D, E, H, i, F, J, k, d, e, p, g, b) implies
+        (model_pushed_truth(D, E, H, i, d, e, p, g, b, v) iff
+          model_pushed_truth(D, F, J, k, d, e, p, g, b, v)))
+      proof
+        thus thesis by ModelPushedTruthAgreement;
+      end;
+      Same: (ex w being set st w = v & w in D & model_pushed_truth(D, F, J, k, d, e, p, g, b, w))
+      proof
+        take v;
+        thus thesis by Input, Here, Member, Law;
+      end;
+      thus thesis by Same;
+    end;
+    thus thesis by AllValues, ModelAllBodyDef;
+  end;
+  Backward: (model_all_body(D, F, J, k, d, e, p, g, b)
+    implies model_all_body(D, E, H, i, d, e, p, g, b))
+  proof
+    assume Source: model_all_body(D, F, J, k, d, e, p, g, b);
+    AllValues: (for v being set st v in D holds
+      model_pushed_truth(D, E, H, i, d, e, p, g, b, v))
+    proof
+      let v be set;
+      assume Member: v in D;
+      Here: model_pushed_truth(D, F, J, k, d, e, p, g, b, v)
+      proof
+        thus thesis by Source, Member, ModelAllBodyDef;
+      end;
+      Law: (model_body_rows(D, E, H, i, F, J, k, d, e, p, g, b) implies
+        (model_pushed_truth(D, E, H, i, d, e, p, g, b, v) iff
+          model_pushed_truth(D, F, J, k, d, e, p, g, b, v)))
+      proof
+        thus thesis by ModelPushedTruthAgreement;
+      end;
+      Same: (ex w being set st w = v & w in D & model_pushed_truth(D, E, H, i, d, e, p, g, b, w))
+      proof
+        take v;
+        thus thesis by Input, Here, Member, Law;
+      end;
+      thus thesis by Same;
+    end;
+    thus thesis by AllValues, ModelAllBodyDef;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+:: FolTruthClauseDef, lines 157–159. The inner existential is over c.
+:: The original push itself requires v in D.
+definition
+  let D, E, H, i, d, e, p, g, b be set;
+  private pred ModelExBodyDef: model_ex_body(D, E, H, i, d, e, p, g, b) means
+    ex v being set st model_pushed_truth(D, E, H, i, d, e, p, g, b, v);
+end;
+
+theorem ModelExBodyAgreement:
+  for D, E, H, i, F, J, k, d, e, p, g, b being set st
+    model_body_rows(D, E, H, i, F, J, k, d, e, p, g, b)
+  holds (model_ex_body(D, E, H, i, d, e, p, g, b) iff
+    model_ex_body(D, F, J, k, d, e, p, g, b))
+proof
+  let D, E, H, i, F, J, k, d, e, p, g, b be set;
+  assume Input: model_body_rows(D, E, H, i, F, J, k, d, e, p, g, b);
+  Forward: (model_ex_body(D, E, H, i, d, e, p, g, b) implies
+    model_ex_body(D, F, J, k, d, e, p, g, b))
+  proof
+    assume Source: model_ex_body(D, E, H, i, d, e, p, g, b);
+    Found: (ex v being set st v in model_holder(v) &
+      model_pushed_truth(D, E, H, i, d, e, p, g, b, v))
+    proof
+      thus thesis by Source, ModelExBodyDef, ModelHolderDef;
+    end;
+    Each: (for v being set st v in model_holder(v) holds
+      model_pushed_truth(D, E, H, i, d, e, p, g, b, v) implies
+        model_ex_body(D, F, J, k, d, e, p, g, b))
+    proof
+      let v be set;
+      assume Guard: v in model_holder(v);
+      assume Here: model_pushed_truth(D, E, H, i, d, e, p, g, b, v);
+      Law: (model_body_rows(D, E, H, i, F, J, k, d, e, p, g, b) implies
+        (model_pushed_truth(D, E, H, i, d, e, p, g, b, v) iff
+          model_pushed_truth(D, F, J, k, d, e, p, g, b, v)))
+      proof
+        thus thesis by ModelPushedTruthAgreement;
+      end;
+      Witness: (ex w being set st model_pushed_truth(D, F, J, k, d, e, p, g, b, w))
+      proof
+        take v;
+        thus thesis by Input, Here, Law;
+      end;
+      thus thesis by Witness, ModelExBodyDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Backward: (model_ex_body(D, F, J, k, d, e, p, g, b) implies
+    model_ex_body(D, E, H, i, d, e, p, g, b))
+  proof
+    assume Source: model_ex_body(D, F, J, k, d, e, p, g, b);
+    Found: (ex v being set st v in model_holder(v) &
+      model_pushed_truth(D, F, J, k, d, e, p, g, b, v))
+    proof
+      thus thesis by Source, ModelExBodyDef, ModelHolderDef;
+    end;
+    Each: (for v being set st v in model_holder(v) holds
+      model_pushed_truth(D, F, J, k, d, e, p, g, b, v) implies
+        model_ex_body(D, E, H, i, d, e, p, g, b))
+    proof
+      let v be set;
+      assume Guard: v in model_holder(v);
+      assume Here: model_pushed_truth(D, F, J, k, d, e, p, g, b, v);
+      Law: (model_body_rows(D, E, H, i, F, J, k, d, e, p, g, b) implies
+        (model_pushed_truth(D, E, H, i, d, e, p, g, b, v) iff
+          model_pushed_truth(D, F, J, k, d, e, p, g, b, v)))
+      proof
+        thus thesis by ModelPushedTruthAgreement;
+      end;
+      Witness: (ex w being set st model_pushed_truth(D, E, H, i, d, e, p, g, b, w))
+      proof
+        take v;
+        thus thesis by Input, Here, Law;
+      end;
+      thus thesis by Witness, ModelExBodyDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+:: Negation needs an actual false read. A missing history row cannot supply it.
+theorem ModelNegationAgreement:
+  for E, H, i, F, J, k, d, p, g, b, t being set st
+    model_formula_rows(E, H, i, F, J, k, d, p, g, b) &
+    model_formula_covered(E, H, i, d, p) & model_formula_covered(F, J, k, d, p)
+  holds ((t = fol_not(p) & fol_semantic_prior(E, H, i, fol_one, d, p, g, b, fol_zero)) iff
+    (t = fol_not(p) & fol_semantic_prior(F, J, k, fol_one, d, p, g, b, fol_zero)))
+proof
+  let E, H, i, F, J, k, d, p, g, b, t be set;
+  assume Input: model_formula_rows(E, H, i, F, J, k, d, p, g, b) &
+    model_formula_covered(E, H, i, d, p) & model_formula_covered(F, J, k, d, p);
+  Law: ((model_formula_rows(E, H, i, F, J, k, d, p, g, b) &
+    model_formula_covered(E, H, i, d, p) & model_formula_covered(F, J, k, d, p)) implies
+    (fol_semantic_prior(E, H, i, fol_one, d, p, g, b, fol_zero) iff
+      fol_semantic_prior(F, J, k, fol_one, d, p, g, b, fol_zero)))
+  proof
+    thus thesis by ModelFormulaPriorAgreement;
+  end;
+  FalseRead: (ex x being set st x = fol_zero &
+    (fol_semantic_prior(E, H, i, fol_one, d, p, g, b, x) iff
+      fol_semantic_prior(F, J, k, fol_one, d, p, g, b, x)))
+  proof
+    take fol_zero;
+    thus thesis by Input, Law;
+  end;
+  thus thesis by FalseRead;
+end;
