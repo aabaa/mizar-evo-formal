@@ -1,0 +1,602 @@
+:: #39, SRC-05/v1. Set projection at 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: See specificity_sets.md for the frozen inputs and comparison cuts.
+import ..fol.syntax;
+import .specificity;
+
+:: U consists of the actual roots. K, L, P are the category, name_key
+:: and parameters graphs on U. V tests spc_vector at the frozen arity.
+definition
+  let K, L, P, V, k, name, c be set;
+  private pred SpcMatchRowDef: spc_match_row(K, L, P, V, k, name, c) means
+    fol_value(K, c, k) & fol_value(L, c, name) &
+    (ex p being set st fol_value(P, c, p) & p in V);
+end;
+
+definition
+  let U, K, L, P, V, k, name, C be set;
+  private pred SpcCandidateRowsDef: spc_candidate_rows(U, K, L, P, V, k, name, C) means
+    fol_finite(C) & (for c being set holds
+      (c in C iff c in U & spc_match_row(K, L, P, V, k, name, c)));
+end;
+
+:: The original membership tests quantify over sets. Finiteness supplies
+:: representatives for arbitrary objects on BOTH sides of extensionality.
+definition
+  let C, D be set;
+  private pred SpcRowsAgreeDef: spc_rows_agree(C, D) means
+    for c being set holds (c in C iff c in D);
+end;
+
+theorem SpcFiniteRowsEqual:
+  for C, D being set st fol_finite(C) & fol_finite(D) & spc_rows_agree(C, D) holds C = D
+proof
+  let C, D be set;
+  assume Data: fol_finite(C) & fol_finite(D) & spc_rows_agree(C, D);
+  Left: (fol_set_members(C))
+  proof
+    thus thesis by Data, FolFiniteDef;
+  end;
+  Right: (fol_set_members(D))
+  proof
+    thus thesis by Data, FolFiniteDef;
+  end;
+  Forward: (fol_subset(C, D))
+  proof
+    Each: (for c being set st c in C holds c in D)
+    proof
+      let c be set;
+      assume Hit: c in C;
+      Exact: (c in C iff c in D)
+      proof
+        thus thesis by Data, SpcRowsAgreeDef;
+      end;
+      thus thesis by Hit, Exact;
+    end;
+    All: (for x being object st x in C holds x in D)
+    proof
+      let x be object;
+      assume Hit: x in C;
+      Rep: (ex c being set st x = c & c in C)
+      proof
+        thus thesis by Hit, Left, FolSetMembersDef;
+      end;
+      thus thesis by Rep, Each;
+    end;
+    thus thesis by All, FolSubsetDef;
+  end;
+  Backward: (fol_subset(D, C))
+  proof
+    Each: (for c being set st c in D holds c in C)
+    proof
+      let c be set;
+      assume Hit: c in D;
+      Exact: (c in C iff c in D)
+      proof
+        thus thesis by Data, SpcRowsAgreeDef;
+      end;
+      thus thesis by Hit, Exact;
+    end;
+    All: (for x being object st x in D holds x in C)
+    proof
+      let x be object;
+      assume Hit: x in D;
+      Rep: (ex c being set st x = c & c in D)
+      proof
+        thus thesis by Hit, Right, FolSetMembersDef;
+      end;
+      thus thesis by Rep, Each;
+    end;
+    thus thesis by All, FolSubsetDef;
+  end;
+  Same: (ex H being set st H = C & (for x being object holds (x in H iff x in D)))
+  proof
+    take C;
+    Members: (for x being object holds (x in C iff x in D))
+    proof
+      let x be object;
+      One: (x in C implies x in D)
+      proof
+        thus thesis by Forward, FolSubsetDef;
+      end;
+      Other: (x in D implies x in C)
+      proof
+        thus thesis by Backward, FolSubsetDef;
+      end;
+      thus thesis by One, Other;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Same;
+end;
+
+theorem SpcCandidateRowsUnique:
+  for U, K, L, P, V, k, name, C, D being set st
+    spc_candidate_rows(U, K, L, P, V, k, name, C) &
+    spc_candidate_rows(U, K, L, P, V, k, name, D) holds C = D
+proof
+  let U, K, L, P, V, k, name, C, D be set;
+  assume Data: spc_candidate_rows(U, K, L, P, V, k, name, C) &
+    spc_candidate_rows(U, K, L, P, V, k, name, D);
+  Left: (spc_candidate_rows(U, K, L, P, V, k, name, C))
+  proof
+    thus thesis by Data;
+  end;
+  Right: (spc_candidate_rows(U, K, L, P, V, k, name, D))
+  proof
+    thus thesis by Data;
+  end;
+  Same: (ex H being set st H = C & fol_finite(H) & spc_rows_agree(H, D))
+  proof
+    take C;
+    Rows: (for c being set holds (c in C iff c in D))
+    proof
+      let c be set;
+      One: (fol_finite(C) & (c in C iff c in U & spc_match_row(K, L, P, V, k, name, c)))
+      proof
+        thus thesis by Left, SpcCandidateRowsDef;
+      end;
+      Other: (fol_finite(D) & (c in D iff c in U & spc_match_row(K, L, P, V, k, name, c)))
+      proof
+        thus thesis by Right, SpcCandidateRowsDef;
+      end;
+      thus thesis by One, Other;
+    end;
+    Finite: (fol_finite(C))
+    proof
+      thus thesis by Left, SpcCandidateRowsDef;
+    end;
+    thus thesis by Finite, Rows, SpcRowsAgreeDef;
+  end;
+  Bound: (fol_finite(D))
+  proof
+    thus thesis by Right, SpcCandidateRowsDef;
+  end;
+  Ext: ((fol_finite(C) & fol_finite(D) & spc_rows_agree(C, D)) implies C = D)
+  proof
+    thus thesis by SpcFiniteRowsEqual;
+  end;
+  thus thesis by Same, Bound, Ext;
+end;
+
+:: B is the componentwise clause on the frozen vector domain, including A.
+:: Keep both formation tests from SpcVectorLeDef.
+definition
+  let V, B, p, q be set;
+  private pred SpcRowLeDef: spc_row_le(V, B, p, q) means
+    p in V & q in V & fol_value(B, p, q);
+end;
+
+definition
+  let P, V, B, A, c be set;
+  private pred SpcFitsRowDef: spc_fits_row(P, V, B, A, c) means
+    ex p being set st fol_value(P, c, p) & spc_row_le(V, B, A, p);
+end;
+
+definition
+  let P, V, B, A, C, E be set;
+  private pred SpcViableRowsDef: spc_viable_rows(P, V, B, A, C, E) means
+    fol_finite(C) & fol_finite(E) & (for c being set holds
+      (c in E iff c in C & spc_fits_row(P, V, B, A, c)));
+end;
+
+:: Neither a reverse comparison nor the order of enumeration breaks a tie.
+definition
+  let P, V, B, e, c be set;
+  private pred SpcBeatsRowDef: spc_beats_row(P, V, B, e, c) means
+    ex p, q being set st fol_value(P, e, p) & fol_value(P, c, q) &
+      spc_row_le(V, B, p, q) & not spc_row_le(V, B, q, p);
+end;
+
+definition
+  let P, V, B, E, c be set;
+  private pred SpcUnbeatenDef: spc_unbeaten(P, V, B, E, c) means
+    not ex e being set st e in E & spc_beats_row(P, V, B, e, c);
+end;
+
+definition
+  let P, V, B, E, M be set;
+  private pred SpcMaximalRowsDef: spc_maximal_rows(P, V, B, E, M) means
+    fol_finite(E) & fol_finite(M) & (for c being set holds
+      (c in M iff c in E & spc_unbeaten(P, V, B, E, c)));
+end;
+
+theorem SpcViableRowsUnique:
+  for P, V, B, A, C, D, E, F being set st
+    C = D & spc_viable_rows(P, V, B, A, C, E) & spc_viable_rows(P, V, B, A, D, F) holds E = F
+proof
+  let P, V, B, A, C, D, E, F be set;
+  assume Data: C = D & spc_viable_rows(P, V, B, A, C, E) & spc_viable_rows(P, V, B, A, D, F);
+  Left: (spc_viable_rows(P, V, B, A, C, E))
+  proof
+    thus thesis by Data;
+  end;
+  Right: (spc_viable_rows(P, V, B, A, C, F))
+  proof
+    Given: (spc_viable_rows(P, V, B, A, D, F))
+    proof
+      thus thesis by Data;
+    end;
+    Equal: (C = D)
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Given, Equal;
+  end;
+  Same: (ex H being set st H = E & fol_finite(H) & spc_rows_agree(H, F))
+  proof
+    take E;
+    Rows: (for c being set holds (c in E iff c in F))
+    proof
+      let c be set;
+      One: (c in E iff c in C & spc_fits_row(P, V, B, A, c))
+      proof
+        thus thesis by Left, SpcViableRowsDef;
+      end;
+      Other: (c in F iff c in C & spc_fits_row(P, V, B, A, c))
+      proof
+        thus thesis by Right, SpcViableRowsDef;
+      end;
+      thus thesis by One, Other;
+    end;
+    Finite: (fol_finite(E))
+    proof
+      thus thesis by Left, SpcViableRowsDef;
+    end;
+    thus thesis by Finite, Rows, SpcRowsAgreeDef;
+  end;
+  Bound: (fol_finite(F))
+  proof
+    thus thesis by Right, SpcViableRowsDef;
+  end;
+  Ext: ((fol_finite(E) & fol_finite(F) & spc_rows_agree(E, F)) implies E = F)
+  proof
+    thus thesis by SpcFiniteRowsEqual;
+  end;
+  thus thesis by Same, Bound, Ext;
+end;
+
+theorem SpcMaximalRowsUnique:
+  for P, V, B, E, F, M, N being set st
+    E = F & spc_maximal_rows(P, V, B, E, M) & spc_maximal_rows(P, V, B, F, N) holds M = N
+proof
+  let P, V, B, E, F, M, N be set;
+  assume Data: E = F & spc_maximal_rows(P, V, B, E, M) & spc_maximal_rows(P, V, B, F, N);
+  Left: (spc_maximal_rows(P, V, B, E, M))
+  proof
+    thus thesis by Data;
+  end;
+  Right: (spc_maximal_rows(P, V, B, E, N))
+  proof
+    Given: (spc_maximal_rows(P, V, B, F, N))
+    proof
+      thus thesis by Data;
+    end;
+    Equal: (E = F)
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Given, Equal;
+  end;
+  Same: (ex H being set st H = M & fol_finite(H) & spc_rows_agree(H, N))
+  proof
+    take M;
+    Rows: (for c being set holds (c in M iff c in N))
+    proof
+      let c be set;
+      One: (c in M iff c in E & spc_unbeaten(P, V, B, E, c))
+      proof
+        thus thesis by Left, SpcMaximalRowsDef;
+      end;
+      Other: (c in N iff c in E & spc_unbeaten(P, V, B, E, c))
+      proof
+        thus thesis by Right, SpcMaximalRowsDef;
+      end;
+      thus thesis by One, Other;
+    end;
+    Finite: (fol_finite(M))
+    proof
+      thus thesis by Left, SpcMaximalRowsDef;
+    end;
+    thus thesis by Finite, Rows, SpcRowsAgreeDef;
+  end;
+  Bound: (fol_finite(N))
+  proof
+    thus thesis by Right, SpcMaximalRowsDef;
+  end;
+  Ext: ((fol_finite(M) & fol_finite(N) & spc_rows_agree(M, N)) implies M = N)
+  proof
+    thus thesis by SpcFiniteRowsEqual;
+  end;
+  thus thesis by Same, Bound, Ext;
+end;
+
+:: Keep the two existential candidate witnesses visible and independent.
+definition
+  let U, K, L, P, V, B, k, name, A, C, E, M be set;
+  private pred SpcResolutionRowsDef: spc_resolution_rows(U, K, L, P, V, B, k, name, A, C, E, M) means
+    spc_candidate_rows(U, K, L, P, V, k, name, C) &
+    spc_viable_rows(P, V, B, A, C, E) & spc_maximal_rows(P, V, B, E, M);
+end;
+
+theorem SpcResolutionRowsUnique:
+  for U, K, L, P, V, B, k, name, A, C, E, M, D, F, N being set st
+    spc_resolution_rows(U, K, L, P, V, B, k, name, A, C, E, M) &
+    spc_resolution_rows(U, K, L, P, V, B, k, name, A, D, F, N)
+  holds C = D & E = F & M = N
+proof
+  let U, K, L, P, V, B, k, name, A, C, E, M, D, F, N be set;
+  assume Data: spc_resolution_rows(U, K, L, P, V, B, k, name, A, C, E, M) &
+    spc_resolution_rows(U, K, L, P, V, B, k, name, A, D, F, N);
+  Left: (spc_candidate_rows(U, K, L, P, V, k, name, C) &
+    spc_viable_rows(P, V, B, A, C, E) & spc_maximal_rows(P, V, B, E, M))
+  proof
+    Input: (spc_resolution_rows(U, K, L, P, V, B, k, name, A, C, E, M))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Input, SpcResolutionRowsDef;
+  end;
+  Right: (spc_candidate_rows(U, K, L, P, V, k, name, D) &
+    spc_viable_rows(P, V, B, A, D, F) & spc_maximal_rows(P, V, B, F, N))
+  proof
+    Input: (spc_resolution_rows(U, K, L, P, V, B, k, name, A, D, F, N))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Input, SpcResolutionRowsDef;
+  end;
+  Candidates: (C = D)
+  proof
+    Both: (spc_candidate_rows(U, K, L, P, V, k, name, C) &
+      spc_candidate_rows(U, K, L, P, V, k, name, D))
+    proof
+      thus thesis by Left, Right;
+    end;
+    Law: ((spc_candidate_rows(U, K, L, P, V, k, name, C) &
+      spc_candidate_rows(U, K, L, P, V, k, name, D)) implies C = D)
+    proof
+      thus thesis by SpcCandidateRowsUnique;
+    end;
+    thus thesis by Both, Law;
+  end;
+  Viable: (E = F)
+  proof
+    Both: (spc_viable_rows(P, V, B, A, C, E) & spc_viable_rows(P, V, B, A, D, F))
+    proof
+      thus thesis by Left, Right;
+    end;
+    Law: ((C = D & spc_viable_rows(P, V, B, A, C, E) &
+      spc_viable_rows(P, V, B, A, D, F)) implies E = F)
+    proof
+      thus thesis by SpcViableRowsUnique;
+    end;
+    thus thesis by Both, Candidates, Law;
+  end;
+  Maxima: (ex H being set st H = M & H = N)
+  proof
+    take M;
+    Both: (spc_maximal_rows(P, V, B, E, M) & spc_maximal_rows(P, V, B, F, N))
+    proof
+      thus thesis by Left, Right;
+    end;
+    Law: ((E = F & spc_maximal_rows(P, V, B, E, M) &
+      spc_maximal_rows(P, V, B, F, N)) implies M = N)
+    proof
+      thus thesis by SpcMaximalRowsUnique;
+    end;
+    thus thesis by Both, Viable, Law;
+  end;
+  thus thesis by Candidates, Viable, Maxima;
+end;
+
+:: Introduction at a supplied parameters field p, without extracting
+:: any existential read or assuming c is already in the candidate set.
+theorem SpcEligibleRow:
+  for U, K, L, P, V, B, k, name, A, C, E, M, c, p being set st
+    spc_resolution_rows(U, K, L, P, V, B, k, name, A, C, E, M) &
+    c in U & fol_value(K, c, k) & fol_value(L, c, name) &
+    fol_value(P, c, p) & spc_row_le(V, B, A, p)
+  holds c in C & c in E & (c in M iff spc_unbeaten(P, V, B, E, c))
+proof
+  let U, K, L, P, V, B, k, name, A, C, E, M, c, p be set;
+  assume Data: spc_resolution_rows(U, K, L, P, V, B, k, name, A, C, E, M) &
+    c in U & fol_value(K, c, k) & fol_value(L, c, name) &
+    fol_value(P, c, p) & spc_row_le(V, B, A, p);
+  Run: (spc_resolution_rows(U, K, L, P, V, B, k, name, A, C, E, M))
+  proof
+    thus thesis by Data;
+  end;
+  Keys: (c in U & fol_value(K, c, k) & fol_value(L, c, name))
+  proof
+    thus thesis by Data;
+  end;
+  Params: (fol_value(P, c, p) & spc_row_le(V, B, A, p))
+  proof
+    thus thesis by Data;
+  end;
+  Vector: (p in V)
+  proof
+    thus thesis by Params, SpcRowLeDef;
+  end;
+  Formed: (ex q being set st fol_value(P, c, q) & q in V)
+  proof
+    take p;
+    thus thesis by Params, Vector;
+  end;
+  Match: (spc_match_row(K, L, P, V, k, name, c))
+  proof
+    thus thesis by Keys, Formed, SpcMatchRowDef;
+  end;
+  Candidate: (c in C)
+  proof
+    Pool: (spc_candidate_rows(U, K, L, P, V, k, name, C))
+    proof
+      thus thesis by Run, SpcResolutionRowsDef;
+    end;
+    Test: (c in C iff c in U & spc_match_row(K, L, P, V, k, name, c))
+    proof
+      thus thesis by Pool, SpcCandidateRowsDef;
+    end;
+    thus thesis by Keys, Match, Test;
+  end;
+  Fits: (spc_fits_row(P, V, B, A, c))
+  proof
+    Witness: (ex q being set st fol_value(P, c, q) & spc_row_le(V, B, A, q))
+    proof
+      take p;
+      thus thesis by Params;
+    end;
+    thus thesis by Witness, SpcFitsRowDef;
+  end;
+  Viable: (c in E)
+  proof
+    Filter: (spc_viable_rows(P, V, B, A, C, E))
+    proof
+      thus thesis by Run, SpcResolutionRowsDef;
+    end;
+    Test: (c in E iff c in C & spc_fits_row(P, V, B, A, c))
+    proof
+      thus thesis by Filter, SpcViableRowsDef;
+    end;
+    thus thesis by Candidate, Fits, Test;
+  end;
+  Final: (c in M iff c in E & spc_unbeaten(P, V, B, E, c))
+  proof
+    Maxima: (spc_maximal_rows(P, V, B, E, M))
+    proof
+      thus thesis by Run, SpcResolutionRowsDef;
+    end;
+    thus thesis by Maxima, SpcMaximalRowsDef;
+  end;
+  thus thesis by Candidate, Viable, Final;
+end;
+
+:: A strict competitor anywhere in E suffices. It need not be maximal.
+theorem SpcStrictExclusion:
+  for P, V, B, E, M, c, e, p, q being set st
+    spc_maximal_rows(P, V, B, E, M) & e in E &
+    fol_value(P, e, q) & fol_value(P, c, p) &
+    spc_row_le(V, B, q, p) & not spc_row_le(V, B, p, q)
+  holds not c in M
+proof
+  let P, V, B, E, M, c, e, p, q be set;
+  assume Data: spc_maximal_rows(P, V, B, E, M) & e in E &
+    fol_value(P, e, q) & fol_value(P, c, p) &
+    spc_row_le(V, B, q, p) & not spc_row_le(V, B, p, q);
+  Maxima: (spc_maximal_rows(P, V, B, E, M))
+  proof
+    thus thesis by Data;
+  end;
+  Member: (e in E)
+  proof
+    thus thesis by Data;
+  end;
+  Strict: (ex a, b being set st fol_value(P, e, a) & fol_value(P, c, b) &
+    spc_row_le(V, B, a, b) & not spc_row_le(V, B, b, a))
+  proof
+    take q, p;
+    thus thesis by Data;
+  end;
+  Beaten: (ex d being set st d in E & spc_beats_row(P, V, B, d, c))
+  proof
+    take e;
+    thus thesis by Member, Strict, SpcBeatsRowDef;
+  end;
+  Excluded: (not spc_unbeaten(P, V, B, E, c))
+  proof
+    thus thesis by Beaten, SpcUnbeatenDef;
+  end;
+  Test: (c in M iff c in E & spc_unbeaten(P, V, B, E, c))
+  proof
+    thus thesis by Maxima, SpcMaximalRowsDef;
+  end;
+  thus thesis by Test, Excluded;
+end;
+
+:: Both roots must survive the full pool. Pairwise incomparability alone
+:: would say nothing about a third competitor.
+theorem SpcUnbeatenTie:
+  for P, V, B, E, M, c, e being set st spc_maximal_rows(P, V, B, E, M) &
+    c in E & e in E & c <> e &
+    spc_unbeaten(P, V, B, E, c) & spc_unbeaten(P, V, B, E, e)
+  holds spc_ambiguous(M)
+proof
+  let P, V, B, E, M, c, e be set;
+  assume Data: spc_maximal_rows(P, V, B, E, M) & c in E & e in E & c <> e &
+    spc_unbeaten(P, V, B, E, c) & spc_unbeaten(P, V, B, E, e);
+  Maxima: (spc_maximal_rows(P, V, B, E, M))
+  proof
+    thus thesis by Data;
+  end;
+  First: (c in E & spc_unbeaten(P, V, B, E, c))
+  proof
+    thus thesis by Data;
+  end;
+  Second: (e in E & spc_unbeaten(P, V, B, E, e))
+  proof
+    thus thesis by Data;
+  end;
+  Distinct: (c <> e)
+  proof
+    thus thesis by Data;
+  end;
+  Pair: (ex a, b being set st a in M & b in M & a <> b)
+  proof
+    take c, e;
+    One: (c in M iff c in E & spc_unbeaten(P, V, B, E, c))
+    proof
+      thus thesis by Maxima, SpcMaximalRowsDef;
+    end;
+    Other: (e in M iff e in E & spc_unbeaten(P, V, B, E, e))
+    proof
+      thus thesis by Maxima, SpcMaximalRowsDef;
+    end;
+    Left: (c in M)
+    proof
+      thus thesis by First, One;
+    end;
+    Right: (e in M)
+    proof
+      thus thesis by Second, Other;
+    end;
+    thus thesis by Left, Right, Distinct;
+  end;
+  thus thesis by Pair, SpcAmbiguousDef;
+end;
+
+:: No match is tested at E. No converse or existence of maximal roots.
+theorem SpcEmptyViablePool:
+  for P, V, B, M being set st spc_maximal_rows(P, V, B, fol_zero, M)
+  holds M = fol_zero
+proof
+  let P, V, B, M be set;
+  assume Maxima: spc_maximal_rows(P, V, B, fol_zero, M);
+  Finite: (fol_finite(fol_zero) & fol_finite(M))
+  proof
+    thus thesis by Maxima, SpcMaximalRowsDef;
+  end;
+  Same: (ex H being set st H = M & spc_rows_agree(H, fol_zero))
+  proof
+    take M;
+    Rows: (for c being set holds (c in M iff c in fol_zero))
+    proof
+      let c be set;
+      Test: (c in M iff c in fol_zero & spc_unbeaten(P, V, B, fol_zero, c))
+      proof
+        thus thesis by Maxima, SpcMaximalRowsDef;
+      end;
+      Empty: (not c in fol_zero)
+      proof
+        thus thesis by FolZeroDef;
+      end;
+      thus thesis by Test, Empty;
+    end;
+    thus thesis by Rows, SpcRowsAgreeDef;
+  end;
+  Ext: ((fol_finite(M) & fol_finite(fol_zero) & spc_rows_agree(M, fol_zero))
+    implies M = fol_zero)
+  proof
+    thus thesis by SpcFiniteRowsEqual;
+  end;
+  thus thesis by Finite, Same, Ext;
+end;
