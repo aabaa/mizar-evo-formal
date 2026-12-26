@@ -1,0 +1,756 @@
+:: #39, ASSURE-02/v1. Mathematical comparison entry assembled as in refinement_results.md.
+import .fol.syntax, .foundation.collections, .tracer.values, .tracer.validation;
+
+:: The missing branch of each total projection.
+theorem TrcLeftMissing:
+  for z being set st not pc_support_paired(z) holds trc_left(z) = fol_zero
+proof
+  let z be set;
+  assume Absent: not pc_support_paired(z);
+  Domain: (pc_support_paired(z) or trc_left(z) = fol_zero)
+  proof
+    thus thesis by TrcLeftDef, PcSupportPairedDef;
+  end;
+  At: (ex t being set st t = z & trc_left(t) = fol_zero)
+  proof
+    take z;
+    thus thesis by Absent, Domain;
+  end;
+  thus thesis by At;
+end;
+
+theorem TrcLeftDefault:
+  for z being set st not (ex a, b being set st z = fol_pair(a, b))
+  holds trc_left(z) = fol_zero
+  by TrcLeftMissing, PcSupportPairedDef;
+
+theorem TrcRightMissing:
+  for z being set st not pc_support_paired(z) holds trc_right(z) = fol_zero
+proof
+  let z be set;
+  assume Absent: not pc_support_paired(z);
+  Domain: (pc_support_paired(z) or trc_right(z) = fol_zero)
+  proof
+    thus thesis by TrcRightDef, PcSupportPairedDef;
+  end;
+  At: (ex t being set st t = z & trc_right(t) = fol_zero)
+  proof
+    take z;
+    thus thesis by Absent, Domain;
+  end;
+  thus thesis by At;
+end;
+
+theorem TrcRightDefault:
+  for z being set st not (ex a, b being set st z = fol_pair(a, b))
+  holds trc_right(z) = fol_zero
+  by TrcRightMissing, PcSupportPairedDef;
+
+:: Fold each selector law before recovering its coordinate.
+theorem TrcLeftRead:
+  for z being set holds pc_support_left(z, trc_left(z))
+proof
+  let z be set;
+  Domain: (pc_support_paired(z) or trc_left(z) = fol_zero)
+  proof
+    thus thesis by TrcLeftDef, PcSupportPairedDef;
+  end;
+  Result: (pc_support_left_part(z, trc_left(z)) or trc_left(z) = fol_zero)
+  proof
+    thus thesis by TrcLeftDef, PcSupportLeftPartDef;
+  end;
+  Cases: (pc_support_left_part(z, trc_left(z)) or not pc_support_paired(z))
+  proof
+    thus thesis by TrcLeftDef, PcSupportLeftPartDef, PcSupportPairedDef;
+  end;
+  At: (ex t being set st t = z & pc_support_left(t, trc_left(t)))
+  proof
+    take z;
+    thus thesis by Domain, Result, Cases, PcSupportLeftDef;
+  end;
+  thus thesis by At;
+end;
+
+theorem TrcRightRead:
+  for z being set holds pc_support_right(z, trc_right(z))
+proof
+  let z be set;
+  Domain: (pc_support_paired(z) or trc_right(z) = fol_zero)
+  proof
+    thus thesis by TrcRightDef, PcSupportPairedDef;
+  end;
+  Result: (pc_support_right_part(z, trc_right(z)) or trc_right(z) = fol_zero)
+  proof
+    thus thesis by TrcRightDef, PcSupportRightPartDef;
+  end;
+  Cases: (pc_support_right_part(z, trc_right(z)) or not pc_support_paired(z))
+  proof
+    thus thesis by TrcRightDef, PcSupportRightPartDef, PcSupportPairedDef;
+  end;
+  At: (ex t being set st t = z & pc_support_right(t, trc_right(t)))
+  proof
+    take z;
+    thus thesis by Domain, Result, Cases, PcSupportRightDef;
+  end;
+  thus thesis by At;
+end;
+
+theorem RefineCoordinates:
+  for z, a, b being set st z = fol_pair(a, b) holds
+    trc_left(z) = a & trc_right(z) = b
+proof
+  let z, a, b be set;
+  assume Pair: z = fol_pair(a, b);
+  First: (pc_support_left(z, trc_left(z)))
+  proof
+    thus thesis by TrcLeftRead;
+  end;
+  Second: (pc_support_right(z, trc_right(z)))
+  proof
+    thus thesis by TrcRightRead;
+  end;
+  Fields: (z = fol_pair(a, b) implies
+    (pc_support_left(z, trc_left(z)) implies trc_left(z) = a) &
+    (pc_support_right(z, trc_right(z)) implies trc_right(z) = b))
+  proof
+    thus thesis by PcSupportPairFields;
+  end;
+  At: (ex t being set st t = z & trc_left(t) = a & trc_right(t) = b)
+  proof
+    take z;
+    thus thesis by Pair, First, Second, Fields;
+  end;
+  thus thesis by At;
+end;
+
+:: Separate the outer error code from the arbitrary local tag and detail.
+theorem RefineErrorFields:
+  for z, tag, detail being set st z = trc_error(tag, detail) holds
+    trc_left(z) = fol_three & trc_right(z) = fol_pair(tag, detail)
+proof
+  let z, tag, detail be set;
+  assume Error: z = trc_error(tag, detail);
+  Wrapped: (z = lib_err(fol_pair(tag, detail)))
+  proof
+    thus thesis by Error, TrcErrorDef;
+  end;
+  Pair: (z = fol_pair(fol_three, fol_pair(tag, detail)))
+  proof
+    thus thesis by Wrapped, LibErrDef;
+  end;
+  Law: (z = fol_pair(fol_three, fol_pair(tag, detail)) implies
+    trc_left(z) = fol_three & trc_right(z) = fol_pair(tag, detail))
+  proof
+    thus thesis by RefineCoordinates;
+  end;
+  At: (ex t being set st t = z & trc_left(t) = fol_three & trc_right(t) = fol_pair(tag, detail))
+  proof
+    take z;
+    thus thesis by Law, Pair;
+  end;
+  thus thesis by At;
+end;
+
+:: Join two possibly different witnesses, using PlanPairInjective.
+theorem RefineJoin:
+  for z, t, u being set st pc_support_left_part(z, t) & pc_support_right_part(z, u)
+  holds z = fol_pair(t, u)
+proof
+  let z, t, u be set;
+  assume Input: pc_support_left_part(z, t) & pc_support_right_part(z, u);
+  Left: (ex b being set st b in pc_support_members(b, b) & z = fol_pair(t, b))
+  proof
+    thus thesis by Input, PcSupportLeftPartDef, PcSupportMembersDef;
+  end;
+  Right: (ex a being set st a in pc_support_members(a, a) & z = fol_pair(a, u))
+  proof
+    thus thesis by Input, PcSupportRightPartDef, PcSupportMembersDef;
+  end;
+  Each: (for b being set st b in pc_support_members(b, b) holds z = fol_pair(t, b) implies z = fol_pair(t, u))
+  proof
+    let b be set;
+    assume Guard: b in pc_support_members(b, b);
+    assume L: z = fol_pair(t, b);
+    Compare: (for a being set st a in pc_support_members(a, a) holds z = fol_pair(a, u) implies z = fol_pair(t, u))
+    proof
+      let a be set;
+      assume Inner: a in pc_support_members(a, a);
+      assume R: z = fol_pair(a, u);
+      Pair: (fol_pair(t, b) = fol_pair(a, u))
+      proof
+        thus thesis by L, R;
+      end;
+      Law: (fol_pair(t, b) = fol_pair(a, u) implies t = a & b = u)
+      proof
+        thus thesis by PlanPairInjective;
+      end;
+      Equal: (ex x being set st x = t & x = a)
+      proof
+        take t;
+        thus thesis by Law, Pair;
+      end;
+      Same: (a = t)
+      proof
+        thus thesis by Equal;
+      end;
+      thus thesis by R, Same;
+    end;
+    thus thesis by Right, Compare;
+  end;
+  thus thesis by Left, Each;
+end;
+
+:: Two cannot come from the missing branch. Keep the original outcome
+:: guard and recover the payload of this very z, with no expected value.
+theorem RefineOutcomeShape:
+  for z being set st trc_outcome(z) & trc_left(z) = fol_two holds
+    z = lib_ok(trc_right(z))
+proof
+  let z be set;
+  assume Input: trc_outcome(z) & trc_left(z) = fol_two;
+  First: (pc_support_left(z, trc_left(z)))
+  proof
+    thus thesis by TrcLeftRead;
+  end;
+  Second: (pc_support_right(z, trc_right(z)))
+  proof
+    thus thesis by TrcRightRead;
+  end;
+  At: (ex t being set st t = fol_two & pc_support_left(z, t))
+  proof
+    take trc_left(z);
+    thus thesis by Input, First;
+  end;
+  Codes: (fol_two = fol_two implies fol_two <> fol_zero & fol_two <> fol_three)
+  proof
+    thus thesis by EcSuccessCode;
+  end;
+  Tag: (fol_two <> fol_zero)
+  proof
+    thus thesis by Codes;
+  end;
+  Left: (pc_support_paired(z) & pc_support_left_part(z, fol_two))
+  proof
+    thus thesis by At, Tag, PcSupportLeftDef;
+  end;
+  Fields: (pc_support_left_part(z, fol_two) & pc_support_right_part(z, trc_right(z)))
+  proof
+    thus thesis by Second, Left, PcSupportRightDef;
+  end;
+  Decode: ((pc_support_left_part(z, fol_two) & pc_support_right_part(z, trc_right(z))) implies
+    z = fol_pair(fol_two, trc_right(z)))
+  proof
+    thus thesis by RefineJoin;
+  end;
+  Pair: (z = fol_pair(fol_two, trc_right(z)))
+  proof
+    thus thesis by Fields, Decode;
+  end;
+  Witness: (ex t being set st t = z & t = lib_ok(trc_right(z)))
+  proof
+    take fol_pair(fol_two, trc_right(z));
+    thus thesis by Pair, LibOkDef;
+  end;
+  thus thesis by Witness;
+end;
+
+:: The binding is an arbitrary set. It stays inside the very same result.
+theorem RefineTvFields:
+  for z, t, B, d being set st z = tv_result(t, B, d) holds
+    trc_left(z) = t & trc_right(z) = fol_pair(B, d)
+proof
+  let z, t, B, d be set;
+  assume Result: z = tv_result(t, B, d);
+  Pair: (z = fol_pair(t, fol_pair(B, d)))
+  proof
+    thus thesis by Result, TvResultDef;
+  end;
+  Law: (z = fol_pair(t, fol_pair(B, d)) implies
+    trc_left(z) = t & trc_right(z) = fol_pair(B, d))
+  proof
+    thus thesis by RefineCoordinates;
+  end;
+  At: (ex x being set st x = z & trc_left(x) = t & trc_right(x) = fol_pair(B, d))
+  proof
+    take z;
+    thus thesis by Law, Pair;
+  end;
+  thus thesis by At;
+end;
+
+definition
+  let z, B be set;
+  private pred RefineValidatedDef: refine_validated(z, B) means
+    ex basis being set st z = tv_result(tv_validated, B, basis);
+end;
+
+theorem RefineTvWitness:
+  for z, B being set st tv_outcome(z, B) & trc_left(z) = tv_validated holds
+    refine_validated(z, B)
+proof
+  let z, B be set;
+  assume Input: tv_outcome(z, B) & trc_left(z) = tv_validated;
+  Codes: (ex t, d being set st
+    t in {tv_validated, tv_not_validated, tv_unsupported, tv_blocked} &
+    d in pc_support_members(d, d) & z = tv_result(t, B, d))
+  proof
+    thus thesis by Input, TvOutcomeDef, PcSupportMembersDef;
+  end;
+  Each: (for t being set st t in {tv_validated, tv_not_validated, tv_unsupported, tv_blocked} holds
+    for d being set st d in pc_support_members(d, d) holds
+      z = tv_result(t, B, d) implies refine_validated(z, B))
+  proof
+    let t be set;
+    assume Tag: t in {tv_validated, tv_not_validated, tv_unsupported, tv_blocked};
+    let d be set;
+    assume Detail: d in pc_support_members(d, d);
+    assume Result: z = tv_result(t, B, d);
+    Law: (z = tv_result(t, B, d) implies trc_left(z) = t & trc_right(z) = fol_pair(B, d))
+    proof
+      thus thesis by RefineTvFields;
+    end;
+    First: (trc_left(z) = t)
+    proof
+      thus thesis by Result, Law;
+    end;
+    Common: (ex x being set st x = t & x = tv_validated)
+    proof
+      take trc_left(z);
+      thus thesis by Input, First;
+    end;
+    Same: (t = tv_validated)
+    proof
+      thus thesis by Common;
+    end;
+    Witness: (ex basis being set st z = tv_result(tv_validated, B, basis))
+    proof
+      take d;
+      thus thesis by Result, Same;
+    end;
+    thus thesis by Witness, RefineValidatedDef;
+  end;
+  thus thesis by Codes, Each;
+end;
+
+theorem RefineTvShape:
+  for z, binding being set st tv_outcome(z, binding) & trc_left(z) = tv_validated holds
+    ex basis being set st z = tv_result(tv_validated, binding, basis)
+  by RefineTvWitness, RefineValidatedDef;
+
+:: No pair code is empty, even on the diagonal.
+definition
+  let z be set;
+  private pred RefineOccupiedDef: refine_occupied(z) means ex x being set st x in z;
+end;
+
+theorem RefinePairOccupied:
+  for z being set st pc_support_paired(z) holds refine_occupied(z)
+proof
+  let z be set;
+  assume Present: pc_support_paired(z);
+  Codes: (ex a, b being set st a in pc_support_members(z, a) &
+    b in pc_support_members(a, b) & z = fol_pair(a, b))
+  proof
+    thus thesis by Present, PcSupportPairedDef, PcSupportMembersDef;
+  end;
+  Each: (for a being set st a in pc_support_members(z, a) holds
+    for b being set st b in pc_support_members(a, b) holds
+      z = fol_pair(a, b) implies refine_occupied(z))
+  proof
+    let a be set;
+    assume First: a in pc_support_members(z, a);
+    let b be set;
+    assume Second: b in pc_support_members(a, b);
+    assume Pair: z = fol_pair(a, b);
+    Entry: (ex R being set st R = fol_pair(a, b) & {a} in R)
+    proof
+      take {{a}, {a, b}};
+      thus thesis by FolPairDef;
+    end;
+    Member: (ex x being set st x in z)
+    proof
+      take {a};
+      thus thesis by Entry, Pair;
+    end;
+    thus thesis by Member, RefineOccupiedDef;
+  end;
+  thus thesis by Codes, Each;
+end;
+
+theorem RefineZeroMalformed:
+  not pc_support_paired(fol_zero)
+proof
+  Law: (pc_support_paired(fol_zero) implies refine_occupied(fol_zero))
+  proof
+    thus thesis by RefinePairOccupied;
+  end;
+  Empty: (not refine_occupied(fol_zero))
+  proof
+    thus thesis by RefineOccupiedDef, FolZeroDef;
+  end;
+  At: (ex z being set st z = fol_zero & not pc_support_paired(z))
+  proof
+    take fol_zero;
+    thus thesis by Law, Empty;
+  end;
+  thus thesis by At;
+end;
+
+:: Any TV outcome supplies a genuine outer pair and the original binding.
+definition
+  let z, B be set;
+  private pred RefineEnvelopeDef: refine_envelope(z, B) means
+    pc_support_paired(z) & trc_left(trc_right(z)) = B;
+end;
+
+theorem RefineTvEnvelope:
+  for z, B being set st tv_outcome(z, B) holds refine_envelope(z, B)
+proof
+  let z, B be set;
+  assume Input: tv_outcome(z, B);
+  Codes: (ex t, d being set st
+    t in {tv_validated, tv_not_validated, tv_unsupported, tv_blocked} &
+    d in pc_support_members(d, d) & z = tv_result(t, B, d))
+  proof
+    thus thesis by Input, TvOutcomeDef, PcSupportMembersDef;
+  end;
+  Each: (for t being set st t in {tv_validated, tv_not_validated, tv_unsupported, tv_blocked} holds
+    for d being set st d in pc_support_members(d, d) holds
+      z = tv_result(t, B, d) implies refine_envelope(z, B))
+  proof
+    let t be set;
+    assume Tag: t in {tv_validated, tv_not_validated, tv_unsupported, tv_blocked};
+    let d be set;
+    assume Detail: d in pc_support_members(d, d);
+    assume Result: z = tv_result(t, B, d);
+    Pair: (ex a, b being set st z = fol_pair(a, b))
+    proof
+      take t, fol_pair(B, d);
+      thus thesis by Result, TvResultDef;
+    end;
+    Outer: (pc_support_paired(z))
+    proof
+      thus thesis by Pair, PcSupportPairedDef;
+    end;
+    Law: (z = tv_result(t, B, d) implies trc_left(z) = t & trc_right(z) = fol_pair(B, d))
+    proof
+      thus thesis by RefineTvFields;
+    end;
+    Right: (trc_right(z) = fol_pair(B, d))
+    proof
+      thus thesis by Result, Law;
+    end;
+    Read: (trc_right(z) = fol_pair(B, d) implies
+      trc_left(trc_right(z)) = B & trc_right(trc_right(z)) = d)
+    proof
+      thus thesis by RefineCoordinates;
+    end;
+    Binding: (trc_left(trc_right(z)) = B)
+    proof
+      thus thesis by Read, Right;
+    end;
+    thus thesis by Outer, Binding, RefineEnvelopeDef;
+  end;
+  thus thesis by Codes, Each;
+end;
+
+:: The original malformed result control from tests/tracer/refinement.miz.
+theorem RefineFalseSuccessControl:
+  trc_left(fol_zero) = tv_validated & not tv_outcome(fol_zero, fol_zero)
+proof
+  Missing: (not pc_support_paired(fol_zero))
+  proof
+    thus thesis by RefineZeroMalformed;
+  end;
+  Default: (not pc_support_paired(fol_zero) implies trc_left(fol_zero) = fol_zero)
+  proof
+    thus thesis by TrcLeftMissing;
+  end;
+  Left: (trc_left(fol_zero) = fol_zero)
+  proof
+    thus thesis by Default, Missing;
+  end;
+  Same: (ex x being set st trc_left(fol_zero) = x & tv_validated = x)
+  proof
+    take fol_zero;
+    thus thesis by Left, TvValidatedDef;
+  end;
+  Test: (trc_left(fol_zero) = tv_validated)
+  proof
+    thus thesis by Same;
+  end;
+  Shape: (tv_outcome(fol_zero, fol_zero) implies refine_envelope(fol_zero, fol_zero))
+  proof
+    thus thesis by RefineTvEnvelope;
+  end;
+  Refuse: (not tv_outcome(fol_zero, fol_zero))
+  proof
+    thus thesis by Shape, Missing, RefineEnvelopeDef;
+  end;
+  thus thesis by Test, Refuse;
+end;
+
+theorem RefineTvBindingControl:
+  for B, C, W being set st B <> C holds
+    not tv_outcome(tv_result(tv_validated, B, W), C)
+proof
+  let B, C, W be set;
+  assume Different: B <> C;
+  Law: (tv_result(tv_validated, B, W) = tv_result(tv_validated, B, W) implies
+    trc_left(tv_result(tv_validated, B, W)) = tv_validated &
+    trc_right(tv_result(tv_validated, B, W)) = fol_pair(B, W))
+  proof
+    thus thesis by RefineTvFields;
+  end;
+  Right: (trc_right(tv_result(tv_validated, B, W)) = fol_pair(B, W))
+  proof
+    thus thesis by Law;
+  end;
+  Read: (trc_right(tv_result(tv_validated, B, W)) = fol_pair(B, W) implies
+    trc_left(trc_right(tv_result(tv_validated, B, W))) = B &
+    trc_right(trc_right(tv_result(tv_validated, B, W))) = W)
+  proof
+    thus thesis by RefineCoordinates;
+  end;
+  Actual: (trc_left(trc_right(tv_result(tv_validated, B, W))) = B)
+  proof
+    thus thesis by Read, Right;
+  end;
+  Claimed: (tv_outcome(tv_result(tv_validated, B, W), C) implies B = C)
+  proof
+    assume Other: tv_outcome(tv_result(tv_validated, B, W), C);
+    Shape: (tv_outcome(tv_result(tv_validated, B, W), C) implies
+      refine_envelope(tv_result(tv_validated, B, W), C))
+    proof
+      thus thesis by RefineTvEnvelope;
+    end;
+    Echo: (trc_left(trc_right(tv_result(tv_validated, B, W))) = C)
+    proof
+      thus thesis by Shape, Other, RefineEnvelopeDef;
+    end;
+    Common: (ex x being set st x = B & x = C)
+    proof
+      take trc_left(trc_right(tv_result(tv_validated, B, W)));
+      thus thesis by Actual, Echo;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Claimed, Different;
+end;
+
+:: Inversion at an arbitrary known outcome, in the direction used by
+:: callers propagating an error. The detail is not required to be nonzero.
+definition
+  let z be set;
+  private pred RefineOkCaseDef: refine_ok_case(z) means ex x being set st z = lib_ok(x);
+end;
+
+definition
+  let z be set;
+  private pred RefineErrorCaseDef: refine_error_case(z) means
+    ex tag, detail being set st
+      tag in {trc_invalid, trc_unsupported, trc_resolution_error, trc_typing_error, trc_blocked} &
+      z = trc_error(tag, detail);
+end;
+
+theorem RefineOutcomeCases:
+  for z being set holds (trc_outcome(z) iff refine_ok_case(z) or refine_error_case(z))
+  by TrcOutcomeDef, RefineOkCaseDef, RefineErrorCaseDef;
+
+theorem RefineOkCode:
+  for z being set st refine_ok_case(z) holds trc_left(z) = fol_two
+proof
+  let z be set;
+  assume Input: refine_ok_case(z);
+  Payload: (ex x being set st x in pc_support_members(z, x) & z = lib_ok(x))
+  proof
+    thus thesis by Input, RefineOkCaseDef, PcSupportMembersDef;
+  end;
+  Each: (for x being set st x in pc_support_members(z, x) holds
+    z = lib_ok(x) implies trc_left(z) = fol_two)
+  proof
+    let x be set;
+    assume Guard: x in pc_support_members(z, x);
+    assume Ok: z = lib_ok(x);
+    Pair: (z = fol_pair(fol_two, x))
+    proof
+      thus thesis by Ok, LibOkDef;
+    end;
+    Read: (z = fol_pair(fol_two, x) implies trc_left(z) = fol_two & trc_right(z) = x)
+    proof
+      thus thesis by RefineCoordinates;
+    end;
+    At: (ex v being set st v = trc_left(z) & v = fol_two)
+    proof
+      take trc_left(z);
+      thus thesis by Pair, Read;
+    end;
+    thus thesis by At;
+  end;
+  thus thesis by Payload, Each;
+end;
+
+theorem RefinePropagatedError:
+  for z being set st trc_outcome(z) & trc_left(z) <> fol_two holds
+    ex tag, detail being set st
+      tag in {trc_invalid, trc_unsupported, trc_resolution_error, trc_typing_error, trc_blocked} &
+      z = trc_error(tag, detail)
+proof
+  let z be set;
+  assume Input: trc_outcome(z) & trc_left(z) <> fol_two;
+  Cases: (trc_outcome(z) iff refine_ok_case(z) or refine_error_case(z))
+  proof
+    thus thesis by RefineOutcomeCases;
+  end;
+  Code: (refine_ok_case(z) implies trc_left(z) = fol_two)
+  proof
+    thus thesis by RefineOkCode;
+  end;
+  At: (ex x being set st x = z & refine_error_case(x))
+  proof
+    take z;
+    thus thesis by Cases, Input, Code;
+  end;
+  thus thesis by At, RefineErrorCaseDef;
+end;
+
+theorem RefineOkShapeControl:
+  trc_outcome(lib_ok(fol_zero)) & trc_left(lib_ok(fol_zero)) = fol_two
+proof
+  Payload: (ex x being set st lib_ok(fol_zero) = lib_ok(x))
+  proof
+    take fol_zero;
+    thus thesis;
+  end;
+  Ok: (refine_ok_case(lib_ok(fol_zero)))
+  proof
+    thus thesis by Payload, RefineOkCaseDef;
+  end;
+  Law: (trc_outcome(lib_ok(fol_zero)) iff
+    refine_ok_case(lib_ok(fol_zero)) or refine_error_case(lib_ok(fol_zero)))
+  proof
+    thus thesis by RefineOutcomeCases;
+  end;
+  Tag: (refine_ok_case(lib_ok(fol_zero)) implies trc_left(lib_ok(fol_zero)) = fol_two)
+  proof
+    thus thesis by RefineOkCode;
+  end;
+  thus thesis by Ok, Law, Tag;
+end;
+
+:: In the inner pair there is no reserved detail. Recover both fields
+:: even if the error tag itself is outside the local vocabulary.
+theorem RefineErrorPayload:
+  for z, t, d being set st z = trc_error(t, d) holds
+    trc_left(trc_right(z)) = t & trc_right(trc_right(z)) = d
+proof
+  let z, t, d be set;
+  assume Error: z = trc_error(t, d);
+  Outer: (z = trc_error(t, d) implies trc_left(z) = fol_three & trc_right(z) = fol_pair(t, d))
+  proof
+    thus thesis by RefineErrorFields;
+  end;
+  Right: (trc_right(z) = fol_pair(t, d))
+  proof
+    thus thesis by Outer, Error;
+  end;
+  Inner: (trc_right(z) = fol_pair(t, d) implies
+    trc_left(trc_right(z)) = t & trc_right(trc_right(z)) = d)
+  proof
+    thus thesis by RefineCoordinates;
+  end;
+  At: (ex x being set st x = trc_right(z) & trc_left(x) = t & trc_right(x) = d)
+  proof
+    take trc_right(z);
+    thus thesis by Right, Inner;
+  end;
+  thus thesis by At;
+end;
+
+:: Recognition of the error branch is exact in the local tag. No
+:: alternative choice of the existential witnesses can change that tag.
+definition
+  let t be set;
+  private pred RefineLocalDef: refine_local(t) means
+    t in {trc_invalid, trc_unsupported, trc_resolution_error, trc_typing_error, trc_blocked};
+end;
+
+theorem RefineStoredTag:
+  for z being set st refine_error_case(z) holds refine_local(trc_left(trc_right(z)))
+proof
+  let z be set;
+  assume Input: refine_error_case(z);
+  Rows: (ex t, d being set st
+    t in {trc_invalid, trc_unsupported, trc_resolution_error, trc_typing_error, trc_blocked} &
+    d in pc_support_members(d, d) & z = trc_error(t, d))
+  proof
+    thus thesis by Input, RefineErrorCaseDef, PcSupportMembersDef;
+  end;
+  Each: (for t being set st
+    t in {trc_invalid, trc_unsupported, trc_resolution_error, trc_typing_error, trc_blocked} holds
+    for d being set st d in pc_support_members(d, d) holds
+      z = trc_error(t, d) implies refine_local(trc_left(trc_right(z))))
+  proof
+    let t be set;
+    assume Tag: t in {trc_invalid, trc_unsupported, trc_resolution_error, trc_typing_error, trc_blocked};
+    let d be set;
+    assume Detail: d in pc_support_members(d, d);
+    assume Result: z = trc_error(t, d);
+    Law: (z = trc_error(t, d) implies
+      trc_left(trc_right(z)) = t & trc_right(trc_right(z)) = d)
+    proof
+      thus thesis by RefineErrorPayload;
+    end;
+    Local: (refine_local(t))
+    proof
+      thus thesis by Tag, RefineLocalDef;
+    end;
+    At: (ex x being set st trc_left(trc_right(z)) = x & refine_local(x))
+    proof
+      take t;
+      thus thesis by Result, Law, Local;
+    end;
+    thus thesis by At;
+  end;
+  thus thesis by Rows, Each;
+end;
+
+theorem RefineErrorMembership:
+  for z, t, d being set st z = trc_error(t, d) holds
+    (refine_error_case(z) iff refine_local(t))
+proof
+  let z, t, d be set;
+  assume Result: z = trc_error(t, d);
+  Forward: (refine_error_case(z) implies refine_local(t))
+  proof
+    assume Error: refine_error_case(z);
+    Local: (refine_error_case(z) implies refine_local(trc_left(trc_right(z))))
+    proof
+      thus thesis by RefineStoredTag;
+    end;
+    Read: (z = trc_error(t, d) implies
+      trc_left(trc_right(z)) = t & trc_right(trc_right(z)) = d)
+    proof
+      thus thesis by RefineErrorPayload;
+    end;
+    At: (ex x being set st x = t & refine_local(x))
+    proof
+      take trc_left(trc_right(z));
+      thus thesis by Local, Error, Read, Result;
+    end;
+    thus thesis by At;
+  end;
+  Back: (refine_local(t) implies refine_error_case(z))
+  proof
+    assume Allowed: refine_local(t);
+    Row: (ex a, b being set st
+      a in {trc_invalid, trc_unsupported, trc_resolution_error, trc_typing_error, trc_blocked} &
+      z = trc_error(a, b))
+    proof
+      take t, d;
+      thus thesis by Allowed, Result, RefineLocalDef;
+    end;
+    thus thesis by Row, RefineErrorCaseDef;
+  end;
+  thus thesis by Forward, Back;
+end;
