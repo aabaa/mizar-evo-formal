@@ -1,0 +1,552 @@
+:: Formal #39, Q/X-NUM, LIB-01/v1. Linked comparison only.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§10.3, 13.4, 16.2–5.
+
+:: The next remainder either fits or fills the divisor exactly.
+theorem RemainderBoundary:
+  for b, r being set st fol_natural(b) & r in b
+  holds pilot_succ(r) in b or pilot_succ(r) = b
+proof
+  let b, r be set;
+  assume Data: fol_natural(b) & r in b;
+  Member: (fol_natural(r) & fol_subset(r, b) & not r in r)
+  proof
+    Law: (fol_natural(b) & r in b implies
+      ex k being set st k = r & fol_natural(k) & fol_subset(k, b) & not k in k)
+    proof
+      thus thesis by AddMember;
+    end;
+    thus thesis by Law, Data;
+  end;
+  Next: (fol_natural(pilot_succ(r)))
+  proof
+    Law: (fol_natural(r) implies ex m being set st m = pilot_succ(r) & fol_successor(r, m))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    Step: (fol_successor(r, pilot_succ(r)))
+    proof
+      thus thesis by Member, Law;
+    end;
+    thus thesis by Step, FolSuccessorDef;
+  end;
+  Order: (fol_natural(pilot_succ(r)) & fol_natural(b) implies
+    pilot_succ(r) in b or pilot_succ(r) = b or b in pilot_succ(r))
+  proof
+    thus thesis by BalanceTrichotomy;
+  end;
+  Cases: (ex v being set st v = b &
+    (pilot_succ(r) in v or pilot_succ(r) = v or v in pilot_succ(r)))
+  proof
+    take b;
+    thus thesis by Next, Data, Order;
+  end;
+  Below: (b in r implies r in r)
+  proof
+    assume Reverse: b in r;
+    Part: (fol_subset(b, r))
+    proof
+      thus thesis by Member, Reverse, FolNaturalDef, FolTransitiveDef;
+    end;
+    thus thesis by Part, Data, FolSubsetDef;
+  end;
+  Equal: (b = r implies r in r)
+  proof
+    thus thesis by Data;
+  end;
+  Exclude: (not b in pilot_succ(r))
+  proof
+    thus thesis by Below, Equal, Member, PilotSuccDef;
+  end;
+  thus thesis by Cases, Exclude;
+end;
+
+:: The doubletons let us open the same quotient and product in the step.
+:: The remainder has the genuine bound b.
+definition
+  let a, b be set;
+  private pred DivisionRowDef: division_row(a, b) means
+    ex q, t, r being set st q in pilot_members(a, q) & t in pilot_members(q, t) &
+      r in b & lib_nat_mul(b, q, t) & lib_nat_add(t, r, a);
+end;
+
+theorem DivisionStart:
+  for b being set st fol_natural(b) & fol_zero in b holds division_row(fol_zero, b)
+proof
+  let b be set;
+  assume Input: fol_natural(b) & fol_zero in b;
+  Zero: (fol_natural(fol_zero))
+  proof
+    thus thesis by IntZeroNatural;
+  end;
+  Product: (lib_nat_mul(b, fol_zero, fol_zero))
+  proof
+    Law: (fol_natural(b) implies lib_nat_mul(b, fol_zero, fol_zero))
+    proof
+      thus thesis by MulRightZero;
+    end;
+    thus thesis by Input, Law;
+  end;
+  Sum: (lib_nat_add(fol_zero, fol_zero, fol_zero))
+  proof
+    Law: (fol_natural(fol_zero) implies lib_nat_add(fol_zero, fol_zero, fol_zero))
+    proof
+      thus thesis by SumRightZero;
+    end;
+    thus thesis by Zero, Law;
+  end;
+  Base: (ex q, t, r being set st q in pilot_members(fol_zero, q) & t in pilot_members(q, t) &
+    r in b & lib_nat_mul(b, q, t) & lib_nat_add(t, r, fol_zero))
+  proof
+    take fol_zero, fol_zero, fol_zero;
+    thus thesis by Input, Product, Sum, PilotMembersDef;
+  end;
+  thus thesis by Base, DivisionRowDef;
+end;
+
+:: When a full divisor has accumulated, the new dividend itself
+:: is the next product. Its remainder is zero even when b = 1.
+theorem DivisionCarry:
+  for b, q, t, u being set st fol_zero in b & lib_nat_mul(b, q, t) & lib_nat_add(t, b, u)
+  holds division_row(u, b)
+proof
+  let b, q, t, u be set;
+  assume Data: fol_zero in b & lib_nat_mul(b, q, t) & lib_nat_add(t, b, u);
+  Nat: (fol_natural(q) & fol_natural(u))
+  proof
+    thus thesis by Data, LibNatMulDef, LibNatAddDef;
+  end;
+  Step: (fol_successor(q, pilot_succ(q)))
+  proof
+    Law: (fol_natural(q) implies ex m being set st m = pilot_succ(q) & fol_successor(q, m))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    thus thesis by Nat, Law;
+  end;
+  Product: (lib_nat_mul(b, pilot_succ(q), u))
+  proof
+    Law: (lib_nat_mul(b, q, t) & lib_nat_add(t, b, u) & fol_successor(q, pilot_succ(q))
+      implies lib_nat_mul(b, pilot_succ(q), u))
+    proof
+      thus thesis by MulSuccessor;
+    end;
+    thus thesis by Data, Step, Law;
+  end;
+  Sum: (lib_nat_add(u, fol_zero, u))
+  proof
+    Law: (fol_natural(u) implies lib_nat_add(u, fol_zero, u))
+    proof
+      thus thesis by SumRightZero;
+    end;
+    thus thesis by Nat, Law;
+  end;
+  New: (ex x, y, z being set st x in pilot_members(u, x) & y in pilot_members(x, y) &
+    z in b & lib_nat_mul(b, x, y) & lib_nat_add(y, z, u))
+  proof
+    take pilot_succ(q), u, fol_zero;
+    thus thesis by Data, Product, Sum, PilotMembersDef;
+  end;
+  thus thesis by New, DivisionRowDef;
+end;
+
+theorem DivisionNext:
+  for a, b, q, t, r being set st fol_zero in b & r in b &
+    lib_nat_mul(b, q, t) & lib_nat_add(t, r, a)
+  holds division_row(pilot_succ(a), b)
+proof
+  let a, b, q, t, r be set;
+  assume Data: fol_zero in b & r in b & lib_nat_mul(b, q, t) & lib_nat_add(t, r, a);
+  Bound: (fol_natural(b) & r in b)
+  proof
+    thus thesis by Data, LibNatMulDef;
+  end;
+  Cases: (pilot_succ(r) in b or pilot_succ(r) = b)
+  proof
+    Law: (fol_natural(b) & r in b implies pilot_succ(r) in b or pilot_succ(r) = b)
+    proof
+      thus thesis by RemainderBoundary;
+    end;
+    thus thesis by Bound, Law;
+  end;
+  Sum: (lib_nat_add(t, pilot_succ(r), pilot_succ(a)))
+  proof
+    Law: (lib_nat_add(t, r, a) implies lib_nat_add(t, pilot_succ(r), pilot_succ(a)))
+    proof
+      thus thesis by ConcatSumStep;
+    end;
+    Old: (lib_nat_add(t, r, a))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Old, Law;
+  end;
+  Keep: (pilot_succ(r) in b implies division_row(pilot_succ(a), b))
+  proof
+    assume Inside: pilot_succ(r) in b;
+    New: (ex x, y, z being set st x in pilot_members(pilot_succ(a), x) &
+      y in pilot_members(x, y) & z in b & lib_nat_mul(b, x, y) & lib_nat_add(y, z, pilot_succ(a)))
+    proof
+      take q, t, pilot_succ(r);
+      thus thesis by Inside, Data, Sum, PilotMembersDef;
+    end;
+    thus thesis by New, DivisionRowDef;
+  end;
+  Carry: (pilot_succ(r) = b implies division_row(pilot_succ(a), b))
+  proof
+    assume Full: pilot_succ(r) = b;
+    Added: (lib_nat_add(t, b, pilot_succ(a)))
+    proof
+      thus thesis by Sum, Full;
+    end;
+    Law: (fol_zero in b & lib_nat_mul(b, q, t) & lib_nat_add(t, b, pilot_succ(a))
+      implies division_row(pilot_succ(a), b))
+    proof
+      thus thesis by DivisionCarry;
+    end;
+    New: (ex v being set st v = pilot_succ(a) & division_row(v, b))
+    proof
+      take pilot_succ(a);
+      thus thesis by Data, Added, Law;
+    end;
+    thus thesis by New;
+  end;
+  thus thesis by Cases, Keep, Carry;
+end;
+
+theorem DivisionAdvance:
+  for a, b being set st fol_zero in b & division_row(a, b)
+  holds division_row(pilot_succ(a), b)
+proof
+  let a, b be set;
+  assume Data: fol_zero in b & division_row(a, b);
+  Row: (division_row(a, b))
+  proof
+    thus thesis by Data;
+  end;
+  Move: (for q being set st q in pilot_members(a, q) holds
+    for t being set st t in pilot_members(q, t) holds
+    for r being set st r in b holds
+    lib_nat_mul(b, q, t) & lib_nat_add(t, r, a) implies division_row(pilot_succ(a), b))
+  proof
+    let q be set;
+    assume Quotient: q in pilot_members(a, q);
+    let t be set;
+    assume Product: t in pilot_members(q, t);
+    let r be set;
+    assume Bound: r in b;
+    assume Equation: lib_nat_mul(b, q, t) & lib_nat_add(t, r, a);
+    Law: (fol_zero in b & r in b & lib_nat_mul(b, q, t) & lib_nat_add(t, r, a)
+      implies division_row(pilot_succ(a), b))
+    proof
+      thus thesis by DivisionNext;
+    end;
+    New: (ex v being set st v = pilot_succ(a) & division_row(v, b))
+    proof
+      take pilot_succ(a);
+      thus thesis by Law, Data, Bound, Equation;
+    end;
+    thus thesis by New;
+  end;
+  thus thesis by Row, Move, DivisionRowDef;
+end;
+
+definition
+  let b, n be set;
+  private func DivisionMissingDef: division_missing(b, n) -> set means
+    for p being object holds p in it iff p in n &
+      (ex i being set st p = i & not division_row(i, b));
+end;
+
+:: Separate failures in S(a). For a least failure i, its predecessor
+:: h would also have to fail, since DivisionAdvance constructs the next row.
+theorem DivisionConstruct:
+  for a, b being set st fol_natural(a) & fol_natural(b) & b <> fol_zero
+  holds division_row(a, b)
+proof
+  let a, b be set;
+  assume Inputs: fol_natural(a) & fol_natural(b) & b <> fol_zero;
+  Length: (fol_natural(pilot_succ(a)) & a in pilot_succ(a))
+  proof
+    Law: (fol_natural(a) implies ex n being set st n = pilot_succ(a) & fol_successor(a, n))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    Next: (fol_successor(a, pilot_succ(a)))
+    proof
+      thus thesis by Law, Inputs;
+    end;
+    thus thesis by Next, FolSuccessorDef, PilotSuccDef;
+  end;
+  Positive: (fol_zero in b)
+  proof
+    Zero: (fol_natural(fol_zero))
+    proof
+      thus thesis by IntZeroNatural;
+    end;
+    Order: (fol_natural(fol_zero) & fol_natural(b) implies
+      fol_zero in b or fol_zero = b or b in fol_zero)
+    proof
+      thus thesis by BalanceTrichotomy;
+    end;
+    Cases: (ex v being set st v = b & (fol_zero in v or fol_zero = v or v in fol_zero))
+    proof
+      take b;
+      thus thesis by Zero, Inputs, Order;
+    end;
+    thus thesis by Cases, Inputs, FolZeroDef;
+  end;
+  Base: (division_row(fol_zero, b))
+  proof
+    Init: (fol_natural(b) & fol_zero in b implies division_row(fol_zero, b))
+    proof
+      thus thesis by DivisionStart;
+    end;
+    thus thesis by Init, Inputs, Positive;
+  end;
+  Complete: (for n, M being set st fol_natural(n) & M = division_missing(b, n)
+    holds ex A being set st A = M & A = fol_zero)
+  proof
+    let n, M be set;
+    assume Cut: fol_natural(n) & M = division_missing(b, n);
+    Part: (fol_subset(M, n) & not fol_zero in M)
+    proof
+      thus thesis by Cut, Base, DivisionMissingDef, FolSubsetDef;
+    end;
+    Descent: (for i being set st i in M holds for h being set st h in i holds
+      add_top(i, h) implies h in M)
+    proof
+      let i be set;
+      assume Failed: i in M;
+      let h be set;
+      assume Prior: h in i;
+      assume Top: add_top(i, h);
+      Missing: (i in n & not division_row(i, b))
+      proof
+        thus thesis by Failed, Cut, DivisionMissingDef;
+      end;
+      Natural: (fol_natural(i) & fol_subset(i, n))
+      proof
+        Law: (fol_natural(n) & i in n implies
+          ex k being set st k = i & fol_natural(k) & fol_subset(k, n) & not k in k)
+        proof
+          thus thesis by AddMember;
+        end;
+        Key: (i in n)
+        proof
+          thus thesis by Missing;
+        end;
+        thus thesis by Key, Cut, Law;
+      end;
+      Same: (i = pilot_succ(h))
+      proof
+        Prev: (fol_natural(i) & h in i & add_top(i, h) implies
+          ex k being set st k = i & k = pilot_succ(h) & fol_natural(h))
+        proof
+          thus thesis by AddPredecessor;
+        end;
+        Nat: (fol_natural(i))
+        proof
+          thus thesis by Natural;
+        end;
+        thus thesis by Prev, Nat, Prior, Top;
+      end;
+      Step: (division_row(h, b) implies division_row(pilot_succ(h), b))
+      proof
+        Law: (fol_zero in b & division_row(h, b) implies division_row(pilot_succ(h), b))
+        proof
+          thus thesis by DivisionAdvance;
+        end;
+        thus thesis by Positive, Law;
+      end;
+      Key: (h in n)
+      proof
+        thus thesis by Natural, Prior, FolSubsetDef;
+      end;
+      thus thesis by Cut, Key, Missing, Same, Step, DivisionMissingDef;
+    end;
+    Down: (add_descent(M))
+    proof
+      thus thesis by Descent, AddDescentDef;
+    end;
+    Law: (fol_natural(n) & fol_subset(M, n) & not fol_zero in M & add_descent(M)
+      implies ex A being set st A = M & A = fol_zero)
+    proof
+      thus thesis by AddInduction;
+    end;
+    take M;
+    thus thesis by Law, Cut, Part, Down;
+  end;
+  Apply: (fol_natural(pilot_succ(a)) &
+    division_missing(b, pilot_succ(a)) = division_missing(b, pilot_succ(a)) implies
+    ex A being set st A = division_missing(b, pilot_succ(a)) & A = fol_zero)
+  proof
+    thus thesis by Complete;
+  end;
+  Empty: (division_missing(b, pilot_succ(a)) = fol_zero)
+  proof
+    thus thesis by Apply, Length;
+  end;
+  Absent: (not a in division_missing(b, pilot_succ(a)))
+  proof
+    Impossible: (a in division_missing(b, pilot_succ(a)) implies a in fol_zero)
+    proof
+      thus thesis by Empty;
+    end;
+    thus thesis by Impossible, FolZeroDef;
+  end;
+  thus thesis by Length, Absent, DivisionMissingDef;
+end;
+
+:: Remove the two auxiliary doubleton bounds. Both arithmetic relations
+:: certify the naturalness of the actual witnesses.
+definition
+  let a, b be set;
+  private pred DivisionExistsDef: division_exists(a, b) means
+    ex q, r, t being set st fol_natural(q) & fol_natural(r) & fol_natural(t) &
+      lib_nat_mul(b, q, t) & lib_nat_add(t, r, a) & r in b;
+end;
+
+theorem NaturalEuclideanDivision:
+  for a, b being set st fol_natural(a) & fol_natural(b) & b <> fol_zero
+  holds ex q, r, t being set st fol_natural(q) & fol_natural(r) & fol_natural(t) &
+    lib_nat_mul(b, q, t) & lib_nat_add(t, r, a) & r in b
+proof
+  let a, b be set;
+  assume Inputs: fol_natural(a) & fol_natural(b) & b <> fol_zero;
+  Row: (division_row(a, b))
+  proof
+    Law: (fol_natural(a) & fol_natural(b) & b <> fol_zero implies division_row(a, b))
+    proof
+      thus thesis by DivisionConstruct;
+    end;
+    thus thesis by Inputs, Law;
+  end;
+  Read: (for q being set st q in pilot_members(a, q) holds
+    for t being set st t in pilot_members(q, t) holds
+    for r being set st r in b holds
+    lib_nat_mul(b, q, t) & lib_nat_add(t, r, a) implies division_exists(a, b))
+  proof
+    let q be set;
+    assume Quotient: q in pilot_members(a, q);
+    let t be set;
+    assume Product: t in pilot_members(q, t);
+    let r be set;
+    assume Bound: r in b;
+    assume Equation: lib_nat_mul(b, q, t) & lib_nat_add(t, r, a);
+    Natural: (fol_natural(q) & fol_natural(r) & fol_natural(t))
+    proof
+      thus thesis by Equation, LibNatMulDef, LibNatAddDef;
+    end;
+    Witness: (ex x, y, z being set st fol_natural(x) & fol_natural(y) & fol_natural(z) &
+      lib_nat_mul(b, x, z) & lib_nat_add(z, y, a) & y in b)
+    proof
+      take q, r, t;
+      thus thesis by Natural, Equation, Bound;
+    end;
+    thus thesis by Witness, DivisionExistsDef;
+  end;
+  Total: (division_exists(a, b))
+  proof
+    thus thesis by Row, Read, DivisionRowDef;
+  end;
+  thus thesis by Total, DivisionExistsDef;
+end;
+
+:: Preserve the supplied endpoint. All three negative parts are zero,
+:: and the two final additions in LibIntAddDef meet at a.
+theorem NaturalSumAsInteger:
+  for t, r, a being set st lib_nat_add(t, r, a) holds lib_int_add(t, r, a)
+proof
+  let t, r, a be set;
+  assume Sum: lib_nat_add(t, r, a);
+  Natural: (fol_natural(t) & fol_natural(r) & fol_natural(a))
+  proof
+    thus thesis by Sum, LibNatAddDef;
+  end;
+  Zero: (fol_natural(fol_zero))
+  proof
+    thus thesis by IntZeroNatural;
+  end;
+  Domain: (lib_integer(t) & lib_integer(r) & lib_integer(a))
+  proof
+    thus thesis by Natural, LibIntegerDef;
+  end;
+  Parts: (lib_int_parts(t, t, fol_zero) & lib_int_parts(r, r, fol_zero) &
+    lib_int_parts(a, a, fol_zero))
+  proof
+    thus thesis by Natural, Zero, LibIntPartsDef;
+  end;
+  Empty: (lib_nat_add(fol_zero, fol_zero, fol_zero))
+  proof
+    Law: (fol_natural(fol_zero) implies lib_nat_add(fol_zero, fol_zero, fol_zero))
+    proof
+      thus thesis by SumRightZero;
+    end;
+    thus thesis by Zero, Law;
+  end;
+  Right: (lib_nat_add(a, fol_zero, a))
+  proof
+    Law: (fol_natural(a) implies lib_nat_add(a, fol_zero, a))
+    proof
+      thus thesis by SumRightZero;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  Left: (lib_nat_add(fol_zero, a, a))
+  proof
+    Law: (fol_natural(a) implies lib_nat_add(fol_zero, a, a))
+    proof
+      thus thesis by IntAddLeftZero;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  Witness: (ex p, n, q, m, u, v, d, e, c being set st
+    lib_int_parts(t, p, n) & lib_int_parts(r, q, m) & lib_int_parts(a, u, v) &
+    lib_nat_add(p, q, d) & lib_nat_add(n, m, e) & lib_nat_add(d, v, c) & lib_nat_add(e, u, c))
+  proof
+    take t, fol_zero, r, fol_zero, a, fol_zero, a, fol_zero, a;
+    thus thesis by Parts, Sum, Empty, Right, Left;
+  end;
+  thus thesis by Domain, Witness, LibIntAddDef;
+end;
+
+:: The product in the natural equation also works in both integer
+:: relations. Neither of the two endpoints is chosen afresh.
+theorem NaturalReconstruction:
+  for a, b, q, t, r being set st lib_nat_mul(b, q, t) & lib_nat_add(t, r, a)
+  holds ex z being set st z = t & lib_int_mul(b, q, z) & lib_int_add(z, r, a)
+proof
+  let a, b, q, t, r be set;
+  assume Data: lib_nat_mul(b, q, t) & lib_nat_add(t, r, a);
+  Product: (lib_nat_mul(b, q, t))
+  proof
+    thus thesis by Data;
+  end;
+  Sum: (lib_nat_add(t, r, a))
+  proof
+    thus thesis by Data;
+  end;
+  Signs: (lib_nat_mul(b, q, t) implies
+    lib_int_mul(b, q, t) & lib_int_mul(lib_negative(b), lib_negative(q), t) &
+    lib_int_mul(b, lib_negative(q), lib_negative(t)) &
+    lib_int_mul(lib_negative(b), q, lib_negative(t)))
+  proof
+    thus thesis by ProductSigns;
+  end;
+  Table: (lib_int_mul(b, q, t) & lib_int_mul(lib_negative(b), lib_negative(q), t) &
+    lib_int_mul(b, lib_negative(q), lib_negative(t)) &
+    lib_int_mul(lib_negative(b), q, lib_negative(t)))
+  proof
+    thus thesis by Product, Signs;
+  end;
+  Added: (lib_int_add(t, r, a))
+  proof
+    Law: (lib_nat_add(t, r, a) implies lib_int_add(t, r, a))
+    proof
+      thus thesis by NaturalSumAsInteger;
+    end;
+    thus thesis by Sum, Law;
+  end;
+  take t;
+  thus thesis by Table, Added;
+end;
