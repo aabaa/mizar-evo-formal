@@ -1,0 +1,617 @@
+:: Formal #39, Q/X-NUM, LIB-01/v1. Linked comparison only.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§10.3, 13.4, 16.2–5.
+
+:: DifferenceOrder gives weak growth. The equality test translated
+:: from the zero sum rules out its only non-strict case.
+theorem PositiveRightGrowth:
+  for t, b, v being set st lib_nat_add(t, b, v) & b <> fol_zero
+  holds ex z being set st z = v & t in z
+proof
+  let t, b, v be set;
+  assume Data: lib_nat_add(t, b, v) & b <> fol_zero;
+  Sum: (lib_nat_add(t, b, v))
+  proof
+    thus thesis by Data;
+  end;
+  Weak: (lib_nat_add(t, b, v) implies
+    fol_natural(t) & fol_natural(v) & fol_natural(b) & (t = v or t in v))
+  proof
+    thus thesis by DifferenceOrder;
+  end;
+  Compare: (lib_nat_add(t, b, v) implies
+    (fol_zero = b iff t = v) & (fol_zero in b iff t in v) &
+    ((fol_zero = b or fol_zero in b) iff (t = v or t in v)))
+  proof
+    thus thesis by DifferenceCompare;
+  end;
+  Bound: (fol_natural(t) & fol_natural(v) & fol_natural(b) & (t = v or t in v))
+  proof
+    thus thesis by Sum, Weak;
+  end;
+  Tests: ((fol_zero = b iff t = v) & (fol_zero in b iff t in v) &
+    ((fol_zero = b or fol_zero in b) iff (t = v or t in v)))
+  proof
+    thus thesis by Sum, Compare;
+  end;
+  Different: (t <> v)
+  proof
+    thus thesis by Tests, Data;
+  end;
+  take v;
+  thus thesis by Different, Bound;
+end;
+
+:: MulStepAtProduct constructs t + b, applies MulSuccessor and
+:: identifies its result with the supplied v by MulUniqueness.
+theorem ProductSuccessorGrowth:
+  for b, q, m, t, v being set st b <> fol_zero & fol_successor(q, m) &
+    lib_nat_mul(b, q, t) & lib_nat_mul(b, m, v)
+  holds ex z being set st z = v & lib_nat_add(t, b, z) & t in z
+proof
+  let b, q, m, t, v be set;
+  assume Data: b <> fol_zero & fol_successor(q, m) &
+    lib_nat_mul(b, q, t) & lib_nat_mul(b, m, v);
+  Step: (fol_successor(q, m) & lib_nat_mul(b, q, t) implies
+    (lib_nat_mul(b, m, v) iff lib_nat_add(t, b, v)))
+  proof
+    thus thesis by MulStepAtProduct;
+  end;
+  Edge: (fol_successor(q, m) & lib_nat_mul(b, q, t))
+  proof
+    thus thesis by Data;
+  end;
+  Relation: (lib_nat_mul(b, m, v) iff lib_nat_add(t, b, v))
+  proof
+    thus thesis by Edge, Step;
+  end;
+  Added: (lib_nat_add(t, b, v))
+  proof
+    thus thesis by Relation, Data;
+  end;
+  Grow: (lib_nat_add(t, b, v) & b <> fol_zero implies
+    ex z being set st z = v & t in z)
+  proof
+    thus thesis by PositiveRightGrowth;
+  end;
+  Strict: (t in v)
+  proof
+    thus thesis by Added, Data, Grow;
+  end;
+  take v;
+  thus thesis by Added, Strict;
+end;
+
+:: Keep an actual product above the fixed lower endpoint t.
+definition
+  let b, t, i be set;
+  private pred ProductAboveDef: product_above(b, t, i) means
+    ex v being set st v in pilot_members(i, v) & lib_nat_mul(b, i, v) & t in v;
+end;
+
+:: At h = q start with x = t. At later h use t in x.
+theorem ProductNextAbove:
+  for b, t, h, x being set st b <> fol_zero & lib_nat_mul(b, h, x) & add_le(t, x)
+  holds product_above(b, t, pilot_succ(h))
+proof
+  let b, t, h, x be set;
+  assume Data: b <> fol_zero & lib_nat_mul(b, h, x) & add_le(t, x);
+  Product: (lib_nat_mul(b, h, x))
+  proof
+    thus thesis by Data;
+  end;
+  Next: (fol_successor(h, pilot_succ(h)))
+  proof
+    Nat: (fol_natural(h))
+    proof
+      thus thesis by Product, LibNatMulDef;
+    end;
+    Law: (fol_natural(h) implies ex m being set st m = pilot_succ(h) & fol_successor(h, m))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    thus thesis by Nat, Law;
+  end;
+  Ready: (mul_ready(b, pilot_succ(h)))
+  proof
+    Law: (lib_nat_mul(b, h, x) implies mul_ready(b, pilot_succ(h)))
+    proof
+      thus thesis by MulAdvanceValue;
+    end;
+    thus thesis by Law, Product;
+  end;
+  Move: (for v being set st v in pilot_members(pilot_succ(h), v) holds
+    lib_nat_mul(b, pilot_succ(h), v) implies product_above(b, t, pilot_succ(h)))
+  proof
+    let v be set;
+    assume Member: v in pilot_members(pilot_succ(h), v);
+    assume Upper: lib_nat_mul(b, pilot_succ(h), v);
+    Law: (b <> fol_zero & fol_successor(h, pilot_succ(h)) &
+      lib_nat_mul(b, h, x) & lib_nat_mul(b, pilot_succ(h), v) implies
+      ex z being set st z = v & lib_nat_add(x, b, z) & x in z)
+    proof
+      thus thesis by ProductSuccessorGrowth;
+    end;
+    Inputs: (b <> fol_zero & fol_successor(h, pilot_succ(h)) &
+      lib_nat_mul(b, h, x) & lib_nat_mul(b, pilot_succ(h), v))
+    proof
+      thus thesis by Data, Next, Upper;
+    end;
+    Growth: (ex z being set st z = v & lib_nat_add(x, b, z) & x in z)
+    proof
+      thus thesis by Inputs, Law;
+    end;
+    Strict: (x in v)
+    proof
+      thus thesis by Growth;
+    end;
+    Natural: (fol_natural(v))
+    proof
+      thus thesis by Upper, LibNatMulDef;
+    end;
+    Part: (fol_subset(x, v))
+    proof
+      thus thesis by Natural, Strict, FolNaturalDef, FolTransitiveDef;
+    end;
+    Earlier: (t in x implies t in v)
+    proof
+      thus thesis by Part, FolSubsetDef;
+    end;
+    Last: (t = x implies t in v)
+    proof
+      thus thesis by Strict;
+    end;
+    Cases: (t = x or t in x)
+    proof
+      thus thesis by Data, AddLeDef;
+    end;
+    Below: (t in v)
+    proof
+      thus thesis by Cases, Earlier, Last;
+    end;
+    Witness: (ex y being set st y in pilot_members(pilot_succ(h), y) &
+      lib_nat_mul(b, pilot_succ(h), y) & t in y)
+    proof
+      take v;
+      thus thesis by Member, Upper, Below;
+    end;
+    thus thesis by Witness, ProductAboveDef;
+  end;
+  thus thesis by Ready, Move, MulReadyDef;
+end;
+
+theorem ProductAboveStep:
+  for b, t, h being set st b <> fol_zero & product_above(b, t, h)
+  holds product_above(b, t, pilot_succ(h))
+proof
+  let b, t, h be set;
+  assume Data: b <> fol_zero & product_above(b, t, h);
+  Old: (product_above(b, t, h))
+  proof
+    thus thesis by Data;
+  end;
+  Move: (for x being set st x in pilot_members(h, x) holds
+    lib_nat_mul(b, h, x) & t in x implies product_above(b, t, pilot_succ(h)))
+  proof
+    let x be set;
+    assume Member: x in pilot_members(h, x);
+    assume Prior: lib_nat_mul(b, h, x) & t in x;
+    Bound: (add_le(t, x))
+    proof
+      thus thesis by Prior, AddLeDef;
+    end;
+    Law: (b <> fol_zero & lib_nat_mul(b, h, x) & add_le(t, x) implies
+      product_above(b, t, pilot_succ(h)))
+    proof
+      thus thesis by ProductNextAbove;
+    end;
+    Inputs: (b <> fol_zero & lib_nat_mul(b, h, x) & add_le(t, x))
+    proof
+      thus thesis by Data, Prior, Bound;
+    end;
+    Result: (ex k being set st k = pilot_succ(h) & product_above(b, t, k))
+    proof
+      take pilot_succ(h);
+      thus thesis by Inputs, Law;
+    end;
+    thus thesis by Result;
+  end;
+  thus thesis by Old, Move, ProductAboveDef;
+end;
+
+:: Separate only failures strictly above q in S(p). For i = S(h)
+:: the base excludes h = q, so q in h and failure descends to h.
+definition
+  let b, q, t, n be set;
+  private func ProductMissingDef: product_missing(b, q, t, n) -> set means
+    for r being object holds r in it iff r in n &
+      (ex i being set st r = i & q in i & not product_above(b, t, i));
+end;
+
+theorem ProductAboveAll:
+  for b, q, t, p being set st b <> fol_zero & lib_nat_mul(b, q, t) & fol_natural(p) & q in p
+  holds product_above(b, t, p)
+proof
+  let b, q, t, p be set;
+  assume Inputs: b <> fol_zero & lib_nat_mul(b, q, t) & fol_natural(p) & q in p;
+  Naturals: (fol_natural(q) & fol_natural(p))
+  proof
+    thus thesis by Inputs, LibNatMulDef;
+  end;
+  Target: (q in p)
+  proof
+    thus thesis by Inputs;
+  end;
+  Length: (fol_natural(pilot_succ(p)) & p in pilot_succ(p))
+  proof
+    Law: (fol_natural(p) implies ex n being set st n = pilot_succ(p) & fol_successor(p, n))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    Next: (fol_successor(p, pilot_succ(p)))
+    proof
+      thus thesis by Law, Naturals;
+    end;
+    thus thesis by Next, FolSuccessorDef, PilotSuccDef;
+  end;
+  Base: (product_above(b, t, pilot_succ(q)))
+  proof
+    Init: (b <> fol_zero & lib_nat_mul(b, q, t) & add_le(t, t) implies
+      product_above(b, t, pilot_succ(q)))
+    proof
+      thus thesis by ProductNextAbove;
+    end;
+    Data: (b <> fol_zero & lib_nat_mul(b, q, t) & add_le(t, t))
+    proof
+      thus thesis by Inputs, AddLeDef;
+    end;
+    Witness: (ex v being set st v = pilot_succ(q) & product_above(b, t, v))
+    proof
+      take pilot_succ(q);
+      thus thesis by Init, Data;
+    end;
+    thus thesis by Witness;
+  end;
+  Complete: (for n, M being set st fol_natural(n) & M = product_missing(b, q, t, n)
+    holds ex A being set st A = M & A = fol_zero)
+  proof
+    let n, M be set;
+    assume Cut: fol_natural(n) & M = product_missing(b, q, t, n);
+    Part: (fol_subset(M, n) & not fol_zero in M)
+    proof
+      thus thesis by Cut, ProductMissingDef, FolSubsetDef, FolZeroDef;
+    end;
+    Descent: (for i being set st i in M holds for h being set st h in i holds
+      add_top(i, h) implies h in M)
+    proof
+      let i be set;
+      assume Failed: i in M;
+      let h be set;
+      assume Prior: h in i;
+      assume Top: add_top(i, h);
+      Missing: (i in n & q in i & not product_above(b, t, i))
+      proof
+        thus thesis by Failed, Cut, ProductMissingDef;
+      end;
+      Natural: (fol_natural(i) & fol_subset(i, n))
+      proof
+        Law: (fol_natural(n) & i in n implies
+          ex k being set st k = i & fol_natural(k) & fol_subset(k, n) & not k in k)
+        proof
+          thus thesis by AddMember;
+        end;
+        Key: (i in n)
+        proof
+          thus thesis by Missing;
+        end;
+        thus thesis by Key, Cut, Law;
+      end;
+      Same: (i = pilot_succ(h))
+      proof
+        Prev: (fol_natural(i) & h in i & add_top(i, h) implies
+          ex k being set st k = i & k = pilot_succ(h) & fol_natural(h))
+        proof
+          thus thesis by AddPredecessor;
+        end;
+        Nat: (fol_natural(i))
+        proof
+          thus thesis by Natural;
+        end;
+        thus thesis by Prev, Nat, Prior, Top;
+      end;
+      Step: (product_above(b, t, h) implies product_above(b, t, pilot_succ(h)))
+      proof
+        Law: (b <> fol_zero & product_above(b, t, h) implies product_above(b, t, pilot_succ(h)))
+        proof
+          thus thesis by ProductAboveStep;
+        end;
+        thus thesis by Inputs, Law;
+      end;
+      Key: (h in n)
+      proof
+        thus thesis by Natural, Prior, FolSubsetDef;
+      end;
+      Limit: (q in i implies q = h or q in h)
+      proof
+        thus thesis by Top, AddTopDef, AddLeDef;
+      end;
+      Last: (h = q implies product_above(b, t, pilot_succ(h)))
+      proof
+        thus thesis by Base;
+      end;
+      Earlier: (h in n & not product_above(b, t, h))
+      proof
+        thus thesis by Key, Missing, Same, Step;
+      end;
+      Different: (h <> q)
+      proof
+        thus thesis by Last, Same, Missing;
+      end;
+      Strict: (q in h)
+      proof
+        thus thesis by Limit, Missing, Different;
+      end;
+      thus thesis by Cut, Strict, Earlier, ProductMissingDef;
+    end;
+    Down: (add_descent(M))
+    proof
+      thus thesis by Descent, AddDescentDef;
+    end;
+    Law: (fol_natural(n) & fol_subset(M, n) & not fol_zero in M & add_descent(M)
+      implies ex A being set st A = M & A = fol_zero)
+    proof
+      thus thesis by AddInduction;
+    end;
+    take M;
+    thus thesis by Law, Cut, Part, Down;
+  end;
+  Apply: (fol_natural(pilot_succ(p)) &
+    product_missing(b, q, t, pilot_succ(p)) = product_missing(b, q, t, pilot_succ(p)) implies
+    ex A being set st A = product_missing(b, q, t, pilot_succ(p)) & A = fol_zero)
+  proof
+    thus thesis by Complete;
+  end;
+  Empty: (product_missing(b, q, t, pilot_succ(p)) = fol_zero)
+  proof
+    thus thesis by Apply, Length;
+  end;
+  Absent: (not p in product_missing(b, q, t, pilot_succ(p)))
+  proof
+    Impossible: (p in product_missing(b, q, t, pilot_succ(p)) implies p in fol_zero)
+    proof
+      thus thesis by Empty;
+    end;
+    thus thesis by Impossible, FolZeroDef;
+  end;
+  thus thesis by Length, Target, Absent, ProductMissingDef;
+end;
+
+:: Identify the upper witness with any supplied product.
+theorem ProductStrict:
+  for b, q, p, t, u being set st b <> fol_zero &
+    lib_nat_mul(b, q, t) & lib_nat_mul(b, p, u) & q in p
+  holds ex z being set st z = u & t in z
+proof
+  let b, q, p, t, u be set;
+  assume Data: b <> fol_zero & lib_nat_mul(b, q, t) & lib_nat_mul(b, p, u) & q in p;
+  Supplied: (lib_nat_mul(b, p, u))
+  proof
+    thus thesis by Data;
+  end;
+  Inputs: (b <> fol_zero & lib_nat_mul(b, q, t) & fol_natural(p) & q in p)
+  proof
+    thus thesis by Data, LibNatMulDef;
+  end;
+  Above: (product_above(b, t, p))
+  proof
+    Law: (b <> fol_zero & lib_nat_mul(b, q, t) & fol_natural(p) & q in p implies
+      product_above(b, t, p))
+    proof
+      thus thesis by ProductAboveAll;
+    end;
+    thus thesis by Inputs, Law;
+  end;
+  Read: (for v being set st v in pilot_members(p, v) holds
+    lib_nat_mul(b, p, v) & t in v implies t in u)
+  proof
+    let v be set;
+    assume Member: v in pilot_members(p, v);
+    assume Prior: lib_nat_mul(b, p, v) & t in v;
+    Unique: (lib_nat_mul(b, p, v) & lib_nat_mul(b, p, u) implies v = u)
+    proof
+      thus thesis by MulUniqueness;
+    end;
+    Same: (ex y being set st y = v & y = u)
+    proof
+      take v;
+      thus thesis by Unique, Prior, Supplied;
+    end;
+    thus thesis by Same, Prior;
+  end;
+  Result: (t in u)
+  proof
+    thus thesis by Above, Read, ProductAboveDef;
+  end;
+  take u;
+  thus thesis by Result;
+end;
+
+theorem ProductWeak:
+  for b, q, p, t, u being set st b <> fol_zero &
+    lib_nat_mul(b, q, t) & lib_nat_mul(b, p, u) & add_le(q, p)
+  holds add_le(t, u)
+proof
+  let b, q, p, t, u be set;
+  assume Data: b <> fol_zero & lib_nat_mul(b, q, t) & lib_nat_mul(b, p, u) & add_le(q, p);
+  Equal: (q = p implies t = u)
+  proof
+    assume Same: q = p;
+    Both: (lib_nat_mul(b, q, t) & lib_nat_mul(b, q, u))
+    proof
+      thus thesis by Same, Data;
+    end;
+    Law: (lib_nat_mul(b, q, t) & lib_nat_mul(b, q, u) implies t = u)
+    proof
+      thus thesis by MulUniqueness;
+    end;
+    Result: (ex v being set st v = t & v = u)
+    proof
+      take t;
+      thus thesis by Both, Law;
+    end;
+    thus thesis by Result;
+  end;
+  Strict: (q in p implies t in u)
+  proof
+    assume Less: q in p;
+    Inputs: (b <> fol_zero & lib_nat_mul(b, q, t) & lib_nat_mul(b, p, u) & q in p)
+    proof
+      thus thesis by Data, Less;
+    end;
+    Law: (b <> fol_zero & lib_nat_mul(b, q, t) & lib_nat_mul(b, p, u) & q in p implies
+      ex z being set st z = u & t in z)
+    proof
+      thus thesis by ProductStrict;
+    end;
+    thus thesis by Inputs, Law;
+  end;
+  Cases: (q = p or q in p)
+  proof
+    thus thesis by Data, AddLeDef;
+  end;
+  Result: (t = u or t in u)
+  proof
+    thus thesis by Cases, Equal, Strict;
+  end;
+  thus thesis by Result, AddLeDef;
+end;
+
+:: Transitivity, including the endpoint of the weak comparison.
+theorem StrictThenWeak:
+  for a, v, u being set st a in v & add_le(v, u) & fol_natural(u)
+  holds ex z being set st z = u & a in z
+proof
+  let a, v, u be set;
+  assume Data: a in v & add_le(v, u) & fol_natural(u);
+  Equal: (v = u implies a in u)
+  proof
+    thus thesis by Data;
+  end;
+  Strict: (v in u implies a in u)
+  proof
+    assume Less: v in u;
+    Part: (fol_subset(v, u))
+    proof
+      thus thesis by Less, Data, FolNaturalDef, FolTransitiveDef;
+    end;
+    thus thesis by Part, Data, FolSubsetDef;
+  end;
+  Cases: (v = u or v in u)
+  proof
+    thus thesis by Data, AddLeDef;
+  end;
+  take u;
+  thus thesis by Equal, Strict, Cases;
+end;
+
+:: A strict comparison excludes the reverse weak one.
+theorem StrictExcludesReturn:
+  for t, u being set st t in u & fol_natural(u)
+  holds ex z being set st z = u & not add_le(z, t)
+proof
+  let t, u be set;
+  assume Data: t in u & fol_natural(u);
+  Member: (fol_natural(t) & not t in t)
+  proof
+    Law: (fol_natural(u) & t in u implies
+      ex k being set st k = t & fol_natural(k) & fol_subset(k, u) & not k in k)
+    proof
+      thus thesis by AddMember;
+    end;
+    thus thesis by Data, Law;
+  end;
+  Cycle: (add_le(u, t) implies t in t)
+  proof
+    assume Back: add_le(u, t);
+    Inputs: (t in u & add_le(u, t) & fol_natural(t))
+    proof
+      thus thesis by Data, Back, Member;
+    end;
+    Law: (t in u & add_le(u, t) & fol_natural(t) implies
+      ex z being set st z = t & t in z)
+    proof
+      thus thesis by StrictThenWeak;
+    end;
+    thus thesis by Inputs, Law;
+  end;
+  take u;
+  thus thesis by Cycle, Member;
+end;
+
+theorem ProductOrder:
+  for b, q, p, t, u being set st b <> fol_zero &
+    lib_nat_mul(b, q, t) & lib_nat_mul(b, p, u)
+  holds (q in p iff t in u)
+proof
+  let b, q, p, t, u be set;
+  assume Data: b <> fol_zero & lib_nat_mul(b, q, t) & lib_nat_mul(b, p, u);
+  Forward: (q in p implies t in u)
+  proof
+    assume Less: q in p;
+    Inputs: (b <> fol_zero & lib_nat_mul(b, q, t) & lib_nat_mul(b, p, u) & q in p)
+    proof
+      thus thesis by Data, Less;
+    end;
+    Law: (b <> fol_zero & lib_nat_mul(b, q, t) & lib_nat_mul(b, p, u) & q in p implies
+      ex z being set st z = u & t in z)
+    proof
+      thus thesis by ProductStrict;
+    end;
+    thus thesis by Inputs, Law;
+  end;
+  Backward: (t in u implies q in p)
+  proof
+    assume Less: t in u;
+    Naturals: (fol_natural(q) & fol_natural(p) & fol_natural(u))
+    proof
+      thus thesis by Data, LibNatMulDef;
+    end;
+    Order: (fol_natural(q) & fol_natural(p) implies q in p or q = p or p in q)
+    proof
+      thus thesis by BalanceTrichotomy;
+    end;
+    Cases: (ex v being set st v = p & (q in v or q = v or v in q))
+    proof
+      take p;
+      thus thesis by Naturals, Order;
+    end;
+    Exclude: (not add_le(u, t))
+    proof
+      Law: (t in u & fol_natural(u) implies
+        ex z being set st z = u & not add_le(z, t))
+      proof
+        thus thesis by StrictExcludesReturn;
+      end;
+      thus thesis by Less, Naturals, Law;
+    end;
+    Reverse: (add_le(p, q) implies add_le(u, t))
+    proof
+      assume Back: add_le(p, q);
+      Inputs: (b <> fol_zero & lib_nat_mul(b, p, u) & lib_nat_mul(b, q, t) & add_le(p, q))
+      proof
+        thus thesis by Data, Back;
+      end;
+      Law: (b <> fol_zero & lib_nat_mul(b, p, u) & lib_nat_mul(b, q, t) & add_le(p, q)
+        implies add_le(u, t))
+      proof
+        thus thesis by ProductWeak;
+      end;
+      thus thesis by Inputs, Law;
+    end;
+    Different: (not add_le(p, q))
+    proof
+      thus thesis by Exclude, Reverse;
+    end;
+    thus thesis by Cases, Different, AddLeDef;
+  end;
+  thus thesis by Forward, Backward;
+end;
