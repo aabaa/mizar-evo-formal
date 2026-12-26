@@ -1,0 +1,425 @@
+:: ASSURE-06/v1 (#39). Proof suffix for the assembly in graph_inverse.md.
+:: Use the actual second projection. No choice of a preimage is made.
+theorem PlanInverseRows:
+  for R, A being set st fol_graph(R, A) holds
+    ex I being set st
+      (for p being object holds (p in I iff p in lib_grid(ec_image(R), A) &
+        (ex y, x being set st p = lib_code(y, x) & fol_value(R, x, y)))) &
+      (for y, x being set st y in ec_image(R) holds
+        (fol_value(I, y, x) iff fol_value(R, x, y))) &
+      (for y being set st y in ec_image(R) holds model_index_total(I, y)) &
+      (for y being set st y in ec_image(R) holds
+        ex x being set st x in A & fol_value(R, x, y)) &
+      fol_subset(ec_image(I), A) &
+      fol_set_members(ec_image(R)) &
+      (for p being object st p in I holds
+        ex i, k being set st i in ec_image(R) & p = fol_pair(i, k)) &
+      (for y being set st y in ec_image(R) holds
+        ((for x, z being set st x in A & z in A &
+          fol_value(R, x, y) & fol_value(R, z, y) holds x = z) implies model_lookup(I, y))) &
+      (for U being set holds
+        (for p being object holds (p in U iff p in lib_grid(ec_image(R), A) &
+          (ex y, x being set st p = lib_code(y, x) & fol_value(R, x, y)))) implies I = U)
+proof
+  let R, A be set;
+  assume Graph: fol_graph(R, A);
+  Values: (for y, x being set st y in ec_image(R) holds
+    (fol_value(reverse_cut(lib_grid(ec_image(R), A), R), y, x) iff fol_value(R, x, y)))
+  proof
+    let y, x be set;
+    assume Key: y in ec_image(R);
+    Lookup: (fol_graph(R, A) implies
+      (fol_value(R, x, y) implies x in A) &
+      ((fol_value(R, x, y) & fol_value(R, x, y)) implies y = y))
+    proof
+      thus thesis by PlanGraphLookup;
+    end;
+    Bound: (fol_value(R, x, y) implies x in A)
+    proof
+      thus thesis by Graph, Lookup;
+    end;
+    thus thesis by Bound, Key, ReverseCutDef, LibGridDef, FolValueDef,
+      LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Total: (for y being set st y in ec_image(R) holds
+    model_index_total(reverse_cut(lib_grid(ec_image(R), A), R), y))
+  proof
+    let y be set;
+    assume Key: y in ec_image(R);
+    Found: (ex x being set st x in model_holder(x) & fol_value(R, x, y))
+    proof
+      thus thesis by Key, EcImageDef, EcLiteralDef, EcBitsDef, FolValueDef, FolPairDef, ModelHolderDef;
+    end;
+    Each: (for x being set st x in model_holder(x) holds fol_value(R, x, y) implies
+      model_index_total(reverse_cut(lib_grid(ec_image(R), A), R), y))
+    proof
+      let x be set;
+      assume Guard: x in model_holder(x);
+      assume Row: fol_value(R, x, y);
+      At: (y in ec_image(R) implies
+        (fol_value(reverse_cut(lib_grid(ec_image(R), A), R), y, x) iff fol_value(R, x, y)))
+      proof
+        thus thesis by Values;
+      end;
+      Hit: (ex v being set st fol_value(reverse_cut(lib_grid(ec_image(R), A), R), y, v))
+      proof
+        take x;
+        thus thesis by Row, Key, At;
+      end;
+      thus thesis by Hit, ModelIndexTotalDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  :: Coverage in the original orientation for PlanRectangleCriterion.
+  Coverage: (for y being set st y in ec_image(R) holds
+    ex x being set st x in A & fol_value(R, x, y))
+  proof
+    thus thesis by Total, ModelIndexTotalDef, ReverseCutDef, LibGridDef,
+      FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  Bound: fol_subset(ec_image(reverse_cut(lib_grid(ec_image(R), A), R)), A)
+  proof
+    thus thesis by FolSubsetDef, EcImageDef, EcLiteralDef, EcBitsDef,
+      ReverseCutDef, LibGridDef, LibCodeDef, LibMembersDef;
+  end;
+  Members: fol_set_members(ec_image(R))
+  proof
+    thus thesis by FolSetMembersDef;
+  end;
+  Shape: (for y being set st y in ec_image(R) holds for x being set st x in A holds
+    ex i, k being set st i in ec_image(R) & lib_code(y, x) = fol_pair(i, k))
+  proof
+    let y be set;
+    assume Key: y in ec_image(R);
+    let x be set;
+    assume Value: x in A;
+    take y, x;
+    thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Rows: (for p being object st p in reverse_cut(lib_grid(ec_image(R), A), R) holds
+    ex i, k being set st i in ec_image(R) & p = fol_pair(i, k))
+  proof
+    let p be object;
+    assume Member: p in reverse_cut(lib_grid(ec_image(R), A), R);
+    InGrid: (p in lib_grid(ec_image(R), A))
+    proof
+      thus thesis by Member, ReverseCutDef;
+    end;
+    thus thesis by InGrid, Shape, LibGridDef;
+  end;
+  :: One fibre suffices. Other values may still have several preimages.
+  Fibre: (for y being set st y in ec_image(R) holds
+    ((for x, z being set st x in A & z in A &
+      fol_value(R, x, y) & fol_value(R, z, y) holds x = z) implies
+        model_lookup(reverse_cut(lib_grid(ec_image(R), A), R), y)))
+  proof
+    let y be set;
+    assume Key: y in ec_image(R);
+    Here: model_index_total(reverse_cut(lib_grid(ec_image(R), A), R), y)
+    proof
+      thus thesis by Key, Total;
+    end;
+    thus thesis by Here, ModelLookupDef, ModelIndexTotalDef,
+      ReverseCutDef, LibGridDef, FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  :: Extensionality compares all objects. No graph assumption on U.
+  Unique: (for U being set holds
+    (for p being object holds (p in U iff p in lib_grid(ec_image(R), A) &
+      (ex y, x being set st p = lib_code(y, x) & fol_value(R, x, y)))) implies
+        reverse_cut(lib_grid(ec_image(R), A), R) = U)
+  proof
+    thus thesis by ReverseCutDef;
+  end;
+  take reverse_cut(lib_grid(ec_image(R), A), R);
+  thus thesis by Values, Total, Coverage, Bound, Members, Rows, Fibre, Unique, ReverseCutDef;
+end;
+
+:: Follow the cut then R. Even if several keys lead to y, every
+:: such key leads back to y. No inverse functionality is needed.
+theorem PlanRangeIdentity:
+  for R, A being set st fol_graph(R, A) holds
+    ex I, T being set st
+      (for p being object holds (p in I iff p in lib_grid(ec_image(R), A) &
+        (ex y, x being set st p = lib_code(y, x) & fol_value(R, x, y)))) &
+      T = term_composition(ec_image(R), ec_image(R), I, R) &
+      fol_graph(T, ec_image(R)) &
+      (for y, z being set st y in ec_image(R) holds (fol_value(T, y, z) iff z = y))
+proof
+  let R, A be set;
+  assume Graph: fol_graph(R, A);
+  Members: fol_set_members(ec_image(R))
+  proof
+    thus thesis by FolSetMembersDef;
+  end;
+  Shape: (for y being set st y in ec_image(R) holds for z being set st z in ec_image(R) holds
+    ex i, k being set st i in ec_image(R) & lib_code(y, z) = fol_pair(i, k))
+  proof
+    let y be set;
+    assume Key: y in ec_image(R);
+    let z be set;
+    assume Value: z in ec_image(R);
+    take y, z;
+    thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Rows: (for p being object st p in term_composition(ec_image(R), ec_image(R),
+    reverse_cut(lib_grid(ec_image(R), A), R), R) holds
+      ex i, k being set st i in ec_image(R) & p = fol_pair(i, k))
+  proof
+    let p be object;
+    assume Member: p in term_composition(ec_image(R), ec_image(R),
+      reverse_cut(lib_grid(ec_image(R), A), R), R);
+    InGrid: (p in lib_grid(ec_image(R), ec_image(R)))
+    proof
+      thus thesis by Member, TermCompositionDef;
+    end;
+    thus thesis by InGrid, Shape, LibGridDef;
+  end;
+  Fixed: (for y being set st y in ec_image(R) holds fol_value(term_composition(
+    ec_image(R), ec_image(R), reverse_cut(lib_grid(ec_image(R), A), R), R), y, y))
+  proof
+    let y be set;
+    assume Key: y in ec_image(R);
+    Found: (ex x being set st x in model_holder(x) & fol_value(R, x, y))
+    proof
+      thus thesis by Key, EcImageDef, EcLiteralDef, EcBitsDef, FolValueDef, FolPairDef, ModelHolderDef;
+    end;
+    Each: (for x being set st x in model_holder(x) holds fol_value(R, x, y) implies
+      term_path(reverse_cut(lib_grid(ec_image(R), A), R), R, y, y))
+    proof
+      let x be set;
+      assume Guard: x in model_holder(x);
+      assume Edge: fol_value(R, x, y);
+      Lookup: (fol_graph(R, A) implies
+        (fol_value(R, x, y) implies x in A) &
+        ((fol_value(R, x, y) & fol_value(R, x, y)) implies y = y))
+      proof
+        thus thesis by PlanGraphLookup;
+      end;
+      Bound: (x in A)
+      proof
+        thus thesis by Graph, Edge, Lookup;
+      end;
+      Back: fol_value(reverse_cut(lib_grid(ec_image(R), A), R), y, x)
+      proof
+        thus thesis by Key, Bound, Edge, ReverseCutDef, LibGridDef, FolValueDef,
+          LibCodeDef, LibMembersDef, FolPairDef;
+      end;
+      Route: (ex j being set st fol_value(reverse_cut(lib_grid(ec_image(R), A), R), y, j) &
+        fol_value(R, j, y))
+      proof
+        take x;
+        thus thesis by Back, Edge;
+      end;
+      thus thesis by Route, TermPathDef;
+    end;
+    Path: term_path(reverse_cut(lib_grid(ec_image(R), A), R), R, y, y)
+    proof
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Path, Key, TermCompositionDef, LibGridDef, FolValueDef,
+      LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Values: (for y, z being set st y in ec_image(R) holds
+    (fol_value(term_composition(ec_image(R), ec_image(R),
+      reverse_cut(lib_grid(ec_image(R), A), R), R), y, z) iff z = y))
+  proof
+    let y, z be set;
+    assume Key: y in ec_image(R);
+    Hit: fol_value(term_composition(ec_image(R), ec_image(R),
+      reverse_cut(lib_grid(ec_image(R), A), R), R), y, y)
+    proof
+      thus thesis by Key, Fixed;
+    end;
+    Only: (fol_value(term_composition(ec_image(R), ec_image(R),
+      reverse_cut(lib_grid(ec_image(R), A), R), R), y, z) implies z = y)
+    proof
+      thus thesis by Graph, FolGraphDef, TermCompositionDef, TermPathDef, ReverseCutDef,
+        LibGridDef, FolValueDef, LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    thus thesis by Hit, Only;
+  end;
+  Cells: (for y being set st y in ec_image(R) holds model_lookup(term_composition(
+    ec_image(R), ec_image(R), reverse_cut(lib_grid(ec_image(R), A), R), R), y))
+  proof
+    let y be set;
+    assume Key: y in ec_image(R);
+    Total: (ex v being set st fol_value(term_composition(ec_image(R), ec_image(R),
+      reverse_cut(lib_grid(ec_image(R), A), R), R), y, v))
+    proof
+      take y;
+      thus thesis by Key, Fixed;
+    end;
+    Single: (for v, w being set st fol_value(term_composition(ec_image(R), ec_image(R),
+      reverse_cut(lib_grid(ec_image(R), A), R), R), y, v) & fol_value(term_composition(
+        ec_image(R), ec_image(R), reverse_cut(lib_grid(ec_image(R), A), R), R), y, w) holds v = w)
+    proof
+      let v, w be set;
+      assume Both: fol_value(term_composition(ec_image(R), ec_image(R),
+        reverse_cut(lib_grid(ec_image(R), A), R), R), y, v) & fol_value(term_composition(
+          ec_image(R), ec_image(R), reverse_cut(lib_grid(ec_image(R), A), R), R), y, w);
+      Left: (y in ec_image(R) implies
+        (fol_value(term_composition(ec_image(R), ec_image(R),
+          reverse_cut(lib_grid(ec_image(R), A), R), R), y, v) iff v = y))
+      proof
+        thus thesis by Values;
+      end;
+      Right: (y in ec_image(R) implies
+        (fol_value(term_composition(ec_image(R), ec_image(R),
+          reverse_cut(lib_grid(ec_image(R), A), R), R), y, w) iff w = y))
+      proof
+        thus thesis by Values;
+      end;
+      Same: (v = y & w = y)
+      proof
+        thus thesis by Both, Key, Left, Right;
+      end;
+      thus thesis by Same;
+    end;
+    thus thesis by Total, Single, ModelLookupDef;
+  end;
+  take reverse_cut(lib_grid(ec_image(R), A), R), term_composition(ec_image(R),
+    ec_image(R), reverse_cut(lib_grid(ec_image(R), A), R), R);
+  thus thesis by Members, Rows, Cells, Values, FolGraphDef, ModelLookupDef, ReverseCutDef;
+end;
+
+:: For any relation and rectangle, the exact criterion is coverage
+:: and absence of collisions inside the rectangle. Ignore all other rows.
+theorem PlanRectangleCriterion:
+  for R, A, B being set holds
+    ex I being set st
+      (for p being object holds (p in I iff p in lib_grid(B, A) &
+        (ex y, x being set st p = lib_code(y, x) & fol_value(R, x, y)))) &
+      (fol_graph(I, B) iff
+        (for y being set st y in B holds
+          (ex x being set st x in A & fol_value(R, x, y)) &
+          (for x, z being set st x in A & z in A &
+            fol_value(R, x, y) & fol_value(R, z, y) holds x = z)))
+proof
+  let R, A, B be set;
+  Members: fol_set_members(B)
+  proof
+    thus thesis by FolSetMembersDef;
+  end;
+  Shape: (for y being set st y in B holds for x being set st x in A holds
+    ex i, k being set st i in B & lib_code(y, x) = fol_pair(i, k))
+  proof
+    let y be set;
+    assume Key: y in B;
+    let x be set;
+    assume Value: x in A;
+    take y, x;
+    thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Rows: (for p being object st p in reverse_cut(lib_grid(B, A), R) holds
+    ex i, k being set st i in B & p = fol_pair(i, k))
+  proof
+    let p be object;
+    assume Member: p in reverse_cut(lib_grid(B, A), R);
+    InGrid: (p in lib_grid(B, A))
+    proof
+      thus thesis by Member, ReverseCutDef;
+    end;
+    thus thesis by InGrid, Shape, LibGridDef;
+  end;
+  take reverse_cut(lib_grid(B, A), R);
+  thus thesis by Members, Rows, FolGraphDef, ReverseCutDef, LibGridDef,
+    FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+end;
+
+:: In the other order, every key returns to itself. If the cut is a
+:: function (criterion above), no second output can survive composition.
+theorem PlanDomainIdentity:
+  for R, A being set st fol_graph(R, A) holds
+    ex I, T being set st
+      (for p being object holds (p in I iff p in lib_grid(ec_image(R), A) &
+        (ex y, x being set st p = lib_code(y, x) & fol_value(R, x, y)))) &
+      T = term_composition(A, A, R, I) &
+      (for x being set st x in A holds fol_value(T, x, x)) &
+      (fol_graph(I, ec_image(R)) implies fol_graph(T, A)) &
+      (for x, z being set st x in A & fol_graph(I, ec_image(R)) holds
+        (fol_value(T, x, z) iff z = x))
+proof
+  let R, A be set;
+  assume Source: fol_graph(R, A);
+  Middle: fol_subset(ec_image(R), ec_image(R))
+  proof
+    thus thesis by FolSubsetDef;
+  end;
+  Bound: fol_subset(ec_image(reverse_cut(lib_grid(ec_image(R), A), R)), A)
+  proof
+    thus thesis by FolSubsetDef, EcImageDef, EcLiteralDef, EcBitsDef,
+      ReverseCutDef, LibGridDef, LibCodeDef, LibMembersDef;
+  end;
+  Compose: ((fol_graph(R, A) &
+    fol_graph(reverse_cut(lib_grid(ec_image(R), A), R), ec_image(R)) &
+    fol_subset(ec_image(R), ec_image(R)) &
+    fol_subset(ec_image(reverse_cut(lib_grid(ec_image(R), A), R)), A)) implies
+      fol_graph(term_composition(A, A, R, reverse_cut(lib_grid(ec_image(R), A), R)), A))
+  proof
+    thus thesis by PlanCompositionGraph;
+  end;
+  Graph: (fol_graph(reverse_cut(lib_grid(ec_image(R), A), R), ec_image(R)) implies
+    fol_graph(term_composition(A, A, R, reverse_cut(lib_grid(ec_image(R), A), R)), A))
+  proof
+    thus thesis by Source, Middle, Bound, Compose;
+  end;
+  Diagonal: (for x being set st x in A holds
+    fol_value(term_composition(A, A, R, reverse_cut(lib_grid(ec_image(R), A), R)), x, x))
+  proof
+    let x be set;
+    assume Key: x in A;
+    Found: (ex y being set st y in model_holder(y) & fol_value(R, x, y))
+    proof
+      thus thesis by Source, Key, FolGraphDef, ModelHolderDef;
+    end;
+    Each: (for y being set st y in model_holder(y) holds fol_value(R, x, y) implies
+      term_path(R, reverse_cut(lib_grid(ec_image(R), A), R), x, x))
+    proof
+      let y be set;
+      assume Guard: y in model_holder(y);
+      assume Edge: fol_value(R, x, y);
+      Image: (y in ec_image(R))
+      proof
+        thus thesis by Edge, FolValueDef, EcImageDef, FolPairDef, EcLiteralDef, EcBitsDef;
+      end;
+      Back: fol_value(reverse_cut(lib_grid(ec_image(R), A), R), y, x)
+      proof
+        thus thesis by Key, Image, Edge, ReverseCutDef, LibGridDef, FolValueDef,
+          LibCodeDef, LibMembersDef, FolPairDef;
+      end;
+      Route: (ex j being set st fol_value(R, x, j) &
+        fol_value(reverse_cut(lib_grid(ec_image(R), A), R), j, x))
+      proof
+        take y;
+        thus thesis by Edge, Back;
+      end;
+      thus thesis by Route, TermPathDef;
+    end;
+    Path: term_path(R, reverse_cut(lib_grid(ec_image(R), A), R), x, x)
+    proof
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Path, Key, TermCompositionDef, LibGridDef, FolValueDef,
+      LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Values: (for x, z being set st x in A &
+    fol_graph(reverse_cut(lib_grid(ec_image(R), A), R), ec_image(R)) holds
+    (fol_value(term_composition(A, A, R, reverse_cut(lib_grid(ec_image(R), A), R)), x, z)
+      iff z = x))
+  proof
+    let x, z be set;
+    assume Key: x in A & fol_graph(reverse_cut(lib_grid(ec_image(R), A), R), ec_image(R));
+    Function: fol_graph(term_composition(A, A, R, reverse_cut(lib_grid(ec_image(R), A), R)), A)
+    proof
+      thus thesis by Graph, Key;
+    end;
+    Fixed: fol_value(term_composition(A, A, R, reverse_cut(lib_grid(ec_image(R), A), R)), x, x)
+    proof
+      thus thesis by Key, Diagonal;
+    end;
+    thus thesis by Fixed, Key, Function, FolGraphDef;
+  end;
+  take reverse_cut(lib_grid(ec_image(R), A), R), term_composition(A, A, R,
+    reverse_cut(lib_grid(ec_image(R), A), R));
+  thus thesis by Graph, Diagonal, Values, ReverseCutDef;
+end;
