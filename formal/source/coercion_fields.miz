@@ -1,0 +1,787 @@
+:: Formal #39. Old SRC-05/v1 only. Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: Insert the accepted set dependencies after the import as in coercion_fields.md.
+import ..fol.syntax;
+
+:: Freeze S,V,R,G. p is V.set_symbol and q is V.object_symbol.
+:: Supply (radix, unique successful closure) for each actual type.
+:: X tests fol_wf_term(S,G,fol_zero,_) on the terms under consideration.
+definition
+  let p, q, r, s be set;
+  private pred CoeRadixDef: coe_radix(p, q, r, s) means
+    r = s or (r = p & s = q);
+end;
+
+definition
+  let p, q, r, H, s, K be set;
+  private pred CoeLeFieldsDef: coe_le_fields(p, q, r, H, s, K) means
+    coe_radix(p, q, r, s) & fol_subset(K, H);
+end;
+
+definition
+  let p, q, r, H, s, K be set;
+  private pred CoeStrictFieldsDef: coe_strict_fields(p, q, r, H, s, K) means
+    coe_le_fields(p, q, r, H, s, K) & not coe_le_fields(p, q, s, K, r, H);
+end;
+
+definition
+  let p, q, r, H, s, K, X, t, u be set;
+  private pred CoeImplicitFieldsDef: coe_implicit_fields(p, q, r, H, s, K, X, t, u) means
+    t in X & u = t & coe_le_fields(p, q, r, H, s, K);
+end;
+
+definition
+  let p, q, r, H, s, K, X, t, u be set;
+  private pred CoeQuaFieldsDef: coe_qua_fields(p, q, r, H, s, K, X, t, u) means
+    coe_implicit_fields(p, q, r, H, s, K, X, t, u) & r = s;
+end;
+
+theorem CoeCannotNarrowFields:
+  for p, q, r, H, s, K, X, t, u being set st coe_strict_fields(p, q, s, K, r, H)
+  holds not coe_implicit_fields(p, q, r, H, s, K, X, t, u)
+  by CoeStrictFieldsDef, CoeImplicitFieldsDef;
+
+theorem CoeIdentityFields:
+  for p, q, r, H, s, K, X, t, u being set st coe_qua_fields(p, q, r, H, s, K, X, t, u)
+  holds t = u
+  by CoeQuaFieldsDef, CoeImplicitFieldsDef;
+
+:: A change of radix can only go from set to object.
+theorem CoeRadixChange:
+  for p, q, r, s being set st coe_radix(p, q, r, s) & r <> s
+  holds r = p & s = q & not coe_radix(p, q, s, r)
+  by CoeRadixDef;
+
+theorem CoeRadixCompose:
+  for p, q, r, s, w being set st coe_radix(p, q, r, s) & coe_radix(p, q, s, w)
+  holds coe_radix(p, q, r, w)
+  by CoeRadixDef;
+
+:: The clauses compose in the reverse direction. No type equality follows.
+theorem CoeFieldsCompose:
+  for p, q, r, H, s, K, w, L being set st
+    coe_le_fields(p, q, r, H, s, K) & coe_le_fields(p, q, s, K, w, L)
+  holds coe_le_fields(p, q, r, H, w, L)
+proof
+  let p, q, r, H, s, K, w, L be set;
+  assume Edges: coe_le_fields(p, q, r, H, s, K) & coe_le_fields(p, q, s, K, w, L);
+  First: (coe_radix(p, q, r, s) & fol_subset(K, H))
+  proof
+    thus thesis by Edges, CoeLeFieldsDef;
+  end;
+  Second: (coe_radix(p, q, s, w) & fol_subset(L, K))
+  proof
+    thus thesis by Edges, CoeLeFieldsDef;
+  end;
+  Rule: ((coe_radix(p, q, r, s) & coe_radix(p, q, s, w)) implies coe_radix(p, q, r, w))
+  proof
+    thus thesis by CoeRadixCompose;
+  end;
+  Radix: (coe_radix(p, q, r, w))
+  proof
+    thus thesis by First, Second, Rule;
+  end;
+  Included: (fol_subset(L, H))
+  proof
+    thus thesis by First, Second, FolSubsetDef;
+  end;
+  Joint: (ex B being set st B = L & coe_le_fields(p, q, r, H, w, B))
+  proof
+    take L;
+    thus thesis by Radix, Included, CoeLeFieldsDef;
+  end;
+  thus thesis by Joint;
+end;
+
+:: Both terms and the dispatch closure meet at the second input.
+theorem CoeImplicitCompose:
+  for p, q, r, H, s, K, w, L, X, t, u, v being set st
+    coe_implicit_fields(p, q, r, H, s, K, X, t, u) &
+    coe_implicit_fields(p, q, s, K, w, L, X, u, v)
+  holds coe_implicit_fields(p, q, r, H, w, L, X, t, v) & t = v
+proof
+  let p, q, r, H, s, K, w, L, X, t, u, v be set;
+  assume Steps: coe_implicit_fields(p, q, r, H, s, K, X, t, u) &
+    coe_implicit_fields(p, q, s, K, w, L, X, u, v);
+  Left: (coe_implicit_fields(p, q, r, H, s, K, X, t, u))
+  proof
+    thus thesis by Steps;
+  end;
+  Right: (coe_implicit_fields(p, q, s, K, w, L, X, u, v))
+  proof
+    thus thesis by Steps;
+  end;
+  First: (t in X & u = t & coe_le_fields(p, q, r, H, s, K))
+  proof
+    thus thesis by Left, CoeImplicitFieldsDef;
+  end;
+  Second: (v = u & coe_le_fields(p, q, s, K, w, L))
+  proof
+    thus thesis by Right, CoeImplicitFieldsDef;
+  end;
+  Equal: (v = t)
+  proof
+    thus thesis by First, Second;
+  end;
+  Pair: (coe_le_fields(p, q, r, H, s, K) & coe_le_fields(p, q, s, K, w, L))
+  proof
+    thus thesis by First, Second;
+  end;
+  Law: ((coe_le_fields(p, q, r, H, s, K) & coe_le_fields(p, q, s, K, w, L))
+    implies coe_le_fields(p, q, r, H, w, L))
+  proof
+    thus thesis by CoeFieldsCompose;
+  end;
+  Endpoints: (coe_le_fields(p, q, r, H, w, L))
+  proof
+    thus thesis by Pair, Law;
+  end;
+  Result: (ex a being set st a = v & coe_implicit_fields(p, q, r, H, w, L, X, t, a))
+  proof
+    take v;
+    Well: (t in X)
+    proof
+      thus thesis by First;
+    end;
+    thus thesis by Well, Equal, Endpoints, CoeImplicitFieldsDef;
+  end;
+  thus thesis by Equal, Result;
+end;
+
+:: Two independent fixed runs for the middle type, with exactly the
+:: same seed F and rules. Their lengths need not agree.
+theorem CoeJoinRuns:
+  for W, p, q, J, F, K, D, i, a, N, E, j, b, r, H, s, w, L, X, t, u, v being set st
+    reg_closure(W, p, q, J, F, K, D, i, a) & reg_closure(W, p, q, J, F, N, E, j, b) &
+    coe_implicit_fields(p, q, r, H, s, K, X, t, u) &
+    coe_implicit_fields(p, q, s, N, w, L, X, u, v)
+  holds K = N & coe_implicit_fields(p, q, r, H, w, L, X, t, v) & t = v
+proof
+  let W, p, q, J, F, K, D, i, a, N, E, j, b, r, H, s, w, L, X, t, u, v be set;
+  assume Input: reg_closure(W, p, q, J, F, K, D, i, a) & reg_closure(W, p, q, J, F, N, E, j, b) &
+    coe_implicit_fields(p, q, r, H, s, K, X, t, u) &
+    coe_implicit_fields(p, q, s, N, w, L, X, u, v);
+  Runs: (reg_closure(W, p, q, J, F, K, D, i, a) & reg_closure(W, p, q, J, F, N, E, j, b))
+  proof
+    thus thesis by Input;
+  end;
+  Unique: ((reg_closure(W, p, q, J, F, K, D, i, a) &
+    reg_closure(W, p, q, J, F, N, E, j, b)) implies K = N)
+  proof
+    thus thesis by RegClosureUnique;
+  end;
+  Middle: (K = N)
+  proof
+    thus thesis by Runs, Unique;
+  end;
+  Outgoing: (coe_implicit_fields(p, q, s, N, w, L, X, u, v))
+  proof
+    thus thesis by Input;
+  end;
+  Aligned: (coe_implicit_fields(p, q, s, K, w, L, X, u, v))
+  proof
+    thus thesis by Middle, Outgoing;
+  end;
+  Both: (coe_implicit_fields(p, q, r, H, s, K, X, t, u) &
+    coe_implicit_fields(p, q, s, K, w, L, X, u, v))
+  proof
+    thus thesis by Input, Aligned;
+  end;
+  Compose: ((coe_implicit_fields(p, q, r, H, s, K, X, t, u) &
+    coe_implicit_fields(p, q, s, K, w, L, X, u, v))
+    implies coe_implicit_fields(p, q, r, H, w, L, X, t, v) & t = v)
+  proof
+    thus thesis by CoeImplicitCompose;
+  end;
+  Result: (ex z being set st z = v & coe_implicit_fields(p, q, r, H, w, L, X, t, z) & t = z)
+  proof
+    take v;
+    thus thesis by Both, Compose;
+  end;
+  thus thesis by Middle, Result;
+end;
+
+:: A fixed source H and a successful target run let us test just the
+:: target seed F against H. This says nothing about radix compatibility.
+theorem CoeClosureTest:
+  for W, p, q, J, H, F, K, D, k, n being set st
+    reg_step(W, p, q, J, H, H) & reg_closure(W, p, q, J, F, K, D, k, n)
+  holds (fol_subset(K, H) iff fol_subset(F, H))
+proof
+  let W, p, q, J, H, F, K, D, k, n be set;
+  assume Input: reg_step(W, p, q, J, H, H) & reg_closure(W, p, q, J, F, K, D, k, n);
+  Run: (reg_closure(W, p, q, J, F, K, D, k, n))
+  proof
+    thus thesis by Input;
+  end;
+  Least: (reg_closure(W, p, q, J, F, K, D, k, n) implies fol_subset(F, K) &
+    ((fol_subset(F, H) & reg_step(W, p, q, J, H, H)) implies fol_subset(K, H)))
+  proof
+    thus thesis by RegClosureLeast;
+  end;
+  Lower: (fol_subset(F, K))
+  proof
+    thus thesis by Run, Least;
+  end;
+  Needed: (fol_subset(K, H) implies fol_subset(F, H))
+  proof
+    assume Included: fol_subset(K, H);
+    Part: (ex A being set st A = F & fol_subset(A, H))
+    proof
+      take F;
+      Bound: (fol_subset(F, H))
+      proof
+        thus thesis by Lower, Included, FolSubsetDef;
+      end;
+      thus thesis by Bound;
+    end;
+    thus thesis by Part;
+  end;
+  Enough: (fol_subset(F, H) implies fol_subset(K, H))
+  proof
+    thus thesis by Input, Least;
+  end;
+  thus thesis by Needed, Enough;
+end;
+
+:: Same test with the actual radix clause restored.
+theorem CoeSeedComparison:
+  for W, p, q, J, r, H, s, F, K, D, k, n being set st
+    reg_step(W, p, q, J, H, H) & reg_closure(W, p, q, J, F, K, D, k, n)
+  holds (coe_le_fields(p, q, r, H, s, K) iff coe_radix(p, q, r, s) & fol_subset(F, H))
+proof
+  let W, p, q, J, r, H, s, F, K, D, k, n be set;
+  assume Input: reg_step(W, p, q, J, H, H) & reg_closure(W, p, q, J, F, K, D, k, n);
+  Law: ((reg_step(W, p, q, J, H, H) & reg_closure(W, p, q, J, F, K, D, k, n))
+    implies (fol_subset(K, H) iff fol_subset(F, H)))
+  proof
+    thus thesis by CoeClosureTest;
+  end;
+  Test: (ex A being set st A = H & (fol_subset(K, A) iff fol_subset(F, A)))
+  proof
+    take H;
+    thus thesis by Input, Law;
+  end;
+  thus thesis by Test, CoeLeFieldsDef;
+end;
+
+:: In a finite path use three tables P,C,T for radix, closure and term.
+:: This proof-local separation reads a field inside a common bound B.
+:: Only apply it to actual tables when every stored value is a subset of B.
+definition
+  let B, D, i be set;
+  private func CoeReadDef: coe_read(B, D, i) -> set means
+    for x being object holds (x in it iff x in B &
+      (for A being set st fol_value(D, i, A) holds x in A));
+end;
+
+theorem CoeReadAt:
+  for B, D, n, i, A being set st fol_graph(D, n) & i in n &
+    fol_value(D, i, A) & fol_subset(A, B) holds coe_read(B, D, i) = A
+proof
+  let B, D, n, i, A be set;
+  assume Input: fol_graph(D, n) & i in n & fol_value(D, i, A) & fol_subset(A, B);
+  Same: (ex Y being set st Y = coe_read(B, D, i) & (for x being object holds (x in Y iff x in A)))
+  proof
+    take coe_read(B, D, i);
+    Each: (for x being object holds (x in coe_read(B, D, i) iff x in A))
+    proof
+      let x be object;
+      Forward: (x in coe_read(B, D, i) implies x in A)
+      proof
+        assume InRead: x in coe_read(B, D, i);
+        Test: (x in B & (fol_value(D, i, A) implies x in A))
+        proof
+          thus thesis by InRead, CoeReadDef;
+        end;
+        thus thesis by Input, Test;
+      end;
+      Back: (x in A implies x in coe_read(B, D, i))
+      proof
+        assume Member: x in A;
+        Part: (fol_subset(A, B))
+        proof
+          thus thesis by Input;
+        end;
+        Bound: (x in B)
+        proof
+          thus thesis by Member, Part, FolSubsetDef;
+        end;
+        All: (for K being set st fol_value(D, i, K) holds x in K)
+        proof
+          let K be set;
+          assume Row: fol_value(D, i, K);
+          Equal: (K = A)
+          proof
+            thus thesis by Input, Row, FolGraphDef;
+          end;
+          thus thesis by Member, Equal;
+        end;
+        thus thesis by Bound, All, CoeReadDef;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    thus thesis by Each;
+  end;
+  thus thesis by Same;
+end;
+
+definition
+  let p, q, X, B, P, C, T, i, j be set;
+  private pred CoeLinkDef: coe_link(p, q, X, B, P, C, T, i, j) means
+    coe_implicit_fields(p, q, coe_read(B, P, i), coe_read(B, C, i),
+      coe_read(B, P, j), coe_read(B, C, j), X, coe_read(B, T, i), coe_read(B, T, j));
+end;
+
+theorem CoeLinkCompose:
+  for p, q, X, B, P, C, T, i, j, k being set st
+    coe_link(p, q, X, B, P, C, T, i, j) & coe_link(p, q, X, B, P, C, T, j, k)
+  holds coe_link(p, q, X, B, P, C, T, i, k)
+proof
+  let p, q, X, B, P, C, T, i, j, k be set;
+  assume Links: coe_link(p, q, X, B, P, C, T, i, j) & coe_link(p, q, X, B, P, C, T, j, k);
+  Left: (coe_implicit_fields(p, q, coe_read(B, P, i), coe_read(B, C, i),
+    coe_read(B, P, j), coe_read(B, C, j), X, coe_read(B, T, i), coe_read(B, T, j)))
+  proof
+    thus thesis by Links, CoeLinkDef;
+  end;
+  Right: (coe_implicit_fields(p, q, coe_read(B, P, j), coe_read(B, C, j),
+    coe_read(B, P, k), coe_read(B, C, k), X, coe_read(B, T, j), coe_read(B, T, k)))
+  proof
+    thus thesis by Links, CoeLinkDef;
+  end;
+  Law: ((coe_implicit_fields(p, q, coe_read(B, P, i), coe_read(B, C, i),
+    coe_read(B, P, j), coe_read(B, C, j), X, coe_read(B, T, i), coe_read(B, T, j)) &
+    coe_implicit_fields(p, q, coe_read(B, P, j), coe_read(B, C, j),
+    coe_read(B, P, k), coe_read(B, C, k), X, coe_read(B, T, j), coe_read(B, T, k)))
+    implies coe_implicit_fields(p, q, coe_read(B, P, i), coe_read(B, C, i),
+    coe_read(B, P, k), coe_read(B, C, k), X, coe_read(B, T, i), coe_read(B, T, k)) &
+    coe_read(B, T, i) = coe_read(B, T, k))
+  proof
+    thus thesis by CoeImplicitCompose;
+  end;
+  Result: (ex a being set st a = k & coe_link(p, q, X, B, P, C, T, i, a))
+  proof
+    take k;
+    Direct: (coe_implicit_fields(p, q, coe_read(B, P, i), coe_read(B, C, i),
+      coe_read(B, P, k), coe_read(B, C, k), X, coe_read(B, T, i), coe_read(B, T, k)))
+    proof
+      thus thesis by Left, Right, Law;
+    end;
+    thus thesis by Direct, CoeLinkDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Include i for induction, without presuming an identity edge at i.
+definition
+  let p, q, X, B, P, C, T, n, i be set;
+  private func CoeReachDef: coe_reach(p, q, X, B, P, C, T, n, i) -> set means
+    for x being object holds (x in it iff x in n &
+      (ex j being set st x = j & (j = i or coe_link(p, q, X, B, P, C, T, i, j))));
+end;
+
+theorem CoeReachAt:
+  for p, q, X, B, P, C, T, n, i, j being set st j in n holds
+    (j in coe_reach(p, q, X, B, P, C, T, n, i) iff j = i or coe_link(p, q, X, B, P, C, T, i, j))
+proof
+  let p, q, X, B, P, C, T, n, i, j be set;
+  assume Key: j in n;
+  Forward: (j in coe_reach(p, q, X, B, P, C, T, n, i) implies
+    j = i or coe_link(p, q, X, B, P, C, T, i, j))
+  proof
+    assume Hit: j in coe_reach(p, q, X, B, P, C, T, n, i);
+    thus thesis by Hit, CoeReachDef;
+  end;
+  Back: ((j = i or coe_link(p, q, X, B, P, C, T, i, j)) implies
+    j in coe_reach(p, q, X, B, P, C, T, n, i))
+  proof
+    assume Good: j = i or coe_link(p, q, X, B, P, C, T, i, j);
+    Rep: (ex a being set st j = a & (a = i or coe_link(p, q, X, B, P, C, T, i, a)))
+    proof
+      take j;
+      thus thesis by Good;
+    end;
+    thus thesis by Key, Rep, CoeReachDef;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+theorem CoeReachNext:
+  for p, q, X, B, P, C, T, n, i, j, h being set st
+    j in coe_reach(p, q, X, B, P, C, T, n, i) & h in n & coe_link(p, q, X, B, P, C, T, j, h)
+  holds h in coe_reach(p, q, X, B, P, C, T, n, i)
+proof
+  let p, q, X, B, P, C, T, n, i, j, h be set;
+  assume Data: j in coe_reach(p, q, X, B, P, C, T, n, i) & h in n &
+    coe_link(p, q, X, B, P, C, T, j, h);
+  Hit: (j in coe_reach(p, q, X, B, P, C, T, n, i))
+  proof
+    thus thesis by Data;
+  end;
+  Key: (j in n)
+  proof
+    thus thesis by Hit, CoeReachDef;
+  end;
+  At: (j in n implies (j in coe_reach(p, q, X, B, P, C, T, n, i) iff
+    j = i or coe_link(p, q, X, B, P, C, T, i, j)))
+  proof
+    thus thesis by CoeReachAt;
+  end;
+  Prior: (j = i or coe_link(p, q, X, B, P, C, T, i, j))
+  proof
+    thus thesis by At, Key, Hit;
+  end;
+  Step: (coe_link(p, q, X, B, P, C, T, j, h))
+  proof
+    thus thesis by Data;
+  end;
+  Start: (j = i implies coe_link(p, q, X, B, P, C, T, i, h))
+  proof
+    thus thesis by Step;
+  end;
+  Law: ((coe_link(p, q, X, B, P, C, T, i, j) & coe_link(p, q, X, B, P, C, T, j, h))
+    implies coe_link(p, q, X, B, P, C, T, i, h))
+  proof
+    thus thesis by CoeLinkCompose;
+  end;
+  Direct: (coe_link(p, q, X, B, P, C, T, i, h))
+  proof
+    thus thesis by Prior, Start, Step, Law;
+  end;
+  Target: (h in n implies (h in coe_reach(p, q, X, B, P, C, T, n, i) iff
+    h = i or coe_link(p, q, X, B, P, C, T, i, h)))
+  proof
+    thus thesis by CoeReachAt;
+  end;
+  Result: (ex a being set st a = h & a in coe_reach(p, q, X, B, P, C, T, n, i))
+  proof
+    take h;
+    Next: (h in n)
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Next, Target, Direct;
+  end;
+  thus thesis by Result;
+end;
+
+definition
+  let B, D, n be set;
+  private pred CoeTableDef: coe_table(B, D, n) means
+    fol_graph(D, n) &
+    (for i, A being set st fol_value(D, i, A) holds fol_subset(A, B));
+end;
+
+theorem CoeTableAt:
+  for B, D, n, i, A being set st coe_table(B, D, n) & i in n & fol_value(D, i, A)
+  holds coe_read(B, D, i) = A
+proof
+  let B, D, n, i, A be set;
+  assume Rows: coe_table(B, D, n) & i in n & fol_value(D, i, A);
+  Table: (coe_table(B, D, n))
+  proof
+    thus thesis by Rows;
+  end;
+  Stored: (i in n & fol_value(D, i, A))
+  proof
+    thus thesis by Rows;
+  end;
+  Test: (fol_graph(D, n) & (fol_value(D, i, A) implies fol_subset(A, B)))
+  proof
+    thus thesis by Table, CoeTableDef;
+  end;
+  Law: ((fol_graph(D, n) & i in n & fol_value(D, i, A) & fol_subset(A, B))
+    implies coe_read(B, D, i) = A)
+  proof
+    thus thesis by CoeReadAt;
+  end;
+  Result: (ex Y being set st Y = A & coe_read(B, D, i) = Y)
+  proof
+    take A;
+    thus thesis by Stored, Test, Law;
+  end;
+  thus thesis by Result;
+end;
+
+:: k edges, n positions. Check every adjacent pair on exactly the same
+:: three graphs. A position between two steps supplies just one closure.
+definition
+  let p, q, X, B, P, C, T, k, n be set;
+  private pred CoeEdgesDef: coe_edges(p, q, X, B, P, C, T, k, n) means
+    (for j being set st j in k holds for h being set st h in n holds
+      fol_successor(j, h) implies coe_link(p, q, X, B, P, C, T, j, h));
+end;
+
+definition
+  let p, q, X, B, P, C, T, k, n be set;
+  private pred CoePathDef: coe_path(p, q, X, B, P, C, T, k, n) means
+    fol_successor(k, n) & coe_table(B, P, n) & coe_table(B, C, n) & coe_table(B, T, n) &
+    coe_edges(p, q, X, B, P, C, T, k, n);
+end;
+
+:: Every nonempty subpath composes. A missing direct edge would give
+:: an adjacent exit from the set of positions reachable in one step.
+theorem CoeFinitePath:
+  for p, q, X, B, P, C, T, k, n, i, z being set st
+    coe_path(p, q, X, B, P, C, T, k, n) & i in n & z in n & i in z
+  holds coe_link(p, q, X, B, P, C, T, i, z)
+proof
+  let p, q, X, B, P, C, T, k, n, i, z be set;
+  assume Input: coe_path(p, q, X, B, P, C, T, k, n) & i in n & z in n & i in z;
+  Path: (coe_path(p, q, X, B, P, C, T, k, n))
+  proof
+    thus thesis by Input;
+  end;
+  Length: (fol_successor(k, n))
+  proof
+    thus thesis by Path, CoePathDef;
+  end;
+  Edges: (coe_edges(p, q, X, B, P, C, T, k, n))
+  proof
+    thus thesis by Path, CoePathDef;
+  end;
+  Start: (i in n implies (i in coe_reach(p, q, X, B, P, C, T, n, i) iff
+    i = i or coe_link(p, q, X, B, P, C, T, i, i)))
+  proof
+    thus thesis by CoeReachAt;
+  end;
+  First: (i in n)
+  proof
+    thus thesis by Input;
+  end;
+  Inside: (i in coe_reach(p, q, X, B, P, C, T, n, i))
+  proof
+    thus thesis by First, Start;
+  end;
+  Last: (z in n & i in z)
+  proof
+    thus thesis by Input;
+  end;
+  Missing: ((fol_successor(k, n) & i in coe_reach(p, q, X, B, P, C, T, n, i) &
+    z in n & i in z & not z in coe_reach(p, q, X, B, P, C, T, n, i)) implies
+    reg_exit(coe_reach(p, q, X, B, P, C, T, n, i), k, n))
+  proof
+    thus thesis by RegMissingEdge;
+  end;
+  Cross: (not z in coe_reach(p, q, X, B, P, C, T, n, i) implies
+    reg_exit(coe_reach(p, q, X, B, P, C, T, n, i), k, n))
+  proof
+    thus thesis by Length, Inside, Last, Missing;
+  end;
+  Each: (for j being set st j in k holds for h being set st h in n holds
+    (fol_successor(j, h) & j in coe_reach(p, q, X, B, P, C, T, n, i) &
+    not h in coe_reach(p, q, X, B, P, C, T, n, i)) implies
+    z in coe_reach(p, q, X, B, P, C, T, n, i))
+  proof
+    let j be set;
+    assume Key: j in k;
+    let h be set;
+    assume Target: h in n;
+    assume Lost: fol_successor(j, h) & j in coe_reach(p, q, X, B, P, C, T, n, i) &
+      not h in coe_reach(p, q, X, B, P, C, T, n, i);
+    Adjacent: (fol_successor(j, h) implies coe_link(p, q, X, B, P, C, T, j, h))
+    proof
+      Row: (for a being set st a in n holds
+        fol_successor(j, a) implies coe_link(p, q, X, B, P, C, T, j, a))
+      proof
+        thus thesis by Edges, Key, CoeEdgesDef;
+      end;
+      thus thesis by Row, Target;
+    end;
+    Edge: (coe_link(p, q, X, B, P, C, T, j, h))
+    proof
+      thus thesis by Lost, Adjacent;
+    end;
+    Step: ((j in coe_reach(p, q, X, B, P, C, T, n, i) & h in n &
+      coe_link(p, q, X, B, P, C, T, j, h)) implies h in coe_reach(p, q, X, B, P, C, T, n, i))
+    proof
+      thus thesis by CoeReachNext;
+    end;
+    Result: (ex a being set st a = h & a in coe_reach(p, q, X, B, P, C, T, n, i))
+    proof
+      take h;
+      Prior: (j in coe_reach(p, q, X, B, P, C, T, n, i))
+      proof
+        thus thesis by Lost;
+      end;
+      thus thesis by Prior, Target, Edge, Step;
+    end;
+    thus thesis by Result, Lost;
+  end;
+  Exit: (reg_exit(coe_reach(p, q, X, B, P, C, T, n, i), k, n) implies
+    z in coe_reach(p, q, X, B, P, C, T, n, i))
+  proof
+    assume Bad: reg_exit(coe_reach(p, q, X, B, P, C, T, n, i), k, n);
+    thus thesis by Bad, Each, RegExitDef;
+  end;
+  Reached: (z in coe_reach(p, q, X, B, P, C, T, n, i))
+  proof
+    thus thesis by Cross, Exit;
+  end;
+  Natural: (fol_natural(n))
+  proof
+    thus thesis by Length, FolSuccessorDef;
+  end;
+  Irreflexive: (fol_transitive(z) & not z in z)
+  proof
+    thus thesis by Natural, Last, FolNaturalDef;
+  end;
+  Different: (z <> i)
+  proof
+    Same: (z = i implies z in z)
+    proof
+      thus thesis by Last;
+    end;
+    thus thesis by Irreflexive, Same;
+  end;
+  At: (z in n implies (z in coe_reach(p, q, X, B, P, C, T, n, i) iff
+    z = i or coe_link(p, q, X, B, P, C, T, i, z)))
+  proof
+    thus thesis by CoeReachAt;
+  end;
+  thus thesis by At, Reached, Different, Last;
+end;
+
+:: Consequences at the actual projected endpoints of any nonempty interval.
+theorem CoePathGuards:
+  for p, q, X, B, P, C, T, k, n, i, z being set st
+    coe_path(p, q, X, B, P, C, T, k, n) & i in n & z in n & i in z
+  holds coe_read(B, T, i) = coe_read(B, T, z) &
+    coe_radix(p, q, coe_read(B, P, i), coe_read(B, P, z)) &
+    fol_subset(coe_read(B, C, z), coe_read(B, C, i)) &
+    not coe_strict_fields(p, q, coe_read(B, P, z), coe_read(B, C, z),
+      coe_read(B, P, i), coe_read(B, C, i))
+proof
+  let p, q, X, B, P, C, T, k, n, i, z be set;
+  assume Input: coe_path(p, q, X, B, P, C, T, k, n) & i in n & z in n & i in z;
+  Law: ((coe_path(p, q, X, B, P, C, T, k, n) & i in n & z in n & i in z)
+    implies coe_link(p, q, X, B, P, C, T, i, z))
+  proof
+    thus thesis by CoeFinitePath;
+  end;
+  Direct: (coe_link(p, q, X, B, P, C, T, i, z))
+  proof
+    thus thesis by Input, Law;
+  end;
+  Implicit: (coe_implicit_fields(p, q, coe_read(B, P, i), coe_read(B, C, i),
+    coe_read(B, P, z), coe_read(B, C, z), X, coe_read(B, T, i), coe_read(B, T, z)))
+  proof
+    thus thesis by Direct, CoeLinkDef;
+  end;
+  Same: (ex a being set st a = coe_read(B, T, z) & coe_read(B, T, i) = a)
+  proof
+    take coe_read(B, T, z);
+    Equal: (coe_read(B, T, z) = coe_read(B, T, i))
+    proof
+      thus thesis by Implicit, CoeImplicitFieldsDef;
+    end;
+    thus thesis by Equal;
+  end;
+  Order: (coe_le_fields(p, q, coe_read(B, P, i), coe_read(B, C, i),
+    coe_read(B, P, z), coe_read(B, C, z)))
+  proof
+    thus thesis by Implicit, CoeImplicitFieldsDef;
+  end;
+  Tests: (coe_radix(p, q, coe_read(B, P, i), coe_read(B, P, z)) &
+    fol_subset(coe_read(B, C, z), coe_read(B, C, i)))
+  proof
+    thus thesis by Order, CoeLeFieldsDef;
+  end;
+  Refusal: (not coe_strict_fields(p, q, coe_read(B, P, z), coe_read(B, C, z),
+    coe_read(B, P, i), coe_read(B, C, i)))
+  proof
+    thus thesis by Order, CoeStrictFieldsDef;
+  end;
+  thus thesis by Same, Tests, Refusal;
+end;
+
+:: For an implicit step, failure of the same-radix test forces a strict
+:: set to object widening, even when the two closures agree.
+theorem CoeOutsideQua:
+  for p, q, r, H, s, K, X, t, u being set st
+    coe_implicit_fields(p, q, r, H, s, K, X, t, u) &
+    not coe_qua_fields(p, q, r, H, s, K, X, t, u)
+  holds r = p & s = q & coe_strict_fields(p, q, r, H, s, K)
+proof
+  let p, q, r, H, s, K, X, t, u be set;
+  assume Data: coe_implicit_fields(p, q, r, H, s, K, X, t, u) &
+    not coe_qua_fields(p, q, r, H, s, K, X, t, u);
+  Different: (r <> s)
+  proof
+    thus thesis by Data, CoeQuaFieldsDef;
+  end;
+  Order: (coe_le_fields(p, q, r, H, s, K))
+  proof
+    thus thesis by Data, CoeImplicitFieldsDef;
+  end;
+  Compatible: (coe_radix(p, q, r, s))
+  proof
+    thus thesis by Order, CoeLeFieldsDef;
+  end;
+  Change: ((coe_radix(p, q, r, s) & r <> s) implies r = p & s = q & not coe_radix(p, q, s, r))
+  proof
+    thus thesis by CoeRadixChange;
+  end;
+  Direction: (r = p & s = q & not coe_radix(p, q, s, r))
+  proof
+    thus thesis by Compatible, Different, Change;
+  end;
+  Reverse: (not coe_le_fields(p, q, s, K, r, H))
+  proof
+    Denied: (not coe_radix(p, q, s, r))
+    proof
+      thus thesis by Direction;
+    end;
+    thus thesis by Denied, CoeLeFieldsDef;
+  end;
+  Strict: (ex A being set st A = H & coe_strict_fields(p, q, r, A, s, K))
+  proof
+    take H;
+    thus thesis by Order, Reverse, CoeStrictFieldsDef;
+  end;
+  thus thesis by Direction, Strict;
+end;
+
+theorem CoeQuaCompose:
+  for p, q, r, H, s, K, w, L, X, t, u, v being set st
+    coe_qua_fields(p, q, r, H, s, K, X, t, u) &
+    coe_qua_fields(p, q, s, K, w, L, X, u, v)
+  holds coe_qua_fields(p, q, r, H, w, L, X, t, v) & t = v
+proof
+  let p, q, r, H, s, K, w, L, X, t, u, v be set;
+  assume Input: coe_qua_fields(p, q, r, H, s, K, X, t, u) &
+    coe_qua_fields(p, q, s, K, w, L, X, u, v);
+  First: (coe_implicit_fields(p, q, r, H, s, K, X, t, u) & r = s)
+  proof
+    thus thesis by Input, CoeQuaFieldsDef;
+  end;
+  Second: (coe_implicit_fields(p, q, s, K, w, L, X, u, v) & s = w)
+  proof
+    thus thesis by Input, CoeQuaFieldsDef;
+  end;
+  Same: (r = w)
+  proof
+    thus thesis by First, Second;
+  end;
+  Both: (coe_implicit_fields(p, q, r, H, s, K, X, t, u) &
+    coe_implicit_fields(p, q, s, K, w, L, X, u, v))
+  proof
+    thus thesis by First, Second;
+  end;
+  Compose: ((coe_implicit_fields(p, q, r, H, s, K, X, t, u) &
+    coe_implicit_fields(p, q, s, K, w, L, X, u, v))
+    implies coe_implicit_fields(p, q, r, H, w, L, X, t, v) & t = v)
+  proof
+    thus thesis by CoeImplicitCompose;
+  end;
+  Direct: (coe_implicit_fields(p, q, r, H, w, L, X, t, v) & t = v)
+  proof
+    thus thesis by Both, Compose;
+  end;
+  Result: (ex a being set st a = v & coe_qua_fields(p, q, r, H, w, L, X, t, a))
+  proof
+    take v;
+    thus thesis by Direct, Same, CoeQuaFieldsDef;
+  end;
+  thus thesis by Direct, Result;
+end;
