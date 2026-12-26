@@ -1,0 +1,331 @@
+:: ASSURE-06/v1 (#39), SRC-03/v1. See registration_growth_carrier.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: Separate over objects. F need not be finite to bound the difference.
+definition
+  let U, F be set;
+  private func RegCarrierDiffDef: reg_carrier_diff(U, F) -> set means
+    for x being object holds (x in it iff x in U & not x in F);
+end;
+
+theorem RegFiniteCarrier:
+  for U, F being set st fol_finite(U) holds
+    fol_subset(reg_carrier_diff(U, F), U) & fol_finite(reg_carrier_diff(U, F)) &
+    (for x being object holds (x in reg_carrier_diff(U, F) iff x in U & not x in F))
+proof
+  let U, F be set;
+  assume Finite: fol_finite(U);
+  Part: (fol_subset(reg_carrier_diff(U, F), U))
+  proof
+    thus thesis by RegCarrierDiffDef, FolSubsetDef;
+  end;
+  Rule: ((fol_finite(U) & fol_subset(reg_carrier_diff(U, F), U))
+    implies fol_finite(reg_carrier_diff(U, F)))
+  proof
+    thus thesis by PlanFiniteSubset;
+  end;
+  Witness: (ex B being set st B = reg_carrier_diff(U, F) & fol_finite(B))
+  proof
+    take reg_carrier_diff(U, F);
+    thus thesis by Finite, Part, Rule;
+  end;
+  thus thesis by Part, Witness, RegCarrierDiffDef;
+end;
+
+:: This listing covers the whole difference, even when the trace
+:: visits only part of it. Its length is independent of the trace.
+theorem RegCarrierEnumeration:
+  for U, F being set st fol_finite(U) holds
+    ex B being set st B = reg_carrier_diff(U, F) & fol_finite(B) & ec_enumerable(B)
+proof
+  let U, F be set;
+  assume Finite: fol_finite(U);
+  Rule: (for A being set st fol_finite(A) holds
+    ex E, n being set st lib_enumerates(E, n, A))
+  proof
+    thus thesis by EcEnumerationExists;
+  end;
+  Bound: (fol_finite(U) implies
+    fol_subset(reg_carrier_diff(U, F), U) & fol_finite(reg_carrier_diff(U, F)) &
+    (for x being object holds (x in reg_carrier_diff(U, F) iff x in U & not x in F)))
+  proof
+    thus thesis by RegFiniteCarrier;
+  end;
+  Carrier: (fol_finite(reg_carrier_diff(U, F)))
+  proof
+    thus thesis by Finite, Bound;
+  end;
+  Lift: (fol_finite(reg_carrier_diff(U, F)) &
+    (fol_finite(reg_carrier_diff(U, F)) implies ec_enumerable(reg_carrier_diff(U, F))))
+  proof
+    thus thesis by Rule, Carrier, EcEnumerableDef;
+  end;
+  take reg_carrier_diff(U, F);
+  thus thesis by Lift;
+end;
+
+:: The graph, domain and injection belong to the list constructed here.
+definition
+  let D, k be set;
+  private pred RegHasInjectionDef: reg_has_injection(D, k) means
+    ex N being set st reg_list(D, k, N) & fol_natural(k) & fol_graph(N, k) & lib_injective(N);
+end;
+
+theorem RegStrictSelection:
+  for D, k, s, F being set st reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F)
+  holds reg_chain(D, k, s) & reg_has_injection(D, k)
+proof
+  let D, k, s, F be set;
+  assume Input: reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F);
+  Strict: (reg_strict_chain(D, k, s))
+  proof
+    thus thesis by Input;
+  end;
+  Length: (fol_successor(k, s) & fol_sequence(D, s))
+  proof
+    thus thesis by Strict, RegStrictChainDef;
+  end;
+  Edges: (for i being set st i in k holds reg_edge(D, i))
+  proof
+    let i be set;
+    assume Key: i in k;
+    Gain: (reg_increase(D, i))
+    proof
+      thus thesis by Strict, Key, RegStrictChainDef;
+    end;
+    Rule: (reg_increase(D, i) implies reg_edge(D, i) & reg_available(D, i))
+    proof
+      thus thesis by RegIncreaseData;
+    end;
+    thus thesis by Gain, Rule;
+  end;
+  Chain: (reg_chain(D, k, s))
+  proof
+    thus thesis by Length, Edges, RegChainDef;
+  end;
+  Select: ((reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F)) implies reg_listed(D, k))
+  proof
+    thus thesis by RegFiniteSelection;
+  end;
+  Exists: (reg_listed(D, k))
+  proof
+    thus thesis by Input, Select;
+  end;
+  Found: (ex N being set st N in lib_row_singleton(N) & reg_list(D, k, N))
+  proof
+    thus thesis by Exists, RegListedDef, LibRowSingletonDef;
+  end;
+  Each: (for N being set st N in lib_row_singleton(N) holds
+    reg_list(D, k, N) implies reg_has_injection(D, k))
+  proof
+    let N be set;
+    assume Guard: N in lib_row_singleton(N);
+    assume List: reg_list(D, k, N);
+    Apply: ((reg_chain(D, k, s) & reg_list(D, k, N)) implies
+      fol_natural(k) & fol_graph(N, k) & lib_injective(N))
+    proof
+      thus thesis by RegSelectedInjection;
+    end;
+    Witness: (ex R being set st reg_list(D, k, R) & fol_natural(k) & fol_graph(R, k) &
+      lib_injective(R))
+    proof
+      take N;
+      thus thesis by Chain, List, Apply;
+    end;
+    thus thesis by Witness, RegHasInjectionDef;
+  end;
+  thus thesis by Chain, Found, Each;
+end;
+
+:: Separate the actual image inside a bound B. The equality with a set
+:: keeps the membership test meaningful for every object.
+definition
+  let N, k, B be set;
+  private func RegImageDef: reg_image(N, k, B) -> set means
+    for x being object holds (x in it iff x in B &
+      (ex a being set st x = a & ec_listed(N, k, a)));
+end;
+
+:: No selected position is lost by cutting to the difference.
+theorem RegImageRange:
+  for D, k, s, F, H, N, U being set st reg_chain(D, k, s) &
+    fol_value(D, fol_zero, F) & fol_value(D, k, H) & reg_list(D, k, N) & fol_subset(H, U)
+  holds ec_range(N, k, reg_image(N, k, reg_carrier_diff(U, F)))
+proof
+  let D, k, s, F, H, N, U be set;
+  assume Input: reg_chain(D, k, s) & fol_value(D, fol_zero, F) &
+    fol_value(D, k, H) & reg_list(D, k, N) & fol_subset(H, U);
+  Trace: (reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H))
+  proof
+    thus thesis by Input;
+  end;
+  List: (reg_list(D, k, N))
+  proof
+    thus thesis by Input;
+  end;
+  Upper: (fol_subset(H, U))
+  proof
+    thus thesis by Input;
+  end;
+  Exact: (for a being set holds (a in reg_image(N, k, reg_carrier_diff(U, F)) iff ec_listed(N, k, a)))
+  proof
+    let a be set;
+    Forward: (a in reg_image(N, k, reg_carrier_diff(U, F)) implies ec_listed(N, k, a))
+    proof
+      thus thesis by RegImageDef;
+    end;
+    Back: (ec_listed(N, k, a) implies a in reg_image(N, k, reg_carrier_diff(U, F)))
+    proof
+      assume Hit: ec_listed(N, k, a);
+      Found: (ex i being set st i in k & fol_value(N, i, a))
+      proof
+        thus thesis by Hit, EcListedDef;
+      end;
+      Each: (for i being set st i in k holds fol_value(N, i, a) implies reg_outside_seed(a, H, F))
+      proof
+        let i be set;
+        assume Key: i in k;
+        assume Row: fol_value(N, i, a);
+        Select: ((reg_list(D, k, N) & fol_value(N, i, a)) implies i in k & reg_new(D, i, a))
+        proof
+          thus thesis by RegSelectedKey;
+        end;
+        Fresh: (i in k & reg_new(D, i, a))
+        proof
+          thus thesis by List, Row, Select;
+        end;
+        Range: ((reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H) &
+          i in k & reg_new(D, i, a)) implies a in H & not a in F)
+        proof
+          thus thesis by RegFreshRange;
+        end;
+        Fold: (ex b being set st b = a &
+          ((reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H) &
+            i in k & reg_new(D, i, b)) implies reg_outside_seed(b, H, F)))
+        proof
+          take a;
+          thus thesis by Range, RegOutsideSeedDef;
+        end;
+        thus thesis by Trace, Fresh, Fold;
+      end;
+      Gain: (reg_outside_seed(a, H, F))
+      proof
+        thus thesis by Found, Each;
+      end;
+      Include: (a in H implies a in U)
+      proof
+        thus thesis by Upper, FolSubsetDef;
+      end;
+      Member: (a in reg_carrier_diff(U, F))
+      proof
+        thus thesis by Gain, Include, RegOutsideSeedDef, RegCarrierDiffDef;
+      end;
+      Rep: (ex b being set st a = b & ec_listed(N, k, b))
+      proof
+        take a;
+        thus thesis by Hit;
+      end;
+      thus thesis by Member, Rep, RegImageDef;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  thus thesis by Exact, EcRangeDef;
+end;
+
+:: A bounded image is finite even if N is arbitrary and the cut drops rows.
+theorem RegImageFinite:
+  for N, k, B being set st fol_finite(B) holds
+    fol_subset(reg_image(N, k, B), B) & fol_finite(reg_image(N, k, B))
+proof
+  let N, k, B be set;
+  assume Finite: fol_finite(B);
+  Part: (fol_subset(reg_image(N, k, B), B))
+  proof
+    thus thesis by RegImageDef, FolSubsetDef;
+  end;
+  Rule: ((fol_finite(B) & fol_subset(reg_image(N, k, B), B))
+    implies fol_finite(reg_image(N, k, B)))
+  proof
+    thus thesis by PlanFiniteSubset;
+  end;
+  Witness: (ex I being set st I = reg_image(N, k, B) & fol_finite(I))
+  proof
+    take reg_image(N, k, B);
+    thus thesis by Finite, Part, Rule;
+  end;
+  thus thesis by Part, Witness;
+end;
+
+:: Keep the selected injection and its exact image under one quantifier.
+definition
+  let D, k, B be set;
+  private pred RegHasImageDef: reg_has_image(D, k, B) means
+    ex N being set st reg_list(D, k, N) & fol_natural(k) & fol_graph(N, k) &
+      lib_injective(N) & ec_range(N, k, reg_image(N, k, B));
+end;
+
+theorem RegStrictImage:
+  for D, k, s, F, H, U being set st reg_strict_chain(D, k, s) &
+    fol_value(D, fol_zero, F) & fol_value(D, k, H) & fol_subset(H, U)
+  holds reg_has_image(D, k, reg_carrier_diff(U, F))
+proof
+  let D, k, s, F, H, U be set;
+  assume Input: reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F) &
+    fol_value(D, k, H) & fol_subset(H, U);
+  Start: (reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F))
+  proof
+    thus thesis by Input;
+  end;
+  Selection: ((reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F)) implies
+    reg_chain(D, k, s) & reg_has_injection(D, k))
+  proof
+    thus thesis by RegStrictSelection;
+  end;
+  Exists: (reg_has_injection(D, k))
+  proof
+    thus thesis by Start, Selection;
+  end;
+  Chain: (reg_chain(D, k, s))
+  proof
+    thus thesis by Start, Selection;
+  end;
+  Found: (ex N being set st N in lib_row_singleton(N) & reg_list(D, k, N) &
+    fol_natural(k) & fol_graph(N, k) & lib_injective(N))
+  proof
+    thus thesis by Exists, RegHasInjectionDef, LibRowSingletonDef;
+  end;
+  Each: (for N being set st N in lib_row_singleton(N) holds
+    (reg_list(D, k, N) & fol_natural(k) & fol_graph(N, k) & lib_injective(N)) implies
+    reg_has_image(D, k, reg_carrier_diff(U, F)))
+  proof
+    let N be set;
+    assume Guard: N in lib_row_singleton(N);
+    assume Data: reg_list(D, k, N) & fol_natural(k) & fol_graph(N, k) & lib_injective(N);
+    Trace: (reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H))
+    proof
+      thus thesis by Chain, Input;
+    end;
+    Bound: (reg_list(D, k, N) & fol_subset(H, U))
+    proof
+      thus thesis by Data, Input;
+    end;
+    Rule: ((reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H) &
+      reg_list(D, k, N) & fol_subset(H, U)) implies
+      ec_range(N, k, reg_image(N, k, reg_carrier_diff(U, F))))
+    proof
+      thus thesis by RegImageRange;
+    end;
+    Exact: (ec_range(N, k, reg_image(N, k, reg_carrier_diff(U, F))))
+    proof
+      thus thesis by Trace, Bound, Rule;
+    end;
+    Witness: (ex R being set st reg_list(D, k, R) & fol_natural(k) & fol_graph(R, k) &
+      lib_injective(R) & ec_range(R, k, reg_image(R, k, reg_carrier_diff(U, F))))
+    proof
+      take N;
+      thus thesis by Data, Exact;
+    end;
+    thus thesis by Witness, RegHasImageDef;
+  end;
+  thus thesis by Found, Each;
+end;
