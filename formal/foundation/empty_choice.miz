@@ -1,0 +1,89 @@
+:: #39 S. Isolated comparison only. See empty_choice.md for source boundaries.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 13-16.
+:: Append after PlanFiniteSubset in the d1f29c6 comparison prefix.
+
+:: Exact SRC-06 and TR-03 definitions, without the Algorithm dependencies.
+definition
+  let f, K be set;
+  func TrFactDef: tr_fact(f, K) -> set equals fol_pair(f, K);
+end;
+
+definition
+  let F be set;
+  pred TrcAnnotatedDef: trc_annotated(F) means
+    fol_finite(F) & (for z being set st z in F holds
+      ex a, K being set st z = tr_fact(a, K) & fol_finite(K));
+end;
+
+definition
+  let A, F, K be set;
+  pred TrcSupportChoiceDef: trc_support_choice(A, F, K) means
+    fol_finite(A) & trc_annotated(F) & fol_finite(K) &
+    ex H being set st fol_graph(H, A) &
+      (for a, L being set st fol_value(H, a, L) holds tr_fact(a, L) in F) &
+      (for k being set holds (k in K iff
+        ex a, L being set st fol_value(H, a, L) & k in L));
+end;
+
+:: Separate the support values recorded for a from a bounded pool.
+:: The existential keeps tr_fact on set arguments.
+definition
+  let B, F, a be set;
+  private func SupportCutDef: support_cut(B, F, a) -> set means
+    for p being object holds p in it iff p in B &
+      (ex L being set st p = L & tr_fact(a, L) in F);
+end;
+
+:: Always test the empty support, even if B omits it.
+theorem FiniteSupportCut:
+  for B, F, a being set st fol_finite(B) holds
+    ex C being set st fol_finite(C) &
+      (for L being set holds
+        (L in C iff (L in B or L = fol_zero) & tr_fact(a, L) in F)) &
+      (fol_zero in C iff tr_fact(a, fol_zero) in F)
+proof
+  let B, F, a be set;
+  assume Pool: fol_finite(B);
+  Add: (fol_finite(B) implies fol_finite(prod_adjoin(B, fol_zero)))
+  proof
+    thus thesis by PlanFiniteAdjoin;
+  end;
+  Bound: (fol_finite(prod_adjoin(B, fol_zero)))
+  proof
+    thus thesis by Pool, Add;
+  end;
+  Inside: (fol_subset(support_cut(prod_adjoin(B, fol_zero), F, a), prod_adjoin(B, fol_zero)))
+  proof
+    thus thesis by SupportCutDef, FolSubsetDef;
+  end;
+  Reduce: ((fol_finite(prod_adjoin(B, fol_zero)) &
+    fol_subset(support_cut(prod_adjoin(B, fol_zero), F, a), prod_adjoin(B, fol_zero))) implies
+    fol_finite(support_cut(prod_adjoin(B, fol_zero), F, a)))
+  proof
+    thus thesis by PlanFiniteSubset;
+  end;
+  Small: (fol_finite(support_cut(prod_adjoin(B, fol_zero), F, a)))
+  proof
+    thus thesis by Bound, Inside, Reduce;
+  end;
+  Law: (for L being set holds
+    (L in support_cut(prod_adjoin(B, fol_zero), F, a) iff
+      (L in B or L = fol_zero) & tr_fact(a, L) in F))
+  proof
+    let L be set;
+    Row: (tr_fact(a, L) in F implies ex K being set st L = K & tr_fact(a, K) in F)
+    proof
+      assume Present: tr_fact(a, L) in F;
+      take L;
+      thus thesis by Present;
+    end;
+    thus thesis by Row, SupportCutDef, ProdAdjoinDef;
+  end;
+  Empty: (fol_zero in support_cut(prod_adjoin(B, fol_zero), F, a) iff
+    tr_fact(a, fol_zero) in F)
+  proof
+    thus thesis by Law;
+  end;
+  take support_cut(prod_adjoin(B, fol_zero), F, a);
+  thus thesis by Small, Law, Empty;
+end;
