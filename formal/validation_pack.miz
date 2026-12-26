@@ -1,0 +1,407 @@
+:: #56. Construct the graph in TvBasisDef from the two row tables.
+:: Project the ranges before forming the bound U x (ran P x ran R).
+definition
+  let P be set;
+  private func TvImageDef: tv_image(P) -> set means
+    for x being object holds (x in it iff ex i being object st lib_code(i, x) in P);
+end;
+
+definition
+  let A, B be set;
+  private func TvGridDef: tv_grid(A, B) -> set means
+    for p being object holds p in it iff
+      ex x, y being set st x in A & y in B & p = lib_code(x, y);
+end;
+
+definition
+  let P, R, i, z be set;
+  private pred TvMatchDef: tv_match(P, R, i, z) means
+    ex x, y being set st x in tv_image(P) & y in tv_image(R) &
+      fol_value(P, i, x) & fol_value(R, i, y) & z = fol_pair(x, y);
+end;
+
+definition
+  let P, R, U be set;
+  private func TvPackDef: tv_pack(P, R, U) -> set means
+    for p being object holds p in it iff p in tv_grid(U, tv_grid(tv_image(P), tv_image(R))) &
+      (ex i, z being set st p = lib_code(i, z) & tv_match(P, R, i, z));
+end;
+
+theorem TvPackInsert:
+  for P, R, U, i, x, y being set st i in U & fol_value(P, i, x) & fol_value(R, i, y)
+  holds fol_value(tv_pack(P, R, U), i, fol_pair(x, y))
+proof
+  let P, R, U, i, x, y be set;
+  assume Reads: i in U & fol_value(P, i, x) & fol_value(R, i, y);
+  Left: (x in tv_image(P))
+  proof
+    thus thesis by Reads, FolValueDef, TvImageDef, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  Right: (y in tv_image(R))
+  proof
+    thus thesis by Reads, FolValueDef, TvImageDef, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  Source: (for z being set st z = fol_pair(x, y) holds tv_match(P, R, i, z))
+  proof
+    let z be set;
+    assume Code: z = fol_pair(x, y);
+    Hit: (ex a, b being set st a in tv_image(P) & b in tv_image(R) &
+      fol_value(P, i, a) & fol_value(R, i, b) & z = fol_pair(a, b))
+    proof
+      take x, y;
+      thus thesis by Reads, Left, Right, Code;
+    end;
+    thus thesis by Hit, TvMatchDef;
+  end;
+  At: (fol_pair(x, y) = fol_pair(x, y) implies tv_match(P, R, i, fol_pair(x, y)))
+  proof
+    thus thesis by Source;
+  end;
+  Hit: tv_match(P, R, i, fol_pair(x, y))
+  proof
+    thus thesis by At;
+  end;
+  NewRow: (ex z being set st z = fol_pair(x, y) & fol_value(tv_pack(P, R, U), i, z))
+  proof
+    take fol_pair(x, y);
+    thus thesis by Reads, Left, Right, Hit, TvPackDef, TvGridDef, FolValueDef,
+      FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  thus thesis by NewRow;
+end;
+
+definition
+  let p be object;
+  let U be set;
+  private pred TvRowShapeDef: tv_row_shape(p, U) means
+    ex i, z being set st i in U & p = fol_pair(i, z);
+end;
+
+:: The outer bound alone excludes junk, including non-pairs.
+theorem TvPackRows:
+  for P, R, U being set holds
+    (for p being object st p in tv_pack(P, R, U) holds tv_row_shape(p, U))
+proof
+  let P, R, U be set;
+  let p be object;
+  assume Member: p in tv_pack(P, R, U);
+  Bound: (p in tv_grid(U, tv_grid(tv_image(P), tv_image(R))))
+  proof
+    thus thesis by Member, TvPackDef;
+  end;
+  Grid: (for C being set st p in tv_grid(U, C) holds tv_row_shape(p, U))
+  proof
+    let C be set;
+    assume Point: p in tv_grid(U, C);
+    Shape: (for j being set st j in U holds for v being set st v in C holds
+      ex i, z being set st i in U & lib_code(j, v) = fol_pair(i, z))
+    proof
+      let j be set;
+      assume Key: j in U;
+      let v be set;
+      assume Value: v in C;
+      take j, v;
+      thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    thus thesis by Point, Shape, TvGridDef, TvRowShapeDef;
+  end;
+  Here: (p in tv_grid(U, tv_grid(tv_image(P), tv_image(R))) implies tv_row_shape(p, U))
+  proof
+    thus thesis by Grid;
+  end;
+  thus thesis by Bound, Here;
+end;
+
+:: Compare two stored pairs directly. No totality or choice of a
+:: distinguished value in the output is needed for this argument.
+theorem TvPackFunctional:
+  for P, R, U, i, z, w being set st fol_graph(P, U) & fol_graph(R, U) & i in U &
+    fol_value(tv_pack(P, R, U), i, z) & fol_value(tv_pack(P, R, U), i, w)
+  holds z = w
+proof
+  let P, R, U, i, z, w be set;
+  assume Input: fol_graph(P, U) & fol_graph(R, U) & i in U &
+    fol_value(tv_pack(P, R, U), i, z) & fol_value(tv_pack(P, R, U), i, w);
+  Sources: (tv_match(P, R, i, z) & tv_match(P, R, i, w))
+  proof
+    thus thesis by Input, FolValueDef, TvPackDef, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  First: (for a being set st a in tv_image(P) holds for b being set st b in tv_image(R) holds
+    (fol_value(P, i, a) & fol_value(R, i, b) & z = fol_pair(a, b)) implies z = w)
+  proof
+    let a be set;
+    assume Aset: a in tv_image(P);
+    let b be set;
+    assume Bset: b in tv_image(R);
+    assume Left: fol_value(P, i, a) & fol_value(R, i, b) & z = fol_pair(a, b);
+    Second: (for c being set st c in tv_image(P) holds for d being set st d in tv_image(R) holds
+      (fol_value(P, i, c) & fol_value(R, i, d) & w = fol_pair(c, d)) implies z = w)
+    proof
+      let c be set;
+      assume Cset: c in tv_image(P);
+      let d be set;
+      assume Dset: d in tv_image(R);
+      assume Right: fol_value(P, i, c) & fol_value(R, i, d) & w = fol_pair(c, d);
+      SameP: (a = c)
+      proof
+        thus thesis by Input, Left, Right, FolGraphDef;
+      end;
+      SameR: (b = d)
+      proof
+        thus thesis by Input, Left, Right, FolGraphDef;
+      end;
+      Common: (ex t being set st z = t & w = t)
+      proof
+        take fol_pair(a, b);
+        thus thesis by Left, Right, SameP, SameR;
+      end;
+      thus thesis by Common;
+    end;
+    Other: tv_match(P, R, i, w)
+    proof
+      thus thesis by Sources;
+    end;
+    thus thesis by Other, Second, TvMatchDef;
+  end;
+  One: tv_match(P, R, i, z)
+  proof
+    thus thesis by Sources;
+  end;
+  thus thesis by One, First, TvMatchDef;
+end;
+
+definition
+  let T, i be set;
+  private pred TvLocatedDef: tv_located(T, i) means
+    ex x being set st x in tv_image(T) & fol_value(T, i, x);
+end;
+
+:: The projection bound does not discard any value required by a graph.
+theorem TvImageCovers:
+  for T, U, i being set st fol_graph(T, U) & i in U holds tv_located(T, i)
+proof
+  let T, U, i be set;
+  assume Input: fol_graph(T, U) & i in U;
+  Rows: (for j being set st j in U holds
+    (ex x being set st fol_value(T, j, x)) &
+    (for x, y being set st fol_value(T, j, x) & fol_value(T, j, y) holds x = y))
+  proof
+    thus thesis by Input, FolGraphDef;
+  end;
+  Located: (ex k being set st k = i & ex v being set st fol_value(T, k, v))
+  proof
+    take i;
+    thus thesis by Input, Rows;
+  end;
+  Bounded: (ex x being set st x in tv_image(T) & fol_value(T, i, x))
+  proof
+    thus thesis by Located, FolValueDef, TvImageDef, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  thus thesis by Bounded, TvLocatedDef;
+end;
+
+definition
+  let W, i be set;
+  private pred TvPresentDef: tv_present(W, i) means
+    ex z being set st fol_value(W, i, z);
+end;
+
+:: One production read and a total reference table suffice for coverage.
+theorem TvPackCovers:
+  for P, R, U, i, x being set st fol_graph(R, U) & i in U & fol_value(P, i, x)
+  holds tv_present(tv_pack(P, R, U), i)
+proof
+  let P, R, U, i, x be set;
+  assume Input: fol_graph(R, U) & i in U & fol_value(P, i, x);
+  Project: ((fol_graph(R, U) & i in U) implies tv_located(R, i))
+  proof
+    thus thesis by TvImageCovers;
+  end;
+  Bounded: tv_located(R, i)
+  proof
+    thus thesis by Input, Project;
+  end;
+  Each: (for y being set st y in tv_image(R) holds
+    fol_value(R, i, y) implies tv_present(tv_pack(P, R, U), i))
+  proof
+    let y be set;
+    assume Bound: y in tv_image(R);
+    assume Read: fol_value(R, i, y);
+    Add: ((i in U & fol_value(P, i, x) & fol_value(R, i, y)) implies
+      fol_value(tv_pack(P, R, U), i, fol_pair(x, y)))
+    proof
+      thus thesis by TvPackInsert;
+    end;
+    New: (ex z being set st fol_value(tv_pack(P, R, U), i, z))
+    proof
+      take fol_pair(x, y);
+      thus thesis by Input, Read, Add;
+    end;
+    thus thesis by New, TvPresentDef;
+  end;
+  thus thesis by Bounded, Each, TvLocatedDef;
+end;
+
+definition
+  let P, R, i, x, y be set;
+  private pred TvInputsDef: tv_inputs(P, R, i, x, y) means
+    fol_value(P, i, x) & fol_value(R, i, y);
+end;
+
+:: Recover both actual reads without a supplied key guard, a chosen
+:: source pair, or functionality. No information about truth is used.
+theorem TvPackRecover:
+  for P, R, U, i, x, y being set st fol_value(tv_pack(P, R, U), i, fol_pair(x, y))
+  holds i in U & fol_value(P, i, x) & fol_value(R, i, y)
+proof
+  let P, R, U, i, x, y be set;
+  assume Read: fol_value(tv_pack(P, R, U), i, fol_pair(x, y));
+  Key: (i in U)
+  proof
+    thus thesis by Read, FolValueDef, TvPackDef, TvGridDef,
+      FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  Stored: tv_match(P, R, i, fol_pair(x, y))
+  proof
+    thus thesis by Read, FolValueDef, TvPackDef, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  Each: (for a being set st a in tv_image(P) holds for b being set st b in tv_image(R) holds
+    (fol_value(P, i, a) & fol_value(R, i, b) & fol_pair(x, y) = fol_pair(a, b)) implies
+      tv_inputs(P, R, i, x, y))
+  proof
+    let a be set;
+    assume Left: a in tv_image(P);
+    let b be set;
+    assume Right: b in tv_image(R);
+    assume Source: fol_value(P, i, a) & fol_value(R, i, b) & fol_pair(x, y) = fol_pair(a, b);
+    Decode: (fol_pair(x, y) = fol_pair(a, b) implies x = a & y = b)
+    proof
+      thus thesis by PlanPairInjective;
+    end;
+    Same: (ex c, d being set st c = x & d = y & c = a & d = b)
+    proof
+      take x, y;
+      thus thesis by Source, Decode;
+    end;
+    thus thesis by Source, Same, TvInputsDef;
+  end;
+  Pair: tv_inputs(P, R, i, x, y)
+  proof
+    thus thesis by Stored, Each, TvMatchDef;
+  end;
+  thus thesis by Key, Pair, TvInputsDef;
+end;
+
+:: One graph for every signature and background. Its read at any
+:: proposed pair is exactly the two same-key reads on the domain.
+:: In particular the stored pair can replace both aligned reads
+:: provided the local rule is retained on both sides.
+theorem TvPackGraph:
+  for P, R, U being set st fol_graph(P, U) & fol_graph(R, U) holds
+    ex W being set st W = tv_pack(P, R, U) & fol_graph(W, U) &
+      (for i, x, y being set holds
+        (fol_value(W, i, fol_pair(x, y)) iff
+          i in U & fol_value(P, i, x) & fol_value(R, i, y))) &
+      (for i, G, A, p, H, r, K, origin being set, S being FolSignature, B being set holds
+        (fol_value(W, i, fol_pair(tr_row(G, A, p, K, origin), tr_row(G, H, r, K, origin))) &
+          tv_local_rule(S, B, G, A, p, H, r) iff
+          i in U & fol_value(P, i, tr_row(G, A, p, K, origin)) &
+          fol_value(R, i, tr_row(G, H, r, K, origin)) & tv_local_rule(S, B, G, A, p, H, r)))
+proof
+  let P, R, U be set;
+  assume Tables: fol_graph(P, U) & fol_graph(R, U);
+  Domain: fol_set_members(U)
+  proof
+    thus thesis by Tables, FolGraphDef;
+  end;
+  Rows: (for p being object st p in tv_pack(P, R, U) holds tv_row_shape(p, U))
+  proof
+    let p be object;
+    thus thesis by TvPackRows;
+  end;
+  Keys: (for i being set st i in U holds
+    (ex z being set st fol_value(tv_pack(P, R, U), i, z)) &
+    (for v, w being set st fol_value(tv_pack(P, R, U), i, v) &
+      fol_value(tv_pack(P, R, U), i, w) holds v = w))
+  proof
+    let i be set;
+    assume Key: i in U;
+    Locate: ((fol_graph(P, U) & i in U) implies tv_located(P, i))
+    proof
+      thus thesis by TvImageCovers;
+    end;
+    Bounded: tv_located(P, i)
+    proof
+      thus thesis by Tables, Key, Locate;
+    end;
+    Each: (for x being set st x in tv_image(P) holds
+      fol_value(P, i, x) implies tv_present(tv_pack(P, R, U), i))
+    proof
+      let x be set;
+      assume Bound: x in tv_image(P);
+      assume Read: fol_value(P, i, x);
+      Cover: ((fol_graph(R, U) & i in U & fol_value(P, i, x)) implies
+        tv_present(tv_pack(P, R, U), i))
+      proof
+        thus thesis by TvPackCovers;
+      end;
+      thus thesis by Tables, Key, Read, Cover;
+    end;
+    Total: tv_present(tv_pack(P, R, U), i)
+    proof
+      thus thesis by Bounded, Each, TvLocatedDef;
+    end;
+    Single: (for v, w being set st fol_value(tv_pack(P, R, U), i, v) &
+      fol_value(tv_pack(P, R, U), i, w) holds v = w)
+    proof
+      let v, w be set;
+      assume Both: fol_value(tv_pack(P, R, U), i, v) & fol_value(tv_pack(P, R, U), i, w);
+      Unique: ((fol_graph(P, U) & fol_graph(R, U) & i in U &
+        fol_value(tv_pack(P, R, U), i, v) & fol_value(tv_pack(P, R, U), i, w)) implies v = w)
+      proof
+        thus thesis by TvPackFunctional;
+      end;
+      thus thesis by Tables, Key, Both, Unique;
+    end;
+    thus thesis by Total, Single, TvPresentDef;
+  end;
+  Graph: fol_graph(tv_pack(P, R, U), U)
+  proof
+    thus thesis by Domain, Rows, Keys, TvRowShapeDef, FolGraphDef;
+  end;
+  Pairs: (for i, x, y being set holds
+    (fol_value(tv_pack(P, R, U), i, fol_pair(x, y)) iff
+      i in U & fol_value(P, i, x) & fol_value(R, i, y)))
+  proof
+    let i, x, y be set;
+    Add: ((i in U & fol_value(P, i, x) & fol_value(R, i, y)) implies
+      fol_value(tv_pack(P, R, U), i, fol_pair(x, y)))
+    proof
+      thus thesis by TvPackInsert;
+    end;
+    Read: (fol_value(tv_pack(P, R, U), i, fol_pair(x, y)) implies
+      i in U & fol_value(P, i, x) & fol_value(R, i, y))
+    proof
+      thus thesis by TvPackRecover;
+    end;
+    thus thesis by Add, Read;
+  end;
+  Local: (for i, G, A, p, H, r, K, origin being set, S being FolSignature, B being set holds
+    (fol_value(tv_pack(P, R, U), i, fol_pair(tr_row(G, A, p, K, origin), tr_row(G, H, r, K, origin))) &
+      tv_local_rule(S, B, G, A, p, H, r) iff
+      i in U & fol_value(P, i, tr_row(G, A, p, K, origin)) &
+      fol_value(R, i, tr_row(G, H, r, K, origin)) & tv_local_rule(S, B, G, A, p, H, r)))
+  proof
+    let i, G, A, p, H, r, K, origin be set;
+    At: (fol_value(tv_pack(P, R, U), i,
+      fol_pair(tr_row(G, A, p, K, origin), tr_row(G, H, r, K, origin))) iff
+        i in U & fol_value(P, i, tr_row(G, A, p, K, origin)) &
+        fol_value(R, i, tr_row(G, H, r, K, origin)))
+    proof
+      thus thesis by Pairs;
+    end;
+    thus thesis by At;
+  end;
+  take tv_pack(P, R, U);
+  thus thesis by Graph, Pairs, Local;
+end;
