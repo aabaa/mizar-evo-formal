@@ -1,0 +1,401 @@
+:: SRC-07/v1 (#39). Structural laws for scalar continuations. See algorithm_unwind.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 13, 16 and 20.
+import ..fol.syntax;
+
+definition
+  func AlgTagSkipDef: alg_tag_skip -> set equals
+    {fol_zero};
+end;
+
+definition
+  func AlgTagAssignDef: alg_tag_assign -> set equals
+    {alg_tag_skip};
+end;
+
+definition
+  func AlgTagAssertDef: alg_tag_assert -> set equals
+    {alg_tag_assign};
+end;
+
+definition
+  func AlgTagPickDef: alg_tag_pick -> set equals
+    {alg_tag_assert};
+end;
+
+definition
+  func AlgTagReturnDef: alg_tag_return -> set equals
+    {alg_tag_pick};
+end;
+
+definition
+  func AlgTagFailDef: alg_tag_fail -> set equals
+    {alg_tag_return};
+end;
+
+definition
+  func AlgTagBreakDef: alg_tag_break -> set equals
+    {alg_tag_fail};
+end;
+
+definition
+  func AlgTagContinueDef: alg_tag_continue -> set equals
+    {alg_tag_break};
+end;
+
+definition
+  func AlgTagSeqDef: alg_tag_seq -> set equals
+    {alg_tag_continue};
+end;
+
+definition
+  func AlgTagIfDef: alg_tag_if -> set equals
+    {alg_tag_seq};
+end;
+
+definition
+  func AlgTagWhileDef: alg_tag_while -> set equals
+    {alg_tag_if};
+end;
+
+definition
+  func AlgTagActiveDef: alg_tag_active -> set equals
+    {alg_tag_while};
+end;
+
+definition
+  func AlgTagNormalDef: alg_tag_normal -> set equals
+    {alg_tag_active};
+end;
+
+definition
+  func AlgTagReturnedDef: alg_tag_returned -> set equals
+    {alg_tag_normal};
+end;
+
+definition
+  func AlgTagFailedDef: alg_tag_failed -> set equals
+    {alg_tag_returned};
+end;
+
+definition
+  func AlgTagBrokenDef: alg_tag_broken -> set equals
+    {alg_tag_failed};
+end;
+
+definition
+  func AlgTagContinuedDef: alg_tag_continued -> set equals
+    {alg_tag_broken};
+end;
+
+definition
+  func AlgTagAssertErrorDef: alg_tag_assert_error -> set equals
+    {alg_tag_continued};
+end;
+
+definition
+  func AlgTagCommandFrameDef: alg_tag_command_frame -> set equals
+    {alg_tag_assert_error};
+end;
+
+definition
+  func AlgTagLoopFrameDef: alg_tag_loop_frame -> set equals
+    {alg_tag_command_frame};
+end;
+
+definition
+  let p, i, m, c be set;
+  func AlgWhileDef: alg_while(p, i, m, c) -> set equals
+    fol_pair(alg_tag_while, fol_pair(p, fol_pair(i, fol_pair(m, fol_pair(c, fol_zero)))));
+end;
+
+definition
+  func AlgSkipDef: alg_skip -> set equals
+    fol_pair(alg_tag_skip, fol_zero);
+end;
+
+definition
+  let c, k, g, o, v be set;
+  func AlgConfigDef: alg_config(c, k, g, o, v) -> set equals
+    fol_pair(c, fol_pair(k, fol_pair(g, fol_pair(o, v))));
+end;
+
+definition
+  let t, c, k be set;
+  func AlgFrameDef: alg_frame(t, c, k) -> set equals
+    fol_pair(fol_pair(t, c), k);
+end;
+
+definition
+  let c, k, g, o, b be set;
+  pred AlgUnwindStepDef: alg_unwind_step(c, k, g, o, b) means
+    (ex u, h being set st k = alg_frame(alg_tag_command_frame, u, h) &
+      ((o = alg_tag_normal & b = alg_config(u, h, g, alg_tag_active, fol_zero)) or
+       ((o = alg_tag_broken or o = alg_tag_continued) &
+        b = alg_config(alg_skip, h, g, o, fol_zero)))) or
+    (ex u, h being set st k = alg_frame(alg_tag_loop_frame, u, h) &
+      (((o = alg_tag_normal or o = alg_tag_continued) &
+         b = alg_config(u, h, g, alg_tag_active, fol_zero)) or
+       (o = alg_tag_broken & b = alg_config(alg_skip, h, g, alg_tag_normal, fol_zero))));
+end;
+
+:: Unwinding inspects only the continuation, store and outcome.
+theorem AlgUnwindCommandIrrelevant:
+  for c, d, k, g, o, b being set holds
+    (alg_unwind_step(c, k, g, o, b) iff alg_unwind_step(d, k, g, o, b))
+  by AlgUnwindStepDef;
+
+:: Give each existential in AlgUnwindStepDef a name, preserving both witnesses.
+definition
+  let k, g, o, b be set;
+  private pred AlgCommandPopDef: alg_command_pop(k, g, o, b) means
+    ex u, h being set st k = alg_frame(alg_tag_command_frame, u, h) &
+      ((o = alg_tag_normal & b = alg_config(u, h, g, alg_tag_active, fol_zero)) or
+       ((o = alg_tag_broken or o = alg_tag_continued) &
+        b = alg_config(alg_skip, h, g, o, fol_zero)));
+end;
+
+definition
+  let k, g, o, b be set;
+  private pred AlgLoopPopDef: alg_loop_pop(k, g, o, b) means
+    ex u, h being set st k = alg_frame(alg_tag_loop_frame, u, h) &
+      (((o = alg_tag_normal or o = alg_tag_continued) &
+         b = alg_config(u, h, g, alg_tag_active, fol_zero)) or
+       (o = alg_tag_broken & b = alg_config(alg_skip, h, g, alg_tag_normal, fol_zero)));
+end;
+
+theorem AlgUnwindCases:
+  for c, k, g, o, b being set holds
+    (alg_unwind_step(c, k, g, o, b) iff alg_command_pop(k, g, o, b) or alg_loop_pop(k, g, o, b))
+  by AlgUnwindStepDef, AlgCommandPopDef, AlgLoopPopDef;
+
+:: The loop handler consumes break and leaves the outer continuation.
+theorem AlgUnwindBreak:
+  for c, k, g, b, u, h being set st k = alg_frame(alg_tag_loop_frame, u, h) &
+    b = alg_config(alg_skip, h, g, alg_tag_normal, fol_zero)
+  holds alg_unwind_step(c, k, g, alg_tag_broken, b)
+proof
+  let c, k, g, b, u, h be set;
+  assume Input: k = alg_frame(alg_tag_loop_frame, u, h) &
+    b = alg_config(alg_skip, h, g, alg_tag_normal, fol_zero);
+  Witness: (ex d, j being set st k = alg_frame(alg_tag_loop_frame, d, j) &
+    (((alg_tag_broken = alg_tag_normal or alg_tag_broken = alg_tag_continued) &
+       b = alg_config(d, j, g, alg_tag_active, fol_zero)) or
+     (alg_tag_broken = alg_tag_broken & b = alg_config(alg_skip, j, g, alg_tag_normal, fol_zero))))
+  proof
+    take u, h;
+    thus thesis by Input;
+  end;
+  Pop: (alg_loop_pop(k, g, alg_tag_broken, b))
+  proof
+    thus thesis by Witness, AlgLoopPopDef;
+  end;
+  Choice: (alg_unwind_step(c, k, g, alg_tag_broken, b) iff
+    alg_command_pop(k, g, alg_tag_broken, b) or alg_loop_pop(k, g, alg_tag_broken, b))
+  proof
+    thus thesis by AlgUnwindStepDef, AlgCommandPopDef, AlgLoopPopDef;
+  end;
+  thus thesis by Pop, Choice;
+end;
+
+theorem AlgExampleBreakDoesNotAddNegatedGuard:
+  for p, j, m, u, h, g being set holds
+    alg_unwind_step(alg_skip, alg_frame(alg_tag_loop_frame, alg_while(p, j, m, u), h), g,
+      alg_tag_broken, alg_config(alg_skip, h, g, alg_tag_normal, fol_zero))
+proof
+  let p, j, m, u, h, g be set;
+  Rule: ((alg_frame(alg_tag_loop_frame, alg_while(p, j, m, u), h) =
+      alg_frame(alg_tag_loop_frame, alg_while(p, j, m, u), h) &
+    alg_config(alg_skip, h, g, alg_tag_normal, fol_zero) =
+      alg_config(alg_skip, h, g, alg_tag_normal, fol_zero)) implies
+    alg_unwind_step(alg_skip, alg_frame(alg_tag_loop_frame, alg_while(p, j, m, u), h), g,
+      alg_tag_broken, alg_config(alg_skip, h, g, alg_tag_normal, fol_zero)))
+  proof
+    thus thesis by AlgUnwindBreak;
+  end;
+  Step: (ex b being set st b = alg_config(alg_skip, h, g, alg_tag_normal, fol_zero) &
+    alg_unwind_step(alg_skip, alg_frame(alg_tag_loop_frame, alg_while(p, j, m, u), h), g,
+      alg_tag_broken, b))
+  proof
+    take alg_config(alg_skip, h, g, alg_tag_normal, fol_zero);
+    thus thesis by Rule;
+  end;
+  thus thesis by Step;
+end;
+
+:: Both ordinary completion and continue restart the saved command.
+theorem AlgLoopRestart:
+  for c, k, g, o, b, u, h being set st k = alg_frame(alg_tag_loop_frame, u, h) &
+    (o = alg_tag_normal or o = alg_tag_continued) &
+    b = alg_config(u, h, g, alg_tag_active, fol_zero)
+  holds alg_unwind_step(c, k, g, o, b)
+proof
+  let c, k, g, o, b, u, h be set;
+  assume Input: k = alg_frame(alg_tag_loop_frame, u, h) &
+    (o = alg_tag_normal or o = alg_tag_continued) &
+    b = alg_config(u, h, g, alg_tag_active, fol_zero);
+  Witness: (ex d, j being set st k = alg_frame(alg_tag_loop_frame, d, j) &
+    (((o = alg_tag_normal or o = alg_tag_continued) &
+       b = alg_config(d, j, g, alg_tag_active, fol_zero)) or
+     (o = alg_tag_broken & b = alg_config(alg_skip, j, g, alg_tag_normal, fol_zero))))
+  proof
+    take u, h;
+    thus thesis by Input;
+  end;
+  Pop: (alg_loop_pop(k, g, o, b))
+  proof
+    thus thesis by Witness, AlgLoopPopDef;
+  end;
+  Choice: (alg_unwind_step(c, k, g, o, b) iff
+    alg_command_pop(k, g, o, b) or alg_loop_pop(k, g, o, b))
+  proof
+    thus thesis by AlgUnwindStepDef, AlgCommandPopDef, AlgLoopPopDef;
+  end;
+  thus thesis by Pop, Choice;
+end;
+
+:: A command frame resumes on normal exit and propagates either abrupt exit.
+theorem AlgCommandDispatch:
+  for c, k, g, o, b, u, h being set st k = alg_frame(alg_tag_command_frame, u, h) &
+    ((o = alg_tag_normal & b = alg_config(u, h, g, alg_tag_active, fol_zero)) or
+     ((o = alg_tag_broken or o = alg_tag_continued) &
+       b = alg_config(alg_skip, h, g, o, fol_zero)))
+  holds alg_unwind_step(c, k, g, o, b)
+proof
+  let c, k, g, o, b, u, h be set;
+  assume Input: k = alg_frame(alg_tag_command_frame, u, h) &
+    ((o = alg_tag_normal & b = alg_config(u, h, g, alg_tag_active, fol_zero)) or
+     ((o = alg_tag_broken or o = alg_tag_continued) &
+       b = alg_config(alg_skip, h, g, o, fol_zero)));
+  Witness: (ex d, j being set st k = alg_frame(alg_tag_command_frame, d, j) &
+    ((o = alg_tag_normal & b = alg_config(d, j, g, alg_tag_active, fol_zero)) or
+     ((o = alg_tag_broken or o = alg_tag_continued) &
+       b = alg_config(alg_skip, j, g, o, fol_zero))))
+  proof
+    take u, h;
+    thus thesis by Input;
+  end;
+  Pop: (alg_command_pop(k, g, o, b))
+  proof
+    thus thesis by Witness, AlgCommandPopDef;
+  end;
+  Choice: (alg_unwind_step(c, k, g, o, b) iff
+    alg_command_pop(k, g, o, b) or alg_loop_pop(k, g, o, b))
+  proof
+    thus thesis by AlgUnwindStepDef, AlgCommandPopDef, AlgLoopPopDef;
+  end;
+  thus thesis by Pop, Choice;
+end;
+
+definition
+  let D, G, g be set;
+  pred FolAssignmentDef: fol_assignment(D, G, g) means
+    fol_context(G) & fol_graph(g, G) &
+    (for a, v being set st a in G & fol_value(g, a, v) holds v in D);
+end;
+
+:: A break skips a pending command, then pops the enclosing loop.
+:: Both configurations contain exactly the initial assignment.
+theorem AlgBreakAcrossCommand:
+  for D, G, g, u, l, h being set st fol_assignment(D, G, g) holds
+    ex f being set st f = g & fol_assignment(D, G, f) &
+      (for x, z being set holds (fol_value(f, x, z) iff fol_value(g, x, z))) &
+      alg_unwind_step(alg_skip,
+        alg_frame(alg_tag_command_frame, u, alg_frame(alg_tag_loop_frame, l, h)), g, alg_tag_broken,
+        alg_config(alg_skip, alg_frame(alg_tag_loop_frame, l, h), f, alg_tag_broken, fol_zero)) &
+      alg_unwind_step(alg_skip, alg_frame(alg_tag_loop_frame, l, h), f, alg_tag_broken,
+        alg_config(alg_skip, h, f, alg_tag_normal, fol_zero))
+proof
+  let D, G, g, u, l, h be set;
+  assume Input: fol_assignment(D, G, g);
+  Discard: (for k being set holds
+    alg_unwind_step(alg_skip, alg_frame(alg_tag_command_frame, u, k), g, alg_tag_broken,
+      alg_config(alg_skip, k, g, alg_tag_broken, fol_zero)))
+  proof
+    let k be set;
+    Rule: ((alg_frame(alg_tag_command_frame, u, k) = alg_frame(alg_tag_command_frame, u, k) &
+      ((alg_tag_broken = alg_tag_normal &
+        alg_config(alg_skip, k, g, alg_tag_broken, fol_zero) = alg_config(u, k, g, alg_tag_active, fol_zero)) or
+       ((alg_tag_broken = alg_tag_broken or alg_tag_broken = alg_tag_continued) &
+        alg_config(alg_skip, k, g, alg_tag_broken, fol_zero) =
+          alg_config(alg_skip, k, g, alg_tag_broken, fol_zero)))) implies
+      alg_unwind_step(alg_skip, alg_frame(alg_tag_command_frame, u, k), g, alg_tag_broken,
+        alg_config(alg_skip, k, g, alg_tag_broken, fol_zero)))
+    proof
+      thus thesis by AlgCommandDispatch;
+    end;
+    thus thesis by Rule;
+  end;
+  First: (alg_unwind_step(alg_skip,
+    alg_frame(alg_tag_command_frame, u, alg_frame(alg_tag_loop_frame, l, h)), g, alg_tag_broken,
+    alg_config(alg_skip, alg_frame(alg_tag_loop_frame, l, h), g, alg_tag_broken, fol_zero)))
+  proof
+    thus thesis by Discard;
+  end;
+  Exit: ((alg_frame(alg_tag_loop_frame, l, h) = alg_frame(alg_tag_loop_frame, l, h) &
+    alg_config(alg_skip, h, g, alg_tag_normal, fol_zero) =
+      alg_config(alg_skip, h, g, alg_tag_normal, fol_zero)) implies
+    alg_unwind_step(alg_skip, alg_frame(alg_tag_loop_frame, l, h), g, alg_tag_broken,
+      alg_config(alg_skip, h, g, alg_tag_normal, fol_zero)))
+  proof
+    thus thesis by AlgUnwindBreak;
+  end;
+  take g;
+  thus thesis by Input, First, Exit;
+end;
+
+:: Continue skips the same pending command and reactivates the loop.
+:: Both configurations contain exactly the initial assignment.
+theorem AlgContinueAcrossCommand:
+  for D, G, g, u, l, h being set st fol_assignment(D, G, g) holds
+    ex f being set st f = g & fol_assignment(D, G, f) &
+      (for x, z being set holds (fol_value(f, x, z) iff fol_value(g, x, z))) &
+      alg_unwind_step(alg_skip,
+        alg_frame(alg_tag_command_frame, u, alg_frame(alg_tag_loop_frame, l, h)), g, alg_tag_continued,
+        alg_config(alg_skip, alg_frame(alg_tag_loop_frame, l, h), f, alg_tag_continued, fol_zero)) &
+      alg_unwind_step(alg_skip, alg_frame(alg_tag_loop_frame, l, h), f, alg_tag_continued,
+        alg_config(l, h, f, alg_tag_active, fol_zero))
+proof
+  let D, G, g, u, l, h be set;
+  assume Input: fol_assignment(D, G, g);
+  Discard: (for k being set holds
+    alg_unwind_step(alg_skip, alg_frame(alg_tag_command_frame, u, k), g, alg_tag_continued,
+      alg_config(alg_skip, k, g, alg_tag_continued, fol_zero)))
+  proof
+    let k be set;
+    Rule: ((alg_frame(alg_tag_command_frame, u, k) = alg_frame(alg_tag_command_frame, u, k) &
+      ((alg_tag_continued = alg_tag_normal &
+        alg_config(alg_skip, k, g, alg_tag_continued, fol_zero) = alg_config(u, k, g, alg_tag_active, fol_zero)) or
+       ((alg_tag_continued = alg_tag_broken or alg_tag_continued = alg_tag_continued) &
+        alg_config(alg_skip, k, g, alg_tag_continued, fol_zero) =
+          alg_config(alg_skip, k, g, alg_tag_continued, fol_zero)))) implies
+      alg_unwind_step(alg_skip, alg_frame(alg_tag_command_frame, u, k), g, alg_tag_continued,
+        alg_config(alg_skip, k, g, alg_tag_continued, fol_zero)))
+    proof
+      thus thesis by AlgCommandDispatch;
+    end;
+    thus thesis by Rule;
+  end;
+  First: (alg_unwind_step(alg_skip,
+    alg_frame(alg_tag_command_frame, u, alg_frame(alg_tag_loop_frame, l, h)), g, alg_tag_continued,
+    alg_config(alg_skip, alg_frame(alg_tag_loop_frame, l, h), g, alg_tag_continued, fol_zero)))
+  proof
+    thus thesis by Discard;
+  end;
+  Restart: ((alg_frame(alg_tag_loop_frame, l, h) = alg_frame(alg_tag_loop_frame, l, h) &
+    (alg_tag_continued = alg_tag_normal or alg_tag_continued = alg_tag_continued) &
+    alg_config(l, h, g, alg_tag_active, fol_zero) =
+      alg_config(l, h, g, alg_tag_active, fol_zero)) implies
+    alg_unwind_step(alg_skip, alg_frame(alg_tag_loop_frame, l, h), g, alg_tag_continued,
+      alg_config(l, h, g, alg_tag_active, fol_zero)))
+  proof
+    thus thesis by AlgLoopRestart;
+  end;
+  take g;
+  thus thesis by Input, First, Restart;
+end;
+
+:: A status outside the three handled cases cannot unwind any continuation.
+theorem AlgUnwindStatus:
+  for c, k, g, o, b being set st alg_unwind_step(c, k, g, o, b) holds
+    o = alg_tag_normal or o = alg_tag_broken or o = alg_tag_continued
+  by AlgUnwindStepDef;
