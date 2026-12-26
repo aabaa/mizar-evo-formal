@@ -1,0 +1,495 @@
+:: FOL-03/v1, #39. Same-entry comparison as described in model_carrier.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: Separate the two function spaces independently before taking their product.
+definition
+  let D, G, U be set;
+  private func ModelAssignmentsDef: model_assignments(D, G, U) -> set means
+    for z being object holds z in it iff z in U &
+      (ex g being set st z = g & fol_assignment(D, G, g));
+end;
+
+definition
+  let D, d, V be set;
+  private func ModelStacksDef: model_stacks(D, d, V) -> set means
+    for z being object holds z in it iff z in V &
+      (ex b being set st z = b & fol_tuple(D, d, b));
+end;
+
+theorem ModelProductLookup:
+  for D, G, d, U, V, g, b being set holds
+    (fol_pair(g, b) in lib_grid(model_assignments(D, G, U), model_stacks(D, d, V)) iff
+      g in U & b in V & fol_environment(D, G, d, g, b))
+  by LibGridDef, LibCodeDef, LibMembersDef, FolPairDef,
+    ModelAssignmentsDef, ModelStacksDef, FolEnvironmentDef;
+
+definition
+  let D, G, d, C be set;
+  private pred ModelOnlyKeysDef: model_only_keys(D, G, d, C) means
+    for z being object st z in C holds eval_environment(z, D, G, d);
+end;
+
+:: Neither factor needs to contain all graphs for this direction.
+theorem ModelProductShape:
+  for D, G, d, U, V being set holds
+    model_only_keys(D, G, d, lib_grid(model_assignments(D, G, U), model_stacks(D, d, V))) &
+    fol_semantic_table(D, G, d, fol_one,
+      lib_grid(model_assignments(D, G, U), model_stacks(D, d, V)))
+proof
+  let D, G, d, U, V be set;
+  Shape: (for g being set st g in model_assignments(D, G, U) holds
+    for b being set st b in model_stacks(D, d, V) holds
+      eval_environment(lib_code(g, b), D, G, d))
+  proof
+    let g be set;
+    assume Free: g in model_assignments(D, G, U);
+    let b be set;
+    assume Bound: b in model_stacks(D, d, V);
+    Env: (fol_environment(D, G, d, g, b))
+    proof
+      thus thesis by Free, Bound, ModelAssignmentsDef, ModelStacksDef, FolEnvironmentDef;
+    end;
+    Witness: (ex h, c being set st lib_code(g, b) = fol_pair(h, c) &
+      fol_environment(D, G, d, h, c))
+    proof
+      take g, b;
+      thus thesis by Env, LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    thus thesis by Witness, EvalEnvironmentDef;
+  end;
+  Rows: (for z being object st z in
+    lib_grid(model_assignments(D, G, U), model_stacks(D, d, V))
+    holds eval_environment(z, D, G, d))
+  proof
+    let z be object;
+    assume Member: z in lib_grid(model_assignments(D, G, U), model_stacks(D, d, V));
+    thus thesis by Member, Shape, LibGridDef;
+  end;
+  thus thesis by Rows, ModelOnlyKeysDef, EvalEnvironmentDef, FolSemanticTableDef;
+end;
+
+:: Arbitrary relations, including partial and multivalued ones.
+definition
+  let A, D, R be set;
+  private pred ModelRectangleDef: model_rectangle(A, D, R) means
+    (for z being object st z in R holds
+      ex x, y being set st x in A & z = fol_pair(x, y)) &
+    (for x, y being set st x in A & fol_value(R, x, y) holds y in D);
+end;
+
+definition
+  let A, D, U be set;
+  private pred ModelCoverDef: model_cover(A, D, U) means
+    for R being set st model_rectangle(A, D, R) holds R in U;
+end;
+
+theorem ModelCoveredFactors:
+  for D, G, d, U, V, g, b being set st model_cover(G, D, U) & model_cover(d, D, V) &
+    fol_environment(D, G, d, g, b) holds
+      fol_pair(g, b) in lib_grid(model_assignments(D, G, U), model_stacks(D, d, V))
+proof
+  let D, G, d, U, V, g, b be set;
+  assume Input: model_cover(G, D, U) & model_cover(d, D, V) & fol_environment(D, G, d, g, b);
+  Free: (model_rectangle(G, D, g))
+  proof
+    thus thesis by Input, FolEnvironmentDef, FolAssignmentDef, FolGraphDef, ModelRectangleDef;
+  end;
+  Stack: (model_rectangle(d, D, b))
+  proof
+    thus thesis by Input, FolEnvironmentDef, FolTupleDef, FolSequenceDef, FolGraphDef,
+      ModelRectangleDef;
+  end;
+  Left: (model_rectangle(G, D, g) & (model_rectangle(G, D, g) implies g in U))
+  proof
+    thus thesis by Free, Input, ModelCoverDef;
+  end;
+  Right: (model_rectangle(d, D, b) & (model_rectangle(d, D, b) implies b in V))
+  proof
+    thus thesis by Stack, Input, ModelCoverDef;
+  end;
+  Coordinates: (g in U & b in V)
+  proof
+    thus thesis by Left, Right;
+  end;
+  Lookup: (fol_pair(g, b) in lib_grid(model_assignments(D, G, U), model_stacks(D, d, V))
+    iff g in U & b in V & fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by ModelProductLookup;
+  end;
+  Stored: (ex p being set st p = fol_pair(g, b) &
+    p in lib_grid(model_assignments(D, G, U), model_stacks(D, d, V)))
+  proof
+    take fol_pair(g, b);
+    thus thesis by Input, Coordinates, Lookup;
+  end;
+  thus thesis by Stored;
+end;
+
+theorem ModelProductSpace:
+  for D, G, d, U, V being set st model_cover(G, D, U) & model_cover(d, D, V)
+  holds eval_space(D, G, d, lib_grid(model_assignments(D, G, U), model_stacks(D, d, V)))
+proof
+  let D, G, d, U, V be set;
+  assume Bounds: model_cover(G, D, U) & model_cover(d, D, V);
+  Shape: (model_only_keys(D, G, d, lib_grid(model_assignments(D, G, U), model_stacks(D, d, V))) &
+    fol_semantic_table(D, G, d, fol_one,
+      lib_grid(model_assignments(D, G, U), model_stacks(D, d, V))))
+  proof
+    thus thesis by ModelProductShape;
+  end;
+  Members: (for z being object holds
+    (z in lib_grid(model_assignments(D, G, U), model_stacks(D, d, V)) iff
+      eval_environment(z, D, G, d)))
+  proof
+    let z be object;
+    Forward: (z in lib_grid(model_assignments(D, G, U), model_stacks(D, d, V)) implies
+      eval_environment(z, D, G, d))
+    proof
+      assume Member: z in lib_grid(model_assignments(D, G, U), model_stacks(D, d, V));
+      thus thesis by Shape, Member, ModelOnlyKeysDef;
+    end;
+    Back: (eval_environment(z, D, G, d) implies
+      z in lib_grid(model_assignments(D, G, U), model_stacks(D, d, V)))
+    proof
+      assume Valid: eval_environment(z, D, G, d);
+      Pair: (ex g, b being set st g in model_holder(g) & b in model_second(g, b) &
+        z = fol_pair(g, b) & fol_environment(D, G, d, g, b))
+      proof
+        thus thesis by Valid, EvalEnvironmentDef, ModelHolderDef, ModelSecondDef;
+      end;
+      Each: (for g being set st g in model_holder(g) holds for b being set st
+        b in model_second(g, b) holds (z = fol_pair(g, b) & fol_environment(D, G, d, g, b))
+          implies z in lib_grid(model_assignments(D, G, U), model_stacks(D, d, V)))
+      proof
+        let g be set;
+        assume First: g in model_holder(g);
+        let b be set;
+        assume Second: b in model_second(g, b);
+        assume Env: z = fol_pair(g, b) & fol_environment(D, G, d, g, b);
+        Rule: ((model_cover(G, D, U) & model_cover(d, D, V) & fol_environment(D, G, d, g, b))
+          implies fol_pair(g, b) in lib_grid(model_assignments(D, G, U), model_stacks(D, d, V)))
+        proof
+          thus thesis by ModelCoveredFactors;
+        end;
+        Stored: (ex p being set st p = fol_pair(g, b) &
+          p in lib_grid(model_assignments(D, G, U), model_stacks(D, d, V)))
+        proof
+          take fol_pair(g, b);
+          thus thesis by Bounds, Env, Rule;
+        end;
+        thus thesis by Env, Stored;
+      end;
+      thus thesis by Pair, Each;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  thus thesis by Members, EvalSpaceDef;
+end;
+
+:: A single set of subsets suffices for both factors. Its argument is a
+:: union of two products constructed before any graph or table is chosen.
+definition
+  let D, G, d be set;
+  private func ModelAllRowsDef: model_all_rows(D, G, d) -> set means
+    for z being object holds z in it iff z in lib_grid(G, D) or z in lib_grid(d, D);
+end;
+
+definition
+  let X, U be set;
+  private pred ModelSubsetsDef: model_subsets(X, U) means
+    for R being set st fol_subset(R, X) holds R in U;
+end;
+
+:: A cover of a larger set works even for a nonfunctional relation.
+theorem ModelRectangleCover:
+  for A, D, X, U being set st fol_subset(lib_grid(A, D), X) & model_subsets(X, U)
+  holds model_cover(A, D, U)
+proof
+  let A, D, X, U be set;
+  assume Input: fol_subset(lib_grid(A, D), X) & model_subsets(X, U);
+  AllRelations: (for R being set st model_rectangle(A, D, R) holds R in U)
+  proof
+    let R be set;
+    assume Relation: model_rectangle(A, D, R);
+    Rows: (for z being object st z in R holds z in X)
+    proof
+      let z be object;
+      assume Member: z in R;
+      Pair: (ex x, y being set st x in A & y in model_second(x, y) & z = fol_pair(x, y))
+      proof
+        thus thesis by Member, Relation, ModelRectangleDef, ModelSecondDef;
+      end;
+      Each: (for x being set st x in A holds for y being set st y in model_second(x, y)
+        holds z = fol_pair(x, y) implies z in lib_grid(A, D))
+      proof
+        let x be set;
+        assume Key: x in A;
+        let y be set;
+        assume Guard: y in model_second(x, y);
+        assume Code: z = fol_pair(x, y);
+        Stored: (fol_value(R, x, y))
+        proof
+          thus thesis by Member, Code, FolValueDef;
+        end;
+        Range: (x in A & ((x in A & fol_value(R, x, y)) implies y in D))
+        proof
+          thus thesis by Key, Relation, ModelRectangleDef;
+        end;
+        Value: (y in D)
+        proof
+          thus thesis by Key, Stored, Range;
+        end;
+        Witness: (ex i, v being set st i in A & v in D & z = lib_code(i, v))
+        proof
+          take x, y;
+          thus thesis by Key, Value, Code, LibCodeDef, LibMembersDef, FolPairDef;
+        end;
+        thus thesis by Witness, LibGridDef;
+      end;
+      Cell: (z in lib_grid(A, D))
+      proof
+        thus thesis by Pair, Each;
+      end;
+      thus thesis by Cell, Input, FolSubsetDef;
+    end;
+    Part: (fol_subset(R, X))
+    proof
+      thus thesis by Rows, FolSubsetDef;
+    end;
+    Cover: (fol_subset(R, X) & (fol_subset(R, X) implies R in U))
+    proof
+      thus thesis by Part, Input, ModelSubsetsDef;
+    end;
+    thus thesis by Cover;
+  end;
+  thus thesis by AllRelations, ModelCoverDef;
+end;
+
+theorem ModelSingleCover:
+  for D, G, d, U being set st model_subsets(model_all_rows(D, G, d), U)
+  holds eval_space(D, G, d, lib_grid(model_assignments(D, G, U), model_stacks(D, d, U)))
+proof
+  let D, G, d, U be set;
+  assume Bound: model_subsets(model_all_rows(D, G, d), U);
+  Keys: (fol_subset(lib_grid(G, D), model_all_rows(D, G, d)) &
+    fol_subset(lib_grid(d, D), model_all_rows(D, G, d)))
+  proof
+    thus thesis by FolSubsetDef, ModelAllRowsDef;
+  end;
+  First: ((fol_subset(lib_grid(G, D), model_all_rows(D, G, d)) &
+    model_subsets(model_all_rows(D, G, d), U)) implies model_cover(G, D, U))
+  proof
+    thus thesis by ModelRectangleCover;
+  end;
+  Second: ((fol_subset(lib_grid(d, D), model_all_rows(D, G, d)) &
+    model_subsets(model_all_rows(D, G, d), U)) implies model_cover(d, D, U))
+  proof
+    thus thesis by ModelRectangleCover;
+  end;
+  Both: (model_cover(G, D, U) & model_cover(d, D, U))
+  proof
+    thus thesis by Bound, Keys, First, Second;
+  end;
+  Product: ((model_cover(G, D, U) & model_cover(d, D, U)) implies
+    eval_space(D, G, d, lib_grid(model_assignments(D, G, U), model_stacks(D, d, U))))
+  proof
+    thus thesis by ModelProductSpace;
+  end;
+  Space: (ex C being set st
+    C = lib_grid(model_assignments(D, G, U), model_stacks(D, d, U)) & eval_space(D, G, d, C))
+  proof
+    take lib_grid(model_assignments(D, G, U), model_stacks(D, d, U));
+    thus thesis by Both, Product;
+  end;
+  thus thesis by Space;
+end;
+
+:: Non-vacuity uses the original domain, context and depth guards.
+theorem ModelSpaceInhabited:
+  for D, G, d, C being set st fol_set_members(D) & D <> fol_zero &
+    fol_context(G) & fol_natural(d) & eval_space(D, G, d, C)
+  holds lib_inhabited(C)
+proof
+  let D, G, d, C be set;
+  assume Input: fol_set_members(D) & D <> fol_zero & fol_context(G) & fol_natural(d) &
+    eval_space(D, G, d, C);
+  General: (for A, B, e being set st fol_set_members(A) & A <> fol_zero &
+    fol_context(B) & fol_natural(e) holds ex h, c being set st fol_environment(A, B, e, h, c))
+  proof
+    thus thesis by ModelEnvironmentExists;
+  end;
+  Rule: (fol_set_members(D) & ((fol_set_members(D) & D <> fol_zero & fol_context(G) & fol_natural(d))
+    implies model_inhabited_env(D, G, d)))
+  proof
+    thus thesis by Input, General, ModelInhabitedEnvDef;
+  end;
+  Exists: (model_inhabited_env(D, G, d))
+  proof
+    thus thesis by Input, Rule;
+  end;
+  Pair: (ex g, b being set st g in model_holder(g) & b in model_second(g, b) &
+    fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by Exists, ModelInhabitedEnvDef, ModelHolderDef, ModelSecondDef;
+  end;
+  Each: (for g being set st g in model_holder(g) holds
+    for b being set st b in model_second(g, b) holds
+      fol_environment(D, G, d, g, b) implies lib_inhabited(C))
+  proof
+    let g be set;
+    assume Free: g in model_holder(g);
+    let b be set;
+    assume Stack: b in model_second(g, b);
+    assume Env: fol_environment(D, G, d, g, b);
+    Witness: (ex h, c being set st lib_code(g, b) = fol_pair(h, c) &
+      fol_environment(D, G, d, h, c))
+    proof
+      take g, b;
+      thus thesis by Env, LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    Valid: (eval_environment(lib_code(g, b), D, G, d))
+    proof
+      thus thesis by Witness, EvalEnvironmentDef;
+    end;
+    Law: (lib_code(g, b) in C iff eval_environment(lib_code(g, b), D, G, d))
+    proof
+      thus thesis by Input, EvalSpaceDef;
+    end;
+    Member: (ex p being set st p in C)
+    proof
+      take lib_code(g, b);
+      thus thesis by Valid, Law;
+    end;
+    thus thesis by Member, LibInhabitedDef;
+  end;
+  thus thesis by Pair, Each;
+end;
+
+:: One inhabited carrier serves every choice of the earlier history,
+:: predicate interpretation, position and formula at this depth.
+theorem ModelCarrierTables:
+  for D, G, d, U being set st fol_set_members(D) & D <> fol_zero &
+    fol_context(G) & fol_natural(d) & model_subsets(model_all_rows(D, G, d), U)
+  holds ex C being set st lib_inhabited(C) &
+    (for z being object holds (z in C iff ex g, b being set st
+      z = fol_pair(g, b) & fol_environment(D, G, d, g, b))) &
+    (for P, E, H, i, t being set holds ex V being set st
+      V = eval_extension(D, P, E, H, i, d, t, C) &
+      fol_semantic_table(D, G, d, fol_one, V))
+proof
+  let D, G, d, U be set;
+  assume Input: fol_set_members(D) & D <> fol_zero & fol_context(G) & fol_natural(d) &
+    model_subsets(model_all_rows(D, G, d), U);
+  Supply: (model_subsets(model_all_rows(D, G, d), U) implies
+    eval_space(D, G, d, lib_grid(model_assignments(D, G, U), model_stacks(D, d, U))))
+  proof
+    thus thesis by ModelSingleCover;
+  end;
+  Space: (eval_space(D, G, d, lib_grid(model_assignments(D, G, U), model_stacks(D, d, U))))
+  proof
+    thus thesis by Input, Supply;
+  end;
+  Occupied: ((fol_set_members(D) & D <> fol_zero & fol_context(G) & fol_natural(d) &
+    eval_space(D, G, d, lib_grid(model_assignments(D, G, U), model_stacks(D, d, U))))
+    implies lib_inhabited(lib_grid(model_assignments(D, G, U), model_stacks(D, d, U))))
+  proof
+    thus thesis by ModelSpaceInhabited;
+  end;
+  Guards: (fol_set_members(D) & D <> fol_zero & fol_context(G) & fol_natural(d))
+  proof
+    thus thesis by Input;
+  end;
+  Present: (lib_inhabited(lib_grid(model_assignments(D, G, U), model_stacks(D, d, U))))
+  proof
+    thus thesis by Guards, Space, Occupied;
+  end;
+  General: (for A, B, Q, F, J, k, e, u, W being set st eval_space(A, B, e, W)
+    holds ex V being set st V = eval_extension(A, Q, F, J, k, e, u, W) &
+      fol_semantic_table(A, B, e, fol_one, V))
+  proof
+    thus thesis by EvalExtensionExists;
+  end;
+  Tables: (for P, E, H, i, t being set holds ex V being set st
+    V = eval_extension(D, P, E, H, i, d, t,
+      lib_grid(model_assignments(D, G, U), model_stacks(D, d, U))) &
+    fol_semantic_table(D, G, d, fol_one, V))
+  proof
+    let P, E, H, i, t be set;
+    At: (eval_space(D, G, d, lib_grid(model_assignments(D, G, U), model_stacks(D, d, U))) &
+      (eval_space(D, G, d, lib_grid(model_assignments(D, G, U), model_stacks(D, d, U))) implies
+        fol_semantic_table(D, G, d, fol_one, eval_extension(D, P, E, H, i, d, t,
+          lib_grid(model_assignments(D, G, U), model_stacks(D, d, U))))))
+    proof
+      thus thesis by Space, General;
+    end;
+    take eval_extension(D, P, E, H, i, d, t,
+      lib_grid(model_assignments(D, G, U), model_stacks(D, d, U)));
+    thus thesis by At;
+  end;
+  take lib_grid(model_assignments(D, G, U), model_stacks(D, d, U));
+  thus thesis by Present, Space, Tables, EvalSpaceDef, EvalEnvironmentDef;
+end;
+
+:: Compare independently supplied carriers at a completely arbitrary key.
+:: Even if the test succeeds, an invalid pair belongs to neither extension.
+theorem ModelExtensionIndependent:
+  for D, G, P, E, H, i, d, t, C, B, g, b being set st
+    eval_space(D, G, d, C) & eval_space(D, G, d, B)
+  holds C = B &
+    eval_extension(D, P, E, H, i, d, t, C) = eval_extension(D, P, E, H, i, d, t, B) &
+    (fol_pair(g, b) in eval_extension(D, P, E, H, i, d, t, C) iff
+      fol_environment(D, G, d, g, b) & eval_clause(D, P, E, H, i, d, g, b, t))
+proof
+  let D, G, P, E, H, i, d, t, C, B, g, b be set;
+  assume Input: eval_space(D, G, d, C) & eval_space(D, G, d, B);
+  Members: (for z being object holds (z in C iff z in B))
+  proof
+    let z be object;
+    Left: (z in C iff eval_environment(z, D, G, d))
+    proof
+      thus thesis by Input, EvalSpaceDef;
+    end;
+    Right: (z in B iff eval_environment(z, D, G, d))
+    proof
+      thus thesis by Input, EvalSpaceDef;
+    end;
+    thus thesis by Left, Right;
+  end;
+  Common: (C = B)
+  proof
+    thus thesis by Members;
+  end;
+  Tables: (eval_extension(D, P, E, H, i, d, t, C) = eval_extension(D, P, E, H, i, d, t, B))
+  proof
+    thus thesis by Common;
+  end;
+  Code: (lib_code(g, b) in C iff eval_environment(lib_code(g, b), D, G, d))
+  proof
+    thus thesis by Input, EvalSpaceDef;
+  end;
+  Decode: (eval_environment(lib_code(g, b), D, G, d) iff fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by EvalEnvironmentDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Key: (fol_pair(g, b) in C iff fol_environment(D, G, d, g, b))
+  proof
+    Same: (fol_pair(g, b) in C iff lib_code(g, b) in C)
+    proof
+      thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    thus thesis by Same, Code, Decode;
+  end;
+  Lookup: (fol_pair(g, b) in eval_extension(D, P, E, H, i, d, t, C) iff
+    fol_pair(g, b) in C & eval_clause(D, P, E, H, i, d, g, b, t))
+  proof
+    thus thesis by EvalExtensionLookup;
+  end;
+  Read: (ex V being set st V = eval_extension(D, P, E, H, i, d, t, C) &
+    (fol_pair(g, b) in V iff fol_environment(D, G, d, g, b) &
+      eval_clause(D, P, E, H, i, d, g, b, t)))
+  proof
+    take eval_extension(D, P, E, H, i, d, t, C);
+    thus thesis by Lookup, Key;
+  end;
+  thus thesis by Common, Tables, Read;
+end;
