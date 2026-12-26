@@ -1,0 +1,138 @@
+:: #39 comparison suffix after collection_lemmas.miz line 3789.
+:: See base_boolean.md for construction, sources and scope.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 13–16.
+
+:: Base relations, then the private witness of RelativeComplement.
+definition
+  let A, B be set;
+  func SetIntersectionDef: set_intersection(A,B) -> set means
+    for x being object holds x in it iff x in A & x in B;
+  commutativity;
+  idempotence;
+end;
+
+definition
+  let A, B be set;
+  private func DifferenceCutDef: difference_cut(A,B) -> set means
+    for x being object holds x in it iff x in A & not x in B;
+end;
+
+:: Both comparisons are on all objects, before imposing finiteness.
+theorem BaseIntersectionCut:
+  for A, B being set holds set_intersection(A,B) = sub_inside(A, B)
+proof
+  let A, B be set;
+  Representative: (ex I being set st I = set_intersection(A,B) &
+    (for x being object holds (x in I iff x in sub_inside(A, B))))
+  proof
+    take set_intersection(A,B);
+    thus thesis by SetIntersectionDef, SubInsideDef;
+  end;
+  thus thesis by Representative;
+end;
+
+theorem BaseDifferenceCut:
+  for A, B being set holds difference_cut(A,B) = sub_outside(A, B)
+proof
+  let A, B be set;
+  Representative: (ex D being set st D = difference_cut(A,B) &
+    (for x being object holds (x in D iff x in sub_outside(A, B))))
+  proof
+    take difference_cut(A,B);
+    thus thesis by DifferenceCutDef, SubOutsideDef;
+  end;
+  thus thesis by Representative;
+end;
+
+:: Keep the output guard explicit for a proposed result C.
+theorem BaseIntersectionResult:
+  for A, B, C being set holds
+    (lib_intersection(A, B, C) iff
+      fol_finite(A) & fol_finite(B) & fol_finite(C) & C = set_intersection(A,B))
+proof
+  let A, B, C be set;
+  Forward: (lib_intersection(A, B, C) implies C = set_intersection(A,B))
+  proof
+    assume Result: lib_intersection(A, B, C);
+    Representative: (ex I being set st I = C &
+      (for x being object holds (x in I iff x in set_intersection(A,B))))
+    proof
+      take C;
+      thus thesis by Result, LibIntersectionDef, SetIntersectionDef;
+    end;
+    thus thesis by Representative;
+  end;
+  Back: (C = set_intersection(A,B) implies
+    (for x being object holds (x in C iff x in A & x in B)))
+  proof
+    assume Equal: C = set_intersection(A,B);
+    let x be object;
+    thus thesis by Equal, SetIntersectionDef;
+  end;
+  thus thesis by Forward, Back, LibIntersectionDef;
+end;
+
+theorem BaseDifferenceResult:
+  for A, B, C being set holds
+    (lib_difference(A, B, C) iff
+      fol_finite(A) & fol_finite(B) & fol_finite(C) & C = difference_cut(A,B))
+proof
+  let A, B, C be set;
+  Forward: (lib_difference(A, B, C) implies C = difference_cut(A,B))
+  proof
+    assume Result: lib_difference(A, B, C);
+    Representative: (ex D being set st D = C &
+      (for x being object holds (x in D iff x in difference_cut(A,B))))
+    proof
+      take C;
+      thus thesis by Result, LibDifferenceDef, DifferenceCutDef;
+    end;
+    thus thesis by Representative;
+  end;
+  Back: (C = difference_cut(A,B) implies
+    (for x being object holds (x in C iff x in A & not x in B)))
+  proof
+    assume Equal: C = difference_cut(A,B);
+    let x be object;
+    thus thesis by Equal, DifferenceCutDef;
+  end;
+  thus thesis by Forward, Back, LibDifferenceDef;
+end;
+
+:: Derive both output guards inside A, even when B extends beyond A.
+theorem BaseFiniteCuts:
+  for A, B being set st fol_finite(A) & fol_finite(B) holds
+    ex I, D being set st I = set_intersection(A,B) & D = difference_cut(A,B) &
+      lib_intersection(A, B, I) & lib_difference(A, B, D)
+proof
+  let A, B be set;
+  assume Input: fol_finite(A) & fol_finite(B);
+  Inside: fol_subset(set_intersection(A,B), A)
+  proof
+    thus thesis by SetIntersectionDef, FolSubsetDef;
+  end;
+  Outside: fol_subset(difference_cut(A,B), A)
+  proof
+    thus thesis by DifferenceCutDef, FolSubsetDef;
+  end;
+  First: ((fol_finite(A) & fol_subset(set_intersection(A,B), A)) implies
+    fol_finite(set_intersection(A,B)))
+  proof
+    thus thesis by PlanFiniteSubset;
+  end;
+  Second: ((fol_finite(A) & fol_subset(difference_cut(A,B), A)) implies
+    fol_finite(difference_cut(A,B)))
+  proof
+    thus thesis by PlanFiniteSubset;
+  end;
+  Intersection: lib_intersection(A, B, set_intersection(A,B))
+  proof
+    thus thesis by Input, Inside, First, LibIntersectionDef, SetIntersectionDef;
+  end;
+  Difference: lib_difference(A, B, difference_cut(A,B))
+  proof
+    thus thesis by Input, Outside, Second, LibDifferenceDef, DifferenceCutDef;
+  end;
+  take set_intersection(A,B), difference_cut(A,B);
+  thus thesis by Intersection, Difference;
+end;
