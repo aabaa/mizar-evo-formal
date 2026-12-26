@@ -1,0 +1,597 @@
+:: #39, FullTruthTableTseitin/v1. Comparison after PlanGraphEquality,
+:: TvGridDef and TvRowShapeDef. X stores IDs and g stores their bits.
+definition
+  let X, g, i, s be set;
+  private pred SatReadDef: sat_read(X, g, i, s) means
+    ex v being set st fol_value(X, i, v) & fol_value(g, v, s);
+end;
+
+definition
+  let X, g, r be set;
+  private func SatRowDef: sat_row(X, g, r) -> set means
+    for p being object holds p in it iff p in tv_grid(r, fol_two) &
+      (ex i, s being set st p = lib_code(i, s) & sat_read(X, g, i, s));
+end;
+
+:: The outer bound rules out junk objects and keys outside the domain.
+theorem SatGridShape:
+  for A, B being set holds for p being object st p in tv_grid(A, B) holds tv_row_shape(p, A)
+proof
+  let A, B be set;
+  let p be object;
+  assume Point: p in tv_grid(A, B);
+  Shape: (for j being set st j in A holds for v being set st v in B holds
+    ex i, z being set st i in A & lib_code(j, v) = fol_pair(i, z))
+  proof
+    let j be set;
+    assume Key: j in A;
+    let v be set;
+    assume Value: v in B;
+    take j, v;
+    thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  thus thesis by Point, Shape, TvGridDef, TvRowShapeDef;
+end;
+
+theorem SatRowRead:
+  for X, g, r, i, s being set holds
+    (fol_value(sat_row(X, g, r), i, s) iff i in r & s in fol_two & sat_read(X, g, i, s))
+proof
+  let X, g, r, i, s be set;
+  Recover: (fol_value(sat_row(X, g, r), i, s) implies
+    i in r & s in fol_two & sat_read(X, g, i, s))
+  proof
+    assume Row: fol_value(sat_row(X, g, r), i, s);
+    Bound: (i in r & s in fol_two)
+    proof
+      thus thesis by Row, FolValueDef, SatRowDef, TvGridDef,
+        FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    Source: sat_read(X, g, i, s)
+    proof
+      thus thesis by Row, FolValueDef, SatRowDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    thus thesis by Bound, Source;
+  end;
+  Insert: ((i in r & s in fol_two & sat_read(X, g, i, s)) implies
+    fol_value(sat_row(X, g, r), i, s))
+  proof
+    assume Hit: i in r & s in fol_two & sat_read(X, g, i, s);
+    Stored: (ex t being set st t = s & fol_value(sat_row(X, g, r), i, t))
+    proof
+      take s;
+      thus thesis by Hit, SatRowDef, TvGridDef, FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    thus thesis by Stored;
+  end;
+  thus thesis by Recover, Insert;
+end;
+
+definition
+  let r, i, s be set;
+  private pred SatBoundDef: sat_bound(r, i, s) means i in r & s in fol_two;
+end;
+
+:: Neither bound in the separation discards an actual composite read.
+theorem SatReadBounds:
+  for V, g, X, r, i, s being set st rup_valuation(V, g) & fol_sequence(X, r) &
+    sat_read(X, g, i, s) holds i in r & s in fol_two
+proof
+  let V, g, X, r, i, s be set;
+  assume Input: rup_valuation(V, g) & fol_sequence(X, r) & sat_read(X, g, i, s);
+  Source: (ex v being set st v in lib_row_singleton(v) &
+    fol_value(X, i, v) & fol_value(g, v, s))
+  proof
+    thus thesis by Input, SatReadDef, LibRowSingletonDef;
+  end;
+  Each: (for v being set st v in lib_row_singleton(v) holds
+    (fol_value(X, i, v) & fol_value(g, v, s)) implies sat_bound(r, i, s))
+  proof
+    let v be set;
+    assume Guard: v in lib_row_singleton(v);
+    assume Reads: fol_value(X, i, v) & fol_value(g, v, s);
+    Lookup: (fol_graph(X, r) implies
+      (fol_value(X, i, v) implies i in r) &
+      ((fol_value(X, i, v) & fol_value(X, i, v)) implies v = v))
+    proof
+      thus thesis by PlanGraphLookup;
+    end;
+    Graph: fol_graph(X, r)
+    proof
+      thus thesis by Input, FolSequenceDef;
+    end;
+    Key: (ex j being set st j = i & j in r)
+    proof
+      take i;
+      thus thesis by Graph, Reads, Lookup;
+    end;
+    Values: (for a, b being set st fol_value(g, a, b) holds b in fol_two)
+    proof
+      thus thesis by Input, RupValuationDef;
+    end;
+    At: (fol_value(g, v, s) implies s in fol_two)
+    proof
+      thus thesis by Values;
+    end;
+    Index: (i in r)
+    proof
+      thus thesis by Key;
+    end;
+    Bit: (s in fol_two)
+    proof
+      thus thesis by Reads, At;
+    end;
+    thus thesis by Index, Bit, SatBoundDef;
+  end;
+  Both: sat_bound(r, i, s)
+  proof
+    thus thesis by Source, Each;
+  end;
+  thus thesis by Both, SatBoundDef;
+end;
+
+:: A fixed ID read identifies the intermediate witness in either direction.
+theorem SatReadAt:
+  for X, r, g, i, v, s being set st fol_sequence(X, r) & i in r & fol_value(X, i, v)
+  holds (sat_read(X, g, i, s) iff fol_value(g, v, s))
+proof
+  let X, r, g, i, v, s be set;
+  assume Index: fol_sequence(X, r) & i in r & fol_value(X, i, v);
+  Use: (sat_read(X, g, i, s) implies fol_value(g, v, s))
+  proof
+    assume Read: sat_read(X, g, i, s);
+    Source: (ex w being set st w in lib_row_singleton(w) &
+      fol_value(X, i, w) & fol_value(g, w, s))
+    proof
+      thus thesis by Read, SatReadDef, LibRowSingletonDef;
+    end;
+    Each: (for w being set st w in lib_row_singleton(w) holds
+      (fol_value(X, i, w) & fol_value(g, w, s)) implies fol_value(g, v, s))
+    proof
+      let w be set;
+      assume Guard: w in lib_row_singleton(w);
+      assume Reads: fol_value(X, i, w) & fol_value(g, w, s);
+      Graph: fol_graph(X, r)
+      proof
+        thus thesis by Index, FolSequenceDef;
+      end;
+      Same: (w = v)
+      proof
+        thus thesis by Index, Reads, Graph, FolGraphDef;
+      end;
+      thus thesis by Reads, Same;
+    end;
+    thus thesis by Source, Each;
+  end;
+  Supply: (fol_value(g, v, s) implies sat_read(X, g, i, s))
+  proof
+    assume Value: fol_value(g, v, s);
+    Found: (ex w being set st fol_value(X, i, w) & fol_value(g, w, s))
+    proof
+      take v;
+      thus thesis by Index, Value;
+    end;
+    thus thesis by Found, SatReadDef;
+  end;
+  thus thesis by Use, Supply;
+end;
+
+theorem SatRowExact:
+  for V, g, X, r, i, s being set st rup_valuation(V, g) & fol_sequence(X, r)
+  holds (fol_value(sat_row(X, g, r), i, s) iff sat_read(X, g, i, s))
+proof
+  let V, g, X, r, i, s be set;
+  assume Input: rup_valuation(V, g) & fol_sequence(X, r);
+  At: (fol_value(sat_row(X, g, r), i, s) iff
+    i in r & s in fol_two & sat_read(X, g, i, s))
+  proof
+    thus thesis by SatRowRead;
+  end;
+  Add: (sat_read(X, g, i, s) implies fol_value(sat_row(X, g, r), i, s))
+  proof
+    assume Both: sat_read(X, g, i, s);
+    Bound: ((rup_valuation(V, g) & fol_sequence(X, r) &
+      sat_read(X, g, i, s)) implies i in r & s in fol_two)
+    proof
+      thus thesis by SatReadBounds;
+    end;
+    Stored: (ex t being set st t = s & fol_value(sat_row(X, g, r), i, t))
+    proof
+      take s;
+      thus thesis by Input, Both, Bound, At;
+    end;
+    thus thesis by Stored;
+  end;
+  thus thesis by At, Add;
+end;
+
+definition
+  let b, i be set;
+  private pred SatSlotDef: sat_slot(b, i) means
+    (ex s being set st fol_value(b, i, s)) &
+    (for s, t being set st fol_value(b, i, s) & fol_value(b, i, t) holds s = t);
+end;
+
+:: Transfer the whole fiber of g at v, including totality and functionality.
+theorem SatRowAt:
+  for V, g, X, r, i, v being set st rup_valuation(V, g) & fol_sequence(X, r) &
+    fol_value(X, i, v) & v in V holds
+      sat_slot(sat_row(X, g, r), i) &
+      (for s being set holds (fol_value(sat_row(X, g, r), i, s) iff fol_value(g, v, s)))
+proof
+  let V, g, X, r, i, v be set;
+  assume Input: rup_valuation(V, g) & fol_sequence(X, r) & fol_value(X, i, v) & v in V;
+  Graph: fol_graph(X, r)
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Lookup: (fol_graph(X, r) implies
+    (fol_value(X, i, v) implies i in r) &
+    ((fol_value(X, i, v) & fol_value(X, i, v)) implies v = v))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Key: (i in r)
+  proof
+    thus thesis by Graph, Input, Lookup;
+  end;
+  Same: (for s being set holds (fol_value(sat_row(X, g, r), i, s) iff fol_value(g, v, s)))
+  proof
+    let s be set;
+    First: ((rup_valuation(V, g) & fol_sequence(X, r)) implies
+      (fol_value(sat_row(X, g, r), i, s) iff sat_read(X, g, i, s)))
+    proof
+      thus thesis by SatRowExact;
+    end;
+    Second: ((fol_sequence(X, r) & i in r & fol_value(X, i, v)) implies
+      (sat_read(X, g, i, s) iff fol_value(g, v, s)))
+    proof
+      thus thesis by SatReadAt;
+    end;
+    Composite: (fol_value(sat_row(X, g, r), i, s) iff sat_read(X, g, i, s))
+    proof
+      thus thesis by Input, First;
+    end;
+    Actual: (sat_read(X, g, i, s) iff fol_value(g, v, s))
+    proof
+      Position: (fol_sequence(X, r) & fol_value(X, i, v))
+      proof
+        thus thesis by Input;
+      end;
+      thus thesis by Position, Key, Second;
+    end;
+    thus thesis by Composite, Actual;
+  end;
+  Table: fol_graph(g, V)
+  proof
+    thus thesis by Input, RupValuationDef;
+  end;
+  Id: (v in V)
+  proof
+    thus thesis by Input;
+  end;
+  Source: (ex s being set st s in lib_row_singleton(s) & fol_value(g, v, s))
+  proof
+    thus thesis by Id, Table, FolGraphDef, LibRowSingletonDef;
+  end;
+  Each: (for s being set st s in lib_row_singleton(s) holds
+    fol_value(g, v, s) implies sat_slot(sat_row(X, g, r), i))
+  proof
+    let s be set;
+    assume Guard: s in lib_row_singleton(s);
+    assume Value: fol_value(g, v, s);
+    At: (fol_value(sat_row(X, g, r), i, s) iff fol_value(g, v, s))
+    proof
+      thus thesis by Same;
+    end;
+    Total: (ex z being set st fol_value(sat_row(X, g, r), i, z))
+    proof
+      take s;
+      thus thesis by Value, At;
+    end;
+    Single: (for a, b being set st fol_value(sat_row(X, g, r), i, a) &
+      fol_value(sat_row(X, g, r), i, b) holds a = b)
+    proof
+      let a, b be set;
+      assume Reads: fol_value(sat_row(X, g, r), i, a) & fol_value(sat_row(X, g, r), i, b);
+      Left: (fol_value(sat_row(X, g, r), i, a) iff fol_value(g, v, a))
+      proof
+        thus thesis by Same;
+      end;
+      Right: (fol_value(sat_row(X, g, r), i, b) iff fol_value(g, v, b))
+      proof
+        thus thesis by Same;
+      end;
+      Both: (fol_value(g, v, a) & fol_value(g, v, b))
+      proof
+        thus thesis by Reads, Left, Right;
+      end;
+      thus thesis by Id, Both, Table, FolGraphDef;
+    end;
+    thus thesis by Total, Single, SatSlotDef;
+  end;
+  Slot: sat_slot(sat_row(X, g, r), i)
+  proof
+    thus thesis by Source, Each;
+  end;
+  thus thesis by Slot, Same;
+end;
+
+definition
+  let X, V be set;
+  private pred SatIdsDef: sat_ids(X, V) means
+    for i, v being set st fol_value(X, i, v) holds v in V;
+end;
+
+:: These are the three input conditions from PlanSatExclusionTruth.
+:: No bit sequence or exclusion clause is supplied.
+theorem SatRowBits:
+  for V, g, X, r being set st rup_valuation(V, g) & fol_sequence(X, r) & sat_ids(X, V)
+  holds sat_bits(sat_row(X, g, r), r)
+proof
+  let V, g, X, r be set;
+  assume Input: rup_valuation(V, g) & fol_sequence(X, r) & sat_ids(X, V);
+  Tables: (rup_valuation(V, g) & fol_sequence(X, r))
+  proof
+    thus thesis by Input;
+  end;
+  Domain: (fol_natural(r) & fol_set_members(r))
+  proof
+    thus thesis by Tables, FolSequenceDef, FolGraphDef;
+  end;
+  Rows: (for p being object st p in sat_row(X, g, r) holds tv_row_shape(p, r))
+  proof
+    let p be object;
+    assume Member: p in sat_row(X, g, r);
+    Bound: (p in tv_grid(r, fol_two))
+    proof
+      thus thesis by Member, SatRowDef;
+    end;
+    Shape: (p in tv_grid(r, fol_two) implies tv_row_shape(p, r))
+    proof
+      thus thesis by SatGridShape;
+    end;
+    thus thesis by Bound, Shape;
+  end;
+  Values: (for i, s being set st fol_value(sat_row(X, g, r), i, s) holds s in fol_two)
+  proof
+    let i, s be set;
+    assume Read: fol_value(sat_row(X, g, r), i, s);
+    Recover: (fol_value(sat_row(X, g, r), i, s) iff
+      i in r & s in fol_two & sat_read(X, g, i, s))
+    proof
+      thus thesis by SatRowRead;
+    end;
+    thus thesis by Read, Recover;
+  end;
+  Covered: (for i, v being set st fol_value(X, i, v) holds v in V)
+  proof
+    thus thesis by Input, SatIdsDef;
+  end;
+  Keys: (for i being set st i in r holds sat_slot(sat_row(X, g, r), i))
+  proof
+    let i be set;
+    assume Key: i in r;
+    Source: (ex v being set st v in lib_row_singleton(v) & fol_value(X, i, v))
+    proof
+      thus thesis by Tables, Key, FolSequenceDef, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for v being set st v in lib_row_singleton(v) holds
+      fol_value(X, i, v) implies sat_slot(sat_row(X, g, r), i))
+    proof
+      let v be set;
+      assume Guard: v in lib_row_singleton(v);
+      assume Id: fol_value(X, i, v);
+      InRange: (fol_value(X, i, v) implies v in V)
+      proof
+        thus thesis by Covered;
+      end;
+      Slot: ((rup_valuation(V, g) & fol_sequence(X, r) &
+        fol_value(X, i, v) & v in V) implies
+          sat_slot(sat_row(X, g, r), i) &
+          (for s being set holds (fol_value(sat_row(X, g, r), i, s) iff fol_value(g, v, s))))
+      proof
+        thus thesis by SatRowAt;
+      end;
+      thus thesis by Tables, Id, InRange, Slot;
+    end;
+    thus thesis by Source, Each;
+  end;
+  Graph: fol_graph(sat_row(X, g, r), r)
+  proof
+    thus thesis by Domain, Rows, Keys, TvRowShapeDef, SatSlotDef, FolGraphDef;
+  end;
+  Row: (ex b being set st b = sat_row(X, g, r) & sat_bits(b, r))
+  proof
+    take sat_row(X, g, r);
+    thus thesis by Domain, Graph, Values, FolSequenceDef, SatBitsDef;
+  end;
+  thus thesis by Row;
+end;
+
+definition
+  let X, g, r, b be set;
+  private pred SatActualDef: sat_actual(X, g, r, b) means
+    sat_bits(b, r) &
+    (for i, s being set holds (fol_value(b, i, s) iff sat_read(X, g, i, s)));
+end;
+
+:: Compare arbitrary solutions. Neither is required to be written as sat_row.
+theorem SatActualUnique:
+  for X, g, r, b, c being set st sat_actual(X, g, r, b) & sat_actual(X, g, r, c)
+  holds b = c
+proof
+  let X, g, r, b, c be set;
+  assume Input: sat_actual(X, g, r, b) & sat_actual(X, g, r, c);
+  First: (for i, s being set holds (fol_value(b, i, s) iff sat_read(X, g, i, s)))
+  proof
+    thus thesis by Input, SatActualDef;
+  end;
+  Second: (for i, s being set holds (fol_value(c, i, s) iff sat_read(X, g, i, s)))
+  proof
+    thus thesis by Input, SatActualDef;
+  end;
+  Graphs: (fol_graph(b, r) & fol_graph(c, r))
+  proof
+    thus thesis by Input, SatActualDef, SatBitsDef, FolSequenceDef;
+  end;
+  Rows: (for i, s being set st i in r & fol_value(b, i, s) holds fol_value(c, i, s))
+  proof
+    let i, s be set;
+    assume Row: i in r & fol_value(b, i, s);
+    Left: (fol_value(b, i, s) iff sat_read(X, g, i, s))
+    proof
+      thus thesis by First;
+    end;
+    Right: (fol_value(c, i, s) iff sat_read(X, g, i, s))
+    proof
+      thus thesis by Second;
+    end;
+    thus thesis by Row, Left, Right;
+  end;
+  Transfer: lib_row_transfer(b, c, r)
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Equal: ((fol_graph(b, r) & fol_graph(c, r) & lib_row_transfer(b, c, r)) implies b = c)
+  proof
+    thus thesis by PlanGraphEquality;
+  end;
+  Common: (ex d being set st d = b & d = c)
+  proof
+    take b;
+    thus thesis by Graphs, Transfer, Equal;
+  end;
+  thus thesis by Common;
+end;
+
+:: EcSequenceMeasure enumerates complete pairs, even for repeated payloads.
+theorem SatRowFinite:
+  for V, g, X, r being set st rup_valuation(V, g) & fol_sequence(X, r) & sat_ids(X, V)
+  holds ex b being set st b = sat_row(X, g, r) & fol_finite(b) & sat_actual(X, g, r, b)
+proof
+  let V, g, X, r be set;
+  assume Input: rup_valuation(V, g) & fol_sequence(X, r) & sat_ids(X, V);
+  Make: ((rup_valuation(V, g) & fol_sequence(X, r) & sat_ids(X, V)) implies
+    sat_bits(sat_row(X, g, r), r))
+  proof
+    thus thesis by SatRowBits;
+  end;
+  Bits: sat_bits(sat_row(X, g, r), r)
+  proof
+    thus thesis by Input, Make;
+  end;
+  Seq: fol_sequence(sat_row(X, g, r), r)
+  proof
+    thus thesis by Bits, SatBitsDef;
+  end;
+  List: (fol_sequence(sat_row(X, g, r), r) implies ec_size_witness(sat_row(X, g, r), r))
+  proof
+    thus thesis by EcSequenceMeasure;
+  end;
+  Size: ec_size_witness(sat_row(X, g, r), r)
+  proof
+    thus thesis by Seq, List;
+  end;
+  Finite: fol_finite(sat_row(X, g, r))
+  proof
+    thus thesis by Size, EcSizeWitnessDef;
+  end;
+  Reads: (for i, s being set holds (fol_value(sat_row(X, g, r), i, s) iff sat_read(X, g, i, s)))
+  proof
+    let i, s be set;
+    At: ((rup_valuation(V, g) & fol_sequence(X, r)) implies
+      (fol_value(sat_row(X, g, r), i, s) iff sat_read(X, g, i, s)))
+    proof
+      thus thesis by SatRowExact;
+    end;
+    thus thesis by Input, At;
+  end;
+  take sat_row(X, g, r);
+  thus thesis by Finite, Bits, Reads, SatActualDef;
+end;
+
+:: One finite graph for all coordinates. The read equivalence also
+:: covers indices outside r. Uniqueness needs no separate finiteness guard.
+theorem SatCoordinateExistsUnique:
+  for V, g, X, r being set st rup_valuation(V, g) & fol_sequence(X, r) & sat_ids(X, V)
+  holds
+    (ex b being set st fol_finite(b) & fol_graph(b, r) & sat_bits(b, r) &
+      (for i, s being set holds (fol_value(b, i, s) iff
+        ex v being set st fol_value(X, i, v) & fol_value(g, v, s))) &
+      (for i, v, s being set st fol_value(X, i, v) & fol_value(g, v, s)
+        holds i in r & s in fol_two & fol_value(b, i, s))) &
+    (for b, c being set st sat_actual(X, g, r, b) & sat_actual(X, g, r, c) holds b = c)
+proof
+  let V, g, X, r be set;
+  assume Input: rup_valuation(V, g) & fol_sequence(X, r) & sat_ids(X, V);
+  Make: ((rup_valuation(V, g) & fol_sequence(X, r) & sat_ids(X, V)) implies
+    ex b being set st b = sat_row(X, g, r) & fol_finite(b) & sat_actual(X, g, r, b))
+  proof
+    thus thesis by SatRowFinite;
+  end;
+  Witness: (ex b being set st b = sat_row(X, g, r) & fol_finite(b) & sat_actual(X, g, r, b))
+  proof
+    thus thesis by Input, Make;
+  end;
+  Actual: sat_actual(X, g, r, sat_row(X, g, r))
+  proof
+    thus thesis by Witness;
+  end;
+  Finite: fol_finite(sat_row(X, g, r))
+  proof
+    thus thesis by Witness;
+  end;
+  Bits: sat_bits(sat_row(X, g, r), r)
+  proof
+    thus thesis by Actual, SatActualDef;
+  end;
+  Graph: fol_graph(sat_row(X, g, r), r)
+  proof
+    thus thesis by Bits, SatBitsDef, FolSequenceDef;
+  end;
+  Exact: (for i, s being set holds (fol_value(sat_row(X, g, r), i, s) iff sat_read(X, g, i, s)))
+  proof
+    thus thesis by Actual, SatActualDef;
+  end;
+  Values: (for i, v, s being set st fol_value(X, i, v) & fol_value(g, v, s)
+    holds i in r & s in fol_two & fol_value(sat_row(X, g, r), i, s))
+  proof
+    let i, v, s be set;
+    assume Reads: fol_value(X, i, v) & fol_value(g, v, s);
+    Source: (ex w being set st fol_value(X, i, w) & fol_value(g, w, s))
+    proof
+      take v;
+      thus thesis by Reads;
+    end;
+    Hit: sat_read(X, g, i, s)
+    proof
+      thus thesis by Source, SatReadDef;
+    end;
+    At: (fol_value(sat_row(X, g, r), i, s) iff sat_read(X, g, i, s))
+    proof
+      thus thesis by Exact;
+    end;
+    Bound: (fol_value(sat_row(X, g, r), i, s) iff
+      i in r & s in fol_two & sat_read(X, g, i, s))
+    proof
+      thus thesis by SatRowRead;
+    end;
+    thus thesis by Hit, At, Bound;
+  end;
+  Exists: (ex b being set st fol_finite(b) & fol_graph(b, r) & sat_bits(b, r) &
+    (for i, s being set holds (fol_value(b, i, s) iff
+      ex v being set st fol_value(X, i, v) & fol_value(g, v, s))) &
+    (for i, v, s being set st fol_value(X, i, v) & fol_value(g, v, s)
+      holds i in r & s in fol_two & fol_value(b, i, s)))
+  proof
+    take sat_row(X, g, r);
+    thus thesis by Finite, Graph, Bits, Exact, Values, SatReadDef;
+  end;
+  Unique: (for b, c being set st sat_actual(X, g, r, b) & sat_actual(X, g, r, c) holds b = c)
+  proof
+    let b, c be set;
+    thus thesis by SatActualUnique;
+  end;
+  thus thesis by Exists, Unique;
+end;
