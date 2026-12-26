@@ -1,0 +1,1170 @@
+:: ASSURE-06/v1 (#39), FOL-02/v1. See binding_finite_leaves.md for assembly.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 12-14, 16.
+import .syntax;
+import .binding;
+import ..foundation.integers;
+import ..foundation.collections;
+
+:: Each key carries its own cutoff. The graph invariant below can be
+:: maintained before we identify the final image with the given key set.
+definition
+  let a be set;
+  private pred BindingLeafKeyDef: binding_leaf_key(a) means
+    ex c, t being set st a = fol_pair(c, t) & fol_natural(c) & binding_variable(t);
+end;
+
+definition
+  let K be set;
+  private pred BindingLeafDomainDef: binding_leaf_domain(K) means
+    fol_finite(K) & (for a being set st a in K holds binding_leaf_key(a));
+end;
+
+definition
+  let n, a, v be set;
+  private pred BindingLeafValueDef: binding_leaf_value(n, a, v) means
+    for c, t being set st a = fol_pair(c, t) holds fol_shift_leaf(n, c, t, v);
+end;
+
+:: A value at a decoded key works for every decoding of that key.
+theorem BindingLeafEncode:
+  for n, a, v, c, t being set st a = fol_pair(c, t) & fol_shift_leaf(n, c, t, v)
+  holds binding_leaf_value(n, a, v)
+proof
+  let n, a, v, c, t be set;
+  assume Input: a = fol_pair(c, t) & fol_shift_leaf(n, c, t, v);
+  All: (for d, s being set st a = fol_pair(d, s) holds fol_shift_leaf(n, d, s, v))
+  proof
+    let d, s be set;
+    assume Key: a = fol_pair(d, s);
+    Decode: (fol_pair(c, t) = fol_pair(d, s) implies c = d & t = s)
+    proof
+      thus thesis by PlanPairInjective;
+    end;
+    Same: (c = d & t = s)
+    proof
+      thus thesis by Input, Key, Decode;
+    end;
+    Witness: (ex i, x being set st i = d & x = s & fol_shift_leaf(n, i, x, v))
+    proof
+      take c, t;
+      thus thesis by Input, Same;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by All, BindingLeafValueDef;
+end;
+
+definition
+  let n, a be set;
+  private pred BindingLeafReadyDef: binding_leaf_ready(n, a) means
+    ex v being set st binding_leaf_value(n, a, v);
+end;
+
+theorem BindingLeafKeyTotal:
+  for n, a being set st fol_natural(n) & binding_leaf_key(a) holds binding_leaf_ready(n, a)
+proof
+  let n, a be set;
+  assume Input: fol_natural(n) & binding_leaf_key(a);
+  Found: (ex c, t being set st c in lib_row_singleton(c) & t in pilot_members(t, t) &
+    a = fol_pair(c, t) & fol_natural(c) & binding_variable(t))
+  proof
+    thus thesis by Input, BindingLeafKeyDef, LibRowSingletonDef, PilotMembersDef;
+  end;
+  Each: (for c being set st c in lib_row_singleton(c) holds
+    for t being set st t in pilot_members(t, t) holds
+      (a = fol_pair(c, t) & fol_natural(c) & binding_variable(t)) implies binding_leaf_ready(n, a))
+  proof
+    let c be set;
+    assume Cut: c in lib_row_singleton(c);
+    let t be set;
+    assume Node: t in pilot_members(t, t);
+    assume Key: a = fol_pair(c, t) & fol_natural(c) & binding_variable(t);
+    :: Keep the whole implication together when folding the existential.
+    Total: (for p, q, r being set st fol_natural(p) & fol_natural(q) &
+      binding_variable(r) holds ex u being set st fol_shift_leaf(p, q, r, u))
+    proof
+      thus thesis by BindingShiftLeafTotal;
+    end;
+    AtKey: (fol_natural(n) & ((fol_natural(n) & fol_natural(c) & binding_variable(t))
+      implies binding_can_shift(n, c, t)))
+    proof
+      thus thesis by Input, Total, BindingCanShiftDef;
+    end;
+    Available: (binding_can_shift(n, c, t))
+    proof
+      thus thesis by AtKey, Key;
+    end;
+    Values: (ex u being set st u in lib_members(u, u) & fol_shift_leaf(n, c, t, u))
+    proof
+      thus thesis by Available, BindingCanShiftDef, LibMembersDef;
+    end;
+    Use: (for u being set st u in lib_members(u, u) holds
+      fol_shift_leaf(n, c, t, u) implies binding_leaf_ready(n, a))
+    proof
+      let u be set;
+      assume Guard: u in lib_members(u, u);
+      assume Leaf: fol_shift_leaf(n, c, t, u);
+      Encode: ((a = fol_pair(c, t) & fol_shift_leaf(n, c, t, u)) implies
+        binding_leaf_value(n, a, u))
+      proof
+        thus thesis by BindingLeafEncode;
+      end;
+      Witness: (ex v being set st binding_leaf_value(n, a, v))
+      proof
+        take u;
+        thus thesis by Leaf, Key, Encode;
+      end;
+      thus thesis by Witness, BindingLeafReadyDef;
+    end;
+    thus thesis by Values, Use;
+  end;
+  thus thesis by Found, Each;
+end;
+
+definition
+  let n, G, g be set;
+  private pred BindingLeafMapDef: binding_leaf_map(n, G, g) means
+    lib_map(g, G) & (for i, x being set st i in G & fol_value(g, i, x)
+      holds binding_leaf_value(n, i, x));
+end;
+
+theorem BindingLeafRead:
+  for n, G, g, i, x being set st binding_leaf_map(n, G, g) & i in G & fol_value(g, i, x)
+  holds binding_leaf_value(n, i, x)
+proof
+  let n, G, g, i, x be set;
+  assume Input: binding_leaf_map(n, G, g) & i in G & fol_value(g, i, x);
+  At: (i in G & ((i in G & fol_value(g, i, x)) implies binding_leaf_value(n, i, x)))
+  proof
+    thus thesis by Input, BindingLeafMapDef;
+  end;
+  Value: (ex y being set st y = x & binding_leaf_value(n, i, y))
+  proof
+    take x;
+    thus thesis by Input, At;
+  end;
+  thus thesis by Value;
+end;
+
+:: Repeated keys are written again. The new row is justified by its
+:: own leaf witness. At all other keys the Put contract recovers the old row.
+theorem BindingLeafPut:
+  for n, G, g, a, v, h, B being set st binding_leaf_map(n, G, g) &
+    binding_leaf_value(n, a, v) & lib_put(g, G, a, v, h, B)
+  holds binding_leaf_map(n, B, h)
+proof
+  let n, G, g, a, v, h, B be set;
+  assume Input: binding_leaf_map(n, G, g) & binding_leaf_value(n, a, v) &
+    lib_put(g, G, a, v, h, B);
+  Assignment: (binding_leaf_map(n, G, g))
+  proof
+    thus thesis by Input;
+  end;
+  Element: (binding_leaf_value(n, a, v))
+  proof
+    thus thesis by Input;
+  end;
+  Put: (lib_put(g, G, a, v, h, B))
+  proof
+    thus thesis by Input;
+  end;
+  Domain: (put_domain(G, a, B))
+  proof
+    thus thesis by Put, LibPutDef, PutDomainDef;
+  end;
+  Map: (lib_map(h, B))
+  proof
+    thus thesis by Put, LibPutDef;
+  end;
+  Graph: (fol_graph(h, B))
+  proof
+    thus thesis by Put, LibPutDef, LibMapDef;
+  end;
+  Stored: (fol_value(h, a, v))
+  proof
+    thus thesis by Put, LibPutDef;
+  end;
+  Range: (for i, x being set st i in B & fol_value(h, i, x) holds binding_leaf_value(n, i, x))
+  proof
+    let i, x be set;
+    assume Row: i in B & fol_value(h, i, x);
+    Written: (i = a implies binding_leaf_value(n, i, x))
+    proof
+      assume Here: i = a;
+      Same: (x = v)
+      proof
+        thus thesis by Row, Here, Stored, Graph, FolGraphDef;
+      end;
+      Value: (ex y being set st y = x & binding_leaf_value(n, i, y))
+      proof
+        take v;
+        thus thesis by Here, Same, Element;
+      end;
+      thus thesis by Value;
+    end;
+    Kept: (i <> a implies binding_leaf_value(n, i, x))
+    proof
+      assume Away: i <> a;
+      Keys: (i in B iff i in G or i = a)
+      proof
+        thus thesis by Domain, PutDomainDef;
+      end;
+      Old: (i in G)
+      proof
+        thus thesis by Row, Away, Keys;
+      end;
+      Retain: ((lib_put(g, G, a, v, h, B) & i in G & i <> a) implies
+        (fol_value(h, i, x) iff fol_value(g, i, x)))
+      proof
+        thus thesis by PlanPutRetained;
+      end;
+      Prior: (fol_value(g, i, x))
+      proof
+        thus thesis by Row, Put, Old, Away, Retain;
+      end;
+      Bound: ((binding_leaf_map(n, G, g) & i in G & fol_value(g, i, x)) implies binding_leaf_value(n, i, x))
+      proof
+        thus thesis by BindingLeafRead;
+      end;
+      thus thesis by Assignment, Old, Prior, Bound;
+    end;
+    thus thesis by Written, Kept;
+  end;
+  thus thesis by Map, Range, BindingLeafMapDef;
+end;
+
+theorem BindingLeafWrite:
+  for n, G, g, a, v being set st binding_leaf_map(n, G, g) & binding_leaf_value(n, a, v)
+  holds lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a)) &
+    binding_leaf_map(n, lib_adjoin(G, a), lib_write(g, G, a, v))
+proof
+  let n, G, g, a, v be set;
+  assume Input: binding_leaf_map(n, G, g) & binding_leaf_value(n, a, v);
+  Map: (lib_map(g, G))
+  proof
+    thus thesis by Input, BindingLeafMapDef;
+  end;
+  Write: (lib_map(g, G) implies
+    lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a)))
+  proof
+    thus thesis by PlanPutWrite;
+  end;
+  Put: (lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a)))
+  proof
+    thus thesis by Map, Write;
+  end;
+  Extend: ((binding_leaf_map(n, G, g) & binding_leaf_value(n, a, v) &
+    lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a))) implies
+    binding_leaf_map(n, lib_adjoin(G, a), lib_write(g, G, a, v)))
+  proof
+    thus thesis by BindingLeafPut;
+  end;
+  Output: (ex h being set st h = lib_write(g, G, a, v) &
+    binding_leaf_map(n, lib_adjoin(G, a), h))
+  proof
+    take lib_write(g, G, a, v);
+    thus thesis by Input, Put, Extend;
+  end;
+  thus thesis by Put, Output;
+end;
+
+definition
+  let n, B be set;
+  private pred BindingLeafAssignedDef: binding_leaf_assigned(n, B) means
+    ex g being set st binding_leaf_map(n, B, g);
+end;
+
+definition
+  let n, R, j be set;
+  private pred BindingLeafStageDef: binding_leaf_stage(n, R, j) means
+    ex B being set st B in lib_row_singleton(B) & inc_image(R, j, B) &
+      fol_set_members(B) & binding_leaf_assigned(n, B);
+end;
+
+theorem BindingLeafStageZero:
+  for n, R being set holds binding_leaf_stage(n, R, fol_zero)
+proof
+  let n, R be set;
+  Empty: (fol_sequence(fol_zero, fol_zero))
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Base: ((fol_set_members(fol_zero) & not sub_inhabited(fol_zero)) implies fol_finite(fol_zero))
+  proof
+    thus thesis by PlanFiniteEmpty;
+  end;
+  Finite: (fol_finite(fol_zero))
+  proof
+    thus thesis by Base, FolSetMembersDef, SubInhabitedDef, FolZeroDef;
+  end;
+  Map: (lib_map(fol_zero, fol_zero))
+  proof
+    thus thesis by Empty, Finite, FolSequenceDef, LibMapDef;
+  end;
+  Witness: (ex g being set st binding_leaf_map(n, fol_zero, g))
+  proof
+    take fol_zero;
+    thus thesis by Map, BindingLeafMapDef, FolZeroDef;
+  end;
+  Assigned: (binding_leaf_assigned(n, fol_zero))
+  proof
+    thus thesis by Witness, BindingLeafAssignedDef;
+  end;
+  Image: (inc_image(R, fol_zero, fol_zero))
+  proof
+    thus thesis by FolZeroDef, IncImageDef, IncListedDef;
+  end;
+  Stage: (ex B being set st B in lib_row_singleton(B) & inc_image(R, fol_zero, B) &
+    fol_set_members(B) & binding_leaf_assigned(n, B))
+  proof
+    take fol_zero;
+    thus thesis by Image, Assigned, LibRowSingletonDef, FolSetMembersDef, FolZeroDef;
+  end;
+  thus thesis by Stage, BindingLeafStageDef;
+end;
+
+theorem BindingLeafAssignedAdjoin:
+  for n, B, a, v being set st binding_leaf_assigned(n, B) & binding_leaf_value(n, a, v)
+  holds fol_set_members(lib_adjoin(B, a)) & binding_leaf_assigned(n, lib_adjoin(B, a))
+proof
+  let n, B, a, v be set;
+  assume Input: binding_leaf_assigned(n, B) & binding_leaf_value(n, a, v);
+  Found: (ex g being set st g in lib_row_singleton(g) & binding_leaf_map(n, B, g))
+  proof
+    thus thesis by Input, BindingLeafAssignedDef, LibRowSingletonDef;
+  end;
+  Each: (for g being set st g in lib_row_singleton(g) holds binding_leaf_map(n, B, g)
+    implies fol_set_members(lib_adjoin(B, a)) & binding_leaf_assigned(n, lib_adjoin(B, a)))
+  proof
+    let g be set;
+    assume Guard: g in lib_row_singleton(g);
+    assume Prior: binding_leaf_map(n, B, g);
+    Write: ((binding_leaf_map(n, B, g) & binding_leaf_value(n, a, v)) implies
+      lib_put(g, B, a, v, lib_write(g, B, a, v), lib_adjoin(B, a)) &
+      binding_leaf_map(n, lib_adjoin(B, a), lib_write(g, B, a, v)))
+    proof
+      thus thesis by BindingLeafWrite;
+    end;
+    Assignment: (binding_leaf_map(n, lib_adjoin(B, a), lib_write(g, B, a, v)))
+    proof
+      thus thesis by Prior, Input, Write;
+    end;
+    Graph: (fol_graph(lib_write(g, B, a, v), lib_adjoin(B, a)))
+    proof
+      thus thesis by Assignment, BindingLeafMapDef, LibMapDef;
+    end;
+    Sets: (fol_set_members(lib_adjoin(B, a)))
+    proof
+      thus thesis by Graph, FolGraphDef;
+    end;
+    New: (ex h being set st binding_leaf_map(n, lib_adjoin(B, a), h))
+    proof
+      take lib_write(g, B, a, v);
+      thus thesis by Assignment;
+    end;
+    thus thesis by Sets, New, BindingLeafAssignedDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem BindingLeafStageAtValue:
+  for n, R, m, j, k, a, v being set st binding_leaf_stage(n, R, j) &
+    model_listing_row(R, m, j, a) & fol_successor(j, k) & binding_leaf_value(n, a, v)
+  holds binding_leaf_stage(n, R, k)
+proof
+  let n, R, m, j, k, a, v be set;
+  assume Input: binding_leaf_stage(n, R, j) & model_listing_row(R, m, j, a) &
+    fol_successor(j, k) & binding_leaf_value(n, a, v);
+  Stage: (binding_leaf_stage(n, R, j))
+  proof
+    thus thesis by Input;
+  end;
+  Index: (fol_sequence(R, m) & j in m & fol_successor(j, k) & fol_value(R, j, a))
+  proof
+    Row: (model_listing_row(R, m, j, a) & fol_successor(j, k))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Row, ModelListingRowDef;
+  end;
+  Payload: (binding_leaf_value(n, a, v))
+  proof
+    thus thesis by Input;
+  end;
+  Found: (ex B being set st B in lib_row_singleton(B) & inc_image(R, j, B) &
+    fol_set_members(B) & binding_leaf_assigned(n, B))
+  proof
+    thus thesis by Stage, BindingLeafStageDef;
+  end;
+  Each: (for B being set st B in lib_row_singleton(B) holds
+    (inc_image(R, j, B) & fol_set_members(B) & binding_leaf_assigned(n, B)) implies binding_leaf_stage(n, R, k))
+  proof
+    let B be set;
+    assume Guard: B in lib_row_singleton(B);
+    assume Prior: inc_image(R, j, B) & fol_set_members(B) & binding_leaf_assigned(n, B);
+    Before: (inc_image(R, j, B))
+    proof
+      thus thesis by Prior;
+    end;
+    Assigned: (binding_leaf_assigned(n, B))
+    proof
+      thus thesis by Prior;
+    end;
+    Step: ((fol_sequence(R, m) & j in m & fol_successor(j, k) &
+      fol_value(R, j, a) & inc_image(R, j, B)) implies inc_image(R, k, lib_adjoin(B, a)))
+    proof
+      thus thesis by ModelListingStep;
+    end;
+    Range: (inc_image(R, k, lib_adjoin(B, a)))
+    proof
+      thus thesis by Index, Before, Step;
+    end;
+    Extend: ((binding_leaf_assigned(n, B) & binding_leaf_value(n, a, v)) implies
+      fol_set_members(lib_adjoin(B, a)) & binding_leaf_assigned(n, lib_adjoin(B, a)))
+    proof
+      thus thesis by BindingLeafAssignedAdjoin;
+    end;
+    Output: (fol_set_members(lib_adjoin(B, a)) & binding_leaf_assigned(n, lib_adjoin(B, a)))
+    proof
+      thus thesis by Assigned, Payload, Extend;
+    end;
+    Next: (ex C being set st C in lib_row_singleton(C) & inc_image(R, k, C) &
+      fol_set_members(C) & binding_leaf_assigned(n, C))
+    proof
+      take lib_adjoin(B, a);
+      thus thesis by Range, Output, LibRowSingletonDef;
+    end;
+    thus thesis by Next, BindingLeafStageDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+
+:: The current key determines its own value. No fixed output is shared
+:: between positions and no graph of choices is an input to the induction.
+theorem BindingLeafStageAtKey:
+  for n, R, m, j, k, a being set st binding_leaf_stage(n, R, j) &
+    model_listing_row(R, m, j, a) & fol_successor(j, k) & fol_natural(n) & binding_leaf_key(a)
+  holds binding_leaf_stage(n, R, k)
+proof
+  let n, R, m, j, k, a be set;
+  assume Input: binding_leaf_stage(n, R, j) & model_listing_row(R, m, j, a) &
+    fol_successor(j, k) & fol_natural(n) & binding_leaf_key(a);
+  Position: (binding_leaf_stage(n, R, j) & model_listing_row(R, m, j, a) &
+    fol_successor(j, k))
+  proof
+    thus thesis by Input;
+  end;
+  Total: ((fol_natural(n) & binding_leaf_key(a)) implies binding_leaf_ready(n, a))
+  proof
+    thus thesis by BindingLeafKeyTotal;
+  end;
+  Ready: (binding_leaf_ready(n, a))
+  proof
+    thus thesis by Input, Total;
+  end;
+  Found: (ex v being set st v in lib_row_singleton(v) & binding_leaf_value(n, a, v))
+  proof
+    thus thesis by Ready, BindingLeafReadyDef, LibRowSingletonDef;
+  end;
+  Each: (for v being set st v in lib_row_singleton(v) holds
+    binding_leaf_value(n, a, v) implies binding_leaf_stage(n, R, k))
+  proof
+    let v be set;
+    assume Guard: v in lib_row_singleton(v);
+    assume Leaf: binding_leaf_value(n, a, v);
+    Grow: ((binding_leaf_stage(n, R, j) & model_listing_row(R, m, j, a) &
+      fol_successor(j, k) & binding_leaf_value(n, a, v)) implies binding_leaf_stage(n, R, k))
+    proof
+      thus thesis by BindingLeafStageAtValue;
+    end;
+    Witness: (ex i being set st i = k & binding_leaf_stage(n, R, i))
+    proof
+      take k;
+      thus thesis by Position, Leaf, Grow;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Found, Each;
+end;
+
+definition
+  let G, R, m be set;
+  private pred BindingLeafListingDef: binding_leaf_listing(G, R, m) means
+    binding_leaf_domain(G) & fol_sequence(R, m) & inc_image(R, m, G);
+end;
+
+theorem BindingLeafStageAdvance:
+  for n, G, R, m, j, k being set st binding_leaf_stage(n, R, j) & binding_leaf_listing(G, R, m) &
+    j in m & fol_successor(j, k) & fol_natural(n) holds binding_leaf_stage(n, R, k)
+proof
+  let n, G, R, m, j, k be set;
+  assume Input: binding_leaf_stage(n, R, j) & binding_leaf_listing(G, R, m) &
+    j in m & fol_successor(j, k) & fol_natural(n);
+  Source: (binding_leaf_listing(G, R, m) & j in m)
+  proof
+    thus thesis by Input;
+  end;
+  Step: (binding_leaf_stage(n, R, j) & fol_successor(j, k) & fol_natural(n))
+  proof
+    thus thesis by Input;
+  end;
+  Key: (fol_sequence(R, m) & j in m)
+  proof
+    thus thesis by Source, BindingLeafListingDef;
+  end;
+  Domain: (binding_leaf_domain(G) & inc_image(R, m, G))
+  proof
+    thus thesis by Source, BindingLeafListingDef;
+  end;
+  Found: (ex a being set st a in lib_row_singleton(a) & fol_value(R, j, a))
+  proof
+    thus thesis by Key, FolSequenceDef, FolGraphDef, LibRowSingletonDef;
+  end;
+  Each: (for a being set st a in lib_row_singleton(a) holds
+    fol_value(R, j, a) implies binding_leaf_stage(n, R, k))
+  proof
+    let a be set;
+    assume Guard: a in lib_row_singleton(a);
+    assume Hit: fol_value(R, j, a);
+    Row: (model_listing_row(R, m, j, a))
+    proof
+      thus thesis by Key, Hit, ModelListingRowDef;
+    end;
+    Listed: (ex i being set st i in m & fol_value(R, i, a))
+    proof
+      take j;
+      thus thesis by Key, Hit;
+    end;
+    Image: (a in G iff inc_listed(R, m, a))
+    proof
+      thus thesis by Domain, IncImageDef;
+    end;
+    Occurs: (inc_listed(R, m, a))
+    proof
+      thus thesis by Listed, IncListedDef;
+    end;
+    Member: (a in G)
+    proof
+      thus thesis by Occurs, Image;
+    end;
+    Valid: (binding_leaf_key(a))
+    proof
+      thus thesis by Domain, Member, BindingLeafDomainDef;
+    end;
+    Grow: ((binding_leaf_stage(n, R, j) & model_listing_row(R, m, j, a) &
+      fol_successor(j, k) & fol_natural(n) & binding_leaf_key(a)) implies binding_leaf_stage(n, R, k))
+    proof
+      thus thesis by BindingLeafStageAtKey;
+    end;
+    thus thesis by Step, Row, Valid, Grow;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Separate only the missing lengths in the successor of m. This uses
+:: the bounded induction argument of BridgeConstruct, now for shift graphs.
+definition
+  let n, R, s be set;
+  private func BindingLeafMissingDef: binding_leaf_missing(n, R, s) -> set means
+    for p being object holds (p in it iff p in s &
+      (ex k being set st p = k & not binding_leaf_stage(n, R, k)));
+end;
+
+theorem BindingLeafAllStages:
+  for n, G, R, m being set st binding_leaf_listing(G, R, m) & fol_natural(n)
+  holds binding_leaf_stage(n, R, m)
+proof
+  let n, G, R, m be set;
+  assume Input: binding_leaf_listing(G, R, m) & fol_natural(n);
+  Natural: (fol_natural(m))
+  proof
+    thus thesis by Input, BindingLeafListingDef, FolSequenceDef;
+  end;
+  Make: (fol_natural(m) implies fol_successor(m, pilot_succ(m)))
+  proof
+    thus thesis by BridgeSuccessor;
+  end;
+  Next: (fol_successor(m, pilot_succ(m)))
+  proof
+    thus thesis by Natural, Make;
+  end;
+  Start: (binding_leaf_stage(n, R, fol_zero))
+  proof
+    thus thesis by BindingLeafStageZero;
+  end;
+  Zero: (not fol_zero in binding_leaf_missing(n, R, pilot_succ(m)))
+  proof
+    thus thesis by Start, BindingLeafMissingDef;
+  end;
+  Sub: (fol_subset(binding_leaf_missing(n, R, pilot_succ(m)), pilot_succ(m)))
+  proof
+    thus thesis by BindingLeafMissingDef, FolSubsetDef;
+  end;
+  Descent: (for k being set st k in binding_leaf_missing(n, R, pilot_succ(m)) holds
+    for j being set st j in k holds (j in m & fol_successor(j, k)) implies
+      j in binding_leaf_missing(n, R, pilot_succ(m)))
+  proof
+    let k be set;
+    assume Bad: k in binding_leaf_missing(n, R, pilot_succ(m));
+    Missing: (not binding_leaf_stage(n, R, k))
+    proof
+      thus thesis by Bad, BindingLeafMissingDef;
+    end;
+    let j be set;
+    assume Earlier: j in k;
+    assume Step: j in m & fol_successor(j, k);
+    Grow: ((binding_leaf_stage(n, R, j) & binding_leaf_listing(G, R, m) & j in m &
+      fol_successor(j, k) & fol_natural(n)) implies binding_leaf_stage(n, R, k))
+    proof
+      thus thesis by BindingLeafStageAdvance;
+    end;
+    Failure: (ex i being set st j = i & not binding_leaf_stage(n, R, i))
+    proof
+      take j;
+      thus thesis by Input, Step, Missing, Grow;
+    end;
+    thus thesis by Step, Failure, PilotSuccDef, BindingLeafMissingDef;
+  end;
+  Closed: (bridge_back(binding_leaf_missing(n, R, pilot_succ(m)), m))
+  proof
+    thus thesis by Descent, BridgeBackDef;
+  end;
+  Stop: ((fol_successor(m, pilot_succ(m)) &
+    fol_subset(binding_leaf_missing(n, R, pilot_succ(m)), pilot_succ(m)) &
+    not fol_zero in binding_leaf_missing(n, R, pilot_succ(m)) &
+    bridge_back(binding_leaf_missing(n, R, pilot_succ(m)), m)) implies
+      binding_leaf_missing(n, R, pilot_succ(m)) = fol_zero)
+  proof
+    thus thesis by BridgeInduction;
+  end;
+  Empty: (binding_leaf_missing(n, R, pilot_succ(m)) = fol_zero)
+  proof
+    thus thesis by Next, Sub, Zero, Closed, Stop;
+  end;
+  Failure: (not binding_leaf_stage(n, R, m) implies m in fol_zero)
+  proof
+    assume Absent: not binding_leaf_stage(n, R, m);
+    Witness: (ex i being set st m = i & not binding_leaf_stage(n, R, i))
+    proof
+      take m;
+      thus thesis by Absent;
+    end;
+    Member: (m in binding_leaf_missing(n, R, pilot_succ(m)))
+    proof
+      thus thesis by Witness, PilotSuccDef, BindingLeafMissingDef;
+    end;
+    thus thesis by Member, Empty;
+  end;
+  thus thesis by Failure, FolZeroDef;
+end;
+
+theorem BindingLeafFromListing:
+  for n, G, R, m being set st binding_leaf_listing(G, R, m) & fol_natural(n)
+  holds binding_leaf_assigned(n, G)
+proof
+  let n, G, R, m be set;
+  assume Input: binding_leaf_listing(G, R, m) & fol_natural(n);
+  Build: ((binding_leaf_listing(G, R, m) & fol_natural(n)) implies binding_leaf_stage(n, R, m))
+  proof
+    thus thesis by BindingLeafAllStages;
+  end;
+  Stage: (binding_leaf_stage(n, R, m))
+  proof
+    thus thesis by Input, Build;
+  end;
+  Source: (binding_leaf_domain(G) & inc_image(R, m, G))
+  proof
+    thus thesis by Input, BindingLeafListingDef;
+  end;
+  Sets: (fol_set_members(G))
+  proof
+    thus thesis by Source, BindingLeafDomainDef, FolFiniteDef;
+  end;
+  Found: (ex B being set st B in lib_row_singleton(B) & inc_image(R, m, B) &
+    fol_set_members(B) & binding_leaf_assigned(n, B))
+  proof
+    thus thesis by Stage, BindingLeafStageDef;
+  end;
+  Each: (for B being set st B in lib_row_singleton(B) holds
+    (inc_image(R, m, B) & fol_set_members(B) & binding_leaf_assigned(n, B)) implies binding_leaf_assigned(n, G))
+  proof
+    let B be set;
+    assume Guard: B in lib_row_singleton(B);
+    assume Prior: inc_image(R, m, B) & fol_set_members(B) & binding_leaf_assigned(n, B);
+    Images: (inc_image(R, m, B) & inc_image(R, m, G) & fol_set_members(B))
+    proof
+      thus thesis by Prior, Source;
+    end;
+    Equal: ((fol_set_members(B) & fol_set_members(G) &
+      inc_image(R, m, B) & inc_image(R, m, G)) implies B = G)
+    proof
+      thus thesis by ModelListingEquality;
+    end;
+    Same: (B = G)
+    proof
+      thus thesis by Images, Sets, Equal;
+    end;
+    Target: (ex A being set st A = G & binding_leaf_assigned(n, A))
+    proof
+      take B;
+      thus thesis by Same, Prior;
+    end;
+    thus thesis by Target;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem BindingLeafMapExists:
+  for n, G being set st binding_leaf_domain(G) & fol_natural(n) holds binding_leaf_assigned(n, G)
+proof
+  let n, G be set;
+  assume Input: binding_leaf_domain(G) & fol_natural(n);
+  Finite: (fol_finite(G))
+  proof
+    thus thesis by Input, BindingLeafDomainDef;
+  end;
+  Listing: (ex R, m being set st R in lib_row_singleton(R) &
+    m in pilot_members(m, m) & fol_sequence(R, m) & inc_image(R, m, G))
+  proof
+    thus thesis by Finite, FolFiniteDef, LibRowSingletonDef, PilotMembersDef, IncImageDef, IncListedDef;
+  end;
+  Each: (for R being set st R in lib_row_singleton(R) holds
+    for m being set st m in pilot_members(m, m) holds
+      (fol_sequence(R, m) & inc_image(R, m, G)) implies binding_leaf_assigned(n, G))
+  proof
+    let R be set;
+    assume GraphGuard: R in lib_row_singleton(R);
+    let m be set;
+    assume LengthGuard: m in pilot_members(m, m);
+    assume Rows: fol_sequence(R, m) & inc_image(R, m, G);
+    Source: (binding_leaf_listing(G, R, m))
+    proof
+      thus thesis by Input, Rows, BindingLeafListingDef;
+    end;
+    Build: ((binding_leaf_listing(G, R, m) & fol_natural(n)) implies binding_leaf_assigned(n, G))
+    proof
+      thus thesis by BindingLeafFromListing;
+    end;
+    Witness: (ex A being set st A = G & binding_leaf_assigned(n, A))
+    proof
+      take G;
+      thus thesis by Input, Source, Build;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Listing, Each;
+end;
+
+:: These two clauses are exactly the lookup and object clauses in FolShiftDef.
+definition
+  let n, K, E be set;
+  private pred BindingLeafGraphDef: binding_leaf_graph(n, K, E) means
+    fol_graph(E, K) &
+    (for c, t, u being set st fol_value(E, fol_pair(c, t), u)
+      holds fol_shift_leaf(n, c, t, u)) &
+    (for z being object st z in E holds ex c, t, u being set st
+      z = fol_pair(fol_pair(c, t), u));
+end;
+
+definition
+  let z be object;
+  private pred BindingLeafShapeDef: binding_leaf_shape(z) means
+    ex c, t, u being set st z = fol_pair(fol_pair(c, t), u);
+end;
+
+definition
+  let E be set;
+  private pred BindingLeafRowsDef: binding_leaf_rows(E) means
+    for z being object st z in E holds binding_leaf_shape(z);
+end;
+
+:: Shape is a statement about each object of E, even before any lookup.
+theorem BindingLeafRows:
+  for K, E being set st binding_leaf_domain(K) & fol_graph(E, K) holds binding_leaf_rows(E)
+proof
+  let K, E be set;
+  assume Input: binding_leaf_domain(K) & fol_graph(E, K);
+  Rows: (for z being object st z in E holds binding_leaf_shape(z))
+  proof
+    let z be object;
+    assume Member: z in E;
+    Found: (ex a, v being set st a in K & v in lib_row_singleton(v) & z = fol_pair(a, v))
+    proof
+      thus thesis by Input, Member, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for a being set st a in K holds for v being set st v in lib_row_singleton(v)
+      holds z = fol_pair(a, v) implies binding_leaf_shape(z))
+    proof
+      let a be set;
+      assume Key: a in K;
+      let v be set;
+      assume Guard: v in lib_row_singleton(v);
+      assume Row: z = fol_pair(a, v);
+      Valid: (binding_leaf_key(a))
+      proof
+        thus thesis by Input, Key, BindingLeafDomainDef;
+      end;
+      Parts: (ex c, t being set st c in lib_row_singleton(c) & t in pilot_members(t, t) &
+        a = fol_pair(c, t) & fol_natural(c) & binding_variable(t))
+      proof
+        thus thesis by Valid, BindingLeafKeyDef, LibRowSingletonDef, PilotMembersDef;
+      end;
+      Shape: (for c being set st c in lib_row_singleton(c) holds
+        for t being set st t in pilot_members(t, t) holds
+          a = fol_pair(c, t) implies binding_leaf_shape(z))
+      proof
+        let c be set;
+        assume Cut: c in lib_row_singleton(c);
+        let t be set;
+        assume Node: t in pilot_members(t, t);
+        assume Code: a = fol_pair(c, t);
+        Triple: (ex i, x, y being set st z = fol_pair(fol_pair(i, x), y))
+        proof
+          take c, t, v;
+          thus thesis by Row, Code;
+        end;
+        thus thesis by Triple, BindingLeafShapeDef;
+      end;
+      thus thesis by Parts, Shape;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Rows, BindingLeafRowsDef;
+end;
+
+:: Discharge the domain guard on reads, including unused entries.
+theorem BindingLeafLookup:
+  for n, K, E, c, t, u being set st binding_leaf_map(n, K, E) &
+    fol_value(E, fol_pair(c, t), u) holds fol_shift_leaf(n, c, t, u)
+proof
+  let n, K, E, c, t, u be set;
+  assume Input: binding_leaf_map(n, K, E) & fol_value(E, fol_pair(c, t), u);
+  Graph: (fol_graph(E, K))
+  proof
+    thus thesis by Input, BindingLeafMapDef, LibMapDef;
+  end;
+  Lookup: (fol_graph(E, K) implies
+    (fol_value(E, fol_pair(c, t), u) implies fol_pair(c, t) in K) &
+    ((fol_value(E, fol_pair(c, t), u) & fol_value(E, fol_pair(c, t), u)) implies u = u))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Key: (fol_pair(c, t) in K)
+  proof
+    thus thesis by Input, Graph, Lookup;
+  end;
+  Read: ((binding_leaf_map(n, K, E) & fol_pair(c, t) in K &
+    fol_value(E, fol_pair(c, t), u)) implies binding_leaf_value(n, fol_pair(c, t), u))
+  proof
+    thus thesis by BindingLeafRead;
+  end;
+  Value: (binding_leaf_value(n, fol_pair(c, t), u))
+  proof
+    thus thesis by Input, Key, Read;
+  end;
+  :: Expose the implication at a variable key before specializing it.
+  Decode: (for a being set st a = fol_pair(c, t) holds
+    binding_leaf_value(n, a, u) implies fol_shift_leaf(n, c, t, u))
+  proof
+    let a be set;
+    assume Code: a = fol_pair(c, t);
+    assume Valid: binding_leaf_value(n, a, u);
+    Instance: (binding_leaf_value(n, a, u) &
+      (a = fol_pair(c, t) implies fol_shift_leaf(n, c, t, u)))
+    proof
+      thus thesis by Valid, BindingLeafValueDef;
+    end;
+    thus thesis by Instance, Code;
+  end;
+  At: (fol_pair(c, t) = fol_pair(c, t) implies
+    binding_leaf_value(n, fol_pair(c, t), u) implies fol_shift_leaf(n, c, t, u))
+  proof
+    thus thesis by Decode;
+  end;
+  Witness: (ex v being set st v = u & fol_shift_leaf(n, c, t, v))
+  proof
+    take u;
+    thus thesis by At, Value;
+  end;
+  thus thesis by Witness;
+end;
+
+theorem BindingLeafCertificate:
+  for n, K, E being set st binding_leaf_domain(K) & binding_leaf_map(n, K, E)
+  holds binding_leaf_graph(n, K, E)
+proof
+  let n, K, E be set;
+  assume Input: binding_leaf_domain(K) & binding_leaf_map(n, K, E);
+  Graph: (fol_graph(E, K))
+  proof
+    thus thesis by Input, BindingLeafMapDef, LibMapDef;
+  end;
+  Reads: (for c, t, u being set st fol_value(E, fol_pair(c, t), u)
+    holds fol_shift_leaf(n, c, t, u))
+  proof
+    let c, t, u be set;
+    assume Row: fol_value(E, fol_pair(c, t), u);
+    Apply: ((binding_leaf_map(n, K, E) & fol_value(E, fol_pair(c, t), u))
+      implies fol_shift_leaf(n, c, t, u))
+    proof
+      thus thesis by BindingLeafLookup;
+    end;
+    thus thesis by Input, Row, Apply;
+  end;
+  All: ((binding_leaf_domain(K) & fol_graph(E, K)) implies binding_leaf_rows(E))
+  proof
+    thus thesis by BindingLeafRows;
+  end;
+  Rows: (binding_leaf_rows(E))
+  proof
+    thus thesis by Input, Graph, All;
+  end;
+  Witness: (ex T being set st T = E & binding_leaf_graph(n, K, T))
+  proof
+    take E;
+    thus thesis by Graph, Reads, Rows, BindingLeafGraphDef, BindingLeafRowsDef, BindingLeafShapeDef;
+  end;
+  thus thesis by Witness;
+end;
+
+theorem BindingLeafAgreement:
+  for n, K, E, F, c, t, u, v being set st binding_leaf_graph(n, K, E) &
+    binding_leaf_graph(n, K, F) & fol_value(E, fol_pair(c, t), u) &
+    fol_value(F, fol_pair(c, t), v) holds u = v
+proof
+  let n, K, E, F, c, t, u, v be set;
+  assume Input: binding_leaf_graph(n, K, E) & binding_leaf_graph(n, K, F) &
+    fol_value(E, fol_pair(c, t), u) & fol_value(F, fol_pair(c, t), v);
+  Left: (binding_leaf_graph(n, K, E))
+  proof
+    thus thesis by Input;
+  end;
+  Right: (binding_leaf_graph(n, K, F))
+  proof
+    thus thesis by Input;
+  end;
+  First: (fol_graph(E, K) & (fol_value(E, fol_pair(c, t), u)
+    implies fol_shift_leaf(n, c, t, u)))
+  proof
+    thus thesis by Left, BindingLeafGraphDef;
+  end;
+  Second: (fol_graph(F, K) & (fol_value(F, fol_pair(c, t), v)
+    implies fol_shift_leaf(n, c, t, v)))
+  proof
+    thus thesis by Right, BindingLeafGraphDef;
+  end;
+  Rows: (fol_value(E, fol_pair(c, t), u) & fol_value(F, fol_pair(c, t), v))
+  proof
+    thus thesis by Input;
+  end;
+  Images: (fol_shift_leaf(n, c, t, u) & fol_shift_leaf(n, c, t, v))
+  proof
+    thus thesis by Rows, First, Second;
+  end;
+  Compare: ((fol_shift_leaf(n, c, t, u) & fol_shift_leaf(n, c, t, v)) implies u = v)
+  proof
+    thus thesis by BindingShiftLeafUnique;
+  end;
+  Common: (ex w being set st w = u & w = v)
+  proof
+    take u;
+    thus thesis by Images, Compare;
+  end;
+  thus thesis by Common;
+end;
+
+:: Look up the other graph at the same key. No agreement of the two
+:: enumerations or of intermediate writes is required.
+theorem BindingLeafTransfer:
+  for n, K, E, F, a, u being set st binding_leaf_graph(n, K, E) &
+    binding_leaf_graph(n, K, F) & a in K & binding_leaf_key(a) & fol_value(E, a, u)
+  holds fol_value(F, a, u)
+proof
+  let n, K, E, F, a, u be set;
+  assume Input: binding_leaf_graph(n, K, E) & binding_leaf_graph(n, K, F) &
+    a in K & binding_leaf_key(a) & fol_value(E, a, u);
+  Both: (binding_leaf_graph(n, K, E) & binding_leaf_graph(n, K, F))
+  proof
+    thus thesis by Input;
+  end;
+  Target: (fol_graph(F, K) & a in K)
+  proof
+    thus thesis by Input, BindingLeafGraphDef;
+  end;
+  Source: (binding_leaf_key(a) & fol_value(E, a, u))
+  proof
+    thus thesis by Input;
+  end;
+  Parts: (ex c, t being set st c in lib_row_singleton(c) & t in pilot_members(t, t) &
+    a = fol_pair(c, t) & fol_natural(c) & binding_variable(t))
+  proof
+    thus thesis by Source, BindingLeafKeyDef, LibRowSingletonDef, PilotMembersDef;
+  end;
+  Found: (ex v being set st v in lib_members(v, v) & fol_value(F, a, v))
+  proof
+    thus thesis by Target, FolGraphDef, LibMembersDef;
+  end;
+  Each: (for c being set st c in lib_row_singleton(c) holds
+    for t being set st t in pilot_members(t, t) holds
+      a = fol_pair(c, t) implies fol_value(F, a, u))
+  proof
+    let c be set;
+    assume Cut: c in lib_row_singleton(c);
+    let t be set;
+    assume Node: t in pilot_members(t, t);
+    assume Code: a = fol_pair(c, t);
+    Read: (fol_value(E, fol_pair(c, t), u))
+    proof
+      thus thesis by Source, Code;
+    end;
+    Other: (for v being set st v in lib_members(v, v) holds
+      fol_value(F, a, v) implies fol_value(F, a, u))
+    proof
+      let v be set;
+      assume Guard: v in lib_members(v, v);
+      assume Hit: fol_value(F, a, v);
+      Second: (fol_value(F, fol_pair(c, t), v))
+      proof
+        thus thesis by Hit, Code;
+      end;
+      Rule: ((binding_leaf_graph(n, K, E) & binding_leaf_graph(n, K, F) &
+        fol_value(E, fol_pair(c, t), u) & fol_value(F, fol_pair(c, t), v)) implies u = v)
+      proof
+        thus thesis by BindingLeafAgreement;
+      end;
+      Same: (u = v)
+      proof
+        thus thesis by Both, Read, Second, Rule;
+      end;
+      Copy: (ex w being set st w = u & fol_value(F, a, w))
+      proof
+        take v;
+        thus thesis by Hit, Same;
+      end;
+      thus thesis by Copy;
+    end;
+    thus thesis by Found, Other;
+  end;
+  thus thesis by Parts, Each;
+end;
+
+theorem BindingLeafGraphUnique:
+  for n, K, E, F being set st binding_leaf_domain(K) &
+    binding_leaf_graph(n, K, E) & binding_leaf_graph(n, K, F) holds E = F
+proof
+  let n, K, E, F be set;
+  assume Input: binding_leaf_domain(K) & binding_leaf_graph(n, K, E) & binding_leaf_graph(n, K, F);
+  Domain: (binding_leaf_domain(K))
+  proof
+    thus thesis by Input;
+  end;
+  Both: (binding_leaf_graph(n, K, E) & binding_leaf_graph(n, K, F))
+  proof
+    thus thesis by Input;
+  end;
+  Graphs: (fol_graph(E, K) & fol_graph(F, K))
+  proof
+    thus thesis by Both, BindingLeafGraphDef;
+  end;
+  Rows: (for a, u being set st a in K & fol_value(E, a, u) holds fol_value(F, a, u))
+  proof
+    let a, u be set;
+    assume Row: a in K & fol_value(E, a, u);
+    Key: (binding_leaf_key(a))
+    proof
+      thus thesis by Domain, Row, BindingLeafDomainDef;
+    end;
+    Copy: ((binding_leaf_graph(n, K, E) & binding_leaf_graph(n, K, F) &
+      a in K & binding_leaf_key(a) & fol_value(E, a, u)) implies fol_value(F, a, u))
+    proof
+      thus thesis by BindingLeafTransfer;
+    end;
+    thus thesis by Both, Row, Key, Copy;
+  end;
+  Transfer: (lib_row_transfer(E, F, K))
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Equal: ((fol_graph(E, K) & fol_graph(F, K) & lib_row_transfer(E, F, K)) implies E = F)
+  proof
+    thus thesis by PlanGraphEquality;
+  end;
+  Common: (ex T being set st T = E & T = F)
+  proof
+    take E;
+    thus thesis by Graphs, Transfer, Equal;
+  end;
+  thus thesis by Common;
+end;
+
+definition
+  let n, K be set;
+  private pred BindingLeafExistsDef: binding_leaf_exists(n, K) means
+    ex E being set st binding_leaf_graph(n, K, E);
+end;
+
+:: No listing, graph, shift trace or output value occurs among the inputs.
+theorem BindingShiftLeafGraphExistsUnique:
+  for n, K being set st fol_natural(n) & binding_leaf_domain(K)
+  holds (ex E being set st binding_leaf_graph(n, K, E)) &
+    (for E, F being set st binding_leaf_graph(n, K, E) & binding_leaf_graph(n, K, F) holds E = F)
+proof
+  let n, K be set;
+  assume Input: fol_natural(n) & binding_leaf_domain(K);
+  Domain: (binding_leaf_domain(K))
+  proof
+    thus thesis by Input;
+  end;
+  Exists: (ex E being set st binding_leaf_graph(n, K, E))
+  proof
+    Build: ((binding_leaf_domain(K) & fol_natural(n)) implies binding_leaf_assigned(n, K))
+    proof
+      thus thesis by BindingLeafMapExists;
+    end;
+    Assigned: (binding_leaf_assigned(n, K))
+    proof
+      thus thesis by Input, Domain, Build;
+    end;
+    Found: (ex g being set st g in lib_row_singleton(g) & binding_leaf_map(n, K, g))
+    proof
+      thus thesis by Assigned, BindingLeafAssignedDef, LibRowSingletonDef;
+    end;
+    Each: (for g being set st g in lib_row_singleton(g) holds
+      binding_leaf_map(n, K, g) implies binding_leaf_exists(n, K))
+    proof
+      let g be set;
+      assume Guard: g in lib_row_singleton(g);
+      assume Map: binding_leaf_map(n, K, g);
+      Complete: ((binding_leaf_domain(K) & binding_leaf_map(n, K, g))
+        implies binding_leaf_graph(n, K, g))
+      proof
+        thus thesis by BindingLeafCertificate;
+      end;
+      Witness: (ex E being set st binding_leaf_graph(n, K, E))
+      proof
+        take g;
+        thus thesis by Domain, Map, Complete;
+      end;
+      thus thesis by Witness, BindingLeafExistsDef;
+    end;
+    Result: (binding_leaf_exists(n, K))
+    proof
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Result, BindingLeafExistsDef;
+  end;
+  Unique: (for E, F being set st binding_leaf_graph(n, K, E) &
+    binding_leaf_graph(n, K, F) holds E = F)
+  proof
+    let E, F be set;
+    assume Tables: binding_leaf_graph(n, K, E) & binding_leaf_graph(n, K, F);
+    Law: ((binding_leaf_domain(K) & binding_leaf_graph(n, K, E) &
+      binding_leaf_graph(n, K, F)) implies E = F)
+    proof
+      thus thesis by BindingLeafGraphUnique;
+    end;
+    thus thesis by Domain, Tables, Law;
+  end;
+  thus thesis by Exists, Unique;
+end;
