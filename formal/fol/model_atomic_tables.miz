@@ -1,0 +1,316 @@
+:: FOL-03/v1, #39. Same-entry assembly and scope in model_atomic_tables.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: R fixes a child index for each position before g and b vary.
+definition
+  let C, D, R, H, i, n, T be set;
+  private func AtomicTableDef: atomic_table(C, D, R, H, i, n, T) -> set means
+    for z being object holds z in it iff z in C &
+      (ex g, b being set st z = lib_code(g, b) &
+        model_arguments(D, R, H, i, g, b, n) in T);
+end;
+
+theorem AtomicLookup:
+  for C, D, R, H, i, n, T, g, b being set holds
+    (fol_pair(g, b) in atomic_table(C, D, R, H, i, n, T) iff
+      fol_pair(g, b) in C & model_arguments(D, R, H, i, g, b, n) in T)
+  by AtomicTableDef, LibCodeDef, LibMembersDef, FolPairDef;
+
+theorem ModelAtomicTable:
+  for C, D, G, d, R, H, i, n, T being set st eval_space(D, G, d, C)
+  holds ex V being set st V = atomic_table(C, D, R, H, i, n, T) &
+    fol_semantic_table(D, G, d, fol_one, V)
+proof
+  let C, D, G, d, R, H, i, n, T be set;
+  assume Space: eval_space(D, G, d, C);
+  Rows: (for z being object st z in atomic_table(C, D, R, H, i, n, T) holds
+    eval_environment(z, D, G, d))
+  proof
+    let z be object;
+    assume Member: z in atomic_table(C, D, R, H, i, n, T);
+    Included: (z in C)
+    proof
+      thus thesis by Member, AtomicTableDef;
+    end;
+    Law: (z in C iff eval_environment(z, D, G, d))
+    proof
+      thus thesis by Space, EvalSpaceDef;
+    end;
+    thus thesis by Included, Law;
+  end;
+  take atomic_table(C, D, R, H, i, n, T);
+  thus thesis by Rows, EvalEnvironmentDef, FolSemanticTableDef;
+end;
+
+:: At an arbitrary pair recover the environment guard as well as the test.
+theorem ModelAtomicLookup:
+  for C, D, G, d, R, H, i, n, T, g, b being set st eval_space(D, G, d, C)
+  holds (fol_pair(g, b) in atomic_table(C, D, R, H, i, n, T) iff
+    fol_environment(D, G, d, g, b) & model_arguments(D, R, H, i, g, b, n) in T)
+proof
+  let C, D, G, d, R, H, i, n, T, g, b be set;
+  assume Space: eval_space(D, G, d, C);
+  Code: (lib_code(g, b) in C iff eval_environment(lib_code(g, b), D, G, d))
+  proof
+    thus thesis by Space, EvalSpaceDef;
+  end;
+  Decode: (eval_environment(lib_code(g, b), D, G, d) iff fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by EvalEnvironmentDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Key: (fol_pair(g, b) in C iff fol_environment(D, G, d, g, b))
+  proof
+    Same: (fol_pair(g, b) in C iff lib_code(g, b) in C)
+    proof
+      thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    thus thesis by Same, Code, Decode;
+  end;
+  Read: (fol_pair(g, b) in atomic_table(C, D, R, H, i, n, T) iff
+    fol_pair(g, b) in C & model_arguments(D, R, H, i, g, b, n) in T)
+  proof
+    thus thesis by AtomicLookup;
+  end;
+  Witness: (ex V being set st V = atomic_table(C, D, R, H, i, n, T) &
+    (fol_pair(g, b) in V iff fol_environment(D, G, d, g, b) &
+      model_arguments(D, R, H, i, g, b, n) in T))
+  proof
+    take atomic_table(C, D, R, H, i, n, T);
+    thus thesis by Key, Read;
+  end;
+  thus thesis by Witness;
+end;
+
+:: The table is independent of the environment. Only the tuple varies.
+theorem ModelAtomicReads:
+  for C, D, G, E, H, i, d, g, b, a, n, T being set st
+    eval_space(D, G, d, C) & model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & model_children(E, i, d, a, n)
+  holds ex V, r being set st
+    V = atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T) &
+    r = model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n, r) &
+    (fol_pair(g, b) in V iff r in T) &
+    (fol_table_value(V, fol_one, g, b, fol_one) iff r in T) &
+    (fol_table_value(V, fol_one, g, b, fol_zero) iff not r in T)
+proof
+  let C, D, G, E, H, i, d, g, b, a, n, T be set;
+  assume Input: eval_space(D, G, d, C) & model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & model_children(E, i, d, a, n);
+  Rule: ((model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, i, d, a, n)) implies fol_semantic_args(D, E, H, i, d, g, b, a, n,
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)))
+  proof
+    thus thesis by ModelConstructArguments;
+  end;
+  Args: fol_semantic_args(D, E, H, i, d, g, b, a, n,
+    model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n))
+  proof
+    thus thesis by Input, Rule;
+  end;
+  Member: (fol_pair(g, b) in atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T)
+    iff model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) in T)
+  proof
+    Lookup: (eval_space(D, G, d, C) implies
+      (fol_pair(g, b) in atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T)
+        iff fol_environment(D, G, d, g, b) &
+          model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) in T))
+    proof
+      thus thesis by ModelAtomicLookup;
+    end;
+    thus thesis by Input, Lookup;
+  end;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  One: (fol_table_value(atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T),
+    fol_one, g, b, fol_one) iff model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) in T)
+  proof
+    Read: (fol_table_value(atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T),
+      fol_one, g, b, fol_one) iff
+        fol_pair(g, b) in atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T))
+    proof
+      thus thesis by Distinct, FolTableValueDef;
+    end;
+    thus thesis by Read, Member;
+  end;
+  Zero: (fol_table_value(atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T),
+    fol_one, g, b, fol_zero) iff not model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) in T)
+  proof
+    Read: (fol_table_value(atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T),
+      fol_one, g, b, fol_zero) iff
+        not fol_pair(g, b) in atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T))
+    proof
+      thus thesis by Distinct, FolTableValueDef;
+    end;
+    thus thesis by Read, Member;
+  end;
+  take atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T),
+    model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n);
+  thus thesis by Args, Member, One, Zero;
+end;
+
+:: The first disjunct of FolTruthClauseDef, with the two fields D and P.
+:: Introduction needs neither prior agreement nor uniqueness of the lookup.
+definition
+  let D, P, E, H, i, d, g, b, t be set;
+  private pred AtomicMatrixDef: atomic_matrix(D, P, E, H, i, d, g, b, t) means
+    ex p, a, n, r, T being set st t = fol_atom(p, a) &
+      fol_sequence(a, n) & fol_value(P, p, T) &
+      fol_semantic_args(D, E, H, i, d, g, b, a, n, r) & r in T;
+end;
+
+theorem ModelAtomicWitness:
+  for C, D, G, E, H, i, d, g, b, P, p, a, n, T, t being set st
+    eval_space(D, G, d, C) & model_earlier(D, G, E, H, i, d) &
+    model_children(E, i, d, a, n) & t = fol_atom(p, a) &
+    fol_value(P, p, T) & fol_predicate_extension(D, n, T) &
+    fol_pair(g, b) in atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T)
+  holds atomic_matrix(D, P, E, H, i, d, g, b, t)
+proof
+  let C, D, G, E, H, i, d, g, b, P, p, a, n, T, t be set;
+  assume Input: eval_space(D, G, d, C) & model_earlier(D, G, E, H, i, d) &
+    model_children(E, i, d, a, n) & t = fol_atom(p, a) &
+    fol_value(P, p, T) & fol_predicate_extension(D, n, T) &
+    fol_pair(g, b) in atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T);
+  Present: (eval_space(D, G, d, C) &
+    fol_pair(g, b) in atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T))
+  proof
+    thus thesis by Input;
+  end;
+  Earlier: (model_earlier(D, G, E, H, i, d) & model_children(E, i, d, a, n))
+  proof
+    thus thesis by Input;
+  end;
+  Symbol: (t = fol_atom(p, a) & fol_value(P, p, T))
+  proof
+    thus thesis by Input;
+  end;
+  Lookup: (eval_space(D, G, d, C) implies
+    (fol_pair(g, b) in atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T)
+      iff fol_environment(D, G, d, g, b) &
+        model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) in T))
+  proof
+    thus thesis by ModelAtomicLookup;
+  end;
+  Hit: (fol_environment(D, G, d, g, b) &
+    model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) in T)
+  proof
+    thus thesis by Present, Lookup;
+  end;
+  Source: fol_sequence(a, n)
+  proof
+    thus thesis by Earlier, ModelChildrenDef;
+  end;
+  Rule: ((model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, i, d, a, n)) implies fol_semantic_args(D, E, H, i, d, g, b, a, n,
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)))
+  proof
+    thus thesis by ModelConstructArguments;
+  end;
+  Args: fol_semantic_args(D, E, H, i, d, g, b, a, n,
+    model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n))
+  proof
+    thus thesis by Earlier, Hit, Rule;
+  end;
+  Witness: (ex q, c, m, r, W being set st t = fol_atom(q, c) &
+    fol_sequence(c, m) & fol_value(P, q, W) &
+    fol_semantic_args(D, E, H, i, d, g, b, c, m, r) & r in W)
+  proof
+    take p, a, n, model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n), T;
+    thus thesis by Symbol, Source, Args, Hit;
+  end;
+  thus thesis by Witness, AtomicMatrixDef;
+end;
+
+:: Compare this actual table with any semantic arguments from another
+:: prefix. For duplicate rows within this prefix take F = E, J = H, k = i.
+theorem ModelAtomicComparison:
+  for C, D, G, E, H, i, F, J, k, d, g, b, a, n, s, P, A, p, T, W being set st
+    eval_space(D, G, d, C) & model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & model_children(E, i, d, a, n) &
+    model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+    fol_semantic_args(D, F, J, k, d, g, b, a, n, s) &
+    fol_graph(P, A) & fol_value(P, p, T) & fol_value(P, p, W)
+  holds ex V being set st V = atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T) &
+    model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) = s &
+    T = W & (fol_pair(g, b) in V iff s in W)
+proof
+  let C, D, G, E, H, i, F, J, k, d, g, b, a, n, s, P, A, p, T, W be set;
+  assume Input: eval_space(D, G, d, C) & model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & model_children(E, i, d, a, n) &
+    model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+    fol_semantic_args(D, F, J, k, d, g, b, a, n, s) &
+    fol_graph(P, A) & fol_value(P, p, T) & fol_value(P, p, W);
+  Coverage: (model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, i, d, a, n))
+  proof
+    thus thesis by Input;
+  end;
+  Construct: ((model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, i, d, a, n)) implies fol_semantic_args(D, E, H, i, d, g, b, a, n,
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)))
+  proof
+    thus thesis by ModelConstructArguments;
+  end;
+  Args: fol_semantic_args(D, E, H, i, d, g, b, a, n,
+    model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n))
+  proof
+    thus thesis by Coverage, Construct;
+  end;
+  Data: (model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n,
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)) &
+    fol_semantic_args(D, F, J, k, d, g, b, a, n, s))
+  proof
+    thus thesis by Input, Args;
+  end;
+  Rule: ((model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n,
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)) &
+    fol_semantic_args(D, F, J, k, d, g, b, a, n, s)) implies
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) = s)
+  proof
+    thus thesis by ModelSemanticArgsAgreement;
+  end;
+  Tuple: (model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) = s)
+  proof
+    thus thesis by Data, Rule;
+  end;
+  Lookups: (fol_graph(P, A) & fol_value(P, p, T) & fol_value(P, p, W))
+  proof
+    thus thesis by Input;
+  end;
+  Functionality: (fol_graph(P, A) implies (fol_value(P, p, T) implies p in A) &
+    ((fol_value(P, p, T) & fol_value(P, p, W)) implies T = W))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Extension: (T = W)
+  proof
+    thus thesis by Lookups, Functionality;
+  end;
+  Truth: (model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) in T iff s in W)
+  proof
+    thus thesis by Tuple, Extension;
+  end;
+  Key: (eval_space(D, G, d, C) & fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by Input;
+  end;
+  Member: (fol_pair(g, b) in atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T)
+    iff model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) in T)
+  proof
+    Lookup: (eval_space(D, G, d, C) implies
+      (fol_pair(g, b) in atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T)
+        iff fol_environment(D, G, d, g, b) &
+          model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) in T))
+    proof
+      thus thesis by ModelAtomicLookup;
+    end;
+    thus thesis by Key, Lookup;
+  end;
+  take atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T);
+  thus thesis by Tuple, Extension, Truth, Member;
+end;
