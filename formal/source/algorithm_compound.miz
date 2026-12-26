@@ -1,0 +1,168 @@
+:: #39 SRC-07/v1. Local compound VC constructions, comparison excerpts.
+:: Spec 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 13, 16 and 20.
+:: See algorithm_compound.md for the exact spans and limits of each check.
+import ..fol.syntax;
+
+definition
+  let A, B be set;
+  func AlgUnionDef: alg_union(A, B) -> set means
+    for x being object holds (x in it iff x in A or x in B);
+end;
+
+definition
+  func AlgTagSkipDef: alg_tag_skip -> set equals
+    {fol_zero};
+end;
+
+definition
+  func AlgTagAssignDef: alg_tag_assign -> set equals
+    {alg_tag_skip};
+end;
+
+definition
+  func AlgTagAssertDef: alg_tag_assert -> set equals
+    {alg_tag_assign};
+end;
+
+definition
+  func AlgTagPickDef: alg_tag_pick -> set equals
+    {alg_tag_assert};
+end;
+
+definition
+  func AlgTagReturnDef: alg_tag_return -> set equals
+    {alg_tag_pick};
+end;
+
+definition
+  func AlgTagFailDef: alg_tag_fail -> set equals
+    {alg_tag_return};
+end;
+
+definition
+  func AlgTagBreakDef: alg_tag_break -> set equals
+    {alg_tag_fail};
+end;
+
+definition
+  func AlgTagContinueDef: alg_tag_continue -> set equals
+    {alg_tag_break};
+end;
+
+definition
+  func AlgTagSeqDef: alg_tag_seq -> set equals
+    {alg_tag_continue};
+end;
+
+definition
+  func AlgTagIfDef: alg_tag_if -> set equals
+    {alg_tag_seq};
+end;
+
+definition
+  let c, d be set;
+  func AlgSeqDef: alg_seq(c, d) -> set equals
+    fol_pair(alg_tag_seq, fol_pair(c, fol_pair(d, fol_zero)));
+end;
+
+definition
+  let p, c, d be set;
+  func AlgIfDef: alg_if(p, c, d) -> set equals
+    fol_pair(alg_tag_if, fol_pair(p, fol_pair(c, fol_pair(d, fol_zero))));
+end;
+
+definition
+  struct AlgContract where
+    field variables -> set;
+    field mutable -> set;
+    field result_id -> set;
+    field state_guard -> set;
+    field precondition -> set;
+    field postcondition -> set;
+    field nat_symbol -> set;
+    field less_symbol -> set;
+  end;
+end;
+
+definition
+  let G, c, n, b, d, w, Q be set;
+  func AlgVcRowDef: alg_vc_row(G, c, n, b, d, w, Q) -> set equals
+    fol_pair(G, fol_pair(c, fol_pair(n, fol_pair(b, fol_pair(d, fol_pair(w, Q))))));
+end;
+
+definition
+  let D, i, G, c, n, b, d, w, Q be set;
+  pred AlgVcPriorDef: alg_vc_prior(D, i, G, c, n, b, d, w, Q) means
+    ex j being set st j in i & fol_value(D, j, alg_vc_row(G, c, n, b, d, w, Q));
+end;
+
+definition
+  let S be FolSignature;
+  let H be AlgContract;
+  let D, i, G, c, n, b, d, w, Q be set;
+  pred AlgVcCompoundDef: alg_vc_compound(S, H, D, i, G, c, n, b, d, w, Q) means
+    (ex u, v, a, A, B being set st c = alg_seq(u, v) &
+      alg_vc_prior(D, i, G, v, n, b, d, a, B) &
+      alg_vc_prior(D, i, G, u, a, b, d, w, A) & Q = alg_union(A, B)) or
+    (ex p, u, v, a, h, A, B being set st c = alg_if(p, u, v) &
+      alg_vc_prior(D, i, G, u, n, b, d, a, A) &
+      alg_vc_prior(D, i, G, v, n, b, d, h, B) &
+      w = fol_and(fol_imp(p, a), fol_imp(fol_not(p), h)) & Q = alg_union(A, B));
+end;
+
+definition
+  let x, y, z be set;
+  func SrcSeq3Def: src_seq3(x, y, z) -> set equals
+    {fol_pair(fol_zero, x), fol_pair(fol_one, y), fol_pair(fol_two, z)};
+end;
+
+:: Section table
+:: Use m = h for sequencing and m = n for branching. Both children
+:: retain b and d. The parent at 2 carries all auxiliary obligations.
+theorem AlgVcJoinRows:
+  for G, u, m, b, d, a, A, v, n, h, B, c, w being set holds
+    ex D being set st
+      D = src_seq3(alg_vc_row(G, u, m, b, d, a, A),
+        alg_vc_row(G, v, n, b, d, h, B),
+        alg_vc_row(G, c, n, b, d, w, alg_union(A, B))) &
+      alg_vc_prior(D, fol_two, G, u, m, b, d, a, A) &
+      alg_vc_prior(D, fol_two, G, v, n, b, d, h, B) &
+      fol_value(D, fol_two, alg_vc_row(G, c, n, b, d, w, alg_union(A, B))) &
+      (for q being object holds (q in alg_union(A, B) iff q in A or q in B))
+proof
+  let G, u, m, b, d, a, A, v, n, h, B, c, w be set;
+  Keys: (fol_zero in fol_two & fol_one in fol_two)
+  proof
+    Both: (fol_zero in {fol_zero, fol_one} & fol_one in {fol_zero, fol_one})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Both, FolTwoDef;
+  end;
+  Left: (ex j being set st j in fol_two &
+    fol_value({fol_pair(fol_zero, alg_vc_row(G, u, m, b, d, a, A)),
+      fol_pair(fol_one, alg_vc_row(G, v, n, b, d, h, B)),
+      fol_pair(fol_two, alg_vc_row(G, c, n, b, d, w, alg_union(A, B)))},
+      j, alg_vc_row(G, u, m, b, d, a, A)))
+  proof
+    take fol_zero;
+    thus thesis by Keys, FolValueDef;
+  end;
+  Right: (ex j being set st j in fol_two &
+    fol_value({fol_pair(fol_zero, alg_vc_row(G, u, m, b, d, a, A)),
+      fol_pair(fol_one, alg_vc_row(G, v, n, b, d, h, B)),
+      fol_pair(fol_two, alg_vc_row(G, c, n, b, d, w, alg_union(A, B)))},
+      j, alg_vc_row(G, v, n, b, d, h, B)))
+  proof
+    take fol_one;
+    thus thesis by Keys, FolValueDef;
+  end;
+  Cover: (for q being object holds (q in alg_union(A, B) iff q in A or q in B))
+  proof
+    thus thesis by AlgUnionDef;
+  end;
+  take {fol_pair(fol_zero, alg_vc_row(G, u, m, b, d, a, A)),
+    fol_pair(fol_one, alg_vc_row(G, v, n, b, d, h, B)),
+    fol_pair(fol_two, alg_vc_row(G, c, n, b, d, w, alg_union(A, B)))};
+  thus thesis by Left, Right, Cover, SrcSeq3Def, AlgVcPriorDef, FolValueDef;
+end;
