@@ -1,0 +1,1201 @@
+:: Formal #39 B, FOL-02/v1. Append after binding_formula.miz in the
+:: binding_results entry. All witnesses below come from the supplied run.
+:: No existence or signature-dependent formation claim.
+
+definition
+  let E, c, t, u be set;
+  private pred BindingLeafReadDef: binding_leaf_read(E, c, t, u) means
+    binding_variable(t) & fol_value(E, fol_pair(c, t), u);
+end;
+
+definition
+  let E be set;
+  private pred BindingFixedLeavesDef: binding_fixed_leaves(E) means
+    for c, t, u being set st binding_leaf_read(E, c, t, u) holds u = t;
+end;
+
+:: Quantify over every sort and cutoff, including a binder's successor.
+definition
+  let D, i be set;
+  private pred BindingFixedPriorDef: binding_fixed_prior(D, i) means
+    for s, c, t, u being set st fol_rewrite_prior(D, i, s, c, t, u) holds u = t;
+end;
+
+:: The actual paired reads at each index suffice even with repeated values.
+theorem BindingFixedArguments:
+  for D, i, c, a, b, n being set st binding_fixed_prior(D, i) &
+    binding_args(D, i, c, a, b, n) holds b = a
+proof
+  let D, i, c, a, b, n be set;
+  assume Input: binding_fixed_prior(D, i) & binding_args(D, i, c, a, b, n);
+  Earlier: binding_fixed_prior(D, i)
+  proof
+    thus thesis by Input;
+  end;
+  Args: binding_args(D, i, c, a, b, n)
+  proof
+    thus thesis by Input;
+  end;
+  Graphs: (fol_graph(b, n) & fol_graph(a, n))
+  proof
+    thus thesis by Args, BindingArgsDef, FolSequenceDef;
+  end;
+  Rows: (for j, z being set st j in n & fol_value(b, j, z) holds fol_value(a, j, z))
+  proof
+    let j, z be set;
+    assume Stored: j in n & fol_value(b, j, z);
+    Pair: (ex t, u being set st t in lib_row_singleton(t) & u in lib_members(u, u) &
+      binding_slot(D, i, c, a, b, j, t, u))
+    proof
+      thus thesis by Args, Stored, BindingArgsDef, LibRowSingletonDef, LibMembersDef;
+    end;
+    Each: (for t being set st t in lib_row_singleton(t) holds
+      for u being set st u in lib_members(u, u) holds
+        binding_slot(D, i, c, a, b, j, t, u) implies fol_value(a, j, z))
+    proof
+      let t be set;
+      assume Left: t in lib_row_singleton(t);
+      let u be set;
+      assume Right: u in lib_members(u, u);
+      assume Slot: binding_slot(D, i, c, a, b, j, t, u);
+      Value: fol_value(b, j, u)
+      proof
+        thus thesis by Slot, BindingSlotDef;
+      end;
+      Same: (u = z)
+      proof
+        thus thesis by Graphs, Value, Stored, FolGraphDef;
+      end;
+      Prior: fol_rewrite_prior(D, i, fol_zero, c, t, u)
+      proof
+        thus thesis by Slot, BindingSlotDef;
+      end;
+      Apply: (binding_fixed_prior(D, i) &
+        (fol_rewrite_prior(D, i, fol_zero, c, t, u) implies u = t))
+      proof
+        thus thesis by Earlier, BindingFixedPriorDef;
+      end;
+      Fixed: (u = t)
+      proof
+        thus thesis by Prior, Apply;
+      end;
+      Result: (ex x being set st x = z & fol_value(a, j, x))
+      proof
+        take t;
+        thus thesis by Same, Fixed, Slot, BindingSlotDef;
+      end;
+      thus thesis by Result;
+    end;
+    thus thesis by Pair, Each;
+  end;
+  Transfer: lib_row_transfer(b, a, n)
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Equal: (fol_graph(b, n) & fol_graph(a, n) & lib_row_transfer(b, a, n) implies b = a)
+  proof
+    thus thesis by PlanGraphEquality;
+  end;
+  thus thesis by Graphs, Transfer, Equal;
+end;
+
+theorem BindingRewriteArgsIdentity:
+  for D, i, c, a, b being set st binding_fixed_prior(D, i) &
+    fol_rewrite_args(D, i, c, a, b) holds b = a
+proof
+  let D, i, c, a, b be set;
+  assume Input: binding_fixed_prior(D, i) & fol_rewrite_args(D, i, c, a, b);
+  Data: (ex n being set st n in lib_row_singleton(n) & binding_args(D, i, c, a, b, n))
+  proof
+    thus thesis by Input, FolRewriteArgsDef, LibRowSingletonDef, BindingArgsDef, BindingSlotDef;
+  end;
+  Each: (for n being set st n in lib_row_singleton(n) holds binding_args(D, i, c, a, b, n) implies b = a)
+  proof
+    let n be set;
+    assume Guard: n in lib_row_singleton(n);
+    assume Args: binding_args(D, i, c, a, b, n);
+    Law: (binding_fixed_prior(D, i) & binding_args(D, i, c, a, b, n) implies b = a)
+    proof
+      thus thesis by BindingFixedArguments;
+    end;
+    Common: (ex B being set st B = b & B = a)
+    proof
+      take b;
+      thus thesis by Input, Args, Law;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Data, Each;
+end;
+
+:: Recover the actual input guard even for unused graph entries.
+theorem BindingShiftInput:
+  for n, c, t, u being set st fol_shift_leaf(n, c, t, u)
+    holds fol_natural(n) & fol_natural(c) & binding_variable(t)
+proof
+  let n, c, t, u be set;
+  assume Leaf: fol_shift_leaf(n, c, t, u);
+  Law: (fol_shift_leaf(n, c, t, u) iff fol_natural(n) & fol_natural(c) &
+    binding_shift_left(n, c, t, u))
+  proof
+    thus thesis by FolShiftLeafDef, BindingShiftLeftDef, LibRowSingletonDef,
+      BindingKeepDef, BindingIndexDef, BindingLiftDef, BindingEndpointDef;
+  end;
+  Choice: binding_shift_left(n, c, t, u)
+  proof
+    thus thesis by Leaf, Law;
+  end;
+  Each: (for k being set st k in lib_row_singleton(k) holds
+    (binding_keep(t, u, k) or binding_index(n, c, t, u, k)) implies binding_variable(t))
+  proof
+    let k be set;
+    assume Guard: k in lib_row_singleton(k);
+    assume Row: binding_keep(t, u, k) or binding_index(n, c, t, u, k);
+    Free: (binding_keep(t, u, k) implies fol_natural(k) & t = fol_free(k))
+    proof
+      thus thesis by BindingKeepDef;
+    end;
+    Bound: (binding_index(n, c, t, u, k) implies fol_natural(k) & t = fol_bound(k))
+    proof
+      thus thesis by BindingIndexDef;
+    end;
+    Code: (ex a being set st fol_natural(a) & (t = fol_free(a) or t = fol_bound(a)))
+    proof
+      take k;
+      thus thesis by Row, Free, Bound;
+    end;
+    thus thesis by Code, BindingVariableDef;
+  end;
+  Source: binding_variable(t)
+  proof
+    thus thesis by Choice, Each, BindingShiftLeftDef;
+  end;
+  thus thesis by Leaf, Law, Source;
+end;
+
+:: The lookup clause of FolShiftDef, with no restriction to reachable keys.
+definition
+  let E, n be set;
+  private pred BindingShiftEntriesDef: binding_shift_entries(E, n) means
+    for c, t, u being set st fol_value(E, fol_pair(c, t), u) holds fol_shift_leaf(n, c, t, u);
+end;
+
+theorem BindingZeroShiftEntries:
+  for E, c, t, u being set st binding_shift_entries(E, fol_zero) &
+    fol_value(E, fol_pair(c, t), u) holds fol_natural(c) & binding_variable(t) & u = t
+proof
+  let E, c, t, u be set;
+  assume Data: binding_shift_entries(E, fol_zero) & fol_value(E, fol_pair(c, t), u);
+  Table: binding_shift_entries(E, fol_zero)
+  proof
+    thus thesis by Data;
+  end;
+  Read: fol_value(E, fol_pair(c, t), u)
+  proof
+    thus thesis by Data;
+  end;
+  AtKey: (binding_shift_entries(E, fol_zero) &
+    (fol_value(E, fol_pair(c, t), u) implies fol_shift_leaf(fol_zero, c, t, u)))
+  proof
+    thus thesis by Table, BindingShiftEntriesDef;
+  end;
+  Leaf: fol_shift_leaf(fol_zero, c, t, u)
+  proof
+    thus thesis by Read, AtKey;
+  end;
+  Input: (fol_shift_leaf(fol_zero, c, t, u) implies
+    fol_natural(fol_zero) & fol_natural(c) & binding_variable(t))
+  proof
+    thus thesis by BindingShiftInput;
+  end;
+  Guards: (fol_natural(c) & binding_variable(t))
+  proof
+    thus thesis by Leaf, Input;
+  end;
+  Fixed: (fol_natural(c) & binding_variable(t) implies
+    (fol_shift_leaf(fol_zero, c, t, u) iff u = t))
+  proof
+    thus thesis by BindingShiftLeafZeroIff;
+  end;
+  Common: (ex v being set st v = u & v = t)
+  proof
+    take u;
+    thus thesis by Guards, Leaf, Fixed;
+  end;
+  thus thesis by Guards, Common;
+end;
+
+theorem BindingAppIdentity:
+  for D, i, c, t, u being set st binding_fixed_prior(D, i) &
+    binding_app_case(D, i, c, t, u) holds u = t
+proof
+  let D, i, c, t, u be set;
+  assume Input: binding_fixed_prior(D, i) & binding_app_case(D, i, c, t, u);
+  Earlier: binding_fixed_prior(D, i)
+  proof
+    thus thesis by Input;
+  end;
+  Data: binding_app_case(D, i, c, t, u)
+  proof
+    thus thesis by Input;
+  end;
+  Each: (for h being set st h in lib_row_singleton(h) holds
+    for a being set st a in lib_members(a, a) holds
+    for b being set st b in lib_members(b, fol_zero) holds
+      binding_application(D, i, c, t, u, h, a, b) implies u = t)
+  proof
+    let h be set;
+    assume One: h in lib_row_singleton(h);
+    let a be set;
+    assume Two: a in lib_members(a, a);
+    let b be set;
+    assume Three: b in lib_members(b, fol_zero);
+    assume Row: binding_application(D, i, c, t, u, h, a, b);
+    Shape: (t = fol_app(h, a) & u = fol_app(h, b))
+    proof
+      thus thesis by Row, BindingApplicationDef;
+    end;
+    Args: fol_rewrite_args(D, i, c, a, b)
+    proof
+      thus thesis by Row, BindingApplicationDef;
+    end;
+    Apply: (binding_fixed_prior(D, i) & fol_rewrite_args(D, i, c, a, b) implies b = a)
+    proof
+      thus thesis by BindingRewriteArgsIdentity;
+    end;
+    Fixed: (b = a)
+    proof
+      thus thesis by Earlier, Args, Apply;
+    end;
+    Common: (ex w being set st u = w & t = w)
+    proof
+      take fol_app(h, b);
+      Output: (u = fol_app(h, b))
+      proof
+        thus thesis by Shape;
+      end;
+      Source: (t = fol_app(h, a))
+      proof
+        thus thesis by Shape;
+      end;
+      thus thesis by Output, Source, Fixed;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Data, Each, BindingAppCaseDef;
+end;
+
+theorem BindingAtomIdentity:
+  for D, i, c, t, u being set st binding_fixed_prior(D, i) &
+    binding_atom_case(D, i, c, t, u) holds u = t
+proof
+  let D, i, c, t, u be set;
+  assume Input: binding_fixed_prior(D, i) & binding_atom_case(D, i, c, t, u);
+  Earlier: binding_fixed_prior(D, i)
+  proof
+    thus thesis by Input;
+  end;
+  Data: binding_atom_case(D, i, c, t, u)
+  proof
+    thus thesis by Input;
+  end;
+  Each: (for h being set st h in lib_row_singleton(h) holds
+    for a being set st a in lib_members(a, a) holds
+    for b being set st b in lib_members(b, fol_zero) holds
+      binding_atom(D, i, c, t, u, h, a, b) implies u = t)
+  proof
+    let h be set;
+    assume One: h in lib_row_singleton(h);
+    let a be set;
+    assume Two: a in lib_members(a, a);
+    let b be set;
+    assume Three: b in lib_members(b, fol_zero);
+    assume Row: binding_atom(D, i, c, t, u, h, a, b);
+    Shape: (t = fol_atom(h, a) & u = fol_atom(h, b))
+    proof
+      thus thesis by Row, BindingAtomDef;
+    end;
+    Args: fol_rewrite_args(D, i, c, a, b)
+    proof
+      thus thesis by Row, BindingAtomDef;
+    end;
+    Apply: (binding_fixed_prior(D, i) & fol_rewrite_args(D, i, c, a, b) implies b = a)
+    proof
+      thus thesis by BindingRewriteArgsIdentity;
+    end;
+    Fixed: (b = a)
+    proof
+      thus thesis by Earlier, Args, Apply;
+    end;
+    Common: (ex w being set st u = w & t = w)
+    proof
+      take fol_atom(h, b);
+      Output: (u = fol_atom(h, b))
+      proof
+        thus thesis by Shape;
+      end;
+      Source: (t = fol_atom(h, a))
+      proof
+        thus thesis by Shape;
+      end;
+      thus thesis by Output, Source, Fixed;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Data, Each, BindingAtomCaseDef;
+end;
+
+
+:: A displaced bound variable still has a bound code at the actual
+:: arithmetic endpoint. No naturalness premise on the test code b.
+theorem BindingLiftExcludesFree:
+  for n, k, u, b being set st binding_lift(n, k, u) holds u <> fol_free(b)
+proof
+  let n, k, u, b be set;
+  assume Lift: binding_lift(n, k, u);
+  Data: (ex j being set st j in lib_row_singleton(j) & binding_endpoint(n, k, u, j))
+  proof
+    thus thesis by Lift, BindingLiftDef, LibRowSingletonDef;
+  end;
+  Each: (for j being set st j in lib_row_singleton(j) holds
+    binding_endpoint(n, k, u, j) implies u <> fol_free(b))
+  proof
+    let j be set;
+    assume Guard: j in lib_row_singleton(j);
+    assume Row: binding_endpoint(n, k, u, j);
+    Code: (u = fol_bound(j))
+    proof
+      thus thesis by Row, BindingEndpointDef;
+    end;
+    Law: (((u = fol_free(b) & u = fol_free(j)) implies b = j) &
+      ((u = fol_bound(b) & u = fol_bound(j)) implies b = j) &
+      (u = fol_free(b) implies u <> fol_bound(j)))
+    proof
+      thus thesis by BindingVariableCodes;
+    end;
+    Miss: (ex x being set st x = u & x <> fol_free(b))
+    proof
+      take u;
+      thus thesis by Code, Law;
+    end;
+    thus thesis by Miss;
+  end;
+  thus thesis by Data, Each;
+end;
+
+theorem BindingShiftFreeCode:
+  for n, c, t, u, b being set st fol_shift_leaf(n, c, t, u) holds
+    (u = fol_free(b) iff t = fol_free(b))
+proof
+  let n, c, t, u, b be set;
+  assume Leaf: fol_shift_leaf(n, c, t, u);
+  Law: (fol_shift_leaf(n, c, t, u) iff fol_natural(n) & fol_natural(c) &
+    binding_shift_left(n, c, t, u))
+  proof
+    thus thesis by FolShiftLeafDef, BindingShiftLeftDef, LibRowSingletonDef,
+      BindingKeepDef, BindingIndexDef, BindingLiftDef, BindingEndpointDef;
+  end;
+  Choice: binding_shift_left(n, c, t, u)
+  proof
+    thus thesis by Leaf, Law;
+  end;
+  Each: (for k being set st k in lib_row_singleton(k) holds
+    (binding_keep(t, u, k) or binding_index(n, c, t, u, k)) implies
+      (u = fol_free(b) iff t = fol_free(b)))
+  proof
+    let k be set;
+    assume Guard: k in lib_row_singleton(k);
+    assume Row: binding_keep(t, u, k) or binding_index(n, c, t, u, k);
+    Same: (binding_keep(t, u, k) implies u = t)
+    proof
+      thus thesis by BindingKeepDef;
+    end;
+    Bound: (binding_index(n, c, t, u, k) implies t <> fol_free(b) & u <> fol_free(b))
+    proof
+      assume Index: binding_index(n, c, t, u, k);
+      Code: (t = fol_bound(k))
+      proof
+        thus thesis by Index, BindingIndexDef;
+      end;
+      Apart: (((t = fol_free(b) & t = fol_free(k)) implies b = k) &
+        ((t = fol_bound(b) & t = fol_bound(k)) implies b = k) &
+        (t = fol_free(b) implies t <> fol_bound(k)))
+      proof
+        thus thesis by BindingVariableCodes;
+      end;
+      Source: (t <> fol_free(b))
+      proof
+        thus thesis by Code, Apart;
+      end;
+      Cases: (u = t or binding_lift(n, k, u))
+      proof
+        thus thesis by Index, BindingIndexDef;
+      end;
+      Move: (binding_lift(n, k, u) implies u <> fol_free(b))
+      proof
+        thus thesis by BindingLiftExcludesFree;
+      end;
+      Output: (ex x being set st x = u & x <> fol_free(b))
+      proof
+        take u;
+        thus thesis by Cases, Move, Source;
+      end;
+      thus thesis by Source, Output;
+    end;
+    thus thesis by Row, Same, Bound;
+  end;
+  thus thesis by Choice, Each, BindingShiftLeftDef;
+end;
+
+theorem BindingEqIdentity:
+  for D, i, c, t, u being set st binding_fixed_prior(D, i) &
+    binding_eq_case(D, i, c, t, u) holds u = t
+proof
+  let D, i, c, t, u be set;
+  assume Input: binding_fixed_prior(D, i) & binding_eq_case(D, i, c, t, u);
+  Earlier: binding_fixed_prior(D, i)
+  proof
+    thus thesis by Input;
+  end;
+  Data: binding_eq_case(D, i, c, t, u)
+  proof
+    thus thesis by Input;
+  end;
+  Each: (for v being set st v in lib_row_singleton(v) holds
+    for w being set st w in lib_members(w, w) holds
+    for x being set st x in lib_members(x, fol_zero) holds
+    for y being set st y in lib_members(y, fol_one) holds
+      binding_equation(D, i, c, t, u, v, w, x, y) implies u = t)
+  proof
+    let v be set;
+    assume One: v in lib_row_singleton(v);
+    let w be set;
+    assume Two: w in lib_members(w, w);
+    let x be set;
+    assume Three: x in lib_members(x, fol_zero);
+    let y be set;
+    assume Four: y in lib_members(y, fol_one);
+    assume Row: binding_equation(D, i, c, t, u, v, w, x, y);
+    Left: fol_rewrite_prior(D, i, fol_zero, c, v, x)
+    proof
+      thus thesis by Row, BindingEquationDef;
+    end;
+    AtLeft: (binding_fixed_prior(D, i) &
+      (fol_rewrite_prior(D, i, fol_zero, c, v, x) implies x = v))
+    proof
+      thus thesis by Earlier, BindingFixedPriorDef;
+    end;
+    FixedLeft: (x = v)
+    proof
+      thus thesis by Left, AtLeft;
+    end;
+    Right: fol_rewrite_prior(D, i, fol_zero, c, w, y)
+    proof
+      thus thesis by Row, BindingEquationDef;
+    end;
+    AtRight: (binding_fixed_prior(D, i) &
+      (fol_rewrite_prior(D, i, fol_zero, c, w, y) implies y = w))
+    proof
+      thus thesis by Earlier, BindingFixedPriorDef;
+    end;
+    FixedRight: (y = w)
+    proof
+      thus thesis by Right, AtRight;
+    end;
+    Shape: ((t = fol_eq(v, w) & u = fol_eq(x, y)))
+    proof
+      thus thesis by Row, BindingEquationDef;
+    end;
+    Caseeq: ((t = fol_eq(v, w) & u = fol_eq(x, y)) implies u = t)
+    proof
+      assume Codes: t = fol_eq(v, w) & u = fol_eq(x, y);
+      Common: (ex z being set st u = z & t = z)
+      proof
+        take fol_eq(x, y);
+        thus thesis by Codes, FixedLeft, FixedRight;
+      end;
+      thus thesis by Common;
+    end;
+    Result: (ex z being set st z = u & z = t)
+    proof
+      take u;
+      thus thesis by Shape, Caseeq;
+    end;
+    thus thesis by Result;
+  end;
+  thus thesis by Data, Each, BindingEqCaseDef;
+end;
+
+theorem BindingNegIdentity:
+  for D, i, c, t, u being set st binding_fixed_prior(D, i) &
+    binding_neg_case(D, i, c, t, u) holds u = t
+proof
+  let D, i, c, t, u be set;
+  assume Input: binding_fixed_prior(D, i) & binding_neg_case(D, i, c, t, u);
+  Earlier: binding_fixed_prior(D, i)
+  proof
+    thus thesis by Input;
+  end;
+  Data: binding_neg_case(D, i, c, t, u)
+  proof
+    thus thesis by Input;
+  end;
+  Each: (for x being set st x in lib_row_singleton(x) holds
+    for y being set st y in lib_members(y, y) holds
+      binding_negation(D, i, c, t, u, x, y) implies u = t)
+  proof
+    let x be set;
+    assume One: x in lib_row_singleton(x);
+    let y be set;
+    assume Two: y in lib_members(y, y);
+    assume Row: binding_negation(D, i, c, t, u, x, y);
+    Left: fol_rewrite_prior(D, i, fol_one, c, x, y)
+    proof
+      thus thesis by Row, BindingNegationDef;
+    end;
+    AtLeft: (binding_fixed_prior(D, i) &
+      (fol_rewrite_prior(D, i, fol_one, c, x, y) implies y = x))
+    proof
+      thus thesis by Earlier, BindingFixedPriorDef;
+    end;
+    FixedLeft: (y = x)
+    proof
+      thus thesis by Left, AtLeft;
+    end;
+    Shape: ((t = fol_not(x) & u = fol_not(y)))
+    proof
+      thus thesis by Row, BindingNegationDef;
+    end;
+    Casenot: ((t = fol_not(x) & u = fol_not(y)) implies u = t)
+    proof
+      assume Codes: t = fol_not(x) & u = fol_not(y);
+      Common: (ex z being set st u = z & t = z)
+      proof
+        take fol_not(y);
+        thus thesis by Codes, FixedLeft;
+      end;
+      thus thesis by Common;
+    end;
+    Result: (ex z being set st z = u & z = t)
+    proof
+      take u;
+      thus thesis by Shape, Casenot;
+    end;
+    thus thesis by Result;
+  end;
+  thus thesis by Data, Each, BindingNegCaseDef;
+end;
+
+theorem BindingBinaryIdentity:
+  for D, i, c, t, u being set st binding_fixed_prior(D, i) &
+    binding_binary_case(D, i, c, t, u) holds u = t
+proof
+  let D, i, c, t, u be set;
+  assume Input: binding_fixed_prior(D, i) & binding_binary_case(D, i, c, t, u);
+  Earlier: binding_fixed_prior(D, i)
+  proof
+    thus thesis by Input;
+  end;
+  Data: binding_binary_case(D, i, c, t, u)
+  proof
+    thus thesis by Input;
+  end;
+  Each: (for v being set st v in lib_row_singleton(v) holds
+    for w being set st w in lib_members(w, w) holds
+    for x being set st x in lib_members(x, fol_zero) holds
+    for y being set st y in lib_members(y, fol_one) holds
+      binding_connective(D, i, c, t, u, v, w, x, y) implies u = t)
+  proof
+    let v be set;
+    assume One: v in lib_row_singleton(v);
+    let w be set;
+    assume Two: w in lib_members(w, w);
+    let x be set;
+    assume Three: x in lib_members(x, fol_zero);
+    let y be set;
+    assume Four: y in lib_members(y, fol_one);
+    assume Row: binding_connective(D, i, c, t, u, v, w, x, y);
+    Left: fol_rewrite_prior(D, i, fol_one, c, v, x)
+    proof
+      thus thesis by Row, BindingConnectiveDef;
+    end;
+    AtLeft: (binding_fixed_prior(D, i) &
+      (fol_rewrite_prior(D, i, fol_one, c, v, x) implies x = v))
+    proof
+      thus thesis by Earlier, BindingFixedPriorDef;
+    end;
+    FixedLeft: (x = v)
+    proof
+      thus thesis by Left, AtLeft;
+    end;
+    Right: fol_rewrite_prior(D, i, fol_one, c, w, y)
+    proof
+      thus thesis by Row, BindingConnectiveDef;
+    end;
+    AtRight: (binding_fixed_prior(D, i) &
+      (fol_rewrite_prior(D, i, fol_one, c, w, y) implies y = w))
+    proof
+      thus thesis by Earlier, BindingFixedPriorDef;
+    end;
+    FixedRight: (y = w)
+    proof
+      thus thesis by Right, AtRight;
+    end;
+    Shape: ((t = fol_and(v, w) & u = fol_and(x, y)) or
+      (t = fol_or(v, w) & u = fol_or(x, y)) or
+      (t = fol_imp(v, w) & u = fol_imp(x, y)) or
+      (t = fol_iff(v, w) & u = fol_iff(x, y)))
+    proof
+      thus thesis by Row, BindingConnectiveDef, BindingConnectiveCodesDef;
+    end;
+    Caseand: ((t = fol_and(v, w) & u = fol_and(x, y)) implies u = t)
+    proof
+      assume Codes: t = fol_and(v, w) & u = fol_and(x, y);
+      Common: (ex z being set st u = z & t = z)
+      proof
+        take fol_and(x, y);
+        thus thesis by Codes, FixedLeft, FixedRight;
+      end;
+      thus thesis by Common;
+    end;
+    Caseor: ((t = fol_or(v, w) & u = fol_or(x, y)) implies u = t)
+    proof
+      assume Codes: t = fol_or(v, w) & u = fol_or(x, y);
+      Common: (ex z being set st u = z & t = z)
+      proof
+        take fol_or(x, y);
+        thus thesis by Codes, FixedLeft, FixedRight;
+      end;
+      thus thesis by Common;
+    end;
+    Caseimp: ((t = fol_imp(v, w) & u = fol_imp(x, y)) implies u = t)
+    proof
+      assume Codes: t = fol_imp(v, w) & u = fol_imp(x, y);
+      Common: (ex z being set st u = z & t = z)
+      proof
+        take fol_imp(x, y);
+        thus thesis by Codes, FixedLeft, FixedRight;
+      end;
+      thus thesis by Common;
+    end;
+    Caseiff: ((t = fol_iff(v, w) & u = fol_iff(x, y)) implies u = t)
+    proof
+      assume Codes: t = fol_iff(v, w) & u = fol_iff(x, y);
+      Common: (ex z being set st u = z & t = z)
+      proof
+        take fol_iff(x, y);
+        thus thesis by Codes, FixedLeft, FixedRight;
+      end;
+      thus thesis by Common;
+    end;
+    Result: (ex z being set st z = u & z = t)
+    proof
+      take u;
+      thus thesis by Shape, Caseand, Caseor, Caseimp, Caseiff;
+    end;
+    thus thesis by Result;
+  end;
+  thus thesis by Data, Each, BindingBinaryCaseDef;
+end;
+
+theorem BindingQuantifiedIdentity:
+  for D, i, c, t, u being set st binding_fixed_prior(D, i) &
+    binding_quantified_case(D, i, c, t, u) holds u = t
+proof
+  let D, i, c, t, u be set;
+  assume Input: binding_fixed_prior(D, i) & binding_quantified_case(D, i, c, t, u);
+  Earlier: binding_fixed_prior(D, i)
+  proof
+    thus thesis by Input;
+  end;
+  Data: binding_quantified_case(D, i, c, t, u)
+  proof
+    thus thesis by Input;
+  end;
+  Each: (for x being set st x in lib_row_singleton(x) holds
+    for y being set st y in lib_members(y, y) holds
+    for e being set st e in lib_members(e, fol_zero) holds
+      binding_quantifier(D, i, c, t, u, x, y, e) implies u = t)
+  proof
+    let x be set;
+    assume One: x in lib_row_singleton(x);
+    let y be set;
+    assume Two: y in lib_members(y, y);
+    let e be set;
+    assume Three: e in lib_members(e, fol_zero);
+    assume Row: binding_quantifier(D, i, c, t, u, x, y, e);
+    Left: fol_rewrite_prior(D, i, fol_one, e, x, y)
+    proof
+      thus thesis by Row, BindingQuantifierDef;
+    end;
+    AtLeft: (binding_fixed_prior(D, i) &
+      (fol_rewrite_prior(D, i, fol_one, e, x, y) implies y = x))
+    proof
+      thus thesis by Earlier, BindingFixedPriorDef;
+    end;
+    FixedLeft: (y = x)
+    proof
+      thus thesis by Left, AtLeft;
+    end;
+    Shape: ((t = fol_all(x) & u = fol_all(y)) or
+      (t = fol_ex(x) & u = fol_ex(y)))
+    proof
+      thus thesis by Row, BindingQuantifierDef, BindingBinderDef;
+    end;
+    Caseall: ((t = fol_all(x) & u = fol_all(y)) implies u = t)
+    proof
+      assume Codes: t = fol_all(x) & u = fol_all(y);
+      Common: (ex z being set st u = z & t = z)
+      proof
+        take fol_all(y);
+        thus thesis by Codes, FixedLeft;
+      end;
+      thus thesis by Common;
+    end;
+    Caseex: ((t = fol_ex(x) & u = fol_ex(y)) implies u = t)
+    proof
+      assume Codes: t = fol_ex(x) & u = fol_ex(y);
+      Common: (ex z being set st u = z & t = z)
+      proof
+        take fol_ex(y);
+        thus thesis by Codes, FixedLeft;
+      end;
+      thus thesis by Common;
+    end;
+    Result: (ex z being set st z = u & z = t)
+    proof
+      take u;
+      thus thesis by Shape, Caseall, Caseex;
+    end;
+    thus thesis by Result;
+  end;
+  thus thesis by Data, Each, BindingQuantifiedCaseDef;
+end;
+
+theorem BindingFormulaStepIdentity:
+  for D, i, c, t, u being set st binding_fixed_prior(D, i) &
+    fol_rewrite_formula_step(D, i, c, t, u) holds u = t
+proof
+  let D, i, c, t, u be set;
+  assume Input: binding_fixed_prior(D, i) & fol_rewrite_formula_step(D, i, c, t, u);
+  Earlier: binding_fixed_prior(D, i)
+  proof
+    thus thesis by Input;
+  end;
+  Read: (fol_rewrite_formula_step(D, i, c, t, u) iff binding_alternatives(D, i, c, t, u))
+  proof
+    thus thesis by BindingAlternativesDef, BindingSimpleDef, FolRewriteFormulaStepDef, BindingAtomCaseDef,
+      BindingAtomDef, BindingEqCaseDef, BindingEquationDef, BindingNegCaseDef, BindingNegationDef,
+      BindingBinaryCaseDef, BindingConnectiveDef, BindingConnectiveCodesDef, BindingQuantifiedCaseDef,
+      BindingQuantifierDef, BindingBinderDef, LibRowSingletonDef, LibMembersDef;
+  end;
+  Cases: binding_alternatives(D, i, c, t, u)
+  proof
+    thus thesis by Input, Read;
+  end;
+  Atom: (binding_fixed_prior(D, i) & binding_atom_case(D, i, c, t, u) implies u = t)
+  proof
+    thus thesis by BindingAtomIdentity;
+  end;
+  Eq: (binding_fixed_prior(D, i) & binding_eq_case(D, i, c, t, u) implies u = t)
+  proof
+    thus thesis by BindingEqIdentity;
+  end;
+  Neg: (binding_fixed_prior(D, i) & binding_neg_case(D, i, c, t, u) implies u = t)
+  proof
+    thus thesis by BindingNegIdentity;
+  end;
+  Binary: (binding_fixed_prior(D, i) & binding_binary_case(D, i, c, t, u) implies u = t)
+  proof
+    thus thesis by BindingBinaryIdentity;
+  end;
+  Quantified: (binding_fixed_prior(D, i) & binding_quantified_case(D, i, c, t, u) implies u = t)
+  proof
+    thus thesis by BindingQuantifiedIdentity;
+  end;
+  Simple: (binding_simple(D, i, c, t, u) implies u = t)
+  proof
+    assume Base: binding_simple(D, i, c, t, u);
+    Options: (binding_atom_case(D, i, c, t, u) or binding_eq_case(D, i, c, t, u) or
+      (t = fol_false & u = fol_false) or binding_neg_case(D, i, c, t, u))
+    proof
+      thus thesis by Base, BindingSimpleDef;
+    end;
+    Common: (ex w being set st w = u & w = t)
+    proof
+      take u;
+      thus thesis by Options, Earlier, Atom, Eq, Neg;
+    end;
+    thus thesis by Common;
+  end;
+  Branches: (binding_simple(D, i, c, t, u) or binding_binary_case(D, i, c, t, u) or
+    binding_quantified_case(D, i, c, t, u))
+  proof
+    thus thesis by Cases, BindingAlternativesDef;
+  end;
+  Result: (ex w being set st w = u & w = t)
+  proof
+    take u;
+    thus thesis by Branches, Simple, Earlier, Binary, Quantified;
+  end;
+  thus thesis by Result;
+end;
+
+:: First difference in a mixed run. This inversion needs no condition
+:: on E. Even a graph containing extra changes must have used this key.
+theorem BindingFirstDifference:
+  for E, D, i, c, t, u being set st binding_fixed_prior(D, i) &
+    binding_step_case(E, D, i, c, t, u) & u <> t holds
+      fol_value(D, i, fol_rewrite_row(fol_zero, c, t, u)) &
+      binding_variable(t) & fol_value(E, fol_pair(c, t), u)
+proof
+  let E, D, i, c, t, u be set;
+  assume Input: binding_fixed_prior(D, i) & binding_step_case(E, D, i, c, t, u) & u <> t;
+  Earlier: binding_fixed_prior(D, i)
+  proof
+    thus thesis by Input;
+  end;
+  Row: binding_step_case(E, D, i, c, t, u)
+  proof
+    thus thesis by Input;
+  end;
+  Change: (u <> t)
+  proof
+    thus thesis by Input;
+  end;
+  Formula: (binding_fixed_prior(D, i) & fol_rewrite_formula_step(D, i, c, t, u) implies u = t)
+  proof
+    thus thesis by BindingFormulaStepIdentity;
+  end;
+  Exclude: (not fol_rewrite_formula_step(D, i, c, t, u))
+  proof
+    thus thesis by Earlier, Change, Formula;
+  end;
+  Term: (fol_value(D, i, fol_rewrite_row(fol_zero, c, t, u)) &
+    fol_rewrite_term_step(E, D, i, c, t, u))
+  proof
+    thus thesis by Row, Exclude, BindingStepCaseDef;
+  end;
+  App: (binding_fixed_prior(D, i) & binding_app_case(D, i, c, t, u) implies u = t)
+  proof
+    thus thesis by BindingAppIdentity;
+  end;
+  Atomic: (not binding_app_case(D, i, c, t, u))
+  proof
+    thus thesis by Earlier, Change, App;
+  end;
+  Read: (fol_rewrite_term_step(E, D, i, c, t, u) iff
+    (binding_variable(t) & fol_value(E, fol_pair(c, t), u)) or binding_app_case(D, i, c, t, u))
+  proof
+    thus thesis by FolRewriteTermStepDef, BindingVariableDef, BindingAppCaseDef,
+      BindingApplicationDef, LibRowSingletonDef, LibMembersDef;
+  end;
+  Leaf: (binding_variable(t) & fol_value(E, fol_pair(c, t), u))
+  proof
+    thus thesis by Term, Atomic, Read;
+  end;
+  Result: (ex z being set st z = u &
+    fol_value(D, i, fol_rewrite_row(fol_zero, c, t, z)) &
+    binding_variable(t) & fol_value(E, fol_pair(c, t), z))
+  proof
+    take u;
+    thus thesis by Term, Leaf;
+  end;
+  thus thesis by Result;
+end;
+
+:: Invert the actual witness of FolRewriteStepDef. Functionality and
+:: injectivity relate its coordinates to those of any row read at i.
+theorem BindingStoredIdentity:
+  for E, D, n, i, s, c, t, u being set st binding_fixed_leaves(E) & binding_run(E, D, n) &
+    i in n & binding_fixed_prior(D, i) & fol_value(D, i, fol_rewrite_row(s, c, t, u)) holds u = t
+proof
+  let E, D, n, i, s, c, t, u be set;
+  assume Input: binding_fixed_leaves(E) & binding_run(E, D, n) & i in n &
+    binding_fixed_prior(D, i) & fol_value(D, i, fol_rewrite_row(s, c, t, u));
+  Leaves: binding_fixed_leaves(E)
+  proof
+    thus thesis by Input;
+  end;
+  Earlier: binding_fixed_prior(D, i)
+  proof
+    thus thesis by Input;
+  end;
+  Run: (binding_run(E, D, n) & i in n)
+  proof
+    thus thesis by Input;
+  end;
+  Trace: (fol_sequence(D, n) & i in n & fol_value(D, i, fol_rewrite_row(s, c, t, u)))
+  proof
+    thus thesis by Input, BindingRunDef;
+  end;
+  Data: binding_step_data(E, D, i)
+  proof
+    Step: fol_rewrite_step(E, D, i)
+    proof
+      thus thesis by Run, BindingRunDef;
+    end;
+    thus thesis by Step, FolRewriteStepDef, BindingStepDataDef, BindingStepCaseDef,
+      LibRowSingletonDef, LibMembersDef;
+  end;
+  Each: (for d being set st d in lib_row_singleton(d) holds
+    for x being set st x in lib_members(x, x) holds
+    for y being set st y in lib_members(y, fol_zero) holds
+      binding_step_case(E, D, i, d, x, y) implies u = t)
+  proof
+    let d be set;
+    assume DepthGuard: d in lib_row_singleton(d);
+    let x be set;
+    assume SourceGuard: x in lib_members(x, x);
+    let y be set;
+    assume OutputGuard: y in lib_members(y, fol_zero);
+    assume Cases: binding_step_case(E, D, i, d, x, y);
+    Change: (binding_fixed_prior(D, i) & binding_step_case(E, D, i, d, x, y) & y <> x implies
+      fol_value(D, i, fol_rewrite_row(fol_zero, d, x, y)) &
+      binding_variable(x) & fol_value(E, fol_pair(d, x), y))
+    proof
+      thus thesis by BindingFirstDifference;
+    end;
+    Used: (y <> x implies binding_leaf_read(E, d, x, y))
+    proof
+      assume Different: y <> x;
+      Hit: (ex v being set st v = y & binding_variable(x) & fol_value(E, fol_pair(d, x), v))
+      proof
+        take y;
+        thus thesis by Earlier, Cases, Different, Change;
+      end;
+      thus thesis by Hit, BindingLeafReadDef;
+    end;
+    AtKey: (binding_fixed_leaves(E) & (binding_leaf_read(E, d, x, y) implies y = x))
+    proof
+      thus thesis by Leaves, BindingFixedLeavesDef;
+    end;
+    Fixed: (y = x)
+    proof
+      thus thesis by Used, AtKey;
+    end;
+    Term: (fol_value(D, i, fol_rewrite_row(fol_zero, d, x, y)) implies t = x & u = y)
+    proof
+      assume Stored: fol_value(D, i, fol_rewrite_row(fol_zero, d, x, y));
+      Same: (fol_rewrite_row(s, c, t, u) = fol_rewrite_row(fol_zero, d, x, y))
+      proof
+        thus thesis by Trace, Stored, FolSequenceDef, FolGraphDef;
+      end;
+      Decode: (fol_rewrite_row(s, c, t, u) = fol_rewrite_row(fol_zero, d, x, y)
+        implies s = fol_zero & c = d & t = x & u = y)
+      proof
+        thus thesis by BindingDecode;
+      end;
+      thus thesis by Same, Decode;
+    end;
+    Formula: (fol_value(D, i, fol_rewrite_row(fol_one, d, x, y)) implies t = x & u = y)
+    proof
+      assume Stored: fol_value(D, i, fol_rewrite_row(fol_one, d, x, y));
+      Same: (fol_rewrite_row(s, c, t, u) = fol_rewrite_row(fol_one, d, x, y))
+      proof
+        thus thesis by Trace, Stored, FolSequenceDef, FolGraphDef;
+      end;
+      Decode: (fol_rewrite_row(s, c, t, u) = fol_rewrite_row(fol_one, d, x, y)
+        implies s = fol_one & c = d & t = x & u = y)
+      proof
+        thus thesis by BindingDecode;
+      end;
+      thus thesis by Same, Decode;
+    end;
+    Coordinates: (t = x & u = y)
+    proof
+      thus thesis by Cases, Term, Formula, BindingStepCaseDef;
+    end;
+    Common: (ex z being set st z = u & z = t)
+    proof
+      take y;
+      thus thesis by Coordinates, Fixed;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Data, Each, BindingStepDataDef;
+end;
+
+theorem BindingAdvanceIdentity:
+  for E, D, n, i, j being set st binding_fixed_leaves(E) & binding_run(E, D, n) &
+    i in n & fol_successor(i, j) & binding_fixed_prior(D, i) holds binding_fixed_prior(D, j)
+proof
+  let E, D, n, i, j be set;
+  assume Input: binding_fixed_leaves(E) & binding_run(E, D, n) & i in n &
+    fol_successor(i, j) & binding_fixed_prior(D, i);
+  Run: (binding_fixed_leaves(E) & binding_run(E, D, n) & i in n)
+  proof
+    thus thesis by Input;
+  end;
+  Step: fol_successor(i, j)
+  proof
+    thus thesis by Input;
+  end;
+  Earlier: binding_fixed_prior(D, i)
+  proof
+    thus thesis by Input;
+  end;
+  Rows: (for s, c, t, u being set st fol_rewrite_prior(D, j, s, c, t, u) holds u = t)
+  proof
+    let s, c, t, u be set;
+    assume Prior: fol_rewrite_prior(D, j, s, c, t, u);
+    Each: (for h being set st h in j holds fol_value(D, h, fol_rewrite_row(s, c, t, u))
+      implies u = t)
+    proof
+      let h be set;
+      assume Key: h in j;
+      assume Stored: fol_value(D, h, fol_rewrite_row(s, c, t, u));
+      Position: (h in j iff h in i or h = i)
+      proof
+        thus thesis by Step, FolSuccessorDef;
+      end;
+      Old: (h in i implies u = t)
+      proof
+        assume Before: h in i;
+        Witness: (ex x being set st x in i & fol_value(D, x, fol_rewrite_row(s, c, t, u)))
+        proof
+          take h;
+          thus thesis by Before, Stored;
+        end;
+        Row: fol_rewrite_prior(D, i, s, c, t, u)
+        proof
+          thus thesis by Witness, FolRewritePriorDef;
+        end;
+        Apply: (binding_fixed_prior(D, i) & (fol_rewrite_prior(D, i, s, c, t, u) implies u = t))
+        proof
+          thus thesis by Earlier, BindingFixedPriorDef;
+        end;
+        thus thesis by Row, Apply;
+      end;
+      Last: (h = i implies u = t)
+      proof
+        assume Top: h = i;
+        Here: fol_value(D, i, fol_rewrite_row(s, c, t, u))
+        proof
+          thus thesis by Top, Stored;
+        end;
+        Compare: (binding_fixed_leaves(E) & binding_run(E, D, n) & i in n &
+          binding_fixed_prior(D, i) & fol_value(D, i, fol_rewrite_row(s, c, t, u)) implies u = t)
+        proof
+          thus thesis by BindingStoredIdentity;
+        end;
+        thus thesis by Run, Earlier, Here, Compare;
+      end;
+      thus thesis by Key, Position, Old, Last;
+    end;
+    thus thesis by Prior, Each, FolRewritePriorDef;
+  end;
+  thus thesis by Rows, BindingFixedPriorDef;
+end;
+
+:: Independent path section. Only the shift free-code lemmas above
+:: are needed in addition to the fixed entry. See binding_identity.md.
+theorem BindingShiftVariableRead:
+  for n, c, t, u being set st binding_variable(t) & binding_shifting(n, c, t, u)
+    holds fol_shift_leaf(n, c, t, u)
+proof
+  let n, c, t, u be set;
+  assume Input: binding_variable(t) & binding_shifting(n, c, t, u);
+  Variable: binding_variable(t)
+  proof
+    thus thesis by Input;
+  end;
+  Graph: (ex E being set st E in lib_row_singleton(E) & binding_shifting_graph(E, n, c, t, u))
+  proof
+    thus thesis by Input, BindingShiftingDef, LibRowSingletonDef;
+  end;
+  Each: (for E being set st E in lib_row_singleton(E) holds
+    binding_shifting_graph(E, n, c, t, u) implies fol_shift_leaf(n, c, t, u))
+  proof
+    let E be set;
+    assume Guard: E in lib_row_singleton(E);
+    assume Data: binding_shifting_graph(E, n, c, t, u);
+    Rebuild: fol_rebuild(E, fol_zero, c, t, u)
+    proof
+      thus thesis by Data, BindingShiftingGraphDef;
+    end;
+    AtKey: (fol_rebuild(E, fol_zero, c, t, u) &
+      (fol_value(E, fol_pair(c, t), u) implies fol_shift_leaf(n, c, t, u)))
+    proof
+      thus thesis by Data, BindingShiftingGraphDef;
+    end;
+    Read: (binding_variable(t) & fol_rebuild(E, fol_zero, c, t, u)
+      implies fol_value(E, fol_pair(c, t), u))
+    proof
+      thus thesis by BindingRebuildRead;
+    end;
+    Image: (ex v being set st v = u & fol_value(E, fol_pair(c, t), v))
+    proof
+      take u;
+      thus thesis by Variable, Rebuild, Read;
+    end;
+    thus thesis by Image, AtKey;
+  end;
+  thus thesis by Graph, Each;
+end;
+
+:: Exactly the finite path of FolOccursDef, leaving the endpoint open.
+definition
+  let D, k, m, t, x be set;
+  private pred BindingPathDef: binding_path(D, k, m, t, x) means
+    fol_successor(k, m) & fol_sequence(D, m) &
+    fol_value(D, fol_zero, t) & fol_value(D, k, x) &
+    (for i being set st i in k holds ex j, v, w being set st
+      fol_successor(i, j) & fol_value(D, i, v) & fol_value(D, j, w) &
+      fol_child(v, w));
+end;
+
+:: Which free name does this particular path witness?
+theorem BindingPathWitness:
+  for D, k, m, t, x, b being set st binding_path(D, k, m, t, x) holds
+    (fol_value(D, k, fol_free(b)) iff x = fol_free(b)) &
+    ((fol_natural(b) & x = fol_free(b)) implies fol_occurs(t, b))
+proof
+  let D, k, m, t, x, b be set;
+  assume Path: binding_path(D, k, m, t, x);
+  Step: fol_successor(k, m)
+  proof
+    thus thesis by Path, BindingPathDef;
+  end;
+  Key: (k in m)
+  proof
+    Law: (k in m iff k in k or k = k)
+    proof
+      thus thesis by Step, FolSuccessorDef;
+    end;
+    thus thesis by Law;
+  end;
+  EndRow: (fol_sequence(D, m) & fol_value(D, k, x))
+  proof
+    thus thesis by Path, BindingPathDef;
+  end;
+  Read: (fol_value(D, k, fol_free(b)) implies x = fol_free(b))
+  proof
+    assume Stored: fol_value(D, k, fol_free(b));
+    thus thesis by EndRow, Key, Stored, FolSequenceDef, FolGraphDef;
+  end;
+  Write: (x = fol_free(b) implies fol_value(D, k, fol_free(b)))
+  proof
+    assume Code: x = fol_free(b);
+    thus thesis by EndRow, Code;
+  end;
+  Occurs: (fol_natural(b) & x = fol_free(b) implies fol_occurs(t, b))
+  proof
+    assume Name: fol_natural(b) & x = fol_free(b);
+    Target: fol_value(D, k, fol_free(b))
+    proof
+      thus thesis by Name, Write;
+    end;
+    Witness: (ex F, r, s being set st fol_successor(r, s) & fol_sequence(F, s) &
+      fol_value(F, fol_zero, t) & fol_value(F, r, fol_free(b)) &
+      (for i being set st i in r holds ex j, v, w being set st
+        fol_successor(i, j) & fol_value(F, i, v) & fol_value(F, j, w) &
+        fol_child(v, w)))
+    proof
+      take D, k, m;
+      thus thesis by Path, Target, BindingPathDef;
+    end;
+    thus thesis by Name, Witness, FolOccursDef;
+  end;
+  thus thesis by Read, Write, Occurs;
+end;
