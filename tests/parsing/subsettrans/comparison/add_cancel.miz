@@ -1,0 +1,1004 @@
+:: Formal #39, Q/X-NUM, LIB-01/v1. Linked comparison only.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§10.3, 13.4, 16.2–5.
+
+:: Package the two comparisons carried through simultaneous steps.
+definition
+  let a, b, x, y be set;
+  private pred SumReflectDef: sum_reflect(a, b, x, y) means
+    (x = y implies a = b) & (x in y implies a in b);
+end;
+
+:: The common successor has a unique predecessor. If S(x) is
+:: strictly below y then transitivity of y puts x below y too.
+theorem SumSuccReflect:
+  for x, y, m, n being set st fol_successor(x, m) & fol_successor(y, n)
+  holds sum_reflect(x, y, m, n)
+proof
+  let x, y, m, n be set;
+  assume Steps: fol_successor(x, m) & fol_successor(y, n);
+  Keys: (x in m & fol_natural(y))
+  proof
+    thus thesis by Steps, FolSuccessorDef;
+  end;
+  Cancel: (m = n implies x = y)
+  proof
+    assume Same: m = n;
+    Both: (fol_successor(x, m) & fol_successor(y, m))
+    proof
+      thus thesis by Steps, Same;
+    end;
+    Law: (fol_successor(x, m) & fol_successor(y, m)
+      implies ex z being set st z = x & z = y)
+    proof
+      thus thesis by LastPredecessorUnique;
+    end;
+    Equal: (ex z being set st z = x & z = y)
+    proof
+      take x;
+      thus thesis by Law, Both;
+    end;
+    thus thesis by Equal;
+  end;
+  Split: (m in n iff m in y or m = y)
+  proof
+    thus thesis by Steps, FolSuccessorDef;
+  end;
+  Down: (m in y implies x in y)
+  proof
+    assume Prior: m in y;
+    Part: (fol_subset(m, y))
+    proof
+      thus thesis by Prior, Keys, FolNaturalDef, FolTransitiveDef;
+    end;
+    thus thesis by Part, Keys, FolSubsetDef;
+  end;
+  Last: (m = y implies x in y)
+  proof
+    thus thesis by Keys;
+  end;
+  Below: (m in n implies x in y)
+  proof
+    thus thesis by Split, Down, Last;
+  end;
+  thus thesis by Cancel, Below, SumReflectDef;
+end;
+
+:: Advance both results at a common index. Reflection composes.
+theorem SumReflectAdvance:
+  for a, b, x, y, m, n being set st sum_reflect(a, b, x, y) &
+    fol_successor(x, m) & fol_successor(y, n)
+  holds sum_reflect(a, b, m, n)
+proof
+  let a, b, x, y, m, n be set;
+  assume Data: sum_reflect(a, b, x, y) & fol_successor(x, m) & fol_successor(y, n);
+  Steps: (fol_successor(x, m) & fol_successor(y, n))
+  proof
+    thus thesis by Data;
+  end;
+  Law: (fol_successor(x, m) & fol_successor(y, n) implies sum_reflect(x, y, m, n))
+  proof
+    thus thesis by SumSuccReflect;
+  end;
+  Pair: (ex v being set st v = n & sum_reflect(x, y, m, v))
+  proof
+    take n;
+    thus thesis by Law, Steps;
+  end;
+  Prior: (sum_reflect(a, b, x, y))
+  proof
+    thus thesis by Data;
+  end;
+  Step: (sum_reflect(x, y, m, n))
+  proof
+    thus thesis by Pair;
+  end;
+  thus thesis by Step, Prior, SumReflectDef;
+end;
+
+definition
+  let a, b, c be set;
+  private pred SumParallelDef: sum_parallel(a, b, c) means
+    ex x, y being set st x in pilot_members(c, x) & y in pilot_members(x, y) &
+      lib_nat_add(a, c, x) & lib_nat_add(b, c, y) & sum_reflect(a, b, x, y);
+end;
+
+theorem SumParallelStart:
+  for a, b being set st fol_natural(a) & fol_natural(b) holds sum_parallel(a, b, fol_zero)
+proof
+  let a, b be set;
+  assume Inputs: fol_natural(a) & fol_natural(b);
+  First: (fol_natural(a) implies lib_nat_add(a, fol_zero, a))
+  proof
+    thus thesis by SumRightZero;
+  end;
+  Second: (fol_natural(b) implies lib_nat_add(b, fol_zero, b))
+  proof
+    thus thesis by SumRightZero;
+  end;
+  AtA: (ex v being set st v = a & lib_nat_add(a, fol_zero, v))
+  proof
+    take a;
+    thus thesis by First, Inputs;
+  end;
+  AtB: (ex v being set st v = b & lib_nat_add(b, fol_zero, v))
+  proof
+    take b;
+    thus thesis by Second, Inputs;
+  end;
+  Base: (ex x, y being set st x in pilot_members(fol_zero, x) & y in pilot_members(x, y) &
+    lib_nat_add(a, fol_zero, x) & lib_nat_add(b, fol_zero, y) & sum_reflect(a, b, x, y))
+  proof
+    take a, b;
+    thus thesis by AtA, AtB, PilotMembersDef, SumReflectDef;
+  end;
+  thus thesis by Base, SumParallelDef;
+end;
+
+theorem SumParallelStep:
+  for a, b, c being set st sum_parallel(a, b, c) holds sum_parallel(a, b, pilot_succ(c))
+proof
+  let a, b, c be set;
+  assume Block: sum_parallel(a, b, c);
+  Move: (for x being set st x in pilot_members(c, x) holds
+    for y being set st y in pilot_members(x, y) holds
+    lib_nat_add(a, c, x) & lib_nat_add(b, c, y) & sum_reflect(a, b, x, y) implies
+    sum_parallel(a, b, pilot_succ(c)))
+  proof
+    let x be set;
+    assume Inner: x in pilot_members(c, x);
+    let y be set;
+    assume Value: y in pilot_members(x, y);
+    assume Sums: lib_nat_add(a, c, x) & lib_nat_add(b, c, y) & sum_reflect(a, b, x, y);
+    First: (lib_nat_add(a, c, x) implies lib_nat_add(a, pilot_succ(c), pilot_succ(x)))
+    proof
+      thus thesis by ConcatSumStep;
+    end;
+    Second: (lib_nat_add(b, c, y) implies lib_nat_add(b, pilot_succ(c), pilot_succ(y)))
+    proof
+      thus thesis by ConcatSumStep;
+    end;
+    LeftSum: (ex v being set st v = pilot_succ(x) & lib_nat_add(a, pilot_succ(c), v))
+    proof
+      take pilot_succ(x);
+      thus thesis by First, Sums;
+    end;
+    RightSum: (ex v being set st v = pilot_succ(y) & lib_nat_add(b, pilot_succ(c), v))
+    proof
+      take pilot_succ(y);
+      thus thesis by Second, Sums;
+    end;
+    Natural: (fol_natural(x) & fol_natural(y))
+    proof
+      thus thesis by Sums, LibNatAddDef;
+    end;
+    Left: (fol_successor(x, pilot_succ(x)))
+    proof
+      Rule: (fol_natural(x) implies ex n being set st n = pilot_succ(x) & fol_successor(x, n))
+      proof
+        thus thesis by PilotMakeSuccessor;
+      end;
+      thus thesis by Rule, Natural;
+    end;
+    Right: (fol_successor(y, pilot_succ(y)))
+    proof
+      Rule: (fol_natural(y) implies ex n being set st n = pilot_succ(y) & fol_successor(y, n))
+      proof
+        thus thesis by PilotMakeSuccessor;
+      end;
+      thus thesis by Rule, Natural;
+    end;
+    Advance: (sum_reflect(a, b, x, y) & fol_successor(x, pilot_succ(x)) &
+      fol_successor(y, pilot_succ(y)) implies sum_reflect(a, b, pilot_succ(x), pilot_succ(y)))
+    proof
+      thus thesis by SumReflectAdvance;
+    end;
+    Related: (ex v being set st v = pilot_succ(y) & sum_reflect(a, b, pilot_succ(x), v))
+    proof
+      take pilot_succ(y);
+      thus thesis by Advance, Sums, Left, Right;
+    end;
+    Next: (ex i, j being set st i in pilot_members(pilot_succ(c), i) &
+      j in pilot_members(i, j) & lib_nat_add(a, pilot_succ(c), i) &
+      lib_nat_add(b, pilot_succ(c), j) & sum_reflect(a, b, i, j))
+    proof
+      take pilot_succ(x), pilot_succ(y);
+      thus thesis by LeftSum, RightSum, Related, PilotMembersDef;
+    end;
+    thus thesis by Next, SumParallelDef;
+  end;
+  thus thesis by Block, Move, SumParallelDef;
+end;
+
+definition
+  let a, d, n be set;
+  private func SumParallelMissingDef: sum_parallel_missing(a, d, n) -> set means
+    for r being object holds r in it iff r in n &
+      (ex i being set st r = i & not sum_parallel(a, d, i));
+end;
+
+:: Separate failures in S(b). For a least failure i, its predecessor
+:: h would also have to fail, by the step for the parallel sums.
+theorem SumParallelAll:
+  for a, d, b being set st fol_natural(a) & fol_natural(d) & fol_natural(b)
+  holds sum_parallel(a, d, b)
+proof
+  let a, d, b be set;
+  assume Inputs: fol_natural(a) & fol_natural(d) & fol_natural(b);
+  Length: (fol_natural(pilot_succ(b)) & b in pilot_succ(b))
+  proof
+    Law: (fol_natural(b) implies ex n being set st n = pilot_succ(b) & fol_successor(b, n))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    Next: (fol_successor(b, pilot_succ(b)))
+    proof
+      thus thesis by Law, Inputs;
+    end;
+    thus thesis by Next, FolSuccessorDef, PilotSuccDef;
+  end;
+  Base: (sum_parallel(a, d, fol_zero))
+  proof
+    Init: (fol_natural(a) & fol_natural(d) implies sum_parallel(a, d, fol_zero))
+    proof
+      thus thesis by SumParallelStart;
+    end;
+    thus thesis by Init, Inputs;
+  end;
+  Complete: (for n, M being set st fol_natural(n) & M = sum_parallel_missing(a, d, n)
+    holds ex A being set st A = M & A = fol_zero)
+  proof
+    let n, M be set;
+    assume Cut: fol_natural(n) & M = sum_parallel_missing(a, d, n);
+    Part: (fol_subset(M, n) & not fol_zero in M)
+    proof
+      thus thesis by Cut, Base, SumParallelMissingDef, FolSubsetDef;
+    end;
+    Descent: (for i being set st i in M holds for h being set st h in i holds
+      add_top(i, h) implies h in M)
+    proof
+      let i be set;
+      assume Failed: i in M;
+      let h be set;
+      assume Prior: h in i;
+      assume Top: add_top(i, h);
+      Missing: (i in n & not sum_parallel(a, d, i))
+      proof
+        thus thesis by Failed, Cut, SumParallelMissingDef;
+      end;
+      Natural: (fol_natural(i) & fol_subset(i, n))
+      proof
+        Law: (fol_natural(n) & i in n implies
+          ex k being set st k = i & fol_natural(k) & fol_subset(k, n) & not k in k)
+        proof
+          thus thesis by AddMember;
+        end;
+        Key: (i in n)
+        proof
+          thus thesis by Missing;
+        end;
+        thus thesis by Key, Cut, Law;
+      end;
+      Same: (i = pilot_succ(h))
+      proof
+        Prev: (fol_natural(i) & h in i & add_top(i, h) implies
+          ex k being set st k = i & k = pilot_succ(h) & fol_natural(h))
+        proof
+          thus thesis by AddPredecessor;
+        end;
+        Nat: (fol_natural(i))
+        proof
+          thus thesis by Natural;
+        end;
+        thus thesis by Prev, Nat, Prior, Top;
+      end;
+      Step: (sum_parallel(a, d, h) implies sum_parallel(a, d, pilot_succ(h)))
+      proof
+        thus thesis by SumParallelStep;
+      end;
+      Key: (h in n)
+      proof
+        thus thesis by Natural, Prior, FolSubsetDef;
+      end;
+      thus thesis by Cut, Key, Missing, Same, Step, SumParallelMissingDef;
+    end;
+    Down: (add_descent(M))
+    proof
+      thus thesis by Descent, AddDescentDef;
+    end;
+    Law: (fol_natural(n) & fol_subset(M, n) & not fol_zero in M & add_descent(M)
+      implies ex A being set st A = M & A = fol_zero)
+    proof
+      thus thesis by AddInduction;
+    end;
+    take M;
+    thus thesis by Law, Cut, Part, Down;
+  end;
+  Apply: (fol_natural(pilot_succ(b)) &
+    sum_parallel_missing(a, d, pilot_succ(b)) = sum_parallel_missing(a, d, pilot_succ(b)) implies
+    ex A being set st A = sum_parallel_missing(a, d, pilot_succ(b)) & A = fol_zero)
+  proof
+    thus thesis by Complete;
+  end;
+  Empty: (sum_parallel_missing(a, d, pilot_succ(b)) = fol_zero)
+  proof
+    thus thesis by Apply, Length;
+  end;
+  Absent: (not b in sum_parallel_missing(a, d, pilot_succ(b)))
+  proof
+    Impossible: (b in sum_parallel_missing(a, d, pilot_succ(b)) implies b in fol_zero)
+    proof
+      thus thesis by Empty;
+    end;
+    thus thesis by Impossible, FolZeroDef;
+  end;
+  thus thesis by Length, Absent, SumParallelMissingDef;
+end;
+
+:: Align the two supplied results independently with the induction witnesses.
+theorem SumReflectRight:
+  for a, b, c, p, q being set st lib_nat_add(a, c, p) & lib_nat_add(b, c, q)
+  holds sum_reflect(a, b, p, q)
+proof
+  let a, b, c, p, q be set;
+  assume Data: lib_nat_add(a, c, p) & lib_nat_add(b, c, q);
+  FirstSum: (lib_nat_add(a, c, p))
+  proof
+    thus thesis by Data;
+  end;
+  SecondSum: (lib_nat_add(b, c, q))
+  proof
+    thus thesis by Data;
+  end;
+  Inputs: (fol_natural(a) & fol_natural(b) & fol_natural(c))
+  proof
+    thus thesis by Data, LibNatAddDef;
+  end;
+  Law: (fol_natural(a) & fol_natural(b) & fol_natural(c) implies sum_parallel(a, b, c))
+  proof
+    thus thesis by SumParallelAll;
+  end;
+  Block: (sum_parallel(a, b, c))
+  proof
+    thus thesis by Law, Inputs;
+  end;
+  Read: (for x being set st x in pilot_members(c, x) holds
+    for y being set st y in pilot_members(x, y) holds
+    lib_nat_add(a, c, x) & lib_nat_add(b, c, y) & sum_reflect(a, b, x, y) implies
+    sum_reflect(a, b, p, q))
+  proof
+    let x be set;
+    assume Inner: x in pilot_members(c, x);
+    let y be set;
+    assume Value: y in pilot_members(x, y);
+    assume Sums: lib_nat_add(a, c, x) & lib_nat_add(b, c, y) & sum_reflect(a, b, x, y);
+    Left: (lib_nat_add(a, c, x))
+    proof
+      thus thesis by Sums;
+    end;
+    Right: (lib_nat_add(b, c, y))
+    proof
+      thus thesis by Sums;
+    end;
+    Result: (sum_reflect(a, b, x, y))
+    proof
+      thus thesis by Sums;
+    end;
+    First: (lib_nat_add(a, c, x) & lib_nat_add(a, c, p) implies x = p)
+    proof
+      thus thesis by AddUniqueness;
+    end;
+    Second: (lib_nat_add(b, c, y) & lib_nat_add(b, c, q) implies y = q)
+    proof
+      thus thesis by AddUniqueness;
+    end;
+    SameX: (ex v being set st v = x & v = p)
+    proof
+      take x;
+      thus thesis by First, Left, FirstSum;
+    end;
+    SameY: (ex v being set st v = y & v = q)
+    proof
+      take y;
+      thus thesis by Second, Right, SecondSum;
+    end;
+    Aligned: (sum_reflect(a, b, p, y))
+    proof
+      thus thesis by SameX, Result;
+    end;
+    thus thesis by SameY, Aligned;
+  end;
+  thus thesis by Block, Read, SumParallelDef;
+end;
+
+theorem SumReflectLeft:
+  for a, b, c, p, q being set st lib_nat_add(c, a, p) & lib_nat_add(c, b, q)
+  holds sum_reflect(a, b, p, q)
+proof
+  let a, b, c, p, q be set;
+  assume Data: lib_nat_add(c, a, p) & lib_nat_add(c, b, q);
+  First: (lib_nat_add(c, a, p) implies lib_nat_add(a, c, p))
+  proof
+    thus thesis by SumCommutative;
+  end;
+  Second: (lib_nat_add(c, b, q) implies lib_nat_add(b, c, q))
+  proof
+    thus thesis by SumCommutative;
+  end;
+  Left: (ex v being set st v = p & lib_nat_add(a, c, v))
+  proof
+    take p;
+    thus thesis by First, Data;
+  end;
+  Right: (ex v being set st v = q & lib_nat_add(b, c, v))
+  proof
+    take q;
+    thus thesis by Second, Data;
+  end;
+  Law: (lib_nat_add(a, c, p) & lib_nat_add(b, c, q) implies sum_reflect(a, b, p, q))
+  proof
+    thus thesis by SumReflectRight;
+  end;
+  Result: (ex v being set st v = q & sum_reflect(a, b, p, v))
+  proof
+    take q;
+    thus thesis by Left, Right, Law;
+  end;
+  thus thesis by Result;
+end;
+
+theorem SumCancelRight:
+  for a, b, c, t being set st lib_nat_add(a, c, t) & lib_nat_add(b, c, t)
+  holds a = b
+proof
+  let a, b, c, t be set;
+  assume Data: lib_nat_add(a, c, t) & lib_nat_add(b, c, t);
+  Law: (lib_nat_add(a, c, t) & lib_nat_add(b, c, t) implies sum_reflect(a, b, t, t))
+  proof
+    thus thesis by SumReflectRight;
+  end;
+  Pair: (ex v being set st v = t & sum_reflect(a, b, t, v))
+  proof
+    take t;
+    thus thesis by Data, Law;
+  end;
+  thus thesis by Pair, SumReflectDef;
+end;
+
+theorem SumCancelLeft:
+  for a, b, c, t being set st lib_nat_add(c, a, t) & lib_nat_add(c, b, t)
+  holds a = b
+proof
+  let a, b, c, t be set;
+  assume Data: lib_nat_add(c, a, t) & lib_nat_add(c, b, t);
+  Law: (lib_nat_add(c, a, t) & lib_nat_add(c, b, t) implies sum_reflect(a, b, t, t))
+  proof
+    thus thesis by SumReflectLeft;
+  end;
+  Pair: (ex v being set st v = t & sum_reflect(a, b, t, v))
+  proof
+    take t;
+    thus thesis by Data, Law;
+  end;
+  thus thesis by Pair, SumReflectDef;
+end;
+
+:: Strict increase uses a different induction. Keep a + b = p fixed
+:: and vary c in a + c = q. On entering S(c), b is either an old
+:: index or the new last index c. In the latter case uniqueness
+:: makes p exactly q, the new member of the next result.
+definition
+  let b, c, p, q be set;
+  private pred SumPreserveDef: sum_preserve(b, c, p, q) means
+    b in c implies p in q;
+end;
+
+theorem SumUpperAdvance:
+  for a, b, p, c, q, i, j being set st lib_nat_add(a, b, p) &
+    lib_nat_add(a, c, q) & sum_preserve(b, c, p, q) &
+    fol_successor(c, i) & fol_successor(q, j)
+  holds sum_preserve(b, i, p, j)
+proof
+  let a, b, p, c, q, i, j be set;
+  assume Data: lib_nat_add(a, b, p) & lib_nat_add(a, c, q) & sum_preserve(b, c, p, q) &
+    fol_successor(c, i) & fol_successor(q, j);
+  Before: (sum_preserve(b, c, p, q))
+  proof
+    thus thesis by Data;
+  end;
+  Old: (b in c implies p in q)
+  proof
+    thus thesis by Before, SumPreserveDef;
+  end;
+  Last: (b = c implies p = q)
+  proof
+    assume Same: b = c;
+    Sums: (lib_nat_add(a, b, p) & lib_nat_add(a, b, q))
+    proof
+      thus thesis by Data, Same;
+    end;
+    Law: (lib_nat_add(a, b, p) & lib_nat_add(a, b, q) implies p = q)
+    proof
+      thus thesis by AddUniqueness;
+    end;
+    Equal: (ex v being set st v = p & v = q)
+    proof
+      take p;
+      thus thesis by Law, Sums;
+    end;
+    thus thesis by Equal;
+  end;
+  Index: (b in i iff b in c or b = c)
+  proof
+    thus thesis by Data, FolSuccessorDef;
+  end;
+  Value: (p in j iff p in q or p = q)
+  proof
+    thus thesis by Data, FolSuccessorDef;
+  end;
+  thus thesis by Old, Last, Index, Value, SumPreserveDef;
+end;
+
+definition
+  let a, b, p, c be set;
+  private pred SumUpperDef: sum_upper(a, b, p, c) means
+    ex q being set st q in pilot_members(c, q) & lib_nat_add(a, c, q) &
+      sum_preserve(b, c, p, q);
+end;
+
+theorem SumUpperStart:
+  for a, b, p being set st lib_nat_add(a, b, p) holds sum_upper(a, b, p, fol_zero)
+proof
+  let a, b, p be set;
+  assume Fixed: lib_nat_add(a, b, p);
+  Natural: (fol_natural(a))
+  proof
+    thus thesis by Fixed, LibNatAddDef;
+  end;
+  Law: (fol_natural(a) implies lib_nat_add(a, fol_zero, a))
+  proof
+    thus thesis by SumRightZero;
+  end;
+  AtZero: (ex v being set st v = a & lib_nat_add(a, fol_zero, v))
+  proof
+    take a;
+    thus thesis by Natural, Law;
+  end;
+  Base: (ex q being set st q in pilot_members(fol_zero, q) & lib_nat_add(a, fol_zero, q) &
+    sum_preserve(b, fol_zero, p, q))
+  proof
+    take a;
+    thus thesis by AtZero, PilotMembersDef, SumPreserveDef, FolZeroDef;
+  end;
+  thus thesis by Base, SumUpperDef;
+end;
+
+theorem SumUpperStep:
+  for a, b, p, c being set st lib_nat_add(a, b, p) & sum_upper(a, b, p, c)
+  holds sum_upper(a, b, p, pilot_succ(c))
+proof
+  let a, b, p, c be set;
+  assume Data: lib_nat_add(a, b, p) & sum_upper(a, b, p, c);
+  Fixed: (lib_nat_add(a, b, p))
+  proof
+    thus thesis by Data;
+  end;
+  Block: (sum_upper(a, b, p, c))
+  proof
+    thus thesis by Data;
+  end;
+  Move: (for q being set st q in pilot_members(c, q) holds
+    lib_nat_add(a, c, q) & sum_preserve(b, c, p, q) implies
+    sum_upper(a, b, p, pilot_succ(c)))
+  proof
+    let q be set;
+    assume Member: q in pilot_members(c, q);
+    assume Prior: lib_nat_add(a, c, q) & sum_preserve(b, c, p, q);
+    Extend: (lib_nat_add(a, c, q) implies lib_nat_add(a, pilot_succ(c), pilot_succ(q)))
+    proof
+      thus thesis by ConcatSumStep;
+    end;
+    Sum: (ex v being set st v = pilot_succ(q) & lib_nat_add(a, pilot_succ(c), v))
+    proof
+      take pilot_succ(q);
+      thus thesis by Extend, Prior;
+    end;
+    Natural: (fol_natural(c) & fol_natural(q))
+    proof
+      thus thesis by Prior, LibNatAddDef;
+    end;
+    Index: (fol_successor(c, pilot_succ(c)))
+    proof
+      Rule: (fol_natural(c) implies ex n being set st n = pilot_succ(c) & fol_successor(c, n))
+      proof
+        thus thesis by PilotMakeSuccessor;
+      end;
+      thus thesis by Rule, Natural;
+    end;
+    Value: (fol_successor(q, pilot_succ(q)))
+    proof
+      Rule: (fol_natural(q) implies ex n being set st n = pilot_succ(q) & fol_successor(q, n))
+      proof
+        thus thesis by PilotMakeSuccessor;
+      end;
+      thus thesis by Rule, Natural;
+    end;
+    Advance: (lib_nat_add(a, b, p) & lib_nat_add(a, c, q) & sum_preserve(b, c, p, q) &
+      fol_successor(c, pilot_succ(c)) & fol_successor(q, pilot_succ(q)) implies
+      sum_preserve(b, pilot_succ(c), p, pilot_succ(q)))
+    proof
+      thus thesis by SumUpperAdvance;
+    end;
+    Related: (ex v being set st v = pilot_succ(q) & sum_preserve(b, pilot_succ(c), p, v))
+    proof
+      take pilot_succ(q);
+      thus thesis by Advance, Fixed, Prior, Index, Value;
+    end;
+    Next: (ex j being set st j in pilot_members(pilot_succ(c), j) &
+      lib_nat_add(a, pilot_succ(c), j) & sum_preserve(b, pilot_succ(c), p, j))
+    proof
+      take pilot_succ(q);
+      thus thesis by Sum, Related, PilotMembersDef;
+    end;
+    thus thesis by Next, SumUpperDef;
+  end;
+  thus thesis by Block, Move, SumUpperDef;
+end;
+
+definition
+  let a, d, p, n be set;
+  private func SumUpperMissingDef: sum_upper_missing(a, d, p, n) -> set means
+    for r being object holds r in it iff r in n &
+      (ex i being set st r = i & not sum_upper(a, d, p, i));
+end;
+
+:: Separate failures in S(b). For a least failure i, its predecessor
+:: h would also have to fail, by the step for the upper sum.
+theorem SumUpperAll:
+  for a, d, p, b being set st lib_nat_add(a, d, p) & fol_natural(b)
+  holds sum_upper(a, d, p, b)
+proof
+  let a, d, p, b be set;
+  assume Inputs: lib_nat_add(a, d, p) & fol_natural(b);
+  Length: (fol_natural(pilot_succ(b)) & b in pilot_succ(b))
+  proof
+    Law: (fol_natural(b) implies ex n being set st n = pilot_succ(b) & fol_successor(b, n))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    Next: (fol_successor(b, pilot_succ(b)))
+    proof
+      thus thesis by Law, Inputs;
+    end;
+    thus thesis by Next, FolSuccessorDef, PilotSuccDef;
+  end;
+  Base: (sum_upper(a, d, p, fol_zero))
+  proof
+    Init: (lib_nat_add(a, d, p) implies sum_upper(a, d, p, fol_zero))
+    proof
+      thus thesis by SumUpperStart;
+    end;
+    thus thesis by Init, Inputs;
+  end;
+  Complete: (for n, M being set st fol_natural(n) & M = sum_upper_missing(a, d, p, n)
+    holds ex A being set st A = M & A = fol_zero)
+  proof
+    let n, M be set;
+    assume Cut: fol_natural(n) & M = sum_upper_missing(a, d, p, n);
+    Part: (fol_subset(M, n) & not fol_zero in M)
+    proof
+      thus thesis by Cut, Base, SumUpperMissingDef, FolSubsetDef;
+    end;
+    Descent: (for i being set st i in M holds for h being set st h in i holds
+      add_top(i, h) implies h in M)
+    proof
+      let i be set;
+      assume Failed: i in M;
+      let h be set;
+      assume Prior: h in i;
+      assume Top: add_top(i, h);
+      Missing: (i in n & not sum_upper(a, d, p, i))
+      proof
+        thus thesis by Failed, Cut, SumUpperMissingDef;
+      end;
+      Natural: (fol_natural(i) & fol_subset(i, n))
+      proof
+        Law: (fol_natural(n) & i in n implies
+          ex k being set st k = i & fol_natural(k) & fol_subset(k, n) & not k in k)
+        proof
+          thus thesis by AddMember;
+        end;
+        Key: (i in n)
+        proof
+          thus thesis by Missing;
+        end;
+        thus thesis by Key, Cut, Law;
+      end;
+      Same: (i = pilot_succ(h))
+      proof
+        Prev: (fol_natural(i) & h in i & add_top(i, h) implies
+          ex k being set st k = i & k = pilot_succ(h) & fol_natural(h))
+        proof
+          thus thesis by AddPredecessor;
+        end;
+        Nat: (fol_natural(i))
+        proof
+          thus thesis by Natural;
+        end;
+        thus thesis by Prev, Nat, Prior, Top;
+      end;
+      Advance: (lib_nat_add(a, d, p) & sum_upper(a, d, p, h) implies sum_upper(a, d, p, pilot_succ(h)))
+      proof
+        thus thesis by SumUpperStep;
+      end;
+      Step: (sum_upper(a, d, p, h) implies sum_upper(a, d, p, pilot_succ(h)))
+      proof
+        assume PriorSum: sum_upper(a, d, p, h);
+        NextSum: (ex k being set st k = pilot_succ(h) & sum_upper(a, d, p, k))
+        proof
+          take pilot_succ(h);
+          thus thesis by Advance, Inputs, PriorSum;
+        end;
+        thus thesis by NextSum;
+      end;
+      Key: (h in n)
+      proof
+        thus thesis by Natural, Prior, FolSubsetDef;
+      end;
+      thus thesis by Cut, Key, Missing, Same, Step, SumUpperMissingDef;
+    end;
+    Down: (add_descent(M))
+    proof
+      thus thesis by Descent, AddDescentDef;
+    end;
+    Law: (fol_natural(n) & fol_subset(M, n) & not fol_zero in M & add_descent(M)
+      implies ex A being set st A = M & A = fol_zero)
+    proof
+      thus thesis by AddInduction;
+    end;
+    take M;
+    thus thesis by Law, Cut, Part, Down;
+  end;
+  Apply: (fol_natural(pilot_succ(b)) &
+    sum_upper_missing(a, d, p, pilot_succ(b)) = sum_upper_missing(a, d, p, pilot_succ(b)) implies
+    ex A being set st A = sum_upper_missing(a, d, p, pilot_succ(b)) & A = fol_zero)
+  proof
+    thus thesis by Complete;
+  end;
+  Empty: (sum_upper_missing(a, d, p, pilot_succ(b)) = fol_zero)
+  proof
+    thus thesis by Apply, Length;
+  end;
+  Absent: (not b in sum_upper_missing(a, d, p, pilot_succ(b)))
+  proof
+    Impossible: (b in sum_upper_missing(a, d, p, pilot_succ(b)) implies b in fol_zero)
+    proof
+      thus thesis by Empty;
+    end;
+    thus thesis by Impossible, FolZeroDef;
+  end;
+  thus thesis by Length, Absent, SumUpperMissingDef;
+end;
+
+theorem SumPreserveLeft:
+  for a, b, c, p, q being set st lib_nat_add(c, a, p) & lib_nat_add(c, b, q)
+  holds sum_preserve(a, b, p, q)
+proof
+  let a, b, c, p, q be set;
+  assume Data: lib_nat_add(c, a, p) & lib_nat_add(c, b, q);
+  Fixed: (lib_nat_add(c, a, p))
+  proof
+    thus thesis by Data;
+  end;
+  Supplied: (lib_nat_add(c, b, q))
+  proof
+    thus thesis by Data;
+  end;
+  Natural: (fol_natural(b))
+  proof
+    thus thesis by Supplied, LibNatAddDef;
+  end;
+  Law: (lib_nat_add(c, a, p) & fol_natural(b) implies sum_upper(c, a, p, b))
+  proof
+    thus thesis by SumUpperAll;
+  end;
+  Block: (ex k being set st k = b & sum_upper(c, a, p, k))
+  proof
+    take b;
+    thus thesis by Law, Fixed, Natural;
+  end;
+  Read: (for y being set st y in pilot_members(b, y) holds
+    lib_nat_add(c, b, y) & sum_preserve(a, b, p, y) implies sum_preserve(a, b, p, q))
+  proof
+    let y be set;
+    assume Member: y in pilot_members(b, y);
+    assume Prior: lib_nat_add(c, b, y) & sum_preserve(a, b, p, y);
+    Upper: (lib_nat_add(c, b, y))
+    proof
+      thus thesis by Prior;
+    end;
+    Result: (sum_preserve(a, b, p, y))
+    proof
+      thus thesis by Prior;
+    end;
+    Unique: (lib_nat_add(c, b, y) & lib_nat_add(c, b, q) implies y = q)
+    proof
+      thus thesis by AddUniqueness;
+    end;
+    Same: (ex v being set st v = y & v = q)
+    proof
+      take y;
+      thus thesis by Unique, Upper, Supplied;
+    end;
+    thus thesis by Same, Result;
+  end;
+  Active: (sum_upper(c, a, p, b))
+  proof
+    thus thesis by Block;
+  end;
+  thus thesis by Active, Read, SumUpperDef;
+end;
+
+:: Translate strict order in both directions, with arbitrary results.
+theorem SumOrderLeft:
+  for a, b, c, p, q being set st lib_nat_add(c, a, p) & lib_nat_add(c, b, q)
+  holds (a in b iff p in q)
+proof
+  let a, b, c, p, q be set;
+  assume Data: lib_nat_add(c, a, p) & lib_nat_add(c, b, q);
+  Forward: (lib_nat_add(c, a, p) & lib_nat_add(c, b, q) implies sum_preserve(a, b, p, q))
+  proof
+    thus thesis by SumPreserveLeft;
+  end;
+  Backward: (lib_nat_add(c, a, p) & lib_nat_add(c, b, q) implies sum_reflect(a, b, p, q))
+  proof
+    thus thesis by SumReflectLeft;
+  end;
+  Direct: (ex v being set st v = q & sum_preserve(a, b, p, v))
+  proof
+    take q;
+    thus thesis by Forward, Data;
+  end;
+  Reverse: (ex v being set st v = q & sum_reflect(a, b, p, v))
+  proof
+    take q;
+    thus thesis by Backward, Data;
+  end;
+  thus thesis by Direct, Reverse, SumPreserveDef, SumReflectDef;
+end;
+
+theorem SumOrderRight:
+  for a, b, c, p, q being set st lib_nat_add(a, c, p) & lib_nat_add(b, c, q)
+  holds (a in b iff p in q)
+proof
+  let a, b, c, p, q be set;
+  assume Data: lib_nat_add(a, c, p) & lib_nat_add(b, c, q);
+  First: (lib_nat_add(a, c, p) implies lib_nat_add(c, a, p))
+  proof
+    thus thesis by SumCommutative;
+  end;
+  Second: (lib_nat_add(b, c, q) implies lib_nat_add(c, b, q))
+  proof
+    thus thesis by SumCommutative;
+  end;
+  Left: (ex v being set st v = p & lib_nat_add(c, a, v))
+  proof
+    take p;
+    thus thesis by First, Data;
+  end;
+  Right: (ex v being set st v = q & lib_nat_add(c, b, v))
+  proof
+    take q;
+    thus thesis by Second, Data;
+  end;
+  Law: (lib_nat_add(c, a, p) & lib_nat_add(c, b, q) implies (a in b iff p in q))
+  proof
+    thus thesis by SumOrderLeft;
+  end;
+  thus thesis by Left, Right, Law;
+end;
+
+:: The natural tests used by the balance equation and LibIntLeDef.
+:: A common translation must preserve and reflect each test.
+theorem SumTranslate:
+  for a, b, c, p, q being set st lib_nat_add(c, a, p) & lib_nat_add(c, b, q)
+  holds (a = b iff p = q) & (a in b iff p in q) &
+    ((a = b or a in b) iff (p = q or p in q))
+proof
+  let a, b, c, p, q be set;
+  assume Data: lib_nat_add(c, a, p) & lib_nat_add(c, b, q);
+  Forward: (a = b implies p = q)
+  proof
+    assume Same: a = b;
+    Sums: (lib_nat_add(c, a, p) & lib_nat_add(c, a, q))
+    proof
+      thus thesis by Data, Same;
+    end;
+    Law: (lib_nat_add(c, a, p) & lib_nat_add(c, a, q) implies p = q)
+    proof
+      thus thesis by AddUniqueness;
+    end;
+    Equal: (ex v being set st v = p & v = q)
+    proof
+      take p;
+      thus thesis by Law, Sums;
+    end;
+    thus thesis by Equal;
+  end;
+  Backward: (p = q implies a = b)
+  proof
+    assume Same: p = q;
+    Sums: (lib_nat_add(c, a, p) & lib_nat_add(c, b, p))
+    proof
+      thus thesis by Data, Same;
+    end;
+    Law: (lib_nat_add(c, a, p) & lib_nat_add(c, b, p) implies a = b)
+    proof
+      thus thesis by SumCancelLeft;
+    end;
+    Equal: (ex v being set st v = a & v = b)
+    proof
+      take a;
+      thus thesis by Law, Sums;
+    end;
+    thus thesis by Equal;
+  end;
+  Strict: (lib_nat_add(c, a, p) & lib_nat_add(c, b, q) implies (a in b iff p in q))
+  proof
+    thus thesis by SumOrderLeft;
+  end;
+  Order: (a in b iff p in q)
+  proof
+    thus thesis by Strict, Data;
+  end;
+  thus thesis by Forward, Backward, Order;
+end;
+
+:: Shift both natural coordinates p,n by c before forming the two
+:: cross sums with r,s. No assumption that a shifted pair is a
+:: canonical decomposition, or even that either pair codes an integer.
+theorem SumBalance:
+  for c, p, n, r, s, d, e, x, y, u, v being set st
+    lib_nat_add(c, p, d) & lib_nat_add(p, s, x) & lib_nat_add(d, s, u) &
+    lib_nat_add(c, n, e) & lib_nat_add(n, r, y) & lib_nat_add(e, r, v)
+  holds (x = y iff u = v) & (x in y iff u in v) &
+    ((x = y or x in y) iff (u = v or u in v))
+proof
+  let c, p, n, r, s, d, e, x, y, u, v be set;
+  assume Data: lib_nat_add(c, p, d) & lib_nat_add(p, s, x) & lib_nat_add(d, s, u) &
+    lib_nat_add(c, n, e) & lib_nat_add(n, r, y) & lib_nat_add(e, r, v);
+  First: (lib_nat_add(c, p, d) & lib_nat_add(p, s, x) & lib_nat_add(d, s, u))
+  proof
+    thus thesis by Data;
+  end;
+  Second: (lib_nat_add(c, n, e) & lib_nat_add(n, r, y) & lib_nat_add(e, r, v))
+  proof
+    thus thesis by Data;
+  end;
+  RegroupLeft: (lib_nat_add(c, p, d) & lib_nat_add(p, s, x) & lib_nat_add(d, s, u)
+    implies lib_nat_add(c, x, u))
+  proof
+    thus thesis by SumAssociate;
+  end;
+  RegroupRight: (lib_nat_add(c, n, e) & lib_nat_add(n, r, y) & lib_nat_add(e, r, v)
+    implies lib_nat_add(c, y, v))
+  proof
+    thus thesis by SumAssociate;
+  end;
+  Left: (ex t being set st t = u & lib_nat_add(c, x, t))
+  proof
+    take u;
+    thus thesis by First, RegroupLeft;
+  end;
+  Right: (ex t being set st t = v & lib_nat_add(c, y, t))
+  proof
+    take v;
+    thus thesis by Second, RegroupRight;
+  end;
+  Law: (lib_nat_add(c, x, u) & lib_nat_add(c, y, v) implies
+    (x = y iff u = v) & (x in y iff u in v) &
+    ((x = y or x in y) iff (u = v or u in v)))
+  proof
+    thus thesis by SumTranslate;
+  end;
+  thus thesis by Left, Right, Law;
+end;
