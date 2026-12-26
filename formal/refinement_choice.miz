@@ -1,0 +1,92 @@
+:: #39, ASSURE-02/v1. Excerpt imports and source map in refinement_results.md.
+import .fol.syntax, .source.conditional_obligations, .tracer.prerequisites;
+
+:: The empty sequence enumerates the empty support (as in AbsentIsNone).
+theorem RefineEmptyCarrier:
+  fol_finite(fol_zero) & fol_graph(fol_zero, fol_zero)
+proof
+  Bounds: (for A being set st fol_subset(A, fol_zero) & A <> fol_zero holds
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, fol_zero) & A <> fol_zero;
+    Empty: (A = fol_zero)
+    proof
+      thus thesis by Part, FolSubsetDef, FolZeroDef;
+    end;
+    thus thesis by Part, Empty;
+  end;
+  Witness: (ex R, n being set st fol_sequence(R, n) &
+    (for y being set holds (y in fol_zero iff ex i being set st i in n & fol_value(R, i, y))))
+  proof
+    take fol_zero, fol_zero;
+    thus thesis by Bounds, FolNaturalDef, FolTransitiveDef, FolSetMembersDef, FolZeroDef,
+      FolSequenceDef, FolGraphDef;
+  end;
+  thus thesis by Witness, FolFiniteDef, FolGraphDef, FolSetMembersDef, FolZeroDef;
+end;
+
+theorem RefineEmptyWitness:
+  for F being set st trc_annotated(F) holds trc_support_choice(fol_zero, F, fol_zero)
+proof
+  let F be set;
+  assume Facts: trc_annotated(F);
+  Empty: (fol_finite(fol_zero) & fol_graph(fol_zero, fol_zero))
+  proof
+    thus thesis by RefineEmptyCarrier;
+  end;
+  Witness: (ex H being set st fol_graph(H, fol_zero) &
+    (for a, L being set st fol_value(H, a, L) holds tr_fact(a, L) in F) &
+    (for k being set holds (k in fol_zero iff
+      ex a, L being set st fol_value(H, a, L) & k in L)))
+  proof
+    take fol_zero;
+    thus thesis by Empty, FolZeroDef, FolValueDef;
+  end;
+  thus thesis by Empty, Facts, Witness, TrcSupportChoiceDef;
+end;
+
+:: The graph shape quantifies over objects. No extra row or junk object
+:: can be present when the key domain is empty.
+definition
+  let H, K be set;
+  private pred RefineUnionDef: refine_union(H, K) means
+    for k being set holds (k in K iff ex a, L being set st fol_value(H, a, L) & k in L);
+end;
+
+theorem RefineEmptyUnion:
+  for H, K being set st fol_graph(H, fol_zero) & fol_set_members(K) & refine_union(H, K)
+  holds K = fol_zero
+proof
+  let H, K be set;
+  assume Input: fol_graph(H, fol_zero) & fol_set_members(K) & refine_union(H, K);
+  Domain: (fol_graph(H, fol_zero))
+  proof
+    thus thesis by Input;
+  end;
+  Empty: (ex T being set st T = H & T = fol_zero)
+  proof
+    take H;
+    thus thesis by Domain, FolGraphDef, FolZeroDef;
+  end;
+  Union: (refine_union(fol_zero, K))
+  proof
+    thus thesis by Input, Empty;
+  end;
+  Sets: (for k being set st k in K holds k in fol_zero)
+  proof
+    thus thesis by Union, RefineUnionDef, FolValueDef, FolZeroDef;
+  end;
+  Rows: (ex A being set st A = K &
+    (for x being object st x in A holds ex b being set st x = b & b in A))
+  proof
+    take K;
+    thus thesis by Input, FolSetMembersDef;
+  end;
+  Part: (fol_subset(K, fol_zero))
+  proof
+    thus thesis by Sets, Rows, FolSubsetDef;
+  end;
+  thus thesis by Part, FolSubsetDef, FolZeroDef;
+end;
