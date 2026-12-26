@@ -1,0 +1,1521 @@
+:: #39, FOL-03/v1. Same-entry comparison suffix.
+:: See model_assignment_extension.md for the exact sources and entry order.
+
+theorem ModelAssignmentRange:
+  for D, G, g, i, x being set st fol_assignment(D, G, g) & i in G & fol_value(g, i, x)
+  holds x in D
+proof
+  let D, G, g, i, x be set;
+  assume Input: fol_assignment(D, G, g) & i in G & fol_value(g, i, x);
+  At: (i in G & ((i in G & fol_value(g, i, x)) implies x in D))
+  proof
+    thus thesis by Input, FolAssignmentDef;
+  end;
+  Value: (ex y being set st y = x & y in D)
+  proof
+    take x;
+    thus thesis by Input, At;
+  end;
+  thus thesis by Value;
+end;
+
+:: The domain law is over all objects. Only set keys require naturalness.
+theorem ModelAdjoinContext:
+  for G, a, B being set st fol_context(G) & fol_natural(a) & put_domain(G, a, B)
+  holds fol_context(B)
+proof
+  let G, a, B be set;
+  assume Input: fol_context(G) & fol_natural(a) & put_domain(G, a, B);
+  Source: (fol_finite(G) & put_domain(G, a, B))
+  proof
+    thus thesis by Input, FolContextDef;
+  end;
+  Extend: ((fol_finite(G) & put_domain(G, a, B)) implies fol_finite(B))
+  proof
+    thus thesis by PlanPutDomainFinite;
+  end;
+  Finite: (fol_finite(B))
+  proof
+    thus thesis by Source, Extend;
+  end;
+  Names: (for i being set st i in B holds fol_natural(i))
+  proof
+    let i be set;
+    assume Key: i in B;
+    Keys: (i in B iff i in G or i = a)
+    proof
+      thus thesis by Source, PutDomainDef;
+    end;
+    Old: (i in G implies fol_natural(i))
+    proof
+      assume Prior: i in G;
+      thus thesis by Prior, Input, FolContextDef;
+    end;
+    New: (i = a implies fol_natural(i))
+    proof
+      assume Same: i = a;
+      Name: (ex j being set st j = i & fol_natural(j))
+      proof
+        take a;
+        thus thesis by Same, Input;
+      end;
+      thus thesis by Name;
+    end;
+    thus thesis by Key, Keys, Old, New;
+  end;
+  thus thesis by Finite, Names, FolContextDef;
+end;
+
+:: This also permits an overwrite, needed when a listing repeats a name.
+theorem ModelPutAssignment:
+  for D, G, g, a, v, h, B being set st fol_assignment(D, G, g) &
+    fol_natural(a) & v in D & lib_put(g, G, a, v, h, B)
+  holds fol_assignment(D, B, h)
+proof
+  let D, G, g, a, v, h, B be set;
+  assume Input: fol_assignment(D, G, g) & fol_natural(a) & v in D &
+    lib_put(g, G, a, v, h, B);
+  Assignment: (fol_assignment(D, G, g))
+  proof
+    thus thesis by Input;
+  end;
+  Natural: (fol_natural(a))
+  proof
+    thus thesis by Input;
+  end;
+  Element: (v in D)
+  proof
+    thus thesis by Input;
+  end;
+  Put: (lib_put(g, G, a, v, h, B))
+  proof
+    thus thesis by Input;
+  end;
+  Domain: (put_domain(G, a, B))
+  proof
+    thus thesis by Put, LibPutDef, PutDomainDef;
+  end;
+  Original: (fol_context(G))
+  proof
+    thus thesis by Input, FolAssignmentDef;
+  end;
+  Extend: ((fol_context(G) & fol_natural(a) & put_domain(G, a, B)) implies fol_context(B))
+  proof
+    thus thesis by ModelAdjoinContext;
+  end;
+  Context: (fol_context(B))
+  proof
+    thus thesis by Original, Natural, Domain, Extend;
+  end;
+  Graph: (fol_graph(h, B))
+  proof
+    thus thesis by Put, LibPutDef, LibMapDef;
+  end;
+  Stored: (fol_value(h, a, v))
+  proof
+    thus thesis by Put, LibPutDef;
+  end;
+  Range: (for i, x being set st i in B & fol_value(h, i, x) holds x in D)
+  proof
+    let i, x be set;
+    assume Row: i in B & fol_value(h, i, x);
+    Written: (i = a implies x in D)
+    proof
+      assume Here: i = a;
+      Same: (x = v)
+      proof
+        thus thesis by Row, Here, Stored, Graph, FolGraphDef;
+      end;
+      Value: (ex y being set st y = x & y in D)
+      proof
+        take v;
+        thus thesis by Same, Element;
+      end;
+      thus thesis by Value;
+    end;
+    Kept: (i <> a implies x in D)
+    proof
+      assume Away: i <> a;
+      Keys: (i in B iff i in G or i = a)
+      proof
+        thus thesis by Domain, PutDomainDef;
+      end;
+      Old: (i in G)
+      proof
+        thus thesis by Row, Away, Keys;
+      end;
+      Retain: ((lib_put(g, G, a, v, h, B) & i in G & i <> a) implies
+        (fol_value(h, i, x) iff fol_value(g, i, x)))
+      proof
+        thus thesis by PlanPutRetained;
+      end;
+      Prior: (fol_value(g, i, x))
+      proof
+        thus thesis by Row, Put, Old, Away, Retain;
+      end;
+      Bound: ((fol_assignment(D, G, g) & i in G & fol_value(g, i, x)) implies x in D)
+      proof
+        thus thesis by ModelAssignmentRange;
+      end;
+      thus thesis by Assignment, Old, Prior, Bound;
+    end;
+    thus thesis by Written, Kept;
+  end;
+  thus thesis by Context, Graph, Range, FolAssignmentDef;
+end;
+
+theorem ModelWriteAssignment:
+  for D, G, g, a, v being set st fol_assignment(D, G, g) & fol_natural(a) & v in D
+  holds lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a)) &
+    fol_assignment(D, lib_adjoin(G, a), lib_write(g, G, a, v))
+proof
+  let D, G, g, a, v be set;
+  assume Input: fol_assignment(D, G, g) & fol_natural(a) & v in D;
+  Map: (lib_map(g, G))
+  proof
+    Source: (fol_context(G) & fol_graph(g, G))
+    proof
+      thus thesis by Input, FolAssignmentDef;
+    end;
+    Finite: (fol_finite(G))
+    proof
+      thus thesis by Source, FolContextDef;
+    end;
+    thus thesis by Finite, Source, LibMapDef;
+  end;
+  Write: (lib_map(g, G) implies
+    lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a)))
+  proof
+    thus thesis by PlanPutWrite;
+  end;
+  Put: (lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a)))
+  proof
+    thus thesis by Map, Write;
+  end;
+  Extend: ((fol_assignment(D, G, g) & fol_natural(a) & v in D &
+    lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a))) implies
+    fol_assignment(D, lib_adjoin(G, a), lib_write(g, G, a, v)))
+  proof
+    thus thesis by ModelPutAssignment;
+  end;
+  Output: (ex h being set st h = lib_write(g, G, a, v) &
+    fol_assignment(D, lib_adjoin(G, a), h))
+  proof
+    take lib_write(g, G, a, v);
+    thus thesis by Input, Put, Extend;
+  end;
+  thus thesis by Put, Output;
+end;
+
+:: The comparison criterion asks for only forward preservation on G.
+:: It mentions neither Put nor the implementation of the result graph.
+definition
+  let D, G, g, a, v, B, h be set;
+  private pred ModelExtensionDef: model_extension(D, G, g, a, v, B, h) means
+    fol_assignment(D, B, h) & fol_value(h, a, v) & lib_row_transfer(g, h, G);
+end;
+
+theorem ModelFreshWrite:
+  for D, G, g, a, v, B, h being set st fol_assignment(D, G, g) & fol_natural(a) &
+    v in D & not a in G & lib_put(g, G, a, v, h, B)
+  holds model_extension(D, G, g, a, v, B, h)
+proof
+  let D, G, g, a, v, B, h be set;
+  assume Input: fol_assignment(D, G, g) & fol_natural(a) &
+    v in D & not a in G & lib_put(g, G, a, v, h, B);
+  Put: (lib_put(g, G, a, v, h, B))
+  proof
+    thus thesis by Input;
+  end;
+  Fresh: (not a in G)
+  proof
+    thus thesis by Input;
+  end;
+  Extend: ((fol_assignment(D, G, g) & fol_natural(a) & v in D &
+    lib_put(g, G, a, v, h, B)) implies fol_assignment(D, B, h))
+  proof
+    thus thesis by ModelPutAssignment;
+  end;
+  Assignment: (fol_assignment(D, B, h))
+  proof
+    thus thesis by Input, Extend;
+  end;
+  Stored: (fol_value(h, a, v))
+  proof
+    thus thesis by Put, LibPutDef;
+  end;
+  Rows: (for i, x being set st i in G & fol_value(g, i, x) holds fol_value(h, i, x))
+  proof
+    let i, x be set;
+    assume Row: i in G & fol_value(g, i, x);
+    Away: (i <> a)
+    proof
+      Same: (i = a implies a in G)
+      proof
+        thus thesis by Row;
+      end;
+      thus thesis by Same, Fresh;
+    end;
+    Retain: ((lib_put(g, G, a, v, h, B) & i in G & i <> a) implies
+      (fol_value(h, i, x) iff fol_value(g, i, x)))
+    proof
+      thus thesis by PlanPutRetained;
+    end;
+    Copy: (ex y being set st y = x & fol_value(h, i, y))
+    proof
+      take x;
+      thus thesis by Row, Away, Put, Retain;
+    end;
+    thus thesis by Copy;
+  end;
+  Transfer: (lib_row_transfer(g, h, G))
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  thus thesis by Assignment, Stored, Transfer, ModelExtensionDef;
+end;
+
+:: The competitor u need only be an assignment with the specified readings.
+theorem ModelExtensionEquality:
+  for D, G, g, a, v, B, h, u being set st lib_put(g, G, a, v, h, B) &
+    model_extension(D, G, g, a, v, B, u) holds h = u
+proof
+  let D, G, g, a, v, B, h, u be set;
+  assume Both: lib_put(g, G, a, v, h, B) & model_extension(D, G, g, a, v, B, u);
+  Put: (lib_put(g, G, a, v, h, B))
+  proof
+    thus thesis by Both;
+  end;
+  Assignment: (fol_assignment(D, B, u))
+  proof
+    thus thesis by Both, ModelExtensionDef;
+  end;
+  Graph: (fol_graph(h, B))
+  proof
+    thus thesis by Put, LibPutDef, LibMapDef;
+  end;
+  Other: (fol_graph(u, B))
+  proof
+    thus thesis by Assignment, FolAssignmentDef;
+  end;
+  Left: (fol_value(h, a, v))
+  proof
+    thus thesis by Put, LibPutDef;
+  end;
+  Right: (fol_value(u, a, v))
+  proof
+    thus thesis by Both, ModelExtensionDef;
+  end;
+  Copy: (lib_row_transfer(g, u, G))
+  proof
+    thus thesis by Both, ModelExtensionDef;
+  end;
+  Rows: (for i, x being set st i in B & fol_value(h, i, x) holds fol_value(u, i, x))
+  proof
+    let i, x be set;
+    assume Row: i in B & fol_value(h, i, x);
+    Written: (i = a implies fol_value(u, i, x))
+    proof
+      assume Here: i = a;
+      Same: (x = v)
+      proof
+        thus thesis by Row, Here, Left, Graph, FolGraphDef;
+      end;
+      Stored: (ex y being set st y = x & fol_value(u, i, y))
+      proof
+        take v;
+        thus thesis by Here, Same, Right;
+      end;
+      thus thesis by Stored;
+    end;
+    Kept: (i <> a implies fol_value(u, i, x))
+    proof
+      assume Away: i <> a;
+      Keys: (i in B iff i in G or i = a)
+      proof
+        thus thesis by Put, LibPutDef;
+      end;
+      Old: (i in G)
+      proof
+        thus thesis by Row, Away, Keys;
+      end;
+      Retain: ((lib_put(g, G, a, v, h, B) & i in G & i <> a) implies
+        (fol_value(h, i, x) iff fol_value(g, i, x)))
+      proof
+        thus thesis by PlanPutRetained;
+      end;
+      Prior: (fol_value(g, i, x))
+      proof
+        thus thesis by Row, Put, Old, Away, Retain;
+      end;
+      At: (i in G & ((i in G & fol_value(g, i, x)) implies fol_value(u, i, x)))
+      proof
+        thus thesis by Old, Prior, Copy, LibRowTransferDef;
+      end;
+      Value: (ex y being set st y = x & fol_value(u, i, y))
+      proof
+        take x;
+        thus thesis by Old, Prior, At;
+      end;
+      thus thesis by Value;
+    end;
+    thus thesis by Written, Kept;
+  end;
+  Transfer: (lib_row_transfer(h, u, B))
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Equality: ((fol_graph(h, B) & fol_graph(u, B) & lib_row_transfer(h, u, B))
+    implies h = u)
+  proof
+    thus thesis by PlanGraphEquality;
+  end;
+  thus thesis by Graph, Other, Transfer, Equality;
+end;
+
+theorem ModelAssignmentExtensionExistsUnique:
+  for D, G, g, a, v being set st fol_assignment(D, G, g) & fol_natural(a) &
+    v in D & not a in G holds
+    ex h being set st model_extension(D, G, g, a, v, lib_adjoin(G, a), h) &
+      (for u being set st model_extension(D, G, g, a, v, lib_adjoin(G, a), u) holds h = u)
+proof
+  let D, G, g, a, v be set;
+  assume Input: fol_assignment(D, G, g) & fol_natural(a) & v in D & not a in G;
+  Write: ((fol_assignment(D, G, g) & fol_natural(a) & v in D) implies
+    lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a)) &
+    fol_assignment(D, lib_adjoin(G, a), lib_write(g, G, a, v)))
+  proof
+    thus thesis by ModelWriteAssignment;
+  end;
+  Put: (lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a)))
+  proof
+    thus thesis by Input, Write;
+  end;
+  Fresh: ((fol_assignment(D, G, g) & fol_natural(a) & v in D & not a in G &
+    lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a))) implies
+    model_extension(D, G, g, a, v, lib_adjoin(G, a), lib_write(g, G, a, v)))
+  proof
+    thus thesis by ModelFreshWrite;
+  end;
+  Witness: (model_extension(D, G, g, a, v, lib_adjoin(G, a), lib_write(g, G, a, v)))
+  proof
+    thus thesis by Input, Put, Fresh;
+  end;
+  Unique: (for u being set st model_extension(D, G, g, a, v, lib_adjoin(G, a), u)
+    holds lib_write(g, G, a, v) = u)
+  proof
+    let u be set;
+    assume Candidate: model_extension(D, G, g, a, v, lib_adjoin(G, a), u);
+    Equality: ((lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a)) &
+      model_extension(D, G, g, a, v, lib_adjoin(G, a), u)) implies lib_write(g, G, a, v) = u)
+    proof
+      thus thesis by ModelExtensionEquality;
+    end;
+    thus thesis by Put, Candidate, Equality;
+  end;
+  take lib_write(g, G, a, v);
+  thus thesis by Witness, Unique;
+end;
+
+:: The empty graph supplies both the assignment and the stack.
+theorem ModelEmptyEnvironment:
+  for D being set holds fol_environment(D, fol_zero, fol_zero, fol_zero, fol_zero)
+proof
+  let D be set;
+  Empty: (fol_sequence(fol_zero, fol_zero))
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Listing: (ex R, n being set st fol_sequence(R, n) &
+    (for y being set holds (y in fol_zero iff ex i being set st i in n & fol_value(R, i, y))))
+  proof
+    take fol_zero, fol_zero;
+    thus thesis by Empty, FolZeroDef;
+  end;
+  Finite: (fol_finite(fol_zero))
+  proof
+    thus thesis by Listing, FolFiniteDef, FolSetMembersDef, FolZeroDef;
+  end;
+  Context: (fol_context(fol_zero))
+  proof
+    thus thesis by Finite, FolContextDef, FolZeroDef;
+  end;
+  Graph: (fol_graph(fol_zero, fol_zero))
+  proof
+    thus thesis by Empty, FolSequenceDef;
+  end;
+  Assignment: (fol_assignment(D, fol_zero, fol_zero))
+  proof
+    thus thesis by Context, Graph, FolAssignmentDef, FolZeroDef;
+  end;
+  Stack: (fol_tuple(D, fol_zero, fol_zero))
+  proof
+    thus thesis by Empty, FolTupleDef, FolZeroDef;
+  end;
+  thus thesis by Assignment, Stack, FolEnvironmentDef;
+end;
+
+theorem ModelZeroGraph:
+  for g being set st fol_graph(g, fol_zero) holds g = fol_zero
+proof
+  let g be set;
+  assume Graph: fol_graph(g, fol_zero);
+  Empty: (fol_sequence(fol_zero, fol_zero))
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Zero: (fol_graph(fol_zero, fol_zero))
+  proof
+    thus thesis by Empty, FolSequenceDef;
+  end;
+  Rows: (lib_row_transfer(g, fol_zero, fol_zero))
+  proof
+    thus thesis by LibRowTransferDef, FolZeroDef;
+  end;
+  Equal: ((fol_graph(g, fol_zero) & fol_graph(fol_zero, fol_zero) &
+    lib_row_transfer(g, fol_zero, fol_zero)) implies g = fol_zero)
+  proof
+    thus thesis by PlanGraphEquality;
+  end;
+  Witness: (ex h being set st h = g & h = fol_zero)
+  proof
+    take g;
+    thus thesis by Graph, Zero, Rows, Equal;
+  end;
+  thus thesis by Witness;
+end;
+
+:: inc_image(R,j,B) uses positions in j of the original listing R.
+:: The full graph stays fixed when j advances to its successor.
+theorem ModelListingStep:
+  for R, m, j, k, a, B being set st fol_sequence(R, m) & j in m &
+    fol_successor(j, k) & fol_value(R, j, a) & inc_image(R, j, B)
+  holds inc_image(R, k, lib_adjoin(B, a))
+proof
+  let R, m, j, k, a, B be set;
+  assume Input: fol_sequence(R, m) & j in m & fol_successor(j, k) &
+    fol_value(R, j, a) & inc_image(R, j, B);
+  Before: (inc_image(R, j, B))
+  proof
+    thus thesis by Input;
+  end;
+  Shape: (for p being object holds (p in k iff p in j or p = j))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  EndKey: (j in k)
+  proof
+    At: (j in k iff j in j or j = j)
+    proof
+      thus thesis by Shape;
+    end;
+    thus thesis by At;
+  end;
+  Graph: (fol_graph(R, m))
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Last: (j in m & fol_value(R, j, a))
+  proof
+    thus thesis by Input;
+  end;
+  Added: (inc_listed(R, k, a))
+  proof
+    New: (ex i being set st i in k & fol_value(R, i, a))
+    proof
+      take j;
+      thus thesis by EndKey, Last;
+    end;
+    thus thesis by New, IncListedDef;
+  end;
+  Range: (for x being set holds (x in lib_adjoin(B, a) iff inc_listed(R, k, x)))
+  proof
+    let x be set;
+    Prev: (x in B iff inc_listed(R, j, x))
+    proof
+      thus thesis by Before, IncImageDef;
+    end;
+    Each: (for i being set st i in j holds fol_value(R, i, x) implies inc_listed(R, k, x))
+    proof
+      let i be set;
+      assume Key: i in j;
+      assume Row: fol_value(R, i, x);
+      At: (i in k iff i in j or i = j)
+      proof
+        thus thesis by Shape;
+      end;
+      Kept: (ex t being set st t in k & fol_value(R, t, x))
+      proof
+        take i;
+        thus thesis by At, Key, Row;
+      end;
+      thus thesis by Kept, IncListedDef;
+    end;
+    Keep: (inc_listed(R, j, x) implies inc_listed(R, k, x))
+    proof
+      assume Old: inc_listed(R, j, x);
+      thus thesis by Each, Old, IncListedDef;
+    end;
+    Equal: (x = a implies inc_listed(R, k, x))
+    proof
+      assume Same: x = a;
+      thus thesis by Same, Added;
+    end;
+    Forward: (x in lib_adjoin(B, a) implies inc_listed(R, k, x))
+    proof
+      thus thesis by Prev, Keep, Equal, LibAdjoinDef;
+    end;
+    Unique: (fol_value(R, j, x) implies x = a)
+    proof
+      assume Value: fol_value(R, j, x);
+      thus thesis by Graph, Last, Value, FolGraphDef;
+    end;
+    FromRow: (for i being set st i in k holds
+      fol_value(R, i, x) implies inc_listed(R, j, x) or x = a)
+    proof
+      let i be set;
+      assume Key: i in k;
+      assume Row: fol_value(R, i, x);
+      At: (i in k iff i in j or i = j)
+      proof
+        thus thesis by Shape;
+      end;
+      Old: (i in j implies inc_listed(R, j, x))
+      proof
+        assume Earlier: i in j;
+        Hit: (ex t being set st t in j & fol_value(R, t, x))
+        proof
+          take i;
+          thus thesis by Earlier, Row;
+        end;
+        thus thesis by Hit, IncListedDef;
+      end;
+      Terminal: (i = j implies x = a)
+      proof
+        assume Same: i = j;
+        AtEnd: (fol_value(R, j, x))
+        proof
+          thus thesis by Row, Same;
+        end;
+        thus thesis by AtEnd, Unique;
+      end;
+      thus thesis by At, Key, Old, Terminal;
+    end;
+    Back: (inc_listed(R, k, x) implies inc_listed(R, j, x) or x = a)
+    proof
+      assume Listed: inc_listed(R, k, x);
+      thus thesis by FromRow, Listed, IncListedDef;
+    end;
+    thus thesis by Forward, Back, Prev, LibAdjoinDef;
+  end;
+  thus thesis by Range, IncImageDef;
+end;
+
+definition
+  let D, B be set;
+  private pred ModelAssignedDef: model_assigned(D, B) means
+    ex g being set st fol_assignment(D, B, g);
+end;
+
+definition
+  let D, R, j be set;
+  private pred ModelStageDef: model_stage(D, R, j) means
+    ex B being set st B in lib_row_singleton(B) & inc_image(R, j, B) &
+      fol_set_members(B) & model_assigned(D, B);
+end;
+
+theorem ModelStageZero:
+  for D, R being set holds model_stage(D, R, fol_zero)
+proof
+  let D, R be set;
+  Empty: (fol_environment(D, fol_zero, fol_zero, fol_zero, fol_zero))
+  proof
+    thus thesis by ModelEmptyEnvironment;
+  end;
+  Witness: (ex g being set st fol_assignment(D, fol_zero, g))
+  proof
+    take fol_zero;
+    thus thesis by Empty, FolEnvironmentDef;
+  end;
+  Assigned: (model_assigned(D, fol_zero))
+  proof
+    thus thesis by Witness, ModelAssignedDef;
+  end;
+  Image: (inc_image(R, fol_zero, fol_zero))
+  proof
+    thus thesis by FolZeroDef, IncImageDef, IncListedDef;
+  end;
+  Stage: (ex B being set st B in lib_row_singleton(B) & inc_image(R, fol_zero, B) &
+    fol_set_members(B) & model_assigned(D, B))
+  proof
+    take fol_zero;
+    thus thesis by Image, Assigned, LibRowSingletonDef, FolSetMembersDef, FolZeroDef;
+  end;
+  thus thesis by Stage, ModelStageDef;
+end;
+
+theorem ModelAssignedAdjoin:
+  for D, B, a, v being set st model_assigned(D, B) & fol_natural(a) & v in D
+  holds fol_set_members(lib_adjoin(B, a)) & model_assigned(D, lib_adjoin(B, a))
+proof
+  let D, B, a, v be set;
+  assume Input: model_assigned(D, B) & fol_natural(a) & v in D;
+  Found: (ex g being set st g in lib_row_singleton(g) & fol_assignment(D, B, g))
+  proof
+    thus thesis by Input, ModelAssignedDef, LibRowSingletonDef;
+  end;
+  Each: (for g being set st g in lib_row_singleton(g) holds fol_assignment(D, B, g)
+    implies fol_set_members(lib_adjoin(B, a)) & model_assigned(D, lib_adjoin(B, a)))
+  proof
+    let g be set;
+    assume Guard: g in lib_row_singleton(g);
+    assume Prior: fol_assignment(D, B, g);
+    Write: ((fol_assignment(D, B, g) & fol_natural(a) & v in D) implies
+      lib_put(g, B, a, v, lib_write(g, B, a, v), lib_adjoin(B, a)) &
+      fol_assignment(D, lib_adjoin(B, a), lib_write(g, B, a, v)))
+    proof
+      thus thesis by ModelWriteAssignment;
+    end;
+    Assignment: (fol_assignment(D, lib_adjoin(B, a), lib_write(g, B, a, v)))
+    proof
+      thus thesis by Prior, Input, Write;
+    end;
+    Graph: (fol_graph(lib_write(g, B, a, v), lib_adjoin(B, a)))
+    proof
+      thus thesis by Assignment, FolAssignmentDef;
+    end;
+    Sets: (fol_set_members(lib_adjoin(B, a)))
+    proof
+      thus thesis by Graph, FolGraphDef;
+    end;
+    New: (ex h being set st fol_assignment(D, lib_adjoin(B, a), h))
+    proof
+      take lib_write(g, B, a, v);
+      thus thesis by Assignment;
+    end;
+    thus thesis by Sets, New, ModelAssignedDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Group the fixed listing row for instantiation at the next position.
+definition
+  let R, m, j, a be set;
+  private pred ModelListingRowDef: model_listing_row(R, m, j, a) means
+    fol_sequence(R, m) & j in m & fol_value(R, j, a);
+end;
+
+theorem ModelStageAtName:
+  for D, R, m, j, k, a, v being set st model_stage(D, R, j) &
+    model_listing_row(R, m, j, a) & fol_successor(j, k) & fol_natural(a) & v in D
+  holds model_stage(D, R, k)
+proof
+  let D, R, m, j, k, a, v be set;
+  assume Input: model_stage(D, R, j) & model_listing_row(R, m, j, a) &
+    fol_successor(j, k) & fol_natural(a) & v in D;
+  Stage: (model_stage(D, R, j))
+  proof
+    thus thesis by Input;
+  end;
+  Index: (fol_sequence(R, m) & j in m & fol_successor(j, k) & fol_value(R, j, a))
+  proof
+    Row: (model_listing_row(R, m, j, a) & fol_successor(j, k))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Row, ModelListingRowDef;
+  end;
+  Payload: (fol_natural(a) & v in D)
+  proof
+    thus thesis by Input;
+  end;
+  Found: (ex B being set st B in lib_row_singleton(B) & inc_image(R, j, B) &
+    fol_set_members(B) & model_assigned(D, B))
+  proof
+    thus thesis by Stage, ModelStageDef;
+  end;
+  Each: (for B being set st B in lib_row_singleton(B) holds
+    (inc_image(R, j, B) & fol_set_members(B) & model_assigned(D, B)) implies model_stage(D, R, k))
+  proof
+    let B be set;
+    assume Guard: B in lib_row_singleton(B);
+    assume Prior: inc_image(R, j, B) & fol_set_members(B) & model_assigned(D, B);
+    Before: (inc_image(R, j, B))
+    proof
+      thus thesis by Prior;
+    end;
+    Assigned: (model_assigned(D, B))
+    proof
+      thus thesis by Prior;
+    end;
+    Step: ((fol_sequence(R, m) & j in m & fol_successor(j, k) &
+      fol_value(R, j, a) & inc_image(R, j, B)) implies inc_image(R, k, lib_adjoin(B, a)))
+    proof
+      thus thesis by ModelListingStep;
+    end;
+    Range: (inc_image(R, k, lib_adjoin(B, a)))
+    proof
+      thus thesis by Index, Before, Step;
+    end;
+    Extend: ((model_assigned(D, B) & fol_natural(a) & v in D) implies
+      fol_set_members(lib_adjoin(B, a)) & model_assigned(D, lib_adjoin(B, a)))
+    proof
+      thus thesis by ModelAssignedAdjoin;
+    end;
+    Output: (fol_set_members(lib_adjoin(B, a)) & model_assigned(D, lib_adjoin(B, a)))
+    proof
+      thus thesis by Assigned, Payload, Extend;
+    end;
+    Next: (ex C being set st C in lib_row_singleton(C) & inc_image(R, k, C) &
+      fol_set_members(C) & model_assigned(D, C))
+    proof
+      take lib_adjoin(B, a);
+      thus thesis by Range, Output, LibRowSingletonDef;
+    end;
+    thus thesis by Next, ModelStageDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+definition
+  let G, R, m be set;
+  private pred ModelListingDef: model_listing(G, R, m) means
+    fol_context(G) & fol_sequence(R, m) & inc_image(R, m, G);
+end;
+
+theorem ModelStageAdvance:
+  for D, G, R, m, j, k, v being set st model_stage(D, R, j) & model_listing(G, R, m) &
+    j in m & fol_successor(j, k) & v in D holds model_stage(D, R, k)
+proof
+  let D, G, R, m, j, k, v be set;
+  assume Input: model_stage(D, R, j) & model_listing(G, R, m) &
+    j in m & fol_successor(j, k) & v in D;
+  Source: (model_listing(G, R, m) & j in m)
+  proof
+    thus thesis by Input;
+  end;
+  Step: (model_stage(D, R, j) & fol_successor(j, k) & v in D)
+  proof
+    thus thesis by Input;
+  end;
+  Key: (fol_sequence(R, m) & j in m)
+  proof
+    thus thesis by Source, ModelListingDef;
+  end;
+  Names: (fol_context(G) & inc_image(R, m, G))
+  proof
+    thus thesis by Source, ModelListingDef;
+  end;
+  Found: (ex a being set st a in lib_row_singleton(a) & fol_value(R, j, a))
+  proof
+    thus thesis by Key, FolSequenceDef, FolGraphDef, LibRowSingletonDef;
+  end;
+  Each: (for a being set st a in lib_row_singleton(a) holds
+    fol_value(R, j, a) implies model_stage(D, R, k))
+  proof
+    let a be set;
+    assume Guard: a in lib_row_singleton(a);
+    assume Hit: fol_value(R, j, a);
+    Row: (model_listing_row(R, m, j, a))
+    proof
+      thus thesis by Key, Hit, ModelListingRowDef;
+    end;
+    Listed: (ex i being set st i in m & fol_value(R, i, a))
+    proof
+      take j;
+      thus thesis by Key, Hit;
+    end;
+    Image: (a in G iff inc_listed(R, m, a))
+    proof
+      thus thesis by Names, IncImageDef;
+    end;
+    Occurs: (inc_listed(R, m, a))
+    proof
+      thus thesis by Listed, IncListedDef;
+    end;
+    Name: (a in G)
+    proof
+      thus thesis by Occurs, Image;
+    end;
+    Natural: (fol_natural(a))
+    proof
+      thus thesis by Names, Name, FolContextDef;
+    end;
+    Grow: ((model_stage(D, R, j) & model_listing_row(R, m, j, a) &
+      fol_successor(j, k) & fol_natural(a) & v in D) implies model_stage(D, R, k))
+    proof
+      thus thesis by ModelStageAtName;
+    end;
+    thus thesis by Step, Row, Natural, Grow;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Separate only the missing lengths in the successor of m. This uses
+:: the bounded induction argument of BridgeConstruct, now for assignments.
+definition
+  let D, R, s be set;
+  private func ModelMissingDef: model_missing(D, R, s) -> set means
+    for p being object holds (p in it iff p in s &
+      (ex k being set st p = k & not model_stage(D, R, k)));
+end;
+
+theorem ModelAllStages:
+  for D, G, R, m, v being set st model_listing(G, R, m) & v in D
+  holds model_stage(D, R, m)
+proof
+  let D, G, R, m, v be set;
+  assume Input: model_listing(G, R, m) & v in D;
+  Natural: (fol_natural(m))
+  proof
+    thus thesis by Input, ModelListingDef, FolSequenceDef;
+  end;
+  Make: (fol_natural(m) implies fol_successor(m, pilot_succ(m)))
+  proof
+    thus thesis by BridgeSuccessor;
+  end;
+  Next: (fol_successor(m, pilot_succ(m)))
+  proof
+    thus thesis by Natural, Make;
+  end;
+  Start: (model_stage(D, R, fol_zero))
+  proof
+    thus thesis by ModelStageZero;
+  end;
+  Zero: (not fol_zero in model_missing(D, R, pilot_succ(m)))
+  proof
+    thus thesis by Start, ModelMissingDef;
+  end;
+  Sub: (fol_subset(model_missing(D, R, pilot_succ(m)), pilot_succ(m)))
+  proof
+    thus thesis by ModelMissingDef, FolSubsetDef;
+  end;
+  Descent: (for k being set st k in model_missing(D, R, pilot_succ(m)) holds
+    for j being set st j in k holds (j in m & fol_successor(j, k)) implies
+      j in model_missing(D, R, pilot_succ(m)))
+  proof
+    let k be set;
+    assume Bad: k in model_missing(D, R, pilot_succ(m));
+    Missing: (not model_stage(D, R, k))
+    proof
+      thus thesis by Bad, ModelMissingDef;
+    end;
+    let j be set;
+    assume Earlier: j in k;
+    assume Step: j in m & fol_successor(j, k);
+    Grow: ((model_stage(D, R, j) & model_listing(G, R, m) & j in m &
+      fol_successor(j, k) & v in D) implies model_stage(D, R, k))
+    proof
+      thus thesis by ModelStageAdvance;
+    end;
+    Failure: (ex i being set st j = i & not model_stage(D, R, i))
+    proof
+      take j;
+      thus thesis by Input, Step, Missing, Grow;
+    end;
+    thus thesis by Step, Failure, PilotSuccDef, ModelMissingDef;
+  end;
+  Closed: (bridge_back(model_missing(D, R, pilot_succ(m)), m))
+  proof
+    thus thesis by Descent, BridgeBackDef;
+  end;
+  Stop: ((fol_successor(m, pilot_succ(m)) &
+    fol_subset(model_missing(D, R, pilot_succ(m)), pilot_succ(m)) &
+    not fol_zero in model_missing(D, R, pilot_succ(m)) &
+    bridge_back(model_missing(D, R, pilot_succ(m)), m)) implies
+      model_missing(D, R, pilot_succ(m)) = fol_zero)
+  proof
+    thus thesis by BridgeInduction;
+  end;
+  Empty: (model_missing(D, R, pilot_succ(m)) = fol_zero)
+  proof
+    thus thesis by Next, Sub, Zero, Closed, Stop;
+  end;
+  Failure: (not model_stage(D, R, m) implies m in fol_zero)
+  proof
+    assume Absent: not model_stage(D, R, m);
+    Witness: (ex i being set st m = i & not model_stage(D, R, i))
+    proof
+      take m;
+      thus thesis by Absent;
+    end;
+    Member: (m in model_missing(D, R, pilot_succ(m)))
+    proof
+      thus thesis by Witness, PilotSuccDef, ModelMissingDef;
+    end;
+    thus thesis by Member, Empty;
+  end;
+  thus thesis by Failure, FolZeroDef;
+end;
+
+:: inc_image compares set members. Use both set-member conditions before
+:: applying extensionality over objects.
+theorem ModelListingInclusion:
+  for R, m, A, B being set st fol_set_members(A) &
+    inc_image(R, m, A) & inc_image(R, m, B) holds fol_subset(A, B)
+proof
+  let R, m, A, B be set;
+  assume Input: fol_set_members(A) & inc_image(R, m, A) & inc_image(R, m, B);
+  Members: (for p being object st p in A holds p in B)
+  proof
+    let p be object;
+    assume Member: p in A;
+    Found: (ex x being set st x in lib_row_singleton(x) & p = x)
+    proof
+      thus thesis by Member, Input, FolSetMembersDef, LibRowSingletonDef;
+    end;
+    Each: (for x being set st x in lib_row_singleton(x) holds p = x implies p in B)
+    proof
+      let x be set;
+      assume Guard: x in lib_row_singleton(x);
+      assume Same: p = x;
+      Left: (x in A iff inc_listed(R, m, x))
+      proof
+        thus thesis by Input, IncImageDef;
+      end;
+      Right: (x in B iff inc_listed(R, m, x))
+      proof
+        thus thesis by Input, IncImageDef;
+      end;
+      Source: (x in A)
+      proof
+        thus thesis by Member, Same;
+      end;
+      Target: (x in B)
+      proof
+        thus thesis by Source, Left, Right;
+      end;
+      Witness: (ex y being set st p = y & y in B)
+      proof
+        take x;
+        thus thesis by Same, Target;
+      end;
+      thus thesis by Witness;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Members, FolSubsetDef;
+end;
+
+theorem ModelListingEquality:
+  for R, m, A, B being set st fol_set_members(A) & fol_set_members(B) &
+    inc_image(R, m, A) & inc_image(R, m, B) holds A = B
+proof
+  let R, m, A, B be set;
+  assume Input: fol_set_members(A) & fol_set_members(B) &
+    inc_image(R, m, A) & inc_image(R, m, B);
+  Forward: ((fol_set_members(A) & inc_image(R, m, A) & inc_image(R, m, B)) implies fol_subset(A, B))
+  proof
+    thus thesis by ModelListingInclusion;
+  end;
+  Backward: ((fol_set_members(B) & inc_image(R, m, B) & inc_image(R, m, A)) implies fol_subset(B, A))
+  proof
+    thus thesis by ModelListingInclusion;
+  end;
+  Both: (fol_subset(A, B) & fol_subset(B, A))
+  proof
+    thus thesis by Input, Forward, Backward;
+  end;
+  Representative: (ex C being set st C = A &
+    (for p being object holds (p in C iff p in B)))
+  proof
+    take A;
+    Members: (for p being object holds (p in A iff p in B))
+    proof
+      let p be object;
+      thus thesis by Both, FolSubsetDef;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Representative;
+end;
+
+theorem ModelAssignmentFromListing:
+  for D, G, R, m, v being set st model_listing(G, R, m) & v in D
+  holds model_assigned(D, G)
+proof
+  let D, G, R, m, v be set;
+  assume Input: model_listing(G, R, m) & v in D;
+  Build: ((model_listing(G, R, m) & v in D) implies model_stage(D, R, m))
+  proof
+    thus thesis by ModelAllStages;
+  end;
+  Stage: (model_stage(D, R, m))
+  proof
+    thus thesis by Input, Build;
+  end;
+  Source: (fol_context(G) & inc_image(R, m, G))
+  proof
+    thus thesis by Input, ModelListingDef;
+  end;
+  Sets: (fol_set_members(G))
+  proof
+    thus thesis by Source, FolContextDef, FolFiniteDef;
+  end;
+  Found: (ex B being set st B in lib_row_singleton(B) & inc_image(R, m, B) &
+    fol_set_members(B) & model_assigned(D, B))
+  proof
+    thus thesis by Stage, ModelStageDef;
+  end;
+  Each: (for B being set st B in lib_row_singleton(B) holds
+    (inc_image(R, m, B) & fol_set_members(B) & model_assigned(D, B)) implies model_assigned(D, G))
+  proof
+    let B be set;
+    assume Guard: B in lib_row_singleton(B);
+    assume Prior: inc_image(R, m, B) & fol_set_members(B) & model_assigned(D, B);
+    Images: (inc_image(R, m, B) & inc_image(R, m, G) & fol_set_members(B))
+    proof
+      thus thesis by Prior, Source;
+    end;
+    Equal: ((fol_set_members(B) & fol_set_members(G) &
+      inc_image(R, m, B) & inc_image(R, m, G)) implies B = G)
+    proof
+      thus thesis by ModelListingEquality;
+    end;
+    Same: (B = G)
+    proof
+      thus thesis by Images, Sets, Equal;
+    end;
+    Target: (ex A being set st A = G & model_assigned(D, A))
+    proof
+      take B;
+      thus thesis by Same, Prior;
+    end;
+    thus thesis by Target;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem ModelContextAssigned:
+  for D, G, v being set st fol_context(G) & v in D holds model_assigned(D, G)
+proof
+  let D, G, v be set;
+  assume Input: fol_context(G) & v in D;
+  Finite: (fol_finite(G))
+  proof
+    thus thesis by Input, FolContextDef;
+  end;
+  Listing: (ex R, n being set st R in lib_row_singleton(R) &
+    n in pilot_members(n, n) & fol_sequence(R, n) & inc_image(R, n, G))
+  proof
+    thus thesis by Finite, FolFiniteDef, LibRowSingletonDef, PilotMembersDef, IncImageDef, IncListedDef;
+  end;
+  Each: (for R being set st R in lib_row_singleton(R) holds
+    for n being set st n in pilot_members(n, n) holds
+      (fol_sequence(R, n) & inc_image(R, n, G)) implies model_assigned(D, G))
+  proof
+    let R be set;
+    assume GraphGuard: R in lib_row_singleton(R);
+    let n be set;
+    assume LengthGuard: n in pilot_members(n, n);
+    assume Rows: fol_sequence(R, n) & inc_image(R, n, G);
+    Source: (model_listing(G, R, n))
+    proof
+      thus thesis by Input, Rows, ModelListingDef;
+    end;
+    Build: ((model_listing(G, R, n) & v in D) implies model_assigned(D, G))
+    proof
+      thus thesis by ModelAssignmentFromListing;
+    end;
+    Witness: (ex A being set st A = G & model_assigned(D, A))
+    proof
+      take G;
+      thus thesis by Input, Source, Build;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Listing, Each;
+end;
+
+:: Extract a set element from exactly the domain clauses of FolInterpretationDef.
+theorem ModelDomainInhabited:
+  for D being set st fol_set_members(D) & D <> fol_zero holds lib_inhabited(D)
+proof
+  let D be set;
+  assume Domain: fol_set_members(D) & D <> fol_zero;
+  Empty: (not lib_inhabited(D) implies D = fol_zero)
+  proof
+    assume Missing: not lib_inhabited(D);
+    Members: (for p being object holds (p in D iff p in fol_zero))
+    proof
+      let p be object;
+      Found: (p in D implies lib_inhabited(D))
+      proof
+        assume Member: p in D;
+        Set: (ex x being set st x in lib_row_singleton(x) & p = x)
+        proof
+          thus thesis by Domain, Member, FolSetMembersDef, LibRowSingletonDef;
+        end;
+        Each: (for x being set st x in lib_row_singleton(x) holds p = x implies lib_inhabited(D))
+        proof
+          let x be set;
+          assume Guard: x in lib_row_singleton(x);
+          assume Same: p = x;
+          Element: (ex y being set st y in D)
+          proof
+            take x;
+            thus thesis by Member, Same;
+          end;
+          thus thesis by Element, LibInhabitedDef;
+        end;
+        thus thesis by Set, Each;
+      end;
+      thus thesis by Missing, Found, FolZeroDef;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Domain, Empty;
+end;
+
+theorem ModelAssignmentExists:
+  for D, G being set st fol_set_members(D) & D <> fol_zero & fol_context(G)
+  holds ex g being set st fol_assignment(D, G, g)
+proof
+  let D, G be set;
+  assume Input: fol_set_members(D) & D <> fol_zero & fol_context(G);
+  Rule: ((fol_set_members(D) & D <> fol_zero) implies lib_inhabited(D))
+  proof
+    thus thesis by ModelDomainInhabited;
+  end;
+  Found: (lib_inhabited(D))
+  proof
+    thus thesis by Input, Rule;
+  end;
+  Each: (for v being set st v in D holds model_assigned(D, G))
+  proof
+    let v be set;
+    assume Member: v in D;
+    Build: ((fol_context(G) & v in D) implies model_assigned(D, G))
+    proof
+      thus thesis by ModelContextAssigned;
+    end;
+    Witness: (ex A being set st A = G & model_assigned(D, A))
+    proof
+      take G;
+      thus thesis by Input, Member, Build;
+    end;
+    thus thesis by Witness;
+  end;
+  Assigned: (model_assigned(D, G))
+  proof
+    thus thesis by Found, Each, LibInhabitedDef;
+  end;
+  thus thesis by Assigned, ModelAssignedDef;
+end;
+
+:: Natural depths themselves have the required context properties.
+:: This makes the assignment construction available for the stack.
+theorem ModelSuccessorContext:
+  for j, k being set st fol_context(j) & fol_successor(j, k) holds fol_context(k)
+proof
+  let j, k be set;
+  assume Input: fol_context(j) & fol_successor(j, k);
+  Names: (fol_natural(j) & put_domain(j, j, k))
+  proof
+    thus thesis by Input, FolSuccessorDef, PutDomainDef;
+  end;
+  Adjoin: ((fol_context(j) & fol_natural(j) & put_domain(j, j, k)) implies fol_context(k))
+  proof
+    thus thesis by ModelAdjoinContext;
+  end;
+  Target: (ex B being set st B = k & fol_context(B))
+  proof
+    take k;
+    thus thesis by Input, Names, Adjoin;
+  end;
+  thus thesis by Target;
+end;
+
+definition
+  let s be set;
+  private func ModelBadDepthsDef: model_bad_depths(s) -> set means
+    for p being object holds (p in it iff p in s &
+      (ex k being set st p = k & not fol_context(k)));
+end;
+
+theorem ModelDepthContext:
+  for m being set st fol_natural(m) holds fol_context(m)
+proof
+  let m be set;
+  assume Natural: fol_natural(m);
+  Make: (fol_natural(m) implies fol_successor(m, pilot_succ(m)))
+  proof
+    thus thesis by BridgeSuccessor;
+  end;
+  Next: (fol_successor(m, pilot_succ(m)))
+  proof
+    thus thesis by Natural, Make;
+  end;
+  Initial: (fol_environment(m, fol_zero, fol_zero, fol_zero, fol_zero))
+  proof
+    thus thesis by ModelEmptyEnvironment;
+  end;
+  Start: (fol_context(fol_zero))
+  proof
+    thus thesis by Initial, FolEnvironmentDef, FolAssignmentDef;
+  end;
+  Zero: (not fol_zero in model_bad_depths(pilot_succ(m)))
+  proof
+    thus thesis by Start, ModelBadDepthsDef;
+  end;
+  Sub: (fol_subset(model_bad_depths(pilot_succ(m)), pilot_succ(m)))
+  proof
+    thus thesis by ModelBadDepthsDef, FolSubsetDef;
+  end;
+  Descent: (for k being set st k in model_bad_depths(pilot_succ(m)) holds
+    for j being set st j in k holds (j in m & fol_successor(j, k)) implies
+      j in model_bad_depths(pilot_succ(m)))
+  proof
+    let k be set;
+    assume Bad: k in model_bad_depths(pilot_succ(m));
+    Missing: (not fol_context(k))
+    proof
+      thus thesis by Bad, ModelBadDepthsDef;
+    end;
+    let j be set;
+    assume Earlier: j in k;
+    assume Step: j in m & fol_successor(j, k);
+    Grow: ((fol_context(j) & fol_successor(j, k)) implies fol_context(k))
+    proof
+      thus thesis by ModelSuccessorContext;
+    end;
+    Failure: (ex i being set st j = i & not fol_context(i))
+    proof
+      take j;
+      thus thesis by Step, Missing, Grow;
+    end;
+    thus thesis by Step, Failure, PilotSuccDef, ModelBadDepthsDef;
+  end;
+  Closed: (bridge_back(model_bad_depths(pilot_succ(m)), m))
+  proof
+    thus thesis by Descent, BridgeBackDef;
+  end;
+  Stop: ((fol_successor(m, pilot_succ(m)) &
+    fol_subset(model_bad_depths(pilot_succ(m)), pilot_succ(m)) &
+    not fol_zero in model_bad_depths(pilot_succ(m)) &
+    bridge_back(model_bad_depths(pilot_succ(m)), m)) implies
+      model_bad_depths(pilot_succ(m)) = fol_zero)
+  proof
+    thus thesis by BridgeInduction;
+  end;
+  Empty: (model_bad_depths(pilot_succ(m)) = fol_zero)
+  proof
+    thus thesis by Next, Sub, Zero, Closed, Stop;
+  end;
+  Failure: (not fol_context(m) implies m in fol_zero)
+  proof
+    assume Absent: not fol_context(m);
+    Witness: (ex i being set st m = i & not fol_context(i))
+    proof
+      take m;
+      thus thesis by Absent;
+    end;
+    Member: (m in model_bad_depths(pilot_succ(m)))
+    proof
+      thus thesis by Witness, PilotSuccDef, ModelBadDepthsDef;
+    end;
+    thus thesis by Member, Empty;
+  end;
+  thus thesis by Failure, FolZeroDef;
+end;
+
+definition
+  let D, G, d be set;
+  private pred ModelInhabitedEnvDef: model_inhabited_env(D, G, d) means
+    ex g, b being set st fol_environment(D, G, d, g, b);
+end;
+
+:: Two independent applications suffice. There is no relation required
+:: between the free and bound readings at equal natural indices.
+theorem ModelCombineAssignments:
+  for D, G, d being set st model_assigned(D, G) & model_assigned(D, d) & fol_natural(d)
+  holds model_inhabited_env(D, G, d)
+proof
+  let D, G, d be set;
+  assume Input: model_assigned(D, G) & model_assigned(D, d) & fol_natural(d);
+  Free: (ex g being set st g in lib_row_singleton(g) & fol_assignment(D, G, g))
+  proof
+    Source: (model_assigned(D, G))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Source, ModelAssignedDef, LibRowSingletonDef;
+  end;
+  Bound: (ex b being set st b in lib_row_singleton(b) & fol_assignment(D, d, b))
+  proof
+    Source: (model_assigned(D, d))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Source, ModelAssignedDef, LibRowSingletonDef;
+  end;
+  Depth: (fol_natural(d))
+  proof
+    thus thesis by Input;
+  end;
+  Each: (for g being set st g in lib_row_singleton(g) holds
+    fol_assignment(D, G, g) implies model_inhabited_env(D, G, d))
+  proof
+    let g be set;
+    assume First: g in lib_row_singleton(g);
+    assume Assignment: fol_assignment(D, G, g);
+    Use: (for b being set st b in lib_row_singleton(b) holds
+      fol_assignment(D, d, b) implies model_inhabited_env(D, G, d))
+    proof
+      let b be set;
+      assume Second: b in lib_row_singleton(b);
+      assume Values: fol_assignment(D, d, b);
+      Tuple: (fol_tuple(D, d, b))
+      proof
+        thus thesis by Values, Depth, FolAssignmentDef, FolTupleDef, FolSequenceDef;
+      end;
+      Witness: (ex h, c being set st fol_environment(D, G, d, h, c))
+      proof
+        take g, b;
+        thus thesis by Assignment, Tuple, FolEnvironmentDef;
+      end;
+      thus thesis by Witness, ModelInhabitedEnvDef;
+    end;
+    thus thesis by Bound, Use;
+  end;
+  thus thesis by Free, Each;
+end;
+
+theorem ModelEnvironmentExists:
+  for D, G, d being set st fol_set_members(D) & D <> fol_zero &
+    fol_context(G) & fol_natural(d)
+  holds ex g, b being set st fol_environment(D, G, d, g, b)
+proof
+  let D, G, d be set;
+  assume Input: fol_set_members(D) & D <> fol_zero & fol_context(G) & fol_natural(d);
+  Domain: ((fol_set_members(D) & D <> fol_zero) implies lib_inhabited(D))
+  proof
+    thus thesis by ModelDomainInhabited;
+  end;
+  Found: (lib_inhabited(D))
+  proof
+    thus thesis by Input, Domain;
+  end;
+  Names: (fol_context(G) & fol_natural(d))
+  proof
+    thus thesis by Input;
+  end;
+  Depth: (fol_natural(d) implies fol_context(d))
+  proof
+    thus thesis by ModelDepthContext;
+  end;
+  Keys: (fol_context(d))
+  proof
+    thus thesis by Names, Depth;
+  end;
+  Each: (for v being set st v in D holds model_inhabited_env(D, G, d))
+  proof
+    let v be set;
+    assume Element: v in D;
+    First: ((fol_context(G) & v in D) implies model_assigned(D, G))
+    proof
+      thus thesis by ModelContextAssigned;
+    end;
+    Second: ((fol_context(d) & v in D) implies model_assigned(D, d))
+    proof
+      thus thesis by ModelContextAssigned;
+    end;
+    Free: (model_assigned(D, G))
+    proof
+      thus thesis by Names, Element, First;
+    end;
+    Bound: (model_assigned(D, d))
+    proof
+      thus thesis by Keys, Element, Second;
+    end;
+    Combine: ((model_assigned(D, G) & model_assigned(D, d) & fol_natural(d)) implies
+      model_inhabited_env(D, G, d))
+    proof
+      thus thesis by ModelCombineAssignments;
+    end;
+    Result: (ex A being set st A = G & model_inhabited_env(D, A, d))
+    proof
+      take G;
+      thus thesis by Free, Bound, Names, Combine;
+    end;
+    thus thesis by Result;
+  end;
+  Inhabited: (model_inhabited_env(D, G, d))
+  proof
+    thus thesis by Found, Each, LibInhabitedDef;
+  end;
+  thus thesis by Inhabited, ModelInhabitedEnvDef;
+end;
+
+:: Extending free names does not change the ambient bound-variable stack.
+theorem ModelEnvironmentExtension:
+  for D, G, d, g, b, a, v being set st fol_environment(D, G, d, g, b) &
+    fol_natural(a) & v in D & not a in G holds
+    ex h being set st fol_environment(D, lib_adjoin(G, a), d, h, b) &
+      fol_value(h, a, v) & lib_row_transfer(g, h, G) &
+      (for u being set st fol_environment(D, lib_adjoin(G, a), d, u, b) &
+        fol_value(u, a, v) & lib_row_transfer(g, u, G) holds h = u)
+proof
+  let D, G, d, g, b, a, v be set;
+  assume Input: fol_environment(D, G, d, g, b) & fol_natural(a) & v in D & not a in G;
+  Env: (fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by Input;
+  end;
+  Old: (fol_assignment(D, G, g))
+  proof
+    thus thesis by Env, FolEnvironmentDef;
+  end;
+  Stack: (fol_tuple(D, d, b))
+  proof
+    thus thesis by Env, FolEnvironmentDef;
+  end;
+  Given: (fol_assignment(D, G, g) & fol_natural(a) & v in D & not a in G)
+  proof
+    thus thesis by Old, Input;
+  end;
+  Write: ((fol_assignment(D, G, g) & fol_natural(a) & v in D) implies
+    lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a)) &
+    fol_assignment(D, lib_adjoin(G, a), lib_write(g, G, a, v)))
+  proof
+    thus thesis by ModelWriteAssignment;
+  end;
+  Put: (lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a)))
+  proof
+    thus thesis by Given, Write;
+  end;
+  Fresh: ((fol_assignment(D, G, g) & fol_natural(a) & v in D & not a in G &
+    lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a))) implies
+    model_extension(D, G, g, a, v, lib_adjoin(G, a), lib_write(g, G, a, v)))
+  proof
+    thus thesis by ModelFreshWrite;
+  end;
+  Witness: (model_extension(D, G, g, a, v, lib_adjoin(G, a), lib_write(g, G, a, v)))
+  proof
+    thus thesis by Given, Put, Fresh;
+  end;
+  Output: (fol_environment(D, lib_adjoin(G, a), d, lib_write(g, G, a, v), b) &
+    fol_value(lib_write(g, G, a, v), a, v) & lib_row_transfer(g, lib_write(g, G, a, v), G))
+  proof
+    thus thesis by Stack, Witness, ModelExtensionDef, FolEnvironmentDef;
+  end;
+  Unique: (for u being set st fol_environment(D, lib_adjoin(G, a), d, u, b) &
+    fol_value(u, a, v) & lib_row_transfer(g, u, G) holds lib_write(g, G, a, v) = u)
+  proof
+    let u be set;
+    assume Candidate: fol_environment(D, lib_adjoin(G, a), d, u, b) &
+      fol_value(u, a, v) & lib_row_transfer(g, u, G);
+    Other: (model_extension(D, G, g, a, v, lib_adjoin(G, a), u))
+    proof
+      thus thesis by Candidate, FolEnvironmentDef, ModelExtensionDef;
+    end;
+    Equality: ((lib_put(g, G, a, v, lib_write(g, G, a, v), lib_adjoin(G, a)) &
+      model_extension(D, G, g, a, v, lib_adjoin(G, a), u)) implies lib_write(g, G, a, v) = u)
+    proof
+      thus thesis by ModelExtensionEquality;
+    end;
+    thus thesis by Put, Other, Equality;
+  end;
+  take lib_write(g, G, a, v);
+  thus thesis by Output, Unique;
+end;
