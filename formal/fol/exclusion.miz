@@ -1,0 +1,175 @@
+:: #39, FullTruthTableTseitin/v1. Comparison fragment after PlanGraphLookup.
+:: Use the literal condition of SatExcludeRowDef, including the common index.
+definition
+  let X, b, l be set;
+  private pred SatProducedDef: sat_produced(X, b, l) means
+    ex j, v, bit, sign being set st fol_value(X, j, v) & fol_value(b, j, bit) &
+      sign in fol_two & sign <> bit & l = fol_pair(sign, v);
+end;
+
+:: SatExcludeRowDef quantifies over sets. Use both member guards before
+:: comparing the two sets at arbitrary objects.
+theorem SatExclusionUnique:
+  for X, b, C, D being set st sat_exclude_row(X, b, C) & sat_exclude_row(X, b, D)
+  holds C = D
+proof
+  let X, b, C, D be set;
+  assume Rows: sat_exclude_row(X, b, C) & sat_exclude_row(X, b, D);
+  Left: (for l being set holds (l in C iff sat_produced(X, b, l)))
+  proof
+    thus thesis by Rows, SatExcludeRowDef, SatProducedDef;
+  end;
+  Right: (for l being set holds (l in D iff sat_produced(X, b, l)))
+  proof
+    thus thesis by Rows, SatExcludeRowDef, SatProducedDef;
+  end;
+  All: (for p being object holds (p in C iff p in D))
+  proof
+    let p be object;
+    Each: (for l being set st l in lib_members(l, l) holds p = l implies (p in C iff p in D))
+    proof
+      let l be set;
+      assume Guard: l in lib_members(l, l);
+      assume Same: p = l;
+      First: (l in C iff sat_produced(X, b, l))
+      proof
+        thus thesis by Left;
+      end;
+      Second: (l in D iff sat_produced(X, b, l))
+      proof
+        thus thesis by Right;
+      end;
+      thus thesis by First, Second, Same;
+    end;
+    Forward: (p in C implies p in D)
+    proof
+      assume Hit: p in C;
+      Set: (ex l being set st l in lib_members(l, l) & p = l)
+      proof
+        thus thesis by Rows, SatExcludeRowDef, Hit, FolSetMembersDef, LibMembersDef;
+      end;
+      thus thesis by Hit, Set, Each;
+    end;
+    Back: (p in D implies p in C)
+    proof
+      assume Hit: p in D;
+      Set: (ex l being set st l in lib_members(l, l) & p = l)
+      proof
+        thus thesis by Rows, SatExcludeRowDef, Hit, FolSetMembersDef, LibMembersDef;
+      end;
+      thus thesis by Hit, Set, Each;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  Equal: (ex E being set st E = C & E = D)
+  proof
+    take C;
+    thus thesis by All;
+  end;
+  thus thesis by Equal;
+end;
+
+:: An occurrence supplies its excluding sign even if other occurrences
+:: have the very same variable. No ordering or injectivity of X is used.
+theorem SatExclusionInsert:
+  for X, b, C, j, v, bit, sign, l being set st sat_exclude_row(X, b, C) &
+    fol_value(X, j, v) & fol_value(b, j, bit) & sign in fol_two & sign <> bit &
+    l = fol_pair(sign, v) holds l in C
+proof
+  let X, b, C, j, v, bit, sign, l be set;
+  assume Row: sat_exclude_row(X, b, C) & fol_value(X, j, v) &
+    fol_value(b, j, bit) & sign in fol_two & sign <> bit & l = fol_pair(sign, v);
+  Source: (ex k, w, t, s being set st fol_value(X, k, w) & fol_value(b, k, t) &
+    s in fol_two & s <> t & l = fol_pair(s, w))
+  proof
+    take j, v, bit, sign;
+    thus thesis by Row;
+  end;
+  Produced: sat_produced(X, b, l)
+  proof
+    thus thesis by Source, SatProducedDef;
+  end;
+  All: (for p being set holds (p in C iff sat_produced(X, b, p)))
+  proof
+    thus thesis by Row, SatExcludeRowDef, SatProducedDef;
+  end;
+  At: (l in C iff sat_produced(X, b, l))
+  proof
+    thus thesis by All;
+  end;
+  thus thesis by Produced, At;
+end;
+
+:: The two existential clauses in SatBlockDef bind C independently.
+definition
+  let V, X, b be set;
+  private pred SatEligibleDef: sat_eligible(V, X, b) means
+    ex C being set st sat_exclude_row(X, b, C) & rup_literals(V, C);
+end;
+
+definition
+  let X, b, L, j be set;
+  private pred SatStoredDef: sat_stored(X, b, L, j) means
+    ex C being set st sat_exclude_row(X, b, C) & fol_value(L, j, C);
+end;
+
+definition
+  let V, X, b, L, j be set;
+  private pred SatJointDef: sat_joint(V, X, b, L, j) means
+    ex C being set st sat_exclude_row(X, b, C) & rup_literals(V, C) & fol_value(L, j, C);
+end;
+
+:: Keep the ID set V and the exact position j fixed while joining the
+:: two witnesses. Neither functionality of L nor a choice principle is needed.
+theorem SatExclusionStored:
+  for V, X, b, L, j being set st sat_eligible(V, X, b) & sat_stored(X, b, L, j)
+  holds ex C being set st sat_exclude_row(X, b, C) & rup_literals(V, C) & fol_value(L, j, C)
+proof
+  let V, X, b, L, j be set;
+  assume Input: sat_eligible(V, X, b) & sat_stored(X, b, L, j);
+  Allowed: (ex C being set st C in lib_members(C, C) &
+    sat_exclude_row(X, b, C) & rup_literals(V, C))
+  proof
+    thus thesis by Input, SatEligibleDef, LibMembersDef;
+  end;
+  Emitted: (ex D being set st D in lib_members(D, D) &
+    sat_exclude_row(X, b, D) & fol_value(L, j, D))
+  proof
+    thus thesis by Input, SatStoredDef, LibMembersDef;
+  end;
+  Each: (for C being set st C in lib_members(C, C) holds
+    (sat_exclude_row(X, b, C) & rup_literals(V, C)) implies sat_joint(V, X, b, L, j))
+  proof
+    let C be set;
+    assume Guard: C in lib_members(C, C);
+    assume Legal: sat_exclude_row(X, b, C) & rup_literals(V, C);
+    Match: (for D being set st D in lib_members(D, D) holds
+      (sat_exclude_row(X, b, D) & fol_value(L, j, D)) implies sat_joint(V, X, b, L, j))
+    proof
+      let D be set;
+      assume Other: D in lib_members(D, D);
+      assume Row: sat_exclude_row(X, b, D) & fol_value(L, j, D);
+      Rule: ((sat_exclude_row(X, b, C) & sat_exclude_row(X, b, D)) implies C = D)
+      proof
+        thus thesis by SatExclusionUnique;
+      end;
+      Same: (C = D)
+      proof
+        thus thesis by Legal, Row, Rule;
+      end;
+      Witness: (ex E being set st sat_exclude_row(X, b, E) & rup_literals(V, E) &
+        fol_value(L, j, E))
+      proof
+        take D;
+        thus thesis by Same, Legal, Row;
+      end;
+      thus thesis by Witness, SatJointDef;
+    end;
+    thus thesis by Emitted, Match;
+  end;
+  Result: sat_joint(V, X, b, L, j)
+  proof
+    thus thesis by Allowed, Each;
+  end;
+  thus thesis by Result, SatJointDef;
+end;
