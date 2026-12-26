@@ -1,0 +1,337 @@
+:: ASSURE-06/v1 (#39). Proof suffix for graph_associativity.md.
+:: Follow totality twice, independently of how the given output was found.
+:: Only the first intermediate graph is required here. D can be any cut.
+theorem PlanAssociationTransfer:
+  for R, S, U, A, B, C, D being set st fol_graph(R, A) & fol_graph(S, B) &
+    fol_subset(ec_image(R), B) & fol_subset(ec_image(S), C) &
+    fol_graph(term_composition(A, C, R, S), A)
+  holds lib_row_transfer(term_composition(A, D, term_composition(A, C, R, S), U),
+    term_composition(A, D, R, term_composition(B, D, S, U)), A)
+proof
+  let R, S, U, A, B, C, D be set;
+  assume Input: fol_graph(R, A) & fol_graph(S, B) &
+    fol_subset(ec_image(R), B) & fol_subset(ec_image(S), C) &
+    fol_graph(term_composition(A, C, R, S), A);
+  Source: fol_graph(R, A)
+  proof
+    thus thesis by Input;
+  end;
+  Middle: fol_graph(S, B)
+  proof
+    thus thesis by Input;
+  end;
+  FirstBound: fol_subset(ec_image(R), B)
+  proof
+    thus thesis by Input;
+  end;
+  SecondBound: fol_subset(ec_image(S), C)
+  proof
+    thus thesis by Input;
+  end;
+  Graph: fol_graph(term_composition(A, C, R, S), A)
+  proof
+    thus thesis by Input;
+  end;
+  Rows: (for x, w being set st x in A &
+    fol_value(term_composition(A, D, term_composition(A, C, R, S), U), x, w)
+    holds fol_value(term_composition(A, D, R, term_composition(B, D, S, U)), x, w))
+  proof
+    let x, w be set;
+    assume Row: x in A &
+      fol_value(term_composition(A, D, term_composition(A, C, R, S), U), x, w);
+    Key: (x in A)
+    proof
+      thus thesis by Row;
+    end;
+    Left: (fol_value(term_composition(A, D, term_composition(A, C, R, S), U), x, w) iff
+      x in A & w in D & term_path(term_composition(A, C, R, S), U, x, w))
+    proof
+      thus thesis by ModelCompositionCell;
+    end;
+    Bound: (w in D)
+    proof
+      thus thesis by Row, Left;
+    end;
+    Hit: term_path(term_composition(A, C, R, S), U, x, w)
+    proof
+      thus thesis by Row, Left;
+    end;
+    Found: (ex y being set st y in model_holder(y) & fol_value(R, x, y))
+    proof
+      thus thesis by Source, Key, FolGraphDef, ModelHolderDef;
+    end;
+    Each: (for y being set st y in model_holder(y) holds fol_value(R, x, y) implies
+      term_path(R, term_composition(B, D, S, U), x, w))
+    proof
+      let y be set;
+      assume Guard: y in model_holder(y);
+      assume First: fol_value(R, x, y);
+      Image: (y in ec_image(R))
+      proof
+        thus thesis by First, FolValueDef, EcImageDef, FolPairDef, EcLiteralDef, EcBitsDef;
+      end;
+      Next: (y in B)
+      proof
+        thus thesis by Image, FirstBound, FolSubsetDef;
+      end;
+      Exists: (ex z being set st z in model_holder(z) & fol_value(S, y, z))
+      proof
+        thus thesis by Middle, Next, FolGraphDef, ModelHolderDef;
+      end;
+      Follow: (for z being set st z in model_holder(z) holds fol_value(S, y, z) implies
+        term_path(R, term_composition(B, D, S, U), x, w))
+      proof
+        let z be set;
+        assume Holder: z in model_holder(z);
+        assume Second: fol_value(S, y, z);
+        Value: (z in ec_image(S))
+        proof
+          thus thesis by Second, FolValueDef, EcImageDef, FolPairDef, EcLiteralDef, EcBitsDef;
+        end;
+        Covered: (z in C)
+        proof
+          thus thesis by Value, SecondBound, FolSubsetDef;
+        end;
+        Route: (ex i being set st fol_value(R, x, i) & fol_value(S, i, z))
+        proof
+          take y;
+          thus thesis by First, Second;
+        end;
+        Path: term_path(R, S, x, z)
+        proof
+          thus thesis by Route, TermPathDef;
+        end;
+        Cell: (fol_value(term_composition(A, C, R, S), x, z) iff
+          x in A & z in C & term_path(R, S, x, z))
+        proof
+          thus thesis by ModelCompositionCell;
+        end;
+        Stored: fol_value(term_composition(A, C, R, S), x, z)
+        proof
+          thus thesis by Key, Covered, Path, Cell;
+        end;
+        :: Functionality of the first composite fixes z even when
+        :: the path used to store w supplied a different witness.
+        Fixed: ((fol_graph(term_composition(A, C, R, S), A) & x in A &
+          fol_value(term_composition(A, C, R, S), x, z)) implies
+          (term_path(term_composition(A, C, R, S), U, x, w) iff fol_value(U, z, w)))
+        proof
+          thus thesis by ModelCompositionPath;
+        end;
+        Last: fol_value(U, z, w)
+        proof
+          thus thesis by Graph, Key, Stored, Hit, Fixed;
+        end;
+        Inner: (ex j being set st fol_value(S, y, j) & fol_value(U, j, w))
+        proof
+          take z;
+          thus thesis by Second, Last;
+        end;
+        Tail: term_path(S, U, y, w)
+        proof
+          thus thesis by Inner, TermPathDef;
+        end;
+        InnerCell: (fol_value(term_composition(B, D, S, U), y, w) iff
+          y in B & w in D & term_path(S, U, y, w))
+        proof
+          thus thesis by ModelCompositionCell;
+        end;
+        Joined: fol_value(term_composition(B, D, S, U), y, w)
+        proof
+          thus thesis by Next, Bound, Tail, InnerCell;
+        end;
+        Outer: (ex i being set st fol_value(R, x, i) & fol_value(term_composition(B, D, S, U), i, w))
+        proof
+          take y;
+          thus thesis by First, Joined;
+        end;
+        thus thesis by Outer, TermPathDef;
+      end;
+      thus thesis by Exists, Follow;
+    end;
+    Reassociated: term_path(R, term_composition(B, D, S, U), x, w)
+    proof
+      thus thesis by Found, Each;
+    end;
+    Right: (fol_value(term_composition(A, D, R, term_composition(B, D, S, U)), x, w) iff
+      x in A & w in D & term_path(R, term_composition(B, D, S, U), x, w))
+    proof
+      thus thesis by ModelCompositionCell;
+    end;
+    thus thesis by Key, Bound, Reassociated, Right;
+  end;
+  thus thesis by Rows, LibRowTransferDef;
+end;
+
+:: P follows R by S, Q follows S by U. Use the actual range of U
+:: for both final grids, even when Q misses some outputs of U.
+theorem PlanGraphAssociativity:
+  for R, S, U, A, B, C being set st
+    fol_graph(R, A) & fol_graph(S, B) & fol_graph(U, C) &
+    fol_subset(ec_image(R), B) & fol_subset(ec_image(S), C)
+  holds ex P, Q, L, H being set st
+    P = term_composition(A, C, R, S) & Q = term_composition(B, ec_image(U), S, U) &
+    L = term_composition(A, ec_image(U), P, U) & H = term_composition(A, ec_image(U), R, Q) &
+    fol_graph(P, A) & fol_graph(Q, B) & fol_graph(L, A) & fol_graph(H, A) & L = H &
+    (for x, y, w being set st x in A & fol_value(R, x, y) holds
+      (fol_value(H, x, w) iff term_path(S, U, y, w)))
+proof
+  let R, S, U, A, B, C be set;
+  assume Input: fol_graph(R, A) & fol_graph(S, B) & fol_graph(U, C) &
+    fol_subset(ec_image(R), B) & fol_subset(ec_image(S), C);
+  Source: fol_graph(R, A)
+  proof
+    thus thesis by Input;
+  end;
+  Middle: fol_graph(S, B)
+  proof
+    thus thesis by Input;
+  end;
+  Target: fol_graph(U, C)
+  proof
+    thus thesis by Input;
+  end;
+  FirstBound: fol_subset(ec_image(R), B)
+  proof
+    thus thesis by Input;
+  end;
+  SecondBound: fol_subset(ec_image(S), C)
+  proof
+    thus thesis by Input;
+  end;
+  LastBound: fol_subset(ec_image(U), ec_image(U))
+  proof
+    thus thesis by FolSubsetDef;
+  end;
+  FirstLaw: ((fol_graph(R, A) & fol_graph(S, B) & fol_subset(ec_image(R), B) &
+    fol_subset(ec_image(S), C)) implies fol_graph(term_composition(A, C, R, S), A))
+  proof
+    thus thesis by PlanCompositionGraph;
+  end;
+  First: fol_graph(term_composition(A, C, R, S), A)
+  proof
+    thus thesis by Source, Middle, FirstBound, SecondBound, FirstLaw;
+  end;
+  SecondLaw: ((fol_graph(S, B) & fol_graph(U, C) & fol_subset(ec_image(S), C) &
+    fol_subset(ec_image(U), ec_image(U))) implies
+      fol_graph(term_composition(B, ec_image(U), S, U), B))
+  proof
+    thus thesis by PlanCompositionGraph;
+  end;
+  Second: fol_graph(term_composition(B, ec_image(U), S, U), B)
+  proof
+    thus thesis by Middle, Target, SecondBound, LastBound, SecondLaw;
+  end;
+  :: The grid bounds the whole second projection, including object witnesses.
+  Prefix: fol_subset(ec_image(term_composition(A, C, R, S)), C)
+  proof
+    thus thesis by FolSubsetDef, EcImageDef, EcLiteralDef, EcBitsDef,
+      TermCompositionDef, LibGridDef, LibCodeDef, LibMembersDef;
+  end;
+  Suffix: fol_subset(ec_image(term_composition(B, ec_image(U), S, U)), ec_image(U))
+  proof
+    thus thesis by FolSubsetDef, EcImageDef, EcLiteralDef, EcBitsDef,
+      TermCompositionDef, LibGridDef, LibCodeDef, LibMembersDef;
+  end;
+  LeftLaw: ((fol_graph(term_composition(A, C, R, S), A) & fol_graph(U, C) &
+    fol_subset(ec_image(term_composition(A, C, R, S)), C) & fol_subset(ec_image(U), ec_image(U)))
+    implies fol_graph(term_composition(A, ec_image(U), term_composition(A, C, R, S), U), A))
+  proof
+    thus thesis by PlanCompositionGraph;
+  end;
+  Left: fol_graph(term_composition(A, ec_image(U), term_composition(A, C, R, S), U), A)
+  proof
+    thus thesis by First, Target, Prefix, LastBound, LeftLaw;
+  end;
+  RightLaw: ((fol_graph(R, A) & fol_graph(term_composition(B, ec_image(U), S, U), B) &
+    fol_subset(ec_image(R), B) &
+    fol_subset(ec_image(term_composition(B, ec_image(U), S, U)), ec_image(U))) implies
+      fol_graph(term_composition(A, ec_image(U), R, term_composition(B, ec_image(U), S, U)), A))
+  proof
+    thus thesis by PlanCompositionGraph;
+  end;
+  Right: fol_graph(term_composition(A, ec_image(U), R, term_composition(B, ec_image(U), S, U)), A)
+  proof
+    thus thesis by Source, Second, FirstBound, Suffix, RightLaw;
+  end;
+  Move: ((fol_graph(R, A) & fol_graph(S, B) & fol_subset(ec_image(R), B) &
+    fol_subset(ec_image(S), C) & fol_graph(term_composition(A, C, R, S), A)) implies
+    lib_row_transfer(term_composition(A, ec_image(U), term_composition(A, C, R, S), U),
+      term_composition(A, ec_image(U), R, term_composition(B, ec_image(U), S, U)), A))
+  proof
+    thus thesis by PlanAssociationTransfer;
+  end;
+  Transfer: lib_row_transfer(term_composition(A, ec_image(U), term_composition(A, C, R, S), U),
+    term_composition(A, ec_image(U), R, term_composition(B, ec_image(U), S, U)), A)
+  proof
+    thus thesis by Source, Middle, FirstBound, SecondBound, First, Move;
+  end;
+  Equal: ((fol_graph(term_composition(A, ec_image(U), term_composition(A, C, R, S), U), A) &
+    fol_graph(term_composition(A, ec_image(U), R, term_composition(B, ec_image(U), S, U)), A) &
+    lib_row_transfer(term_composition(A, ec_image(U), term_composition(A, C, R, S), U),
+      term_composition(A, ec_image(U), R, term_composition(B, ec_image(U), S, U)), A)) implies
+    term_composition(A, ec_image(U), term_composition(A, C, R, S), U) =
+      term_composition(A, ec_image(U), R, term_composition(B, ec_image(U), S, U)))
+  proof
+    thus thesis by PlanGraphEquality;
+  end;
+  Same: (term_composition(A, ec_image(U), term_composition(A, C, R, S), U) =
+      term_composition(A, ec_image(U), R, term_composition(B, ec_image(U), S, U)))
+  proof
+    thus thesis by Left, Right, Transfer, Equal;
+  end;
+  :: At every first edge the common output test is exactly the remaining path.
+  Values: (for x, y, w being set st x in A & fol_value(R, x, y) holds
+    (fol_value(term_composition(A, ec_image(U), R, term_composition(B, ec_image(U), S, U)), x, w)
+      iff term_path(S, U, y, w)))
+  proof
+    let x, y, w be set;
+    assume Edge: x in A & fol_value(R, x, y);
+    Image: (y in ec_image(R))
+    proof
+      thus thesis by Edge, FolValueDef, EcImageDef, FolPairDef, EcLiteralDef, EcBitsDef;
+    end;
+    Next: (y in B)
+    proof
+      thus thesis by Image, FirstBound, FolSubsetDef;
+    end;
+    Bound: (term_path(S, U, y, w) implies w in ec_image(U))
+    proof
+      thus thesis by TermPathDef, FolValueDef, EcImageDef, FolPairDef, EcLiteralDef, EcBitsDef;
+    end;
+    Inner: (fol_value(term_composition(B, ec_image(U), S, U), y, w) iff
+      y in B & w in ec_image(U) & term_path(S, U, y, w))
+    proof
+      thus thesis by ModelCompositionCell;
+    end;
+    Fixed: ((fol_graph(R, A) & x in A & fol_value(R, x, y)) implies
+      (term_path(R, term_composition(B, ec_image(U), S, U), x, w) iff
+        fol_value(term_composition(B, ec_image(U), S, U), y, w)))
+    proof
+      thus thesis by ModelCompositionPath;
+    end;
+    Read: (term_path(R, term_composition(B, ec_image(U), S, U), x, w) iff
+      fol_value(term_composition(B, ec_image(U), S, U), y, w))
+    proof
+      thus thesis by Source, Edge, Fixed;
+    end;
+    Tail: (fol_value(term_composition(B, ec_image(U), S, U), y, w) iff term_path(S, U, y, w))
+    proof
+      thus thesis by Next, Bound, Inner;
+    end;
+    Path: (term_path(R, term_composition(B, ec_image(U), S, U), x, w) iff term_path(S, U, y, w))
+    proof
+      thus thesis by Read, Tail;
+    end;
+    Outer: (fol_value(term_composition(A, ec_image(U), R, term_composition(B, ec_image(U), S, U)), x, w)
+      iff x in A & w in ec_image(U) & term_path(R, term_composition(B, ec_image(U), S, U), x, w))
+    proof
+      thus thesis by ModelCompositionCell;
+    end;
+    thus thesis by Edge, Outer, Path, Bound;
+  end;
+  take term_composition(A, C, R, S), term_composition(B, ec_image(U), S, U),
+    term_composition(A, ec_image(U), term_composition(A, C, R, S), U),
+    term_composition(A, ec_image(U), R, term_composition(B, ec_image(U), S, U));
+  thus thesis by First, Second, Left, Right, Same, Values;
+end;
