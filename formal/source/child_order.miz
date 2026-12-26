@@ -1,0 +1,786 @@
+:: #39 ASSURE-06/v1. SRC-01/v1.1 occurrences and child order.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, chapters 14-16.
+import ..fol.syntax as FolSyntax, .syntax, ..foundation.data;
+
+:: Verbatim from ../foundation/collection_lemmas.miz, lines 115-188.
+:: A proof-local presentation of the Kuratowski code at object arguments.
+:: Transport membership of an actual fol_pair through the singleton of its
+:: code. This also covers a = b, where the code has only one element.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+theorem PlanPairInjective:
+  for a, b, c, d being set st fol_pair(a, b) = fol_pair(c, d) holds a = c & b = d
+proof
+  let a, b, c, d be set;
+  assume Same: fol_pair(a, b) = fol_pair(c, d);
+  First: (fol_pair(a, b) in lib_members(lib_code(a, b), lib_code(a, b)))
+  proof
+    thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Other: (ex p being set st p = fol_pair(c, d) &
+    p in lib_members(lib_code(a, b), lib_code(a, b)))
+  proof
+    take fol_pair(c, d);
+    thus thesis by Same, First;
+  end;
+  thus thesis by Other, LibCodeDef, LibMembersDef, FolPairDef;
+end;
+
+:: Separate the rows whose first coordinates are in A. The shape clause
+:: proves that this cut contains every member of the original graph.
+definition
+  let R, A be set;
+  private func LibRowsDef: lib_rows(R, A) -> set means
+    for p being object holds p in it iff p in R &
+      (ex k, v being set st k in A & p = fol_pair(k, v));
+end;
+
+theorem PlanGraphLookup:
+  for R, A, x, y, z being set st fol_graph(R, A) holds
+    (fol_value(R, x, y) implies x in A) &
+    ((fol_value(R, x, y) & fol_value(R, x, z)) implies y = z)
+proof
+  let R, A, x, y, z be set;
+  assume Graph: fol_graph(R, A);
+  Shape: (ex T being set st T = R & T = lib_rows(R, A))
+  proof
+    take R;
+    thus thesis by Graph, FolGraphDef, LibRowsDef;
+  end;
+  Domain: (fol_value(R, x, y) implies x in A)
+  proof
+    assume Row: fol_value(R, x, y);
+    Stored: (lib_code(x, y) in lib_rows(R, A))
+    proof
+      thus thesis by Shape, Row, FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    thus thesis by Stored, FolPairDef, LibCodeDef, LibMembersDef, LibRowsDef;
+  end;
+  Values: (fol_value(R, x, y) & fol_value(R, x, z) implies y = z)
+  proof
+    assume Both: fol_value(R, x, y) & fol_value(R, x, z);
+    Key: (x in A)
+    proof
+      thus thesis by Both, Domain;
+    end;
+    thus thesis by Graph, Both, Key, FolGraphDef;
+  end;
+  thus thesis by Domain, Values;
+end;
+
+:: The full matrix of the child existential in SrcLinksDef (syntax.miz
+:: 519-527). The same length controls the read and the order implication.
+definition
+  let N, i, s, k, C, c be set;
+  private pred SrcChildListDef: src_child_list(N, i, s, k, C, c) means
+    (fol_sequence(C, c)) &
+      (for j, u being set st j in c & (fol_value(C, j, u)) holds
+        u in i & (ex us being set st (src_node_range(N, u, us)) & (src_inside(us, s)))) &
+      (for j, h, u being set st j in c & h in c &
+        (fol_value(C, j, u)) & (fol_value(C, h, u)) holds j = h) &
+      (for j, h, u, v, us, vs being set st j in h & h in c &
+        (fol_value(C, j, u)) & (fol_value(C, h, v)) &
+        (src_node_range(N, u, us)) & (src_node_range(N, v, vs)) holds
+          k = src_alternatives or (src_before(us, vs)));
+end;
+
+:: The guard records a witness in its own singleton. The second argument
+:: ties a series of such witnesses together without restricting their values.
+definition
+  let x, previous be set;
+  private func SrcSlotDef: src_slot(x, previous) -> set means
+    for t being object holds t in it iff t = x;
+end;
+
+theorem SrcLinkedChildEarlier:
+  for N, T, p, s, k, A, C, j, u being set st
+    src_links(N, T, p, s, k, A, C) & fol_value(C, j, u) holds u in p
+proof
+  let N, T, p, s, k, A, C, j, u be set;
+  assume Link: src_links(N, T, p, s, k, A, C) & fol_value(C, j, u);
+  Length: (ex m being set st m in src_slot(m, C) & src_child_list(N, p, s, k, C, m))
+  proof
+    thus thesis by Link, SrcLinksDef, SrcChildListDef, SrcSlotDef;
+  end;
+  Each: (for m being set st m in src_slot(m, C) holds
+    src_child_list(N, p, s, k, C, m) implies u in p)
+  proof
+    let m be set;
+    assume Slot: m in src_slot(m, C);
+    assume Children: src_child_list(N, p, s, k, C, m);
+    Graph: (fol_graph(C, m))
+    proof
+      thus thesis by Children, SrcChildListDef, FolSequenceDef;
+    end;
+    Lookup: (fol_graph(C, m) implies (fol_value(C, j, u) implies j in m) &
+      ((fol_value(C, j, u) & fol_value(C, j, u)) implies u = u))
+    proof
+      thus thesis by PlanGraphLookup;
+    end;
+    Key: (ex h being set st h = j & h in m)
+    proof
+      take j;
+      thus thesis by Link, Graph, Lookup;
+    end;
+    Order: (j in m & fol_value(C, j, u) & (j in m & fol_value(C, j, u) implies
+      u in p & (ex us being set st src_node_range(N, u, us) & src_inside(us, s))))
+    proof
+      thus thesis by Key, Link, Children, SrcChildListDef;
+    end;
+    thus thesis by Order;
+  end;
+  thus thesis by Length, Each;
+end;
+
+:: Original SRC-01 expectation, examples.miz 355-357.
+theorem SrcForwardReferenceInvalid:
+  for N, T, s being set holds not (src_links(N, T, fol_zero, s, src_not,
+    src_seq1(fol_zero), src_seq1(fol_zero)))
+proof
+  let N, T, s be set;
+  Read: (ex C being set st C = src_seq1(fol_zero) & fol_value(C, fol_zero, fol_zero))
+  proof
+    take {fol_pair(fol_zero, fol_zero)};
+    thus thesis by SrcSeq1Def, FolValueDef;
+  end;
+  Earlier: (src_links(N, T, fol_zero, s, src_not, src_seq1(fol_zero), src_seq1(fol_zero)) &
+    fol_value(src_seq1(fol_zero), fol_zero, fol_zero) implies fol_zero in fol_zero)
+  proof
+    thus thesis by SrcLinkedChildEarlier;
+  end;
+  thus thesis by Read, Earlier, FolZeroDef;
+end;
+
+definition
+  let q, s, k, A, C, d, r, t, l, B, D, e be set;
+  private pred SrcFieldsDef: src_fields(q, s, k, A, C, d, r, t, l, B, D, e) means
+    q = r & s = t & k = l & A = B & C = D & d = e;
+end;
+
+:: The row and the edge need not start with the same witnesses.
+:: Recover all six fields, including the penultimate child table.
+theorem SrcNodeCoordinates:
+  for q, s, k, A, C, d, r, t, l, B, D, e being set st
+    src_node(q, s, k, A, C, d) = src_node(r, t, l, B, D, e)
+  holds src_fields(q, s, k, A, C, d, r, t, l, B, D, e)
+proof
+  let q, s, k, A, C, d, r, t, l, B, D, e be set;
+  assume Same: src_node(q, s, k, A, C, d) = src_node(r, t, l, B, D, e);
+  First: (src_node(q, s, k, A, C, d) in lib_members(
+    fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))),
+    fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d)))))))
+  proof
+    thus thesis by SrcNodeDef, LibMembersDef;
+  end;
+  Other: (ex v being set st v = src_node(r, t, l, B, D, e) & v in lib_members(
+    fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))),
+    fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d)))))))
+  proof
+    take src_node(r, t, l, B, D, e);
+    thus thesis by Same, First;
+  end;
+  Stored: (fol_pair(r, fol_pair(t, fol_pair(l, fol_pair(B, fol_pair(D, e))))) in lib_members(
+    fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))),
+    fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d)))))))
+  proof
+    thus thesis by Other, SrcNodeDef;
+  end;
+  Code: (fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))) =
+    fol_pair(r, fol_pair(t, fol_pair(l, fol_pair(B, fol_pair(D, e))))))
+  proof
+    thus thesis by Stored, LibMembersDef;
+  end;
+  Sort: (fol_pair(q, fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d))))) =
+    fol_pair(r, fol_pair(t, fol_pair(l, fol_pair(B, fol_pair(D, e))))) implies
+    q = r & fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d)))) =
+    fol_pair(t, fol_pair(l, fol_pair(B, fol_pair(D, e)))))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  Span: (fol_pair(s, fol_pair(k, fol_pair(A, fol_pair(C, d)))) =
+    fol_pair(t, fol_pair(l, fol_pair(B, fol_pair(D, e)))) implies
+    s = t & fol_pair(k, fol_pair(A, fol_pair(C, d))) = fol_pair(l, fol_pair(B, fol_pair(D, e))))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  Head: (q = r & s = t &
+    fol_pair(k, fol_pair(A, fol_pair(C, d))) = fol_pair(l, fol_pair(B, fol_pair(D, e))))
+  proof
+    thus thesis by Code, Sort, Span;
+  end;
+  Kind: (fol_pair(k, fol_pair(A, fol_pair(C, d))) = fol_pair(l, fol_pair(B, fol_pair(D, e)))
+    implies k = l & fol_pair(A, fol_pair(C, d)) = fol_pair(B, fol_pair(D, e)))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  Anchors: (fol_pair(A, fol_pair(C, d)) = fol_pair(B, fol_pair(D, e)) implies
+    A = B & fol_pair(C, d) = fol_pair(D, e))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  Tail: (k = l & A = B & fol_pair(C, d) = fol_pair(D, e))
+  proof
+    thus thesis by Head, Kind, Anchors;
+  end;
+  Children: (fol_pair(C, d) = fol_pair(D, e) implies C = D & d = e)
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  thus thesis by Head, Tail, Children, SrcFieldsDef;
+end;
+
+:: Split the witnesses of SrcRowDef after the kind, retaining every
+:: conjunct of the matrix (syntax.miz 534-544).
+definition
+  let N, T, id, n, i, q, s, k, A, C, d be set;
+  private pred SrcRowFieldsDef: src_row_fields(N, T, id, n, i, q, s, k, A, C, d) means
+      (fol_value(N, i, src_node(q, s, k, A, C, d))) & (src_range(s, id, n)) &
+      (src_shape(N, q, k, A, C, d)) & (src_links(N, T, i, s, k, A, C)) &
+      (k = src_missing implies ex l being set st s = src_span(id, l, l)) &
+      (k = src_theorem or k = src_lemma implies
+        ex j, js, jk, JA, JC, jd being set st (fol_value(C, fol_two, j)) &
+          (fol_value(N, j, src_node(src_justification, js, jk, JA, JC, jd))) &
+          jk in {src_missing, src_proof, src_unsupported, src_notation, src_alternatives}) &
+      (k = src_assert or k = src_thus implies
+        for j, js, jk, JA, JC, jd being set st (src_child(N, i, j)) &
+          (fol_value(N, j, src_node(src_justification, js, jk, JA, JC, jd))) holds
+            jk in {src_missing, src_by, src_unsupported, src_notation, src_alternatives});
+end;
+
+definition
+  let N, T, id, n, i, q, s, k be set;
+  private pred SrcRowHeadDef: src_row_head(N, T, id, n, i, q, s, k) means
+    ex A, C, d being set st src_row_fields(N, T, id, n, i, q, s, k, A, C, d);
+end;
+
+:: Even when the edge was read before choosing the row witnesses, the
+:: link predicate holds at exactly the fields in that read.
+theorem SrcRowLinks:
+  for N, T, id, n, p, m, q, s, k, A, C, d being set st
+    fol_graph(N, m) & src_row(N, T, id, n, p) & fol_value(N, p, src_node(q, s, k, A, C, d))
+  holds src_links(N, T, p, s, k, A, C)
+proof
+  let N, T, id, n, p, m, q, s, k, A, C, d be set;
+  assume Data: fol_graph(N, m) & src_row(N, T, id, n, p) &
+    fol_value(N, p, src_node(q, s, k, A, C, d));
+  Header: (ex r, t, l being set st r in src_slot(r, N) & t in src_slot(t, r) &
+    l in src_slot(l, t) & src_row_head(N, T, id, n, p, r, t, l))
+  proof
+    thus thesis by Data, SrcRowDef, SrcRowHeadDef, SrcRowFieldsDef, SrcSlotDef;
+  end;
+  Heads: (for r being set st r in src_slot(r, N) holds
+    for t being set st t in src_slot(t, r) holds for l being set st l in src_slot(l, t) holds
+      src_row_head(N, T, id, n, p, r, t, l) implies src_links(N, T, p, s, k, A, C))
+  proof
+    let r be set;
+    assume Sort: r in src_slot(r, N);
+    let t be set;
+    assume Span: t in src_slot(t, r);
+    let l be set;
+    assume Kind: l in src_slot(l, t);
+    assume Row: src_row_head(N, T, id, n, p, r, t, l);
+    Payload: (ex B, D, e being set st B in src_slot(B, l) & D in src_slot(D, B) &
+      e in src_slot(e, D) & src_row_fields(N, T, id, n, p, r, t, l, B, D, e))
+    proof
+      thus thesis by Row, SrcRowHeadDef, SrcSlotDef;
+    end;
+    Bodies: (for B being set st B in src_slot(B, l) holds
+      for D being set st D in src_slot(D, B) holds for e being set st e in src_slot(e, D) holds
+        src_row_fields(N, T, id, n, p, r, t, l, B, D, e) implies src_links(N, T, p, s, k, A, C))
+    proof
+      let B be set;
+      assume Anchors: B in src_slot(B, l);
+      let D be set;
+      assume Children: D in src_slot(D, B);
+      let e be set;
+      assume Detail: e in src_slot(e, D);
+      assume Body: src_row_fields(N, T, id, n, p, r, t, l, B, D, e);
+      Stored: (fol_value(N, p, src_node(r, t, l, B, D, e)) & src_links(N, T, p, t, l, B, D))
+      proof
+        thus thesis by Body, SrcRowFieldsDef;
+      end;
+      Lookup: (fol_graph(N, m) implies
+        (fol_value(N, p, src_node(q, s, k, A, C, d)) implies p in m) &
+        ((fol_value(N, p, src_node(q, s, k, A, C, d)) &
+          fol_value(N, p, src_node(r, t, l, B, D, e))) implies
+          src_node(q, s, k, A, C, d) = src_node(r, t, l, B, D, e)))
+      proof
+        thus thesis by PlanGraphLookup;
+      end;
+      Same: (ex z being set st z = src_node(q, s, k, A, C, d) & z = src_node(r, t, l, B, D, e))
+      proof
+        take src_node(q, s, k, A, C, d);
+        Reads: (fol_graph(N, m) & fol_value(N, p, src_node(q, s, k, A, C, d)) &
+          fol_value(N, p, src_node(r, t, l, B, D, e)))
+        proof
+          thus thesis by Data, Stored;
+        end;
+        thus thesis by Reads, Lookup;
+      end;
+      Decode: (src_node(q, s, k, A, C, d) = src_node(r, t, l, B, D, e) implies
+        src_fields(q, s, k, A, C, d, r, t, l, B, D, e))
+      proof
+        thus thesis by SrcNodeCoordinates;
+      end;
+      Fields: (src_fields(q, s, k, A, C, d, r, t, l, B, D, e))
+      proof
+        thus thesis by Same, Decode;
+      end;
+      thus thesis by Fields, Stored, SrcFieldsDef;
+    end;
+    thus thesis by Payload, Bodies;
+  end;
+  thus thesis by Header, Heads;
+end;
+
+:: The two reads of SrcChildDef, with no prior domain information.
+definition
+  let N, p, u, q, s, k, A, C, d, j be set;
+  private pred SrcEdgeReadsDef: src_edge_reads(N, p, u, q, s, k, A, C, d, j) means
+    fol_value(N, p, src_node(q, s, k, A, C, d)) & fol_value(C, j, u);
+end;
+
+definition
+  let N, p, u, q, s, k be set;
+  private pred SrcEdgeHeadDef: src_edge_head(N, p, u, q, s, k) means
+    ex A, C, d, j being set st src_edge_reads(N, p, u, q, s, k, A, C, d, j);
+end;
+
+:: The complete matrix of the last conjunct of SrcInputDef (567-576).
+:: S is the original source byte sequence, id its source identity.
+definition
+  let S, id, T, N, n, count, last be set;
+  private pred SrcInputTablesDef: src_input_tables(S, id, T, N, n, count, last) means
+    (lib_byte_sequence(S, n)) &
+      (src_tokens(T, S, id, n)) &
+      (fol_sequence(N, count)) & (fol_successor(last, count)) &
+      (src_node_sort(N, last, src_unit)) &
+      (src_node_range(N, last, src_span(id, fol_zero, n))) &
+      (for i being set st i in count holds (src_row(N, T, id, n, i))) &
+      (for i being set st i in last holds
+        (ex p being set st p in count & (src_child(N, p, i))) &
+        (for p, r being set st p in count & r in count &
+          (src_child(N, p, i)) & (src_child(N, r, i)) holds p = r));
+end;
+
+definition
+  let u, p, count be set;
+  private pred SrcPositionDef: src_position(u, p, count) means u in p & p in count;
+end;
+
+:: Recover the parent key from the first read, apply the row condition
+:: there, and only then use the second read in that row's child table.
+theorem SrcTableChildPosition:
+  for S, id, T, N, n, count, last, p, u being set st
+    src_input_tables(S, id, T, N, n, count, last) & src_child(N, p, u)
+  holds src_position(u, p, count)
+proof
+  let S, id, T, N, n, count, last, p, u be set;
+  assume Input: src_input_tables(S, id, T, N, n, count, last) & src_child(N, p, u);
+  Graph: (fol_graph(N, count))
+  proof
+    thus thesis by Input, SrcInputTablesDef, FolSequenceDef;
+  end;
+  Header: (ex q, s, k being set st q in src_slot(q, N) & s in src_slot(s, q) &
+    k in src_slot(k, s) & src_edge_head(N, p, u, q, s, k))
+  proof
+    thus thesis by Input, SrcChildDef, SrcEdgeHeadDef, SrcEdgeReadsDef, SrcSlotDef;
+  end;
+  Heads: (for q being set st q in src_slot(q, N) holds
+    for s being set st s in src_slot(s, q) holds for k being set st k in src_slot(k, s) holds
+      src_edge_head(N, p, u, q, s, k) implies src_position(u, p, count))
+  proof
+    let q be set;
+    assume Sort: q in src_slot(q, N);
+    let s be set;
+    assume Span: s in src_slot(s, q);
+    let k be set;
+    assume Kind: k in src_slot(k, s);
+    assume Edge: src_edge_head(N, p, u, q, s, k);
+    Payload: (ex A, C, d, j being set st A in src_slot(A, k) & C in src_slot(C, A) &
+      d in src_slot(d, C) & j in src_slot(j, d) & src_edge_reads(N, p, u, q, s, k, A, C, d, j))
+    proof
+      thus thesis by Edge, SrcEdgeHeadDef, SrcSlotDef;
+    end;
+    Bodies: (for A being set st A in src_slot(A, k) holds
+      for C being set st C in src_slot(C, A) holds for d being set st d in src_slot(d, C) holds
+      for j being set st j in src_slot(j, d) holds
+        src_edge_reads(N, p, u, q, s, k, A, C, d, j) implies src_position(u, p, count))
+    proof
+      let A be set;
+      assume Anchors: A in src_slot(A, k);
+      let C be set;
+      assume Children: C in src_slot(C, A);
+      let d be set;
+      assume Detail: d in src_slot(d, C);
+      let j be set;
+      assume Slot: j in src_slot(j, d);
+      assume EdgeData: src_edge_reads(N, p, u, q, s, k, A, C, d, j);
+      Reads: (fol_value(N, p, src_node(q, s, k, A, C, d)) & fol_value(C, j, u))
+      proof
+        thus thesis by EdgeData, SrcEdgeReadsDef;
+      end;
+      Lookup: (fol_graph(N, count) implies
+        (fol_value(N, p, src_node(q, s, k, A, C, d)) implies p in count) &
+        ((fol_value(N, p, src_node(q, s, k, A, C, d)) &
+          fol_value(N, p, src_node(q, s, k, A, C, d))) implies
+          src_node(q, s, k, A, C, d) = src_node(q, s, k, A, C, d)))
+      proof
+        thus thesis by PlanGraphLookup;
+      end;
+      Key: (ex i being set st i = p & i in count)
+      proof
+        take p;
+        thus thesis by Graph, Reads, Lookup;
+      end;
+      Row: (src_row(N, T, id, n, p))
+      proof
+        thus thesis by Input, Key, SrcInputTablesDef;
+      end;
+      Transfer: (fol_graph(N, count) & src_row(N, T, id, n, p) &
+        fol_value(N, p, src_node(q, s, k, A, C, d)) implies src_links(N, T, p, s, k, A, C))
+      proof
+        thus thesis by SrcRowLinks;
+      end;
+      Link: (src_links(N, T, p, s, k, A, C))
+      proof
+        thus thesis by Graph, Row, Reads, Transfer;
+      end;
+      Earlier: (src_links(N, T, p, s, k, A, C) & fol_value(C, j, u) implies u in p)
+      proof
+        thus thesis by SrcLinkedChildEarlier;
+      end;
+      thus thesis by Earlier, Link, Reads, Key, SrcPositionDef;
+    end;
+    thus thesis by Payload, Bodies;
+  end;
+  thus thesis by Header, Heads;
+end;
+
+:: Full right hand side of SrcInputDef with its nine fields as parameters.
+definition
+  let v, id, S, E, o, T, N, D, r be set;
+  private pred SrcInputFieldsDef: src_input_fields(v, id, S, E, o, T, N, D, r) means
+    v = fol_one & (src_identity(id)) &
+    (src_environment(E)) & (src_origin(o)) &
+    (src_bytes(D)) & r in {fol_zero, fol_one} &
+    (ex n, count, last being set st src_input_tables(S, id, T, N, n, count, last));
+end;
+
+theorem SrcFieldsChildEarlier:
+  for v, id, S, E, o, T, N, D, r, p, c being set st
+    src_input_fields(v, id, S, E, o, T, N, D, r) & src_child(N, p, c) holds c in p
+proof
+  let v, id, S, E, o, T, N, D, r, p, c be set;
+  assume Input: src_input_fields(v, id, S, E, o, T, N, D, r) & src_child(N, p, c);
+  Tables: (ex n, count, last being set st n in src_slot(n, S) & count in src_slot(count, n) &
+    last in src_slot(last, count) & src_input_tables(S, id, T, N, n, count, last))
+  proof
+    thus thesis by Input, SrcInputFieldsDef, SrcSlotDef;
+  end;
+  Each: (for n being set st n in src_slot(n, S) holds
+    for count being set st count in src_slot(count, n) holds
+    for last being set st last in src_slot(last, count) holds
+      src_input_tables(S, id, T, N, n, count, last) implies c in p)
+  proof
+    let n be set;
+    assume Bytes: n in src_slot(n, S);
+    let count be set;
+    assume Count: count in src_slot(count, n);
+    let last be set;
+    assume Root: last in src_slot(last, count);
+    assume Table: src_input_tables(S, id, T, N, n, count, last);
+    Position: (src_input_tables(S, id, T, N, n, count, last) & src_child(N, p, c)
+      implies src_position(c, p, count))
+    proof
+      thus thesis by SrcTableChildPosition;
+    end;
+    Bound: (ex i being set st i = p & src_position(c, i, count))
+    proof
+      take p;
+      thus thesis by Position, Table, Input;
+    end;
+    thus thesis by Bound, SrcPositionDef;
+  end;
+  thus thesis by Tables, Each;
+end;
+
+:: Specialize at the projections of an arbitrary I. No reconstruction.
+theorem SrcProjectedChildEarlier:
+  for I being SrcInput, p, c being set st
+    src_input_fields(I.version, I.source_id, I.source_bytes, I.environment, I.origin,
+      I.tokens, I.nodes, I.diagnostics, I.recovered) & src_child(I.nodes, p, c) holds c in p
+  by SrcFieldsChildEarlier;
+
+:: PlanSourceChildEarlier with only src_input(I) expanded. Use a for
+:: the internal parent binder in lines 574-576 to avoid capturing p.
+theorem SrcExpandedChildEarlier:
+  for I being SrcInput, p, c being set st
+    (I.version = fol_one & (src_identity(I.source_id)) &
+    (src_environment(I.environment)) & (src_origin(I.origin)) &
+    (src_bytes(I.diagnostics)) & I.recovered in {fol_zero, fol_one} &
+    (ex n, count, last being set st (lib_byte_sequence(I.source_bytes, n)) &
+      (src_tokens(I.tokens, I.source_bytes, I.source_id, n)) &
+      (fol_sequence(I.nodes, count)) & (fol_successor(last, count)) &
+      (src_node_sort(I.nodes, last, src_unit)) &
+      (src_node_range(I.nodes, last, src_span(I.source_id, fol_zero, n))) &
+      (for i being set st i in count holds (src_row(I.nodes, I.tokens, I.source_id, n, i))) &
+      (for i being set st i in last holds
+        (ex a being set st a in count & (src_child(I.nodes, a, i))) &
+        (for a, r being set st a in count & r in count &
+          (src_child(I.nodes, a, i)) & (src_child(I.nodes, r, i)) holds a = r)))) &
+    src_child(I.nodes, p, c) holds c in p
+  by SrcProjectedChildEarlier, SrcInputFieldsDef, SrcInputTablesDef;
+
+definition
+  let id, D, v be set;
+  private pred SrcIdPartsDef: src_id_parts(id, D, v) means
+    id = fol_pair(D, v) & src_nonempty_bytes(D) & fol_natural(v);
+end;
+
+:: A source ID is the pair of a nonempty byte sequence and a natural
+:: unit number. Invert the actual constructor, including both guards.
+theorem SrcIdentityFields:
+  for id, B, u being set st id = fol_pair(B, u) holds
+    (src_identity(id) iff src_nonempty_bytes(B) & fol_natural(u))
+proof
+  let id, B, u be set;
+  assume Pair: id = fol_pair(B, u);
+  Forward: (src_identity(id) implies src_nonempty_bytes(B) & fol_natural(u))
+  proof
+    assume Id: src_identity(id);
+    Witness: (ex D, v being set st D in src_slot(D, B) & v in src_slot(v, D) &
+      src_id_parts(id, D, v))
+    proof
+      thus thesis by Id, SrcIdentityDef, SrcIdPartsDef, SrcSlotDef;
+    end;
+    Each: (for D being set st D in src_slot(D, B) holds for v being set st v in src_slot(v, D)
+      holds src_id_parts(id, D, v) implies src_nonempty_bytes(B) & fol_natural(u))
+    proof
+      let D be set;
+      assume Bundle: D in src_slot(D, B);
+      let v be set;
+      assume Unit: v in src_slot(v, D);
+      assume Parts: src_id_parts(id, D, v);
+      Decode: (fol_pair(B, u) = fol_pair(D, v) implies B = D & u = v)
+      proof
+        thus thesis by PlanPairInjective;
+      end;
+      Same: (B = D & u = v)
+      proof
+        thus thesis by Pair, Decode, Parts, SrcIdPartsDef;
+      end;
+      thus thesis by Same, Parts, SrcIdPartsDef;
+    end;
+    thus thesis by Witness, Each;
+  end;
+  Backward: (src_nonempty_bytes(B) & fol_natural(u) implies src_identity(id))
+  proof
+    assume Data: src_nonempty_bytes(B) & fol_natural(u);
+    Code: (ex D, v being set st src_id_parts(id, D, v))
+    proof
+      take B, u;
+      thus thesis by Pair, Data, SrcIdPartsDef;
+    end;
+    thus thesis by Code, SrcIdentityDef, SrcIdPartsDef;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+theorem SrcIdentityConstructor:
+  for B, u being set holds
+    (src_identity(fol_pair(B, u)) iff src_nonempty_bytes(B) & fol_natural(u))
+proof
+  let B, u be set;
+  Code: (ex id being set st id = fol_pair(B, u) &
+    (src_identity(id) iff src_nonempty_bytes(B) & fol_natural(u)))
+  proof
+    Rule: (fol_pair(B, u) = fol_pair(B, u) implies
+      (src_identity(fol_pair(B, u)) iff src_nonempty_bytes(B) & fol_natural(u)))
+    proof
+      thus thesis by SrcIdentityFields;
+    end;
+    take fol_pair(B, u);
+    thus thesis by Rule;
+  end;
+  thus thesis by Code;
+end;
+
+theorem SrcSpanCoordinates:
+  for id, l, h, other, a, b being set st src_span(id, l, h) = src_span(other, a, b)
+  holds id = other & l = a & h = b
+proof
+  let id, l, h, other, a, b be set;
+  assume Same: src_span(id, l, h) = src_span(other, a, b);
+  First: (src_span(id, l, h) in lib_members(fol_pair(id, fol_pair(l, h)),
+    fol_pair(id, fol_pair(l, h))))
+  proof
+    thus thesis by SrcSpanDef, LibMembersDef;
+  end;
+  Second: (ex v being set st v = src_span(other, a, b) &
+    v in lib_members(fol_pair(id, fol_pair(l, h)), fol_pair(id, fol_pair(l, h))))
+  proof
+    take src_span(other, a, b);
+    thus thesis by Same, First;
+  end;
+  Stored: (fol_pair(other, fol_pair(a, b)) in
+    lib_members(fol_pair(id, fol_pair(l, h)), fol_pair(id, fol_pair(l, h))))
+  proof
+    thus thesis by Second, SrcSpanDef;
+  end;
+  Code: (fol_pair(id, fol_pair(l, h)) = fol_pair(other, fol_pair(a, b)))
+  proof
+    thus thesis by Stored, LibMembersDef;
+  end;
+  Source: (fol_pair(id, fol_pair(l, h)) = fol_pair(other, fol_pair(a, b)) implies
+    id = other & fol_pair(l, h) = fol_pair(a, b))
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  Offsets: (fol_pair(l, h) = fol_pair(a, b) implies l = a & h = b)
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  thus thesis by Code, Source, Offsets;
+end;
+
+:: All the endpoint guards of SrcRangeDef stay with the same span.
+definition
+  let s, id, n, l, h be set;
+  private pred SrcRangePartsDef: src_range_parts(s, id, n, l, h) means
+    s = src_span(id, l, h) & fol_natural(l) & fol_natural(h) &
+    (l in h or l = h) & (h in n or h = n);
+end;
+
+definition
+  let s, id, n be set;
+  private pred SrcEndpointsDef: src_endpoints(s, id, n) means
+    ex l, h being set st l in src_slot(l, s) & h in src_slot(h, l) &
+      src_range_parts(s, id, n, l, h);
+end;
+
+theorem SrcRangeSource:
+  for s, id, n, other, a, b being set st src_range(s, id, n) & s = src_span(other, a, b)
+  holds id = other
+proof
+  let s, id, n, other, a, b be set;
+  assume Data: src_range(s, id, n) & s = src_span(other, a, b);
+  Range: (src_range(s, id, n))
+  proof
+    thus thesis by Data;
+  end;
+  Endpoints: (src_endpoints(s, id, n))
+  proof
+    thus thesis by Range, SrcRangeDef, SrcEndpointsDef, SrcRangePartsDef, SrcSlotDef;
+  end;
+  Each: (for l being set st l in src_slot(l, s) holds for h being set st h in src_slot(h, l)
+    holds src_range_parts(s, id, n, l, h) implies id = other)
+  proof
+    let l be set;
+    assume Left: l in src_slot(l, s);
+    let h be set;
+    assume Right: h in src_slot(h, l);
+    assume Parts: src_range_parts(s, id, n, l, h);
+    Same: (ex v being set st v = src_span(id, l, h) & v = src_span(other, a, b))
+    proof
+      take s;
+      thus thesis by Data, Parts, SrcRangePartsDef;
+    end;
+    Decode: (src_span(id, l, h) = src_span(other, a, b) implies id = other & l = a & h = b)
+    proof
+      thus thesis by SrcSpanCoordinates;
+    end;
+    thus thesis by Same, Decode;
+  end;
+  thus thesis by Endpoints, Each, SrcEndpointsDef;
+end;
+
+:: Original fixture, examples.miz 12-15.
+definition
+  func SrcExampleIdDef: src_example_id -> set equals
+    fol_pair(src_seq1(fol_zero), fol_zero);
+end;
+
+:: Original SRC-01 expectation, examples.miz 147-148.
+theorem SrcForeignSourceInvalid:
+  not (src_range(src_span(src_example_id, fol_zero, fol_one), fol_zero, fol_two))
+proof
+  Pair: (ex x being set st x = fol_pair(src_seq1(fol_zero), fol_zero) &
+    {src_seq1(fol_zero)} in x)
+  proof
+    take {{src_seq1(fol_zero)}, {src_seq1(fol_zero), fol_zero}};
+    thus thesis by FolPairDef;
+  end;
+  Nonempty: (ex x being set st x = src_example_id & {src_seq1(fol_zero)} in x)
+  proof
+    take fol_pair(src_seq1(fol_zero), fol_zero);
+    thus thesis by Pair, SrcExampleIdDef;
+  end;
+  IfZero: (fol_zero = src_example_id implies
+    ex x being set st x = fol_zero & {src_seq1(fol_zero)} in x)
+  proof
+    assume Same: fol_zero = src_example_id;
+    take src_example_id;
+    thus thesis by Same, Nonempty;
+  end;
+  Required: (src_range(src_span(src_example_id, fol_zero, fol_one), fol_zero, fol_two) &
+    src_span(src_example_id, fol_zero, fol_one) = src_span(src_example_id, fol_zero, fol_one)
+    implies fol_zero = src_example_id)
+  proof
+    thus thesis by SrcRangeSource;
+  end;
+  thus thesis by Required, IfZero, FolZeroDef;
+end;
+
+:: Keep the complete defining equivalence together. The second alternative
+:: is excluded by the input hypothesis. No field has a prescribed value.
+theorem SrcConstructorChildEarlier:
+  for v, id, S, E, o, T, N, D, r, p, c being set st
+    src_input(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r)) &
+    src_child(N, p, c) holds c in p
+proof
+  let v, id, S, E, o, T, N, D, r, p, c be set;
+  assume Input: src_input(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+    origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r)) & src_child(N, p, c);
+  Definition: ((src_input(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+    origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r)) iff
+    src_input_fields(v, id, S, E, o, T, N, D, r)) or
+    not src_input(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r)))
+  proof
+    thus thesis by SrcInputDef, SrcInputFieldsDef, SrcInputTablesDef;
+  end;
+  Fields: (ex M being set st M = N & src_input_fields(v, id, S, E, o, T, M, D, r) &
+    src_child(M, p, c))
+  proof
+    take N;
+    thus thesis by Input, Definition;
+  end;
+  Order: (src_input_fields(v, id, S, E, o, T, N, D, r) & src_child(N, p, c) implies c in p)
+  proof
+    thus thesis by SrcFieldsChildEarlier;
+  end;
+  thus thesis by Fields, Order;
+end;
+
+:: Arbitrary I, without a constructor equation. I itself witnesses the
+:: type guard. The guarded equivalence is preserved as a single formula.
+theorem SrcInputUnfolding:
+  for I being SrcInput holds
+    (ex J being SrcInput st J = I) &
+    (((ex J being SrcInput st J = I) implies
+      (src_input(I) iff src_input_fields(I.version, I.source_id, I.source_bytes,
+        I.environment, I.origin, I.tokens, I.nodes, I.diagnostics, I.recovered))) or
+      not (ex J being SrcInput st J = I))
+  by SrcInputDef, SrcInputFieldsDef, SrcInputTablesDef;
