@@ -1,0 +1,66 @@
+:: #39, ASSURE-02/v1. Support bounds for SRC-06/v1 propagation.
+:: Comparison excerpts and obligations are listed in refinement_support.md.
+import .fol.syntax, .source.conditional_obligations;
+
+:: Separate the failing indices inside the actual length, following
+:: AddMismatchDef in source/parsing.miz. No choice of a canonical support.
+definition
+  let D, i, B be set;
+  private pred RefineWithinDef: refine_within(D, i, B) means
+    not (ex a, L being set st fol_value(D, i, tr_fact(a, L)) & not fol_subset(L, B));
+end;
+
+definition
+  let D, n, B be set;
+  private func RefineFailuresDef: refine_failures(D, n, B) -> set means
+    for p being object holds p in it iff p in n &
+      (ex i being set st p = i & not refine_within(D, i, B));
+end;
+
+:: A bad endpoint forces a nonempty set of failing positions.
+theorem RefineFailureWitness:
+  for D, last, n, B, a, K being set st fol_successor(last, n) &
+    fol_value(D, last, tr_fact(a, K)) & not fol_subset(K, B)
+  holds ex M being set st M = refine_failures(D, n, B) &
+    fol_subset(M, n) & last in M & M <> fol_zero
+proof
+  let D, last, n, B, a, K be set;
+  assume Input: fol_successor(last, n) &
+    fol_value(D, last, tr_fact(a, K)) & not fol_subset(K, B);
+  Key: (last in n)
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Escape: (ex b, L being set st fol_value(D, last, tr_fact(b, L)) & not fol_subset(L, B))
+  proof
+    take a, K;
+    thus thesis by Input;
+  end;
+  Failed: (not refine_within(D, last, B))
+  proof
+    thus thesis by Escape, RefineWithinDef;
+  end;
+  Witness: (ex i being set st last = i & not refine_within(D, i, B))
+  proof
+    take last;
+    thus thesis by Failed;
+  end;
+  Hit: (last in refine_failures(D, n, B))
+  proof
+    thus thesis by Key, Witness, RefineFailuresDef;
+  end;
+  Nonempty: (refine_failures(D, n, B) <> fol_zero)
+  proof
+    Transfer: (refine_failures(D, n, B) = fol_zero implies last in fol_zero)
+    proof
+      thus thesis by Hit;
+    end;
+    thus thesis by Transfer, FolZeroDef;
+  end;
+  Part: (fol_subset(refine_failures(D, n, B), n))
+  proof
+    thus thesis by RefineFailuresDef, FolSubsetDef;
+  end;
+  take refine_failures(D, n, B);
+  thus thesis by Hit, Nonempty, Part;
+end;
