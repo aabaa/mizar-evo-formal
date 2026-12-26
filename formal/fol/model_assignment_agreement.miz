@@ -1,0 +1,654 @@
+:: Formal #39, FOL-02/03 comparison suffix. See model_assignment_agreement.md.
+:: The graph and range clauses of FolAssignmentDef without context finiteness.
+definition
+  let D, G, h be set;
+  private pred ModelAssignmentGraphDef: model_assignment_graph(D, G, h) means
+    fol_graph(h, G) &
+    (for a, v being set st a in G & fol_value(h, a, v) holds v in D);
+end;
+
+definition
+  let R, V, a, v be set;
+  private pred ModelImageReadDef: model_image_read(R, V, a, v) means
+    ex r being set st fol_value(R, a, r) & fol_value(V, r, v);
+end;
+
+:: V records supplied term/value pairs for one fixed target and root stack.
+definition
+  let G, A, R, g, V, h be set;
+  private pred ModelPullRowsDef: model_pull_rows(G, A, R, g, V, h) means
+    for a, v being set st a in G & fol_value(h, a, v) holds
+      ((a in A & model_image_read(R, V, a, v)) or
+       (not a in A & fol_value(g, a, v)));
+end;
+
+definition
+  let D, G, J, A, R, g, V, h be set;
+  private pred ModelPullbackDef: model_pullback(D, G, J, A, R, g, V, h) means
+    fol_graph(R, A) &
+    (for a being set st a in G & not a in A holds a in J) &
+    model_assignment_graph(D, J, g) & model_assignment_graph(D, G, h) &
+    model_pull_rows(G, A, R, g, V, h);
+end;
+
+:: Composition at a fixed graph key. No assignment or choice of V is needed.
+theorem ModelImageAtKey:
+  for R, A, a, r, V, v being set st fol_graph(R, A) & a in A & fol_value(R, a, r)
+  holds (model_image_read(R, V, a, v) iff fol_value(V, r, v))
+proof
+  let R, A, a, r, V, v be set;
+  assume Graph: fol_graph(R, A) & a in A & fol_value(R, a, r);
+  Forward: (model_image_read(R, V, a, v) implies fol_value(V, r, v))
+  proof
+    assume Read: model_image_read(R, V, a, v);
+    Found: (ex t being set st t in lib_row_singleton(t) &
+      fol_value(R, a, t) & fol_value(V, t, v))
+    proof
+      thus thesis by Read, ModelImageReadDef, LibRowSingletonDef;
+    end;
+    Each: (for t being set st t in lib_row_singleton(t) holds
+      (fol_value(R, a, t) & fol_value(V, t, v)) implies fol_value(V, r, v))
+    proof
+      let t be set;
+      assume Guard: t in lib_row_singleton(t);
+      assume Row: fol_value(R, a, t) & fol_value(V, t, v);
+      Same: (t = r)
+      proof
+        thus thesis by Graph, Row, FolGraphDef;
+      end;
+      Stored: (ex w being set st w = v & fol_value(V, r, w))
+      proof
+        take v;
+        thus thesis by Same, Row;
+      end;
+      thus thesis by Stored;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Backward: (fol_value(V, r, v) implies model_image_read(R, V, a, v))
+  proof
+    assume Value: fol_value(V, r, v);
+    Image: (ex t being set st fol_value(R, a, t) & fol_value(V, t, v))
+    proof
+      take r;
+      thus thesis by Graph, Value;
+    end;
+    thus thesis by Image, ModelImageReadDef;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+:: Keep both alternatives at the same supplied source row.
+theorem ModelPullbackRow:
+  for D, G, J, A, R, g, V, h, a, v being set st
+    model_pullback(D, G, J, A, R, g, V, h) & a in G & fol_value(h, a, v)
+  holds v in D & ((a in A & model_image_read(R, V, a, v)) or
+    (not a in A & fol_value(g, a, v)))
+proof
+  let D, G, J, A, R, g, V, h, a, v be set;
+  assume Input: model_pullback(D, G, J, A, R, g, V, h) & a in G & fol_value(h, a, v);
+  Rows: model_pull_rows(G, A, R, g, V, h)
+  proof
+    thus thesis by Input, ModelPullbackDef;
+  end;
+  Source: model_assignment_graph(D, G, h)
+  proof
+    thus thesis by Input, ModelPullbackDef;
+  end;
+  Key: (a in G & fol_value(h, a, v))
+  proof
+    thus thesis by Input;
+  end;
+  Range: (a in G & ((a in G & fol_value(h, a, v)) implies v in D))
+  proof
+    thus thesis by Key, Source, ModelAssignmentGraphDef;
+  end;
+  Rule: (a in G & ((a in G & fol_value(h, a, v)) implies
+    ((a in A & model_image_read(R, V, a, v)) or
+     (not a in A & fol_value(g, a, v)))))
+  proof
+    thus thesis by Key, Rows, ModelPullRowsDef;
+  end;
+  Member: (ex w being set st w = v & w in D)
+  proof
+    take v;
+    thus thesis by Key, Range;
+  end;
+  thus thesis by Key, Member, Rule;
+end;
+
+:: Local compatibility compares only observations of this particular term.
+definition
+  let V, W, r be set;
+  private pred ModelCompatibleAtDef: model_compatible_at(V, W, r) means
+    for v, w being set st fol_value(V, r, v) & fol_value(W, r, w) holds v = w;
+end;
+
+:: Off the substitution domain both graphs have a row at the source key.
+theorem ModelOutsideRead:
+  for D, G, J, A, R, g, V, h, a, v being set st
+    model_pullback(D, G, J, A, R, g, V, h) & a in G & not a in A
+  holds a in J & (ex y being set st fol_value(g, a, y)) &
+    (fol_value(h, a, v) iff fol_value(g, a, v))
+proof
+  let D, G, J, A, R, g, V, h, a, v be set;
+  assume Input: model_pullback(D, G, J, A, R, g, V, h) & a in G & not a in A;
+  Pull: model_pullback(D, G, J, A, R, g, V, h)
+  proof
+    thus thesis by Input;
+  end;
+  Key: (a in G & not a in A)
+  proof
+    thus thesis by Input;
+  end;
+  Cover: (a in G & ((a in G & not a in A) implies a in J))
+  proof
+    thus thesis by Key, Pull, ModelPullbackDef;
+  end;
+  Target: (a in J)
+  proof
+    thus thesis by Cover, Key;
+  end;
+  Assignments: (model_assignment_graph(D, G, h) & model_assignment_graph(D, J, g))
+  proof
+    thus thesis by Pull, ModelPullbackDef;
+  end;
+  Source: fol_graph(h, G)
+  proof
+    thus thesis by Assignments, ModelAssignmentGraphDef;
+  end;
+  Graph: fol_graph(g, J)
+  proof
+    thus thesis by Assignments, ModelAssignmentGraphDef;
+  end;
+  Total: (ex y being set st fol_value(g, a, y))
+  proof
+    thus thesis by Target, Graph, FolGraphDef;
+  end;
+  Rows: model_pull_rows(G, A, R, g, V, h)
+  proof
+    thus thesis by Pull, ModelPullbackDef;
+  end;
+  Copy: (for x being set st fol_value(h, a, x) holds fol_value(g, a, x))
+  proof
+    let x be set;
+    assume Row: fol_value(h, a, x);
+    Rule: (a in G & ((a in G & fol_value(h, a, x)) implies
+      ((a in A & model_image_read(R, V, a, x)) or
+       (not a in A & fol_value(g, a, x)))))
+    proof
+      thus thesis by Key, Rows, ModelPullRowsDef;
+    end;
+    thus thesis by Key, Row, Rule;
+  end;
+  Forward: (fol_value(h, a, v) implies fol_value(g, a, v))
+  proof
+    thus thesis by Copy;
+  end;
+  Backward: (fol_value(g, a, v) implies fol_value(h, a, v))
+  proof
+    assume Read: fol_value(g, a, v);
+    Found: (ex w being set st w in lib_row_singleton(w) & fol_value(h, a, w))
+    proof
+      thus thesis by Source, Key, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for w being set st w in lib_row_singleton(w) holds
+      fol_value(h, a, w) implies fol_value(h, a, v))
+    proof
+      let w be set;
+      assume Guard: w in lib_row_singleton(w);
+      assume Row: fol_value(h, a, w);
+      AtRow: (fol_value(h, a, w) implies fol_value(g, a, w))
+      proof
+        thus thesis by Copy;
+      end;
+      Other: fol_value(g, a, w)
+      proof
+        thus thesis by Row, AtRow;
+      end;
+      Same: (w = v)
+      proof
+        thus thesis by Graph, Target, Read, Other, FolGraphDef;
+      end;
+      Stored: (ex y being set st y = v & fol_value(h, a, y))
+      proof
+        take w;
+        thus thesis by Row, Same;
+      end;
+      thus thesis by Stored;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Target, Total, Forward, Backward;
+end;
+
+:: At a mapped key the single-valuedness condition concerns just R(a).
+theorem ModelMappedRead:
+  for D, G, J, A, R, g, V, h, a, r, v being set st
+    model_pullback(D, G, J, A, R, g, V, h) & a in G & a in A &
+    fol_value(R, a, r) & model_compatible_at(V, V, r)
+  holds (fol_value(h, a, v) iff fol_value(V, r, v))
+proof
+  let D, G, J, A, R, g, V, h, a, r, v be set;
+  assume Input: model_pullback(D, G, J, A, R, g, V, h) & a in G & a in A &
+    fol_value(R, a, r) & model_compatible_at(V, V, r);
+  Pull: model_pullback(D, G, J, A, R, g, V, h)
+  proof
+    thus thesis by Input;
+  end;
+  Key: (a in G & a in A)
+  proof
+    thus thesis by Input;
+  end;
+  Term: fol_value(R, a, r)
+  proof
+    thus thesis by Input;
+  end;
+  Single: model_compatible_at(V, V, r)
+  proof
+    thus thesis by Input;
+  end;
+  Source: fol_graph(h, G)
+  proof
+    thus thesis by Pull, ModelPullbackDef, ModelAssignmentGraphDef;
+  end;
+  Graph: fol_graph(R, A)
+  proof
+    thus thesis by Pull, ModelPullbackDef;
+  end;
+  Rows: model_pull_rows(G, A, R, g, V, h)
+  proof
+    thus thesis by Pull, ModelPullbackDef;
+  end;
+  Copy: (for x being set st fol_value(h, a, x) holds fol_value(V, r, x))
+  proof
+    let x be set;
+    assume Row: fol_value(h, a, x);
+    Rule: (a in G & ((a in G & fol_value(h, a, x)) implies
+      ((a in A & model_image_read(R, V, a, x)) or
+       (not a in A & fol_value(g, a, x)))))
+    proof
+      thus thesis by Key, Rows, ModelPullRowsDef;
+    end;
+    Image: model_image_read(R, V, a, x)
+    proof
+      thus thesis by Key, Row, Rule;
+    end;
+    AtKey: ((fol_graph(R, A) & a in A & fol_value(R, a, r)) implies
+      (model_image_read(R, V, a, x) iff fol_value(V, r, x)))
+    proof
+      thus thesis by ModelImageAtKey;
+    end;
+    thus thesis by Graph, Key, Term, Image, AtKey;
+  end;
+  Forward: (fol_value(h, a, v) implies fol_value(V, r, v))
+  proof
+    thus thesis by Copy;
+  end;
+  Backward: (fol_value(V, r, v) implies fol_value(h, a, v))
+  proof
+    assume Read: fol_value(V, r, v);
+    Found: (ex w being set st w in lib_row_singleton(w) & fol_value(h, a, w))
+    proof
+      thus thesis by Source, Key, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for w being set st w in lib_row_singleton(w) holds
+      fol_value(h, a, w) implies fol_value(h, a, v))
+    proof
+      let w be set;
+      assume Guard: w in lib_row_singleton(w);
+      assume Row: fol_value(h, a, w);
+      AtRow: (fol_value(h, a, w) implies fol_value(V, r, w))
+      proof
+        thus thesis by Copy;
+      end;
+      Other: fol_value(V, r, w)
+      proof
+        thus thesis by Row, AtRow;
+      end;
+      Same: (v = w)
+      proof
+        thus thesis by Read, Other, Single, ModelCompatibleAtDef;
+      end;
+      Stored: (ex y being set st y = v & fol_value(h, a, y))
+      proof
+        take w;
+        thus thesis by Row, Same;
+      end;
+      thus thesis by Stored;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+:: No condition on images of unused keys or on unrelated term reads.
+definition
+  let G, A, R, V, W be set;
+  private pred ModelImageCompatibilityDef: model_image_compatibility(G, A, R, V, W) means
+    for a, r being set st a in G & a in A & fol_value(R, a, r) holds
+      model_compatible_at(V, W, r);
+end;
+
+:: Pointwise comparison uses cross-relation agreement only. Neither
+:: observation relation has to be a graph on a prescribed domain.
+theorem ModelPullbackAtKey:
+  for D, G, J, A, R, g, V, W, h, k, a being set st
+    model_pullback(D, G, J, A, R, g, V, h) &
+    model_pullback(D, G, J, A, R, g, W, k) &
+    model_image_compatibility(G, A, R, V, W) & a in G
+  holds model_compatible_at(h, k, a)
+proof
+  let D, G, J, A, R, g, V, W, h, k, a be set;
+  assume Input: model_pullback(D, G, J, A, R, g, V, h) &
+    model_pullback(D, G, J, A, R, g, W, k) &
+    model_image_compatibility(G, A, R, V, W) & a in G;
+  Left: model_pullback(D, G, J, A, R, g, V, h)
+  proof
+    thus thesis by Input;
+  end;
+  Right: model_pullback(D, G, J, A, R, g, W, k)
+  proof
+    thus thesis by Input;
+  end;
+  Law: model_image_compatibility(G, A, R, V, W)
+  proof
+    thus thesis by Input;
+  end;
+  Key: (a in G)
+  proof
+    thus thesis by Input;
+  end;
+  Graph: fol_graph(R, A)
+  proof
+    thus thesis by Left, ModelPullbackDef;
+  end;
+  First: model_pull_rows(G, A, R, g, V, h)
+  proof
+    thus thesis by Left, ModelPullbackDef;
+  end;
+  Second: model_pull_rows(G, A, R, g, W, k)
+  proof
+    thus thesis by Right, ModelPullbackDef;
+  end;
+  Compare: (for v, w being set st fol_value(h, a, v) & fol_value(k, a, w) holds v = w)
+  proof
+    let v, w be set;
+    assume Reads: fol_value(h, a, v) & fol_value(k, a, w);
+    One: (a in G & ((a in G & fol_value(h, a, v)) implies
+      ((a in A & model_image_read(R, V, a, v)) or
+       (not a in A & fol_value(g, a, v)))))
+    proof
+      thus thesis by Key, First, ModelPullRowsDef;
+    end;
+    Two: (a in G & ((a in G & fol_value(k, a, w)) implies
+      ((a in A & model_image_read(R, W, a, w)) or
+       (not a in A & fol_value(g, a, w)))))
+    proof
+      thus thesis by Key, Second, ModelPullRowsDef;
+    end;
+    Outside: (not a in A implies v = w)
+    proof
+      assume Unmapped: not a in A;
+      Cover: (a in G & ((a in G & not a in A) implies a in J))
+      proof
+        thus thesis by Key, Left, ModelPullbackDef;
+      end;
+      AtTarget: (a in J)
+      proof
+        thus thesis by Cover, Unmapped;
+      end;
+      Target: fol_graph(g, J)
+      proof
+        thus thesis by Left, ModelPullbackDef, ModelAssignmentGraphDef;
+      end;
+      SourceValue: fol_value(g, a, v)
+      proof
+        thus thesis by Reads, One, Unmapped;
+      end;
+      OtherValue: fol_value(g, a, w)
+      proof
+        thus thesis by Reads, Two, Unmapped;
+      end;
+      thus thesis by AtTarget, Target, SourceValue, OtherValue, FolGraphDef;
+    end;
+    Inside: (a in A implies v = w)
+    proof
+      assume Mapped: a in A;
+      SourceImage: model_image_read(R, V, a, v)
+      proof
+        thus thesis by Reads, One, Mapped;
+      end;
+      OtherImage: model_image_read(R, W, a, w)
+      proof
+        thus thesis by Reads, Two, Mapped;
+      end;
+      Found: (ex r being set st r in lib_row_singleton(r) & fol_value(R, a, r))
+      proof
+        thus thesis by Graph, Mapped, FolGraphDef, LibRowSingletonDef;
+      end;
+      Each: (for r being set st r in lib_row_singleton(r) holds
+        fol_value(R, a, r) implies v = w)
+      proof
+        let r be set;
+        assume Guard: r in lib_row_singleton(r);
+        assume Term: fol_value(R, a, r);
+        Instance: (a in G & ((a in G & a in A & fol_value(R, a, r)) implies
+          model_compatible_at(V, W, r)))
+        proof
+          thus thesis by Key, Law, ModelImageCompatibilityDef;
+        end;
+        Agree: model_compatible_at(V, W, r)
+        proof
+          thus thesis by Instance, Mapped, Term;
+        end;
+        FromLeft: ((fol_graph(R, A) & a in A & fol_value(R, a, r)) implies
+          (model_image_read(R, V, a, v) iff fol_value(V, r, v)))
+        proof
+          thus thesis by ModelImageAtKey;
+        end;
+        FromRight: ((fol_graph(R, A) & a in A & fol_value(R, a, r)) implies
+          (model_image_read(R, W, a, w) iff fol_value(W, r, w)))
+        proof
+          thus thesis by ModelImageAtKey;
+        end;
+        Value: fol_value(V, r, v)
+        proof
+          thus thesis by Graph, Mapped, Term, SourceImage, FromLeft;
+        end;
+        Other: fol_value(W, r, w)
+        proof
+          thus thesis by Graph, Mapped, Term, OtherImage, FromRight;
+        end;
+        Common: (ex y being set st y = v & y = w)
+        proof
+          take v;
+          thus thesis by Value, Other, Agree, ModelCompatibleAtDef;
+        end;
+        thus thesis by Common;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Outside, Inside;
+  end;
+  thus thesis by Compare, ModelCompatibleAtDef;
+end;
+
+theorem ModelPullbackEquality:
+  for D, G, J, A, R, g, V, W, h, k being set st
+    model_pullback(D, G, J, A, R, g, V, h) &
+    model_pullback(D, G, J, A, R, g, W, k) &
+    model_image_compatibility(G, A, R, V, W)
+  holds h = k
+proof
+  let D, G, J, A, R, g, V, W, h, k be set;
+  assume Input: model_pullback(D, G, J, A, R, g, V, h) &
+    model_pullback(D, G, J, A, R, g, W, k) &
+    model_image_compatibility(G, A, R, V, W);
+  Assignments: (model_assignment_graph(D, G, h) & model_assignment_graph(D, G, k))
+  proof
+    thus thesis by Input, ModelPullbackDef;
+  end;
+  Source: fol_graph(h, G)
+  proof
+    thus thesis by Assignments, ModelAssignmentGraphDef;
+  end;
+  Target: fol_graph(k, G)
+  proof
+    thus thesis by Assignments, ModelAssignmentGraphDef;
+  end;
+  Rows: (for a, v being set st a in G & fol_value(h, a, v) holds fol_value(k, a, v))
+  proof
+    let a, v be set;
+    assume Row: a in G & fol_value(h, a, v);
+    Pointwise: ((model_pullback(D, G, J, A, R, g, V, h) &
+      model_pullback(D, G, J, A, R, g, W, k) &
+      model_image_compatibility(G, A, R, V, W) & a in G) implies
+      model_compatible_at(h, k, a))
+    proof
+      thus thesis by ModelPullbackAtKey;
+    end;
+    Agree: model_compatible_at(h, k, a)
+    proof
+      thus thesis by Input, Row, Pointwise;
+    end;
+    Found: (ex w being set st w in lib_row_singleton(w) & fol_value(k, a, w))
+    proof
+      thus thesis by Target, Row, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for w being set st w in lib_row_singleton(w) holds
+      fol_value(k, a, w) implies fol_value(k, a, v))
+    proof
+      let w be set;
+      assume Guard: w in lib_row_singleton(w);
+      assume Other: fol_value(k, a, w);
+      Same: (v = w)
+      proof
+        thus thesis by Row, Other, Agree, ModelCompatibleAtDef;
+      end;
+      Stored: (ex y being set st y = v & fol_value(k, a, y))
+      proof
+        take w;
+        thus thesis by Other, Same;
+      end;
+      thus thesis by Stored;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Transfer: lib_row_transfer(h, k, G)
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Equality: ((fol_graph(h, G) & fol_graph(k, G) & lib_row_transfer(h, k, G)) implies h = k)
+  proof
+    thus thesis by PlanGraphEquality;
+  end;
+  thus thesis by Source, Target, Transfer, Equality;
+end;
+
+:: The set clauses of FolSubstitutionDef. The contexts of G and J
+:: are already required by the two original assignment predicates below.
+definition
+  let G, J, A, R be set;
+  private pred ModelSubstitutionGraphDef: model_substitution_graph(G, J, A, R) means
+    fol_context(A) & fol_graph(R, A) &
+    (for a being set st a in G & not a in A holds a in J);
+end;
+
+theorem ModelAssignmentPullback:
+  for D, G, J, A, R, g, V, h being set st
+    model_substitution_graph(G, J, A, R) & fol_assignment(D, J, g) &
+    fol_assignment(D, G, h) & model_pull_rows(G, A, R, g, V, h)
+  holds model_pullback(D, G, J, A, R, g, V, h)
+proof
+  let D, G, J, A, R, g, V, h be set;
+  assume Input: model_substitution_graph(G, J, A, R) & fol_assignment(D, J, g) &
+    fol_assignment(D, G, h) & model_pull_rows(G, A, R, g, V, h);
+  Substitution: model_substitution_graph(G, J, A, R)
+  proof
+    thus thesis by Input;
+  end;
+  Source: fol_assignment(D, G, h)
+  proof
+    thus thesis by Input;
+  end;
+  Target: fol_assignment(D, J, g)
+  proof
+    thus thesis by Input;
+  end;
+  Graphs: (model_assignment_graph(D, J, g) & model_assignment_graph(D, G, h))
+  proof
+    thus thesis by Source, Target, FolAssignmentDef, ModelAssignmentGraphDef;
+  end;
+  Rows: model_pull_rows(G, A, R, g, V, h)
+  proof
+    thus thesis by Input;
+  end;
+  Witness: (ex k being set st k = h & model_pullback(D, G, J, A, R, g, V, k))
+  proof
+    take h;
+    thus thesis by Substitution, Graphs, Rows, ModelSubstitutionGraphDef, ModelPullbackDef;
+  end;
+  thus thesis by Witness;
+end;
+
+theorem ModelAssignmentAgreement:
+  for D, G, J, A, R, g, V, W, h, k being set st
+    model_substitution_graph(G, J, A, R) & fol_assignment(D, J, g) &
+    fol_assignment(D, G, h) & model_pull_rows(G, A, R, g, V, h) &
+    fol_assignment(D, G, k) & model_pull_rows(G, A, R, g, W, k) &
+    model_image_compatibility(G, A, R, V, W)
+  holds h = k
+proof
+  let D, G, J, A, R, g, V, W, h, k be set;
+  assume Input: model_substitution_graph(G, J, A, R) & fol_assignment(D, J, g) &
+    fol_assignment(D, G, h) & model_pull_rows(G, A, R, g, V, h) &
+    fol_assignment(D, G, k) & model_pull_rows(G, A, R, g, W, k) &
+    model_image_compatibility(G, A, R, V, W);
+  First: (model_substitution_graph(G, J, A, R) & fol_assignment(D, J, g) &
+    fol_assignment(D, G, h) & model_pull_rows(G, A, R, g, V, h))
+  proof
+    thus thesis by Input;
+  end;
+  Second: (model_substitution_graph(G, J, A, R) & fol_assignment(D, J, g) &
+    fol_assignment(D, G, k) & model_pull_rows(G, A, R, g, W, k))
+  proof
+    thus thesis by Input;
+  end;
+  Law: model_image_compatibility(G, A, R, V, W)
+  proof
+    thus thesis by Input;
+  end;
+  LeftRule: ((model_substitution_graph(G, J, A, R) & fol_assignment(D, J, g) &
+    fol_assignment(D, G, h) & model_pull_rows(G, A, R, g, V, h)) implies
+    model_pullback(D, G, J, A, R, g, V, h))
+  proof
+    thus thesis by ModelAssignmentPullback;
+  end;
+  RightRule: ((model_substitution_graph(G, J, A, R) & fol_assignment(D, J, g) &
+    fol_assignment(D, G, k) & model_pull_rows(G, A, R, g, W, k)) implies
+    model_pullback(D, G, J, A, R, g, W, k))
+  proof
+    thus thesis by ModelAssignmentPullback;
+  end;
+  Left: model_pullback(D, G, J, A, R, g, V, h)
+  proof
+    thus thesis by First, LeftRule;
+  end;
+  Right: model_pullback(D, G, J, A, R, g, W, k)
+  proof
+    thus thesis by Second, RightRule;
+  end;
+  Equality: ((model_pullback(D, G, J, A, R, g, V, h) &
+    model_pullback(D, G, J, A, R, g, W, k) &
+    model_image_compatibility(G, A, R, V, W)) implies h = k)
+  proof
+    thus thesis by ModelPullbackEquality;
+  end;
+  Common: (ex T being set st T = h & T = k)
+  proof
+    take h;
+    thus thesis by Left, Right, Law, Equality;
+  end;
+  thus thesis by Common;
+end;
