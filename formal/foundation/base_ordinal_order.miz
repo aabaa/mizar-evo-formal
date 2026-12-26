@@ -1,0 +1,118 @@
+:: #39. Comparison only. See base_ordinal_order.md for sources and guards.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 13-16.
+import ..fol.syntax;
+
+:: Base foundation/src/relations.miz, common to ca3074d and da48cea.
+definition
+  let A, B be set;
+  func SetIntersectionDef: set_intersection(A,B) -> set means
+    for x being object holds x in it iff x in A & x in B;
+  commutativity;
+  idempotence;
+end;
+definition
+  let a, b be object;
+  func UnorderedPairDef: unordered_pair(a,b) -> set means
+    for x being object holds x in it iff x = a or x = b;
+end;
+
+definition
+  let a, b be object;
+  func OrderedPairDef: ordered_pair(a,b) -> set equals
+    unordered_pair(unordered_pair(a,b),unordered_pair(a,a));
+end;
+
+definition
+  let A, B be set;
+  func CartesianProductDef: cartesian_product(A,B) -> set means
+    for p being object holds p in it iff
+      ex a, b being object st a in A & b in B & p = ordered_pair(a,b);
+end;
+definition
+  let R be set;
+  func GraphRangeDef: graph_range(R) -> set means
+    for b being object holds b in it iff
+      ex a being object st ordered_pair(a,b) in R;
+end;
+
+:: Literal excerpt from collection_lemmas.miz, lines 2561-2580.
+:: The two witnesses are independent and may coincide.
+definition
+  let A be set;
+  private pred LibHasExtremaDef: lib_has_extrema(A) means
+    (ex a being set st a in A &
+      (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A &
+      (for x being set st x in A holds x = b or x in b));
+end;
+
+:: Keep the entire implication together when specializing the universal clause.
+definition
+  let n, A be set;
+  private pred LibExtremaClauseDef: lib_extrema_clause(n, A) means
+    (fol_subset(A, n) & A <> fol_zero) implies lib_has_extrema(A);
+end;
+
+theorem LibNaturalExtremaClause:
+  for n, A being set st fol_natural(n) holds lib_extrema_clause(n, A)
+  by FolNaturalDef, LibExtremaClauseDef, LibHasExtremaDef;
+
+:: Project the second coordinate on any subset of the natural carrier.
+:: Even if R contains junk or has values outside n, every nonempty
+:: target set of the square restriction inherits both ordinal extrema.
+theorem BaseOrdinalTargets:
+  for R, n, A being set st fol_natural(n) & fol_subset(A, n) holds
+    ex T being set st T = set_intersection(R,cartesian_product(A,A)) &
+      (for p being object holds (p in T iff p in R &
+        (ex i, j being object st i in A & j in A & p = ordered_pair(i,j)))) &
+      (for y being object holds (y in graph_range(T) iff
+        ex i, j being set st i in A & j in A & y = j & fol_value(R, i, j))) &
+      fol_subset(graph_range(T), A) &
+      (graph_range(T) <> fol_zero implies lib_has_extrema(graph_range(T)))
+proof
+  let R, n, A be set;
+  assume Input: fol_natural(n) & fol_subset(A, n);
+  take set_intersection(R,cartesian_product(A,A));
+  Members: (for p being object holds
+    (p in set_intersection(R,cartesian_product(A,A)) iff p in R &
+      (ex i, j being object st i in A & j in A & p = ordered_pair(i,j))))
+  proof
+    let p be object;
+    thus thesis by SetIntersectionDef, CartesianProductDef;
+  end;
+  Ambient: (fol_set_members(n))
+  proof
+    thus thesis by Input, FolNaturalDef, FolTransitiveDef;
+  end;
+  Sets: (fol_set_members(A))
+  proof
+    thus thesis by Ambient, Input, FolSubsetDef, FolSetMembersDef;
+  end;
+  Targets: (for y being object holds
+    (y in graph_range(set_intersection(R,cartesian_product(A,A))) iff
+      ex i, j being set st i in A & j in A & y = j & fol_value(R, i, j)))
+  proof
+    let y be object;
+    thus thesis by Sets, FolSetMembersDef, GraphRangeDef, SetIntersectionDef,
+      CartesianProductDef, OrderedPairDef, UnorderedPairDef, FolValueDef, FolPairDef;
+  end;
+  Bound: (fol_subset(graph_range(set_intersection(R,cartesian_product(A,A))), A))
+  proof
+    thus thesis by FolSubsetDef, GraphRangeDef, SetIntersectionDef, CartesianProductDef,
+      OrderedPairDef, UnorderedPairDef;
+  end;
+  Inside: (fol_subset(graph_range(set_intersection(R,cartesian_product(A,A))), n))
+  proof
+    thus thesis by Bound, Input, FolSubsetDef;
+  end;
+  Instance: (fol_natural(n) implies
+    lib_extrema_clause(n, graph_range(set_intersection(R,cartesian_product(A,A)))))
+  proof
+    thus thesis by LibNaturalExtremaClause;
+  end;
+  Clause: (lib_extrema_clause(n, graph_range(set_intersection(R,cartesian_product(A,A)))))
+  proof
+    thus thesis by Input, Instance;
+  end;
+  thus thesis by Members, Targets, Bound, Inside, Clause, LibExtremaClauseDef;
+end;
