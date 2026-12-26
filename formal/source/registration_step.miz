@@ -1,0 +1,127 @@
+:: ASSURE-06/v1 (#39), SRC-03/v1. See registration_step.md for the linked entry.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec. Keep W, p, q and J fixed.
+:: Any two outputs agree, even if constructed with different bounds.
+theorem RegStepUnique:
+  for W, p, q, J, F, H, K being set st
+    reg_step(W, p, q, J, F, H) & reg_step(W, p, q, J, F, K) holds H = K
+proof
+  let W, p, q, J, F, H, K be set;
+  assume Input: reg_step(W, p, q, J, F, H) & reg_step(W, p, q, J, F, K);
+  Self: (fol_subset(F, F))
+  proof
+    thus thesis by PlanNaturalSubsetReflexive;
+  end;
+  Left: ((reg_step(W, p, q, J, F, H) & reg_step(W, p, q, J, F, K) &
+    fol_subset(F, F)) implies fol_subset(F, H) & fol_subset(H, K))
+  proof
+    thus thesis by RegStepInflationaryMonotone;
+  end;
+  Right: ((reg_step(W, p, q, J, F, K) & reg_step(W, p, q, J, F, H) &
+    fol_subset(F, F)) implies fol_subset(F, K) & fol_subset(K, H))
+  proof
+    thus thesis by RegStepInflationaryMonotone;
+  end;
+  Forward: (fol_subset(H, K))
+  proof
+    thus thesis by Input, Self, Left;
+  end;
+  Back: (fol_subset(K, H))
+  proof
+    thus thesis by Input, Self, Right;
+  end;
+  Same: (ex A being set st A = H & (for x being object holds (x in A iff x in K)))
+  proof
+    take H;
+    Members: (for x being object holds (x in H iff x in K))
+    proof
+      let x be object;
+      One: (x in H implies x in K)
+      proof
+        thus thesis by Forward, FolSubsetDef;
+      end;
+      Other: (x in K implies x in H)
+      proof
+        thus thesis by Back, FolSubsetDef;
+      end;
+      thus thesis by One, Other;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Same;
+end;
+
+:: Separate inside U. Only the input F supplies premises for this round.
+definition
+  let W, p, q, J, F, U be set;
+  private func RegOutputDef: reg_output(W, p, q, J, F, U) -> set means
+    for x being object holds (x in it iff x in U &
+      (ex b being set st x = b & (b in F or reg_infer(W, p, q, J, F, b))));
+end;
+
+:: The bound discards no consequence, even when b was not in F.
+theorem RegOutputAt:
+  for W, p, q, J, F, U, b being set st fol_subset(F, U) &
+    (reg_infer(W, p, q, J, U, b) implies b in U)
+  holds (b in reg_output(W, p, q, J, F, U) iff b in F or reg_infer(W, p, q, J, F, b))
+proof
+  let W, p, q, J, F, U, b be set;
+  assume Input: fol_subset(F, U) & (reg_infer(W, p, q, J, U, b) implies b in U);
+  Part: (fol_subset(F, U))
+  proof
+    thus thesis by Input;
+  end;
+  Forward: (b in reg_output(W, p, q, J, F, U) implies b in F or reg_infer(W, p, q, J, F, b))
+  proof
+    assume Hit: b in reg_output(W, p, q, J, F, U);
+    thus thesis by Hit, RegOutputDef;
+  end;
+  Back: ((b in F or reg_infer(W, p, q, J, F, b)) implies b in reg_output(W, p, q, J, F, U))
+  proof
+    assume Cases: b in F or reg_infer(W, p, q, J, F, b);
+    Keep: (b in F implies b in U)
+    proof
+      thus thesis by Part, FolSubsetDef;
+    end;
+    Transfer: ((fol_subset(F, U) & reg_infer(W, p, q, J, F, b))
+      implies reg_infer(W, p, q, J, U, b))
+    proof
+      thus thesis by RegInferTransfer;
+    end;
+    Bound: (b in U)
+    proof
+      thus thesis by Cases, Keep, Input, Transfer;
+    end;
+    Rep: (ex a being set st b = a & (a in F or reg_infer(W, p, q, J, F, a)))
+    proof
+      take b;
+      thus thesis by Cases;
+    end;
+    thus thesis by Bound, Rep, RegOutputDef;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+:: The separation stays finite even without rule closure. In that case
+:: it may omit consequences and need not be a step.
+theorem RegOutputFinite:
+  for W, p, q, J, F, U being set st fol_finite(U) holds
+    fol_subset(reg_output(W, p, q, J, F, U), U) & fol_finite(reg_output(W, p, q, J, F, U))
+proof
+  let W, p, q, J, F, U be set;
+  assume Carrier: fol_finite(U);
+  Bound: (fol_subset(reg_output(W, p, q, J, F, U), U))
+  proof
+    thus thesis by RegOutputDef, FolSubsetDef;
+  end;
+  Subset: ((fol_finite(U) & fol_subset(reg_output(W, p, q, J, F, U), U))
+    implies fol_finite(reg_output(W, p, q, J, F, U)))
+  proof
+    thus thesis by PlanFiniteSubset;
+  end;
+  Listing: (ex H being set st H = reg_output(W, p, q, J, F, U) & fol_finite(H))
+  proof
+    take reg_output(W, p, q, J, F, U);
+    thus thesis by Carrier, Bound, Subset;
+  end;
+  thus thesis by Bound, Listing;
+end;
