@@ -1,0 +1,2239 @@
+:: Formal #39, FOL-03/v1 comparison fragment. Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: See semantics.md for authority and original model conventions.
+import .syntax;
+
+:: Graph extensionality from graph_extensional.miz through PlanGraphEquality.
+:: The last premise of collection_lemmas.miz, line 217, verbatim.
+definition
+  let R, T, A be set;
+  pred LibRowTransferDef: lib_row_transfer(R, T, A) means
+    for x, y being set st x in A & fol_value(R, x, y) holds fol_value(T, x, y);
+end;
+
+:: As in EcFreshRows, bind the value using its own singleton.
+:: This works even when the domain contains none of the stored values.
+definition
+  let y be set;
+  private func LibRowSingletonDef: lib_row_singleton(y) -> set means
+    for z being object holds (z in it iff z = y);
+end;
+
+:: Shape excludes junk objects. No graph condition on the destination is needed.
+theorem PlanGraphForward:
+  for R, T, A being set st fol_graph(R, A) & lib_row_transfer(R, T, A)
+  holds fol_subset(R, T)
+proof
+  let R, T, A be set;
+  assume Input: fol_graph(R, A) & lib_row_transfer(R, T, A);
+  Included: (for p being object st p in R holds p in T)
+  proof
+    let p be object;
+    assume Member: p in R;
+    Shape: (ex x, y being set st x in A & y in lib_row_singleton(y) & p = fol_pair(x, y))
+    proof
+      thus thesis by Input, Member, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for x being set st x in A holds for y being set st y in lib_row_singleton(y)
+      holds p = fol_pair(x, y) implies p in T)
+    proof
+      let x be set;
+      assume Key: x in A;
+      let y be set;
+      assume Guard: y in lib_row_singleton(y);
+      assume Code: p = fol_pair(x, y);
+      Stored: fol_value(R, x, y)
+      proof
+        thus thesis by Member, Code, FolValueDef;
+      end;
+      AtRow: (x in A & ((x in A & fol_value(R, x, y)) implies fol_value(T, x, y)))
+      proof
+        thus thesis by Key, Stored, Input, LibRowTransferDef;
+      end;
+      Copied: (ex v being set st v = y & fol_value(T, x, v))
+      proof
+        take y;
+        thus thesis by Key, Stored, AtRow;
+      end;
+      thus thesis by Code, Copied, FolValueDef;
+    end;
+    thus thesis by Shape, Each;
+  end;
+  thus thesis by Included, FolSubsetDef;
+end;
+
+:: At a key of T, totality supplies a value of R at that same key.
+:: Transfer it to T before invoking functionality. Then reuse the object argument.
+theorem PlanGraphBackward:
+  for R, T, A being set st fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A)
+  holds fol_subset(T, R)
+proof
+  let R, T, A be set;
+  assume Input: fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A);
+  Source: fol_graph(R, A)
+  proof
+    thus thesis by Input;
+  end;
+  Target: fol_graph(T, A)
+  proof
+    thus thesis by Input;
+  end;
+  Rows: (for x, y being set st x in A & fol_value(T, x, y) holds fol_value(R, x, y))
+  proof
+    let x, y be set;
+    assume Row: x in A & fol_value(T, x, y);
+    Found: (ex v being set st v in lib_row_singleton(v) & fol_value(R, x, v))
+    proof
+      thus thesis by Source, Row, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for v being set st v in lib_row_singleton(v) holds
+      fol_value(R, x, v) implies fol_value(R, x, y))
+    proof
+      let v be set;
+      assume Guard: v in lib_row_singleton(v);
+      assume Stored: fol_value(R, x, v);
+      AtRow: (x in A & ((x in A & fol_value(R, x, v)) implies fol_value(T, x, v)))
+      proof
+        thus thesis by Row, Stored, Input, LibRowTransferDef;
+      end;
+      Transferred: fol_value(T, x, v)
+      proof
+        thus thesis by Stored, AtRow;
+      end;
+      Same: (v = y)
+      proof
+        thus thesis by Target, Row, Transferred, FolGraphDef;
+      end;
+      Original: (ex w being set st w = y & fol_value(R, x, w))
+      proof
+        take v;
+        thus thesis by Same, Stored;
+      end;
+      thus thesis by Original;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Reverse: lib_row_transfer(T, R, A)
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Include: ((fol_graph(T, A) & lib_row_transfer(T, R, A)) implies fol_subset(T, R))
+  proof
+    thus thesis by PlanGraphForward;
+  end;
+  thus thesis by Target, Reverse, Include;
+end;
+
+theorem PlanGraphEquality:
+  for R, T, A being set st fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A)
+  holds R = T
+proof
+  let R, T, A be set;
+  assume Input: fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A);
+  Forward: ((fol_graph(R, A) & lib_row_transfer(R, T, A)) implies fol_subset(R, T))
+  proof
+    thus thesis by PlanGraphForward;
+  end;
+  Backward: ((fol_graph(R, A) & fol_graph(T, A) & lib_row_transfer(R, T, A))
+    implies fol_subset(T, R))
+  proof
+    thus thesis by PlanGraphBackward;
+  end;
+  Both: (fol_subset(R, T) & fol_subset(T, R))
+  proof
+    thus thesis by Input, Forward, Backward;
+  end;
+  Representative: (ex S being set st S = R &
+    (for p being object holds (p in S iff p in T)))
+  proof
+    take R;
+    Members: (for p being object holds (p in R iff p in T))
+    proof
+      let p be object;
+      thus thesis by Both, FolSubsetDef;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Representative;
+end;
+
+:: From successor_unique.miz. This compares two supplied witnesses.
+theorem PlanSuccessorUnique:
+  for a, p, q being set st fol_successor(a, p) & fol_successor(a, q) holds p = q
+proof
+  let a, p, q be set;
+  assume Steps: fol_successor(a, p) & fol_successor(a, q);
+  Representative: (ex r being set st r = p &
+    (for x being object holds (x in r iff x in q)))
+  proof
+    take p;
+    SameMembers: (for x being object holds (x in p iff x in q))
+    proof
+      let x be object;
+      LeftLaw: (x in p iff x in a or x = a)
+      proof
+        thus thesis by Steps, FolSuccessorDef;
+      end;
+      RightLaw: (x in q iff x in a or x = a)
+      proof
+        thus thesis by Steps, FolSuccessorDef;
+      end;
+      thus thesis by LeftLaw, RightLaw;
+    end;
+    thus thesis by SameMembers;
+  end;
+  thus thesis by Representative;
+end;
+
+
+:: Adjoin n to its initial segment. The membership law constructs a set,
+:: but does not yet establish that this set is a natural.
+definition
+  let n be set;
+  private func PilotSuccDef: pilot_succ(n) -> set means
+    for i being object holds i in it iff i in n or i = n;
+end;
+
+definition
+  let A, n be set;
+  private func PilotBelowDef: pilot_below(A, n) -> set means
+    for i being object holds i in it iff i in A & i in n;
+end;
+
+definition
+  let A, a be set;
+  private pred PilotLeastInDef: pilot_least_in(A, a) means
+    for i being set st i in A holds a = i or a in i;
+end;
+
+definition
+  let A be set;
+  private pred PilotMinimumDef: pilot_minimum(A) means
+    ex a being set st a in A & (for i being set st i in A holds a = i or a in i);
+end;
+
+definition
+  let A be set;
+  private pred PilotMaximumDef: pilot_maximum(A) means
+    ex a being set st a in A & (for i being set st i in A holds i = a or i in a);
+end;
+
+:: Name the unchanged key so the membership witness and its lower-bound
+:: property are transported together from the cut to the original subset.
+definition
+  let a be set;
+  private func PilotOldIndexDef: pilot_old_index(a) -> set equals a;
+end;
+
+theorem PilotMakeSuccessor:
+  for n being set st fol_natural(n) holds
+    ex m being set st m = pilot_succ(n) & fol_successor(n, m)
+proof
+  let n be set;
+  assume Nat: fol_natural(n);
+  Fresh: (not n in n)
+  proof
+    Cycle: (n in n implies not n in n)
+    proof
+      assume Loop: n in n;
+      thus thesis by Nat, Loop, FolNaturalDef;
+    end;
+    thus thesis by Cycle;
+  end;
+  Closed: (fol_transitive(pilot_succ(n)))
+  proof
+    thus thesis by Nat, PilotSuccDef, FolNaturalDef, FolTransitiveDef, FolSetMembersDef, FolSubsetDef;
+  end;
+  Strict: (for i being set st i in pilot_succ(n) holds fol_transitive(i) & not i in i)
+  proof
+    thus thesis by Nat, Fresh, PilotSuccDef, FolNaturalDef;
+  end;
+  Order: (for i, j being set st i in pilot_succ(n) & j in pilot_succ(n)
+    holds i in j or i = j or j in i)
+  proof
+    let i, j be set;
+    assume Keys: i in pilot_succ(n) & j in pilot_succ(n);
+    Old: (fol_natural(n) & (i in n & j in n implies i in j or i = j or j in i))
+    proof
+      thus thesis by Nat, FolNaturalDef;
+    end;
+    thus thesis by Keys, Old, PilotSuccDef;
+  end;
+  :: Split an arbitrary nonempty subset at the new last index. If its old
+  :: part is empty it consists of n alone. Otherwise keep its old minimum.
+  :: Its maximum is n if present and the old maximum if absent.
+  Bounds: (for A being set st fol_subset(A, pilot_succ(n)) & A <> fol_zero holds
+    pilot_minimum(A) & pilot_maximum(A))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, pilot_succ(n)) & A <> fol_zero;
+    Split: (for i being object st i in A holds i in pilot_below(A, n) or i = n)
+    proof
+      thus thesis by Part, FolSubsetDef, PilotSuccDef, PilotBelowDef;
+    end;
+    Extrema: (fol_natural(n) & (for B being set st fol_subset(B, n) & B <> fol_zero holds
+      pilot_minimum(B) & pilot_maximum(B)))
+    proof
+      thus thesis by Nat, FolNaturalDef, PilotMinimumDef, PilotMaximumDef;
+    end;
+    Raw: (for B being set st fol_subset(B, n) & B <> fol_zero holds
+      pilot_minimum(B) & pilot_maximum(B))
+    proof
+      let B be set;
+      assume Good: fol_subset(B, n) & B <> fol_zero;
+      Rule: (fol_natural(n) & (fol_subset(B, n) & B <> fol_zero implies
+        pilot_minimum(B) & pilot_maximum(B)))
+      proof
+        thus thesis by Extrema;
+      end;
+      thus thesis by Rule, Good;
+    end;
+    Previous: (pilot_below(A, n) <> fol_zero implies
+      pilot_minimum(pilot_below(A, n)) & pilot_maximum(pilot_below(A, n)))
+    proof
+      assume Nonempty: pilot_below(A, n) <> fol_zero;
+      Subset: (fol_subset(pilot_below(A, n), n))
+      proof
+        thus thesis by FolSubsetDef, PilotBelowDef;
+      end;
+      Law: (fol_subset(pilot_below(A, n), n) &
+        pilot_below(A, n) <> fol_zero implies
+        pilot_minimum(pilot_below(A, n)) & pilot_maximum(pilot_below(A, n)))
+      proof
+        thus thesis by Raw;
+      end;
+      thus thesis by Subset, Nonempty, Law;
+    end;
+    Alone: (pilot_below(A, n) = fol_zero implies pilot_minimum(A))
+    proof
+      assume Empty: pilot_below(A, n) = fol_zero;
+      Only: (for i being object st i in A holds i = n)
+      proof
+        let i be object;
+        assume Member: i in A;
+        Missing: (i in pilot_below(A, n) implies i in fol_zero)
+        proof
+          assume Before: i in pilot_below(A, n);
+          thus thesis by Before, Empty;
+        end;
+        thus thesis by Member, Split, Missing, FolZeroDef;
+      end;
+      Present: (n in A)
+      proof
+        Missing: (not n in A implies A = fol_zero)
+        proof
+          assume Absent: not n in A;
+          None: (for i being object st i in A holds i in fol_zero)
+          proof
+            thus thesis by Absent, Only;
+          end;
+          thus thesis by None, FolZeroDef;
+        end;
+        thus thesis by Missing, Part;
+      end;
+      Witness: (ex a being set st a in A & (for i being set st i in A holds a = i or a in i))
+      proof
+        take n;
+        thus thesis by Only, Present;
+      end;
+      thus thesis by Witness, PilotMinimumDef;
+    end;
+    Greatest: (n in A implies pilot_maximum(A))
+    proof
+      assume Top: n in A;
+      Witness: (ex a being set st a in A & (for i being set st i in A holds i = a or i in a))
+      proof
+        take n;
+        thus thesis by Top, Split, PilotBelowDef;
+      end;
+      thus thesis by Witness, PilotMaximumDef;
+    end;
+    Same: (not n in A implies pilot_maximum(A))
+    proof
+      assume Absent: not n in A;
+      Below: (fol_subset(A, n))
+      proof
+        thus thesis by Absent, Part, PilotSuccDef, FolSubsetDef;
+      end;
+      Apply: (fol_subset(A, n) & A <> fol_zero implies pilot_minimum(A) & pilot_maximum(A))
+      proof
+        thus thesis by Raw;
+      end;
+      thus thesis by Below, Part, Apply;
+    end;
+    Least: (pilot_minimum(pilot_below(A, n)) implies pilot_minimum(A))
+    proof
+      assume Old: pilot_minimum(pilot_below(A, n));
+      Incl: (for a being set st a in A holds pilot_old_index(a) in A)
+      proof
+        let a be set;
+        assume Member: a in A;
+        thus thesis by Member, PilotOldIndexDef;
+      end;
+      Initial: (ex a being set st a in A & a in n & pilot_least_in(pilot_below(A, n), a))
+      proof
+        thus thesis by Old, Incl, PilotMinimumDef, PilotOldIndexDef, PilotLeastInDef, PilotBelowDef;
+      end;
+      Lift: (for a being set st a in A holds
+        a in n & pilot_least_in(pilot_below(A, n), a) implies pilot_minimum(A))
+      proof
+        let a be set;
+        assume Key: a in A;
+        assume First: a in n & pilot_least_in(pilot_below(A, n), a);
+        Result: (ex b being set st b in A & (for i being set st i in A holds b = i or b in i))
+        proof
+          take a;
+          thus thesis by First, Key, Split, PilotLeastInDef;
+        end;
+        thus thesis by Result, PilotMinimumDef;
+      end;
+      thus thesis by Initial, Lift;
+    end;
+    thus thesis by Alone, Greatest, Same, Least, Previous;
+  end;
+  Natural: (fol_natural(pilot_succ(n)))
+  proof
+    thus thesis by Closed, Strict, Order, Bounds, FolNaturalDef, PilotMinimumDef, PilotMaximumDef;
+  end;
+  take pilot_succ(n);
+  thus thesis by Natural, Nat, FolSuccessorDef, PilotSuccDef;
+end;
+
+:: The two witnesses are independent and may coincide.
+definition
+  let A be set;
+  pred LibHasExtremaDef: lib_has_extrema(A) means
+    (ex a being set st a in A &
+      (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A &
+      (for x being set st x in A holds x = b or x in b));
+end;
+
+:: Keep the entire implication together when specializing the universal clause.
+definition
+  let n, A be set;
+  pred LibExtremaClauseDef: lib_extrema_clause(n, A) means
+    (fol_subset(A, n) & A <> fol_zero) implies lib_has_extrema(A);
+end;
+
+theorem LibNaturalExtremaClause:
+  for n, A being set st fol_natural(n) holds lib_extrema_clause(n, A)
+  by FolNaturalDef, LibExtremaClauseDef, LibHasExtremaDef;
+
+:: Apply the instance to its two guards before choosing either projection.
+theorem LibApplyExtremaClause:
+  for n, A being set st lib_extrema_clause(n, A) & fol_subset(A, n) & A <> fol_zero
+  holds lib_has_extrema(A)
+  by LibExtremaClauseDef;
+
+theorem LibExtremaMinimum:
+  for A being set st lib_has_extrema(A) holds
+    ex a being set st a in A &
+      (for x being set st x in A holds a = x or a in x)
+  by LibHasExtremaDef;
+
+theorem LibExtremaMaximum:
+  for A being set st lib_has_extrema(A) holds
+    ex b being set st b in A &
+      (for x being set st x in A holds x = b or x in b)
+  by LibHasExtremaDef;
+
+theorem PlanNaturalSubsetReflexive: for n being set holds fol_subset(n, n) by FolSubsetDef;
+
+theorem PlanNaturalSelfMaximum:
+  for n being set st fol_natural(n) & n <> fol_zero holds
+    ex b being set st b in n &
+      (for x being set st x in n holds x = b or x in b)
+proof
+  let n be set;
+  assume Input: fol_natural(n) & n <> fol_zero;
+  SelfSubset: fol_subset(n, n)
+  proof
+    thus thesis by PlanNaturalSubsetReflexive;
+  end;
+  InstanceAtN: (fol_natural(n) implies lib_extrema_clause(n, n))
+  proof
+    thus thesis by LibNaturalExtremaClause;
+  end;
+  Clause: lib_extrema_clause(n, n)
+  proof
+    thus thesis by Input, InstanceAtN;
+  end;
+  ApplyAtN: ((lib_extrema_clause(n, n) & fol_subset(n, n) & n <> fol_zero)
+    implies lib_has_extrema(n))
+  proof
+    thus thesis by LibApplyExtremaClause;
+  end;
+  ExtremaAtN: (ex A being set st A = n & lib_has_extrema(A))
+  proof
+    take n;
+    thus thesis by Input, SelfSubset, Clause, ApplyAtN;
+  end;
+  Both: lib_has_extrema(n)
+  proof
+    thus thesis by ExtremaAtN;
+  end;
+  MaximumAtN: (lib_has_extrema(n) implies
+    ex b being set st b in n &
+      (for x being set st x in n holds x = b or x in b))
+  proof
+    thus thesis by LibExtremaMaximum;
+  end;
+  thus thesis by Both, MaximumAtN, LibHasExtremaDef;
+end;
+
+:: Name the greatest-member clause so the assumption introduces no binder.
+definition
+  let n, b be set;
+  pred LibGreatestMemberDef: lib_greatest_member(n, b) means
+    b in n & (for x being set st x in n holds x = b or x in b);
+end;
+
+theorem PlanGreatestMemberSuccessorLaw:
+  for n, b being set st fol_natural(n) & lib_greatest_member(n, b)
+  holds for z being object holds (z in n iff z in b or z = b)
+proof
+  let n, b be set;
+  assume Input: fol_natural(n) & lib_greatest_member(n, b);
+  Greatest: (b in n & (for x being set st x in n holds x = b or x in b))
+  proof
+    thus thesis by Input, LibGreatestMemberDef;
+  end;
+  Trans: fol_transitive(n)
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  Sub: fol_subset(b, n)
+  proof
+    thus thesis by Greatest, Trans, FolTransitiveDef;
+  end;
+  Sets: (for z being object st z in n holds ex x being set st z = x)
+  proof
+    thus thesis by Trans, FolTransitiveDef, FolSetMembersDef;
+  end;
+  Shape: (for z being object holds (z in n iff z in b or z = b))
+  proof
+    let z be object;
+    Forward: (z in n implies z in b or z = b)
+    proof
+      assume Key: z in n;
+      Witness: (ex x being set st z = x)
+      proof
+        thus thesis by Sets, Key;
+      end;
+      thus thesis by Key, Witness, Greatest;
+    end;
+    Earlier: (z in b implies z in n)
+    proof
+      thus thesis by Sub, FolSubsetDef;
+    end;
+    Top: (z = b implies z in n)
+    proof
+      assume Equal: z = b;
+      thus thesis by Greatest, Equal;
+    end;
+    thus thesis by Forward, Earlier, Top;
+  end;
+  Base: (ex i being set st i = b &
+    (for z being object holds (z in n iff z in i or z = i)))
+  proof
+    take b;
+    thus thesis by Shape;
+  end;
+  thus thesis by Base;
+end;
+
+theorem PlanNaturalMember:
+  for n, i being set st fol_natural(n) & i in n holds fol_natural(i)
+proof
+  let n, i be set;
+  assume Input: fol_natural(n) & i in n;
+  Trans: fol_transitive(i)
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  Sub: fol_subset(i, n)
+  proof
+    thus thesis by Input, FolNaturalDef, FolTransitiveDef;
+  end;
+  Strict: (for x being set st x in i holds fol_transitive(x) & not x in x)
+  proof
+    let x be set;
+    assume Key: x in i;
+    InParent: x in n
+    proof
+      thus thesis by Key, Sub, FolSubsetDef;
+    end;
+    thus thesis by Input, InParent, FolNaturalDef;
+  end;
+  Compare: (for x, y being set st x in i & y in i holds x in y or x = y or y in x)
+  proof
+    let x, y be set;
+    assume Keys: x in i & y in i;
+    Both: (x in n & y in n)
+    proof
+      thus thesis by Keys, Sub, FolSubsetDef;
+    end;
+    AtPair: (fol_transitive(n) &
+      ((x in n & y in n) implies x in y or x = y or y in x))
+    proof
+      thus thesis by Input, FolNaturalDef;
+    end;
+    thus thesis by Both, AtPair;
+  end;
+  :: Keep A fixed when changing the ambient set. Both extrema belong to A.
+  Bounds: (for A being set st fol_subset(A, i) & A <> fol_zero holds lib_has_extrema(A))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, i) & A <> fol_zero;
+    Included: fol_subset(A, n)
+    proof
+      thus thesis by Part, Sub, FolSubsetDef;
+    end;
+    Instance: (fol_natural(n) implies lib_extrema_clause(n, A))
+    proof
+      thus thesis by LibNaturalExtremaClause;
+    end;
+    Clause: lib_extrema_clause(n, A)
+    proof
+      thus thesis by Input, Instance;
+    end;
+    Apply: ((lib_extrema_clause(n, A) & fol_subset(A, n) & A <> fol_zero)
+      implies lib_has_extrema(A))
+    proof
+      thus thesis by LibApplyExtremaClause;
+    end;
+    thus thesis by Clause, Included, Part, Apply;
+  end;
+  Result: (ex j being set st j = i & fol_natural(j))
+  proof
+    take i;
+    thus thesis by Trans, Strict, Compare, Bounds, LibHasExtremaDef, FolNaturalDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: As in EcExtremeSets, express the existential by membership in a separation.
+definition
+  let S be set;
+  pred LibInhabitedDef: lib_inhabited(S) means ex m being set st m in S;
+end;
+
+definition
+  let n be set;
+  private func LibMaximaDef: lib_maxima(n) -> set means
+    for z being object holds (z in it iff z in n &
+      (ex i being set st z = i & (for x being set st x in n holds x = i or x in i)));
+end;
+
+:: Only the membership clause of FolSuccessorDef. Prove both naturalness guards separately.
+definition
+  let n, m be set;
+  pred LibSuccessorShapeDef: lib_successor_shape(n, m) means
+    for z being object holds (z in n iff z in m or z = m);
+end;
+
+theorem PlanNaturalPredecessor:
+  for n being set st fol_natural(n) & n <> fol_zero holds
+    ex m being set st m in n & fol_successor(m, n)
+proof
+  let n be set;
+  assume Input: fol_natural(n) & n <> fol_zero;
+  Maximum: (for A being set st fol_natural(A) & A <> fol_zero holds
+    ex b being set st b in A &
+      (for x being set st x in A holds x = b or x in b))
+  proof
+    thus thesis by PlanNaturalSelfMaximum;
+  end;
+  AtN: (fol_natural(n) &
+    ((fol_natural(n) & n <> fol_zero) implies lib_inhabited(lib_maxima(n))))
+  proof
+    thus thesis by Input, Maximum, LibInhabitedDef, LibMaximaDef;
+  end;
+  Found: lib_inhabited(lib_maxima(n))
+  proof
+    thus thesis by Input, AtN;
+  end;
+  Law: (for b being set st fol_natural(n) & lib_greatest_member(n, b)
+    holds for z being object holds (z in n iff z in b or z = b))
+  proof
+    thus thesis by PlanGreatestMemberSuccessorLaw;
+  end;
+  Each: (for m being set st m in lib_maxima(n) holds
+    ex i being set st i in n & fol_successor(i, n))
+  proof
+    let m be set;
+    assume Last: m in lib_maxima(n);
+    Greatest: lib_greatest_member(n, m)
+    proof
+      thus thesis by Last, LibMaximaDef, LibGreatestMemberDef;
+    end;
+    Member: m in n
+    proof
+      thus thesis by Greatest, LibGreatestMemberDef;
+    end;
+    Inherit: ((fol_natural(n) & m in n) implies fol_natural(m))
+    proof
+      thus thesis by PlanNaturalMember;
+    end;
+    Smaller: fol_natural(m)
+    proof
+      thus thesis by Input, Member, Inherit;
+    end;
+    AtM: (fol_natural(n) &
+      ((fol_natural(n) & lib_greatest_member(n, m)) implies lib_successor_shape(n, m)))
+    proof
+      thus thesis by Input, Law, LibGreatestMemberDef, LibSuccessorShapeDef;
+    end;
+    Shape: lib_successor_shape(n, m)
+    proof
+      thus thesis by Greatest, AtM;
+    end;
+    take m;
+    thus thesis by Member, Smaller, Input, Shape, LibSuccessorShapeDef, FolSuccessorDef;
+  end;
+  thus thesis by Found, Each, LibInhabitedDef;
+end;
+
+theorem BridgeSuccessor:
+  for b being set st fol_natural(b) holds fol_successor(b, pilot_succ(b))
+proof
+  let b be set;
+  assume Natural: fol_natural(b);
+  Make: (fol_natural(b) implies ex n being set st n = pilot_succ(b) & fol_successor(b, n))
+  proof
+    thus thesis by PilotMakeSuccessor;
+  end;
+  Next: (ex n being set st n = pilot_succ(b) & fol_successor(b, n))
+  proof
+    take pilot_succ(b);
+    thus thesis by Natural, Make;
+  end;
+  thus thesis by Next;
+end;
+
+:: Private Kuratowski code from collection_lemmas.miz, lines 118-128.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+:: Bound both coordinates before selecting any rows.
+definition
+  let m, B be set;
+  private func LibGridDef: lib_grid(m, B) -> set means
+    for p being object holds p in it iff
+      ex j, v being set st j in m & v in B & p = lib_code(j, v);
+end;
+
+definition
+  let a, q be set;
+  private func PlanSuccessorCutDef: plan_successor_cut(a, q) -> set means
+    for x being object holds x in it iff x in q &
+      (ex y being set st x = y & a in y);
+end;
+
+theorem PlanSuccessorCutSubset:
+  for a, q being set holds fol_subset(plan_successor_cut(a, q), q)
+proof
+  let a, q be set;
+  Shape: (for x being object st x in plan_successor_cut(a, q) holds x in q)
+  proof
+    let x be object;
+    assume InCut: x in plan_successor_cut(a, q);
+    CutLaw: (x in plan_successor_cut(a, q) iff x in q &
+      (ex y being set st x = y & a in y))
+    proof
+      thus thesis by PlanSuccessorCutDef;
+    end;
+    thus thesis by InCut, CutLaw;
+  end;
+  SubsetWitness: (ex C being set st C = plan_successor_cut(a, q) & fol_subset(C, q))
+  proof
+    take plan_successor_cut(a, q);
+    thus thesis by Shape, FolSubsetDef;
+  end;
+  thus thesis by SubsetWitness;
+end;
+
+theorem PlanStrictSuccessorCutNonempty:
+  for a, b, q being set st a in b & fol_successor(b, q) holds
+    fol_subset(plan_successor_cut(a, q), q) & plan_successor_cut(a, q) <> fol_zero
+proof
+  let a, b, q be set;
+  assume Input: a in b & fol_successor(b, q);
+  Subset: fol_subset(plan_successor_cut(a, q), q)
+  proof
+    thus thesis by PlanSuccessorCutSubset;
+  end;
+  BoundaryLaw: (b in q iff b in b or b = b)
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Boundary: b in q
+  proof
+    thus thesis by BoundaryLaw;
+  end;
+  CutWitness: (ex y being set st b = y & a in y)
+  proof
+    take b;
+    thus thesis by Input;
+  end;
+  CutLaw: (b in plan_successor_cut(a, q) iff b in q &
+    (ex y being set st b = y & a in y))
+  proof
+    thus thesis by PlanSuccessorCutDef;
+  end;
+  InCut: b in plan_successor_cut(a, q)
+  proof
+    thus thesis by Boundary, CutWitness, CutLaw;
+  end;
+  General: (for C, z being set st z in C holds C <> fol_zero)
+  proof
+    let C, z be set;
+    assume Member: z in C;
+    EmptyLaw: (C = fol_zero implies not z in C)
+    proof
+      assume Empty: C = fol_zero;
+      thus thesis by Empty, FolZeroDef;
+    end;
+    thus thesis by Member, EmptyLaw;
+  end;
+  AtCut: (b in plan_successor_cut(a, q) implies plan_successor_cut(a, q) <> fol_zero)
+  proof
+    thus thesis by General;
+  end;
+  thus thesis by Subset, InCut, AtCut;
+end;
+
+theorem PlanSuccessorSubsetAtCut:
+  for a, p, q, m being set st
+    fol_natural(q) & fol_successor(a, p) & m in plan_successor_cut(a, q)
+  holds fol_subset(p, m)
+proof
+  let a, p, q, m be set;
+  assume Input: fol_natural(q) & fol_successor(a, p) & m in plan_successor_cut(a, q);
+  CutLaw: (m in plan_successor_cut(a, q) iff m in q &
+    (ex y being set st m = y & a in y))
+  proof
+    thus thesis by PlanSuccessorCutDef;
+  end;
+  Position: (m in q & a in m)
+  proof
+    thus thesis by Input, CutLaw;
+  end;
+  Members: (for t being set st t in q holds fol_transitive(t) & not t in t)
+  proof
+    let t be set;
+    assume InQ: t in q;
+    thus thesis by Input, InQ, FolNaturalDef;
+  end;
+  AtMember: (m in q implies fol_transitive(m) & not m in m)
+  proof
+    thus thesis by Members;
+  end;
+  Structure: fol_transitive(m)
+  proof
+    thus thesis by Position, AtMember;
+  end;
+  BaseLaw: (a in m implies fol_subset(a, m))
+  proof
+    thus thesis by Structure, FolTransitiveDef;
+  end;
+  BaseSubset: fol_subset(a, m)
+  proof
+    thus thesis by Position, BaseLaw;
+  end;
+  Forward: (for x being object st x in p holds x in m)
+  proof
+    let x be object;
+    assume InSuccessor: x in p;
+    SuccessorLaw: (x in p iff x in a or x = a)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    EarlierLaw: (x in a implies x in m)
+    proof
+      thus thesis by BaseSubset, FolSubsetDef;
+    end;
+    Top: (x = a implies x in m)
+    proof
+      assume Equal: x = a;
+      thus thesis by Equal, Position;
+    end;
+    thus thesis by InSuccessor, SuccessorLaw, EarlierLaw, Top;
+  end;
+  SubsetWitness: (ex P being set st P = p & fol_subset(P, m))
+  proof
+    take p;
+    thus thesis by Forward, FolSubsetDef;
+  end;
+  thus thesis by SubsetWitness;
+end;
+
+definition
+  let m, a, q be set;
+  private pred PlanSuccessorLeastDef: plan_successor_least(m, a, q) means
+    m in plan_successor_cut(a, q) &
+      (for x being set st x in plan_successor_cut(a, q) holds m = x or m in x);
+end;
+
+theorem PlanLeastCutSubsetSuccessor:
+  for a, p, q, m being set st
+    fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q)
+  holds fol_subset(m, p)
+proof
+  let a, p, q, m be set;
+  assume Input: fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q);
+  Minimum: (m in plan_successor_cut(a, q) &
+    (for x being set st x in plan_successor_cut(a, q) holds m = x or m in x))
+  proof
+    thus thesis by Input, PlanSuccessorLeastDef;
+  end;
+  CutLaw: (m in plan_successor_cut(a, q) iff m in q &
+    (ex y being set st m = y & a in y))
+  proof
+    thus thesis by PlanSuccessorCutDef;
+  end;
+  Position: (m in q & a in m)
+  proof
+    thus thesis by Minimum, CutLaw;
+  end;
+  TransitiveQ: fol_transitive(q)
+  proof
+    thus thesis by Input, FolNaturalDef;
+  end;
+  SubsetLaw: (m in q implies fol_subset(m, q))
+  proof
+    thus thesis by TransitiveQ, FolTransitiveDef;
+  end;
+  Subset: fol_subset(m, q)
+  proof
+    thus thesis by Position, SubsetLaw;
+  end;
+  Members: (for t being set st t in q holds fol_transitive(t) & not t in t)
+  proof
+    let t be set;
+    assume InQ: t in q;
+    thus thesis by Input, InQ, FolNaturalDef;
+  end;
+  AtMember: (m in q implies fol_transitive(m) & not m in m)
+  proof
+    thus thesis by Members;
+  end;
+  Structure: (fol_transitive(m) & not m in m)
+  proof
+    thus thesis by Position, AtMember;
+  end;
+  BaseInQ: a in q
+  proof
+    thus thesis by Position, Subset, FolSubsetDef;
+  end;
+  BackwardSets: (for x being set st x in m holds x in p)
+  proof
+    let x be set;
+    assume Inside: x in m;
+    InQ: x in q
+    proof
+      thus thesis by Inside, Subset, FolSubsetDef;
+    end;
+    OrderClause: (for u, v being set st u in q & v in q holds
+      u in v or u = v or v in u)
+    proof
+      let u, v be set;
+      assume PairInQ: u in q & v in q;
+      PairLaw: ((u in q & v in q) &
+        (u in q & v in q implies u in v or u = v or v in u))
+      proof
+        thus thesis by PairInQ, Input, FolNaturalDef;
+      end;
+      thus thesis by PairLaw;
+    end;
+    AtPair: (x in q & a in q implies x in a or x = a or a in x)
+    proof
+      thus thesis by OrderClause;
+    end;
+    Order: (x in a or x = a or a in x)
+    proof
+      thus thesis by InQ, BaseInQ, AtPair;
+    end;
+    NoAbove: (a in x implies m in m)
+    proof
+      assume Above: a in x;
+      CutWitness: (ex y being set st x = y & a in y)
+      proof
+        take x;
+        thus thesis by Above;
+      end;
+      AtX: (x in plan_successor_cut(a, q) iff x in q &
+        (ex y being set st x = y & a in y))
+      proof
+        thus thesis by PlanSuccessorCutDef;
+      end;
+      InCut: x in plan_successor_cut(a, q)
+      proof
+        thus thesis by InQ, CutWitness, AtX;
+      end;
+      MinimumLaw: (x in plan_successor_cut(a, q) implies m = x or m in x)
+      proof
+        thus thesis by Minimum;
+      end;
+      Below: (m = x or m in x)
+      proof
+        thus thesis by InCut, MinimumLaw;
+      end;
+      Closed: fol_subset(x, m)
+      proof
+        thus thesis by Structure, Inside, FolTransitiveDef;
+      end;
+      EqualCase: (m = x implies m in m)
+      proof
+        assume Equal: m = x;
+        thus thesis by Equal, Inside;
+      end;
+      InsideCase: (m in x implies m in m)
+      proof
+        assume Lower: m in x;
+        thus thesis by Lower, Closed, FolSubsetDef;
+      end;
+      thus thesis by Below, EqualCase, InsideCase;
+    end;
+    AtMost: (x in a or x = a)
+    proof
+      thus thesis by Order, NoAbove, Structure;
+    end;
+    SuccessorLaw: (x in p iff x in a or x = a)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    thus thesis by AtMost, SuccessorLaw;
+  end;
+  Sets: fol_set_members(m)
+  proof
+    thus thesis by Structure, FolTransitiveDef;
+  end;
+  Backward: (for z being object st z in m holds z in p)
+  proof
+    let z be object;
+    assume Member: z in m;
+    SetWitness: (ex y being set st z = y)
+    proof
+      thus thesis by Member, Sets, FolSetMembersDef;
+    end;
+    Transfer: (for y being set st y in m holds (z = y implies z in p))
+    proof
+      let y be set;
+      assume InM: y in m;
+      assume Same: z = y;
+      BackwardLaw: (y in m implies y in p)
+      proof
+        thus thesis by BackwardSets;
+      end;
+      thus thesis by InM, BackwardLaw, Same;
+    end;
+    thus thesis by Member, SetWitness, Transfer;
+  end;
+  thus thesis by Backward, FolSubsetDef;
+end;
+
+theorem PlanLeastCutEqualsSuccessor:
+  for a, p, q, m being set st
+    fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q)
+  holds m = p
+proof
+  let a, p, q, m be set;
+  assume Input: fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q);
+  InCut: m in plan_successor_cut(a, q)
+  proof
+    thus thesis by Input, PlanSuccessorLeastDef;
+  end;
+  ForwardLaw: (fol_natural(q) & fol_successor(a, p) & m in plan_successor_cut(a, q)
+    implies fol_subset(p, m))
+  proof
+    thus thesis by PlanSuccessorSubsetAtCut;
+  end;
+  BackwardLaw: (fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q)
+    implies fol_subset(m, p))
+  proof
+    thus thesis by PlanLeastCutSubsetSuccessor;
+  end;
+  Forward: fol_subset(p, m)
+  proof
+    thus thesis by Input, InCut, ForwardLaw;
+  end;
+  Backward: fol_subset(m, p)
+  proof
+    thus thesis by Input, BackwardLaw;
+  end;
+  Representative: (ex r being set st r = m &
+    (for x being object holds (x in r iff x in p)))
+  proof
+    take m;
+    SameMembers: (for x being object holds (x in m iff x in p))
+    proof
+      let x be object;
+      LeftLaw: (x in m implies x in p)
+      proof
+        thus thesis by Backward, FolSubsetDef;
+      end;
+      RightLaw: (x in p implies x in m)
+      proof
+        thus thesis by Forward, FolSubsetDef;
+      end;
+      thus thesis by LeftLaw, RightLaw;
+    end;
+    thus thesis by SameMembers;
+  end;
+  thus thesis by Representative;
+end;
+
+theorem PlanLeastCutSuccessorIn:
+  for a, p, q, m being set st
+    fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q)
+  holds p in q
+proof
+  let a, p, q, m be set;
+  assume Data: fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q);
+  InCut: m in plan_successor_cut(a, q)
+  proof
+    thus thesis by Data, PlanSuccessorLeastDef;
+  end;
+  CutLaw: (m in plan_successor_cut(a, q) iff m in q &
+    (ex y being set st m = y & a in y))
+  proof
+    thus thesis by PlanSuccessorCutDef;
+  end;
+  InQ: m in q
+  proof
+    thus thesis by InCut, CutLaw;
+  end;
+  EqualityLaw: (fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q)
+    implies m = p)
+  proof
+    thus thesis by PlanLeastCutEqualsSuccessor;
+  end;
+  Equal: m = p
+  proof
+    thus thesis by Data, EqualityLaw;
+  end;
+  Representative: (ex r being set st p = r & r in q)
+  proof
+    take m;
+    thus thesis by Equal, InQ;
+  end;
+  thus thesis by Representative;
+end;
+
+:: Only the extrema clauses of #193 are needed here. A need not itself be natural.
+theorem PlanNaturalSubsetMinimum:
+  for q, A being set st fol_natural(q) & fol_subset(A, q) & A <> fol_zero holds
+    ex m being set st m in A &
+      (for x being set st x in A holds m = x or m in x)
+proof
+  let q, A be set;
+  assume Input: fol_natural(q) & fol_subset(A, q) & A <> fol_zero;
+  Instance: (fol_natural(q) implies lib_extrema_clause(q, A))
+  proof
+    thus thesis by LibNaturalExtremaClause;
+  end;
+  Clause: lib_extrema_clause(q, A)
+  proof
+    thus thesis by Input, Instance;
+  end;
+  Apply: ((lib_extrema_clause(q, A) & fol_subset(A, q) & A <> fol_zero)
+    implies lib_has_extrema(A))
+  proof
+    thus thesis by LibApplyExtremaClause;
+  end;
+  Extrema: (ex B being set st B = A & lib_has_extrema(B))
+  proof
+    take A;
+    thus thesis by Input, Clause, Apply;
+  end;
+  Both: lib_has_extrema(A)
+  proof
+    thus thesis by Extrema;
+  end;
+  Minimum: (lib_has_extrema(A) implies
+    ex m being set st m in A &
+      (for x being set st x in A holds m = x or m in x))
+  proof
+    thus thesis by LibExtremaMinimum;
+  end;
+  thus thesis by Both, Minimum, LibHasExtremaDef;
+end;
+
+:: Separate the least members so that one membership carries both minimum clauses.
+definition
+  let S be set;
+  private pred PlanInhabitedDef: plan_inhabited(S) means ex m being set st m in S;
+end;
+
+definition
+  let A be set;
+  private func PlanMinimaDef: plan_minima(A) -> set means
+    for z being object holds (z in it iff z in A &
+      (for x being set st x in A holds z = x or z in x));
+end;
+
+theorem PlanStrictCutMinimaInhabited:
+  for a, b, q being set st a in b & fol_successor(b, q) holds
+    plan_inhabited(plan_minima(plan_successor_cut(a, q)))
+proof
+  let a, b, q be set;
+  assume Input: a in b & fol_successor(b, q);
+  Natural: fol_natural(q)
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Minimum: (for n, A being set st fol_natural(n) & fol_subset(A, n) & A <> fol_zero holds
+    ex m being set st m in A &
+      (for x being set st x in A holds m = x or m in x))
+  proof
+    thus thesis by PlanNaturalSubsetMinimum;
+  end;
+  Minima: (for A being set st fol_subset(A, q) & A <> fol_zero holds
+    plan_inhabited(plan_minima(A)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, q) & A <> fol_zero;
+    AtA: (fol_natural(q) & ((fol_natural(q) & fol_subset(A, q) & A <> fol_zero)
+      implies plan_inhabited(plan_minima(A))))
+    proof
+      thus thesis by Natural, Minimum, PlanInhabitedDef, PlanMinimaDef;
+    end;
+    thus thesis by Natural, Part, AtA;
+  end;
+  CutLaw: ((a in b & fol_successor(b, q)) implies
+    (fol_subset(plan_successor_cut(a, q), q) & plan_successor_cut(a, q) <> fol_zero))
+  proof
+    thus thesis by PlanStrictSuccessorCutNonempty;
+  end;
+  Cut: (fol_subset(plan_successor_cut(a, q), q) & plan_successor_cut(a, q) <> fol_zero)
+  proof
+    thus thesis by Input, CutLaw;
+  end;
+  AtCut: ((fol_subset(plan_successor_cut(a, q), q) & plan_successor_cut(a, q) <> fol_zero)
+    implies plan_inhabited(plan_minima(plan_successor_cut(a, q))))
+  proof
+    thus thesis by Minima;
+  end;
+  Result: (ex A being set st A = plan_successor_cut(a, q) & plan_inhabited(plan_minima(A)))
+  proof
+    take plan_successor_cut(a, q);
+    thus thesis by Cut, AtCut;
+  end;
+  thus thesis by Result;
+end;
+
+:: Conversion at the selected m, independent of how the minimum was obtained.
+theorem PlanCutMinimumLeast:
+  for m, a, q being set st m in plan_minima(plan_successor_cut(a, q))
+  holds plan_successor_least(m, a, q)
+  by PlanMinimaDef, PlanSuccessorLeastDef;
+
+:: Eliminate the inhabited separation without mentioning an upper predecessor b.
+theorem PlanSuccessorInFromMinima:
+  for a, p, q being set st fol_natural(q) & fol_successor(a, p) &
+    plan_inhabited(plan_minima(plan_successor_cut(a, q)))
+  holds p in q
+proof
+  let a, p, q be set;
+  assume Data: fol_natural(q) & fol_successor(a, p) &
+    plan_inhabited(plan_minima(plan_successor_cut(a, q)));
+  Each: (for m being set st m in plan_minima(plan_successor_cut(a, q)) holds p in q)
+  proof
+    let m be set;
+    assume Key: m in plan_minima(plan_successor_cut(a, q));
+    Convert: (m in plan_minima(plan_successor_cut(a, q)) implies
+      plan_successor_least(m, a, q))
+    proof
+      thus thesis by PlanCutMinimumLeast;
+    end;
+    Minimum: (ex r being set st r = m & plan_successor_least(r, a, q))
+    proof
+      take m;
+      thus thesis by Key, Convert;
+    end;
+    Apply: ((fol_natural(q) & fol_successor(a, p) & plan_successor_least(m, a, q))
+      implies p in q)
+    proof
+      thus thesis by PlanLeastCutSuccessorIn;
+    end;
+    thus thesis by Data, Minimum, Apply;
+  end;
+  thus thesis by Data, Each, PlanInhabitedDef;
+end;
+
+:: #39 P0. The minimum of a nonzero natural has no members.
+theorem PlanNaturalZeroMember:
+  for n being set st fol_natural(n) & n <> fol_zero holds fol_zero in n
+proof
+  let n be set;
+  assume Input: fol_natural(n) & n <> fol_zero;
+  Self: fol_subset(n, n)
+  proof
+    thus thesis by FolSubsetDef;
+  end;
+  Law: (for q, A being set st fol_natural(q) & fol_subset(A, q) & A <> fol_zero holds
+    ex m being set st m in A &
+      (for x being set st x in A holds m = x or m in x))
+  proof
+    thus thesis by PlanNaturalSubsetMinimum;
+  end;
+  AtN: (fol_natural(n) & ((fol_natural(n) & fol_subset(n, n) & n <> fol_zero)
+    implies plan_inhabited(plan_minima(n))))
+  proof
+    thus thesis by Input, Law, PlanInhabitedDef, PlanMinimaDef;
+  end;
+  Found: plan_inhabited(plan_minima(n))
+  proof
+    thus thesis by Input, Self, AtN;
+  end;
+  Each: (for m being set st m in plan_minima(n) holds fol_zero in n)
+  proof
+    let m be set;
+    assume First: m in plan_minima(n);
+    Minimum: (m in n & (for x being set st x in n holds m = x or m in x))
+    proof
+      thus thesis by First, PlanMinimaDef;
+    end;
+    Structure: (fol_transitive(m) & not m in m)
+    proof
+      thus thesis by Minimum, Input, FolNaturalDef;
+    end;
+    Sub: fol_subset(m, n)
+    proof
+      thus thesis by Minimum, Input, FolNaturalDef, FolTransitiveDef;
+    end;
+    Empty: (for x being set st x in m holds x in fol_zero)
+    proof
+      let x be set;
+      assume Member: x in m;
+      InN: x in n
+      proof
+        thus thesis by Member, Sub, FolSubsetDef;
+      end;
+      Order: (x in n implies m = x or m in x)
+      proof
+        thus thesis by Minimum;
+      end;
+      Closed: fol_subset(x, m)
+      proof
+        thus thesis by Member, Structure, FolTransitiveDef;
+      end;
+      Equal: (m = x implies m in m)
+      proof
+        assume Same: m = x;
+        thus thesis by Same, Member;
+      end;
+      Below: (m in x implies m in m)
+      proof
+        thus thesis by Closed, FolSubsetDef;
+      end;
+      thus thesis by InN, Order, Equal, Below, Structure, FolZeroDef;
+    end;
+    Sets: fol_set_members(m)
+    proof
+      thus thesis by Structure, FolTransitiveDef;
+    end;
+    Included: fol_subset(m, fol_zero)
+    proof
+      thus thesis by Empty, Sets, FolSetMembersDef, FolSubsetDef, FolZeroDef;
+    end;
+    Zero: m = fol_zero
+    proof
+      thus thesis by Included, FolSubsetDef, FolZeroDef;
+    end;
+    Witness: (ex r being set st r = fol_zero & r in n)
+    proof
+      take m;
+      thus thesis by Minimum, Zero;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Found, Each, PlanInhabitedDef;
+end;
+
+definition
+  let D, n, a be set;
+  pred FolTupleDef: fol_tuple(D, n, a) means
+    fol_sequence(a, n) &
+    (for i, v being set st i in n & fol_value(a, i, v) holds v in D);
+end;
+
+:: Push at the NEAREST end: new index 0, old index k moves to k+1.
+definition
+  let D, d, b, v, c be set;
+  pred FolPushDef: fol_push(D, d, b, v, c) means
+    v in D & fol_tuple(D, d, b) &
+    (ex e being set st fol_successor(d, e) & fol_tuple(D, e, c)) &
+    fol_value(c, fol_zero, v) &
+    (for k, j, w being set st k in d & fol_successor(k, j) &
+      fol_value(b, k, w) holds fol_value(c, j, w));
+end;
+
+:: The least member of the cut above k is its successor.
+theorem ModelShiftIn:
+  for k, j, d, e being set st k in d & fol_successor(k, j) & fol_successor(d, e)
+  holds j in e
+proof
+  let k, j, d, e be set;
+  assume Input: k in d & fol_successor(k, j) & fol_successor(d, e);
+  Natural: fol_natural(e)
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  CutLaw: ((k in d & fol_successor(d, e)) implies
+    plan_inhabited(plan_minima(plan_successor_cut(k, e))))
+  proof
+    thus thesis by PlanStrictCutMinimaInhabited;
+  end;
+  Found: plan_inhabited(plan_minima(plan_successor_cut(k, e)))
+  proof
+    thus thesis by Input, CutLaw;
+  end;
+  Apply: ((fol_natural(e) & fol_successor(k, j) &
+    plan_inhabited(plan_minima(plan_successor_cut(k, e)))) implies j in e)
+  proof
+    thus thesis by PlanSuccessorInFromMinima;
+  end;
+  Index: (ex i being set st i = j & i in e)
+  proof
+    take j;
+    thus thesis by Natural, Input, Found, Apply;
+  end;
+  thus thesis by Index;
+end;
+
+theorem ModelHeadIn:
+  for d, e being set st fol_successor(d, e) holds fol_zero in e & e <> fol_zero
+proof
+  let d, e be set;
+  assume Step: fol_successor(d, e);
+  Top: (d in e iff d in d or d = d)
+  proof
+    thus thesis by Step, FolSuccessorDef;
+  end;
+  Empty: (e = fol_zero implies d in fol_zero)
+  proof
+    assume Same: e = fol_zero;
+    thus thesis by Same, Top;
+  end;
+  Guards: (fol_natural(e) & e <> fol_zero)
+  proof
+    thus thesis by Step, Empty, FolSuccessorDef, FolZeroDef;
+  end;
+  First: ((fol_natural(e) & e <> fol_zero) implies fol_zero in e)
+  proof
+    thus thesis by PlanNaturalZeroMember;
+  end;
+  Head: (ex i being set st i = fol_zero & i in e)
+  proof
+    take fol_zero;
+    thus thesis by Guards, First;
+  end;
+  thus thesis by Guards, Head;
+end;
+
+theorem ModelSamePrevious:
+  for k, h, j being set st fol_successor(k, j) & fol_successor(h, j) holds k = h
+proof
+  let k, h, j be set;
+  assume Steps: fol_successor(k, j) & fol_successor(h, j);
+  Left: (k in j iff k in k or k = k)
+  proof
+    thus thesis by Steps, FolSuccessorDef;
+  end;
+  Right: (h in j iff h in h or h = h)
+  proof
+    thus thesis by Steps, FolSuccessorDef;
+  end;
+  Keys: (k in j & h in j & fol_natural(j))
+  proof
+    thus thesis by Steps, Left, Right, FolSuccessorDef;
+  end;
+  Across: (k in j iff k in h or k = h)
+  proof
+    Other: fol_successor(h, j)
+    proof
+      thus thesis by Steps;
+    end;
+    thus thesis by Other, FolSuccessorDef;
+  end;
+  Back: (h in j iff h in k or h = k)
+  proof
+    Other: fol_successor(k, j)
+    proof
+      thus thesis by Steps;
+    end;
+    thus thesis by Other, FolSuccessorDef;
+  end;
+  Impossible: (h in k implies not k in h)
+  proof
+    assume Member: h in k;
+    Closed: (fol_transitive(k) & not k in k)
+    proof
+      thus thesis by Keys, FolNaturalDef;
+    end;
+    Sub: fol_subset(h, k)
+    proof
+      thus thesis by Closed, Member, FolTransitiveDef;
+    end;
+    Loop: (k in h implies k in k)
+    proof
+      thus thesis by Sub, FolSubsetDef;
+    end;
+    thus thesis by Closed, Loop;
+  end;
+  Common: (ex i being set st i = k & i = h)
+  proof
+    take k;
+    thus thesis by Keys, Across, Back, Impossible;
+  end;
+  thus thesis by Common;
+end;
+
+:: For every nonzero new index there is an old key directly below it.
+definition
+  let d, j be set;
+  private pred ModelPreviousDef: model_previous(d, j) means
+    ex k being set st k in d & fol_successor(k, j);
+end;
+
+theorem ModelIndexCover:
+  for d, e, j being set st fol_successor(d, e) & j in e holds
+    j = fol_zero or model_previous(d, j)
+proof
+  let d, e, j be set;
+  assume Input: fol_successor(d, e) & j in e;
+  Natural: fol_natural(e)
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Inherit: ((fol_natural(e) & j in e) implies fol_natural(j))
+  proof
+    thus thesis by PlanNaturalMember;
+  end;
+  Smaller: fol_natural(j)
+  proof
+    thus thesis by Natural, Input, Inherit;
+  end;
+  Nonzero: (j <> fol_zero implies model_previous(d, j))
+  proof
+    assume Positive: j <> fol_zero;
+    Previous: (for n being set st fol_natural(n) & n <> fol_zero holds
+      ex i being set st i in n & fol_successor(i, n))
+    proof
+      thus thesis by PlanNaturalPredecessor;
+    end;
+    Rule: (fol_natural(j) & ((fol_natural(j) & j <> fol_zero) implies model_previous(j, j)))
+    proof
+      thus thesis by Smaller, Previous, ModelPreviousDef;
+    end;
+    Found: model_previous(j, j)
+    proof
+      thus thesis by Rule, Positive;
+    end;
+    Ambient: fol_natural(d)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    Split: (j in d or j = d)
+    proof
+      At: (j in e iff j in d or j = d)
+      proof
+        thus thesis by Input, FolSuccessorDef;
+      end;
+      thus thesis by Input, At;
+    end;
+    Each: (for k being set st k in j holds fol_successor(k, j) implies model_previous(d, j))
+    proof
+      let k be set;
+      assume Prior: k in j;
+      assume Step: fol_successor(k, j);
+      Lower: (j in d implies k in d)
+      proof
+        assume Old: j in d;
+        Sub: fol_subset(j, d)
+        proof
+          thus thesis by Ambient, Old, FolNaturalDef, FolTransitiveDef;
+        end;
+        thus thesis by Prior, Sub, FolSubsetDef;
+      end;
+      Last: (j = d implies k in d)
+      proof
+        thus thesis by Prior;
+      end;
+      Witness: (ex i being set st i in d & fol_successor(i, j))
+      proof
+        take k;
+        thus thesis by Step, Split, Lower, Last;
+      end;
+      thus thesis by Witness, ModelPreviousDef;
+    end;
+    thus thesis by Found, Each, ModelPreviousDef;
+  end;
+  thus thesis by Nonzero;
+end;
+
+:: Separate precisely the head and the displaced rows in e times D.
+definition
+  let d, b, j, w be set;
+  private pred ModelFromDef: model_from(d, b, j, w) means
+    ex k being set st k in d & fol_successor(k, j) & fol_value(b, k, w);
+end;
+
+definition
+  let d, b, v, j, w be set;
+  private pred ModelEntryDef: model_entry(d, b, v, j, w) means
+    (j = fol_zero & w = v) or (j <> fol_zero & model_from(d, b, j, w));
+end;
+
+definition
+  let D, d, e, b, v be set;
+  private func ModelStackDef: model_stack(D, d, e, b, v) -> set means
+    for p being object holds p in it iff p in lib_grid(e, D) &
+      (ex j, w being set st p = lib_code(j, w) & model_entry(d, b, v, j, w));
+end;
+
+theorem ModelStackLookup:
+  for D, d, e, b, v, j, w being set holds
+    (fol_value(model_stack(D, d, e, b, v), j, w) iff
+      j in e & w in D & model_entry(d, b, v, j, w))
+  by FolValueDef, ModelStackDef, LibGridDef, FolPairDef, LibCodeDef, LibMembersDef;
+
+theorem ModelEntryShift:
+  for d, b, v, k, j, w being set st k in d & fol_successor(k, j) holds
+    (model_entry(d, b, v, j, w) iff fol_value(b, k, w))
+proof
+  let d, b, v, k, j, w be set;
+  assume Input: k in d & fol_successor(k, j);
+  Head: (fol_successor(k, j) implies fol_zero in j & j <> fol_zero)
+  proof
+    thus thesis by ModelHeadIn;
+  end;
+  Nonzero: (j <> fol_zero)
+  proof
+    thus thesis by Input, Head;
+  end;
+  Forward: (model_from(d, b, j, w) implies fol_value(b, k, w))
+  proof
+    assume Row: model_from(d, b, j, w);
+    Each: (for h being set st h in d holds
+      (fol_successor(h, j) & fol_value(b, h, w)) implies fol_value(b, k, w))
+    proof
+      let h be set;
+      assume Key: h in d;
+      assume Prior: fol_successor(h, j) & fol_value(b, h, w);
+      Rule: ((fol_successor(k, j) & fol_successor(h, j)) implies k = h)
+      proof
+        thus thesis by ModelSamePrevious;
+      end;
+      Same: (k = h)
+      proof
+        thus thesis by Input, Prior, Rule;
+      end;
+      thus thesis by Prior, Same;
+    end;
+    thus thesis by Row, Each, ModelFromDef;
+  end;
+  Back: (fol_value(b, k, w) implies model_from(d, b, j, w))
+  proof
+    assume Old: fol_value(b, k, w);
+    Source: (ex h being set st h in d & fol_successor(h, j) & fol_value(b, h, w))
+    proof
+      take k;
+      thus thesis by Input, Old;
+    end;
+    thus thesis by Source, ModelFromDef;
+  end;
+  thus thesis by Forward, Back, Nonzero, ModelEntryDef;
+end;
+
+definition
+  let D, d, b, v, j be set;
+  private pred ModelFilledDef: model_filled(D, d, b, v, j) means
+    ex w being set st w in D & model_entry(d, b, v, j, w);
+end;
+
+:: This range projection keeps both operands of the old row in scope.
+theorem ModelTupleRange:
+  for D, d, b, k, w being set st fol_tuple(D, d, b) & k in d & fol_value(b, k, w)
+  holds w in D
+proof
+  let D, d, b, k, w be set;
+  assume Input: fol_tuple(D, d, b) & k in d & fol_value(b, k, w);
+  At: (k in d & ((k in d & fol_value(b, k, w)) implies w in D))
+  proof
+    thus thesis by Input, FolTupleDef;
+  end;
+  Value: (ex x being set st x = w & x in D)
+  proof
+    take w;
+    thus thesis by Input, At;
+  end;
+  thus thesis by Value;
+end;
+
+theorem ModelEntryTotal:
+  for D, d, e, b, v, j being set st fol_tuple(D, d, b) & v in D &
+    fol_successor(d, e) & j in e holds model_filled(D, d, b, v, j)
+proof
+  let D, d, e, b, v, j be set;
+  assume Input: fol_tuple(D, d, b) & v in D & fol_successor(d, e) & j in e;
+  Cover: ((fol_successor(d, e) & j in e) implies j = fol_zero or model_previous(d, j))
+  proof
+    thus thesis by ModelIndexCover;
+  end;
+  Head: (j = fol_zero implies model_filled(D, d, b, v, j))
+  proof
+    assume Zero: j = fol_zero;
+    New: (ex w being set st w in D & model_entry(d, b, v, j, w))
+    proof
+      take v;
+      thus thesis by Input, Zero, ModelEntryDef;
+    end;
+    thus thesis by New, ModelFilledDef;
+  end;
+  Tail: (for k being set st k in d holds fol_successor(k, j) implies model_filled(D, d, b, v, j))
+  proof
+    let k be set;
+    assume Key: k in d;
+    assume Next: fol_successor(k, j);
+    Old: fol_graph(b, d)
+    proof
+      thus thesis by Input, FolTupleDef, FolSequenceDef;
+    end;
+    Found: (ex w being set st w in lib_row_singleton(w) & fol_value(b, k, w))
+    proof
+      thus thesis by Key, Old, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for w being set st w in lib_row_singleton(w) holds
+      fol_value(b, k, w) implies model_filled(D, d, b, v, j))
+    proof
+      let w be set;
+      assume Guard: w in lib_row_singleton(w);
+      assume Row: fol_value(b, k, w);
+      Range: ((fol_tuple(D, d, b) & k in d & fol_value(b, k, w)) implies w in D)
+      proof
+        thus thesis by ModelTupleRange;
+      end;
+      Bound: (w in D)
+      proof
+        Source: fol_tuple(D, d, b)
+        proof
+          thus thesis by Input;
+        end;
+        thus thesis by Range, Source, Key, Row;
+      end;
+      Shift: ((k in d & fol_successor(k, j)) implies
+        (model_entry(d, b, v, j, w) iff fol_value(b, k, w)))
+      proof
+        thus thesis by ModelEntryShift;
+      end;
+      Moved: (ex x being set st x in D & model_entry(d, b, v, j, x))
+      proof
+        take w;
+        thus thesis by Key, Next, Shift, Row, Bound;
+      end;
+      thus thesis by Moved, ModelFilledDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Earlier: (model_previous(d, j) implies model_filled(D, d, b, v, j))
+  proof
+    thus thesis by Tail, ModelPreviousDef;
+  end;
+  Cases: (j = fol_zero or model_previous(d, j))
+  proof
+    thus thesis by Input, Cover;
+  end;
+  thus thesis by Cases, Head, Earlier;
+end;
+
+theorem ModelEntrySingle:
+  for d, e, b, v, j, x, y being set st fol_graph(b, d) & fol_successor(d, e) &
+    j in e & model_entry(d, b, v, j, x) & model_entry(d, b, v, j, y) holds x = y
+proof
+  let d, e, b, v, j, x, y be set;
+  assume Input: fol_graph(b, d) & fol_successor(d, e) & j in e &
+    model_entry(d, b, v, j, x) & model_entry(d, b, v, j, y);
+  Rows: (model_entry(d, b, v, j, x) & model_entry(d, b, v, j, y))
+  proof
+    thus thesis by Input;
+  end;
+  Cases: (j = fol_zero or model_previous(d, j))
+  proof
+    Cover: ((fol_successor(d, e) & j in e) implies j = fol_zero or model_previous(d, j))
+    proof
+      thus thesis by ModelIndexCover;
+    end;
+    Index: (fol_successor(d, e) & j in e)
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Index, Cover;
+  end;
+  Head: (j = fol_zero implies x = y)
+  proof
+    assume Zero: j = fol_zero;
+    Same: (x = v & y = v)
+    proof
+      thus thesis by Rows, Zero, ModelEntryDef;
+    end;
+    thus thesis by Same;
+  end;
+  Tail: (for k being set st k in d holds fol_successor(k, j) implies x = y)
+  proof
+    let k be set;
+    assume Key: k in d;
+    assume Next: fol_successor(k, j);
+    Left: ((k in d & fol_successor(k, j)) implies
+      (model_entry(d, b, v, j, x) iff fol_value(b, k, x)))
+    proof
+      thus thesis by ModelEntryShift;
+    end;
+    Right: ((k in d & fol_successor(k, j)) implies
+      (model_entry(d, b, v, j, y) iff fol_value(b, k, y)))
+    proof
+      thus thesis by ModelEntryShift;
+    end;
+    Old: (fol_value(b, k, x) & fol_value(b, k, y))
+    proof
+      thus thesis by Key, Next, Rows, Left, Right;
+    end;
+    Graph: fol_graph(b, d)
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Graph, Key, Old, FolGraphDef;
+  end;
+  Earlier: (model_previous(d, j) implies x = y)
+  proof
+    thus thesis by Tail, ModelPreviousDef;
+  end;
+  Common: (ex w being set st w = x & w = y)
+  proof
+    take x;
+    thus thesis by Cases, Head, Earlier;
+  end;
+  thus thesis by Common;
+end;
+
+definition
+  let c, j be set;
+  private pred ModelOccupiedDef: model_occupied(c, j) means
+    ex w being set st fol_value(c, j, w);
+end;
+
+theorem ModelStackTuple:
+  for D, d, e, b, v being set st fol_tuple(D, d, b) & v in D & fol_successor(d, e)
+  holds fol_tuple(D, e, model_stack(D, d, e, b, v))
+proof
+  let D, d, e, b, v be set;
+  assume Input: fol_tuple(D, d, b) & v in D & fol_successor(d, e);
+  Length: (fol_natural(e) & fol_set_members(e))
+  proof
+    thus thesis by Input, FolSuccessorDef, FolNaturalDef, FolTransitiveDef;
+  end;
+  Shape: (for j being set st j in e holds for w being set st w in D holds
+    ex k, x being set st k in e & lib_code(j, w) = fol_pair(k, x))
+  proof
+    let j be set;
+    assume Key: j in e;
+    let w be set;
+    assume Value: w in D;
+    take j, w;
+    thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Rows: (for p being object st p in model_stack(D, d, e, b, v) holds
+    ex k, x being set st k in e & p = fol_pair(k, x))
+  proof
+    let p be object;
+    assume Member: p in model_stack(D, d, e, b, v);
+    Bound: (p in lib_grid(e, D))
+    proof
+      thus thesis by Member, ModelStackDef;
+    end;
+    thus thesis by Bound, Shape, LibGridDef;
+  end;
+  Total: (for j being set st j in e holds ex w being set st
+    fol_value(model_stack(D, d, e, b, v), j, w))
+  proof
+    let j be set;
+    assume Key: j in e;
+    Law: ((fol_tuple(D, d, b) & v in D & fol_successor(d, e) & j in e) implies
+      model_filled(D, d, b, v, j))
+    proof
+      thus thesis by ModelEntryTotal;
+    end;
+    Found: model_filled(D, d, b, v, j)
+    proof
+      thus thesis by Input, Key, Law;
+    end;
+    Each: (for x being set st x in D holds model_entry(d, b, v, j, x) implies
+      model_occupied(model_stack(D, d, e, b, v), j))
+    proof
+      let x be set;
+      assume Bound: x in D;
+      assume Entry: model_entry(d, b, v, j, x);
+      Lookup: (fol_value(model_stack(D, d, e, b, v), j, x) iff
+        j in e & x in D & model_entry(d, b, v, j, x))
+      proof
+        thus thesis by ModelStackLookup;
+      end;
+      Row: (ex w being set st fol_value(model_stack(D, d, e, b, v), j, w))
+      proof
+        take x;
+        thus thesis by Key, Bound, Entry, Lookup;
+      end;
+      thus thesis by Row, ModelOccupiedDef;
+    end;
+    Occupied: model_occupied(model_stack(D, d, e, b, v), j)
+    proof
+      thus thesis by Found, Each, ModelFilledDef;
+    end;
+    thus thesis by Occupied, ModelOccupiedDef;
+  end;
+  Single: (for j being set st j in e holds for x, y being set st
+    fol_value(model_stack(D, d, e, b, v), j, x) &
+    fol_value(model_stack(D, d, e, b, v), j, y) holds x = y)
+  proof
+    let j be set;
+    assume Key: j in e;
+    let x, y be set;
+    assume Values: fol_value(model_stack(D, d, e, b, v), j, x) &
+      fol_value(model_stack(D, d, e, b, v), j, y);
+    Left: (fol_value(model_stack(D, d, e, b, v), j, x) iff
+      j in e & x in D & model_entry(d, b, v, j, x))
+    proof
+      thus thesis by ModelStackLookup;
+    end;
+    Right: (fol_value(model_stack(D, d, e, b, v), j, y) iff
+      j in e & y in D & model_entry(d, b, v, j, y))
+    proof
+      thus thesis by ModelStackLookup;
+    end;
+    X: model_entry(d, b, v, j, x)
+    proof
+      thus thesis by Values, Left;
+    end;
+    Y: model_entry(d, b, v, j, y)
+    proof
+      thus thesis by Values, Right;
+    end;
+    Source: (fol_graph(b, d) & fol_successor(d, e))
+    proof
+      thus thesis by Input, FolTupleDef, FolSequenceDef;
+    end;
+    Law: ((fol_graph(b, d) & fol_successor(d, e) & j in e &
+      model_entry(d, b, v, j, x) & model_entry(d, b, v, j, y)) implies x = y)
+    proof
+      thus thesis by ModelEntrySingle;
+    end;
+    thus thesis by Source, Key, X, Y, Law;
+  end;
+  Sequence: fol_sequence(model_stack(D, d, e, b, v), e)
+  proof
+    thus thesis by Length, Rows, Total, Single, FolSequenceDef, FolGraphDef;
+  end;
+  Range: (for j, w being set st j in e & fol_value(model_stack(D, d, e, b, v), j, w)
+    holds w in D)
+  proof
+    let j, w be set;
+    assume Row: j in e & fol_value(model_stack(D, d, e, b, v), j, w);
+    Lookup: (fol_value(model_stack(D, d, e, b, v), j, w) iff
+      j in e & w in D & model_entry(d, b, v, j, w))
+    proof
+      thus thesis by ModelStackLookup;
+    end;
+    thus thesis by Row, Lookup;
+  end;
+  thus thesis by Sequence, Range, FolTupleDef;
+end;
+
+theorem ModelStackPush:
+  for D, d, e, b, v being set st fol_tuple(D, d, b) & v in D & fol_successor(d, e)
+  holds fol_push(D, d, b, v, model_stack(D, d, e, b, v))
+proof
+  let D, d, e, b, v be set;
+  assume Input: fol_tuple(D, d, b) & v in D & fol_successor(d, e);
+  Make: ((fol_tuple(D, d, b) & v in D & fol_successor(d, e)) implies
+    fol_tuple(D, e, model_stack(D, d, e, b, v)))
+  proof
+    thus thesis by ModelStackTuple;
+  end;
+  Length: (ex n being set st fol_successor(d, n) &
+    fol_tuple(D, n, model_stack(D, d, e, b, v)))
+  proof
+    take e;
+    thus thesis by Input, Make;
+  end;
+  First: (fol_successor(d, e) implies fol_zero in e & e <> fol_zero)
+  proof
+    thus thesis by ModelHeadIn;
+  end;
+  Head: fol_value(model_stack(D, d, e, b, v), fol_zero, v)
+  proof
+    Lookup: (fol_value(model_stack(D, d, e, b, v), fol_zero, v) iff
+      fol_zero in e & v in D & model_entry(d, b, v, fol_zero, v))
+    proof
+      thus thesis by ModelStackLookup;
+    end;
+    Index: (fol_zero in e & v in D)
+    proof
+      thus thesis by Input, First;
+    end;
+    Entry: model_entry(d, b, v, fol_zero, v)
+    proof
+      thus thesis by ModelEntryDef;
+    end;
+    thus thesis by Index, Entry, Lookup;
+  end;
+  Tail: (for k, j, w being set st k in d & fol_successor(k, j) &
+    fol_value(b, k, w) holds fol_value(model_stack(D, d, e, b, v), j, w))
+  proof
+    let k, j, w be set;
+    assume Old: k in d & fol_successor(k, j) & fol_value(b, k, w);
+    Order: ((k in d & fol_successor(k, j) & fol_successor(d, e)) implies j in e)
+    proof
+      thus thesis by ModelShiftIn;
+    end;
+    Index: j in e
+    proof
+      Depth: fol_successor(d, e)
+      proof
+        thus thesis by Input;
+      end;
+      thus thesis by Old, Depth, Order;
+    end;
+    Range: ((fol_tuple(D, d, b) & k in d & fol_value(b, k, w)) implies w in D)
+    proof
+      thus thesis by ModelTupleRange;
+    end;
+    Value: w in D
+    proof
+      Source: fol_tuple(D, d, b)
+      proof
+        thus thesis by Input;
+      end;
+      thus thesis by Source, Old, Range;
+    end;
+    Shift: ((k in d & fol_successor(k, j)) implies
+      (model_entry(d, b, v, j, w) iff fol_value(b, k, w)))
+    proof
+      thus thesis by ModelEntryShift;
+    end;
+    Entry: model_entry(d, b, v, j, w)
+    proof
+      thus thesis by Old, Shift;
+    end;
+    Lookup: (fol_value(model_stack(D, d, e, b, v), j, w) iff
+      j in e & w in D & model_entry(d, b, v, j, w))
+    proof
+      thus thesis by ModelStackLookup;
+    end;
+    thus thesis by Index, Value, Entry, Lookup;
+  end;
+  thus thesis by Input, Length, Head, Tail, FolPushDef;
+end;
+
+:: Recover the same length from any proposed push.
+theorem ModelPushLength:
+  for D, d, e, b, v, c being set st fol_push(D, d, b, v, c) & fol_successor(d, e)
+  holds fol_tuple(D, e, c)
+proof
+  let D, d, e, b, v, c be set;
+  assume Input: fol_push(D, d, b, v, c) & fol_successor(d, e);
+  Found: (ex h being set st h in lib_row_singleton(h) & fol_successor(d, h) & fol_tuple(D, h, c))
+  proof
+    thus thesis by Input, FolPushDef, LibRowSingletonDef;
+  end;
+  Each: (for h being set st h in lib_row_singleton(h) holds
+    (fol_successor(d, h) & fol_tuple(D, h, c)) implies fol_tuple(D, e, c))
+  proof
+    let h be set;
+    assume Guard: h in lib_row_singleton(h);
+    assume Size: fol_successor(d, h) & fol_tuple(D, h, c);
+    Law: ((fol_successor(d, h) & fol_successor(d, e)) implies h = e)
+    proof
+      thus thesis by PlanSuccessorUnique;
+    end;
+    Common: (ex n being set st n = e & fol_tuple(D, n, c))
+    proof
+      take h;
+      thus thesis by Size, Input, Law;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: A proposed push contains every entry. Inspect its two defining clauses.
+theorem ModelPushEntry:
+  for D, d, b, v, c, j, w being set st fol_push(D, d, b, v, c) &
+    model_entry(d, b, v, j, w) holds fol_value(c, j, w)
+proof
+  let D, d, b, v, c, j, w be set;
+  assume Input: fol_push(D, d, b, v, c) & model_entry(d, b, v, j, w);
+  Head: (j = fol_zero & w = v implies fol_value(c, j, w))
+  proof
+    assume New: j = fol_zero & w = v;
+    First: fol_value(c, fol_zero, v)
+    proof
+      thus thesis by Input, FolPushDef;
+    end;
+    thus thesis by New, First;
+  end;
+  Tail: (for k being set st k in d holds
+    (fol_successor(k, j) & fol_value(b, k, w)) implies fol_value(c, j, w))
+  proof
+    let k be set;
+    assume Key: k in d;
+    assume Row: fol_successor(k, j) & fol_value(b, k, w);
+    At: (k in d & ((k in d & fol_successor(k, j) & fol_value(b, k, w))
+      implies fol_value(c, j, w)))
+    proof
+      thus thesis by Key, Input, FolPushDef;
+    end;
+    Stored: (ex x being set st x = w & fol_value(c, j, x))
+    proof
+      take w;
+      thus thesis by Row, At;
+    end;
+    thus thesis by Stored;
+  end;
+  Shift: (model_from(d, b, j, w) implies fol_value(c, j, w))
+  proof
+    thus thesis by Tail, ModelFromDef;
+  end;
+  thus thesis by Input, Head, Shift, ModelEntryDef;
+end;
+
+theorem ModelPushCanonical:
+  for D, d, e, b, v, c being set st fol_push(D, d, b, v, c) & fol_successor(d, e)
+  holds model_stack(D, d, e, b, v) = c
+proof
+  let D, d, e, b, v, c be set;
+  assume Input: fol_push(D, d, b, v, c) & fol_successor(d, e);
+  Guards: (fol_tuple(D, d, b) & v in D & fol_successor(d, e))
+  proof
+    thus thesis by Input, FolPushDef;
+  end;
+  Make: ((fol_tuple(D, d, b) & v in D & fol_successor(d, e)) implies
+    fol_tuple(D, e, model_stack(D, d, e, b, v)))
+  proof
+    thus thesis by ModelStackTuple;
+  end;
+  Size: ((fol_push(D, d, b, v, c) & fol_successor(d, e)) implies fol_tuple(D, e, c))
+  proof
+    thus thesis by ModelPushLength;
+  end;
+  Tuples: (fol_tuple(D, e, model_stack(D, d, e, b, v)) & fol_tuple(D, e, c))
+  proof
+    thus thesis by Guards, Make, Input, Size;
+  end;
+  Graphs: (fol_graph(model_stack(D, d, e, b, v), e) & fol_graph(c, e))
+  proof
+    thus thesis by Tuples, FolTupleDef, FolSequenceDef;
+  end;
+  Rows: (for j, w being set st j in e & fol_value(model_stack(D, d, e, b, v), j, w)
+    holds fol_value(c, j, w))
+  proof
+    let j, w be set;
+    assume Row: j in e & fol_value(model_stack(D, d, e, b, v), j, w);
+    Lookup: (fol_value(model_stack(D, d, e, b, v), j, w) iff
+      j in e & w in D & model_entry(d, b, v, j, w))
+    proof
+      thus thesis by ModelStackLookup;
+    end;
+    Entry: model_entry(d, b, v, j, w)
+    proof
+      thus thesis by Row, Lookup;
+    end;
+    Transfer: ((fol_push(D, d, b, v, c) & model_entry(d, b, v, j, w))
+      implies fol_value(c, j, w))
+    proof
+      thus thesis by ModelPushEntry;
+    end;
+    thus thesis by Input, Entry, Transfer;
+  end;
+  Copy: lib_row_transfer(model_stack(D, d, e, b, v), c, e)
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Equality: ((fol_graph(model_stack(D, d, e, b, v), e) & fol_graph(c, e) &
+    lib_row_transfer(model_stack(D, d, e, b, v), c, e)) implies model_stack(D, d, e, b, v) = c)
+  proof
+    thus thesis by PlanGraphEquality;
+  end;
+  Common: (ex a being set st a = model_stack(D, d, e, b, v) & a = c)
+  proof
+    take model_stack(D, d, e, b, v);
+    thus thesis by Graphs, Copy, Equality;
+  end;
+  thus thesis by Common;
+end;
+
+:: Original statement, semantics_lemmas.miz lines 6-10.
+theorem ModelPushExistsUnique:
+  for D, d, b, v being set st fol_tuple(D, d, b) & v in D holds
+    (ex c being set st fol_push(D, d, b, v, c)) &
+    (for c, e being set st fol_push(D, d, b, v, c) & fol_push(D, d, b, v, e)
+      holds c = e)
+proof
+  let D, d, b, v be set;
+  assume Input: fol_tuple(D, d, b) & v in D;
+  Depth: fol_natural(d)
+  proof
+    thus thesis by Input, FolTupleDef, FolSequenceDef;
+  end;
+  Next: (fol_natural(d) implies fol_successor(d, pilot_succ(d)))
+  proof
+    thus thesis by BridgeSuccessor;
+  end;
+  Step: fol_successor(d, pilot_succ(d))
+  proof
+    thus thesis by Depth, Next;
+  end;
+  Exists: (ex c being set st fol_push(D, d, b, v, c))
+  proof
+    Make: ((fol_tuple(D, d, b) & v in D & fol_successor(d, pilot_succ(d))) implies
+      fol_push(D, d, b, v, model_stack(D, d, pilot_succ(d), b, v)))
+    proof
+      thus thesis by ModelStackPush;
+    end;
+    take model_stack(D, d, pilot_succ(d), b, v);
+    thus thesis by Input, Step, Make;
+  end;
+  Unique: (for c, e being set st fol_push(D, d, b, v, c) & fol_push(D, d, b, v, e)
+    holds c = e)
+  proof
+    let c, e be set;
+    assume Both: fol_push(D, d, b, v, c) & fol_push(D, d, b, v, e);
+    Left: ((fol_push(D, d, b, v, c) & fol_successor(d, pilot_succ(d))) implies
+      model_stack(D, d, pilot_succ(d), b, v) = c)
+    proof
+      thus thesis by ModelPushCanonical;
+    end;
+    Right: ((fol_push(D, d, b, v, e) & fol_successor(d, pilot_succ(d))) implies
+      model_stack(D, d, pilot_succ(d), b, v) = e)
+    proof
+      thus thesis by ModelPushCanonical;
+    end;
+    Common: (ex a being set st a = c & a = e)
+    proof
+      take model_stack(D, d, pilot_succ(d), b, v);
+      thus thesis by Both, Step, Left, Right;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Exists, Unique;
+end;
