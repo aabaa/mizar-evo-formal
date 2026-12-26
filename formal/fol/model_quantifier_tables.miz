@@ -1,0 +1,707 @@
+:: FOL-03/v1, #39. See model_quantifier_tables.md for same-entry assembly.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: Fix the child truth set before varying the parent environment.
+:: FolPushDef itself requires v in D in the existential clause.
+definition
+  let D, d, V, g, b, v be set;
+  private pred QuantHitDef: quant_hit(D, d, V, g, b, v) means
+    ex c being set st fol_push(D, d, b, v, c) & fol_pair(g, c) in V;
+end;
+
+definition
+  let D, d, V, g, b be set;
+  private pred QuantAllDef: quant_all(D, d, V, g, b) means
+    for v being set st v in D holds quant_hit(D, d, V, g, b, v);
+end;
+
+definition
+  let D, d, V, g, b be set;
+  private pred QuantExDef: quant_ex(D, d, V, g, b) means
+    ex v being set st quant_hit(D, d, V, g, b, v);
+end;
+
+definition
+  let D, d, C, V be set;
+  private func QuantAllTableDef: quant_all_table(D, d, C, V) -> set means
+    for z being object holds z in it iff z in C &
+      (ex g, b being set st z = lib_code(g, b) & quant_all(D, d, V, g, b));
+end;
+
+definition
+  let D, d, C, V be set;
+  private func QuantExTableDef: quant_ex_table(D, d, C, V) -> set means
+    for z being object holds z in it iff z in C &
+      (ex g, b being set st z = lib_code(g, b) & quant_ex(D, d, V, g, b));
+end;
+
+theorem QuantAllLookup:
+  for D, d, C, V, g, b being set holds
+    (fol_pair(g, b) in quant_all_table(D, d, C, V) iff
+      fol_pair(g, b) in C & quant_all(D, d, V, g, b))
+  by QuantAllTableDef, LibCodeDef, LibMembersDef, FolPairDef;
+
+theorem QuantExLookup:
+  for D, d, C, V, g, b being set holds
+    (fol_pair(g, b) in quant_ex_table(D, d, C, V) iff
+      fol_pair(g, b) in C & quant_ex(D, d, V, g, b))
+  by QuantExTableDef, LibCodeDef, LibMembersDef, FolPairDef;
+
+:: These witnesses work even for an arbitrary set V.
+theorem ModelQuantifierTables:
+  for D, G, d, C, V being set st eval_space(D, G, d, C)
+  holds ex A, X being set st
+    A = quant_all_table(D, d, C, V) & fol_semantic_table(D, G, d, fol_one, A) &
+    X = quant_ex_table(D, d, C, V) & fol_semantic_table(D, G, d, fol_one, X)
+proof
+  let D, G, d, C, V be set;
+  assume Space: eval_space(D, G, d, C);
+  AllRows: (for z being object st z in quant_all_table(D, d, C, V) holds
+    eval_environment(z, D, G, d))
+  proof
+    let z be object;
+    assume Member: z in quant_all_table(D, d, C, V);
+    Included: (z in C)
+    proof
+      thus thesis by Member, QuantAllTableDef;
+    end;
+    Law: (z in C iff eval_environment(z, D, G, d))
+    proof
+      thus thesis by Space, EvalSpaceDef;
+    end;
+    thus thesis by Included, Law;
+  end;
+  Universal: fol_semantic_table(D, G, d, fol_one, quant_all_table(D, d, C, V))
+  proof
+    thus thesis by AllRows, EvalEnvironmentDef, FolSemanticTableDef;
+  end;
+  ExRows: (for z being object st z in quant_ex_table(D, d, C, V) holds
+    eval_environment(z, D, G, d))
+  proof
+    let z be object;
+    assume Member: z in quant_ex_table(D, d, C, V);
+    Included: (z in C)
+    proof
+      thus thesis by Member, QuantExTableDef;
+    end;
+    Law: (z in C iff eval_environment(z, D, G, d))
+    proof
+      thus thesis by Space, EvalSpaceDef;
+    end;
+    thus thesis by Included, Law;
+  end;
+  Existential: fol_semantic_table(D, G, d, fol_one, quant_ex_table(D, d, C, V))
+  proof
+    thus thesis by ExRows, EvalEnvironmentDef, FolSemanticTableDef;
+  end;
+  take quant_all_table(D, d, C, V), quant_ex_table(D, d, C, V);
+  thus thesis by Universal, Existential;
+end;
+
+:: Both witnesses are fixed by D, d, C and V alone.
+theorem ModelQuantifierLookup:
+  for D, G, d, C, V, g, b being set st eval_space(D, G, d, C)
+  holds ex A, X being set st A = quant_all_table(D, d, C, V) &
+    X = quant_ex_table(D, d, C, V) &
+    (fol_pair(g, b) in A iff fol_environment(D, G, d, g, b) & quant_all(D, d, V, g, b)) &
+    (fol_pair(g, b) in X iff fol_environment(D, G, d, g, b) & quant_ex(D, d, V, g, b))
+proof
+  let D, G, d, C, V, g, b be set;
+  assume Space: eval_space(D, G, d, C);
+  Code: (lib_code(g, b) in C iff eval_environment(lib_code(g, b), D, G, d))
+  proof
+    thus thesis by Space, EvalSpaceDef;
+  end;
+  Decode: (eval_environment(lib_code(g, b), D, G, d) iff fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by EvalEnvironmentDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Key: (fol_pair(g, b) in C iff fol_environment(D, G, d, g, b))
+  proof
+    Same: (fol_pair(g, b) in C iff lib_code(g, b) in C)
+    proof
+      thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    thus thesis by Same, Code, Decode;
+  end;
+  Universal: (fol_pair(g, b) in quant_all_table(D, d, C, V) iff
+    fol_pair(g, b) in C & quant_all(D, d, V, g, b))
+  proof
+    thus thesis by QuantAllLookup;
+  end;
+  Existential: (fol_pair(g, b) in quant_ex_table(D, d, C, V) iff
+    fol_pair(g, b) in C & quant_ex(D, d, V, g, b))
+  proof
+    thus thesis by QuantExLookup;
+  end;
+  take quant_all_table(D, d, C, V), quant_ex_table(D, d, C, V);
+  thus thesis by Key, Universal, Existential;
+end;
+
+:: Specialize both the totality and the unrestricted uniqueness clauses.
+theorem ModelQuantifierBoolean:
+  for D, d, C, V, g, b being set holds ex A, X being set st
+    A = quant_all_table(D, d, C, V) & X = quant_ex_table(D, d, C, V) &
+    (ex v being set st fol_table_value(A, fol_one, g, b, v) & v in fol_two) &
+    (for v, w being set st fol_table_value(A, fol_one, g, b, v) &
+      fol_table_value(A, fol_one, g, b, w) holds v = w) &
+    (fol_table_value(A, fol_one, g, b, fol_one) iff fol_pair(g, b) in A) &
+    (fol_table_value(A, fol_one, g, b, fol_zero) iff not fol_pair(g, b) in A) &
+    (ex v being set st fol_table_value(X, fol_one, g, b, v) & v in fol_two) &
+    (for v, w being set st fol_table_value(X, fol_one, g, b, v) &
+      fol_table_value(X, fol_one, g, b, w) holds v = w) &
+    (fol_table_value(X, fol_one, g, b, fol_one) iff fol_pair(g, b) in X) &
+    (fol_table_value(X, fol_one, g, b, fol_zero) iff not fol_pair(g, b) in X)
+proof
+  let D, d, C, V, g, b be set;
+  Universal: (
+    (ex v being set st fol_table_value(quant_all_table(D, d, C, V), fol_one, g, b, v) & v in fol_two) &
+    (for v, w being set st fol_table_value(quant_all_table(D, d, C, V), fol_one, g, b, v) &
+      fol_table_value(quant_all_table(D, d, C, V), fol_one, g, b, w) holds v = w) &
+    (fol_table_value(quant_all_table(D, d, C, V), fol_one, g, b, fol_one) iff
+      fol_pair(g, b) in quant_all_table(D, d, C, V)) &
+    (fol_table_value(quant_all_table(D, d, C, V), fol_one, g, b, fol_zero) iff
+      not fol_pair(g, b) in quant_all_table(D, d, C, V)))
+  proof
+    thus thesis by ModelFormulaBoolean;
+  end;
+  Existential: (
+    (ex v being set st fol_table_value(quant_ex_table(D, d, C, V), fol_one, g, b, v) & v in fol_two) &
+    (for v, w being set st fol_table_value(quant_ex_table(D, d, C, V), fol_one, g, b, v) &
+      fol_table_value(quant_ex_table(D, d, C, V), fol_one, g, b, w) holds v = w) &
+    (fol_table_value(quant_ex_table(D, d, C, V), fol_one, g, b, fol_one) iff
+      fol_pair(g, b) in quant_ex_table(D, d, C, V)) &
+    (fol_table_value(quant_ex_table(D, d, C, V), fol_one, g, b, fol_zero) iff
+      not fol_pair(g, b) in quant_ex_table(D, d, C, V)))
+  proof
+    thus thesis by ModelFormulaBoolean;
+  end;
+  take quant_all_table(D, d, C, V), quant_ex_table(D, d, C, V);
+  thus thesis by Universal, Existential;
+end;
+
+:: Evaluate at a parent key. The two matrices still use the original push.
+theorem ModelQuantifierBits:
+  for D, d, C, V, g, b being set st fol_pair(g, b) in C
+  holds ex A, X being set st A = quant_all_table(D, d, C, V) &
+    X = quant_ex_table(D, d, C, V) &
+    (fol_table_value(A, fol_one, g, b, fol_one) iff quant_all(D, d, V, g, b)) &
+    (fol_table_value(A, fol_one, g, b, fol_zero) iff not quant_all(D, d, V, g, b)) &
+    (fol_table_value(X, fol_one, g, b, fol_one) iff quant_ex(D, d, V, g, b)) &
+    (fol_table_value(X, fol_one, g, b, fol_zero) iff not quant_ex(D, d, V, g, b))
+proof
+  let D, d, C, V, g, b be set;
+  assume Key: fol_pair(g, b) in C;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  Universal: (fol_pair(g, b) in quant_all_table(D, d, C, V) iff quant_all(D, d, V, g, b))
+  proof
+    Law: (fol_pair(g, b) in quant_all_table(D, d, C, V) iff
+      fol_pair(g, b) in C & quant_all(D, d, V, g, b))
+    proof
+      thus thesis by QuantAllLookup;
+    end;
+    thus thesis by Law, Key;
+  end;
+  UniversalOne: (fol_table_value(quant_all_table(D, d, C, V), fol_one, g, b, fol_one) iff
+    quant_all(D, d, V, g, b))
+  proof
+    Read: (fol_table_value(quant_all_table(D, d, C, V), fol_one, g, b, fol_one) iff
+      fol_pair(g, b) in quant_all_table(D, d, C, V))
+    proof
+      thus thesis by Distinct, FolTableValueDef;
+    end;
+    thus thesis by Read, Universal;
+  end;
+  UniversalZero: (fol_table_value(quant_all_table(D, d, C, V), fol_one, g, b, fol_zero) iff
+    not quant_all(D, d, V, g, b))
+  proof
+    Read: (fol_table_value(quant_all_table(D, d, C, V), fol_one, g, b, fol_zero) iff
+      not fol_pair(g, b) in quant_all_table(D, d, C, V))
+    proof
+      thus thesis by Distinct, FolTableValueDef;
+    end;
+    thus thesis by Read, Universal;
+  end;
+  Existential: (fol_pair(g, b) in quant_ex_table(D, d, C, V) iff quant_ex(D, d, V, g, b))
+  proof
+    Law: (fol_pair(g, b) in quant_ex_table(D, d, C, V) iff
+      fol_pair(g, b) in C & quant_ex(D, d, V, g, b))
+    proof
+      thus thesis by QuantExLookup;
+    end;
+    thus thesis by Law, Key;
+  end;
+  ExistentialOne: (fol_table_value(quant_ex_table(D, d, C, V), fol_one, g, b, fol_one) iff
+    quant_ex(D, d, V, g, b))
+  proof
+    Read: (fol_table_value(quant_ex_table(D, d, C, V), fol_one, g, b, fol_one) iff
+      fol_pair(g, b) in quant_ex_table(D, d, C, V))
+    proof
+      thus thesis by Distinct, FolTableValueDef;
+    end;
+    thus thesis by Read, Existential;
+  end;
+  ExistentialZero: (fol_table_value(quant_ex_table(D, d, C, V), fol_one, g, b, fol_zero) iff
+    not quant_ex(D, d, V, g, b))
+  proof
+    Read: (fol_table_value(quant_ex_table(D, d, C, V), fol_one, g, b, fol_zero) iff
+      not fol_pair(g, b) in quant_ex_table(D, d, C, V))
+    proof
+      thus thesis by Distinct, FolTableValueDef;
+    end;
+    thus thesis by Read, Existential;
+  end;
+  take quant_all_table(D, d, C, V), quant_ex_table(D, d, C, V);
+  thus thesis by UniversalOne, UniversalZero, ExistentialOne, ExistentialZero;
+end;
+
+:: At a supplied push the existential test reads exactly that stack.
+theorem QuantHitAtPush:
+  for D, d, e, V, g, b, v, c being set st fol_push(D, d, b, v, c) & fol_successor(d, e)
+  holds (quant_hit(D, d, V, g, b, v) iff fol_pair(g, c) in V)
+proof
+  let D, d, e, V, g, b, v, c be set;
+  assume Input: fol_push(D, d, b, v, c) & fol_successor(d, e);
+  Forward: (quant_hit(D, d, V, g, b, v) implies fol_pair(g, c) in V)
+  proof
+    assume Hit: quant_hit(D, d, V, g, b, v);
+    Found: (ex a being set st a in model_holder(a) & fol_push(D, d, b, v, a) &
+      fol_pair(g, a) in V)
+    proof
+      thus thesis by Hit, QuantHitDef, ModelHolderDef;
+    end;
+    Each: (for a being set st a in model_holder(a) holds
+      (fol_push(D, d, b, v, a) & fol_pair(g, a) in V) implies fol_pair(g, c) in V)
+    proof
+      let a be set;
+      assume Guard: a in model_holder(a);
+      assume Given: fol_push(D, d, b, v, a) & fol_pair(g, a) in V;
+      Left: ((fol_push(D, d, b, v, a) & fol_successor(d, e)) implies
+        model_stack(D, d, e, b, v) = a)
+      proof
+        thus thesis by ModelPushCanonical;
+      end;
+      Right: ((fol_push(D, d, b, v, c) & fol_successor(d, e)) implies
+        model_stack(D, d, e, b, v) = c)
+      proof
+        thus thesis by ModelPushCanonical;
+      end;
+      Same: (ex w being set st w = a & w = c)
+      proof
+        take model_stack(D, d, e, b, v);
+        thus thesis by Given, Input, Left, Right;
+      end;
+      Key: (ex w being set st w = c & fol_pair(g, w) in V)
+      proof
+        take a;
+        thus thesis by Given, Same;
+      end;
+      thus thesis by Key;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Backward: (fol_pair(g, c) in V implies quant_hit(D, d, V, g, b, v))
+  proof
+    assume Member: fol_pair(g, c) in V;
+    Witness: (ex a being set st fol_push(D, d, b, v, a) & fol_pair(g, a) in V)
+    proof
+      take c;
+      thus thesis by Input, Member;
+    end;
+    thus thesis by Witness, QuantHitDef;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+:: Build the stack for each domain element. Both readings are at that
+:: same child environment. Neither a child carrier nor a history is needed.
+theorem ModelQuantifierChild:
+  for D, G, d, e, V, g, b, v being set st
+    fol_environment(D, G, d, g, b) & fol_successor(d, e) & v in D
+  holds ex c being set st fol_push(D, d, b, v, c) & fol_environment(D, G, e, g, c) &
+    (fol_table_value(V, fol_one, g, c, fol_one) iff quant_hit(D, d, V, g, b, v)) &
+    (fol_table_value(V, fol_one, g, c, fol_zero) iff not quant_hit(D, d, V, g, b, v))
+proof
+  let D, G, d, e, V, g, b, v be set;
+  assume Input: fol_environment(D, G, d, g, b) & fol_successor(d, e) & v in D;
+  Old: fol_tuple(D, d, b)
+  proof
+    thus thesis by Input, FolEnvironmentDef;
+  end;
+  Make: ((fol_tuple(D, d, b) & v in D & fol_successor(d, e)) implies
+    fol_push(D, d, b, v, model_stack(D, d, e, b, v)))
+  proof
+    thus thesis by ModelStackPush;
+  end;
+  Push: fol_push(D, d, b, v, model_stack(D, d, e, b, v))
+  proof
+    thus thesis by Old, Input, Make;
+  end;
+  Size: ((fol_push(D, d, b, v, model_stack(D, d, e, b, v)) & fol_successor(d, e)) implies
+    fol_tuple(D, e, model_stack(D, d, e, b, v)))
+  proof
+    thus thesis by ModelPushLength;
+  end;
+  Stack: fol_tuple(D, e, model_stack(D, d, e, b, v))
+  proof
+    thus thesis by Push, Input, Size;
+  end;
+  Assignment: (fol_assignment(D, G, g))
+  proof
+    thus thesis by Input, FolEnvironmentDef;
+  end;
+  Child: fol_environment(D, G, e, g, model_stack(D, d, e, b, v))
+  proof
+    thus thesis by Assignment, Stack, FolEnvironmentDef;
+  end;
+  Lookup: ((fol_push(D, d, b, v, model_stack(D, d, e, b, v)) & fol_successor(d, e)) implies
+    (quant_hit(D, d, V, g, b, v) iff fol_pair(g, model_stack(D, d, e, b, v)) in V))
+  proof
+    thus thesis by QuantHitAtPush;
+  end;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  Present: (fol_table_value(V, fol_one, g, model_stack(D, d, e, b, v), fol_one) iff
+    fol_pair(g, model_stack(D, d, e, b, v)) in V)
+  proof
+    thus thesis by Distinct, FolTableValueDef;
+  end;
+  Absent: (fol_table_value(V, fol_one, g, model_stack(D, d, e, b, v), fol_zero) iff
+    not fol_pair(g, model_stack(D, d, e, b, v)) in V)
+  proof
+    thus thesis by Distinct, FolTableValueDef;
+  end;
+  Matrix: (quant_hit(D, d, V, g, b, v) iff fol_pair(g, model_stack(D, d, e, b, v)) in V)
+  proof
+    thus thesis by Push, Input, Lookup;
+  end;
+  TrueCase: (fol_table_value(V, fol_one, g, model_stack(D, d, e, b, v), fol_one) iff
+    quant_hit(D, d, V, g, b, v))
+  proof
+    thus thesis by Present, Matrix;
+  end;
+  FalseCase: (fol_table_value(V, fol_one, g, model_stack(D, d, e, b, v), fol_zero) iff
+    not quant_hit(D, d, V, g, b, v))
+  proof
+    thus thesis by Absent, Matrix;
+  end;
+  take model_stack(D, d, e, b, v);
+  thus thesis by Push, Child, TrueCase, FalseCase;
+end;
+
+:: Only the connection to the original prior search needs E and H.
+:: Select a real earlier row j. Even a different table at the same
+:: occurrence must agree on this key, as must every matching occurrence.
+definition
+  let E, H, i, j, e, p, g, c, V be set;
+  private pred QuantRowsDef: quant_rows(E, H, i, j, e, p, g, c, V) means
+    j in i & fol_value(E, j, fol_judgement(fol_one, e, p)) & fol_value(H, j, V) &
+    (for k, T being set st k in i & fol_value(E, k, fol_judgement(fol_one, e, p)) &
+      fol_value(H, k, T) holds (fol_pair(g, c) in T iff fol_pair(g, c) in V));
+end;
+
+theorem QuantPriorAt:
+  for E, H, i, j, e, p, g, c, V being set st quant_rows(E, H, i, j, e, p, g, c, V)
+  holds (fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one) iff fol_pair(g, c) in V)
+proof
+  let E, H, i, j, e, p, g, c, V be set;
+  assume Input: quant_rows(E, H, i, j, e, p, g, c, V);
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  Forward: (fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one) implies
+    fol_pair(g, c) in V)
+  proof
+    assume Prior: fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one);
+    Found: (ex k, T being set st k in i & T in model_holder(T) &
+      fol_value(E, k, fol_judgement(fol_one, e, p)) & fol_value(H, k, T) &
+      fol_table_value(T, fol_one, g, c, fol_one))
+    proof
+      thus thesis by Prior, FolSemanticPriorDef, ModelHolderDef;
+    end;
+    Each: (for k being set st k in i holds for T being set st T in model_holder(T) holds
+      (fol_value(E, k, fol_judgement(fol_one, e, p)) & fol_value(H, k, T) &
+        fol_table_value(T, fol_one, g, c, fol_one)) implies fol_pair(g, c) in V)
+    proof
+      let k be set;
+      assume Before: k in i;
+      let T be set;
+      assume Guard: T in model_holder(T);
+      assume Row: fol_value(E, k, fol_judgement(fol_one, e, p)) & fol_value(H, k, T) &
+        fol_table_value(T, fol_one, g, c, fol_one);
+      Law: (k in i & ((k in i & fol_value(E, k, fol_judgement(fol_one, e, p)) &
+        fol_value(H, k, T)) implies (fol_pair(g, c) in T iff fol_pair(g, c) in V)))
+      proof
+        thus thesis by Before, Input, QuantRowsDef;
+      end;
+      Read: (fol_table_value(T, fol_one, g, c, fol_one) iff fol_pair(g, c) in T)
+      proof
+        thus thesis by Distinct, FolTableValueDef;
+      end;
+      thus thesis by Row, Law, Read;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Backward: (fol_pair(g, c) in V implies fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one))
+  proof
+    assume Member: fol_pair(g, c) in V;
+    Row: (j in i & fol_value(E, j, fol_judgement(fol_one, e, p)) & fol_value(H, j, V))
+    proof
+      thus thesis by Input, QuantRowsDef;
+    end;
+    Read: (fol_table_value(V, fol_one, g, c, fol_one) iff fol_pair(g, c) in V)
+    proof
+      thus thesis by Distinct, FolTableValueDef;
+    end;
+    Stored: (ex h, T being set st h in i & fol_value(E, h, fol_judgement(fol_one, e, p)) &
+      fol_value(H, h, T) & fol_table_value(T, fol_one, g, c, fol_one))
+    proof
+      take j, V;
+      thus thesis by Row, Member, Read;
+    end;
+    thus thesis by Stored, FolSemanticPriorDef;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+definition
+  let D, E, H, i, j, d, e, p, V, g, b be set;
+  private pred QuantSourceDef: quant_source(D, E, H, i, j, d, e, p, V, g, b) means
+    fol_successor(d, e) & j in i &
+    fol_value(E, j, fol_judgement(fol_one, e, p)) & fol_value(H, j, V) &
+    (for v, c being set st fol_push(D, d, b, v, c) holds
+      quant_rows(E, H, i, j, e, p, g, c, V));
+end;
+
+theorem QuantPushedPrior:
+  for D, E, H, i, j, d, e, p, V, g, b, v being set st
+    quant_source(D, E, H, i, j, d, e, p, V, g, b)
+  holds (quant_hit(D, d, V, g, b, v) iff model_pushed_truth(D, E, H, i, d, e, p, g, b, v))
+proof
+  let D, E, H, i, j, d, e, p, V, g, b, v be set;
+  assume Input: quant_source(D, E, H, i, j, d, e, p, V, g, b);
+  Forward: (quant_hit(D, d, V, g, b, v) implies model_pushed_truth(D, E, H, i, d, e, p, g, b, v))
+  proof
+    assume Source: quant_hit(D, d, V, g, b, v);
+    Found: (ex c being set st c in model_holder(c) & fol_push(D, d, b, v, c) &
+      fol_pair(g, c) in V)
+    proof
+      thus thesis by Source, QuantHitDef, ModelHolderDef;
+    end;
+    Each: (for c being set st c in model_holder(c) holds
+      (fol_push(D, d, b, v, c) & fol_pair(g, c) in V) implies
+        model_pushed_truth(D, E, H, i, d, e, p, g, b, v))
+    proof
+      let c be set;
+      assume Guard: c in model_holder(c);
+      assume Given: fol_push(D, d, b, v, c) & fol_pair(g, c) in V;
+      Instance: (fol_push(D, d, b, v, c) & (fol_push(D, d, b, v, c) implies
+        quant_rows(E, H, i, j, e, p, g, c, V)))
+      proof
+        thus thesis by Input, Given, QuantSourceDef;
+      end;
+      Law: (quant_rows(E, H, i, j, e, p, g, c, V) implies
+        (fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one) iff fol_pair(g, c) in V))
+      proof
+        thus thesis by QuantPriorAt;
+      end;
+      Target: fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one)
+      proof
+        thus thesis by Given, Instance, Law;
+      end;
+      Witness: (ex a being set st fol_push(D, d, b, v, a) &
+        fol_semantic_prior(E, H, i, fol_one, e, p, g, a, fol_one))
+      proof
+        take c;
+        thus thesis by Given, Target;
+      end;
+      thus thesis by Witness, ModelPushedTruthDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Backward: (model_pushed_truth(D, E, H, i, d, e, p, g, b, v) implies quant_hit(D, d, V, g, b, v))
+  proof
+    assume Source: model_pushed_truth(D, E, H, i, d, e, p, g, b, v);
+    Found: (ex c being set st c in model_holder(c) & fol_push(D, d, b, v, c) &
+      fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one))
+    proof
+      thus thesis by Source, ModelPushedTruthDef, ModelHolderDef;
+    end;
+    Each: (for c being set st c in model_holder(c) holds
+      (fol_push(D, d, b, v, c) & fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one))
+        implies quant_hit(D, d, V, g, b, v))
+    proof
+      let c be set;
+      assume Guard: c in model_holder(c);
+      assume Given: fol_push(D, d, b, v, c) & fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one);
+      Instance: (fol_push(D, d, b, v, c) & (fol_push(D, d, b, v, c) implies
+        quant_rows(E, H, i, j, e, p, g, c, V)))
+      proof
+        thus thesis by Input, Given, QuantSourceDef;
+      end;
+      Law: (quant_rows(E, H, i, j, e, p, g, c, V) implies
+        (fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one) iff fol_pair(g, c) in V))
+      proof
+        thus thesis by QuantPriorAt;
+      end;
+      Target: (fol_pair(g, c) in V)
+      proof
+        thus thesis by Given, Instance, Law;
+      end;
+      Witness: (ex a being set st fol_push(D, d, b, v, a) & fol_pair(g, a) in V)
+      proof
+        take c;
+        thus thesis by Given, Target;
+      end;
+      thus thesis by Witness, QuantHitDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+theorem QuantAllPrior:
+  for D, E, H, i, j, d, e, p, V, g, b being set st
+    quant_source(D, E, H, i, j, d, e, p, V, g, b)
+  holds (quant_all(D, d, V, g, b) iff
+    model_all_body(D, E, H, i, d, e, p, g, b))
+proof
+  let D, E, H, i, j, d, e, p, V, g, b be set;
+  assume Input: quant_source(D, E, H, i, j, d, e, p, V, g, b);
+  Forward: (quant_all(D, d, V, g, b)
+    implies model_all_body(D, E, H, i, d, e, p, g, b))
+  proof
+    assume Source: quant_all(D, d, V, g, b);
+    AllValues: (for v being set st v in D holds
+      model_pushed_truth(D, E, H, i, d, e, p, g, b, v))
+    proof
+      let v be set;
+      assume Member: v in D;
+      Here: quant_hit(D, d, V, g, b, v)
+      proof
+        thus thesis by Source, Member, QuantAllDef;
+      end;
+      Law: (quant_source(D, E, H, i, j, d, e, p, V, g, b) implies
+        (quant_hit(D, d, V, g, b, v) iff
+          model_pushed_truth(D, E, H, i, d, e, p, g, b, v)))
+      proof
+        thus thesis by QuantPushedPrior;
+      end;
+      Same: (ex w being set st w = v & w in D & model_pushed_truth(D, E, H, i, d, e, p, g, b, w))
+      proof
+        take v;
+        thus thesis by Input, Here, Member, Law;
+      end;
+      thus thesis by Same;
+    end;
+    thus thesis by AllValues, ModelAllBodyDef;
+  end;
+  Backward: (model_all_body(D, E, H, i, d, e, p, g, b)
+    implies quant_all(D, d, V, g, b))
+  proof
+    assume Source: model_all_body(D, E, H, i, d, e, p, g, b);
+    AllValues: (for v being set st v in D holds
+      quant_hit(D, d, V, g, b, v))
+    proof
+      let v be set;
+      assume Member: v in D;
+      Here: model_pushed_truth(D, E, H, i, d, e, p, g, b, v)
+      proof
+        thus thesis by Source, Member, ModelAllBodyDef;
+      end;
+      Law: (quant_source(D, E, H, i, j, d, e, p, V, g, b) implies
+        (quant_hit(D, d, V, g, b, v) iff
+          model_pushed_truth(D, E, H, i, d, e, p, g, b, v)))
+      proof
+        thus thesis by QuantPushedPrior;
+      end;
+      Same: (ex w being set st w = v & w in D & quant_hit(D, d, V, g, b, w))
+      proof
+        take v;
+        thus thesis by Input, Here, Member, Law;
+      end;
+      thus thesis by Same;
+    end;
+    thus thesis by AllValues, QuantAllDef;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+theorem QuantExPrior:
+  for D, E, H, i, j, d, e, p, V, g, b being set st
+    quant_source(D, E, H, i, j, d, e, p, V, g, b)
+  holds (quant_ex(D, d, V, g, b) iff
+    model_ex_body(D, E, H, i, d, e, p, g, b))
+proof
+  let D, E, H, i, j, d, e, p, V, g, b be set;
+  assume Input: quant_source(D, E, H, i, j, d, e, p, V, g, b);
+  Forward: (quant_ex(D, d, V, g, b) implies
+    model_ex_body(D, E, H, i, d, e, p, g, b))
+  proof
+    assume Source: quant_ex(D, d, V, g, b);
+    Found: (ex v being set st v in model_holder(v) &
+      quant_hit(D, d, V, g, b, v))
+    proof
+      thus thesis by Source, QuantExDef, ModelHolderDef;
+    end;
+    Each: (for v being set st v in model_holder(v) holds
+      quant_hit(D, d, V, g, b, v) implies
+        model_ex_body(D, E, H, i, d, e, p, g, b))
+    proof
+      let v be set;
+      assume Guard: v in model_holder(v);
+      assume Here: quant_hit(D, d, V, g, b, v);
+      Law: (quant_source(D, E, H, i, j, d, e, p, V, g, b) implies
+        (quant_hit(D, d, V, g, b, v) iff
+          model_pushed_truth(D, E, H, i, d, e, p, g, b, v)))
+      proof
+        thus thesis by QuantPushedPrior;
+      end;
+      Witness: (ex w being set st model_pushed_truth(D, E, H, i, d, e, p, g, b, w))
+      proof
+        take v;
+        thus thesis by Input, Here, Law;
+      end;
+      thus thesis by Witness, ModelExBodyDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Backward: (model_ex_body(D, E, H, i, d, e, p, g, b) implies
+    quant_ex(D, d, V, g, b))
+  proof
+    assume Source: model_ex_body(D, E, H, i, d, e, p, g, b);
+    Found: (ex v being set st v in model_holder(v) &
+      model_pushed_truth(D, E, H, i, d, e, p, g, b, v))
+    proof
+      thus thesis by Source, ModelExBodyDef, ModelHolderDef;
+    end;
+    Each: (for v being set st v in model_holder(v) holds
+      model_pushed_truth(D, E, H, i, d, e, p, g, b, v) implies
+        quant_ex(D, d, V, g, b))
+    proof
+      let v be set;
+      assume Guard: v in model_holder(v);
+      assume Here: model_pushed_truth(D, E, H, i, d, e, p, g, b, v);
+      Law: (quant_source(D, E, H, i, j, d, e, p, V, g, b) implies
+        (quant_hit(D, d, V, g, b, v) iff
+          model_pushed_truth(D, E, H, i, d, e, p, g, b, v)))
+      proof
+        thus thesis by QuantPushedPrior;
+      end;
+      Witness: (ex w being set st quant_hit(D, d, V, g, b, w))
+      proof
+        take v;
+        thus thesis by Input, Here, Law;
+      end;
+      thus thesis by Witness, QuantExDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Forward, Backward;
+end;
