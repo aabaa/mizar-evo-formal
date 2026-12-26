@@ -1,0 +1,51 @@
+:: ASSURE-06/v1 (#39), SRC-03/v1. Independent continuation of #316.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: At a nonconflicting halt, an inferred fact is missing exactly when
+:: it escapes the carrier. The same rule then applies at U as well.
+theorem RegHaltInference:
+  for W, p, q, J, U, F, D, k, s, G, b being set st
+    reg_history(W, p, q, J, U, F, D, k, s, G) & reg_halt(W, p, q, J, U, G) &
+    not typ_conflict(G) & reg_infer(W, p, q, J, G, b)
+  holds reg_infer(W, p, q, J, U, b) & (b in G iff b in U)
+proof
+  let W, p, q, J, U, F, D, k, s, G, b be set;
+  assume Input: reg_history(W, p, q, J, U, F, D, k, s, G) &
+    reg_halt(W, p, q, J, U, G) & not typ_conflict(G) & reg_infer(W, p, q, J, G, b);
+  Part: (fol_subset(G, U))
+  proof
+    thus thesis by Input, RegHistoryDef;
+  end;
+  Same: (G = reg_output(W, p, q, J, G, U))
+  proof
+    thus thesis by Input, RegHaltDef;
+  end;
+  Transfer: ((fol_subset(G, U) & reg_infer(W, p, q, J, G, b))
+    implies reg_infer(W, p, q, J, U, b))
+  proof
+    thus thesis by RegInferTransfer;
+  end;
+  Inferred: (reg_infer(W, p, q, J, U, b))
+  proof
+    thus thesis by Part, Input, Transfer;
+  end;
+  Forward: (b in G implies b in U)
+  proof
+    thus thesis by Part, FolSubsetDef;
+  end;
+  Back: (b in U implies b in G)
+  proof
+    assume Inside: b in U;
+    Rep: (ex a being set st b = a & (a in G or reg_infer(W, p, q, J, G, a)))
+    proof
+      take b;
+      thus thesis by Input;
+    end;
+    Included: (b in reg_output(W, p, q, J, G, U))
+    proof
+      thus thesis by Inside, Rep, RegOutputDef;
+    end;
+    thus thesis by Included, Same;
+  end;
+  thus thesis by Inferred, Forward, Back;
+end;
