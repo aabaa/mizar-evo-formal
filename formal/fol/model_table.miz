@@ -1,0 +1,1096 @@
+:: Formal #39, FOL-03/v1 comparison fragment. Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: See semantics.md for authority and original model conventions.
+import .syntax;
+
+definition
+  let D, n, a be set;
+  pred FolTupleDef: fol_tuple(D, n, a) means
+    fol_sequence(a, n) &
+    (for i, v being set st i in n & fol_value(a, i, v) holds v in D);
+end;
+
+definition
+  let D, G, g be set;
+  pred FolAssignmentDef: fol_assignment(D, G, g) means
+    fol_context(G) & fol_graph(g, G) &
+    (for a, v being set st a in G & fol_value(g, a, v) holds v in D);
+end;
+
+definition
+  let D, G, d, g, b be set;
+  pred FolEnvironmentDef: fol_environment(D, G, d, g, b) means
+    fol_assignment(D, G, g) & fol_tuple(D, d, b);
+end;
+
+:: A term table is a total environment-to-domain graph. A formula table is
+:: the SET of environments where it is true; absence is false, not unknown.
+:: Tables can be infinite. Only the syntax derivation has finite length.
+definition
+  let D, G, d, s, V be set;
+  pred FolSemanticTableDef: fol_semantic_table(D, G, d, s, V) means
+    (s = fol_zero &
+      (for z being object st z in V holds ex g, b, v being set st
+        z = fol_pair(fol_pair(g, b), v) & fol_environment(D, G, d, g, b) & v in D) &
+      (for g, b being set st fol_environment(D, G, d, g, b) holds
+        (ex v being set st fol_value(V, fol_pair(g, b), v)) &
+        (for v, w being set st fol_value(V, fol_pair(g, b), v) &
+          fol_value(V, fol_pair(g, b), w) holds v = w))) or
+    (s = fol_one &
+      (for z being object st z in V holds ex g, b being set st
+        z = fol_pair(g, b) & fol_environment(D, G, d, g, b)));
+end;
+
+definition
+  let V, s, g, b, v be set;
+  pred FolTableValueDef: fol_table_value(V, s, g, b, v) means
+    (s = fol_zero & fol_value(V, fol_pair(g, b), v)) or
+    (s = fol_one &
+      ((v = fol_one & fol_pair(g, b) in V) or
+       (v = fol_zero & not fol_pair(g, b) in V)));
+end;
+
+:: Truth is membership and falsity is absence at exactly the same pair.
+theorem ModelSortSeparation:
+  fol_zero <> fol_one
+proof
+  Here: (fol_zero in {fol_zero})
+  proof
+    thus thesis;
+  end;
+  Member: (fol_zero in fol_one)
+  proof
+    thus thesis by Here, FolOneDef;
+  end;
+  Empty: (fol_zero = fol_one implies ex A being set st A = fol_zero & fol_zero in A)
+  proof
+    assume Same: fol_zero = fol_one;
+    take fol_one;
+    thus thesis by Same, Member;
+  end;
+  thus thesis by Empty, FolZeroDef;
+end;
+
+theorem ModelFormulaRead:
+  for V, g, b, v being set holds
+    (fol_table_value(V, fol_one, g, b, v) iff
+      (v = fol_one & fol_pair(g, b) in V) or
+      (v = fol_zero & not fol_pair(g, b) in V))
+proof
+  let V, g, b, v be set;
+  Different: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  FalseSort: (fol_one = fol_zero implies ex x being set st x = fol_zero & x = fol_one)
+  proof
+    assume Same: fol_one = fol_zero;
+    take fol_one;
+    thus thesis by Same;
+  end;
+  thus thesis by Different, FalseSort, FolTableValueDef;
+end;
+
+definition
+  let V, g, b be set;
+  private pred ModelBooleanDef: model_boolean(V, g, b) means
+    ex v being set st fol_table_value(V, fol_one, g, b, v) & v in fol_two;
+end;
+
+theorem ModelFormulaBoolean:
+  for V, g, b being set holds
+    (ex v being set st fol_table_value(V, fol_one, g, b, v) & v in fol_two) &
+    (for v, w being set st fol_table_value(V, fol_one, g, b, v) &
+      fol_table_value(V, fol_one, g, b, w) holds v = w) &
+    (fol_table_value(V, fol_one, g, b, fol_one) iff fol_pair(g, b) in V) &
+    (fol_table_value(V, fol_one, g, b, fol_zero) iff not fol_pair(g, b) in V)
+proof
+  let V, g, b be set;
+  Different: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  Present: (fol_table_value(V, fol_one, g, b, fol_one) iff fol_pair(g, b) in V)
+  proof
+    thus thesis by Different, FolTableValueDef;
+  end;
+  Absent: (fol_table_value(V, fol_one, g, b, fol_zero) iff not fol_pair(g, b) in V)
+  proof
+    thus thesis by Different, FolTableValueDef;
+  end;
+  Yes: (fol_pair(g, b) in V implies model_boolean(V, g, b))
+  proof
+    assume Hit: fol_pair(g, b) in V;
+    Read: (ex v being set st fol_table_value(V, fol_one, g, b, v) & v in fol_two)
+    proof
+      take fol_one;
+      Member: (fol_one in {fol_zero, fol_one})
+      proof
+        thus thesis;
+      end;
+      thus thesis by Hit, Present, Member, FolTwoDef;
+    end;
+    thus thesis by Read, ModelBooleanDef;
+  end;
+  No: (not fol_pair(g, b) in V implies model_boolean(V, g, b))
+  proof
+    assume Miss: not fol_pair(g, b) in V;
+    Read: (ex v being set st fol_table_value(V, fol_one, g, b, v) & v in fol_two)
+    proof
+      take fol_zero;
+      Member: (fol_zero in {fol_zero, fol_one})
+      proof
+        thus thesis;
+      end;
+      thus thesis by Miss, Absent, Member, FolTwoDef;
+    end;
+    thus thesis by Read, ModelBooleanDef;
+  end;
+  Total: model_boolean(V, g, b)
+  proof
+    thus thesis by Yes, No;
+  end;
+  Single: (for v, w being set st fol_table_value(V, fol_one, g, b, v) &
+    fol_table_value(V, fol_one, g, b, w) holds v = w)
+  proof
+    let v, w be set;
+    assume Both: fol_table_value(V, fol_one, g, b, v) & fol_table_value(V, fol_one, g, b, w);
+    Left: ((v = fol_one & fol_pair(g, b) in V) or
+      (v = fol_zero & not fol_pair(g, b) in V))
+    proof
+      Law: (fol_table_value(V, fol_one, g, b, v) iff
+        (v = fol_one & fol_pair(g, b) in V) or
+        (v = fol_zero & not fol_pair(g, b) in V))
+      proof
+        thus thesis by ModelFormulaRead;
+      end;
+      thus thesis by Both, Law;
+    end;
+    Right: ((w = fol_one & fol_pair(g, b) in V) or
+      (w = fol_zero & not fol_pair(g, b) in V))
+    proof
+      Law: (fol_table_value(V, fol_one, g, b, w) iff
+        (w = fol_one & fol_pair(g, b) in V) or
+        (w = fol_zero & not fol_pair(g, b) in V))
+      proof
+        thus thesis by ModelFormulaRead;
+      end;
+      thus thesis by Both, Law;
+    end;
+    thus thesis by Left, Right;
+  end;
+  thus thesis by Total, Single, Present, Absent, ModelBooleanDef;
+end;
+
+:: Keep the two quantified parts intact while eliminating the formula branch.
+definition
+  let D, G, d, V be set;
+  private pred ModelTermShapeDef: model_term_shape(D, G, d, V) means
+    for z being object st z in V holds ex g, b, v being set st
+      z = fol_pair(fol_pair(g, b), v) & fol_environment(D, G, d, g, b) & v in D;
+end;
+
+definition
+  let V, g, b be set;
+  private pred ModelReadDef: model_read(V, g, b) means
+    (ex v being set st fol_value(V, fol_pair(g, b), v)) &
+    (for v, w being set st fol_value(V, fol_pair(g, b), v) &
+      fol_value(V, fol_pair(g, b), w) holds v = w);
+end;
+
+definition
+  let D, G, d, V be set;
+  private pred ModelTermReadsDef: model_term_reads(D, G, d, V) means
+    for g, b being set st fol_environment(D, G, d, g, b) holds model_read(V, g, b);
+end;
+
+theorem ModelTermTable:
+  for D, G, d, V being set st fol_semantic_table(D, G, d, fol_zero, V)
+  holds model_term_shape(D, G, d, V) & model_term_reads(D, G, d, V)
+proof
+  let D, G, d, V be set;
+  assume Table: fol_semantic_table(D, G, d, fol_zero, V);
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  Rows: (model_term_shape(D, G, d, V) or fol_zero = fol_one)
+  proof
+    thus thesis by Table, FolSemanticTableDef, ModelTermShapeDef;
+  end;
+  Reads: (model_term_reads(D, G, d, V) or fol_zero = fol_one)
+  proof
+    thus thesis by Table, FolSemanticTableDef, ModelTermReadsDef, ModelReadDef;
+  end;
+  Both: (ex T being set st T = V & model_term_shape(D, G, d, T) & model_term_reads(D, G, d, T))
+  proof
+    take V;
+    thus thesis by Distinct, Rows, Reads;
+  end;
+  thus thesis by Both;
+end;
+
+theorem ModelTermAtEnvironment:
+  for D, G, d, V, g, b being set st fol_semantic_table(D, G, d, fol_zero, V) &
+    fol_environment(D, G, d, g, b) holds model_read(V, g, b)
+proof
+  let D, G, d, V, g, b be set;
+  assume Input: fol_semantic_table(D, G, d, fol_zero, V) & fol_environment(D, G, d, g, b);
+  Law: (fol_semantic_table(D, G, d, fol_zero, V) implies
+    model_term_shape(D, G, d, V) & model_term_reads(D, G, d, V))
+  proof
+    thus thesis by ModelTermTable;
+  end;
+  All: model_term_reads(D, G, d, V)
+  proof
+    thus thesis by Input, Law;
+  end;
+  At: (fol_environment(D, G, d, g, b) &
+    (fol_environment(D, G, d, g, b) implies model_read(V, g, b)))
+  proof
+    thus thesis by Input, All, ModelTermReadsDef;
+  end;
+  Read: (ex T being set st T = V & model_read(T, g, b))
+  proof
+    take V;
+    thus thesis by At;
+  end;
+  thus thesis by Read;
+end;
+
+:: Pair comparison from the original PlanGraphLookup prerequisites.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+definition
+  let D, G, d, V be set;
+  private func ModelTermCutDef: model_term_cut(D, G, d, V) -> set means
+    for z being object holds z in it iff z in V &
+      (ex g, b, v being set st z = fol_pair(fol_pair(g, b), v) &
+        fol_environment(D, G, d, g, b) & v in D);
+end;
+
+:: Invert even an arbitrary stored key. No environment premise is needed.
+theorem ModelTermCell:
+  for D, G, d, V, x, w being set st fol_semantic_table(D, G, d, fol_zero, V) &
+    fol_value(V, x, w) holds w in D &
+      (ex g, b being set st x = fol_pair(g, b) & fol_environment(D, G, d, g, b) & w in D)
+proof
+  let D, G, d, V, x, w be set;
+  assume Input: fol_semantic_table(D, G, d, fol_zero, V) & fol_value(V, x, w);
+  Law: (fol_semantic_table(D, G, d, fol_zero, V) implies
+    model_term_shape(D, G, d, V) & model_term_reads(D, G, d, V))
+  proof
+    thus thesis by ModelTermTable;
+  end;
+  Shape: model_term_shape(D, G, d, V)
+  proof
+    thus thesis by Input, Law;
+  end;
+  Cut: (ex T being set st T = V & T = model_term_cut(D, G, d, V))
+  proof
+    take V;
+    thus thesis by Shape, ModelTermShapeDef, ModelTermCutDef;
+  end;
+  Stored: (lib_code(x, w) in model_term_cut(D, G, d, V))
+  proof
+    thus thesis by Input, Cut, FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  thus thesis by Stored, ModelTermCutDef, FolPairDef, LibCodeDef, LibMembersDef;
+end;
+
+definition
+  let D, V, s, g, b be set;
+  private pred ModelHasValueDef: model_has_value(D, V, s, g, b) means
+    ex v being set st fol_table_value(V, s, g, b, v) &
+      ((s = fol_zero & v in D) or (s = fol_one & v in fol_two));
+end;
+
+definition
+  let V, s, g, b be set;
+  private pred ModelSingleDef: model_single(V, s, g, b) means
+    for v, w being set st fol_table_value(V, s, g, b, v) &
+      fol_table_value(V, s, g, b, w) holds v = w;
+end;
+
+definition
+  let w be set;
+  private func ModelHolderDef: model_holder(w) -> set means
+    for z being object holds z in it iff z = w;
+end;
+
+theorem ModelTermValue:
+  for D, G, d, V, g, b being set st fol_semantic_table(D, G, d, fol_zero, V) &
+    fol_environment(D, G, d, g, b) holds model_has_value(D, V, fol_zero, g, b) &
+      model_single(V, fol_zero, g, b)
+proof
+  let D, G, d, V, g, b be set;
+  assume Input: fol_semantic_table(D, G, d, fol_zero, V) & fol_environment(D, G, d, g, b);
+  Law: ((fol_semantic_table(D, G, d, fol_zero, V) & fol_environment(D, G, d, g, b))
+    implies model_read(V, g, b))
+  proof
+    thus thesis by ModelTermAtEnvironment;
+  end;
+  Read: model_read(V, g, b)
+  proof
+    thus thesis by Input, Law;
+  end;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  Found: (ex w being set st w in model_holder(w) & fol_value(V, fol_pair(g, b), w))
+  proof
+    thus thesis by Read, ModelReadDef, ModelHolderDef;
+  end;
+  Each: (for w being set st w in model_holder(w) holds
+    fol_value(V, fol_pair(g, b), w) implies model_has_value(D, V, fol_zero, g, b))
+  proof
+    let w be set;
+    assume Guard: w in model_holder(w);
+    assume Row: fol_value(V, fol_pair(g, b), w);
+    Cell: ((fol_semantic_table(D, G, d, fol_zero, V) & fol_value(V, fol_pair(g, b), w))
+      implies w in D & (ex h, c being set st fol_pair(g, b) = fol_pair(h, c) &
+        fol_environment(D, G, d, h, c) & w in D))
+    proof
+      thus thesis by ModelTermCell;
+    end;
+    Bound: (w in D)
+    proof
+      thus thesis by Input, Row, Cell;
+    end;
+    Witness: (ex v being set st fol_table_value(V, fol_zero, g, b, v) &
+      ((fol_zero = fol_zero & v in D) or (fol_zero = fol_one & v in fol_two)))
+    proof
+      take w;
+      thus thesis by Row, Bound, FolTableValueDef;
+    end;
+    thus thesis by Witness, ModelHasValueDef;
+  end;
+  Total: model_has_value(D, V, fol_zero, g, b)
+  proof
+    thus thesis by Found, Each;
+  end;
+  Unique: (for v, w being set st fol_table_value(V, fol_zero, g, b, v) &
+    fol_table_value(V, fol_zero, g, b, w) holds v = w)
+  proof
+    let v, w be set;
+    assume Both: fol_table_value(V, fol_zero, g, b, v) & fol_table_value(V, fol_zero, g, b, w);
+    First: fol_value(V, fol_pair(g, b), v)
+    proof
+      Left: fol_table_value(V, fol_zero, g, b, v)
+      proof
+        thus thesis by Both;
+      end;
+      thus thesis by Left, Distinct, FolTableValueDef;
+    end;
+    Second: fol_value(V, fol_pair(g, b), w)
+    proof
+      Right: fol_table_value(V, fol_zero, g, b, w)
+      proof
+        thus thesis by Both;
+      end;
+      thus thesis by Right, Distinct, FolTableValueDef;
+    end;
+    thus thesis by First, Second, Read, ModelReadDef;
+  end;
+  thus thesis by Total, Unique, ModelSingleDef;
+end;
+
+theorem ModelFormulaValue:
+  for D, V, g, b being set holds model_has_value(D, V, fol_one, g, b) &
+    model_single(V, fol_one, g, b)
+proof
+  let D, V, g, b be set;
+  Read: ((ex v being set st fol_table_value(V, fol_one, g, b, v) & v in fol_two) &
+    (for v, w being set st fol_table_value(V, fol_one, g, b, v) &
+      fol_table_value(V, fol_one, g, b, w) holds v = w) &
+    (fol_table_value(V, fol_one, g, b, fol_one) iff fol_pair(g, b) in V) &
+    (fol_table_value(V, fol_one, g, b, fol_zero) iff not fol_pair(g, b) in V))
+  proof
+    thus thesis by ModelFormulaBoolean;
+  end;
+  Found: (ex w being set st fol_table_value(V, fol_one, g, b, w) & w in fol_two)
+  proof
+    thus thesis by Read;
+  end;
+  Each: (for w being set st w in fol_two holds
+    fol_table_value(V, fol_one, g, b, w) implies model_has_value(D, V, fol_one, g, b))
+  proof
+    let w be set;
+    assume Bit: w in fol_two;
+    assume Value: fol_table_value(V, fol_one, g, b, w);
+    Witness: (ex v being set st fol_table_value(V, fol_one, g, b, v) &
+      ((fol_one = fol_zero & v in D) or (fol_one = fol_one & v in fol_two)))
+    proof
+      take w;
+      thus thesis by Bit, Value;
+    end;
+    thus thesis by Witness, ModelHasValueDef;
+  end;
+  Total: model_has_value(D, V, fol_one, g, b)
+  proof
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Total, Read, ModelSingleDef;
+end;
+
+:: Only a given table and an admissible environment are needed.
+theorem ModelTableValueExistsUnique:
+  for D, G, d, s, V, g, b being set st fol_semantic_table(D, G, d, s, V) &
+    fol_environment(D, G, d, g, b) holds
+      (ex v being set st fol_table_value(V, s, g, b, v) &
+        ((s = fol_zero & v in D) or (s = fol_one & v in fol_two))) &
+      (for v, w being set st fol_table_value(V, s, g, b, v) &
+        fol_table_value(V, s, g, b, w) holds v = w)
+proof
+  let D, G, d, s, V, g, b be set;
+  assume Input: fol_semantic_table(D, G, d, s, V) & fol_environment(D, G, d, g, b);
+  Sort: (s = fol_zero or s = fol_one)
+  proof
+    Table: fol_semantic_table(D, G, d, s, V)
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Table, FolSemanticTableDef;
+  end;
+  Term: (s = fol_zero implies model_has_value(D, V, s, g, b) & model_single(V, s, g, b))
+  proof
+    assume Zero: s = fol_zero;
+    Law: ((fol_semantic_table(D, G, d, fol_zero, V) & fol_environment(D, G, d, g, b))
+      implies model_has_value(D, V, fol_zero, g, b) & model_single(V, fol_zero, g, b))
+    proof
+      thus thesis by ModelTermValue;
+    end;
+    thus thesis by Input, Zero, Law;
+  end;
+  Formula: (s = fol_one implies model_has_value(D, V, s, g, b) & model_single(V, s, g, b))
+  proof
+    assume One: s = fol_one;
+    Law: (model_has_value(D, V, fol_one, g, b) & model_single(V, fol_one, g, b))
+    proof
+      thus thesis by ModelFormulaValue;
+    end;
+    thus thesis by One, Law;
+  end;
+  AtSort: (ex r being set st r = s & model_has_value(D, V, r, g, b) & model_single(V, r, g, b))
+  proof
+    take s;
+    thus thesis by Sort, Term, Formula;
+  end;
+  thus thesis by AtSort, ModelHasValueDef, ModelSingleDef;
+end;
+
+:: The first projection bounds a separation of ALL environments at this depth.
+:: Its source must already be a total term table.
+definition
+  let V be set;
+  private func ModelKeysDef: model_keys(V) -> set means
+    for z being object holds z in it iff ex w being set st lib_code(z, w) in V;
+end;
+
+definition
+  let z be object;
+  let D, G, d be set;
+  private pred ModelKeyDef: model_key(z, D, G, d) means
+    ex g, b being set st z = fol_pair(g, b) & fol_environment(D, G, d, g, b);
+end;
+
+definition
+  let D, G, d, V be set;
+  private func ModelEnvironmentsDef: model_environments(D, G, d, V) -> set means
+    for z being object holds z in it iff z in model_keys(V) & model_key(z, D, G, d);
+end;
+
+theorem ModelEnvironmentInKeys:
+  for D, G, d, V, g, b being set st fol_semantic_table(D, G, d, fol_zero, V) &
+    fol_environment(D, G, d, g, b) holds fol_pair(g, b) in model_keys(V)
+proof
+  let D, G, d, V, g, b be set;
+  assume Input: fol_semantic_table(D, G, d, fol_zero, V) & fol_environment(D, G, d, g, b);
+  Law: ((fol_semantic_table(D, G, d, fol_zero, V) & fol_environment(D, G, d, g, b))
+    implies model_read(V, g, b))
+  proof
+    thus thesis by ModelTermAtEnvironment;
+  end;
+  Read: model_read(V, g, b)
+  proof
+    thus thesis by Input, Law;
+  end;
+  Found: (ex w being set st w in model_holder(w) & fol_value(V, fol_pair(g, b), w))
+  proof
+    thus thesis by Read, ModelReadDef, ModelHolderDef;
+  end;
+  Each: (for w being set st w in model_holder(w) holds
+    fol_value(V, fol_pair(g, b), w) implies fol_pair(g, b) in model_keys(V))
+  proof
+    let w be set;
+    assume Guard: w in model_holder(w);
+    assume Row: fol_value(V, fol_pair(g, b), w);
+    Stored: (ex v being set st lib_code(fol_pair(g, b), v) in V)
+    proof
+      take w;
+      thus thesis by Row, FolValueDef, LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    thus thesis by Stored, ModelKeysDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+definition
+  let g, b be set;
+  private func ModelSecondDef: model_second(g, b) -> set means
+    for z being object holds z in it iff z = b;
+end;
+
+theorem ModelEnvironmentSpaceFromTable:
+  for D, G, d, V being set st fol_semantic_table(D, G, d, fol_zero, V)
+  holds ex A being set st for z being object holds
+    (z in A iff ex g, b being set st z = fol_pair(g, b) & fol_environment(D, G, d, g, b))
+proof
+  let D, G, d, V be set;
+  assume Table: fol_semantic_table(D, G, d, fol_zero, V);
+  Members: (for z being object holds
+    (z in model_environments(D, G, d, V) iff model_key(z, D, G, d)))
+  proof
+    let z be object;
+    Cover: (model_key(z, D, G, d) implies z in model_keys(V))
+    proof
+      assume Valid: model_key(z, D, G, d);
+      Pair: (ex g, b being set st g in model_holder(g) & b in model_second(g, b) &
+        z = fol_pair(g, b) & fol_environment(D, G, d, g, b))
+      proof
+        thus thesis by Valid, ModelKeyDef, ModelHolderDef, ModelSecondDef;
+      end;
+      Each: (for g being set st g in model_holder(g) holds for b being set st
+        b in model_second(g, b) holds (z = fol_pair(g, b) & fol_environment(D, G, d, g, b))
+          implies z in model_keys(V))
+      proof
+        let g be set;
+        assume First: g in model_holder(g);
+        let b be set;
+        assume Second: b in model_second(g, b);
+        assume Env: z = fol_pair(g, b) & fol_environment(D, G, d, g, b);
+        Rule: ((fol_semantic_table(D, G, d, fol_zero, V) & fol_environment(D, G, d, g, b))
+          implies fol_pair(g, b) in model_keys(V))
+        proof
+          thus thesis by ModelEnvironmentInKeys;
+        end;
+        thus thesis by Table, Env, Rule;
+      end;
+      thus thesis by Pair, Each;
+    end;
+    thus thesis by Cover, ModelEnvironmentsDef;
+  end;
+  take model_environments(D, G, d, V);
+  thus thesis by Members, ModelKeyDef;
+end;
+
+:: E is a FOL-01 syntax derivation; H maps each row to its semantic table.
+definition
+  let E, H, i, s, d, t, g, b, v be set;
+  pred FolSemanticPriorDef: fol_semantic_prior(E, H, i, s, d, t, g, b, v) means
+    ex j, V being set st j in i & fol_value(E, j, fol_judgement(s, d, t)) &
+      fol_value(H, j, V) & fol_table_value(V, s, g, b, v);
+end;
+
+:: Isolate only the choice of V at a fixed earlier index j.
+definition
+  let H, j, s, g, b, v be set;
+  private pred ModelAtRowDef: model_at_row(H, j, s, g, b, v) means
+    ex V being set st fol_value(H, j, V) & fol_table_value(V, s, g, b, v);
+end;
+
+theorem ModelRowRead:
+  for H, n, j, V, s, g, b, v being set st fol_sequence(H, n) & j in n & fol_value(H, j, V)
+  holds (model_at_row(H, j, s, g, b, v) iff fol_table_value(V, s, g, b, v))
+proof
+  let H, n, j, V, s, g, b, v be set;
+  assume Input: fol_sequence(H, n) & j in n & fol_value(H, j, V);
+  Forward: (model_at_row(H, j, s, g, b, v) implies fol_table_value(V, s, g, b, v))
+  proof
+    assume Value: model_at_row(H, j, s, g, b, v);
+    Found: (ex T being set st T in model_holder(T) & fol_value(H, j, T) &
+      fol_table_value(T, s, g, b, v))
+    proof
+      thus thesis by Value, ModelAtRowDef, ModelHolderDef;
+    end;
+    Each: (for T being set st T in model_holder(T) holds
+      (fol_value(H, j, T) & fol_table_value(T, s, g, b, v)) implies fol_table_value(V, s, g, b, v))
+    proof
+      let T be set;
+      assume Guard: T in model_holder(T);
+      assume Stored: fol_value(H, j, T) & fol_table_value(T, s, g, b, v);
+      Same: (T = V)
+      proof
+        thus thesis by Input, Stored, FolSequenceDef, FolGraphDef;
+      end;
+      thus thesis by Stored, Same;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Back: (fol_table_value(V, s, g, b, v) implies model_at_row(H, j, s, g, b, v))
+  proof
+    assume Read: fol_table_value(V, s, g, b, v);
+    Stored: (ex T being set st fol_value(H, j, T) & fol_table_value(T, s, g, b, v))
+    proof
+      take V;
+      thus thesis by Input, Read;
+    end;
+    thus thesis by Stored, ModelAtRowDef;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+definition
+  let D, H, j, s, g, b be set;
+  private pred ModelRowTotalDef: model_row_total(D, H, j, s, g, b) means
+    ex v being set st model_at_row(H, j, s, g, b, v) &
+      ((s = fol_zero & v in D) or (s = fol_one & v in fol_two));
+end;
+
+theorem ModelRowValueExistsUnique:
+  for D, G, d, H, n, j, V, s, g, b being set st fol_sequence(H, n) & j in n &
+    fol_value(H, j, V) & fol_semantic_table(D, G, d, s, V) & fol_environment(D, G, d, g, b)
+  holds (ex v being set st model_at_row(H, j, s, g, b, v) &
+      ((s = fol_zero & v in D) or (s = fol_one & v in fol_two))) &
+    (for v, w being set st model_at_row(H, j, s, g, b, v) &
+      model_at_row(H, j, s, g, b, w) holds v = w)
+proof
+  let D, G, d, H, n, j, V, s, g, b be set;
+  assume Input: fol_sequence(H, n) & j in n & fol_value(H, j, V) &
+    fol_semantic_table(D, G, d, s, V) & fol_environment(D, G, d, g, b);
+  History: (fol_sequence(H, n) & j in n & fol_value(H, j, V))
+  proof
+    thus thesis by Input;
+  end;
+  Law: (for A, B, e, q, U, h, c being set st fol_semantic_table(A, B, e, q, U) &
+    fol_environment(A, B, e, h, c) holds
+      (ex x being set st fol_table_value(U, q, h, c, x) &
+        ((q = fol_zero & x in A) or (q = fol_one & x in fol_two))) &
+      (for x, y being set st fol_table_value(U, q, h, c, x) &
+        fol_table_value(U, q, h, c, y) holds x = y))
+  proof
+    thus thesis by ModelTableValueExistsUnique;
+  end;
+  At: (fol_semantic_table(D, G, d, s, V) &
+    ((fol_semantic_table(D, G, d, s, V) & fol_environment(D, G, d, g, b))
+      implies model_has_value(D, V, s, g, b) & model_single(V, s, g, b)))
+  proof
+    thus thesis by Input, Law, ModelHasValueDef, ModelSingleDef;
+  end;
+  Table: (model_has_value(D, V, s, g, b) & model_single(V, s, g, b))
+  proof
+    Env: fol_environment(D, G, d, g, b)
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by At, Env;
+  end;
+  Found: (ex v being set st v in model_holder(v) & fol_table_value(V, s, g, b, v) &
+      ((s = fol_zero & v in D) or (s = fol_one & v in fol_two)))
+  proof
+    thus thesis by Table, ModelHasValueDef, ModelHolderDef;
+  end;
+  Each: (for v being set st v in model_holder(v) holds
+    (fol_table_value(V, s, g, b, v) &
+      ((s = fol_zero & v in D) or (s = fol_one & v in fol_two))) implies
+        model_row_total(D, H, j, s, g, b))
+  proof
+    let v be set;
+    assume Guard: v in model_holder(v);
+    assume Value: fol_table_value(V, s, g, b, v) &
+      ((s = fol_zero & v in D) or (s = fol_one & v in fol_two));
+    Stored: (ex T being set st fol_value(H, j, T) & fol_table_value(T, s, g, b, v))
+    proof
+      take V;
+      thus thesis by History, Value;
+    end;
+    Row: model_at_row(H, j, s, g, b, v)
+    proof
+      thus thesis by Stored, ModelAtRowDef;
+    end;
+    Witness: (ex x being set st model_at_row(H, j, s, g, b, x) &
+      ((s = fol_zero & x in D) or (s = fol_one & x in fol_two)))
+    proof
+      take v;
+      thus thesis by Value, Row;
+    end;
+    thus thesis by Witness, ModelRowTotalDef;
+  end;
+  Total: model_row_total(D, H, j, s, g, b)
+  proof
+    thus thesis by Found, Each;
+  end;
+  Unique: (for v, w being set st model_at_row(H, j, s, g, b, v) &
+    model_at_row(H, j, s, g, b, w) holds v = w)
+  proof
+    let v, w be set;
+    assume Both: model_at_row(H, j, s, g, b, v) & model_at_row(H, j, s, g, b, w);
+    Left: ((fol_sequence(H, n) & j in n & fol_value(H, j, V)) implies
+      (model_at_row(H, j, s, g, b, v) iff fol_table_value(V, s, g, b, v)))
+    proof
+      thus thesis by ModelRowRead;
+    end;
+    Right: ((fol_sequence(H, n) & j in n & fol_value(H, j, V)) implies
+      (model_at_row(H, j, s, g, b, w) iff fol_table_value(V, s, g, b, w)))
+    proof
+      thus thesis by ModelRowRead;
+    end;
+    First: fol_table_value(V, s, g, b, v)
+    proof
+      thus thesis by Both, History, Left;
+    end;
+    Second: fol_table_value(V, s, g, b, w)
+    proof
+      thus thesis by Both, History, Right;
+    end;
+    thus thesis by First, Second, Table, ModelSingleDef;
+  end;
+  thus thesis by Total, Unique, ModelRowTotalDef;
+end;
+
+:: A present earlier judgement with a matching table gives a prior
+:: value of the right sort. Other indices may repeat the judgement.
+definition
+  let D, E, H, i, s, d, t, g, b be set;
+  private pred ModelPriorTotalDef: model_prior_total(D, E, H, i, s, d, t, g, b) means
+    ex v being set st fol_semantic_prior(E, H, i, s, d, t, g, b, v) &
+      ((s = fol_zero & v in D) or (s = fol_one & v in fol_two));
+end;
+
+theorem ModelPriorValueExists:
+  for D, G, E, H, i, j, V, s, d, t, g, b being set st
+    j in i & fol_value(E, j, fol_judgement(s, d, t)) & fol_value(H, j, V) &
+    fol_semantic_table(D, G, d, s, V) & fol_environment(D, G, d, g, b)
+  holds ex v being set st fol_semantic_prior(E, H, i, s, d, t, g, b, v) &
+    ((s = fol_zero & v in D) or (s = fol_one & v in fol_two))
+proof
+  let D, G, E, H, i, j, V, s, d, t, g, b be set;
+  assume Input: j in i & fol_value(E, j, fol_judgement(s, d, t)) & fol_value(H, j, V) &
+    fol_semantic_table(D, G, d, s, V) & fol_environment(D, G, d, g, b);
+  Prior: (j in i & fol_value(E, j, fol_judgement(s, d, t)) & fol_value(H, j, V))
+  proof
+    thus thesis by Input;
+  end;
+  Law: (for A, B, e, q, U, h, c being set st fol_semantic_table(A, B, e, q, U) &
+    fol_environment(A, B, e, h, c) holds
+      (ex x being set st fol_table_value(U, q, h, c, x) &
+        ((q = fol_zero & x in A) or (q = fol_one & x in fol_two))) &
+      (for x, y being set st fol_table_value(U, q, h, c, x) &
+        fol_table_value(U, q, h, c, y) holds x = y))
+  proof
+    thus thesis by ModelTableValueExistsUnique;
+  end;
+  At: (fol_semantic_table(D, G, d, s, V) &
+    ((fol_semantic_table(D, G, d, s, V) & fol_environment(D, G, d, g, b))
+      implies model_has_value(D, V, s, g, b) & model_single(V, s, g, b)))
+  proof
+    thus thesis by Input, Law, ModelHasValueDef, ModelSingleDef;
+  end;
+  Table: model_has_value(D, V, s, g, b)
+  proof
+    Env: fol_environment(D, G, d, g, b)
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by At, Env;
+  end;
+  Found: (ex v being set st v in model_holder(v) & fol_table_value(V, s, g, b, v) &
+      ((s = fol_zero & v in D) or (s = fol_one & v in fol_two)))
+  proof
+    thus thesis by Table, ModelHasValueDef, ModelHolderDef;
+  end;
+  Each: (for v being set st v in model_holder(v) holds
+    (fol_table_value(V, s, g, b, v) &
+      ((s = fol_zero & v in D) or (s = fol_one & v in fol_two))) implies
+        model_prior_total(D, E, H, i, s, d, t, g, b))
+  proof
+    let v be set;
+    assume Guard: v in model_holder(v);
+    assume Value: fol_table_value(V, s, g, b, v) &
+      ((s = fol_zero & v in D) or (s = fol_one & v in fol_two));
+    Stored: (ex k, T being set st k in i & fol_value(E, k, fol_judgement(s, d, t)) &
+      fol_value(H, k, T) & fol_table_value(T, s, g, b, v))
+    proof
+      take j, V;
+      thus thesis by Prior, Value;
+    end;
+    Row: fol_semantic_prior(E, H, i, s, d, t, g, b, v)
+    proof
+      thus thesis by Stored, FolSemanticPriorDef;
+    end;
+    Witness: (ex x being set st fol_semantic_prior(E, H, i, s, d, t, g, b, x) &
+      ((s = fol_zero & x in D) or (s = fol_one & x in fol_two)))
+    proof
+      take v;
+      thus thesis by Value, Row;
+    end;
+    thus thesis by Witness, ModelPriorTotalDef;
+  end;
+  Total: model_prior_total(D, E, H, i, s, d, t, g, b)
+  proof
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Total, ModelPriorTotalDef;
+end;
+
+definition
+  let D, n, T be set;
+  pred FolFunctionTableDef: fol_function_table(D, n, T) means
+    fol_natural(n) &
+    (for z being object st z in T holds ex a, v being set st
+      z = fol_pair(a, v) & fol_tuple(D, n, a) & v in D) &
+    (for a being set st fol_tuple(D, n, a) holds
+      (ex v being set st fol_value(T, a, v)) &
+      (for v, w being set st fol_value(T, a, v) & fol_value(T, a, w) holds v = w));
+end;
+
+definition
+  let D, E, H, i, d, g, b, a, n, r be set;
+  pred FolSemanticArgsDef: fol_semantic_args(D, E, H, i, d, g, b, a, n, r) means
+    fol_sequence(a, n) & fol_tuple(D, n, r) &
+    (for j being set st j in n holds ex t, v being set st
+      fol_value(a, j, t) & fol_value(r, j, v) &
+      fol_semantic_prior(E, H, i, fol_zero, d, t, g, b, v));
+end;
+
+:: Common result for free IDs, stack indices and function arguments.
+definition
+  let T, x be set;
+  private pred ModelLookupDef: model_lookup(T, x) means
+    (ex v being set st fol_value(T, x, v)) &
+    (for v, w being set st fol_value(T, x, v) & fol_value(T, x, w) holds v = w);
+end;
+
+definition
+  let D, T, x be set;
+  private pred ModelRangeDef: model_range(D, T, x) means
+    for v being set st fol_value(T, x, v) holds v in D;
+end;
+
+definition
+  let D, T, x be set;
+  private pred ModelOutputDef: model_output(D, T, x) means
+    (ex v being set st fol_value(T, x, v) & v in D) &
+    (for v, w being set st fol_value(T, x, v) & fol_value(T, x, w) holds v = w);
+end;
+
+definition
+  let D, T, x be set;
+  private pred ModelSomeDef: model_some(D, T, x) means
+    ex v being set st fol_value(T, x, v) & v in D;
+end;
+
+theorem ModelLookupOutput:
+  for D, T, x being set st model_lookup(T, x) & model_range(D, T, x)
+  holds model_output(D, T, x)
+proof
+  let D, T, x be set;
+  assume Input: model_lookup(T, x) & model_range(D, T, x);
+  Found: (ex v being set st v in model_holder(v) & fol_value(T, x, v))
+  proof
+    thus thesis by Input, ModelLookupDef, ModelHolderDef;
+  end;
+  Each: (for v being set st v in model_holder(v) holds fol_value(T, x, v) implies model_some(D, T, x))
+  proof
+    let v be set;
+    assume Guard: v in model_holder(v);
+    assume Row: fol_value(T, x, v);
+    Range: (fol_value(T, x, v) & (fol_value(T, x, v) implies v in D))
+    proof
+      thus thesis by Input, Row, ModelRangeDef;
+    end;
+    Witness: (ex w being set st fol_value(T, x, w) & w in D)
+    proof
+      take v;
+      thus thesis by Range;
+    end;
+    thus thesis by Witness, ModelSomeDef;
+  end;
+  Total: model_some(D, T, x)
+  proof
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Input, Total, ModelOutputDef, ModelLookupDef, ModelSomeDef;
+end;
+
+theorem ModelFreeRead:
+  for D, G, d, g, b, a being set st fol_environment(D, G, d, g, b) & a in G
+  holds model_output(D, g, a)
+proof
+  let D, G, d, g, b, a be set;
+  assume Input: fol_environment(D, G, d, g, b) & a in G;
+  Assignment: fol_assignment(D, G, g)
+  proof
+    thus thesis by Input, FolEnvironmentDef;
+  end;
+  Lookup: model_lookup(g, a)
+  proof
+    thus thesis by Assignment, Input, FolAssignmentDef, FolGraphDef, ModelLookupDef;
+  end;
+  Range: (for v being set st fol_value(g, a, v) holds v in D)
+  proof
+    let v be set;
+    assume Row: fol_value(g, a, v);
+    At: (a in G & ((a in G & fol_value(g, a, v)) implies v in D))
+    proof
+      thus thesis by Input, Assignment, FolAssignmentDef;
+    end;
+    thus thesis by Row, At;
+  end;
+  Bound: model_range(D, g, a)
+  proof
+    thus thesis by Range, ModelRangeDef;
+  end;
+  Law: ((model_lookup(g, a) & model_range(D, g, a)) implies model_output(D, g, a))
+  proof
+    thus thesis by ModelLookupOutput;
+  end;
+  Result: (ex T being set st T = g & model_output(D, T, a))
+  proof
+    take g;
+    thus thesis by Lookup, Bound, Law;
+  end;
+  thus thesis by Result;
+end;
+
+theorem ModelBoundRead:
+  for D, G, d, g, b, k being set st fol_environment(D, G, d, g, b) & k in d
+  holds model_output(D, b, k)
+proof
+  let D, G, d, g, b, k be set;
+  assume Input: fol_environment(D, G, d, g, b) & k in d;
+  Tuple: fol_tuple(D, d, b)
+  proof
+    thus thesis by Input, FolEnvironmentDef;
+  end;
+  Lookup: model_lookup(b, k)
+  proof
+    thus thesis by Tuple, Input, FolTupleDef, FolSequenceDef, FolGraphDef, ModelLookupDef;
+  end;
+  Range: (for v being set st fol_value(b, k, v) holds v in D)
+  proof
+    let v be set;
+    assume Row: fol_value(b, k, v);
+    At: (k in d & ((k in d & fol_value(b, k, v)) implies v in D))
+    proof
+      thus thesis by Input, Tuple, FolTupleDef;
+    end;
+    thus thesis by Row, At;
+  end;
+  Bound: model_range(D, b, k)
+  proof
+    thus thesis by Range, ModelRangeDef;
+  end;
+  Law: ((model_lookup(b, k) & model_range(D, b, k)) implies model_output(D, b, k))
+  proof
+    thus thesis by ModelLookupOutput;
+  end;
+  Result: (ex T being set st T = b & model_output(D, T, k))
+  proof
+    take b;
+    thus thesis by Lookup, Bound, Law;
+  end;
+  thus thesis by Result;
+end;
+
+definition
+  let D, n, T be set;
+  private func ModelFunctionCutDef: model_function_cut(D, n, T) -> set means
+    for z being object holds z in it iff z in T &
+      (ex a, v being set st z = fol_pair(a, v) & fol_tuple(D, n, a) & v in D);
+end;
+
+theorem ModelFunctionCell:
+  for D, n, T, r, v being set st fol_function_table(D, n, T) & fol_value(T, r, v)
+  holds fol_tuple(D, n, r) & v in D
+proof
+  let D, n, T, r, v be set;
+  assume Input: fol_function_table(D, n, T) & fol_value(T, r, v);
+  Cut: (ex U being set st U = T & U = model_function_cut(D, n, T))
+  proof
+    take T;
+    thus thesis by Input, FolFunctionTableDef, ModelFunctionCutDef;
+  end;
+  Stored: (lib_code(r, v) in model_function_cut(D, n, T))
+  proof
+    thus thesis by Input, Cut, FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  thus thesis by Stored, ModelFunctionCutDef, FolPairDef, LibCodeDef, LibMembersDef;
+end;
+
+theorem ModelFunctionRead:
+  for D, n, T, r being set st fol_function_table(D, n, T) & fol_tuple(D, n, r)
+  holds model_output(D, T, r)
+proof
+  let D, n, T, r be set;
+  assume Input: fol_function_table(D, n, T) & fol_tuple(D, n, r);
+  At: (fol_tuple(D, n, r) & (fol_tuple(D, n, r) implies model_lookup(T, r)))
+  proof
+    thus thesis by Input, FolFunctionTableDef, ModelLookupDef;
+  end;
+  Lookup: model_lookup(T, r)
+  proof
+    thus thesis by At;
+  end;
+  Range: (for v being set st fol_value(T, r, v) holds v in D)
+  proof
+    let v be set;
+    assume Row: fol_value(T, r, v);
+    Cell: ((fol_function_table(D, n, T) & fol_value(T, r, v)) implies
+      fol_tuple(D, n, r) & v in D)
+    proof
+      thus thesis by ModelFunctionCell;
+    end;
+    thus thesis by Input, Row, Cell;
+  end;
+  Bound: model_range(D, T, r)
+  proof
+    thus thesis by Range, ModelRangeDef;
+  end;
+  Law: ((model_lookup(T, r) & model_range(D, T, r)) implies model_output(D, T, r))
+  proof
+    thus thesis by ModelLookupOutput;
+  end;
+  Result: (ex U being set st U = T & model_output(D, U, r))
+  proof
+    take T;
+    thus thesis by Lookup, Bound, Law;
+  end;
+  thus thesis by Result;
+end;
+
+:: The argument tuple is supplied here. Constructing it from earlier
+:: judgements and comparing distinct argument witnesses are separate.
+theorem ModelApplicationRead:
+  for D, E, H, i, d, g, b, a, n, r, T being set st
+    fol_semantic_args(D, E, H, i, d, g, b, a, n, r) & fol_function_table(D, n, T)
+  holds (ex v being set st fol_value(T, r, v) & v in D) &
+    (for v, w being set st fol_value(T, r, v) & fol_value(T, r, w) holds v = w)
+proof
+  let D, E, H, i, d, g, b, a, n, r, T be set;
+  assume Input: fol_semantic_args(D, E, H, i, d, g, b, a, n, r) & fol_function_table(D, n, T);
+  Tuple: fol_tuple(D, n, r)
+  proof
+    thus thesis by Input, FolSemanticArgsDef;
+  end;
+  Law: ((fol_function_table(D, n, T) & fol_tuple(D, n, r)) implies model_output(D, T, r))
+  proof
+    thus thesis by ModelFunctionRead;
+  end;
+  Result: (ex U being set st U = T & model_output(D, U, r))
+  proof
+    take T;
+    thus thesis by Input, Tuple, Law;
+  end;
+  thus thesis by Result, ModelOutputDef;
+end;
