@@ -1,0 +1,379 @@
+:: ASSURE-06/v1 (#39), SRC-03/v1. Linked fragment, see registration_length.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: Eliminate the selected injection once. Keep the original growth predicate
+:: on its graph, including injectivity at arbitrary stored keys.
+definition
+  let D, k be set;
+  private pred RegGrowthExistsDef: reg_growth_exists(D, k) means
+    ex N being set st typ_growth(D, k, N);
+end;
+
+theorem RegStrictGrowth:
+  for D, k, s, F being set st reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F)
+  holds reg_chain(D, k, s) & fol_natural(k) & reg_growth_exists(D, k)
+proof
+  let D, k, s, F be set;
+  assume Start: reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F);
+  Selection: ((reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F)) implies
+    reg_chain(D, k, s) & reg_has_injection(D, k))
+  proof
+    thus thesis by RegStrictSelection;
+  end;
+  Chain: (reg_chain(D, k, s))
+  proof
+    thus thesis by Start, Selection;
+  end;
+  Exists: (reg_has_injection(D, k))
+  proof
+    thus thesis by Start, Selection;
+  end;
+  Found: (ex N being set st N in lib_row_singleton(N) & reg_list(D, k, N) &
+    fol_natural(k) & fol_graph(N, k) & lib_injective(N))
+  proof
+    thus thesis by Exists, RegHasInjectionDef, LibRowSingletonDef;
+  end;
+  Each: (for N being set st N in lib_row_singleton(N) holds
+    (reg_list(D, k, N) & fol_natural(k) & fol_graph(N, k) & lib_injective(N)) implies
+      reg_growth_exists(D, k))
+  proof
+    let N be set;
+    assume Guard: N in lib_row_singleton(N);
+    assume Data: reg_list(D, k, N) & fol_natural(k) & fol_graph(N, k) & lib_injective(N);
+    Rows: (for i, a being set st i in k & fol_value(N, i, a) holds reg_new(D, i, a))
+    proof
+      thus thesis by Data, RegListDef;
+    end;
+    Unique: (for i, j, a being set st fol_value(N, i, a) & fol_value(N, j, a) holds i = j)
+    proof
+      thus thesis by Data, LibInjectiveDef;
+    end;
+    Graph: (fol_graph(N, k))
+    proof
+      thus thesis by Data;
+    end;
+    Growth: (ex M being set st typ_growth(D, k, M))
+    proof
+      take N;
+      thus thesis by Graph, Rows, Unique, RegNewDef, TypGrowthDef;
+    end;
+    thus thesis by Growth, RegGrowthExistsDef;
+  end;
+  Length: (fol_natural(k))
+  proof
+    thus thesis by Found;
+  end;
+  Realized: (reg_growth_exists(D, k))
+  proof
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Chain, Length, Realized;
+end;
+
+:: The conclusion of TypStrictGrowthBound. The index test in TypGrowthDef
+:: does not restrict the final range clause to keys already known to be in k.
+definition
+  let D, k, U, F be set;
+  private pred RegGrowthBoundDef: reg_growth_bound(D, k, U, F) means
+    ex N being set st typ_growth(D, k, N) &
+      (for i, a being set st fol_value(N, i, a) holds a in U & not a in F);
+end;
+
+theorem RegStrictGrowthBound:
+  for D, k, s, F, H, U being set st reg_strict_chain(D, k, s) &
+    fol_value(D, fol_zero, F) & fol_value(D, k, H) & fol_subset(H, U)
+  holds fol_natural(k) & reg_growth_bound(D, k, U, F)
+proof
+  let D, k, s, F, H, U be set;
+  assume Input: reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F) &
+    fol_value(D, k, H) & fol_subset(H, U);
+  Start: (reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F))
+  proof
+    thus thesis by Input;
+  end;
+  Select: ((reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F)) implies
+    reg_chain(D, k, s) & fol_natural(k) & reg_growth_exists(D, k))
+  proof
+    thus thesis by RegStrictGrowth;
+  end;
+  Data: (reg_chain(D, k, s) & fol_natural(k) & reg_growth_exists(D, k))
+  proof
+    thus thesis by Start, Select;
+  end;
+  Trace: (reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H))
+  proof
+    thus thesis by Data, Input;
+  end;
+  Upper: (fol_subset(H, U))
+  proof
+    thus thesis by Input;
+  end;
+  Found: (ex N being set st N in lib_row_singleton(N) & typ_growth(D, k, N))
+  proof
+    thus thesis by Data, RegGrowthExistsDef, LibRowSingletonDef;
+  end;
+  Each: (for N being set st N in lib_row_singleton(N) holds
+    typ_growth(D, k, N) implies reg_growth_bound(D, k, U, F))
+  proof
+    let N be set;
+    assume Guard: N in lib_row_singleton(N);
+    assume Growth: typ_growth(D, k, N);
+    Graph: (fol_graph(N, k))
+    proof
+      thus thesis by Growth, TypGrowthDef;
+    end;
+    Seq: (fol_sequence(N, k))
+    proof
+      thus thesis by Graph, Data, FolSequenceDef;
+    end;
+    Fresh: (for i, a being set st i in k & fol_value(N, i, a) holds reg_new(D, i, a))
+    proof
+      thus thesis by Growth, TypGrowthDef, RegNewDef;
+    end;
+    All: (for i, a being set st fol_value(N, i, a) holds a in U & not a in F)
+    proof
+      let i, a be set;
+      assume Row: fol_value(N, i, a);
+      Domain: ((fol_sequence(N, k) & fol_value(N, i, a)) implies i in k)
+      proof
+        thus thesis by RegReadKey;
+      end;
+      Key: (i in k)
+      proof
+        thus thesis by Seq, Row, Domain;
+      end;
+      AtKey: ((i in k & fol_value(N, i, a)) implies reg_new(D, i, a))
+      proof
+        thus thesis by Fresh;
+      end;
+      New: (i in k & reg_new(D, i, a))
+      proof
+        thus thesis by Key, Row, AtKey;
+      end;
+      Range: ((reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H) &
+        i in k & reg_new(D, i, a)) implies a in H & not a in F)
+      proof
+        thus thesis by RegFreshRange;
+      end;
+      Fold: (ex b being set st b = a &
+        ((reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H) &
+          i in k & reg_new(D, i, b)) implies reg_outside_seed(b, H, F)))
+      proof
+        take a;
+        thus thesis by Range, RegOutsideSeedDef;
+      end;
+      Gain: (reg_outside_seed(a, H, F))
+      proof
+        thus thesis by Trace, New, Fold;
+      end;
+      Include: (a in H implies a in U)
+      proof
+        thus thesis by Upper, FolSubsetDef;
+      end;
+      thus thesis by Gain, Include, RegOutsideSeedDef;
+    end;
+    Witness: (ex M being set st typ_growth(D, k, M) &
+      (for i, a being set st fol_value(M, i, a) holds a in U & not a in F))
+    proof
+      take N;
+      thus thesis by Growth, All;
+    end;
+    thus thesis by Witness, RegGrowthBoundDef;
+  end;
+  Bounded: (reg_growth_bound(D, k, U, F))
+  proof
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Data, Bounded;
+end;
+
+:: Keep all five premises of PlanInjectionComparison together, including
+:: its unguarded range and injectivity conditions.
+definition
+  let A, E, n, k, N be set;
+  private pred RegFitsDef: reg_fits(A, E, n, k, N) means
+    lib_enumerates(E, n, A) & fol_natural(k) & fol_graph(N, k) &
+    lib_values_in(N, A) & lib_injective(N);
+end;
+
+theorem RegGrowthLength:
+  for D, k, U, F, E, n being set st fol_natural(k) & reg_growth_bound(D, k, U, F) &
+    lib_enumerates(E, n, reg_carrier_diff(U, F)) holds k in n or k = n
+proof
+  let D, k, U, F, E, n be set;
+  assume Input: fol_natural(k) & reg_growth_bound(D, k, U, F) &
+    lib_enumerates(E, n, reg_carrier_diff(U, F));
+  Comparison: (for A, L, m, j, R being set st reg_fits(A, L, m, j, R) holds j in m or j = m)
+  proof
+    thus thesis by PlanInjectionComparison, RegFitsDef;
+  end;
+  Found: (ex N being set st N in lib_row_singleton(N) & typ_growth(D, k, N) &
+    lib_values_in(N, reg_carrier_diff(U, F)))
+  proof
+    thus thesis by Input, RegGrowthBoundDef, LibRowSingletonDef, LibValuesInDef, RegCarrierDiffDef;
+  end;
+  Each: (for N being set st N in lib_row_singleton(N) holds
+    (typ_growth(D, k, N) & lib_values_in(N, reg_carrier_diff(U, F))) implies
+      (k in n or k = n))
+  proof
+    let N be set;
+    assume Guard: N in lib_row_singleton(N);
+    assume Selected: typ_growth(D, k, N) & lib_values_in(N, reg_carrier_diff(U, F));
+    Shape: (fol_graph(N, k) & lib_injective(N))
+    proof
+      thus thesis by Selected, TypGrowthDef, LibInjectiveDef;
+    end;
+    Fit: (reg_fits(reg_carrier_diff(U, F), E, n, k, N))
+    proof
+      thus thesis by Input, Selected, Shape, RegFitsDef;
+    end;
+    Apply: (reg_fits(reg_carrier_diff(U, F), E, n, k, N) implies (k in n or k = n))
+    proof
+      thus thesis by Comparison;
+    end;
+    thus thesis by Fit, Apply;
+  end;
+  Order: (k in n or k = n)
+  proof
+    thus thesis by Found, Each;
+  end;
+  Measured: (ex A being set st A = reg_carrier_diff(U, F) &
+    lib_enumerates(E, n, A) & (k in n or k = n))
+  proof
+    take reg_carrier_diff(U, F);
+    thus thesis by Input, Order;
+  end;
+  thus thesis by Measured;
+end;
+
+:: E enumerates the whole difference, even if the last round adds
+:: several facts or H omits part of U.
+theorem RegStrictLength:
+  for D, k, s, F, H, U, E, n being set st reg_strict_chain(D, k, s) &
+    fol_value(D, fol_zero, F) & fol_value(D, k, H) & fol_subset(H, U) &
+    lib_enumerates(E, n, reg_carrier_diff(U, F))
+  holds (ex N being set st typ_growth(D, k, N) &
+    (for i, a being set st fol_value(N, i, a) holds a in U & not a in F)) &
+    (k in n or k = n)
+proof
+  let D, k, s, F, H, U, E, n be set;
+  assume Input: reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F) &
+    fol_value(D, k, H) & fol_subset(H, U) & lib_enumerates(E, n, reg_carrier_diff(U, F));
+  Trace: (reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F) &
+    fol_value(D, k, H) & fol_subset(H, U))
+  proof
+    thus thesis by Input;
+  end;
+  Target: (lib_enumerates(E, n, reg_carrier_diff(U, F)))
+  proof
+    thus thesis by Input;
+  end;
+  Growth: ((reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F) &
+    fol_value(D, k, H) & fol_subset(H, U)) implies
+    fol_natural(k) & reg_growth_bound(D, k, U, F))
+  proof
+    thus thesis by RegStrictGrowthBound;
+  end;
+  Constructed: (fol_natural(k) & reg_growth_bound(D, k, U, F))
+  proof
+    thus thesis by Trace, Growth;
+  end;
+  Measure: ((fol_natural(k) & reg_growth_bound(D, k, U, F) &
+    lib_enumerates(E, n, reg_carrier_diff(U, F))) implies k in n or k = n)
+  proof
+    thus thesis by RegGrowthLength;
+  end;
+  Result: (ex B being set st B = reg_carrier_diff(U, F) &
+    lib_enumerates(E, n, B) & (k in n or k = n))
+  proof
+    take reg_carrier_diff(U, F);
+    thus thesis by Constructed, Target, Measure;
+  end;
+  thus thesis by Constructed, Result, RegGrowthBoundDef;
+end;
+
+:: Choose the finite difference before any run. Enumeration existence
+:: and the bound for every enumeration refer to this same set of facts.
+theorem TypStateGrowthCarrier:
+  for f, p, h, r, o, t, C, A, I, G, W, F, U being set st
+    typ_state(FolSignature(functions: f, predicates: p,
+        function_arities: h, predicate_arities: r),
+      TypVocabulary(object_symbol: o, set_symbol: t,
+        attribute_symbols: C, attribute_bases: A, identities: I), G, W, F) &
+    typ_universe(FolSignature(functions: f, predicates: p,
+        function_arities: h, predicate_arities: r),
+      TypVocabulary(object_symbol: o, set_symbol: t,
+        attribute_symbols: C, attribute_bases: A, identities: I), G, W, U)
+  holds ex B being set st lib_difference(U, F, B) &
+    (ex E, n being set st lib_enumerates(E, n, B)) &
+    (for D, k, s, H, E, n being set st reg_strict_chain(D, k, s) &
+      fol_value(D, fol_zero, F) & fol_value(D, k, H) & fol_subset(H, U) &
+      lib_enumerates(E, n, B) holds
+        (ex N being set st typ_growth(D, k, N) &
+          (for i, a being set st fol_value(N, i, a) holds a in U & not a in F)) &
+        (k in n or k = n))
+proof
+  let f, p, h, r, o, t, C, A, I, G, W, F, U be set;
+  assume Data: typ_state(FolSignature(functions: f, predicates: p,
+      function_arities: h, predicate_arities: r),
+    TypVocabulary(object_symbol: o, set_symbol: t,
+      attribute_symbols: C, attribute_bases: A, identities: I), G, W, F) &
+    typ_universe(FolSignature(functions: f, predicates: p,
+      function_arities: h, predicate_arities: r),
+    TypVocabulary(object_symbol: o, set_symbol: t,
+      attribute_symbols: C, attribute_bases: A, identities: I), G, W, U);
+  State: (typ_state(FolSignature(functions: f, predicates: p,
+      function_arities: h, predicate_arities: r),
+    TypVocabulary(object_symbol: o, set_symbol: t,
+      attribute_symbols: C, attribute_bases: A, identities: I), G, W, U))
+  proof
+    thus thesis by Data, TypUniverseDef;
+  end;
+  Seed: (fol_finite(F))
+  proof
+    thus thesis by Data, TypStateDef;
+  end;
+  Finite: (fol_finite(U))
+  proof
+    thus thesis by State, TypStateDef;
+  end;
+  Bound: (fol_finite(U) implies
+    fol_subset(reg_carrier_diff(U, F), U) & fol_finite(reg_carrier_diff(U, F)) &
+    (for x being object holds (x in reg_carrier_diff(U, F) iff x in U & not x in F)))
+  proof
+    thus thesis by RegFiniteCarrier;
+  end;
+  Carrier: (fol_finite(reg_carrier_diff(U, F)))
+  proof
+    thus thesis by Finite, Bound;
+  end;
+  Difference: (lib_difference(U, F, reg_carrier_diff(U, F)))
+  proof
+    thus thesis by Seed, Finite, Carrier, RegCarrierDiffDef, LibDifferenceDef;
+  end;
+  Rule: (for X being set st fol_finite(X) holds ex E, n being set st lib_enumerates(E, n, X))
+  proof
+    thus thesis by EcEnumerationExists;
+  end;
+  Lift: (fol_finite(reg_carrier_diff(U, F)) &
+    (fol_finite(reg_carrier_diff(U, F)) implies ec_enumerable(reg_carrier_diff(U, F))))
+  proof
+    thus thesis by Rule, Carrier, EcEnumerableDef;
+  end;
+  Listing: (ec_enumerable(reg_carrier_diff(U, F)))
+  proof
+    thus thesis by Lift;
+  end;
+  Every: (for D, k, s, H, E, n being set st reg_strict_chain(D, k, s) &
+    fol_value(D, fol_zero, F) & fol_value(D, k, H) & fol_subset(H, U) &
+    lib_enumerates(E, n, reg_carrier_diff(U, F)) holds
+      (ex N being set st typ_growth(D, k, N) &
+        (for i, a being set st fol_value(N, i, a) holds a in U & not a in F)) &
+      (k in n or k = n))
+  proof
+    let D, k, s, H, E, n be set;
+    thus thesis by RegStrictLength;
+  end;
+  take reg_carrier_diff(U, F);
+  thus thesis by Difference, Listing, Every, EcEnumerableDef;
+end;
