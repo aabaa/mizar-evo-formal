@@ -1,0 +1,839 @@
+:: FOL-03/v1, #39. Append as described in model_constructor.md.
+:: A strict syntax witness suffices for coverage. The history can end
+:: exactly at the cut, or can already contain the parent and later rows.
+theorem ModelChildCoverage:
+  for E, H, L, i, d, p being set st fol_sequence(H, L) & fol_subset(i, L) &
+    fol_prior(E, i, fol_one, d, p)
+  holds model_formula_covered(E, H, i, d, p)
+proof
+  let E, H, L, i, d, p be set;
+  assume Input: fol_sequence(H, L) & fol_subset(i, L) &
+    fol_prior(E, i, fol_one, d, p);
+  Earlier: (ex j being set st j in i & fol_value(E, j, fol_judgement(fol_one, d, p)))
+  proof
+    thus thesis by Input, FolPriorDef;
+  end;
+  Each: (for j being set st j in i holds
+    fol_value(E, j, fol_judgement(fol_one, d, p)) implies
+      model_formula_covered(E, H, i, d, p))
+  proof
+    let j be set;
+    assume Before: j in i;
+    assume Syntax: fol_value(E, j, fol_judgement(fol_one, d, p));
+    Key: (j in L)
+    proof
+      thus thesis by Input, Before, FolSubsetDef;
+    end;
+    Tables: (ex V being set st V in model_holder(V) & fol_value(H, j, V))
+    proof
+      thus thesis by Input, Key, FolSequenceDef, FolGraphDef, ModelHolderDef;
+    end;
+    Stored: (for V being set st V in model_holder(V) holds fol_value(H, j, V) implies
+      model_formula_covered(E, H, i, d, p))
+    proof
+      let V be set;
+      assume Guard: V in model_holder(V);
+      assume Row: fol_value(H, j, V);
+      Found: (ex h, W being set st h in i & fol_value(E, h, fol_judgement(fol_one, d, p)) &
+        fol_value(H, h, W))
+      proof
+        take j, V;
+        thus thesis by Before, Syntax, Row;
+      end;
+      thus thesis by Found, ModelFormulaCoveredDef;
+    end;
+    thus thesis by Tables, Stored;
+  end;
+  thus thesis by Earlier, Each;
+end;
+
+:: Retain the concrete history and its length for use at the next cut.
+:: Adapt the existence argument of ModelHistoryExtension, lines 1051-1107.
+theorem ModelNextHistory:
+  for R, n, x being set st fol_sequence(R, n) holds
+    ex T being set st T = pilot_push(R, n, x) & lib_append(R, n, x, T) &
+      model_stable(R, T, n) & fol_successor(n, pilot_succ(n)) &
+      fol_sequence(T, pilot_succ(n)) & fol_value(T, n, x)
+proof
+  let R, n, x be set;
+  assume Input: fol_sequence(R, n);
+  Next: (fol_successor(n, pilot_succ(n)))
+  proof
+    Law: (fol_natural(n) implies ex m being set st m = pilot_succ(n) & fol_successor(n, m))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    Natural: (fol_natural(n))
+    proof
+      thus thesis by Input, FolSequenceDef;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  New: (fol_sequence(pilot_push(R, n, x), pilot_succ(n)) & fol_value(pilot_push(R, n, x), n, x))
+  proof
+    Push: (fol_sequence(R, n) & fol_successor(n, pilot_succ(n)) implies
+      fol_sequence(pilot_push(R, n, x), pilot_succ(n)) & fol_value(pilot_push(R, n, x), n, x) &
+      (for i, y being set st fol_value(R, i, y) holds fol_value(pilot_push(R, n, x), i, y)))
+    proof
+      thus thesis by PilotPush;
+    end;
+    thus thesis by Push, Next, Input;
+  end;
+  Length: (ex m being set st fol_successor(n, m) & fol_sequence(pilot_push(R, n, x), m))
+  proof
+    take pilot_succ(n);
+    thus thesis by Next, New;
+  end;
+  :: PilotPush gives forward preservation. For the converse, a pair at
+  :: an old key cannot equal the adjoined code, even if the values agree.
+  Keep: (for i, y being set st i in n holds
+    (fol_value(pilot_push(R, n, x), i, y) iff fol_value(R, i, y)))
+  proof
+    let i, y be set;
+    assume Key: i in n;
+    Fresh: (i <> n)
+    proof
+      Strict: (not i in i)
+      proof
+        thus thesis by Key, Input, FolSequenceDef, FolNaturalDef;
+      end;
+      Cycle: (i = n implies i in i)
+      proof
+        thus thesis by Key;
+      end;
+      thus thesis by Strict, Cycle;
+    end;
+    thus thesis by Fresh, FolValueDef, PilotPushDef, FolPairDef, PilotCodeDef, PilotMembersDef;
+  end;
+  Appended: lib_append(R, n, x, pilot_push(R, n, x))
+  proof
+    thus thesis by Input, Length, New, Keep, LibAppendDef;
+  end;
+  Preserve: (lib_append(R, n, x, pilot_push(R, n, x)) implies
+    model_stable(R, pilot_push(R, n, x), n))
+  proof
+    thus thesis by ModelAppendStable;
+  end;
+  take pilot_push(R, n, x);
+  thus thesis by Next, New, Appended, Preserve;
+end;
+
+:: A newly stored formula supplies a strict child for the next row.
+:: This is a witness for a prior, even when the child is false.
+theorem ModelWrittenPrior:
+  for E, H, n, d, t, V, g, b, x being set st
+    fol_value(E, n, fol_judgement(fol_one, d, t)) &
+    fol_table_value(V, fol_one, g, b, x)
+  holds fol_semantic_prior(E, pilot_push(H, n, V), pilot_succ(n), fol_one, d, t, g, b, x)
+proof
+  let E, H, n, d, t, V, g, b, x be set;
+  assume Input: fol_value(E, n, fol_judgement(fol_one, d, t)) &
+    fol_table_value(V, fol_one, g, b, x);
+  At: fol_value(pilot_push(H, n, V), n, V)
+  proof
+    thus thesis by FolValueDef, FolPairDef, PilotPushDef, PilotCodeDef, PilotMembersDef;
+  end;
+  Before: (n in pilot_succ(n))
+  proof
+    thus thesis by PilotSuccDef;
+  end;
+  Witness: (ex j, W being set st j in pilot_succ(n) &
+    fol_value(E, j, fol_judgement(fol_one, d, t)) &
+    fol_value(pilot_push(H, n, V), j, W) & fol_table_value(W, fol_one, g, b, x))
+  proof
+    take n, V;
+    thus thesis by Before, Input, At;
+  end;
+  thus thesis by Witness, FolSemanticPriorDef;
+end;
+
+:: Use the full clause at n, including all alternative witnesses. Produce
+:: an actual read at the next cut for either outcome of that search.
+theorem ModelConstructedChild:
+  for D, G, P, E, H, n, d, t, C, g, b being set st
+    eval_space(D, G, d, C) & fol_environment(D, G, d, g, b) &
+    fol_value(E, n, fol_judgement(fol_one, d, t))
+  holds ex V being set st V = eval_extension(D, P, E, H, n, d, t, C) &
+    (eval_clause(D, P, E, H, n, d, g, b, t) implies
+      fol_semantic_prior(E, pilot_push(H, n, V), pilot_succ(n), fol_one, d, t, g, b, fol_one)) &
+    (not eval_clause(D, P, E, H, n, d, g, b, t) implies
+      fol_semantic_prior(E, pilot_push(H, n, V), pilot_succ(n), fol_one, d, t, g, b, fol_zero))
+proof
+  let D, G, P, E, H, n, d, t, C, g, b be set;
+  assume Input: eval_space(D, G, d, C) & fol_environment(D, G, d, g, b) &
+    fol_value(E, n, fol_judgement(fol_one, d, t));
+  Syntax: fol_value(E, n, fol_judgement(fol_one, d, t))
+  proof
+    thus thesis by Input;
+  end;
+  Code: (lib_code(g, b) in C iff eval_environment(lib_code(g, b), D, G, d))
+  proof
+    thus thesis by Input, EvalSpaceDef;
+  end;
+  Decode: (eval_environment(lib_code(g, b), D, G, d) iff fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by EvalEnvironmentDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Key: (fol_pair(g, b) in C)
+  proof
+    Same: (fol_pair(g, b) in C iff lib_code(g, b) in C)
+    proof
+      thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    thus thesis by Same, Code, Decode, Input;
+  end;
+  Lookup: (fol_pair(g, b) in eval_extension(D, P, E, H, n, d, t, C) iff
+    fol_pair(g, b) in C & eval_clause(D, P, E, H, n, d, g, b, t))
+  proof
+    thus thesis by EvalExtensionLookup;
+  end;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  TrueRead: (fol_table_value(eval_extension(D, P, E, H, n, d, t, C), fol_one, g, b, fol_one) iff
+    fol_pair(g, b) in eval_extension(D, P, E, H, n, d, t, C))
+  proof
+    thus thesis by Distinct, FolTableValueDef;
+  end;
+  TrueRule: ((fol_value(E, n, fol_judgement(fol_one, d, t)) &
+    fol_table_value(eval_extension(D, P, E, H, n, d, t, C), fol_one, g, b, fol_one)) implies
+    fol_semantic_prior(E, pilot_push(H, n, eval_extension(D, P, E, H, n, d, t, C)),
+      pilot_succ(n), fol_one, d, t, g, b, fol_one))
+  proof
+    thus thesis by ModelWrittenPrior;
+  end;
+  TruePrior: (eval_clause(D, P, E, H, n, d, g, b, t) implies
+    fol_semantic_prior(E, pilot_push(H, n, eval_extension(D, P, E, H, n, d, t, C)),
+      pilot_succ(n), fol_one, d, t, g, b, fol_one))
+  proof
+    thus thesis by Key, Lookup, Syntax, TrueRead, TrueRule;
+  end;
+  FalseRead: (fol_table_value(eval_extension(D, P, E, H, n, d, t, C), fol_one, g, b, fol_zero) iff
+    not fol_pair(g, b) in eval_extension(D, P, E, H, n, d, t, C))
+  proof
+    thus thesis by Distinct, FolTableValueDef;
+  end;
+  FalseRule: ((fol_value(E, n, fol_judgement(fol_one, d, t)) &
+    fol_table_value(eval_extension(D, P, E, H, n, d, t, C), fol_one, g, b, fol_zero)) implies
+    fol_semantic_prior(E, pilot_push(H, n, eval_extension(D, P, E, H, n, d, t, C)),
+      pilot_succ(n), fol_one, d, t, g, b, fol_zero))
+  proof
+    thus thesis by ModelWrittenPrior;
+  end;
+  FalsePrior: (not eval_clause(D, P, E, H, n, d, g, b, t) implies
+    fol_semantic_prior(E, pilot_push(H, n, eval_extension(D, P, E, H, n, d, t, C)),
+      pilot_succ(n), fol_one, d, t, g, b, fol_zero))
+  proof
+    thus thesis by Key, Lookup, Syntax, FalseRead, FalseRule;
+  end;
+  take eval_extension(D, P, E, H, n, d, t, C);
+  thus thesis by TruePrior, FalsePrior;
+end;
+
+:: Only the right syntax prior is needed. A single left read determines
+:: the complete right search, including every duplicate occurrence.
+theorem ModelRightSearch:
+  for E, H, i, F, J, R, k, d, p, g, b, x, y being set st
+    model_formula_rows(E, H, i, F, J, k, d, p, g, b) &
+    fol_sequence(J, R) & fol_subset(k, R) & fol_prior(F, k, fol_one, d, p) &
+    fol_semantic_prior(E, H, i, fol_one, d, p, g, b, x)
+  holds (fol_semantic_prior(F, J, k, fol_one, d, p, g, b, y) iff x = y)
+proof
+  let E, H, i, F, J, R, k, d, p, g, b, x, y be set;
+  assume Input: model_formula_rows(E, H, i, F, J, k, d, p, g, b) &
+    fol_sequence(J, R) & fol_subset(k, R) & fol_prior(F, k, fol_one, d, p) &
+    fol_semantic_prior(E, H, i, fol_one, d, p, g, b, x);
+  Left: fol_semantic_prior(E, H, i, fol_one, d, p, g, b, x)
+  proof
+    thus thesis by Input;
+  end;
+  Law: (model_formula_rows(E, H, i, F, J, k, d, p, g, b) implies
+    model_formula_values(E, H, i, F, J, k, d, p, g, b))
+  proof
+    thus thesis by ModelFormulaOccurrenceAgreement;
+  end;
+  Compare: model_formula_values(E, H, i, F, J, k, d, p, g, b)
+  proof
+    thus thesis by Input, Law;
+  end;
+  Forward: (fol_semantic_prior(F, J, k, fol_one, d, p, g, b, y) implies x = y)
+  proof
+    assume Right: fol_semantic_prior(F, J, k, fol_one, d, p, g, b, y);
+    thus thesis by Left, Right, Compare, ModelFormulaValuesDef;
+  end;
+  Backward: (x = y implies fol_semantic_prior(F, J, k, fol_one, d, p, g, b, y))
+  proof
+    assume Equal: x = y;
+    Source: (fol_sequence(J, R) & fol_subset(k, R) & fol_prior(F, k, fol_one, d, p))
+    proof
+      thus thesis by Input;
+    end;
+    Rule: ((fol_sequence(J, R) & fol_subset(k, R) & fol_prior(F, k, fol_one, d, p))
+      implies model_formula_covered(F, J, k, d, p))
+    proof
+      thus thesis by ModelChildCoverage;
+    end;
+    Covered: model_formula_covered(F, J, k, d, p)
+    proof
+      thus thesis by Source, Rule;
+    end;
+    Read: (model_formula_covered(F, J, k, d, p) implies
+      model_formula_available(F, J, k, d, p, g, b))
+    proof
+      thus thesis by ModelCoveredFormulaRead;
+    end;
+    Found: model_formula_available(F, J, k, d, p, g, b)
+    proof
+      thus thesis by Covered, Read;
+    end;
+    Each: (for w being set st w in fol_two holds
+      fol_semantic_prior(F, J, k, fol_one, d, p, g, b, w) implies
+      fol_semantic_prior(F, J, k, fol_one, d, p, g, b, y))
+    proof
+      let w be set;
+      assume Bit: w in fol_two;
+      assume Other: fol_semantic_prior(F, J, k, fol_one, d, p, g, b, w);
+      Same: (x = w)
+      proof
+        thus thesis by Left, Other, Compare, ModelFormulaValuesDef;
+      end;
+      Witness: (ex z being set st z = y & fol_semantic_prior(F, J, k, fol_one, d, p, g, b, z))
+      proof
+        take w;
+        thus thesis by Same, Equal, Other;
+      end;
+      thus thesis by Witness;
+    end;
+    thus thesis by Found, Each, ModelFormulaAvailableDef;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+:: Read the tag and payload of a negation through the same library
+:: code used to separate the truth extension.
+theorem ModelNegationCode:
+  for p, h, x being set st fol_not(p) = fol_pair(h, x)
+  holds fol_tag_not = h & p = x
+proof
+  let p, h, x be set;
+  assume Input: fol_not(p) = fol_pair(h, x);
+  Pair: (ex y being set st y = fol_pair(fol_tag_not, p) & y = fol_pair(h, x))
+  proof
+    take fol_not(p);
+    thus thesis by Input, FolNotDef;
+  end;
+  Same: (fol_pair(fol_tag_not, p) = fol_pair(h, x))
+  proof
+    thus thesis by Pair;
+  end;
+  First: (fol_pair(fol_tag_not, p) in
+    lib_members(lib_code(fol_tag_not, p), lib_code(fol_tag_not, p)))
+  proof
+    thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Other: (ex y being set st y = fol_pair(h, x) &
+    y in lib_members(lib_code(fol_tag_not, p), lib_code(fol_tag_not, p)))
+  proof
+    take fol_pair(h, x);
+    thus thesis by Same, First;
+  end;
+  thus thesis by Other, LibCodeDef, LibMembersDef, FolPairDef;
+end;
+
+:: The complete existential binary disjunct of EvalClauseDef.
+definition
+  let E, H, i, d, g, b, t be set;
+  private pred ModelBinaryHitDef: model_binary_hit(E, H, i, d, g, b, t) means
+    ex p, q, v, w being set st
+      fol_semantic_prior(E, H, i, fol_one, d, p, g, b, v) &
+      fol_semantic_prior(E, H, i, fol_one, d, q, g, b, w) &
+      ((t = fol_and(p, q) & v = fol_one & w = fol_one) or
+       (t = fol_or(p, q) & (v = fol_one or w = fol_one)) or
+       (t = fol_imp(p, q) & (v = fol_zero or w = fol_one)) or
+       (t = fol_iff(p, q) & v = w));
+end;
+
+:: The other operand is still required when p decides the test. Recover its
+:: witness from the syntax prior and the history, without prescribing
+:: its truth value or choosing an occurrence in advance.
+theorem ModelDecidingLeft:
+  for E, H, L, i, d, p, q, g, b, t, x being set st
+    fol_sequence(H, L) & fol_subset(i, L) & fol_prior(E, i, fol_one, d, q) &
+    fol_semantic_prior(E, H, i, fol_one, d, p, g, b, x) &
+    ((t = fol_or(p, q) & x = fol_one) or (t = fol_imp(p, q) & x = fol_zero))
+  holds model_binary_hit(E, H, i, d, g, b, t)
+proof
+  let E, H, L, i, d, p, q, g, b, t, x be set;
+  assume Input: fol_sequence(H, L) & fol_subset(i, L) & fol_prior(E, i, fol_one, d, q) &
+    fol_semantic_prior(E, H, i, fol_one, d, p, g, b, x) &
+    ((t = fol_or(p, q) & x = fol_one) or (t = fol_imp(p, q) & x = fol_zero));
+  Source: (fol_sequence(H, L) & fol_subset(i, L) & fol_prior(E, i, fol_one, d, q))
+  proof
+    thus thesis by Input;
+  end;
+  Rule: ((fol_sequence(H, L) & fol_subset(i, L) & fol_prior(E, i, fol_one, d, q))
+    implies model_formula_covered(E, H, i, d, q))
+  proof
+    thus thesis by ModelChildCoverage;
+  end;
+  Covered: model_formula_covered(E, H, i, d, q)
+  proof
+    thus thesis by Source, Rule;
+  end;
+  Read: (model_formula_covered(E, H, i, d, q) implies
+    model_formula_available(E, H, i, d, q, g, b))
+  proof
+    thus thesis by ModelCoveredFormulaRead;
+  end;
+  Found: model_formula_available(E, H, i, d, q, g, b)
+  proof
+    thus thesis by Covered, Read;
+  end;
+  Each: (for w being set st w in fol_two holds
+    fol_semantic_prior(E, H, i, fol_one, d, q, g, b, w) implies
+    model_binary_hit(E, H, i, d, g, b, t))
+  proof
+    let w be set;
+    assume Bit: w in fol_two;
+    assume Right: fol_semantic_prior(E, H, i, fol_one, d, q, g, b, w);
+    Witness: (ex a, c, v, z being set st
+      fol_semantic_prior(E, H, i, fol_one, d, a, g, b, v) &
+      fol_semantic_prior(E, H, i, fol_one, d, c, g, b, z) &
+      ((t = fol_and(a, c) & v = fol_one & z = fol_one) or
+       (t = fol_or(a, c) & (v = fol_one or z = fol_one)) or
+       (t = fol_imp(a, c) & (v = fol_zero or z = fol_one)) or
+       (t = fol_iff(a, c) & v = z)))
+    proof
+      take p, q, x, w;
+      thus thesis by Input, Right;
+    end;
+    thus thesis by Witness, ModelBinaryHitDef;
+  end;
+  thus thesis by Found, Each, ModelFormulaAvailableDef;
+end;
+
+:: A true consequent decides implication. A true second disjunct also
+:: suffices. In either case the first read must still exist.
+theorem ModelDecidingRight:
+  for E, H, L, i, d, p, q, g, b, t being set st
+    fol_sequence(H, L) & fol_subset(i, L) & fol_prior(E, i, fol_one, d, p) &
+    fol_semantic_prior(E, H, i, fol_one, d, q, g, b, fol_one) &
+    (t = fol_or(p, q) or t = fol_imp(p, q))
+  holds model_binary_hit(E, H, i, d, g, b, t)
+proof
+  let E, H, L, i, d, p, q, g, b, t be set;
+  assume Input: fol_sequence(H, L) & fol_subset(i, L) & fol_prior(E, i, fol_one, d, p) &
+    fol_semantic_prior(E, H, i, fol_one, d, q, g, b, fol_one) &
+    (t = fol_or(p, q) or t = fol_imp(p, q));
+  Source: (fol_sequence(H, L) & fol_subset(i, L) & fol_prior(E, i, fol_one, d, p))
+  proof
+    thus thesis by Input;
+  end;
+  Rule: ((fol_sequence(H, L) & fol_subset(i, L) & fol_prior(E, i, fol_one, d, p))
+    implies model_formula_covered(E, H, i, d, p))
+  proof
+    thus thesis by ModelChildCoverage;
+  end;
+  Covered: model_formula_covered(E, H, i, d, p)
+  proof
+    thus thesis by Source, Rule;
+  end;
+  Read: (model_formula_covered(E, H, i, d, p) implies
+    model_formula_available(E, H, i, d, p, g, b))
+  proof
+    thus thesis by ModelCoveredFormulaRead;
+  end;
+  Found: model_formula_available(E, H, i, d, p, g, b)
+  proof
+    thus thesis by Covered, Read;
+  end;
+  Each: (for w being set st w in fol_two holds
+    fol_semantic_prior(E, H, i, fol_one, d, p, g, b, w) implies
+    model_binary_hit(E, H, i, d, g, b, t))
+  proof
+    let w be set;
+    assume Bit: w in fol_two;
+    assume LeftRead: fol_semantic_prior(E, H, i, fol_one, d, p, g, b, w);
+    Witness: (ex a, c, v, z being set st
+      fol_semantic_prior(E, H, i, fol_one, d, a, g, b, v) &
+      fol_semantic_prior(E, H, i, fol_one, d, c, g, b, z) &
+      ((t = fol_and(a, c) & v = fol_one & z = fol_one) or
+       (t = fol_or(a, c) & (v = fol_one or z = fol_one)) or
+       (t = fol_imp(a, c) & (v = fol_zero or z = fol_one)) or
+       (t = fol_iff(a, c) & v = z)))
+    proof
+      take p, q, w, fol_one;
+      thus thesis by Input, LeftRead;
+    end;
+    thus thesis by Witness, ModelBinaryHitDef;
+  end;
+  thus thesis by Found, Each, ModelFormulaAvailableDef;
+end;
+
+:: The two argument searches bind their lengths independently.
+theorem ModelArgumentLength:
+  for D, E, H, i, F, J, k, d, g, b, a, n, m, r, s being set st
+    fol_semantic_args(D, E, H, i, d, g, b, a, n, r) &
+    fol_semantic_args(D, F, J, k, d, g, b, a, m, s)
+  holds n = m
+proof
+  let D, E, H, i, F, J, k, d, g, b, a, n, m, r, s be set;
+  assume Input: fol_semantic_args(D, E, H, i, d, g, b, a, n, r) &
+    fol_semantic_args(D, F, J, k, d, g, b, a, m, s);
+  Lists: (fol_sequence(a, n) & fol_sequence(a, m))
+  proof
+    thus thesis by Input, FolSemanticArgsDef;
+  end;
+  Law: ((fol_sequence(a, n) & fol_sequence(a, m)) implies n = m)
+  proof
+    thus thesis by PcSequenceLengthUnique;
+  end;
+  Common: (ex x being set st x = n & x = m)
+  proof
+    take n;
+    thus thesis by Lists, Law;
+  end;
+  thus thesis by Common;
+end;
+
+:: The competing code may initially have any tag and any pair payload.
+theorem ModelAtomicCode:
+  for p, a, h, q, c being set st fol_atom(p, a) = fol_pair(h, fol_pair(q, c))
+  holds h = fol_tag_atom & p = q & a = c
+proof
+  let p, a, h, q, c be set;
+  assume Input: fol_atom(p, a) = fol_pair(h, fol_pair(q, c));
+  Pair: (ex y being set st y = fol_pair(fol_tag_atom, fol_pair(p, a)) &
+    y = fol_pair(h, fol_pair(q, c)))
+  proof
+    take fol_atom(p, a);
+    thus thesis by Input, FolAtomDef;
+  end;
+  Same: (fol_pair(fol_tag_atom, fol_pair(p, a)) = fol_pair(h, fol_pair(q, c)))
+  proof
+    thus thesis by Pair;
+  end;
+  First: (fol_pair(fol_tag_atom, fol_pair(p, a)) in
+    lib_members(lib_code(fol_tag_atom, fol_pair(p, a)), lib_code(fol_tag_atom, fol_pair(p, a))))
+  proof
+    thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Other: (ex y being set st y = fol_pair(h, fol_pair(q, c)) &
+    y in lib_members(lib_code(fol_tag_atom, fol_pair(p, a)), lib_code(fol_tag_atom, fol_pair(p, a))))
+  proof
+    take fol_pair(h, fol_pair(q, c));
+    thus thesis by Same, First;
+  end;
+  Payload: (fol_tag_atom = h & fol_pair(p, a) = fol_pair(q, c))
+  proof
+    thus thesis by Other, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Left: (fol_pair(p, a) in lib_members(lib_code(p, a), lib_code(p, a)))
+  proof
+    thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Right: (ex y being set st y = fol_pair(q, c) &
+    y in lib_members(lib_code(p, a), lib_code(p, a)))
+  proof
+    take fol_pair(q, c);
+    thus thesis by Payload, Left;
+  end;
+  Fields: (p = q & a = c)
+  proof
+    thus thesis by Right, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  thus thesis by Payload, Fields;
+end;
+
+:: Strengthen ModelAtomicComparison (model_atomic_tables.miz 229-316).
+:: Only the atom is shared. Recover both fields, the length, the
+:: computed argument tuple and the extension before testing either bit.
+theorem ModelAtomicCompetitor:
+  for C, D, G, E, H, i, F, J, k, d, g, b, a, n, m, s, P, A, p, T, W, q, c, t being set st
+    eval_space(D, G, d, C) & model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & model_children(E, i, d, a, n) &
+    model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+    t = fol_atom(p, a) & t = fol_atom(q, c) &
+    fol_semantic_args(D, F, J, k, d, g, b, c, m, s) &
+    fol_graph(P, A) & fol_value(P, p, T) & fol_value(P, q, W)
+  holds ex V being set st V = atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T) &
+    model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) = s &
+    p = q & a = c & n = m & T = W & (fol_pair(g, b) in V iff s in W) &
+    (fol_table_value(V, fol_one, g, b, fol_one) iff s in W) &
+    (fol_table_value(V, fol_one, g, b, fol_zero) iff not s in W)
+proof
+  let C, D, G, E, H, i, F, J, k, d, g, b, a, n, m, s, P, A, p, T, W, q, c, t be set;
+  assume Input: eval_space(D, G, d, C) & model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & model_children(E, i, d, a, n) &
+    model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+    t = fol_atom(p, a) & t = fol_atom(q, c) &
+    fol_semantic_args(D, F, J, k, d, g, b, c, m, s) &
+    fol_graph(P, A) & fol_value(P, p, T) & fol_value(P, q, W);
+  Syntax: (fol_atom(p, a) = fol_atom(q, c))
+  proof
+    thus thesis by Input;
+  end;
+  Code: (ex y being set st y = fol_atom(p, a) & y = fol_pair(fol_tag_atom, fol_pair(q, c)))
+  proof
+    take fol_atom(q, c);
+    thus thesis by Syntax, FolAtomDef;
+  end;
+  SameCode: (fol_atom(p, a) = fol_pair(fol_tag_atom, fol_pair(q, c)))
+  proof
+    thus thesis by Code;
+  end;
+  Decode: (fol_atom(p, a) = fol_pair(fol_tag_atom, fol_pair(q, c)) implies
+    fol_tag_atom = fol_tag_atom & p = q & a = c)
+  proof
+    thus thesis by ModelAtomicCode;
+  end;
+  Fields: (p = q & a = c)
+  proof
+    thus thesis by SameCode, Decode;
+  end;
+  Competitor: (fol_semantic_args(D, F, J, k, d, g, b, c, m, s) & fol_value(P, q, W))
+  proof
+    thus thesis by Input;
+  end;
+  Aligned: (ex u, z being set st u = p & z = a &
+    fol_semantic_args(D, F, J, k, d, g, b, z, m, s) & fol_value(P, u, W))
+  proof
+    take q, c;
+    thus thesis by Fields, Competitor;
+  end;
+  Coverage: (model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, i, d, a, n))
+  proof
+    thus thesis by Input;
+  end;
+  Construct: ((model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, i, d, a, n)) implies fol_semantic_args(D, E, H, i, d, g, b, a, n,
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)))
+  proof
+    thus thesis by ModelConstructArguments;
+  end;
+  Args: fol_semantic_args(D, E, H, i, d, g, b, a, n,
+    model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n))
+  proof
+    thus thesis by Coverage, Construct;
+  end;
+  Other: fol_semantic_args(D, F, J, k, d, g, b, a, m, s)
+  proof
+    thus thesis by Aligned;
+  end;
+  Length: ((fol_semantic_args(D, E, H, i, d, g, b, a, n,
+    model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)) &
+    fol_semantic_args(D, F, J, k, d, g, b, a, m, s)) implies n = m)
+  proof
+    thus thesis by ModelArgumentLength;
+  end;
+  Same: (n = m)
+  proof
+    thus thesis by Args, Other, Length;
+  end;
+  Right: (ex j being set st j = n & fol_semantic_args(D, F, J, k, d, g, b, a, j, s))
+  proof
+    take m;
+    thus thesis by Other, Same;
+  end;
+  Data: (model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n,
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)) &
+    fol_semantic_args(D, F, J, k, d, g, b, a, n, s))
+  proof
+    thus thesis by Input, Args, Right;
+  end;
+  Rule: ((model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n,
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)) &
+    fol_semantic_args(D, F, J, k, d, g, b, a, n, s)) implies
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) = s)
+  proof
+    thus thesis by ModelSemanticArgsAgreement;
+  end;
+  Tuple: (model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) = s)
+  proof
+    thus thesis by Data, Rule;
+  end;
+  Lookups: (fol_graph(P, A) & fol_value(P, p, T) & fol_value(P, p, W))
+  proof
+    thus thesis by Input, Aligned;
+  end;
+  Functionality: (fol_graph(P, A) implies (fol_value(P, p, T) implies p in A) &
+    ((fol_value(P, p, T) & fol_value(P, p, W)) implies T = W))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Extension: (T = W)
+  proof
+    thus thesis by Lookups, Functionality;
+  end;
+  Truth: (model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) in T iff s in W)
+  proof
+    thus thesis by Tuple, Extension;
+  end;
+  Key: (eval_space(D, G, d, C) & fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by Input;
+  end;
+  Member: (fol_pair(g, b) in atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T)
+    iff model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) in T)
+  proof
+    Lookup: (eval_space(D, G, d, C) implies
+      (fol_pair(g, b) in atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T)
+        iff fol_environment(D, G, d, g, b) &
+          model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n) in T))
+    proof
+      thus thesis by ModelAtomicLookup;
+    end;
+    thus thesis by Key, Lookup;
+  end;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  One: (fol_table_value(atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T),
+    fol_one, g, b, fol_one) iff fol_pair(g, b) in
+      atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T))
+  proof
+    thus thesis by Distinct, FolTableValueDef;
+  end;
+  Zero: (fol_table_value(atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T),
+    fol_one, g, b, fol_zero) iff not fol_pair(g, b) in
+      atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T))
+  proof
+    thus thesis by Distinct, FolTableValueDef;
+  end;
+  take atomic_table(C, D, model_indices(E, i, d, a, n), H, i, n, T);
+  thus thesis by Fields, Tuple, Same, Extension, Truth, Member, One, Zero;
+end;
+
+
+:: Neither tuple is selected here. Apply this inside two arbitrary
+:: atomic searches, including when H and J extend past the current rows.
+theorem ModelAtomicChoices:
+  for D, G, E, H, i, F, J, k, d, g, b, t, P, A, p, a, n, r, T, q, c, m, s, W being set st
+    model_inputs(D, G, E, H, i, F, J, k) &
+    fol_environment(D, G, d, g, b) & fol_graph(P, A) &
+    t = fol_atom(p, a) & fol_value(P, p, T) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n, r) &
+    t = fol_atom(q, c) & fol_value(P, q, W) &
+    fol_semantic_args(D, F, J, k, d, g, b, c, m, s)
+  holds p = q & a = c & n = m & r = s & T = W &
+    (r in T iff s in W) & (not r in T iff not s in W)
+proof
+  let D, G, E, H, i, F, J, k, d, g, b, t, P, A, p, a, n, r, T, q, c, m, s, W be set;
+  assume Input: model_inputs(D, G, E, H, i, F, J, k) &
+    fol_environment(D, G, d, g, b) & fol_graph(P, A) &
+    t = fol_atom(p, a) & fol_value(P, p, T) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n, r) &
+    t = fol_atom(q, c) & fol_value(P, q, W) &
+    fol_semantic_args(D, F, J, k, d, g, b, c, m, s);
+  Earlier: model_inputs(D, G, E, H, i, F, J, k)
+  proof
+    thus thesis by Input;
+  end;
+  Env: fol_environment(D, G, d, g, b)
+  proof
+    thus thesis by Input;
+  end;
+  At: (fol_environment(D, G, d, g, b) &
+    (fol_environment(D, G, d, g, b) implies model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+      model_formula_rows(E, H, i, F, J, k, d, t, g, b)))
+  proof
+    thus thesis by Earlier, Env, ModelInputsDef;
+  end;
+  Strict: model_prior_agreement(E, H, i, F, J, k, d, g, b)
+  proof
+    thus thesis by At;
+  end;
+  Syntax: (fol_atom(p, a) = fol_atom(q, c))
+  proof
+    thus thesis by Input;
+  end;
+  Code: (ex y being set st y = fol_atom(p, a) & y = fol_pair(fol_tag_atom, fol_pair(q, c)))
+  proof
+    take fol_atom(q, c);
+    thus thesis by Syntax, FolAtomDef;
+  end;
+  SameCode: (fol_atom(p, a) = fol_pair(fol_tag_atom, fol_pair(q, c)))
+  proof
+    thus thesis by Code;
+  end;
+  Decode: (fol_atom(p, a) = fol_pair(fol_tag_atom, fol_pair(q, c)) implies
+    fol_tag_atom = fol_tag_atom & p = q & a = c)
+  proof
+    thus thesis by ModelAtomicCode;
+  end;
+  Fields: (p = q & a = c)
+  proof
+    thus thesis by SameCode, Decode;
+  end;
+  Competitor: (fol_semantic_args(D, F, J, k, d, g, b, c, m, s) & fol_value(P, q, W))
+  proof
+    thus thesis by Input;
+  end;
+  Aligned: (ex u, z being set st u = p & z = a &
+    fol_semantic_args(D, F, J, k, d, g, b, z, m, s) & fol_value(P, u, W))
+  proof
+    take q, c;
+    thus thesis by Fields, Competitor;
+  end;
+  Args: fol_semantic_args(D, E, H, i, d, g, b, a, n, r)
+  proof
+    thus thesis by Input;
+  end;
+  Other: fol_semantic_args(D, F, J, k, d, g, b, a, m, s)
+  proof
+    thus thesis by Aligned;
+  end;
+  Length: ((fol_semantic_args(D, E, H, i, d, g, b, a, n, r) &
+    fol_semantic_args(D, F, J, k, d, g, b, a, m, s)) implies n = m)
+  proof
+    thus thesis by ModelArgumentLength;
+  end;
+  Same: (n = m)
+  proof
+    thus thesis by Args, Other, Length;
+  end;
+  Right: (ex j being set st j = n & fol_semantic_args(D, F, J, k, d, g, b, a, j, s))
+  proof
+    take m;
+    thus thesis by Other, Same;
+  end;
+  Data: (model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n, r) &
+    fol_semantic_args(D, F, J, k, d, g, b, a, n, s))
+  proof
+    thus thesis by Strict, Args, Right;
+  end;
+  Rule: ((model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n, r) &
+    fol_semantic_args(D, F, J, k, d, g, b, a, n, s)) implies r = s)
+  proof
+    thus thesis by ModelSemanticArgsAgreement;
+  end;
+  Tuple: (r = s)
+  proof
+    thus thesis by Data, Rule;
+  end;
+  Lookups: (fol_graph(P, A) & fol_value(P, p, T) & fol_value(P, p, W))
+  proof
+    thus thesis by Input, Aligned;
+  end;
+  Functionality: (fol_graph(P, A) implies (fol_value(P, p, T) implies p in A) &
+    ((fol_value(P, p, T) & fol_value(P, p, W)) implies T = W))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Extension: (T = W)
+  proof
+    thus thesis by Lookups, Functionality;
+  end;
+  Truth: (r in T iff s in W)
+  proof
+    thus thesis by Tuple, Extension;
+  end;
+  thus thesis by Fields, Same, Tuple, Extension, Truth;
+end;
