@@ -1,0 +1,268 @@
+:: #60 T6. SubsetTrans 32207. O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§14.4, 16.2–5, 20.1.4, 20.4.2.
+import formal.fol.syntax as FolSyntax, formal.source.syntax, formal.source.parsing;
+import .leaves, .rows, .tables, .binding;
+
+:: Name the negative existential from PcGetValue. Its proof at the
+:: program point remains an obligation.
+definition
+  let N, t be set;
+  pred PilotNoConflictDef: pilot_no_conflict(N, t) means
+    not (ex v, w being set st (fol_value N, t, v) & (fol_value N, t, w) & v <> w);
+end;
+
+theorem PilotActualGet:
+  for N, t, a being set st (fol_value N, t, a) & (pilot_no_conflict N, t)
+  holds pc_get(N, t) = a
+  by PcGetValue, PilotNoConflictDef;
+
+theorem PilotStoredRead:
+  for N, n, t, a being set st (fol_sequence N, n) & t in n &
+    (fol_value N, t, a) & (pilot_no_conflict N, t)
+  holds (pilot_type_read N, n, t, pc_get(N, t))
+proof
+  let N, n, t, a be set;
+  assume Input: (fol_sequence N, n) & t in n & (fol_value N, t, a) & (pilot_no_conflict N, t);
+  Lookup: ((fol_value N, t, a) & (pilot_no_conflict N, t) implies pc_get(N, t) = a)
+  proof
+    thus thesis by PilotActualGet;
+  end;
+  Read: (ex u being set st u = pc_get(N, t) & (pilot_type_read N, n, t, u))
+  proof
+    take a;
+    thus thesis by Lookup, Input, PilotTypeReadDef;
+  end;
+  thus thesis by Read;
+end;
+
+:: Read the row stored by either arm of PilotTypeDataDef.
+theorem PilotSequenceRead:
+  for N, n, t, b, v, site, S being set st (fol_sequence N, n) & t in n &
+    (pilot_no_conflict N, t) & (pilot_type_data N, t, b, v, site, S)
+  holds (pilot_type_read N, n, t, pc_get(N, t))
+proof
+  let N, n, t, b, v, site, S be set;
+  assume Input: (fol_sequence N, n) & t in n & (pilot_no_conflict N, t) &
+    (pilot_type_data N, t, b, v, site, S);
+  Bare: ((fol_sequence N, n) & t in n &
+    (fol_value N, t, src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero)) &
+    (pilot_no_conflict N, t) implies (pilot_type_read N, n, t, pc_get(N, t)))
+  proof
+    thus thesis by PilotStoredRead;
+  end;
+  Named: ((fol_sequence N, n) & t in n &
+    (fol_value N, t, src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S)) &
+    (pilot_no_conflict N, t) implies (pilot_type_read N, n, t, pc_get(N, t)))
+  proof
+    thus thesis by PilotStoredRead;
+  end;
+  Row: ((fol_value N, t, src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero)) or
+    (fol_value N, t, src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S)))
+  proof
+    thus thesis by Input, PilotTypeDataDef;
+  end;
+  Guard: ((fol_sequence N, n) & t in n & (pilot_no_conflict N, t))
+  proof
+    thus thesis by Input;
+  end;
+  Read: (ex u being set st u = pc_get(N, t) & (pilot_type_read N, n, t, u))
+  proof
+    take pc_get(N, t);
+    thus thesis by Guard, Row, Bare, Named;
+  end;
+  thus thesis by Read;
+end;
+
+:: The three selectors in PcTagDef are evaluated on successive suffixes.
+theorem PilotNestedTag:
+  for z, x, y, k being set st pc_right(z) = x & pc_right(x) = y & pc_left(y) = k
+  holds pc_tag(z) = k
+  by PcTagDef;
+
+theorem PilotTagPair:
+  for q, b, k, d being set holds pc_tag(fol_pair(q, fol_pair(b, fol_pair(k, d)))) = k
+proof
+  let q, b, k, d be set;
+  First: (pc_right(fol_pair(q, fol_pair(b, fol_pair(k, d)))) = fol_pair(b, fol_pair(k, d)))
+  proof
+    thus thesis by PcRightValue;
+  end;
+  Second: (pc_right(fol_pair(b, fol_pair(k, d))) = fol_pair(k, d))
+  proof
+    thus thesis by PcRightValue;
+  end;
+  Tag: (pc_left(fol_pair(k, d)) = k)
+  proof
+    thus thesis by PcLeftValue;
+  end;
+  Path: (pc_right(fol_pair(q, fol_pair(b, fol_pair(k, d)))) = fol_pair(b, fol_pair(k, d)) &
+    pc_right(fol_pair(b, fol_pair(k, d))) = fol_pair(k, d) & pc_left(fol_pair(k, d)) = k
+    implies pc_tag(fol_pair(q, fol_pair(b, fol_pair(k, d)))) = k)
+  proof
+    thus thesis by PilotNestedTag;
+  end;
+  Result: (ex u being set st u = k & pc_tag(fol_pair(q, fol_pair(b, fol_pair(k, d)))) = u)
+  proof
+    take k;
+    thus thesis by First, Second, Tag, Path;
+  end;
+  thus thesis by Result;
+end;
+
+theorem PilotNodeTag:
+  for q, b, k, A, C, d being set holds pc_tag(src_node(q, b, k, A, C, d)) = k
+proof
+  let q, b, k, A, C, d be set;
+  Field: (pc_tag(fol_pair(q, fol_pair(b, fol_pair(k, fol_pair(A, fol_pair(C, d)))))) = k)
+  proof
+    thus thesis by PilotTagPair;
+  end;
+  Node: (ex z being set st z = src_node(q, b, k, A, C, d) & pc_tag(z) = k)
+  proof
+    take fol_pair(q, fol_pair(b, fol_pair(k, fol_pair(A, fol_pair(C, d)))));
+    thus thesis by Field, SrcNodeDef;
+  end;
+  thus thesis by Node;
+end;
+
+theorem PilotReadProjection:
+  for z, b, v, S being set holds (pilot_type_projection z, b, v, S, pc_tag(z))
+proof
+  let z, b, v, S be set;
+  Bare: (pc_tag(src_node(src_type, b, src_object, src_seq1(v), fol_zero, fol_zero)) = src_object)
+  proof
+    thus thesis by PilotNodeTag;
+  end;
+  Named: (pc_tag(src_node(src_type, b, src_notation, src_seq1(v), fol_zero, S)) = src_notation)
+  proof
+    thus thesis by PilotNodeTag;
+  end;
+  Projected: (ex k being set st k = pc_tag(z) & (pilot_type_projection z, b, v, S, k))
+  proof
+    take pc_tag(z);
+    thus thesis by Bare, Named, PilotTypeProjectionDef;
+  end;
+  thus thesis by Projected;
+end;
+
+:: Use the same table, key and returned node in all three premises.
+theorem PilotClassifyRead:
+  for N, n, t, b, v, site, S being set st
+    (fol_sequence N, n) & t in n & (pilot_no_conflict N, t) & (pilot_type_data N, t, b, v, site, S)
+  holds pc_tag(pc_get(N, t)) = src_object or pc_tag(pc_get(N, t)) = src_notation
+proof
+  let N, n, t, b, v, site, S be set;
+  assume Input: (fol_sequence N, n) & t in n & (pilot_no_conflict N, t) &
+    (pilot_type_data N, t, b, v, site, S);
+  Lookup: ((fol_sequence N, n) & t in n & (pilot_no_conflict N, t) & (pilot_type_data N, t, b, v, site, S)
+    implies (pilot_type_read N, n, t, pc_get(N, t)))
+  proof
+    thus thesis by PilotSequenceRead;
+  end;
+  Projection: (pilot_type_projection pc_get(N, t), b, v, S, pc_tag(pc_get(N, t)))
+  proof
+    thus thesis by PilotReadProjection;
+  end;
+  Facts: ((pilot_type_data N, t, b, v, site, S) & (pilot_type_read N, n, t, pc_get(N, t)) &
+    (pilot_type_projection pc_get(N, t), b, v, S, pc_tag(pc_get(N, t))))
+  proof
+    thus thesis by Input, Lookup, Projection;
+  end;
+  Classify: ((pilot_type_data N, t, b, v, site, S) & (pilot_type_read N, n, t, pc_get(N, t)) &
+    (pilot_type_projection pc_get(N, t), b, v, S, pc_tag(pc_get(N, t))) implies
+    pc_tag(pc_get(N, t)) = src_object or pc_tag(pc_get(N, t)) = src_notation)
+  proof
+    thus thesis by PilotMatchedTag;
+  end;
+  Allowed: (ex k being set st k = pc_tag(pc_get(N, t)) & (k = src_object or k = src_notation))
+  proof
+    take pc_tag(pc_get(N, t));
+    thus thesis by Facts, Classify;
+  end;
+  thus thesis by Allowed;
+end;
+
+:: p0 is the initializer. Only p1 crosses the join and the row assignment.
+theorem PilotClassifiedWrite:
+  for g, a, t, k, tag, o, s, p0, p1, r being set st
+    (k = src_object or k = src_notation) & tag = k & p0 = s &
+    ((tag = src_object & p1 = o) or (tag <> src_object & p1 = p0)) &
+    r = pilot_open_row(g, a, t, p1)
+  holds (pilot_binding g, a, t, k, o, s, r)
+proof
+  let g, a, t, k, tag, o, s, p0, p1, r be set;
+  assume State: (k = src_object or k = src_notation) & tag = k & p0 = s &
+    ((tag = src_object & p1 = o) or (tag <> src_object & p1 = p0)) &
+    r = pilot_open_row(g, a, t, p1);
+  Allowed: (tag = src_object or tag = src_notation)
+  proof
+    thus thesis by State;
+  end;
+  Selected: (p1 in pilot_selection(tag, o, s))
+  proof
+    thus thesis by State, PilotSelectionDef;
+  end;
+  Written: (r in pilot_writes(g, a, t, p1, r))
+  proof
+    thus thesis by State, PilotWritesDef;
+  end;
+  Apply: ((tag = src_object or tag = src_notation) & p1 in pilot_selection(tag, o, s) &
+    r in pilot_writes(g, a, t, p1, r) implies (pilot_binding g, a, t, tag, o, s, r))
+  proof
+    thus thesis by PilotSelectionBinding;
+  end;
+  Bound: (ex u being set st u = tag & (pilot_binding g, a, t, u, o, s, r))
+  proof
+    take tag;
+    thus thesis by Allowed, Selected, Written, Apply;
+  end;
+  thus thesis by State, Bound;
+end;
+
+:: Specialize k to the nested term in the conclusion at 32207.
+theorem PilotReadBinding:
+  for N, n, t, b, v, site, S, g, a, tag, o, s, p0, p1, r being set st
+    (fol_sequence N, n) & t in n & (pilot_no_conflict N, t) & (pilot_type_data N, t, b, v, site, S) &
+    tag = pc_tag(pc_get(N, t)) & p0 = s &
+    ((tag = src_object & p1 = o) or (tag <> src_object & p1 = p0)) &
+    r = pilot_open_row(g, a, t, p1)
+  holds (pilot_binding g, a, t, pc_tag(pc_get(N, t)), o, s, r)
+proof
+  let N, n, t, b, v, site, S, g, a, tag, o, s, p0, p1, r be set;
+  assume Input: (fol_sequence N, n) & t in n & (pilot_no_conflict N, t) &
+    (pilot_type_data N, t, b, v, site, S) & tag = pc_tag(pc_get(N, t)) & p0 = s &
+    ((tag = src_object & p1 = o) or (tag <> src_object & p1 = p0)) &
+    r = pilot_open_row(g, a, t, p1);
+  Data: ((fol_sequence N, n) & t in n & (pilot_no_conflict N, t) & (pilot_type_data N, t, b, v, site, S))
+  proof
+    thus thesis by Input;
+  end;
+  Classify: ((fol_sequence N, n) & t in n & (pilot_no_conflict N, t) &
+    (pilot_type_data N, t, b, v, site, S) implies
+    pc_tag(pc_get(N, t)) = src_object or pc_tag(pc_get(N, t)) = src_notation)
+  proof
+    thus thesis by PilotClassifyRead;
+  end;
+  Allowed: (pc_tag(pc_get(N, t)) = src_object or pc_tag(pc_get(N, t)) = src_notation)
+  proof
+    thus thesis by Data, Classify;
+  end;
+  State: (tag = pc_tag(pc_get(N, t)) & p0 = s &
+    ((tag = src_object & p1 = o) or (tag <> src_object & p1 = p0)) &
+    r = pilot_open_row(g, a, t, p1))
+  proof
+    thus thesis by Input;
+  end;
+  Apply: ((pc_tag(pc_get(N, t)) = src_object or pc_tag(pc_get(N, t)) = src_notation) &
+    tag = pc_tag(pc_get(N, t)) & p0 = s &
+    ((tag = src_object & p1 = o) or (tag <> src_object & p1 = p0)) &
+    r = pilot_open_row(g, a, t, p1) implies (pilot_binding g, a, t, pc_tag(pc_get(N, t)), o, s, r))
+  proof
+    thus thesis by PilotClassifiedWrite;
+  end;
+  Bound: (ex u being set st u = r & (pilot_binding g, a, t, pc_tag(pc_get(N, t)), o, s, u))
+  proof
+    take r;
+    thus thesis by Allowed, State, Apply;
+  end;
+  thus thesis by Bound;
+end;
