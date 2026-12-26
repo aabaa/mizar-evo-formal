@@ -1,0 +1,57 @@
+:: ASSURE-06/v1 (#39), SRC-03/v1. Linked fragment, see registration_upper_bound.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: D is the bounded history itself. Its last state G lies in U, while
+:: the selected facts lie in the smaller carrier enumerated by E.
+theorem RegHistoryLength:
+  for W, p, q, J, U, F, D, k, s, G, E, n being set st
+    reg_history(W, p, q, J, U, F, D, k, s, G) & lib_enumerates(E, n, reg_carrier_diff(U, F))
+  holds reg_growth_bound(D, k, U, F) & (k in n or k = n)
+proof
+  let W, p, q, J, U, F, D, k, s, G, E, n be set;
+  assume Input: reg_history(W, p, q, J, U, F, D, k, s, G) &
+    lib_enumerates(E, n, reg_carrier_diff(U, F));
+  Run: (reg_history(W, p, q, J, U, F, D, k, s, G))
+  proof
+    thus thesis by Input;
+  end;
+  Select: (reg_history(W, p, q, J, U, F, D, k, s, G) implies
+    reg_strict_chain(D, k, s) & reg_chain(D, k, s) & reg_listed(D, k))
+  proof
+    thus thesis by RegHistorySelection;
+  end;
+  Strict: (reg_strict_chain(D, k, s))
+  proof
+    thus thesis by Run, Select;
+  end;
+  Reads: (fol_value(D, fol_zero, F) & fol_value(D, k, G) & fol_subset(G, U))
+  proof
+    thus thesis by Run, RegHistoryDef;
+  end;
+  Growth: ((reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F) &
+    fol_value(D, k, G) & fol_subset(G, U)) implies
+    fol_natural(k) & reg_growth_bound(D, k, U, F))
+  proof
+    thus thesis by RegStrictGrowthBound;
+  end;
+  Constructed: (fol_natural(k) & reg_growth_bound(D, k, U, F))
+  proof
+    thus thesis by Strict, Reads, Growth;
+  end;
+  Target: (lib_enumerates(E, n, reg_carrier_diff(U, F)))
+  proof
+    thus thesis by Input;
+  end;
+  Measure: ((fol_natural(k) & reg_growth_bound(D, k, U, F) &
+    lib_enumerates(E, n, reg_carrier_diff(U, F))) implies k in n or k = n)
+  proof
+    thus thesis by RegGrowthLength;
+  end;
+  Result: (ex B being set st B = reg_carrier_diff(U, F) &
+    lib_enumerates(E, n, B) & (k in n or k = n))
+  proof
+    take reg_carrier_diff(U, F);
+    thus thesis by Constructed, Target, Measure;
+  end;
+  thus thesis by Constructed, Result;
+end;
