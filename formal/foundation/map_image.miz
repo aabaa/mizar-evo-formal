@@ -1,0 +1,540 @@
+:: ASSURE-06/v1 (#39). Same-entry proof suffix for map_image.md.
+:: Split a graph's projection at k. The covering set B need not contain k.
+theorem PlanKeyImage:
+  for R, A, B, k, y being set st fol_graph(R, A) & fol_subset(A, lib_adjoin(B, k))
+  holds (y in ec_image(R) iff fol_value(R, k, y) or ec_listed(R, B, y))
+proof
+  let R, A, B, k, y be set;
+  assume Input: fol_graph(R, A) & fol_subset(A, lib_adjoin(B, k));
+  Law: (fol_graph(R, A) implies
+    fol_set_members(ec_image(R)) & ec_range(R, A, ec_image(R)))
+  proof
+    thus thesis by PlanGraphImageRange;
+  end;
+  Range: ec_range(R, A, ec_image(R))
+  proof
+    thus thesis by Input, Law;
+  end;
+  Forward: (y in ec_image(R) implies fol_value(R, k, y) or ec_listed(R, B, y))
+  proof
+    assume Image: y in ec_image(R);
+    At: (y in ec_image(R) iff ec_listed(R, A, y))
+    proof
+      thus thesis by Range, EcRangeDef;
+    end;
+    Hit: ec_listed(R, A, y)
+    proof
+      thus thesis by Image, At;
+    end;
+    Found: (ex i being set st i in A & fol_value(R, i, y))
+    proof
+      thus thesis by Hit, EcListedDef;
+    end;
+    Each: (for i being set st i in A holds
+      fol_value(R, i, y) implies fol_value(R, k, y) or ec_listed(R, B, y))
+    proof
+      let i be set;
+      assume Key: i in A;
+      assume Edge: fol_value(R, i, y);
+      Covered: (i in lib_adjoin(B, k))
+      proof
+        thus thesis by Input, Key, FolSubsetDef;
+      end;
+      Cases: (i in B or i = k)
+      proof
+        thus thesis by Covered, LibAdjoinDef;
+      end;
+      Kept: (i in B implies ec_listed(R, B, y))
+      proof
+        assume Retained: i in B;
+        Witness: (ex j being set st j in B & fol_value(R, j, y))
+        proof
+          take i;
+          thus thesis by Retained, Edge;
+        end;
+        thus thesis by Witness, EcListedDef;
+      end;
+      Here: (i = k implies fol_value(R, k, y))
+      proof
+        thus thesis by Edge;
+      end;
+      thus thesis by Cases, Kept, Here;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Here: (fol_value(R, k, y) implies y in ec_image(R))
+  proof
+    thus thesis by FolValueDef, FolPairDef, EcImageDef, EcLiteralDef, EcBitsDef;
+  end;
+  Kept: (ec_listed(R, B, y) implies y in ec_image(R))
+  proof
+    thus thesis by EcListedDef, FolValueDef, FolPairDef, EcImageDef, EcLiteralDef, EcBitsDef;
+  end;
+  thus thesis by Forward, Here, Kept;
+end;
+
+:: B is exactly the old domain without k. In both directions keep the
+:: index supplied by the listing, even when several indices store y.
+theorem PlanRemoveImage:
+  for R, A, k, T, B, y being set st lib_remove(R, A, k, T, B) holds
+    (y in ec_image(T) iff ec_listed(R, B, y)) &
+    ((y in ec_image(R) & not y in ec_image(T)) iff
+      fol_value(R, k, y) & not ec_listed(R, B, y))
+proof
+  let R, A, k, T, B, y be set;
+  assume Remove: lib_remove(R, A, k, T, B);
+  Graph: (fol_graph(T, B))
+  proof
+    thus thesis by Remove, LibRemoveDef, LibMapDef;
+  end;
+  Law: (fol_graph(T, B) implies
+    fol_set_members(ec_image(T)) & ec_range(T, B, ec_image(T)))
+  proof
+    thus thesis by PlanGraphImageRange;
+  end;
+  Range: ec_range(T, B, ec_image(T))
+  proof
+    thus thesis by Graph, Law;
+  end;
+  At: (y in ec_image(T) iff ec_listed(T, B, y))
+  proof
+    thus thesis by Range, EcRangeDef;
+  end;
+  Read: (ec_listed(T, B, y) implies ec_listed(R, B, y))
+  proof
+    assume Hit: ec_listed(T, B, y);
+    Found: (ex i being set st i in B & fol_value(T, i, y))
+    proof
+      thus thesis by Hit, EcListedDef;
+    end;
+    Each: (for i being set st i in B holds fol_value(T, i, y) implies ec_listed(R, B, y))
+    proof
+      let i be set;
+      assume Key: i in B;
+      assume Row: fol_value(T, i, y);
+      Cell: (i in B & (i in B implies (fol_value(T, i, y) iff fol_value(R, i, y))))
+      proof
+        thus thesis by Key, Row, Remove, LibRemoveDef;
+      end;
+      Witness: (ex j being set st j in B & fol_value(R, j, y))
+      proof
+        take i;
+        thus thesis by Key, Row, Cell;
+      end;
+      thus thesis by Witness, EcListedDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Keep: (ec_listed(R, B, y) implies ec_listed(T, B, y))
+  proof
+    assume Hit: ec_listed(R, B, y);
+    Found: (ex i being set st i in B & fol_value(R, i, y))
+    proof
+      thus thesis by Hit, EcListedDef;
+    end;
+    Each: (for i being set st i in B holds fol_value(R, i, y) implies ec_listed(T, B, y))
+    proof
+      let i be set;
+      assume Key: i in B;
+      assume Row: fol_value(R, i, y);
+      Cell: (i in B & (i in B implies (fol_value(T, i, y) iff fol_value(R, i, y))))
+      proof
+        thus thesis by Key, Row, Remove, LibRemoveDef;
+      end;
+      Witness: (ex j being set st j in B & fol_value(T, j, y))
+      proof
+        take i;
+        thus thesis by Key, Row, Cell;
+      end;
+      thus thesis by Witness, EcListedDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Exact: (y in ec_image(T) iff ec_listed(R, B, y))
+  proof
+    thus thesis by At, Read, Keep;
+  end;
+  Old: fol_graph(R, A)
+  proof
+    thus thesis by Remove, LibRemoveDef, LibMapDef;
+  end;
+  Members: (for p being object st p in A holds p in lib_adjoin(B, k))
+  proof
+    let p be object;
+    assume Key: p in A;
+    Removed: (p in B iff p in A & p <> k)
+    proof
+      thus thesis by Remove, LibRemoveDef;
+    end;
+    Adjoined: (p in lib_adjoin(B, k) iff p in B or p = k)
+    proof
+      thus thesis by LibAdjoinDef;
+    end;
+    thus thesis by Key, Removed, Adjoined;
+  end;
+  Cover: fol_subset(A, lib_adjoin(B, k))
+  proof
+    thus thesis by Members, FolSubsetDef;
+  end;
+  Split: ((fol_graph(R, A) & fol_subset(A, lib_adjoin(B, k))) implies
+    (y in ec_image(R) iff fol_value(R, k, y) or ec_listed(R, B, y)))
+  proof
+    thus thesis by PlanKeyImage;
+  end;
+  Prior: (y in ec_image(R) iff fol_value(R, k, y) or ec_listed(R, B, y))
+  proof
+    thus thesis by Old, Cover, Split;
+  end;
+  thus thesis by Exact, Prior;
+end;
+
+:: A Put can insert a new key or overwrite one. Compare both projections
+:: using the very same old keys away from k.
+theorem PlanPutImage:
+  for R, A, k, v, U, C, y being set st lib_put(R, A, k, v, U, C) holds
+    (y in ec_image(U) iff y = v or ec_listed(R, lib_without(A, k), y)) &
+    ((y in ec_image(R) & not y in ec_image(U)) iff
+      fol_value(R, k, y) & y <> v & not ec_listed(R, lib_without(A, k), y))
+proof
+  let R, A, k, v, U, C, y be set;
+  assume Put: lib_put(R, A, k, v, U, C);
+  Graph: fol_graph(U, C)
+  proof
+    thus thesis by Put, LibPutDef, LibMapDef;
+  end;
+  Written: fol_value(U, k, v)
+  proof
+    thus thesis by Put, LibPutDef;
+  end;
+  Lookup: (fol_graph(U, C) implies (fol_value(U, k, y) implies k in C) &
+    ((fol_value(U, k, y) & fol_value(U, k, v)) implies y = v))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Cell: (fol_value(U, k, y) iff y = v)
+  proof
+    thus thesis by Graph, Lookup, Written;
+  end;
+  Members: (for p being object st p in C holds p in lib_adjoin(lib_without(A, k), k))
+  proof
+    let p be object;
+    assume Key: p in C;
+    Domain: (p in C iff p in A or p = k)
+    proof
+      thus thesis by Put, LibPutDef;
+    end;
+    Other: (p in lib_without(A, k) iff p in A & p <> k)
+    proof
+      thus thesis by LibWithoutDef;
+    end;
+    Adjoined: (p in lib_adjoin(lib_without(A, k), k) iff p in lib_without(A, k) or p = k)
+    proof
+      thus thesis by LibAdjoinDef;
+    end;
+    thus thesis by Key, Domain, Other, Adjoined;
+  end;
+  Cover: fol_subset(C, lib_adjoin(lib_without(A, k), k))
+  proof
+    thus thesis by Members, FolSubsetDef;
+  end;
+  Split: ((fol_graph(U, C) & fol_subset(C, lib_adjoin(lib_without(A, k), k))) implies
+    (y in ec_image(U) iff fol_value(U, k, y) or ec_listed(U, lib_without(A, k), y)))
+  proof
+    thus thesis by PlanKeyImage;
+  end;
+  Result: (y in ec_image(U) iff y = v or ec_listed(U, lib_without(A, k), y))
+  proof
+    thus thesis by Graph, Cover, Split, Cell;
+  end;
+  Read: (ec_listed(U, lib_without(A, k), y) implies ec_listed(R, lib_without(A, k), y))
+  proof
+    assume Hit: ec_listed(U, lib_without(A, k), y);
+    Found: (ex i being set st i in lib_without(A, k) & fol_value(U, i, y))
+    proof
+      thus thesis by Hit, EcListedDef;
+    end;
+    Each: (for i being set st i in lib_without(A, k) holds
+      fol_value(U, i, y) implies ec_listed(R, lib_without(A, k), y))
+    proof
+      let i be set;
+      assume Key: i in lib_without(A, k);
+      assume Row: fol_value(U, i, y);
+      Away: (i in A & i <> k)
+      proof
+        thus thesis by Key, LibWithoutDef;
+      end;
+      At: ((lib_put(R, A, k, v, U, C) & i in A & i <> k) implies
+        (fol_value(U, i, y) iff fol_value(R, i, y)))
+      proof
+        thus thesis by PlanPutRetained;
+      end;
+      Prior: fol_value(R, i, y)
+      proof
+        thus thesis by Put, Row, Away, At;
+      end;
+      Witness: (ex j being set st j in lib_without(A, k) & fol_value(R, j, y))
+      proof
+        take i;
+        thus thesis by Key, Prior;
+      end;
+      thus thesis by Witness, EcListedDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Keep: (ec_listed(R, lib_without(A, k), y) implies ec_listed(U, lib_without(A, k), y))
+  proof
+    assume Hit: ec_listed(R, lib_without(A, k), y);
+    Found: (ex i being set st i in lib_without(A, k) & fol_value(R, i, y))
+    proof
+      thus thesis by Hit, EcListedDef;
+    end;
+    Each: (for i being set st i in lib_without(A, k) holds
+      fol_value(R, i, y) implies ec_listed(U, lib_without(A, k), y))
+    proof
+      let i be set;
+      assume Key: i in lib_without(A, k);
+      assume Row: fol_value(R, i, y);
+      Away: (i in A & i <> k)
+      proof
+        thus thesis by Key, LibWithoutDef;
+      end;
+      At: ((lib_put(R, A, k, v, U, C) & i in A & i <> k) implies
+        (fol_value(U, i, y) iff fol_value(R, i, y)))
+      proof
+        thus thesis by PlanPutRetained;
+      end;
+      New: fol_value(U, i, y)
+      proof
+        thus thesis by Put, Row, Away, At;
+      end;
+      Witness: (ex j being set st j in lib_without(A, k) & fol_value(U, j, y))
+      proof
+        take i;
+        thus thesis by Key, New;
+      end;
+      thus thesis by Witness, EcListedDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Exact: (y in ec_image(U) iff y = v or ec_listed(R, lib_without(A, k), y))
+  proof
+    thus thesis by Result, Read, Keep;
+  end;
+  Old: fol_graph(R, A)
+  proof
+    thus thesis by Put, LibPutDef, LibMapDef;
+  end;
+  Included: fol_subset(A, lib_adjoin(lib_without(A, k), k))
+  proof
+    thus thesis by FolSubsetDef, LibAdjoinDef, LibWithoutDef;
+  end;
+  Original: ((fol_graph(R, A) & fol_subset(A, lib_adjoin(lib_without(A, k), k))) implies
+    (y in ec_image(R) iff fol_value(R, k, y) or ec_listed(R, lib_without(A, k), y)))
+  proof
+    thus thesis by PlanKeyImage;
+  end;
+  Prior: (y in ec_image(R) iff fol_value(R, k, y) or ec_listed(R, lib_without(A, k), y))
+  proof
+    thus thesis by Old, Included, Original;
+  end;
+  thus thesis by Exact, Prior;
+end;
+
+:: Compare the two actual results at one key. The updated graph lists
+:: exactly the removal image with v adjoined, including when v survives.
+theorem PlanPutRemoveImages:
+  for R, A, k, v, T, B, U, C being set st lib_remove(R, A, k, T, B) &
+    lib_put(R, A, k, v, U, C) holds ec_image(U) = lib_adjoin(ec_image(T), v)
+proof
+  let R, A, k, v, T, B, U, C be set;
+  assume Both: lib_remove(R, A, k, T, B) & lib_put(R, A, k, v, U, C);
+  Remove: lib_remove(R, A, k, T, B)
+  proof
+    thus thesis by Both;
+  end;
+  Put: lib_put(R, A, k, v, U, C)
+  proof
+    thus thesis by Both;
+  end;
+  Representative: (ex D being set st D = B &
+    (for p being object holds (p in D iff p in lib_without(A, k))))
+  proof
+    take B;
+    Members: (for p being object holds (p in B iff p in lib_without(A, k)))
+    proof
+      let p be object;
+      Left: (p in B iff p in A & p <> k)
+      proof
+        thus thesis by Remove, LibRemoveDef;
+      end;
+      Right: (p in lib_without(A, k) iff p in A & p <> k)
+      proof
+        thus thesis by LibWithoutDef;
+      end;
+      thus thesis by Left, Right;
+    end;
+    thus thesis by Members;
+  end;
+  Domain: (B = lib_without(A, k))
+  proof
+    thus thesis by Representative;
+  end;
+  Graph: fol_graph(U, C)
+  proof
+    thus thesis by Put, LibPutDef, LibMapDef;
+  end;
+  Law: (fol_graph(U, C) implies
+    fol_set_members(ec_image(U)) & ec_range(U, C, ec_image(U)))
+  proof
+    thus thesis by PlanGraphImageRange;
+  end;
+  Image: (fol_set_members(ec_image(U)) & ec_range(U, C, ec_image(U)))
+  proof
+    thus thesis by Graph, Law;
+  end;
+  Listed: (for y being set holds (y in lib_adjoin(ec_image(T), v) iff ec_listed(U, C, y)))
+  proof
+    let y be set;
+    Deletion: (lib_remove(R, A, k, T, B) implies
+      (y in ec_image(T) iff ec_listed(R, B, y)) &
+      ((y in ec_image(R) & not y in ec_image(T)) iff
+        fol_value(R, k, y) & not ec_listed(R, B, y)))
+    proof
+      thus thesis by PlanRemoveImage;
+    end;
+    Kept: (y in ec_image(T) iff ec_listed(R, B, y))
+    proof
+      thus thesis by Remove, Deletion;
+    end;
+    Other: (y in ec_image(T) iff ec_listed(R, lib_without(A, k), y))
+    proof
+      thus thesis by Domain, Kept;
+    end;
+    Update: (lib_put(R, A, k, v, U, C) implies
+      (y in ec_image(U) iff y = v or ec_listed(R, lib_without(A, k), y)) &
+      ((y in ec_image(R) & not y in ec_image(U)) iff
+        fol_value(R, k, y) & y <> v & not ec_listed(R, lib_without(A, k), y)))
+    proof
+      thus thesis by PlanPutImage;
+    end;
+    Result: (y in ec_image(U) iff y = v or ec_listed(R, lib_without(A, k), y))
+    proof
+      thus thesis by Put, Update;
+    end;
+    Adjoined: (y in lib_adjoin(ec_image(T), v) iff y in ec_image(T) or y = v)
+    proof
+      thus thesis by LibAdjoinDef;
+    end;
+    At: (y in ec_image(U) iff ec_listed(U, C, y))
+    proof
+      thus thesis by Image, EcRangeDef;
+    end;
+    thus thesis by Other, Result, Adjoined, At;
+  end;
+  Target: ec_range(U, C, lib_adjoin(ec_image(T), v))
+  proof
+    thus thesis by Listed, EcRangeDef;
+  end;
+  Sets: fol_set_members(lib_adjoin(ec_image(T), v))
+  proof
+    thus thesis by FolSetMembersDef;
+  end;
+  Unique: ((fol_set_members(ec_image(U)) & fol_set_members(lib_adjoin(ec_image(T), v)) &
+    ec_range(U, C, ec_image(U)) & ec_range(U, C, lib_adjoin(ec_image(T), v))) implies
+    ec_image(U) = lib_adjoin(ec_image(T), v))
+  proof
+    thus thesis by PlanListingUnique;
+  end;
+  thus thesis by Image, Sets, Target, Unique;
+end;
+
+:: Construct both outputs from a finite input, with no supplied result.
+:: Keep the terms visible through the comparison of their images.
+theorem PlanMapImageWitnesses:
+  for R, A, k, v being set st lib_map(R, A) holds
+    ex T, B, U, C being set st
+      T = lib_prefix_rows(R, B) & B = lib_without(A, k) &
+      U = lib_write(R, A, k, v) & C = lib_adjoin(A, k) &
+      lib_remove(R, A, k, T, B) & lib_put(R, A, k, v, U, C) &
+      ec_image(U) = lib_adjoin(ec_image(T), v)
+proof
+  let R, A, k, v be set;
+  assume Input: lib_map(R, A);
+  :: The concrete removal construction from #213, lines 662-714.
+  Old: (fol_graph(R, A))
+  proof
+    thus thesis by Input, LibMapDef;
+  end;
+  Keys: (for p being object holds (p in lib_without(A, k) iff p in A & p <> k))
+  proof
+    thus thesis by LibWithoutDef;
+  end;
+  Included: (for i being set st i in lib_without(A, k) holds i in A)
+  proof
+    thus thesis by LibWithoutDef;
+  end;
+  Sets: (fol_set_members(lib_without(A, k)))
+  proof
+    thus thesis by Old, FolGraphDef, FolSetMembersDef, LibWithoutDef;
+  end;
+  Shape: (for a being set st a in lib_without(A, k) holds
+    for b being set st b in {a, b} holds
+      ex i, x being set st i in lib_without(A, k) & fol_pair(a, b) = fol_pair(i, x))
+  proof
+    let a be set;
+    assume Key: a in lib_without(A, k);
+    let b be set;
+    assume Member: b in {a, b};
+    take a, b;
+    thus thesis by Key;
+  end;
+  Rows: (for p being object st p in lib_prefix_rows(R, lib_without(A, k)) holds
+    ex i, x being set st i in lib_without(A, k) & p = fol_pair(i, x))
+  proof
+    thus thesis by Shape, FolValueDef, LibPrefixRowsDef;
+  end;
+  :: A retained key has its old value. Every retained row belongs to R.
+  Graph: (fol_graph(lib_prefix_rows(R, lib_without(A, k)), lib_without(A, k)) &
+    (for i, x being set st i in lib_without(A, k) holds
+      (fol_value(lib_prefix_rows(R, lib_without(A, k)), i, x) iff fol_value(R, i, x))))
+  proof
+    thus thesis by Rows, Sets, Included, Old, FolGraphDef, FolValueDef, LibPrefixRowsDef;
+  end;
+  :: Finiteness concerns this very domain, including when it is empty.
+  Part: fol_subset(lib_without(A, k), A)
+  proof
+    thus thesis by LibWithoutDef, FolSubsetDef;
+  end;
+  Closure: ((fol_finite(A) & fol_subset(lib_without(A, k), A)) implies
+    fol_finite(lib_without(A, k)))
+  proof
+    thus thesis by PlanFiniteSubset;
+  end;
+  Finite: fol_finite(lib_without(A, k))
+  proof
+    thus thesis by Input, LibMapDef, Part, Closure;
+  end;
+  Remove: lib_remove(R, A, k, lib_prefix_rows(R, lib_without(A, k)), lib_without(A, k))
+  proof
+    thus thesis by Input, Keys, Graph, Finite, LibMapDef, LibRemoveDef;
+  end;
+  Write: (lib_map(R, A) implies
+    lib_put(R, A, k, v, lib_write(R, A, k, v), lib_adjoin(A, k)))
+  proof
+    thus thesis by PlanPutWrite;
+  end;
+  Put: lib_put(R, A, k, v, lib_write(R, A, k, v), lib_adjoin(A, k))
+  proof
+    thus thesis by Input, Write;
+  end;
+  Compare: ((lib_remove(R, A, k, lib_prefix_rows(R, lib_without(A, k)), lib_without(A, k)) &
+    lib_put(R, A, k, v, lib_write(R, A, k, v), lib_adjoin(A, k))) implies
+    ec_image(lib_write(R, A, k, v)) =
+      lib_adjoin(ec_image(lib_prefix_rows(R, lib_without(A, k))), v))
+  proof
+    thus thesis by PlanPutRemoveImages;
+  end;
+  take lib_prefix_rows(R, lib_without(A, k)), lib_without(A, k),
+    lib_write(R, A, k, v), lib_adjoin(A, k);
+  thus thesis by Remove, Put, Compare;
+end;
