@@ -1,0 +1,282 @@
+:: Formal #39, LIB-01/v1, comparison only.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec, sections 13.4 and 16.2-5.
+:: The empty ordinal supplies the unused coordinate in either branch.
+theorem IntZeroNatural:
+  fol_natural(fol_zero)
+proof
+  Bounds: (for A being set st fol_subset(A, fol_zero) & A <> fol_zero holds
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, fol_zero) & A <> fol_zero;
+    Empty: (ex B being set st B = A & B = fol_zero)
+    proof
+      take A;
+      thus thesis by Part, FolSubsetDef, FolZeroDef;
+    end;
+    thus thesis by Part, Empty;
+  end;
+  thus thesis by Bounds, FolZeroDef, FolNaturalDef, FolTransitiveDef, FolSetMembersDef;
+end;
+
+definition
+  let z be set;
+  private pred IntDecomposesDef: int_decomposes(z) means
+    ex p, n being set st lib_int_parts(z, p, n);
+end;
+
+theorem IntPartsExist:
+  for z being set st lib_integer(z) holds ex p, n being set st lib_int_parts(z, p, n)
+proof
+  let z be set;
+  assume Input: lib_integer(z);
+  Zero: (fol_natural(fol_zero))
+  proof
+    thus thesis by IntZeroNatural;
+  end;
+  Positive: (fol_natural(z) implies int_decomposes(z))
+  proof
+    assume Nat: fol_natural(z);
+    Parts: (ex p, n being set st lib_int_parts(z, p, n))
+    proof
+      take z, fol_zero;
+      thus thesis by Nat, Zero, LibIntPartsDef;
+    end;
+    thus thesis by Parts, IntDecomposesDef;
+  end;
+  Negative: (lib_negative_code(z) implies int_decomposes(z))
+  proof
+    assume Stored: lib_negative_code(z);
+    Magnitude: (ex k being set st k in lib_members(z, k) & fol_natural(k) &
+      k <> fol_zero & z = fol_pair(fol_zero, k))
+    proof
+      thus thesis by Stored, LibNegativeCodeDef, LibMembersDef;
+    end;
+    Transfer: (for k being set st k in lib_members(z, k) holds
+      fol_natural(k) & k <> fol_zero & z = fol_pair(fol_zero, k) implies int_decomposes(z))
+    proof
+      let k be set;
+      assume Member: k in lib_members(z, k);
+      assume Code: fol_natural(k) & k <> fol_zero & z = fol_pair(fol_zero, k);
+      Parts: (ex p, n being set st lib_int_parts(z, p, n))
+      proof
+        take fol_zero, k;
+        thus thesis by Code, Zero, LibIntPartsDef;
+      end;
+      thus thesis by Parts, IntDecomposesDef;
+    end;
+    thus thesis by Magnitude, Transfer;
+  end;
+  Choice: (lib_integer(z) iff fol_natural(z) or lib_negative_code(z))
+  proof
+    thus thesis by LibIntegerDef, LibNegativeCodeDef;
+  end;
+  Ready: (int_decomposes(z))
+  proof
+    thus thesis by Input, Choice, Positive, Negative;
+  end;
+  thus thesis by Ready, IntDecomposesDef;
+end;
+
+:: Decoding yields an actual integer. Conversely the value is determined
+:: by its two parts even without any uniqueness result for decompositions.
+theorem IntPartsValue:
+  for z, p, n being set st lib_int_parts(z, p, n) holds lib_integer(z)
+proof
+  let z, p, n be set;
+  assume Parts: lib_int_parts(z, p, n);
+  Natural: (n = fol_zero implies ex v being set st v = z & fol_natural(v))
+  proof
+    assume Empty: n = fol_zero;
+    take p;
+    thus thesis by Parts, Empty, LibIntPartsDef;
+  end;
+  Negative: (n <> fol_zero implies lib_negative_code(z))
+  proof
+    assume Nonzero: n <> fol_zero;
+    Magnitude: (ex k being set st fol_natural(k) & k <> fol_zero & z = fol_pair(fol_zero, k))
+    proof
+      take n;
+      thus thesis by Parts, Nonzero, LibIntPartsDef;
+    end;
+    thus thesis by Magnitude, LibNegativeCodeDef;
+  end;
+  Choice: (lib_integer(z) iff fol_natural(z) or lib_negative_code(z))
+  proof
+    thus thesis by LibIntegerDef, LibNegativeCodeDef;
+  end;
+  thus thesis by Natural, Negative, Choice;
+end;
+
+theorem IntPartsDetermineValue:
+  for x, y, p, n being set st lib_int_parts(x, p, n) & lib_int_parts(y, p, n)
+  holds x = y by LibIntPartsDef;
+
+:: At a natural magnitude both orientations use the same two parts.
+theorem IntNaturalNegation:
+  for a being set st fol_natural(a) holds
+    lib_negate(a, lib_negative(a)) & lib_negate(lib_negative(a), a)
+proof
+  let a be set;
+  assume Nat: fol_natural(a);
+  Zero: (fol_natural(fol_zero))
+  proof
+    thus thesis by IntZeroNatural;
+  end;
+  Inclusion: (fol_natural(a) implies
+    lib_positive(a) = a & lib_integer(a) & lib_integer(lib_negative(a)))
+  proof
+    thus thesis by NaturalIntegerInclusion;
+  end;
+  Domain: (lib_integer(a) & lib_integer(lib_negative(a)))
+  proof
+    thus thesis by Nat, Inclusion;
+  end;
+  Positive: (lib_int_parts(a, a, fol_zero))
+  proof
+    thus thesis by Nat, Zero, LibIntPartsDef;
+  end;
+  Negative: (lib_int_parts(lib_negative(a), fol_zero, a))
+  proof
+    AtZero: (a = fol_zero implies lib_negative(a) = fol_zero)
+    proof
+      thus thesis by LibNegativeDef;
+    end;
+    Away: (a <> fol_zero implies lib_negative(a) = fol_pair(fol_zero, a))
+    proof
+      thus thesis by LibNegativeDef;
+    end;
+    thus thesis by Nat, Zero, AtZero, Away, LibIntPartsDef;
+  end;
+  Forward: (ex p, n being set st lib_int_parts(a, p, n) & lib_int_parts(lib_negative(a), n, p))
+  proof
+    take a, fol_zero;
+    thus thesis by Positive, Negative;
+  end;
+  Backward: (ex p, n being set st lib_int_parts(lib_negative(a), p, n) & lib_int_parts(a, n, p))
+  proof
+    take fol_zero, a;
+    thus thesis by Positive, Negative;
+  end;
+  Left: (lib_negate(a, lib_negative(a)))
+  proof
+    thus thesis by Domain, Forward, LibNegateDef;
+  end;
+  Right: (lib_negate(lib_negative(a), a))
+  proof
+    thus thesis by Domain, Backward, LibNegateDef;
+  end;
+  thus thesis by Left, Right;
+end;
+
+definition
+  let x be set;
+  private pred IntRoundTripDef: int_round_trip(x) means
+    ex y being set st lib_negate(x, y) & lib_negate(y, x);
+end;
+
+:: Construct one return path for every integer, including the negative
+:: branch. This statement does not require uniqueness of the middle value.
+theorem IntNegateTotal:
+  for x being set st lib_integer(x) holds
+    ex y being set st lib_negate(x, y) & lib_negate(y, x)
+proof
+  let x be set;
+  assume Input: lib_integer(x);
+  Positive: (fol_natural(x) implies int_round_trip(x))
+  proof
+    assume Nat: fol_natural(x);
+    Law: (fol_natural(x) implies
+      lib_negate(x, lib_negative(x)) & lib_negate(lib_negative(x), x))
+    proof
+      thus thesis by IntNaturalNegation;
+    end;
+    Witness: (ex y being set st lib_negate(x, y) & lib_negate(y, x))
+    proof
+      take lib_negative(x);
+      thus thesis by Nat, Law;
+    end;
+    thus thesis by Witness, IntRoundTripDef;
+  end;
+  Negative: (lib_negative_code(x) implies int_round_trip(x))
+  proof
+    assume Stored: lib_negative_code(x);
+    Magnitude: (ex k being set st k in lib_members(x, k) & fol_natural(k) &
+      k <> fol_zero & x = fol_pair(fol_zero, k))
+    proof
+      thus thesis by Stored, LibNegativeCodeDef, LibMembersDef;
+    end;
+    Transfer: (for k being set st k in lib_members(x, k) holds
+      fol_natural(k) & k <> fol_zero & x = fol_pair(fol_zero, k) implies int_round_trip(x))
+    proof
+      let k be set;
+      assume Member: k in lib_members(x, k);
+      assume Code: fol_natural(k) & k <> fol_zero & x = fol_pair(fol_zero, k);
+      Same: (x = lib_negative(k))
+      proof
+        thus thesis by Code, LibNegativeDef;
+      end;
+      Law: (fol_natural(k) implies
+        lib_negate(k, lib_negative(k)) & lib_negate(lib_negative(k), k))
+      proof
+        thus thesis by IntNaturalNegation;
+      end;
+      Both: (lib_negate(k, lib_negative(k)) & lib_negate(lib_negative(k), k))
+      proof
+        thus thesis by Code, Law;
+      end;
+      Witness: (ex y being set st lib_negate(x, y) & lib_negate(y, x))
+      proof
+        take k;
+        thus thesis by Both, Same;
+      end;
+      thus thesis by Witness, IntRoundTripDef;
+    end;
+    thus thesis by Magnitude, Transfer;
+  end;
+  Choice: (lib_integer(x) iff fol_natural(x) or lib_negative_code(x))
+  proof
+    thus thesis by LibIntegerDef, LibNegativeCodeDef;
+  end;
+  Ready: (int_round_trip(x))
+  proof
+    thus thesis by Input, Choice, Positive, Negative;
+  end;
+  thus thesis by Ready, IntRoundTripDef;
+end;
+
+:: Use the witnesses of an arbitrary edge, without restricting how they
+:: were obtained. Self-membership in the auxiliary doubletons is automatic.
+theorem IntNegateSymmetric:
+  for x, y being set st lib_negate(x, y) holds lib_negate(y, x)
+proof
+  let x, y be set;
+  assume Edge: lib_negate(x, y);
+  Domain: (lib_integer(x) & lib_integer(y))
+  proof
+    thus thesis by Edge, LibNegateDef;
+  end;
+  Witness: (ex p, n being set st p in lib_members(x, p) & n in lib_members(p, n) &
+    lib_int_parts(x, p, n) & lib_int_parts(y, n, p))
+  proof
+    thus thesis by Edge, LibNegateDef, LibMembersDef;
+  end;
+  Swap: (for p being set st p in lib_members(x, p) holds
+    for n being set st n in lib_members(p, n) holds
+      lib_int_parts(x, p, n) & lib_int_parts(y, n, p) implies lib_negate(y, x))
+  proof
+    let p be set;
+    assume First: p in lib_members(x, p);
+    let n be set;
+    assume Second: n in lib_members(p, n);
+    assume Parts: lib_int_parts(x, p, n) & lib_int_parts(y, n, p);
+    Back: (ex q, m being set st lib_int_parts(y, q, m) & lib_int_parts(x, m, q))
+    proof
+      take n, p;
+      thus thesis by Parts;
+    end;
+    thus thesis by Domain, Back, LibNegateDef;
+  end;
+  thus thesis by Witness, Swap;
+end;
