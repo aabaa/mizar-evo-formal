@@ -1,0 +1,77 @@
+:: #56, SRC-06/v1. Linked comparison after PcSupportSingleRow.
+:: Common part of the two traces in TrConjunctionDef and TrCloseDef.
+:: G is respectively the premise set or the allocation. The initial
+:: value is respectively Not(False) or the whole implication.
+definition
+  let G, p, q, E, H, n, m be set;
+  private pred TvSpanDef: tv_span(G, p, q, E, H, n, m) means
+    fol_sequence(E, n) & fol_successor(n, m) &
+    fol_sequence(H, m) & fol_value(H, fol_zero, p) & fol_value(H, n, q) &
+    (for a being set holds (a in G iff ex i being set st i in n & fol_value(E, i, a)));
+end;
+
+:: Produce both sequences. No length, graph, or enumeration assumption.
+theorem TvStationary:
+  for p being set holds
+    ex E, H, n, m being set st tv_span(fol_zero, p, p, E, H, n, m) &
+      E = fol_zero & H = src_seq1(p) & n = fol_zero & m = fol_one &
+      (for i, j, a being set st i in n & j in n & fol_value(E, i, a) &
+        fol_value(E, j, a) holds i = j)
+proof
+  let p be set;
+  Graphs: (fol_sequence(fol_zero, fol_zero) & fol_sequence(src_seq1(p), fol_one) &
+    (for i, x being set holds (fol_value(src_seq1(p), i, x) iff i = fol_zero & x = p)))
+  proof
+    thus thesis by PcSupportSingleRow;
+  end;
+  Zero: (fol_natural(fol_zero))
+  proof
+    thus thesis by Graphs, FolSequenceDef;
+  end;
+  One: (fol_one = pc_support_members(fol_zero, fol_zero))
+  proof
+    thus thesis by FolOneDef, PcSupportMembersDef;
+  end;
+  Keys: (for x being object st x in fol_one holds x = fol_zero)
+  proof
+    let x be object;
+    assume Key: x in fol_one;
+    Here: (x in pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by Key, One;
+    end;
+    thus thesis by Here, PcSupportMembersDef;
+  end;
+  Member: (fol_zero in fol_one)
+  proof
+    InPair: (fol_zero in pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by PcSupportMembersDef;
+    end;
+    thus thesis by One, InPair;
+  end;
+  Law: (for i being object holds (i in fol_one iff i in fol_zero or i = fol_zero))
+  proof
+    let i be object;
+    Forward: (i in fol_one implies i = fol_zero)
+    proof
+      assume Entry: i in fol_one;
+      thus thesis by Entry, Keys;
+    end;
+    thus thesis by Forward, Member, FolZeroDef;
+  end;
+  Successor: fol_successor(fol_zero, fol_one)
+  proof
+    thus thesis by Graphs, Zero, Law, FolSequenceDef, FolSuccessorDef;
+  end;
+  Start: fol_value(src_seq1(p), fol_zero, p)
+  proof
+    Row: (fol_pair(fol_zero, p) in {fol_pair(fol_zero, p)})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Row, SrcSeq1Def, FolValueDef;
+  end;
+  take fol_zero, src_seq1(p), fol_zero, fol_one;
+  thus thesis by Graphs, Successor, Start, FolZeroDef, TvSpanDef;
+end;
