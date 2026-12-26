@@ -1,0 +1,1659 @@
+:: #39, ASSURE-06/v1. Same-entry proof fragment, see formation.md.
+:: FOL-01/02, language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: Read the selected earlier formation row using the actual syntax child.
+:: model_match supplies some term at this slot, not necessarily named u.
+theorem FormationSelected:
+  for D, i, d, a, n, k, j, u being set st fol_sequence(a, n) &
+    fol_value(a, k, u) & fol_value(model_indices(D, i, d, a, n), k, j)
+  holds k in n & j in i & fol_value(D, j, fol_judgement(fol_zero, d, u))
+proof
+  let D, i, d, a, n, k, j, u be set;
+  assume Input: fol_sequence(a, n) & fol_value(a, k, u) &
+    fol_value(model_indices(D, i, d, a, n), k, j);
+  Select: (fol_value(model_indices(D, i, d, a, n), k, j) implies
+    k in n & j in i & model_match(D, d, a, k, j))
+  proof
+    thus thesis by ModelSelectedRow;
+  end;
+  Matched: (k in n & j in i & model_match(D, d, a, k, j))
+  proof
+    thus thesis by Input, Select;
+  end;
+  Found: (ex t being set st t in model_holder(t) & fol_value(a, k, t) &
+    fol_value(D, j, fol_judgement(fol_zero, d, t)))
+  proof
+    thus thesis by Matched, ModelMatchDef, ModelHolderDef;
+  end;
+  Each: (for t being set st t in model_holder(t) holds
+    (fol_value(a, k, t) & fol_value(D, j, fol_judgement(fol_zero, d, t)))
+      implies fol_value(D, j, fol_judgement(fol_zero, d, u)))
+  proof
+    let t be set;
+    assume Guard: t in model_holder(t);
+    assume Row: fol_value(a, k, t) & fol_value(D, j, fol_judgement(fol_zero, d, t));
+    Table: (fol_graph(a, n) & k in n & fol_value(a, k, u))
+    proof
+      thus thesis by Input, Matched, FolSequenceDef;
+    end;
+    Same: (t = u)
+    proof
+      thus thesis by Table, Row, FolGraphDef;
+    end;
+    Stored: (ex x being set st x = u & fol_value(D, j, fol_judgement(fol_zero, d, x)))
+    proof
+      take t;
+      thus thesis by Row, Same;
+    end;
+    thus thesis by Stored;
+  end;
+  Read: (fol_value(D, j, fol_judgement(fol_zero, d, u)))
+  proof
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Matched, Read;
+end;
+
+:: Use the selector's totality at the child's actual key. No common
+:: choice of length between the formation and child witnesses is needed.
+theorem FormationLocate:
+  for D, i, d, a, n, k, u being set st fol_natural(i) &
+    model_children(D, i, d, a, n) & fol_value(a, k, u)
+  holds fol_prior(D, i, fol_zero, d, u)
+proof
+  let D, i, d, a, n, k, u be set;
+  assume Input: fol_natural(i) & model_children(D, i, d, a, n) & fol_value(a, k, u);
+  Arguments: (fol_sequence(a, n) & fol_value(a, k, u))
+  proof
+    thus thesis by Input, ModelChildrenDef;
+  end;
+  Graph: fol_graph(a, n)
+  proof
+    thus thesis by Arguments, FolSequenceDef;
+  end;
+  Domain: (fol_graph(a, n) implies (fol_value(a, k, u) implies k in n) &
+    ((fol_value(a, k, u) & fol_value(a, k, u)) implies u = u))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Key: (k in n)
+  proof
+    thus thesis by Arguments, Graph, Domain;
+  end;
+  Construct: ((fol_natural(i) & model_children(D, i, d, a, n)) implies
+    fol_sequence(model_indices(D, i, d, a, n), n))
+  proof
+    thus thesis by ModelIndexSequence;
+  end;
+  Sequence: fol_sequence(model_indices(D, i, d, a, n), n)
+  proof
+    thus thesis by Input, Construct;
+  end;
+  Found: (ex j being set st j in lib_row_singleton(j) &
+    fol_value(model_indices(D, i, d, a, n), k, j))
+  proof
+    thus thesis by Key, Sequence, FolSequenceDef, FolGraphDef, LibRowSingletonDef;
+  end;
+  Each: (for j being set st j in lib_row_singleton(j) holds
+    fol_value(model_indices(D, i, d, a, n), k, j) implies fol_prior(D, i, fol_zero, d, u))
+  proof
+    let j be set;
+    assume Guard: j in lib_row_singleton(j);
+    assume Read: fol_value(model_indices(D, i, d, a, n), k, j);
+    Apply: ((fol_sequence(a, n) & fol_value(a, k, u) &
+      fol_value(model_indices(D, i, d, a, n), k, j)) implies
+      k in n & j in i & fol_value(D, j, fol_judgement(fol_zero, d, u)))
+    proof
+      thus thesis by FormationSelected;
+    end;
+    Row: (ex r being set st r in i & fol_value(D, r, fol_judgement(fol_zero, d, u)))
+    proof
+      take j;
+      thus thesis by Arguments, Read, Apply;
+    end;
+    thus thesis by Row, FolPriorDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: With both sides identical, binding_wrapped(t,t,x,x) says exactly
+:: that x is the payload of t, independently of the head tag.
+theorem FormationPayload:
+  for t, x, y being set st binding_wrapped(t, t, x, x) & binding_wrapped(t, t, y, y)
+  holds x = y
+proof
+  let t, x, y be set;
+  assume Both: binding_wrapped(t, t, x, x) & binding_wrapped(t, t, y, y);
+  Compare: ((binding_wrapped(t, t, x, x) & binding_wrapped(t, t, y, y))
+    implies x = y & (x = y implies t = t))
+  proof
+    thus thesis by BindingWrappedEquality;
+  end;
+  Common: (ex z being set st z = x & z = y)
+  proof
+    take x;
+    thus thesis by Both, Compare;
+  end;
+  thus thesis by Common;
+end;
+
+theorem FormationComponents:
+  for t, h, a, g, b being set st
+    binding_wrapped(t, t, fol_pair(h, a), fol_pair(h, a)) &
+    binding_wrapped(t, t, fol_pair(g, b), fol_pair(g, b))
+  holds h = g & a = b
+proof
+  let t, h, a, g, b be set;
+  assume Both: binding_wrapped(t, t, fol_pair(h, a), fol_pair(h, a)) &
+    binding_wrapped(t, t, fol_pair(g, b), fol_pair(g, b));
+  Compare: ((binding_wrapped(t, t, fol_pair(h, a), fol_pair(h, a)) &
+    binding_wrapped(t, t, fol_pair(g, b), fol_pair(g, b))) implies fol_pair(h, a) = fol_pair(g, b))
+  proof
+    thus thesis by FormationPayload;
+  end;
+  Decode: (fol_pair(h, a) = fol_pair(g, b) implies h = g & a = b)
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  Common: (ex x, y being set st x = h & y = a & x = g & y = b)
+  proof
+    take h, a;
+    thus thesis by Both, Compare, Decode;
+  end;
+  thus thesis by Common;
+end;
+
+theorem FormationList:
+  for t, h, a being set st t = fol_app(h, a) or t = fol_atom(h, a)
+  holds binding_wrapped(t, t, fol_pair(h, a), fol_pair(h, a))
+proof
+  let t, h, a be set;
+  assume Input: t = fol_app(h, a) or t = fol_atom(h, a);
+  App: (t = fol_app(h, a) implies binding_wrapped(t, t, fol_pair(h, a), fol_pair(h, a)))
+  proof
+    assume Code: t = fol_app(h, a);
+    Tag: (ex g being set st t = fol_pair(g, fol_pair(h, a)))
+    proof
+      take fol_tag_app;
+      thus thesis by Code, FolAppDef;
+    end;
+    thus thesis by Tag, BindingWrappedDef;
+  end;
+  Atom: (t = fol_atom(h, a) implies binding_wrapped(t, t, fol_pair(h, a), fol_pair(h, a)))
+  proof
+    assume Code: t = fol_atom(h, a);
+    Tag: (ex g being set st t = fol_pair(g, fol_pair(h, a)))
+    proof
+      take fol_tag_atom;
+      thus thesis by Code, FolAtomDef;
+    end;
+    thus thesis by Tag, BindingWrappedDef;
+  end;
+  thus thesis by Input, App, Atom;
+end;
+
+:: The symbol, argument graph and slot of the child witness are arbitrary.
+theorem FormationArgument:
+  for D, i, d, t, h, a, n, g, b, m, k, u being set st fol_natural(i) &
+    (t = fol_app(h, a) or t = fol_atom(h, a)) & model_children(D, i, d, a, n) &
+    (t = fol_app(g, b) or t = fol_atom(g, b)) & fol_sequence(b, m) &
+    k in m & fol_value(b, k, u)
+  holds h = g & a = b & fol_prior(D, i, fol_zero, d, u)
+proof
+  let D, i, d, t, h, a, n, g, b, m, k, u be set;
+  assume Input: fol_natural(i) & (t = fol_app(h, a) or t = fol_atom(h, a)) &
+    model_children(D, i, d, a, n) & (t = fol_app(g, b) or t = fol_atom(g, b)) &
+    fol_sequence(b, m) & k in m & fol_value(b, k, u);
+  Left: (t = fol_app(h, a) or t = fol_atom(h, a))
+  proof
+    thus thesis by Input;
+  end;
+  Right: (t = fol_app(g, b) or t = fol_atom(g, b))
+  proof
+    thus thesis by Input;
+  end;
+  Read: (fol_natural(i) & model_children(D, i, d, a, n) & fol_value(b, k, u))
+  proof
+    thus thesis by Input;
+  end;
+  First: ((t = fol_app(h, a) or t = fol_atom(h, a)) implies
+    binding_wrapped(t, t, fol_pair(h, a), fol_pair(h, a)))
+  proof
+    thus thesis by FormationList;
+  end;
+  Second: ((t = fol_app(g, b) or t = fol_atom(g, b)) implies
+    binding_wrapped(t, t, fol_pair(g, b), fol_pair(g, b)))
+  proof
+    thus thesis by FormationList;
+  end;
+  Same: ((binding_wrapped(t, t, fol_pair(h, a), fol_pair(h, a)) &
+    binding_wrapped(t, t, fol_pair(g, b), fol_pair(g, b))) implies h = g & a = b)
+  proof
+    thus thesis by FormationComponents;
+  end;
+  Pair: (binding_wrapped(t, t, fol_pair(h, a), fol_pair(h, a)) &
+    binding_wrapped(t, t, fol_pair(g, b), fol_pair(g, b)))
+  proof
+    thus thesis by Left, Right, First, Second;
+  end;
+  Equal: (h = g & a = b)
+  proof
+    thus thesis by Pair, Same;
+  end;
+  Stored: (ex A being set st A = a & fol_value(A, k, u))
+  proof
+    take b;
+    thus thesis by Equal, Read;
+  end;
+  Rule: ((fol_natural(i) & model_children(D, i, d, a, n) & fol_value(a, k, u))
+    implies fol_prior(D, i, fol_zero, d, u))
+  proof
+    thus thesis by FormationLocate;
+  end;
+  Prior: fol_prior(D, i, fol_zero, d, u)
+  proof
+    thus thesis by Stored, Read, Rule;
+  end;
+  thus thesis by Equal, Prior;
+end;
+
+theorem FormationOperands:
+  for t, p, q being set st t = fol_eq(p, q) or t = fol_and(p, q) or
+    t = fol_or(p, q) or t = fol_imp(p, q) or t = fol_iff(p, q)
+  holds binding_wrapped(t, t, fol_pair(p, q), fol_pair(p, q))
+proof
+  let t, p, q be set;
+  assume Input: t = fol_eq(p, q) or t = fol_and(p, q) or
+    t = fol_or(p, q) or t = fol_imp(p, q) or t = fol_iff(p, q);
+  Cases: (t = fol_eq(p, q) or binding_connective_codes(t, t, p, q, p, q))
+  proof
+    thus thesis by Input, BindingConnectiveCodesDef;
+  end;
+  Equation: (t = fol_eq(p, q) implies binding_wrapped(t, t, fol_pair(p, q), fol_pair(p, q)))
+  proof
+    assume Code: t = fol_eq(p, q);
+    Tag: (ex g being set st t = fol_pair(g, fol_pair(p, q)))
+    proof
+      take fol_tag_eq;
+      thus thesis by Code, FolEqDef;
+    end;
+    thus thesis by Tag, BindingWrappedDef;
+  end;
+  Connective: (binding_connective_codes(t, t, p, q, p, q) implies
+    binding_wrapped(t, t, fol_pair(p, q), fol_pair(p, q)))
+  proof
+    thus thesis by BindingConnectiveWrapped;
+  end;
+  thus thesis by Cases, Equation, Connective;
+end;
+
+:: s is the premise sort, zero for equality and one for a connective.
+:: The child witness can choose either operand, including equal ones.
+theorem FormationBinary:
+  for D, i, s, d, t, p, q, v, w, u being set st
+    (t = fol_eq(p, q) or binding_connective_codes(t, t, p, q, p, q)) &
+    fol_prior(D, i, s, d, p) & fol_prior(D, i, s, d, q) &
+    (t = fol_eq(v, w) or t = fol_and(v, w) or t = fol_or(v, w) or
+      t = fol_imp(v, w) or t = fol_iff(v, w)) & (u = v or u = w)
+  holds fol_prior(D, i, s, d, u)
+proof
+  let D, i, s, d, t, p, q, v, w, u be set;
+  assume Input: (t = fol_eq(p, q) or binding_connective_codes(t, t, p, q, p, q)) &
+    fol_prior(D, i, s, d, p) & fol_prior(D, i, s, d, q) &
+    (t = fol_eq(v, w) or t = fol_and(v, w) or t = fol_or(v, w) or
+      t = fol_imp(v, w) or t = fol_iff(v, w)) & (u = v or u = w);
+  Source: (t = fol_eq(p, q) or binding_connective_codes(t, t, p, q, p, q))
+  proof
+    thus thesis by Input;
+  end;
+  First: ((t = fol_eq(p, q) or t = fol_and(p, q) or t = fol_or(p, q) or
+    t = fol_imp(p, q) or t = fol_iff(p, q)) implies
+    binding_wrapped(t, t, fol_pair(p, q), fol_pair(p, q)))
+  proof
+    thus thesis by FormationOperands;
+  end;
+  Left: binding_wrapped(t, t, fol_pair(p, q), fol_pair(p, q))
+  proof
+    thus thesis by Source, First, BindingConnectiveCodesDef;
+  end;
+  Target: (t = fol_eq(v, w) or t = fol_and(v, w) or t = fol_or(v, w) or
+    t = fol_imp(v, w) or t = fol_iff(v, w))
+  proof
+    thus thesis by Input;
+  end;
+  Second: ((t = fol_eq(v, w) or t = fol_and(v, w) or t = fol_or(v, w) or
+    t = fol_imp(v, w) or t = fol_iff(v, w)) implies
+    binding_wrapped(t, t, fol_pair(v, w), fol_pair(v, w)))
+  proof
+    thus thesis by FormationOperands;
+  end;
+  Right: binding_wrapped(t, t, fol_pair(v, w), fol_pair(v, w))
+  proof
+    thus thesis by Target, Second;
+  end;
+  Compare: ((binding_wrapped(t, t, fol_pair(p, q), fol_pair(p, q)) &
+    binding_wrapped(t, t, fol_pair(v, w), fol_pair(v, w))) implies p = v & q = w)
+  proof
+    thus thesis by FormationComponents;
+  end;
+  Pair: (ex x, y being set st x = p & y = q & x = v & y = w)
+  proof
+    take p, q;
+    thus thesis by Left, Right, Compare;
+  end;
+  Stored: (fol_prior(D, i, s, d, p) & fol_prior(D, i, s, d, q) & (u = v or u = w))
+  proof
+    thus thesis by Input;
+  end;
+  thus thesis by Pair, Stored;
+end;
+
+theorem FormationBody:
+  for t, p being set st t = fol_not(p) or t = fol_all(p) or t = fol_ex(p)
+  holds binding_wrapped(t, t, p, p)
+proof
+  let t, p be set;
+  assume Input: t = fol_not(p) or t = fol_all(p) or t = fol_ex(p);
+  Negation: (t = fol_not(p) implies binding_wrapped(t, t, p, p))
+  proof
+    assume Code: t = fol_not(p);
+    Tag: (ex g being set st t = fol_pair(g, p))
+    proof
+      take fol_tag_not;
+      thus thesis by Code, FolNotDef;
+    end;
+    thus thesis by Tag, BindingWrappedDef;
+  end;
+  Quantified: (binding_binder(t, t, p, p) implies binding_wrapped(t, t, p, p))
+  proof
+    thus thesis by BindingBinderWrapped;
+  end;
+  thus thesis by Input, Negation, Quantified, BindingBinderDef;
+end;
+
+:: The rule supplies e = d for negation or fol_successor(d,e) for a binder.
+:: Keep the actual premise depth e, even for a shared subformula.
+theorem FormationUnary:
+  for D, i, d, e, t, p, u being set st
+    ((t = fol_not(p) & e = d) or ((t = fol_all(p) or t = fol_ex(p)) & fol_successor(d, e))) &
+    fol_prior(D, i, fol_one, e, p) &
+    (t = fol_not(u) or t = fol_all(u) or t = fol_ex(u))
+  holds p = u & fol_prior(D, i, fol_one, e, u)
+proof
+  let D, i, d, e, t, p, u be set;
+  assume Input: ((t = fol_not(p) & e = d) or
+    ((t = fol_all(p) or t = fol_ex(p)) & fol_successor(d, e))) &
+    fol_prior(D, i, fol_one, e, p) & (t = fol_not(u) or t = fol_all(u) or t = fol_ex(u));
+  Source: (t = fol_not(p) or t = fol_all(p) or t = fol_ex(p))
+  proof
+    thus thesis by Input;
+  end;
+  Target: (t = fol_not(u) or t = fol_all(u) or t = fol_ex(u))
+  proof
+    thus thesis by Input;
+  end;
+  First: ((t = fol_not(p) or t = fol_all(p) or t = fol_ex(p)) implies binding_wrapped(t, t, p, p))
+  proof
+    thus thesis by FormationBody;
+  end;
+  Second: ((t = fol_not(u) or t = fol_all(u) or t = fol_ex(u)) implies binding_wrapped(t, t, u, u))
+  proof
+    thus thesis by FormationBody;
+  end;
+  Left: binding_wrapped(t, t, p, p)
+  proof
+    thus thesis by Source, First;
+  end;
+  Right: binding_wrapped(t, t, u, u)
+  proof
+    thus thesis by Target, Second;
+  end;
+  Compare: ((binding_wrapped(t, t, p, p) & binding_wrapped(t, t, u, u)) implies p = u)
+  proof
+    thus thesis by FormationPayload;
+  end;
+  Same: (ex x being set st x = p & x = u)
+  proof
+    take p;
+    thus thesis by Left, Right, Compare;
+  end;
+  Stored: fol_prior(D, i, fol_one, e, p)
+  proof
+    thus thesis by Input;
+  end;
+  thus thesis by Stored, Same;
+end;
+
+:: BindingFreeApart and its lifts cover distances one through nine.
+:: Complete the six longer comparisons needed between terms and formulas.
+theorem FormationDistantTags:
+  fol_tag_free <> fol_tag_iff &
+    fol_tag_free <> fol_tag_all &
+    fol_tag_free <> fol_tag_ex &
+    fol_tag_bound <> fol_tag_all &
+    fol_tag_bound <> fol_tag_ex &
+    fol_tag_app <> fol_tag_ex
+proof
+  Empty: (for x being set holds not x in fol_tag_free)
+  proof
+    let x be set;
+    Free: (fol_tag_free = fol_zero)
+    proof
+      thus thesis by FolTagFreeDef;
+    end;
+    Member: (x in fol_tag_free implies x in fol_zero)
+    proof
+      assume Entry: x in fol_tag_free;
+      thus thesis by Entry, Free;
+    end;
+    thus thesis by Member, FolZeroDef;
+  end;
+  HasIff: (ex x being set st x = fol_tag_iff & fol_tag_imp in x)
+  proof
+    take {fol_tag_imp};
+    thus thesis by FolTagIffDef;
+  end;
+  MissingIff: (not fol_tag_imp in fol_tag_free)
+  proof
+    thus thesis by Empty;
+  end;
+  EqualIff: (fol_tag_free = fol_tag_iff implies fol_tag_imp in fol_tag_free)
+  proof
+    thus thesis by HasIff;
+  end;
+  FreeIff: (fol_tag_free <> fol_tag_iff)
+  proof
+    thus thesis by EqualIff, MissingIff;
+  end;
+  HasAll: (ex x being set st x = fol_tag_all & fol_tag_iff in x)
+  proof
+    take {fol_tag_iff};
+    thus thesis by FolTagAllDef;
+  end;
+  MissingAll: (not fol_tag_iff in fol_tag_free)
+  proof
+    thus thesis by Empty;
+  end;
+  EqualAll: (fol_tag_free = fol_tag_all implies fol_tag_iff in fol_tag_free)
+  proof
+    thus thesis by HasAll;
+  end;
+  FreeAll: (fol_tag_free <> fol_tag_all)
+  proof
+    thus thesis by EqualAll, MissingAll;
+  end;
+  HasEx: (ex x being set st x = fol_tag_ex & fol_tag_all in x)
+  proof
+    take {fol_tag_all};
+    thus thesis by FolTagExDef;
+  end;
+  MissingEx: (not fol_tag_all in fol_tag_free)
+  proof
+    thus thesis by Empty;
+  end;
+  EqualEx: (fol_tag_free = fol_tag_ex implies fol_tag_all in fol_tag_free)
+  proof
+    thus thesis by HasEx;
+  end;
+  FreeEx: (fol_tag_free <> fol_tag_ex)
+  proof
+    thus thesis by EqualEx, MissingEx;
+  end;
+  CodeBound: (fol_tag_bound = lib_members(fol_tag_free, fol_tag_free))
+  proof
+    thus thesis by FolTagBoundDef, LibMembersDef;
+  end;
+  CodeApp: (fol_tag_app = lib_members(fol_tag_bound, fol_tag_bound))
+  proof
+    thus thesis by FolTagAppDef, LibMembersDef;
+  end;
+  CodeAll: (fol_tag_all = lib_members(fol_tag_iff, fol_tag_iff))
+  proof
+    thus thesis by FolTagAllDef, LibMembersDef;
+  end;
+  CodeEx: (fol_tag_ex = lib_members(fol_tag_all, fol_tag_all))
+  proof
+    thus thesis by FolTagExDef, LibMembersDef;
+  end;
+  LiftBoundAll: (fol_tag_bound = lib_members(fol_tag_free, fol_tag_free) &
+    fol_tag_all = lib_members(fol_tag_iff, fol_tag_iff) &
+    fol_tag_free <> fol_tag_iff implies fol_tag_bound <> fol_tag_all)
+  proof
+    thus thesis by BindingTagSeparation;
+  end;
+  BoundAll: (fol_tag_bound <> fol_tag_all)
+  proof
+    thus thesis by CodeBound, CodeAll, FreeIff, LiftBoundAll;
+  end;
+  LiftBoundEx: (fol_tag_bound = lib_members(fol_tag_free, fol_tag_free) &
+    fol_tag_ex = lib_members(fol_tag_all, fol_tag_all) &
+    fol_tag_free <> fol_tag_all implies fol_tag_bound <> fol_tag_ex)
+  proof
+    thus thesis by BindingTagSeparation;
+  end;
+  BoundEx: (fol_tag_bound <> fol_tag_ex)
+  proof
+    thus thesis by CodeBound, CodeEx, FreeAll, LiftBoundEx;
+  end;
+  LiftAppEx: (fol_tag_app = lib_members(fol_tag_bound, fol_tag_bound) &
+    fol_tag_ex = lib_members(fol_tag_all, fol_tag_all) &
+    fol_tag_bound <> fol_tag_all implies fol_tag_app <> fol_tag_ex)
+  proof
+    thus thesis by BindingTagSeparation;
+  end;
+  AppEx: (fol_tag_app <> fol_tag_ex)
+  proof
+    thus thesis by CodeApp, CodeEx, BoundAll, LiftAppEx;
+  end;
+  thus thesis by FreeIff, FreeAll, FreeEx, BoundAll, BoundEx, AppEx;
+end;
+
+theorem FormationOutsideSimple:
+  for t, g being set st binding_head(t, g) &
+      g <> fol_tag_atom &
+      g <> fol_tag_eq &
+      g <> fol_tag_false &
+      g <> fol_tag_not
+  holds not binding_simple_head(t)
+proof
+  let t, g be set;
+  assume Input: binding_head(t, g) &
+      g <> fol_tag_atom &
+      g <> fol_tag_eq &
+      g <> fol_tag_false &
+      g <> fol_tag_not;
+  Start: (binding_head(t, g))
+  proof
+    thus thesis by Input;
+  end;
+  ApartAtom: (g <> fol_tag_atom)
+  proof
+    thus thesis by Input;
+  end;
+  UniqueAtom: (binding_head(t, g) & binding_head(t, fol_tag_atom) implies g = fol_tag_atom)
+  proof
+    thus thesis by BindingHeadUnique;
+  end;
+  Conflict: (binding_head(t, fol_tag_atom) implies ex z being set st z = g & z = fol_tag_atom)
+  proof
+    assume Other: binding_head(t, fol_tag_atom);
+    take g;
+    thus thesis by Other, Start, UniqueAtom;
+  end;
+  NoAtom: (not binding_head(t, fol_tag_atom))
+  proof
+    thus thesis by ApartAtom, Conflict;
+  end;
+  ApartEq: (g <> fol_tag_eq)
+  proof
+    thus thesis by Input;
+  end;
+  UniqueEq: (binding_head(t, g) & binding_head(t, fol_tag_eq) implies g = fol_tag_eq)
+  proof
+    thus thesis by BindingHeadUnique;
+  end;
+  NoEq: (not binding_head(t, fol_tag_eq))
+  proof
+    thus thesis by Start, ApartEq, UniqueEq;
+  end;
+  ApartFalse: (g <> fol_tag_false)
+  proof
+    thus thesis by Input;
+  end;
+  UniqueFalse: (binding_head(t, g) & binding_head(t, fol_tag_false) implies g = fol_tag_false)
+  proof
+    thus thesis by BindingHeadUnique;
+  end;
+  NoFalse: (not binding_head(t, fol_tag_false))
+  proof
+    thus thesis by Start, ApartFalse, UniqueFalse;
+  end;
+  ApartNot: (g <> fol_tag_not)
+  proof
+    thus thesis by Input;
+  end;
+  UniqueNot: (binding_head(t, g) & binding_head(t, fol_tag_not) implies g = fol_tag_not)
+  proof
+    thus thesis by BindingHeadUnique;
+  end;
+  NoNot: (not binding_head(t, fol_tag_not))
+  proof
+    thus thesis by Start, ApartNot, UniqueNot;
+  end;
+  thus thesis by NoAtom, NoEq, NoFalse, NoNot, BindingSimpleHeadDef;
+end;
+
+theorem FormationOutsideBinary:
+  for t, g being set st binding_head(t, g) &
+      g <> fol_tag_and &
+      g <> fol_tag_or &
+      g <> fol_tag_imp &
+      g <> fol_tag_iff
+  holds not binding_binary_head(t)
+proof
+  let t, g be set;
+  assume Input: binding_head(t, g) &
+      g <> fol_tag_and &
+      g <> fol_tag_or &
+      g <> fol_tag_imp &
+      g <> fol_tag_iff;
+  Start: (binding_head(t, g))
+  proof
+    thus thesis by Input;
+  end;
+  ApartAnd: (g <> fol_tag_and)
+  proof
+    thus thesis by Input;
+  end;
+  UniqueAnd: (binding_head(t, g) & binding_head(t, fol_tag_and) implies g = fol_tag_and)
+  proof
+    thus thesis by BindingHeadUnique;
+  end;
+  Conflict: (binding_head(t, fol_tag_and) implies ex z being set st z = g & z = fol_tag_and)
+  proof
+    assume Other: binding_head(t, fol_tag_and);
+    take g;
+    thus thesis by Other, Start, UniqueAnd;
+  end;
+  NoAnd: (not binding_head(t, fol_tag_and))
+  proof
+    thus thesis by ApartAnd, Conflict;
+  end;
+  ApartOr: (g <> fol_tag_or)
+  proof
+    thus thesis by Input;
+  end;
+  UniqueOr: (binding_head(t, g) & binding_head(t, fol_tag_or) implies g = fol_tag_or)
+  proof
+    thus thesis by BindingHeadUnique;
+  end;
+  NoOr: (not binding_head(t, fol_tag_or))
+  proof
+    thus thesis by Start, ApartOr, UniqueOr;
+  end;
+  ApartImp: (g <> fol_tag_imp)
+  proof
+    thus thesis by Input;
+  end;
+  UniqueImp: (binding_head(t, g) & binding_head(t, fol_tag_imp) implies g = fol_tag_imp)
+  proof
+    thus thesis by BindingHeadUnique;
+  end;
+  NoImp: (not binding_head(t, fol_tag_imp))
+  proof
+    thus thesis by Start, ApartImp, UniqueImp;
+  end;
+  ApartIff: (g <> fol_tag_iff)
+  proof
+    thus thesis by Input;
+  end;
+  UniqueIff: (binding_head(t, g) & binding_head(t, fol_tag_iff) implies g = fol_tag_iff)
+  proof
+    thus thesis by BindingHeadUnique;
+  end;
+  NoIff: (not binding_head(t, fol_tag_iff))
+  proof
+    thus thesis by Start, ApartIff, UniqueIff;
+  end;
+  thus thesis by NoAnd, NoOr, NoImp, NoIff, BindingBinaryHeadDef;
+end;
+
+theorem FormationOutsideQuantified:
+  for t, g being set st binding_head(t, g) &
+      g <> fol_tag_all &
+      g <> fol_tag_ex
+  holds not binding_quantified_head(t)
+proof
+  let t, g be set;
+  assume Input: binding_head(t, g) &
+      g <> fol_tag_all &
+      g <> fol_tag_ex;
+  Start: (binding_head(t, g))
+  proof
+    thus thesis by Input;
+  end;
+  ApartAll: (g <> fol_tag_all)
+  proof
+    thus thesis by Input;
+  end;
+  UniqueAll: (binding_head(t, g) & binding_head(t, fol_tag_all) implies g = fol_tag_all)
+  proof
+    thus thesis by BindingHeadUnique;
+  end;
+  Conflict: (binding_head(t, fol_tag_all) implies ex z being set st z = g & z = fol_tag_all)
+  proof
+    assume Other: binding_head(t, fol_tag_all);
+    take g;
+    thus thesis by Other, Start, UniqueAll;
+  end;
+  NoAll: (not binding_head(t, fol_tag_all))
+  proof
+    thus thesis by ApartAll, Conflict;
+  end;
+  ApartEx: (g <> fol_tag_ex)
+  proof
+    thus thesis by Input;
+  end;
+  UniqueEx: (binding_head(t, g) & binding_head(t, fol_tag_ex) implies g = fol_tag_ex)
+  proof
+    thus thesis by BindingHeadUnique;
+  end;
+  NoEx: (not binding_head(t, fol_tag_ex))
+  proof
+    thus thesis by Start, ApartEx, UniqueEx;
+  end;
+  thus thesis by NoAll, NoEx, BindingQuantifiedHeadDef;
+end;
+
+:: In particular even a free variable with an arbitrary set payload
+:: cannot be an equality, a connective or a quantified formula.
+theorem FormationSorts:
+  for t being set st binding_head(t, fol_tag_free) or binding_head(t, fol_tag_bound) or
+    binding_head(t, fol_tag_app)
+  holds not binding_simple_head(t) & not binding_binary_head(t) & not binding_quantified_head(t)
+proof
+  let t be set;
+  assume Input: binding_head(t, fol_tag_free) or binding_head(t, fol_tag_bound) or
+    binding_head(t, fol_tag_app);
+  Long: (fol_tag_free <> fol_tag_iff &
+    fol_tag_free <> fol_tag_all &
+    fol_tag_free <> fol_tag_ex &
+    fol_tag_bound <> fol_tag_all &
+    fol_tag_bound <> fol_tag_ex &
+    fol_tag_app <> fol_tag_ex)
+  proof
+    thus thesis by FormationDistantTags;
+  end;
+  NearFree: (fol_tag_free <> fol_tag_bound &
+    fol_tag_free <> fol_tag_app &
+    fol_tag_free <> fol_tag_atom &
+    fol_tag_free <> fol_tag_eq &
+    fol_tag_free <> fol_tag_false &
+    fol_tag_free <> fol_tag_not &
+    fol_tag_free <> fol_tag_and &
+    fol_tag_free <> fol_tag_or &
+    fol_tag_free <> fol_tag_imp)
+  proof
+    thus thesis by BindingFreeApart;
+  end;
+  FromFree: (binding_head(t, fol_tag_free) implies
+    not binding_simple_head(t) & not binding_binary_head(t) & not binding_quantified_head(t))
+  proof
+    assume Head: binding_head(t, fol_tag_free);
+    Seen: (ex z being set st z = t & binding_head(z, fol_tag_free))
+    proof
+      take t;
+      thus thesis by Head;
+    end;
+    Code: (binding_head(t, fol_tag_free))
+    proof
+      thus thesis by Seen;
+    end;
+    SimpleApart: (fol_tag_free <> fol_tag_atom &
+      fol_tag_free <> fol_tag_eq &
+      fol_tag_free <> fol_tag_false &
+      fol_tag_free <> fol_tag_not)
+    proof
+      thus thesis by NearFree, Long;
+    end;
+    SimpleRule: ((binding_head(t, fol_tag_free) &
+      fol_tag_free <> fol_tag_atom &
+      fol_tag_free <> fol_tag_eq &
+      fol_tag_free <> fol_tag_false &
+      fol_tag_free <> fol_tag_not) implies not binding_simple_head(t))
+    proof
+      thus thesis by FormationOutsideSimple;
+    end;
+    NoSimple: (not binding_simple_head(t))
+    proof
+      thus thesis by SimpleRule, Code, SimpleApart;
+    end;
+    BinaryApart: (fol_tag_free <> fol_tag_and &
+      fol_tag_free <> fol_tag_or &
+      fol_tag_free <> fol_tag_imp &
+      fol_tag_free <> fol_tag_iff)
+    proof
+      thus thesis by NearFree, Long;
+    end;
+    BinaryRule: ((binding_head(t, fol_tag_free) &
+      fol_tag_free <> fol_tag_and &
+      fol_tag_free <> fol_tag_or &
+      fol_tag_free <> fol_tag_imp &
+      fol_tag_free <> fol_tag_iff) implies not binding_binary_head(t))
+    proof
+      thus thesis by FormationOutsideBinary;
+    end;
+    NoBinary: (not binding_binary_head(t))
+    proof
+      thus thesis by BinaryRule, Code, BinaryApart;
+    end;
+    QuantifiedApart: (fol_tag_free <> fol_tag_all &
+      fol_tag_free <> fol_tag_ex)
+    proof
+      thus thesis by NearFree, Long;
+    end;
+    QuantifiedRule: ((binding_head(t, fol_tag_free) &
+      fol_tag_free <> fol_tag_all &
+      fol_tag_free <> fol_tag_ex) implies not binding_quantified_head(t))
+    proof
+      thus thesis by FormationOutsideQuantified;
+    end;
+    NoQuantified: (not binding_quantified_head(t))
+    proof
+      thus thesis by QuantifiedRule, Code, QuantifiedApart;
+    end;
+    thus thesis by NoSimple, NoBinary, NoQuantified;
+  end;
+  NearBound: (fol_tag_bound <> fol_tag_app &
+    fol_tag_bound <> fol_tag_atom &
+    fol_tag_bound <> fol_tag_eq &
+    fol_tag_bound <> fol_tag_false &
+    fol_tag_bound <> fol_tag_not &
+    fol_tag_bound <> fol_tag_and &
+    fol_tag_bound <> fol_tag_or &
+    fol_tag_bound <> fol_tag_imp &
+    fol_tag_bound <> fol_tag_iff)
+  proof
+    thus thesis by BindingBoundApart;
+  end;
+  FromBound: (binding_head(t, fol_tag_bound) implies
+    not binding_simple_head(t) & not binding_binary_head(t) & not binding_quantified_head(t))
+  proof
+    assume Code: binding_head(t, fol_tag_bound);
+    SimpleApart: (fol_tag_bound <> fol_tag_atom &
+      fol_tag_bound <> fol_tag_eq &
+      fol_tag_bound <> fol_tag_false &
+      fol_tag_bound <> fol_tag_not)
+    proof
+      thus thesis by NearBound, Long;
+    end;
+    SimpleRule: ((binding_head(t, fol_tag_bound) &
+      fol_tag_bound <> fol_tag_atom &
+      fol_tag_bound <> fol_tag_eq &
+      fol_tag_bound <> fol_tag_false &
+      fol_tag_bound <> fol_tag_not) implies not binding_simple_head(t))
+    proof
+      thus thesis by FormationOutsideSimple;
+    end;
+    NoSimple: (not binding_simple_head(t))
+    proof
+      thus thesis by SimpleRule, Code, SimpleApart;
+    end;
+    BinaryApart: (fol_tag_bound <> fol_tag_and &
+      fol_tag_bound <> fol_tag_or &
+      fol_tag_bound <> fol_tag_imp &
+      fol_tag_bound <> fol_tag_iff)
+    proof
+      thus thesis by NearBound, Long;
+    end;
+    BinaryRule: ((binding_head(t, fol_tag_bound) &
+      fol_tag_bound <> fol_tag_and &
+      fol_tag_bound <> fol_tag_or &
+      fol_tag_bound <> fol_tag_imp &
+      fol_tag_bound <> fol_tag_iff) implies not binding_binary_head(t))
+    proof
+      thus thesis by FormationOutsideBinary;
+    end;
+    NoBinary: (not binding_binary_head(t))
+    proof
+      thus thesis by BinaryRule, Code, BinaryApart;
+    end;
+    QuantifiedApart: (fol_tag_bound <> fol_tag_all &
+      fol_tag_bound <> fol_tag_ex)
+    proof
+      thus thesis by NearBound, Long;
+    end;
+    QuantifiedRule: ((binding_head(t, fol_tag_bound) &
+      fol_tag_bound <> fol_tag_all &
+      fol_tag_bound <> fol_tag_ex) implies not binding_quantified_head(t))
+    proof
+      thus thesis by FormationOutsideQuantified;
+    end;
+    NoQuantified: (not binding_quantified_head(t))
+    proof
+      thus thesis by QuantifiedRule, Code, QuantifiedApart;
+    end;
+    thus thesis by NoSimple, NoBinary, NoQuantified;
+  end;
+  NearApp: (fol_tag_app <> fol_tag_atom &
+    fol_tag_app <> fol_tag_eq &
+    fol_tag_app <> fol_tag_false &
+    fol_tag_app <> fol_tag_not &
+    fol_tag_app <> fol_tag_and &
+    fol_tag_app <> fol_tag_or &
+    fol_tag_app <> fol_tag_imp &
+    fol_tag_app <> fol_tag_iff &
+    fol_tag_app <> fol_tag_all)
+  proof
+    thus thesis by BindingAppApart;
+  end;
+  FromApp: (binding_head(t, fol_tag_app) implies
+    not binding_simple_head(t) & not binding_binary_head(t) & not binding_quantified_head(t))
+  proof
+    assume Code: binding_head(t, fol_tag_app);
+    SimpleApart: (fol_tag_app <> fol_tag_atom &
+      fol_tag_app <> fol_tag_eq &
+      fol_tag_app <> fol_tag_false &
+      fol_tag_app <> fol_tag_not)
+    proof
+      thus thesis by NearApp, Long;
+    end;
+    SimpleRule: ((binding_head(t, fol_tag_app) &
+      fol_tag_app <> fol_tag_atom &
+      fol_tag_app <> fol_tag_eq &
+      fol_tag_app <> fol_tag_false &
+      fol_tag_app <> fol_tag_not) implies not binding_simple_head(t))
+    proof
+      thus thesis by FormationOutsideSimple;
+    end;
+    NoSimple: (not binding_simple_head(t))
+    proof
+      thus thesis by SimpleRule, Code, SimpleApart;
+    end;
+    BinaryApart: (fol_tag_app <> fol_tag_and &
+      fol_tag_app <> fol_tag_or &
+      fol_tag_app <> fol_tag_imp &
+      fol_tag_app <> fol_tag_iff)
+    proof
+      thus thesis by NearApp, Long;
+    end;
+    BinaryRule: ((binding_head(t, fol_tag_app) &
+      fol_tag_app <> fol_tag_and &
+      fol_tag_app <> fol_tag_or &
+      fol_tag_app <> fol_tag_imp &
+      fol_tag_app <> fol_tag_iff) implies not binding_binary_head(t))
+    proof
+      thus thesis by FormationOutsideBinary;
+    end;
+    NoBinary: (not binding_binary_head(t))
+    proof
+      thus thesis by BinaryRule, Code, BinaryApart;
+    end;
+    QuantifiedApart: (fol_tag_app <> fol_tag_all &
+      fol_tag_app <> fol_tag_ex)
+    proof
+      thus thesis by NearApp, Long;
+    end;
+    QuantifiedRule: ((binding_head(t, fol_tag_app) &
+      fol_tag_app <> fol_tag_all &
+      fol_tag_app <> fol_tag_ex) implies not binding_quantified_head(t))
+    proof
+      thus thesis by FormationOutsideQuantified;
+    end;
+    NoQuantified: (not binding_quantified_head(t))
+    proof
+      thus thesis by QuantifiedRule, Code, QuantifiedApart;
+    end;
+    thus thesis by NoSimple, NoBinary, NoQuantified;
+  end;
+  thus thesis by Input, FromFree, FromBound, FromApp;
+end;
+
+:: These implications use the codes themselves, without assuming that
+:: either witness describes a well-formed node.
+theorem FormationHeads:
+  for t, h, a, p, q being set holds
+    (t = fol_app(h, a) implies binding_head(t, fol_tag_app)) &
+    (t = fol_atom(h, a) implies binding_head(t, fol_tag_atom)) &
+    (t = fol_eq(p, q) implies binding_head(t, fol_tag_eq)) &
+    (t = fol_not(p) implies binding_head(t, fol_tag_not)) &
+    (binding_connective_codes(t, t, p, q, p, q) implies binding_binary_head(t)) &
+    (binding_binder(t, t, p, p) implies binding_quantified_head(t))
+proof
+  let t, h, a, p, q be set;
+  FromApp: (t = fol_app(h, a) implies binding_head(t, fol_tag_app))
+  proof
+    assume Code: t = fol_app(h, a);
+    Payload: (ex z being set st t = fol_pair(fol_tag_app, z))
+    proof
+      take fol_pair(h, a);
+      thus thesis by Code, FolAppDef;
+    end;
+    Head: (binding_head(t, fol_tag_app))
+    proof
+      thus thesis by Payload, BindingHeadDef;
+    end;
+    thus thesis by Head;
+  end;
+  FromAtom: (t = fol_atom(h, a) implies binding_head(t, fol_tag_atom))
+  proof
+    assume Code: t = fol_atom(h, a);
+    Payload: (ex z being set st t = fol_pair(fol_tag_atom, z))
+    proof
+      take fol_pair(h, a);
+      thus thesis by Code, FolAtomDef;
+    end;
+    Head: (binding_head(t, fol_tag_atom))
+    proof
+      thus thesis by Payload, BindingHeadDef;
+    end;
+    thus thesis by Head;
+  end;
+  FromEq: (t = fol_eq(p, q) implies binding_head(t, fol_tag_eq))
+  proof
+    assume Code: t = fol_eq(p, q);
+    Payload: (ex z being set st t = fol_pair(fol_tag_eq, z))
+    proof
+      take fol_pair(p, q);
+      thus thesis by Code, FolEqDef;
+    end;
+    Head: (binding_head(t, fol_tag_eq))
+    proof
+      thus thesis by Payload, BindingHeadDef;
+    end;
+    thus thesis by Head;
+  end;
+  FromNot: (t = fol_not(p) implies binding_head(t, fol_tag_not))
+  proof
+    assume Code: t = fol_not(p);
+    Payload: (ex z being set st t = fol_pair(fol_tag_not, z))
+    proof
+      take p;
+      thus thesis by Code, FolNotDef;
+    end;
+    Head: (binding_head(t, fol_tag_not))
+    proof
+      thus thesis by Payload, BindingHeadDef;
+    end;
+    thus thesis by Head;
+  end;
+  FromAnd: (t = fol_and(p, q) implies binding_binary_head(t))
+  proof
+    assume Code: t = fol_and(p, q);
+    Payload: (ex z being set st t = fol_pair(fol_tag_and, z))
+    proof
+      take fol_pair(p, q);
+      thus thesis by Code, FolAndDef;
+    end;
+    Head: (binding_head(t, fol_tag_and))
+    proof
+      thus thesis by Payload, BindingHeadDef;
+    end;
+    thus thesis by Head, BindingBinaryHeadDef;
+  end;
+  FromOr: (t = fol_or(p, q) implies binding_binary_head(t))
+  proof
+    assume Code: t = fol_or(p, q);
+    Payload: (ex z being set st t = fol_pair(fol_tag_or, z))
+    proof
+      take fol_pair(p, q);
+      thus thesis by Code, FolOrDef;
+    end;
+    Head: (binding_head(t, fol_tag_or))
+    proof
+      thus thesis by Payload, BindingHeadDef;
+    end;
+    thus thesis by Head, BindingBinaryHeadDef;
+  end;
+  FromImp: (t = fol_imp(p, q) implies binding_binary_head(t))
+  proof
+    assume Code: t = fol_imp(p, q);
+    Payload: (ex z being set st t = fol_pair(fol_tag_imp, z))
+    proof
+      take fol_pair(p, q);
+      thus thesis by Code, FolImpDef;
+    end;
+    Head: (binding_head(t, fol_tag_imp))
+    proof
+      thus thesis by Payload, BindingHeadDef;
+    end;
+    thus thesis by Head, BindingBinaryHeadDef;
+  end;
+  FromIff: (t = fol_iff(p, q) implies binding_binary_head(t))
+  proof
+    assume Code: t = fol_iff(p, q);
+    Payload: (ex z being set st t = fol_pair(fol_tag_iff, z))
+    proof
+      take fol_pair(p, q);
+      thus thesis by Code, FolIffDef;
+    end;
+    Head: (binding_head(t, fol_tag_iff))
+    proof
+      thus thesis by Payload, BindingHeadDef;
+    end;
+    thus thesis by Head, BindingBinaryHeadDef;
+  end;
+  FromAll: (t = fol_all(p) implies binding_quantified_head(t))
+  proof
+    assume Code: t = fol_all(p);
+    Payload: (ex z being set st t = fol_pair(fol_tag_all, z))
+    proof
+      take p;
+      thus thesis by Code, FolAllDef;
+    end;
+    Head: (binding_head(t, fol_tag_all))
+    proof
+      thus thesis by Payload, BindingHeadDef;
+    end;
+    thus thesis by Head, BindingQuantifiedHeadDef;
+  end;
+  FromEx: (t = fol_ex(p) implies binding_quantified_head(t))
+  proof
+    assume Code: t = fol_ex(p);
+    Payload: (ex z being set st t = fol_pair(fol_tag_ex, z))
+    proof
+      take p;
+      thus thesis by Code, FolExDef;
+    end;
+    Head: (binding_head(t, fol_tag_ex))
+    proof
+      thus thesis by Payload, BindingHeadDef;
+    end;
+    thus thesis by Head, BindingQuantifiedHeadDef;
+  end;
+  Connective: (binding_connective_codes(t, t, p, q, p, q) implies binding_binary_head(t))
+  proof
+    thus thesis by FromAnd, FromOr, FromImp, FromIff, BindingConnectiveCodesDef;
+  end;
+  Binder: (binding_binder(t, t, p, p) implies binding_quantified_head(t))
+  proof
+    thus thesis by FromAll, FromEx, BindingBinderDef;
+  end;
+  thus thesis by FromApp, FromAtom, FromEq, FromNot, Connective, Binder;
+end;
+
+theorem FormationVariableHeads:
+  for t, p being set holds
+    (t = fol_free(p) implies binding_head(t, fol_tag_free)) &
+    (t = fol_bound(p) implies binding_head(t, fol_tag_bound))
+proof
+  let t, p be set;
+  FromFree: (t = fol_free(p) implies binding_head(t, fol_tag_free))
+  proof
+    assume Code: t = fol_free(p);
+    Payload: (ex z being set st t = fol_pair(fol_tag_free, z))
+    proof
+      take p;
+      thus thesis by Code, FolFreeDef;
+    end;
+    Head: (binding_head(t, fol_tag_free))
+    proof
+      thus thesis by Payload, BindingHeadDef;
+    end;
+    thus thesis by Head;
+  end;
+  FromBound: (t = fol_bound(p) implies binding_head(t, fol_tag_bound))
+  proof
+    assume Code: t = fol_bound(p);
+    Payload: (ex z being set st t = fol_pair(fol_tag_bound, z))
+    proof
+      take p;
+      thus thesis by Code, FolBoundDef;
+    end;
+    Head: (binding_head(t, fol_tag_bound))
+    proof
+      thus thesis by Payload, BindingHeadDef;
+    end;
+    thus thesis by Head;
+  end;
+  thus thesis by FromFree, FromBound;
+end;
+
+theorem FormationVariableExclusion:
+  for t being set st binding_head(t, fol_tag_free) or binding_head(t, fol_tag_bound)
+  holds not binding_head(t, fol_tag_app) &
+    not binding_simple_head(t) & not binding_binary_head(t) & not binding_quantified_head(t)
+proof
+  let t be set;
+  assume Input: binding_head(t, fol_tag_free) or binding_head(t, fol_tag_bound);
+  FreeTags: (fol_tag_free <> fol_tag_bound &
+    fol_tag_free <> fol_tag_app &
+    fol_tag_free <> fol_tag_atom &
+    fol_tag_free <> fol_tag_eq &
+    fol_tag_free <> fol_tag_false &
+    fol_tag_free <> fol_tag_not &
+    fol_tag_free <> fol_tag_and &
+    fol_tag_free <> fol_tag_or &
+    fol_tag_free <> fol_tag_imp)
+  proof
+    thus thesis by BindingFreeApart;
+  end;
+  ApartFree: (fol_tag_free <> fol_tag_app)
+  proof
+    thus thesis by FreeTags;
+  end;
+  UniqueFree: (binding_head(t, fol_tag_free) & binding_head(t, fol_tag_app) implies
+    fol_tag_free = fol_tag_app)
+  proof
+    thus thesis by BindingHeadUnique;
+  end;
+  NoFree: (binding_head(t, fol_tag_free) implies not binding_head(t, fol_tag_app))
+  proof
+    thus thesis by ApartFree, UniqueFree;
+  end;
+  BoundTags: (fol_tag_bound <> fol_tag_app &
+    fol_tag_bound <> fol_tag_atom &
+    fol_tag_bound <> fol_tag_eq &
+    fol_tag_bound <> fol_tag_false &
+    fol_tag_bound <> fol_tag_not &
+    fol_tag_bound <> fol_tag_and &
+    fol_tag_bound <> fol_tag_or &
+    fol_tag_bound <> fol_tag_imp &
+    fol_tag_bound <> fol_tag_iff)
+  proof
+    thus thesis by BindingBoundApart;
+  end;
+  ApartBound: (fol_tag_bound <> fol_tag_app)
+  proof
+    thus thesis by BoundTags;
+  end;
+  UniqueBound: (binding_head(t, fol_tag_bound) & binding_head(t, fol_tag_app) implies
+    fol_tag_bound = fol_tag_app)
+  proof
+    thus thesis by BindingHeadUnique;
+  end;
+  NoBound: (binding_head(t, fol_tag_bound) implies not binding_head(t, fol_tag_app))
+  proof
+    thus thesis by ApartBound, UniqueBound;
+  end;
+  Variable: (ex z being set st z = t & not binding_head(z, fol_tag_app))
+  proof
+    take t;
+    thus thesis by Input, NoFree, NoBound;
+  end;
+  Classify: ((binding_head(t, fol_tag_free) or binding_head(t, fol_tag_bound) or
+    binding_head(t, fol_tag_app)) implies
+    not binding_simple_head(t) & not binding_binary_head(t) & not binding_quantified_head(t))
+  proof
+    thus thesis by FormationSorts;
+  end;
+  Formula: (not binding_simple_head(t) & not binding_binary_head(t) & not binding_quantified_head(t))
+  proof
+    thus thesis by Input, Classify;
+  end;
+  thus thesis by Variable, Formula;
+end;
+
+:: The first alternative is exactly the two variable clauses of
+:: FolTermStepDef. Only the head is required from each nonvariable rule.
+theorem FormationContext:
+  for G, d, t, b being set st
+    (binding_scoped(G, d, t) or binding_head(t, fol_tag_app) or
+      binding_simple_head(t) or binding_binary_head(t) or binding_quantified_head(t)) &
+    t = fol_free(b)
+  holds b in G
+proof
+  let G, d, t, b be set;
+  assume Input: (binding_scoped(G, d, t) or binding_head(t, fol_tag_app) or
+    binding_simple_head(t) or binding_binary_head(t) or binding_quantified_head(t)) &
+    t = fol_free(b);
+  Code: (t = fol_free(b))
+  proof
+    thus thesis by Input;
+  end;
+  Recognize: ((t = fol_free(b) implies binding_head(t, fol_tag_free)) &
+    (t = fol_bound(b) implies binding_head(t, fol_tag_bound)))
+  proof
+    thus thesis by FormationVariableHeads;
+  end;
+  Head: (binding_head(t, fol_tag_free))
+  proof
+    thus thesis by Code, Recognize;
+  end;
+  Exclude: ((binding_head(t, fol_tag_free) or binding_head(t, fol_tag_bound)) implies
+    not binding_head(t, fol_tag_app) &
+    not binding_simple_head(t) & not binding_binary_head(t) & not binding_quantified_head(t))
+  proof
+    thus thesis by FormationVariableExclusion;
+  end;
+  Other: (not binding_head(t, fol_tag_app) & not binding_simple_head(t) &
+    not binding_binary_head(t) & not binding_quantified_head(t))
+  proof
+    thus thesis by Head, Exclude;
+  end;
+  Scope: binding_scoped(G, d, t)
+  proof
+    thus thesis by Input, Other;
+  end;
+  Origin: (binding_scoped(G, d, t) implies
+    (t = fol_free(b) implies b in G) & (t = fol_bound(b) implies b in d))
+  proof
+    thus thesis by BindingVariableOrigin;
+  end;
+  Member: (ex x being set st x = b & x in G)
+  proof
+    take b;
+    thus thesis by Code, Scope, Origin;
+  end;
+  thus thesis by Member;
+end;
+
+:: Project a judgement through the same two coordinates as the AST codes.
+:: No condition on the sort or depth is needed for projection.
+theorem FormationCode:
+  for c, s, d, t being set st c = fol_judgement(s, d, t) holds
+    binding_head(c, s) & binding_wrapped(c, c, fol_pair(d, t), fol_pair(d, t))
+proof
+  let c, s, d, t be set;
+  assume Input: c = fol_judgement(s, d, t);
+  Code: (c = fol_pair(s, fol_pair(d, t)))
+  proof
+    thus thesis by Input, FolJudgementDef;
+  end;
+  Outer: (ex x being set st c = fol_pair(s, x))
+  proof
+    take fol_pair(d, t);
+    thus thesis by Code;
+  end;
+  Inner: (ex g being set st c = fol_pair(g, fol_pair(d, t)))
+  proof
+    take s;
+    thus thesis by Code;
+  end;
+  Head: binding_head(c, s)
+  proof
+    thus thesis by Outer, BindingHeadDef;
+  end;
+  Payload: binding_wrapped(c, c, fol_pair(d, t), fol_pair(d, t))
+  proof
+    thus thesis by Inner, BindingWrappedDef;
+  end;
+  thus thesis by Head, Payload;
+end;
+
+:: Membership in the singleton adjoined to the image has a unique
+:: decoding. This does not assert that different positions store different codes.
+theorem FormationSingleton:
+  for c, s, d, t, r, e, u being set st c = fol_judgement(s, d, t) holds
+    (fol_judgement(r, e, u) = c iff r = s & e = d & u = t)
+proof
+  let c, s, d, t, r, e, u be set;
+  assume Input: c = fol_judgement(s, d, t);
+  First: (c = fol_judgement(s, d, t) implies
+    binding_head(c, s) & binding_wrapped(c, c, fol_pair(d, t), fol_pair(d, t)))
+  proof
+    thus thesis by FormationCode;
+  end;
+  Left: (binding_head(c, s) & binding_wrapped(c, c, fol_pair(d, t), fol_pair(d, t)))
+  proof
+    thus thesis by First, Input;
+  end;
+  Other: (fol_judgement(r, e, u) = c implies r = s & e = d & u = t)
+  proof
+    assume Value: fol_judgement(r, e, u) = c;
+    Second: (c = fol_judgement(r, e, u) implies
+      binding_head(c, r) & binding_wrapped(c, c, fol_pair(e, u), fol_pair(e, u)))
+    proof
+      thus thesis by FormationCode;
+    end;
+    Right: (binding_head(c, r) & binding_wrapped(c, c, fol_pair(e, u), fol_pair(e, u)))
+    proof
+      thus thesis by Second, Value;
+    end;
+    Sort: (binding_head(c, r) & binding_head(c, s) implies r = s)
+    proof
+      thus thesis by BindingHeadUnique;
+    end;
+    Compare: ((binding_wrapped(c, c, fol_pair(e, u), fol_pair(e, u)) &
+      binding_wrapped(c, c, fol_pair(d, t), fol_pair(d, t))) implies e = d & u = t)
+    proof
+      thus thesis by FormationComponents;
+    end;
+    Payload: (ex x, y being set st x = e & y = u & x = d & y = t)
+    proof
+      take e, u;
+      thus thesis by Left, Right, Compare;
+    end;
+    Kind: (r = s)
+    proof
+      thus thesis by Left, Right, Sort;
+    end;
+    thus thesis by Payload, Kind;
+  end;
+  Build: (r = s & e = d & u = t implies fol_judgement(r, e, u) = c)
+  proof
+    assume Same: r = s & e = d & u = t;
+    thus thesis by Input, Same;
+  end;
+  thus thesis by Other, Build;
+end;
+
+:: Maintain the exact image of the judgement codes and read through
+:: the new cut. B is the image of the old cut, not a closed set of nodes.
+theorem FormationImageStep:
+  for D, L, i, k, B, s, d, t being set st
+    model_listing_row(D, L, i, fol_judgement(s, d, t)) & fol_successor(i, k) & inc_image(D, i, B)
+  holds ex C being set st C = lib_adjoin(B, fol_judgement(s, d, t)) & inc_image(D, k, C) &
+    (for r, e, u being set holds
+      (fol_prior(D, k, r, e, u) iff fol_prior(D, i, r, e, u) or (r = s & e = d & u = t)))
+proof
+  let D, L, i, k, B, s, d, t be set;
+  assume Input: model_listing_row(D, L, i, fol_judgement(s, d, t)) &
+    fol_successor(i, k) & inc_image(D, i, B);
+  Before: inc_image(D, i, B)
+  proof
+    thus thesis by Input;
+  end;
+  Extend: ((fol_sequence(D, L) & i in L & fol_successor(i, k) &
+    fol_value(D, i, fol_judgement(s, d, t)) & inc_image(D, i, B)) implies
+    inc_image(D, k, lib_adjoin(B, fol_judgement(s, d, t))))
+  proof
+    thus thesis by ModelListingStep;
+  end;
+  After: inc_image(D, k, lib_adjoin(B, fol_judgement(s, d, t)))
+  proof
+    thus thesis by Extend, Input, ModelListingRowDef;
+  end;
+  Rows: (for r, e, u being set holds
+    (fol_prior(D, k, r, e, u) iff fol_prior(D, i, r, e, u) or (r = s & e = d & u = t)))
+  proof
+    let r, e, u be set;
+    Old: (fol_judgement(r, e, u) in B iff inc_listed(D, i, fol_judgement(r, e, u)))
+    proof
+      thus thesis by Before, IncImageDef;
+    end;
+    New: (fol_judgement(r, e, u) in lib_adjoin(B, fol_judgement(s, d, t)) iff
+      inc_listed(D, k, fol_judgement(r, e, u)))
+    proof
+      thus thesis by After, IncImageDef;
+    end;
+    Prior: (fol_prior(D, i, r, e, u) iff inc_listed(D, i, fol_judgement(r, e, u)))
+    proof
+      thus thesis by FolPriorDef, IncListedDef;
+    end;
+    Next: (fol_prior(D, k, r, e, u) iff inc_listed(D, k, fol_judgement(r, e, u)))
+    proof
+      thus thesis by FolPriorDef, IncListedDef;
+    end;
+    Last: (fol_judgement(s, d, t) = fol_judgement(s, d, t) implies
+      (fol_judgement(r, e, u) = fol_judgement(s, d, t) iff r = s & e = d & u = t))
+    proof
+      thus thesis by FormationSingleton;
+    end;
+    Change: (inc_listed(D, k, fol_judgement(r, e, u)) iff
+      inc_listed(D, i, fol_judgement(r, e, u)) or fol_judgement(r, e, u) = fol_judgement(s, d, t))
+    proof
+      thus thesis by Old, New, LibAdjoinDef;
+    end;
+    Step: (fol_prior(D, k, r, e, u) iff
+      fol_prior(D, i, r, e, u) or fol_judgement(r, e, u) = fol_judgement(s, d, t))
+    proof
+      thus thesis by Change, Prior, Next;
+    end;
+    thus thesis by Step, Last;
+  end;
+  take lib_adjoin(B, fol_judgement(s, d, t));
+  thus thesis by After, Rows;
+end;
+
+:: Work directly with the original history. No enumeration of the
+:: judgement image, or even existence of a prefix graph, is a premise.
+:: The two directions of projection, with witnesses exposed. For coverage
+:: use the queried sort and depth. For provenance supply any old witnesses
+:: when u was in X. X ranges over arbitrary sets.
+theorem FormationNodeStep:
+  for D, L, i, k, s, d, t, X being set st
+    model_listing_row(D, L, i, fol_judgement(s, d, t)) & fol_successor(i, k)
+  holds ex Y being set st Y = lib_adjoin(X, t) & t in Y &
+    (for r, e, u being set holds
+      (fol_prior(D, k, r, e, u) iff fol_prior(D, i, r, e, u) or (r = s & e = d & u = t))) &
+    (for r, e, u being set st fol_prior(D, k, r, e, u) &
+      (fol_prior(D, i, r, e, u) implies u in X) holds u in Y) &
+    (for r, e, u being set st u in Y & (u in X implies fol_prior(D, i, r, e, u))
+      holds fol_prior(D, k, r, e, u) or fol_prior(D, k, s, d, u))
+proof
+  let D, L, i, k, s, d, t, X be set;
+  assume Input: model_listing_row(D, L, i, fol_judgement(s, d, t)) & fol_successor(i, k);
+  Rows: (for r, e, u being set holds
+    (fol_prior(D, k, r, e, u) iff fol_prior(D, i, r, e, u) or (r = s & e = d & u = t)))
+  proof
+    let r, e, u be set;
+    Shape: (for p being object holds (p in k iff p in i or p = i))
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    Last: (i in L & fol_value(D, i, fol_judgement(s, d, t)))
+    proof
+      thus thesis by Input, ModelListingRowDef;
+    end;
+    Graph: fol_graph(D, L)
+    proof
+      thus thesis by Input, ModelListingRowDef, FolSequenceDef;
+    end;
+    Decode: (fol_judgement(s, d, t) = fol_judgement(s, d, t) implies
+      (fol_judgement(r, e, u) = fol_judgement(s, d, t) iff r = s & e = d & u = t))
+    proof
+      thus thesis by FormationSingleton;
+    end;
+    LastRead: (fol_value(D, i, fol_judgement(r, e, u)) implies r = s & e = d & u = t)
+    proof
+      assume Value: fol_value(D, i, fol_judgement(r, e, u));
+      Same: (fol_judgement(r, e, u) = fol_judgement(s, d, t))
+      proof
+        thus thesis by Value, Last, Graph, FolGraphDef;
+      end;
+      thus thesis by Same, Decode;
+    end;
+    Each: (for j being set st j in k holds fol_value(D, j, fol_judgement(r, e, u))
+      implies fol_prior(D, i, r, e, u) or (r = s & e = d & u = t))
+    proof
+      let j be set;
+      assume Index: j in k;
+      assume Read: fol_value(D, j, fol_judgement(r, e, u));
+      At: (j in k iff j in i or j = i)
+      proof
+        thus thesis by Shape;
+      end;
+      Old: (j in i implies fol_prior(D, i, r, e, u))
+      proof
+        assume Earlier: j in i;
+        Hit: (ex h being set st h in i & fol_value(D, h, fol_judgement(r, e, u)))
+        proof
+          take j;
+          thus thesis by Earlier, Read;
+        end;
+        thus thesis by Hit, FolPriorDef;
+      end;
+      Terminal: (j = i implies r = s & e = d & u = t)
+      proof
+        assume Equal: j = i;
+        thus thesis by Read, Equal, LastRead;
+      end;
+      Position: (j in i or j = i)
+      proof
+        thus thesis by At, Index;
+      end;
+      thus thesis by Position, Old, Terminal;
+    end;
+    FromCut: (fol_prior(D, k, r, e, u) implies
+      fol_prior(D, i, r, e, u) or (r = s & e = d & u = t))
+    proof
+      assume Present: fol_prior(D, k, r, e, u);
+      Found: (ex j being set st j in k & fol_value(D, j, fol_judgement(r, e, u)))
+      proof
+        thus thesis by Present, FolPriorDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    Retain: (for j being set st j in i holds fol_value(D, j, fol_judgement(r, e, u))
+      implies fol_prior(D, k, r, e, u))
+    proof
+      let j be set;
+      assume Earlier: j in i;
+      assume Read: fol_value(D, j, fol_judgement(r, e, u));
+      At: (j in k iff j in i or j = i)
+      proof
+        thus thesis by Shape;
+      end;
+      Hit: (ex h being set st h in k & fol_value(D, h, fol_judgement(r, e, u)))
+      proof
+        take j;
+        thus thesis by At, Earlier, Read;
+      end;
+      thus thesis by Hit, FolPriorDef;
+    end;
+    Keep: (fol_prior(D, i, r, e, u) implies fol_prior(D, k, r, e, u))
+    proof
+      assume Old: fol_prior(D, i, r, e, u);
+      Found: (ex j being set st j in i & fol_value(D, j, fol_judgement(r, e, u)))
+      proof
+        thus thesis by Old, FolPriorDef;
+      end;
+      thus thesis by Found, Retain;
+    end;
+    Add: (r = s & e = d & u = t implies fol_prior(D, k, r, e, u))
+    proof
+      assume Equal: r = s & e = d & u = t;
+      At: (i in k iff i in i or i = i)
+      proof
+        thus thesis by Shape;
+      end;
+      Hit: (ex h being set st h in k & fol_value(D, h, fol_judgement(r, e, u)))
+      proof
+        take i;
+        thus thesis by At, Last, Equal;
+      end;
+      thus thesis by Hit, FolPriorDef;
+    end;
+    thus thesis by FromCut, Keep, Add;
+  end;
+  Cover: (for r, e, u being set st fol_prior(D, k, r, e, u) &
+    (fol_prior(D, i, r, e, u) implies u in X) holds u in lib_adjoin(X, t))
+  proof
+    let r, e, u be set;
+    assume Read: fol_prior(D, k, r, e, u) & (fol_prior(D, i, r, e, u) implies u in X);
+    Cases: (fol_prior(D, k, r, e, u) iff fol_prior(D, i, r, e, u) or (r = s & e = d & u = t))
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Read, Cases, LibAdjoinDef;
+  end;
+  Source: (for r, e, u being set st u in lib_adjoin(X, t) &
+    (u in X implies fol_prior(D, i, r, e, u)) holds fol_prior(D, k, r, e, u) or fol_prior(D, k, s, d, u))
+  proof
+    let r, e, u be set;
+    assume Read: u in lib_adjoin(X, t) & (u in X implies fol_prior(D, i, r, e, u));
+    Cases: (fol_prior(D, i, r, e, u) or u = t)
+    proof
+      thus thesis by Read, LibAdjoinDef;
+    end;
+    EndRule: (fol_prior(D, k, s, d, u) iff fol_prior(D, i, s, d, u) or
+      (s = s & d = d & u = t))
+    proof
+      thus thesis by Rows;
+    end;
+    Equiv: (fol_prior(D, k, r, e, u) iff fol_prior(D, i, r, e, u) or (r = s & e = d & u = t))
+    proof
+      thus thesis by Rows;
+    end;
+    Keep: (fol_prior(D, i, r, e, u) implies fol_prior(D, k, r, e, u))
+    proof
+      thus thesis by Equiv;
+    end;
+    Last: (u = t implies fol_prior(D, k, s, d, u))
+    proof
+      thus thesis by EndRule;
+    end;
+    Found: (fol_prior(D, k, r, e, u) or fol_prior(D, k, s, d, u))
+    proof
+      thus thesis by Cases, Keep, Last;
+    end;
+    thus thesis by Found;
+  end;
+  take lib_adjoin(X, t);
+  Here: (t in lib_adjoin(X, t))
+  proof
+    thus thesis by LibAdjoinDef;
+  end;
+  thus thesis by Here, Rows, Cover, Source;
+end;
