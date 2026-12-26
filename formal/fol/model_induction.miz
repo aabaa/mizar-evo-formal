@@ -1,0 +1,755 @@
+:: FOL-03/v1, #39. Comparison suffix assembled as in model_induction.md.
+:: Only the left index drives descent. The matching right row may be
+:: anywhere in R, including at a different occurrence of the same tree.
+definition
+  let D, G, E, H, i, F, J, R be set;
+  private pred ModelBelowDef: model_below(D, G, E, H, i, F, J, R) means
+    for j being set st j in i holds model_agrees(D, G, E, H, j, F, J, R);
+end;
+
+theorem ModelBelowTerms:
+  for D, G, E, H, i, F, J, R, k, d, g, b being set st
+    model_below(D, G, E, H, i, F, J, R) & fol_subset(k, R) &
+    fol_environment(D, G, d, g, b)
+  holds model_earlier_agreement(E, H, i, F, J, k, d, g, b)
+proof
+  let D, G, E, H, i, F, J, R, k, d, g, b be set;
+  assume Input: model_below(D, G, E, H, i, F, J, R) & fol_subset(k, R) &
+    fol_environment(D, G, d, g, b);
+  Rows: (for j, h, t, v, w being set st j in i & h in k &
+    model_term_occurrence(E, H, j, d, t, g, b, v) &
+    model_term_occurrence(F, J, h, d, t, g, b, w) holds v = w)
+  proof
+    let j, h, t, v, w be set;
+    assume Pair: j in i & h in k &
+      model_term_occurrence(E, H, j, d, t, g, b, v) &
+      model_term_occurrence(F, J, h, d, t, g, b, w);
+    Left: model_agrees(D, G, E, H, j, F, J, R)
+    proof
+      thus thesis by Input, Pair, ModelBelowDef;
+    end;
+    Right: h in R
+    proof
+      thus thesis by Input, Pair, FolSubsetDef;
+    end;
+    Both: model_paired(E, H, j, F, J, h, d, t, g, b, v, w)
+    proof
+      thus thesis by Pair, ModelPairedDef;
+    end;
+    Law: (h in R & ((h in R & fol_environment(D, G, d, g, b) &
+      model_paired(E, H, j, F, J, h, d, t, g, b, v, w)) implies v = w))
+    proof
+      thus thesis by Right, Left, ModelAgreesDef;
+    end;
+    Valid: fol_environment(D, G, d, g, b)
+    proof
+      thus thesis by Input;
+    end;
+    Common: (ex y being set st y = v & y = w)
+    proof
+      take v;
+      thus thesis by Law, Valid, Both;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Rows, ModelEarlierAgreementDef;
+end;
+
+theorem ModelBelowFormulas:
+  for D, G, E, H, i, F, J, R, k, d, t, g, b being set st
+    model_below(D, G, E, H, i, F, J, R) & fol_subset(k, R) &
+    fol_environment(D, G, d, g, b)
+  holds model_formula_rows(E, H, i, F, J, k, d, t, g, b)
+proof
+  let D, G, E, H, i, F, J, R, k, d, t, g, b be set;
+  assume Input: model_below(D, G, E, H, i, F, J, R) & fol_subset(k, R) &
+    fol_environment(D, G, d, g, b);
+  Rows: (for j, h, v, w being set st j in i & h in k &
+    model_formula_occurrence(E, H, j, d, t, g, b, v) &
+    model_formula_occurrence(F, J, h, d, t, g, b, w) holds v = w)
+  proof
+    let j, h, v, w be set;
+    assume Pair: j in i & h in k &
+      model_formula_occurrence(E, H, j, d, t, g, b, v) &
+      model_formula_occurrence(F, J, h, d, t, g, b, w);
+    Left: model_agrees(D, G, E, H, j, F, J, R)
+    proof
+      thus thesis by Input, Pair, ModelBelowDef;
+    end;
+    Right: h in R
+    proof
+      thus thesis by Input, Pair, FolSubsetDef;
+    end;
+    Both: model_paired(E, H, j, F, J, h, d, t, g, b, v, w)
+    proof
+      thus thesis by Pair, ModelPairedDef;
+    end;
+    Law: (h in R & ((h in R & fol_environment(D, G, d, g, b) &
+      model_paired(E, H, j, F, J, h, d, t, g, b, v, w)) implies v = w))
+    proof
+      thus thesis by Right, Left, ModelAgreesDef;
+    end;
+    Valid: fol_environment(D, G, d, g, b)
+    proof
+      thus thesis by Input;
+    end;
+    Common: (ex y being set st y = v & y = w)
+    proof
+      take v;
+      thus thesis by Law, Valid, Both;
+    end;
+    thus thesis by Common;
+  end;
+  thus thesis by Rows, ModelFormulaRowsDef;
+end;
+
+:: At i,k only strict children j in i and h in k can supply a prior.
+:: The environment may be a pushed one at a different depth.
+definition
+  let D, G, E, H, i, F, J, k be set;
+  private pred ModelInputsDef: model_inputs(D, G, E, H, i, F, J, k) means
+    for d, g, b, p being set st fol_environment(D, G, d, g, b) holds
+      model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+      model_formula_rows(E, H, i, F, J, k, d, p, g, b);
+end;
+
+theorem ModelBelowInputs:
+  for D, G, E, H, i, F, J, R, k being set st
+    model_below(D, G, E, H, i, F, J, R) & fol_natural(R) & k in R
+  holds model_inputs(D, G, E, H, i, F, J, k)
+proof
+  let D, G, E, H, i, F, J, R, k be set;
+  assume Input: model_below(D, G, E, H, i, F, J, R) & fol_natural(R) & k in R;
+  Bound: fol_subset(k, R)
+  proof
+    thus thesis by Input, FolNaturalDef, FolTransitiveDef;
+  end;
+  Each: (for d, g, b, p being set st fol_environment(D, G, d, g, b) holds
+    model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+    model_formula_rows(E, H, i, F, J, k, d, p, g, b))
+  proof
+    let d, g, b, p be set;
+    assume Env: fol_environment(D, G, d, g, b);
+    Data: (model_below(D, G, E, H, i, F, J, R) & fol_subset(k, R) &
+      fol_environment(D, G, d, g, b))
+    proof
+      thus thesis by Input, Bound, Env;
+    end;
+    Terms: ((model_below(D, G, E, H, i, F, J, R) & fol_subset(k, R) &
+      fol_environment(D, G, d, g, b)) implies
+      model_earlier_agreement(E, H, i, F, J, k, d, g, b))
+    proof
+      thus thesis by ModelBelowTerms;
+    end;
+    Earlier: model_earlier_agreement(E, H, i, F, J, k, d, g, b)
+    proof
+      thus thesis by Data, Terms;
+    end;
+    Transfer: (model_earlier_agreement(E, H, i, F, J, k, d, g, b) implies
+      model_prior_agreement(E, H, i, F, J, k, d, g, b))
+    proof
+      thus thesis by ModelOccurrenceAgreement;
+    end;
+    Formulas: ((model_below(D, G, E, H, i, F, J, R) & fol_subset(k, R) &
+      fol_environment(D, G, d, g, b)) implies
+      model_formula_rows(E, H, i, F, J, k, d, p, g, b))
+    proof
+      thus thesis by ModelBelowFormulas;
+    end;
+    Witness: (ex q being set st q = p & model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+      model_formula_rows(E, H, i, F, J, k, d, q, g, b))
+    proof
+      take p;
+      thus thesis by Data, Formulas, Earlier, Transfer;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Each, ModelInputsDef;
+end;
+
+:: Project just the three interpretation fields used in semantic steps.
+:: See semantics.miz 122-130, 133-159 (eval_clause) and 162-174.
+definition
+  let D, U, E, H, i, d, g, b, t, v be set;
+  private pred ModelTermTestDef: model_term_test(D, U, E, H, i, d, g, b, t, v) means
+    (ex a being set st t = fol_free(a) & fol_value(g, a, v)) or
+    (ex k being set st t = fol_bound(k) & fol_value(b, k, v)) or
+    (ex f, a, n, r, T being set st t = fol_app(f, a) &
+      fol_sequence(a, n) & fol_value(U, f, T) &
+      fol_semantic_args(D, E, H, i, d, g, b, a, n, r) & fol_value(T, r, v));
+end;
+
+definition
+  let D, U, P, G, E, H, i be set;
+  private pred ModelStepDef: model_step(D, U, P, G, E, H, i) means
+    ex s, d, t, V being set st fol_value(E, i, fol_judgement(s, d, t)) &
+      fol_value(H, i, V) & fol_semantic_table(D, G, d, s, V) &
+      (for g, b being set st fol_environment(D, G, d, g, b) holds
+        (s = fol_zero implies
+          (for v being set st fol_table_value(V, s, g, b, v) holds
+            model_term_test(D, U, E, H, i, d, g, b, t, v))) &
+        (s = fol_one implies
+          (fol_pair(g, b) in V iff eval_clause(D, P, E, H, i, d, g, b, t))));
+end;
+
+definition
+  let D, U, P, G, E, H, L be set;
+  private pred ModelStepsDef: model_steps(D, U, P, G, E, H, L) means
+    fol_sequence(E, L) & fol_sequence(H, L) &
+    (for i being set st i in L holds model_step(D, U, P, G, E, H, i));
+end;
+
+:: At a fixed left row bundle the strict comparisons separately for every
+:: possible right row. No current pair comparison occurs in this premise.
+definition
+  let D, U, P, G, E, H, i, F, J, R be set;
+  private pred ModelSourcesDef: model_sources(D, U, P, G, E, H, i, F, J, R) means
+    model_step(D, U, P, G, E, H, i) &
+    (for k being set st k in R holds model_step(D, U, P, G, F, J, k) &
+      model_inputs(D, G, E, H, i, F, J, k));
+end;
+
+:: The local clause obligation is a hypothesis, still to be discharged.
+definition
+  let D, U, P, G, E, H, L, F, J, R be set;
+  private pred ModelRowRuleDef: model_row_rule(D, U, P, G, E, H, L, F, J, R) means
+    for i being set st i in L & model_sources(D, U, P, G, E, H, i, F, J, R)
+    holds model_agrees(D, G, E, H, i, F, J, R);
+end;
+
+definition
+  let D, U, P, G, E, H, L, F, J, R be set;
+  private pred ModelComparisonDef: model_comparison(D, U, P, G, E, H, L, F, J, R) means
+    model_steps(D, U, P, G, E, H, L) & model_steps(D, U, P, G, F, J, R) &
+    model_row_rule(D, U, P, G, E, H, L, F, J, R);
+end;
+
+theorem ModelMinimumSources:
+  for D, U, P, G, E, H, L, F, J, R, i being set st
+    model_comparison(D, U, P, G, E, H, L, F, J, R) &
+    i in plan_minima(model_disputes(D, G, E, H, L, F, J, R))
+  holds model_sources(D, U, P, G, E, H, i, F, J, R)
+proof
+  let D, U, P, G, E, H, L, F, J, R, i be set;
+  assume Input: model_comparison(D, U, P, G, E, H, L, F, J, R) &
+    i in plan_minima(model_disputes(D, G, E, H, L, F, J, R));
+  Source: model_steps(D, U, P, G, E, H, L)
+  proof
+    thus thesis by Input, ModelComparisonDef;
+  end;
+  Target: model_steps(D, U, P, G, F, J, R)
+  proof
+    thus thesis by Input, ModelComparisonDef;
+  end;
+  Natural: fol_natural(L)
+  proof
+    thus thesis by Source, ModelStepsDef, FolSequenceDef;
+  end;
+  Bound: fol_natural(R)
+  proof
+    thus thesis by Target, ModelStepsDef, FolSequenceDef;
+  end;
+  Here: i in model_disputes(D, G, E, H, L, F, J, R)
+  proof
+    thus thesis by Input, PlanMinimaDef;
+  end;
+  Bad: (i in L & not model_agrees(D, G, E, H, i, F, J, R))
+  proof
+    thus thesis by Here, ModelDisputesDef;
+  end;
+  Closed: (fol_transitive(i) & not i in i & fol_subset(i, L))
+  proof
+    thus thesis by Natural, Bad, FolNaturalDef, FolTransitiveDef;
+  end;
+  Earlier: (for j being set st j in i holds model_agrees(D, G, E, H, j, F, J, R))
+  proof
+    let j be set;
+    assume Before: j in i;
+    Key: j in L
+    proof
+      thus thesis by Before, Closed, FolSubsetDef;
+    end;
+    Sub: fol_subset(j, i)
+    proof
+      thus thesis by Closed, Before, FolTransitiveDef;
+    end;
+    Loop: (i in j implies i in i)
+    proof
+      thus thesis by Sub, FolSubsetDef;
+    end;
+    Coincide: (i = j implies i in i)
+    proof
+      assume Same: i = j;
+      thus thesis by Before, Same;
+    end;
+    First: (j in model_disputes(D, G, E, H, L, F, J, R) implies i = j or i in j)
+    proof
+      assume Also: j in model_disputes(D, G, E, H, L, F, J, R);
+      thus thesis by Input, Also, PlanMinimaDef;
+    end;
+    Excluded: (not j in model_disputes(D, G, E, H, L, F, J, R))
+    proof
+      thus thesis by First, Coincide, Loop, Closed;
+    end;
+    Test: (j in model_disputes(D, G, E, H, L, F, J, R) iff
+      j in L & not model_agrees(D, G, E, H, j, F, J, R))
+    proof
+      thus thesis by ModelDisputeIndex;
+    end;
+    Good: (ex x being set st x = j & model_agrees(D, G, E, H, x, F, J, R))
+    proof
+      take j;
+      thus thesis by Test, Key, Excluded;
+    end;
+    thus thesis by Good;
+  end;
+  Below: model_below(D, G, E, H, i, F, J, R)
+  proof
+    thus thesis by Earlier, ModelBelowDef;
+  end;
+  Left: model_step(D, U, P, G, E, H, i)
+  proof
+    thus thesis by Source, Bad, ModelStepsDef;
+  end;
+  Each: (for k being set st k in R holds model_step(D, U, P, G, F, J, k) &
+    model_inputs(D, G, E, H, i, F, J, k))
+  proof
+    let k be set;
+    assume Key: k in R;
+    Right: model_step(D, U, P, G, F, J, k)
+    proof
+      thus thesis by Target, Key, ModelStepsDef;
+    end;
+    Children: ((model_below(D, G, E, H, i, F, J, R) & fol_natural(R) & k in R)
+      implies model_inputs(D, G, E, H, i, F, J, k))
+    proof
+      thus thesis by ModelBelowInputs;
+    end;
+    Inputs: model_inputs(D, G, E, H, i, F, J, k)
+    proof
+      thus thesis by Below, Bound, Key, Children;
+    end;
+    Witness: (ex h being set st h = k & model_step(D, U, P, G, F, J, h) &
+      model_inputs(D, G, E, H, i, F, J, h))
+    proof
+      take k;
+      thus thesis by Right, Inputs;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Left, Each, ModelSourcesDef;
+end;
+
+theorem ModelNoDisputeMinimum:
+  for D, U, P, G, E, H, L, F, J, R, i being set st
+    model_comparison(D, U, P, G, E, H, L, F, J, R)
+  holds not i in plan_minima(model_disputes(D, G, E, H, L, F, J, R))
+proof
+  let D, U, P, G, E, H, L, F, J, R, i be set;
+  assume Input: model_comparison(D, U, P, G, E, H, L, F, J, R);
+  Rule: model_row_rule(D, U, P, G, E, H, L, F, J, R)
+  proof
+    thus thesis by Input, ModelComparisonDef;
+  end;
+  Good: (i in plan_minima(model_disputes(D, G, E, H, L, F, J, R))
+    implies model_agrees(D, G, E, H, i, F, J, R))
+  proof
+    assume First: i in plan_minima(model_disputes(D, G, E, H, L, F, J, R));
+    Key: i in L
+    proof
+      thus thesis by First, PlanMinimaDef, ModelDisputesDef;
+    end;
+    Derive: ((model_comparison(D, U, P, G, E, H, L, F, J, R) &
+      i in plan_minima(model_disputes(D, G, E, H, L, F, J, R)))
+      implies model_sources(D, U, P, G, E, H, i, F, J, R))
+    proof
+      thus thesis by ModelMinimumSources;
+    end;
+    Data: model_sources(D, U, P, G, E, H, i, F, J, R)
+    proof
+      thus thesis by Input, First, Derive;
+    end;
+    Apply: (i in L & ((i in L & model_sources(D, U, P, G, E, H, i, F, J, R))
+      implies model_agrees(D, G, E, H, i, F, J, R)))
+    proof
+      thus thesis by Key, Rule, ModelRowRuleDef;
+    end;
+    Witness: (ex j being set st j = i & model_agrees(D, G, E, H, j, F, J, R))
+    proof
+      take i;
+      thus thesis by Apply, Data;
+    end;
+    thus thesis by Witness;
+  end;
+  Bad: (i in plan_minima(model_disputes(D, G, E, H, L, F, J, R))
+    implies not model_agrees(D, G, E, H, i, F, J, R))
+  proof
+    assume First: i in plan_minima(model_disputes(D, G, E, H, L, F, J, R));
+    Here: i in model_disputes(D, G, E, H, L, F, J, R)
+    proof
+      thus thesis by First, PlanMinimaDef;
+    end;
+    thus thesis by Here, ModelDisputesDef;
+  end;
+  thus thesis by Good, Bad;
+end;
+
+:: No hypothesis of agreement at any index, including the empty prefix.
+theorem ModelAgreementInduction:
+  for D, U, P, G, E, H, L, F, J, R, i being set st
+    model_comparison(D, U, P, G, E, H, L, F, J, R) & i in L
+  holds model_agrees(D, G, E, H, i, F, J, R)
+proof
+  let D, U, P, G, E, H, L, F, J, R, i be set;
+  assume Input: model_comparison(D, U, P, G, E, H, L, F, J, R) & i in L;
+  Source: model_steps(D, U, P, G, E, H, L)
+  proof
+    thus thesis by Input, ModelComparisonDef;
+  end;
+  Natural: fol_natural(L)
+  proof
+    thus thesis by Source, ModelStepsDef, FolSequenceDef;
+  end;
+  Minimum: ((fol_natural(L) & i in L & not model_agrees(D, G, E, H, i, F, J, R))
+    implies plan_inhabited(plan_minima(model_disputes(D, G, E, H, L, F, J, R))))
+  proof
+    thus thesis by ModelFirstDispute;
+  end;
+  All: (plan_inhabited(plan_minima(model_disputes(D, G, E, H, L, F, J, R)))
+    implies model_agrees(D, G, E, H, i, F, J, R))
+  proof
+    assume Found: plan_inhabited(plan_minima(model_disputes(D, G, E, H, L, F, J, R)));
+    Each: (for m being set st m in plan_minima(model_disputes(D, G, E, H, L, F, J, R))
+      holds model_agrees(D, G, E, H, i, F, J, R))
+    proof
+      let m be set;
+      assume First: m in plan_minima(model_disputes(D, G, E, H, L, F, J, R));
+      Exclude: (model_comparison(D, U, P, G, E, H, L, F, J, R) implies
+        not m in plan_minima(model_disputes(D, G, E, H, L, F, J, R)))
+      proof
+        thus thesis by ModelNoDisputeMinimum;
+      end;
+      Absent: (not m in plan_minima(model_disputes(D, G, E, H, L, F, J, R)))
+      proof
+        thus thesis by Input, Exclude;
+      end;
+      thus thesis by First, Absent;
+    end;
+    thus thesis by Found, Each, PlanInhabitedDef;
+  end;
+  Witness: (ex j being set st j = i & model_agrees(D, G, E, H, j, F, J, R))
+  proof
+    take i;
+    thus thesis by Input, Natural, Minimum, All;
+  end;
+  thus thesis by Witness;
+end;
+
+:: i and k can be the full lengths, proper cuts, or the indices of
+:: new parent rows. Restrict comparisons to their actual strict priors.
+theorem ModelPrefixAgreement:
+  for D, U, P, G, E, H, L, F, J, R, i, k, d, g, b, p being set st
+    model_comparison(D, U, P, G, E, H, L, F, J, R) &
+    fol_subset(i, L) & fol_subset(k, R) & fol_environment(D, G, d, g, b)
+  holds model_prior_agreement(E, H, i, F, J, k, d, g, b) &
+    model_formula_rows(E, H, i, F, J, k, d, p, g, b)
+proof
+  let D, U, P, G, E, H, L, F, J, R, i, k, d, g, b, p be set;
+  assume Input: model_comparison(D, U, P, G, E, H, L, F, J, R) &
+    fol_subset(i, L) & fol_subset(k, R) & fol_environment(D, G, d, g, b);
+  Earlier: (for j being set st j in i holds model_agrees(D, G, E, H, j, F, J, R))
+  proof
+    let j be set;
+    assume Before: j in i;
+    Key: j in L
+    proof
+      thus thesis by Input, Before, FolSubsetDef;
+    end;
+    Apply: ((model_comparison(D, U, P, G, E, H, L, F, J, R) & j in L)
+      implies model_agrees(D, G, E, H, j, F, J, R))
+    proof
+      thus thesis by ModelAgreementInduction;
+    end;
+    Witness: (ex x being set st x = j & model_agrees(D, G, E, H, x, F, J, R))
+    proof
+      take j;
+      thus thesis by Input, Key, Apply;
+    end;
+    thus thesis by Witness;
+  end;
+  Below: model_below(D, G, E, H, i, F, J, R)
+  proof
+    thus thesis by Earlier, ModelBelowDef;
+  end;
+  Data: (model_below(D, G, E, H, i, F, J, R) & fol_subset(k, R) &
+    fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by Input, Below;
+  end;
+  Terms: ((model_below(D, G, E, H, i, F, J, R) & fol_subset(k, R) &
+    fol_environment(D, G, d, g, b)) implies
+    model_earlier_agreement(E, H, i, F, J, k, d, g, b))
+  proof
+    thus thesis by ModelBelowTerms;
+  end;
+  Rows: model_earlier_agreement(E, H, i, F, J, k, d, g, b)
+  proof
+    thus thesis by Data, Terms;
+  end;
+  Transfer: (model_earlier_agreement(E, H, i, F, J, k, d, g, b) implies
+    model_prior_agreement(E, H, i, F, J, k, d, g, b))
+  proof
+    thus thesis by ModelOccurrenceAgreement;
+  end;
+  Formulas: ((model_below(D, G, E, H, i, F, J, R) & fol_subset(k, R) &
+    fol_environment(D, G, d, g, b)) implies
+    model_formula_rows(E, H, i, F, J, k, d, p, g, b))
+  proof
+    thus thesis by ModelBelowFormulas;
+  end;
+  thus thesis by Data, Formulas, Rows, Transfer;
+end;
+
+:: At the end of a supplied left history the tuple constructed from its
+:: least matching rows agrees with ANY right tuple at the indicated cut.
+theorem ModelSelectedAgreement:
+  for D, U, P, G, E, H, L, F, J, R, k, d, g, b, a, n, s being set st
+    model_comparison(D, U, P, G, E, H, L, F, J, R) & fol_subset(k, R) &
+    fol_environment(D, G, d, g, b) & model_earlier(D, G, E, H, L, d) &
+    model_children(E, L, d, a, n) & fol_semantic_args(D, F, J, k, d, g, b, a, n, s)
+  holds model_arguments(D, model_indices(E, L, d, a, n), H, L, g, b, n) = s
+proof
+  let D, U, P, G, E, H, L, F, J, R, k, d, g, b, a, n, s be set;
+  assume Input: model_comparison(D, U, P, G, E, H, L, F, J, R) & fol_subset(k, R) &
+    fol_environment(D, G, d, g, b) & model_earlier(D, G, E, H, L, d) &
+    model_children(E, L, d, a, n) & fol_semantic_args(D, F, J, k, d, g, b, a, n, s);
+  Self: fol_subset(L, L)
+  proof
+    thus thesis by FolSubsetDef;
+  end;
+  Bounds: (model_comparison(D, U, P, G, E, H, L, F, J, R) &
+    fol_subset(L, L) & fol_subset(k, R) & fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by Input, Self;
+  end;
+  Prefix: ((model_comparison(D, U, P, G, E, H, L, F, J, R) &
+    fol_subset(L, L) & fol_subset(k, R) & fol_environment(D, G, d, g, b)) implies
+    model_prior_agreement(E, H, L, F, J, k, d, g, b) &
+    model_formula_rows(E, H, L, F, J, k, d, a, g, b))
+  proof
+    thus thesis by ModelPrefixAgreement;
+  end;
+  Terms: model_prior_agreement(E, H, L, F, J, k, d, g, b)
+  proof
+    thus thesis by Bounds, Prefix;
+  end;
+  Coverage: (model_earlier(D, G, E, H, L, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, L, d, a, n))
+  proof
+    thus thesis by Input;
+  end;
+  Construct: ((model_earlier(D, G, E, H, L, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, L, d, a, n)) implies fol_semantic_args(D, E, H, L, d, g, b, a, n,
+      model_arguments(D, model_indices(E, L, d, a, n), H, L, g, b, n)))
+  proof
+    thus thesis by ModelConstructArguments;
+  end;
+  Left: fol_semantic_args(D, E, H, L, d, g, b, a, n,
+    model_arguments(D, model_indices(E, L, d, a, n), H, L, g, b, n))
+  proof
+    thus thesis by Coverage, Construct;
+  end;
+  Right: fol_semantic_args(D, F, J, k, d, g, b, a, n, s)
+  proof
+    thus thesis by Input;
+  end;
+  Rule: ((model_prior_agreement(E, H, L, F, J, k, d, g, b) &
+    fol_semantic_args(D, E, H, L, d, g, b, a, n,
+      model_arguments(D, model_indices(E, L, d, a, n), H, L, g, b, n)) &
+    fol_semantic_args(D, F, J, k, d, g, b, a, n, s)) implies
+      model_arguments(D, model_indices(E, L, d, a, n), H, L, g, b, n) = s)
+  proof
+    thus thesis by ModelSemanticArgsAgreement;
+  end;
+  Common: (ex r being set st
+    r = model_arguments(D, model_indices(E, L, d, a, n), H, L, g, b, n) & r = s)
+  proof
+    take model_arguments(D, model_indices(E, L, d, a, n), H, L, g, b, n);
+    thus thesis by Terms, Left, Right, Rule;
+  end;
+  thus thesis by Common;
+end;
+
+:: The four graph reads and two table reads are those exposed by two
+:: semantic-value witnesses. The rows need not be final.
+theorem ModelSuppliedReads:
+  for D, U, P, G, E, H, L, F, J, R, i, k, s, d, t, g, b, V, W, v, w being set st
+    model_comparison(D, U, P, G, E, H, L, F, J, R) & i in L & k in R &
+    fol_environment(D, G, d, g, b) &
+    fol_value(E, i, fol_judgement(s, d, t)) & fol_value(H, i, V) &
+    fol_value(F, k, fol_judgement(s, d, t)) & fol_value(J, k, W) &
+    fol_table_value(V, s, g, b, v) & fol_table_value(W, s, g, b, w)
+  holds v = w
+proof
+  let D, U, P, G, E, H, L, F, J, R, i, k, s, d, t, g, b, V, W, v, w be set;
+  assume Input: model_comparison(D, U, P, G, E, H, L, F, J, R) & i in L & k in R &
+    fol_environment(D, G, d, g, b) &
+    fol_value(E, i, fol_judgement(s, d, t)) & fol_value(H, i, V) &
+    fol_value(F, k, fol_judgement(s, d, t)) & fol_value(J, k, W) &
+    fol_table_value(V, s, g, b, v) & fol_table_value(W, s, g, b, w);
+  Source: (model_comparison(D, U, P, G, E, H, L, F, J, R) & i in L)
+  proof
+    thus thesis by Input;
+  end;
+  Target: (k in R & fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by Input;
+  end;
+  Apply: ((model_comparison(D, U, P, G, E, H, L, F, J, R) & i in L)
+    implies model_agrees(D, G, E, H, i, F, J, R))
+  proof
+    thus thesis by ModelAgreementInduction;
+  end;
+  Good: model_agrees(D, G, E, H, i, F, J, R)
+  proof
+    thus thesis by Source, Apply;
+  end;
+  Left: (ex A being set st fol_value(H, i, A) & fol_table_value(A, s, g, b, v))
+  proof
+    take V;
+    thus thesis by Input;
+  end;
+  Right: (ex B being set st fol_value(J, k, B) & fol_table_value(B, s, g, b, w))
+  proof
+    take W;
+    thus thesis by Input;
+  end;
+  Reads: (model_at_row(H, i, s, g, b, v) & model_at_row(J, k, s, g, b, w))
+  proof
+    thus thesis by Left, Right, ModelAtRowDef;
+  end;
+  Trees: (fol_value(E, i, fol_judgement(s, d, t)) &
+    fol_value(F, k, fol_judgement(s, d, t)))
+  proof
+    thus thesis by Input;
+  end;
+  Value: fol_table_value(V, s, g, b, v)
+  proof
+    thus thesis by Input;
+  end;
+  Sort: (s = fol_zero or s = fol_one)
+  proof
+    thus thesis by Value, FolTableValueDef;
+  end;
+  Term: (s = fol_zero implies model_paired(E, H, i, F, J, k, d, t, g, b, v, w))
+  proof
+    assume Zero: s = fol_zero;
+    thus thesis by Trees, Reads, Zero, ModelTermOccurrenceDef, ModelPairedDef;
+  end;
+  Formula: (s = fol_one implies model_paired(E, H, i, F, J, k, d, t, g, b, v, w))
+  proof
+    assume One: s = fol_one;
+    thus thesis by Trees, Reads, One, ModelFormulaOccurrenceDef, ModelPairedDef;
+  end;
+  Pair: model_paired(E, H, i, F, J, k, d, t, g, b, v, w)
+  proof
+    thus thesis by Sort, Term, Formula;
+  end;
+  Law: (k in R & ((k in R & fol_environment(D, G, d, g, b) &
+    model_paired(E, H, i, F, J, k, d, t, g, b, v, w)) implies v = w))
+  proof
+    thus thesis by Target, Good, ModelAgreesDef;
+  end;
+  Common: (ex y being set st y = v & y = w)
+  proof
+    take v;
+    thus thesis by Law, Target, Pair;
+  end;
+  thus thesis by Common;
+end;
+
+:: Coverage supplies a body occurrence on each side. Derive agreement at
+:: every actual push with the same assignment and the correct child depth.
+theorem ModelQuantifiedAgreement:
+  for D, U, P, G, E, H, L, F, J, R, i, k, d, e, p, g, b being set st
+    model_comparison(D, U, P, G, E, H, L, F, J, R) &
+    fol_subset(i, L) & fol_subset(k, R) & fol_environment(D, G, d, g, b) &
+    fol_successor(d, e) & model_formula_covered(E, H, i, e, p) &
+    model_formula_covered(F, J, k, e, p)
+  holds (model_all_body(D, E, H, i, d, e, p, g, b) iff
+      model_all_body(D, F, J, k, d, e, p, g, b)) &
+    (model_ex_body(D, E, H, i, d, e, p, g, b) iff
+      model_ex_body(D, F, J, k, d, e, p, g, b))
+proof
+  let D, U, P, G, E, H, L, F, J, R, i, k, d, e, p, g, b be set;
+  assume Input: model_comparison(D, U, P, G, E, H, L, F, J, R) &
+    fol_subset(i, L) & fol_subset(k, R) & fol_environment(D, G, d, g, b) &
+    fol_successor(d, e) & model_formula_covered(E, H, i, e, p) &
+    model_formula_covered(F, J, k, e, p);
+  Bounds: (model_comparison(D, U, P, G, E, H, L, F, J, R) &
+    fol_subset(i, L) & fol_subset(k, R))
+  proof
+    thus thesis by Input;
+  end;
+  Coverage: (fol_successor(d, e) & model_formula_covered(E, H, i, e, p) &
+    model_formula_covered(F, J, k, e, p))
+  proof
+    thus thesis by Input;
+  end;
+  Parent: fol_environment(D, G, d, g, b)
+  proof
+    thus thesis by Input;
+  end;
+  Assignment: fol_assignment(D, G, g)
+  proof
+    thus thesis by Parent, FolEnvironmentDef;
+  end;
+  Each: (for v, c being set st fol_push(D, d, b, v, c) holds
+    model_formula_rows(E, H, i, F, J, k, e, p, g, c))
+  proof
+    let v, c be set;
+    assume Push: fol_push(D, d, b, v, c);
+    Size: ((fol_push(D, d, b, v, c) & fol_successor(d, e)) implies fol_tuple(D, e, c))
+    proof
+      thus thesis by ModelPushLength;
+    end;
+    Stack: fol_tuple(D, e, c)
+    proof
+      thus thesis by Push, Coverage, Size;
+    end;
+    Child: fol_environment(D, G, e, g, c)
+    proof
+      thus thesis by Assignment, Stack, FolEnvironmentDef;
+    end;
+    Prefix: ((model_comparison(D, U, P, G, E, H, L, F, J, R) &
+      fol_subset(i, L) & fol_subset(k, R) & fol_environment(D, G, e, g, c)) implies
+      model_prior_agreement(E, H, i, F, J, k, e, g, c) &
+      model_formula_rows(E, H, i, F, J, k, e, p, g, c))
+    proof
+      thus thesis by ModelPrefixAgreement;
+    end;
+    Witness: (ex a being set st a = c & model_formula_rows(E, H, i, F, J, k, e, p, g, a))
+    proof
+      take c;
+      thus thesis by Bounds, Child, Prefix;
+    end;
+    thus thesis by Witness;
+  end;
+  Rows: model_body_rows(D, E, H, i, F, J, k, d, e, p, g, b)
+  proof
+    thus thesis by Coverage, Each, ModelBodyRowsDef;
+  end;
+  Universal: (model_body_rows(D, E, H, i, F, J, k, d, e, p, g, b) implies
+    (model_all_body(D, E, H, i, d, e, p, g, b) iff
+      model_all_body(D, F, J, k, d, e, p, g, b)))
+  proof
+    thus thesis by ModelAllBodyAgreement;
+  end;
+  Existential: (model_body_rows(D, E, H, i, F, J, k, d, e, p, g, b) implies
+    (model_ex_body(D, E, H, i, d, e, p, g, b) iff
+      model_ex_body(D, F, J, k, d, e, p, g, b)))
+  proof
+    thus thesis by ModelExBodyAgreement;
+  end;
+  thus thesis by Rows, Universal, Existential;
+end;
