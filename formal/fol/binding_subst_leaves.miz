@@ -1,0 +1,364 @@
+:: ASSURE-06/v1 (#39), FOL-02/v1. Assembly in binding_subst_leaves.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 12-14, 16.
+import .syntax;
+import .binding;
+import ..foundation.integers;
+import ..foundation.collections;
+
+:: The two unchanged branches of FolSubstLeafDef. No mapped image is used.
+definition
+  let A, i, x, y be set;
+  private pred BindingUntouchedDef: binding_untouched(A, i, x, y) means
+    fol_natural(i) & y = x &
+    (ex k being set st fol_natural(k) &
+      ((x = fol_free(k) & not k in A) or x = fol_bound(k)));
+end;
+
+definition
+  let A, E be set;
+  private pred BindingUntouchedRowsDef: binding_untouched_rows(A, E) means
+    (for i, x, y being set st fol_value(E, fol_pair(i, x), y)
+      holds binding_untouched(A, i, x, y)) &
+    (for z being object st z in E holds ex i, x, y being set st
+      z = fol_pair(fol_pair(i, x), y));
+end;
+
+:: Bound indices are independent of A, even when k itself is a key.
+theorem BindingSubstSkip:
+  for A, c, k, t being set st fol_natural(c) & fol_natural(k) &
+    ((t = fol_free(k) & not k in A) or t = fol_bound(k))
+  holds binding_variable(t) & binding_untouched(A, c, t, t)
+proof
+  let A, c, k, t be set;
+  assume Input: fol_natural(c) & fol_natural(k) &
+    ((t = fol_free(k) & not k in A) or t = fol_bound(k));
+  Code: ((t = fol_free(k) & not k in A) or t = fol_bound(k))
+  proof
+    thus thesis by Input;
+  end;
+  Index: fol_natural(k)
+  proof
+    thus thesis by Input;
+  end;
+  Cases: (t = fol_free(k) or t = fol_bound(k))
+  proof
+    thus thesis by Code;
+  end;
+  Payload: (ex b being set st fol_natural(b) & (t = fol_free(b) or t = fol_bound(b)))
+  proof
+    take k;
+    thus thesis by Index, Cases;
+  end;
+  Variable: binding_variable(t)
+  proof
+    thus thesis by Payload, BindingVariableDef;
+  end;
+  Kept: (ex b being set st fol_natural(b) &
+    ((t = fol_free(b) & not b in A) or t = fol_bound(b)))
+  proof
+    take k;
+    thus thesis by Index, Code;
+  end;
+  Depth: fol_natural(c)
+  proof
+    thus thesis by Input;
+  end;
+  Rule: binding_untouched(A, c, t, t)
+  proof
+    thus thesis by Depth, Kept, BindingUntouchedDef;
+  end;
+  thus thesis by Variable, Rule;
+end;
+
+:: The table stores t itself, with a nested key at the actual local depth.
+theorem BindingSubstTable:
+  for A, c, k, t being set st fol_natural(c) & fol_natural(k) &
+    ((t = fol_free(k) & not k in A) or t = fol_bound(k))
+  holds binding_argument(lib_row_singleton(pilot_code(fol_pair(c, t), t)), c, t, t) &
+    binding_untouched_rows(A, lib_row_singleton(pilot_code(fol_pair(c, t), t)))
+proof
+  let A, c, k, t be set;
+  assume Input: fol_natural(c) & fol_natural(k) &
+    ((t = fol_free(k) & not k in A) or t = fol_bound(k));
+  Use: ((fol_natural(c) & fol_natural(k) &
+    ((t = fol_free(k) & not k in A) or t = fol_bound(k))) implies
+    binding_variable(t) & binding_untouched(A, c, t, t))
+  proof
+    thus thesis by BindingSubstSkip;
+  end;
+  Leaf: (binding_variable(t) & binding_untouched(A, c, t, t))
+  proof
+    thus thesis by Input, Use;
+  end;
+  Table: (binding_finite(lib_row_singleton(pilot_code(fol_pair(c, t), t))) &
+    fol_value(lib_row_singleton(pilot_code(fol_pair(c, t), t)), fol_pair(c, t), t) &
+    (for i, x, y being set st
+      fol_value(lib_row_singleton(pilot_code(fol_pair(c, t), t)), fol_pair(i, x), y)
+      holds i = c & x = t & y = t) &
+    (for z being object st z in lib_row_singleton(pilot_code(fol_pair(c, t), t))
+      holds ex i, x, y being set st z = fol_pair(fol_pair(i, x), y)))
+  proof
+    thus thesis by BindingLeafGraph;
+  end;
+  Data: (binding_finite(lib_row_singleton(pilot_code(fol_pair(c, t), t))) &
+    fol_value(lib_row_singleton(pilot_code(fol_pair(c, t), t)), fol_pair(c, t), t))
+  proof
+    thus thesis by Table;
+  end;
+  Argument: binding_argument(lib_row_singleton(pilot_code(fol_pair(c, t), t)), c, t, t)
+  proof
+    thus thesis by Data, Input, Leaf, BindingArgumentDef;
+  end;
+  Exact: (for i, x, y being set st
+    fol_value(lib_row_singleton(pilot_code(fol_pair(c, t), t)), fol_pair(i, x), y)
+    holds i = c & x = t & y = t)
+  proof
+    thus thesis by Table;
+  end;
+  All: (for i, x, y being set st
+    fol_value(lib_row_singleton(pilot_code(fol_pair(c, t), t)), fol_pair(i, x), y)
+    holds binding_untouched(A, i, x, y))
+  proof
+    let i, x, y be set;
+    assume Row: fol_value(lib_row_singleton(pilot_code(fol_pair(c, t), t)), fol_pair(i, x), y);
+    Read: (fol_value(lib_row_singleton(pilot_code(fol_pair(c, t), t)), fol_pair(i, x), y)
+      implies i = c & x = t & y = t)
+    proof
+      thus thesis by Exact;
+    end;
+    Same: (i = c & x = t & y = t)
+    proof
+      thus thesis by Row, Read;
+    end;
+    Witness: (ex j, v, w being set st j = i & v = x & w = y & binding_untouched(A, j, v, w))
+    proof
+      take c, t, t;
+      thus thesis by Same, Leaf;
+    end;
+    thus thesis by Witness;
+  end;
+  Shape: (for z being object st z in lib_row_singleton(pilot_code(fol_pair(c, t), t))
+    holds ex i, x, y being set st z = fol_pair(fol_pair(i, x), y))
+  proof
+    thus thesis by Table;
+  end;
+  Rows: binding_untouched_rows(A, lib_row_singleton(pilot_code(fol_pair(c, t), t)))
+  proof
+    thus thesis by All, Shape, BindingUntouchedRowsDef;
+  end;
+  thus thesis by Argument, Rows;
+end;
+
+:: The graph conjunct of FolSubstDef after choosing the output p
+:: and restricting every lookup to the two branches above. At the root c = 0.
+definition
+  let A, s, c, p be set;
+  private pred BindingSkipWitnessDef: binding_skip_witness(A, s, c, p) means
+    ex E being set st fol_rebuild(E, s, c, p, p) & binding_untouched_rows(A, E);
+end;
+
+:: Build the one-row derivation with the variable judgement at its only key.
+theorem BindingSkipTrace:
+  for E, c, t, r being set st binding_argument(E, c, t, t) &
+    r = fol_rewrite_row(fol_zero, c, t, t) holds fol_rebuild(E, fol_zero, c, t, t)
+proof
+  let E, c, t, r be set;
+  assume Given: binding_argument(E, c, t, t) & r = fol_rewrite_row(fol_zero, c, t, t);
+  Listing: (fol_successor(fol_zero, lib_row_singleton(fol_zero)) &
+    fol_sequence(lib_row_singleton(pilot_code(fol_zero, r)), lib_row_singleton(fol_zero)) &
+    fol_value(lib_row_singleton(pilot_code(fol_zero, r)), fol_zero, r) &
+    fol_finite(lib_row_singleton(r)))
+  proof
+    thus thesis by BindingListing;
+  end;
+  Length: fol_successor(fol_zero, lib_row_singleton(fol_zero))
+  proof
+    thus thesis by Listing;
+  end;
+  List: (fol_sequence(binding_unary(r), lib_row_singleton(fol_zero)) &
+    fol_value(binding_unary(r), fol_zero, r))
+  proof
+    thus thesis by BindingUnaryList;
+  end;
+  Read: fol_value(binding_unary(r), fol_zero, fol_rewrite_row(fol_zero, c, t, t))
+  proof
+    thus thesis by List, Given;
+  end;
+  Table: binding_argument(E, c, t, t)
+  proof
+    thus thesis by Given;
+  end;
+  Natural: fol_natural(c)
+  proof
+    thus thesis by Table, BindingArgumentDef;
+  end;
+  Leaf: (binding_variable(t) & fol_value(E, fol_pair(c, t), t))
+  proof
+    thus thesis by Table, BindingArgumentDef;
+  end;
+  Rule: ((fol_natural(c) & binding_variable(t) & fol_value(E, fol_pair(c, t), t) &
+    fol_value(binding_unary(r), fol_zero, fol_rewrite_row(fol_zero, c, t, t))) implies
+    fol_rewrite_step(E, binding_unary(r), fol_zero))
+  proof
+    thus thesis by BindingVariableRow;
+  end;
+  First: fol_rewrite_step(E, binding_unary(r), fol_zero)
+  proof
+    thus thesis by Natural, Leaf, Read, Rule;
+  end;
+  Steps: (for i being set st i in lib_row_singleton(fol_zero)
+    holds fol_rewrite_step(E, binding_unary(r), i))
+  proof
+    let i be set;
+    assume Key: i in lib_row_singleton(fol_zero);
+    thus thesis by Key, First, LibRowSingletonDef;
+  end;
+  Run: (ex P, j, n being set st fol_successor(j, n) & fol_sequence(P, n) &
+    (for i being set st i in n holds fol_rewrite_step(E, P, i)) &
+    fol_value(P, j, fol_rewrite_row(fol_zero, c, t, t)))
+  proof
+    take binding_unary(r), fol_zero, lib_row_singleton(fol_zero);
+    thus thesis by Length, List, Steps, Read;
+  end;
+  Finite: binding_finite(E)
+  proof
+    thus thesis by Table, BindingArgumentDef;
+  end;
+  thus thesis by Finite, Natural, Run, BindingFiniteDef, FolRebuildDef;
+end;
+
+theorem BindingSubstVariable:
+  for A, c, k, t being set st fol_natural(c) & fol_natural(k) &
+    ((t = fol_free(k) & not k in A) or t = fol_bound(k))
+  holds binding_skip_witness(A, fol_zero, c, t)
+proof
+  let A, c, k, t be set;
+  assume Input: fol_natural(c) & fol_natural(k) &
+    ((t = fol_free(k) & not k in A) or t = fol_bound(k));
+  Use: ((fol_natural(c) & fol_natural(k) &
+    ((t = fol_free(k) & not k in A) or t = fol_bound(k))) implies
+    binding_argument(lib_row_singleton(pilot_code(fol_pair(c, t), t)), c, t, t) &
+    binding_untouched_rows(A, lib_row_singleton(pilot_code(fol_pair(c, t), t))))
+  proof
+    thus thesis by BindingSubstTable;
+  end;
+  Table: (binding_argument(lib_row_singleton(pilot_code(fol_pair(c, t), t)), c, t, t) &
+    binding_untouched_rows(A, lib_row_singleton(pilot_code(fol_pair(c, t), t))))
+  proof
+    thus thesis by Input, Use;
+  end;
+  Apply: ((binding_argument(lib_row_singleton(pilot_code(fol_pair(c, t), t)), c, t, t) &
+    fol_rewrite_row(fol_zero, c, t, t) = fol_rewrite_row(fol_zero, c, t, t)) implies
+    fol_rebuild(lib_row_singleton(pilot_code(fol_pair(c, t), t)), fol_zero, c, t, t))
+  proof
+    thus thesis by BindingSkipTrace;
+  end;
+  Rebuilt: fol_rebuild(lib_row_singleton(pilot_code(fol_pair(c, t), t)), fol_zero, c, t, t)
+  proof
+    thus thesis by Table, Apply;
+  end;
+  Witness: (ex E being set st fol_rebuild(E, fol_zero, c, t, t) & binding_untouched_rows(A, E))
+  proof
+    take lib_row_singleton(pilot_code(fol_pair(c, t), t));
+    thus thesis by Rebuilt, Table;
+  end;
+  thus thesis by Witness, BindingSkipWitnessDef;
+end;
+
+:: The argument is read at the parent cutoff. No shift is needed.
+theorem BindingSubstUnary:
+  for A, c, h, k, t being set st fol_natural(c) & fol_natural(k) &
+    ((t = fol_free(k) & not k in A) or t = fol_bound(k))
+  holds binding_skip_witness(A, fol_zero, c, fol_app(h, binding_unary(t)))
+proof
+  let A, c, h, k, t be set;
+  assume Input: fol_natural(c) & fol_natural(k) &
+    ((t = fol_free(k) & not k in A) or t = fol_bound(k));
+  Use: ((fol_natural(c) & fol_natural(k) &
+    ((t = fol_free(k) & not k in A) or t = fol_bound(k))) implies
+    binding_argument(lib_row_singleton(pilot_code(fol_pair(c, t), t)), c, t, t) &
+    binding_untouched_rows(A, lib_row_singleton(pilot_code(fol_pair(c, t), t))))
+  proof
+    thus thesis by BindingSubstTable;
+  end;
+  Table: (binding_argument(lib_row_singleton(pilot_code(fol_pair(c, t), t)), c, t, t) &
+    binding_untouched_rows(A, lib_row_singleton(pilot_code(fol_pair(c, t), t))))
+  proof
+    thus thesis by Input, Use;
+  end;
+  Apply: (binding_argument(lib_row_singleton(pilot_code(fol_pair(c, t), t)), c, t, t) implies
+    fol_rebuild(lib_row_singleton(pilot_code(fol_pair(c, t), t)), fol_zero, c,
+      fol_app(h, binding_unary(t)), fol_app(h, binding_unary(t))))
+  proof
+    thus thesis by BindingUnaryRebuild;
+  end;
+  Rebuilt: fol_rebuild(lib_row_singleton(pilot_code(fol_pair(c, t), t)), fol_zero, c,
+    fol_app(h, binding_unary(t)), fol_app(h, binding_unary(t)))
+  proof
+    thus thesis by Table, Apply;
+  end;
+  Witness: (ex E being set st fol_rebuild(E, fol_zero, c,
+    fol_app(h, binding_unary(t)), fol_app(h, binding_unary(t))) & binding_untouched_rows(A, E))
+  proof
+    take lib_row_singleton(pilot_code(fol_pair(c, t), t));
+    thus thesis by Rebuilt, Table;
+  end;
+  thus thesis by Witness, BindingSkipWitnessDef;
+end;
+
+:: A = R = 0. The substitution map has no images, including at unused keys.
+:: This says nothing about E being empty. E must store the variable row.
+theorem BindingEmptyMap:
+  for G being set holds
+    fol_context(fol_zero) & fol_graph(fol_zero, fol_zero) &
+    (for a, r being set holds not fol_value(fol_zero, a, r)) &
+    (for a being set st a in G & not a in fol_zero holds a in G)
+proof
+  let G be set;
+  Empty: fol_sequence(fol_zero, fol_zero)
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Graph: fol_graph(fol_zero, fol_zero)
+  proof
+    thus thesis by Empty, FolSequenceDef;
+  end;
+  Members: fol_set_members(fol_zero)
+  proof
+    thus thesis by Graph, FolGraphDef;
+  end;
+  Listing: (ex R, n being set st fol_sequence(R, n) &
+    (for y being set holds (y in fol_zero iff ex i being set st i in n & fol_value(R, i, y))))
+  proof
+    take fol_zero, fol_zero;
+    Range: (for y being set holds
+      (y in fol_zero iff ex i being set st i in fol_zero & fol_value(fol_zero, i, y)))
+    proof
+      thus thesis by FolZeroDef;
+    end;
+    thus thesis by Empty, Range;
+  end;
+  Finite: fol_finite(fol_zero)
+  proof
+    thus thesis by Members, Listing, FolFiniteDef;
+  end;
+  Keys: (for a being set st a in fol_zero holds fol_natural(a))
+  proof
+    thus thesis by FolZeroDef;
+  end;
+  Context: fol_context(fol_zero)
+  proof
+    thus thesis by Finite, Keys, FolContextDef;
+  end;
+  Absent: (for a, r being set holds not fol_value(fol_zero, a, r))
+  proof
+    thus thesis by FolValueDef, FolZeroDef;
+  end;
+  Cover: (for a being set st a in G & not a in fol_zero holds a in G)
+  proof
+    let a be set;
+    assume Key: a in G & not a in fol_zero;
+    thus thesis by Key;
+  end;
+  thus thesis by Context, Graph, Absent, Cover;
+end;
