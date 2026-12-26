@@ -1,0 +1,848 @@
+:: ASSURE-06/v1 (#39), SRC-03/v1. Linked comparison fragment.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec. See registration_truth.md.
+:: T is a single parameter throughout. No truth set is constructed here.
+definition
+  let a, T be set;
+  private pred RegTrueDef: reg_true(a, T) means
+    ex p being set st p in T & typ_fact_formula(a, p);
+end;
+
+:: The formula supplied by the trace agrees with any true image.
+theorem RegFactTruth:
+  for a, p, T being set st typ_fact_formula(a, p) holds
+    (reg_true(a, T) iff p in T)
+proof
+  let a, p, T be set;
+  assume Image: typ_fact_formula(a, p);
+  Each: (for q being set st q in T holds typ_fact_formula(a, q) implies p in T)
+  proof
+    let q be set;
+    assume Member: q in T;
+    assume Other: typ_fact_formula(a, q);
+    Unique: ((typ_fact_formula(a, p) & typ_fact_formula(a, q)) implies p = q)
+    proof
+      thus thesis by TypFactFormulaUnique;
+    end;
+    Same: (p = q)
+    proof
+      thus thesis by Image, Other, Unique;
+    end;
+    thus thesis by Same, Member;
+  end;
+  Forward: (reg_true(a, T) implies p in T)
+  proof
+    assume TrueFact: reg_true(a, T);
+    thus thesis by TrueFact, Each, RegTrueDef;
+  end;
+  Back: (p in T implies reg_true(a, T))
+  proof
+    assume Member: p in T;
+    Witness: (ex q being set st q in T & typ_fact_formula(a, q))
+    proof
+      take p;
+      thus thesis by Member, Image;
+    end;
+    thus thesis by Witness, RegTrueDef;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+definition
+  let A, T be set;
+  private pred RegEveryDef: reg_every(A, T) means
+    for a being set st a in A holds reg_true(a, T);
+end;
+
+:: The prefix image grows by adjoining just the current fact.
+:: The fact need not be fresh.
+theorem RegTruthAdjoin:
+  for A, a, T being set holds
+    (reg_every(prod_adjoin(A, a), T) iff reg_every(A, T) & reg_true(a, T))
+proof
+  let A, a, T be set;
+  Forward: (reg_every(prod_adjoin(A, a), T) implies reg_every(A, T) & reg_true(a, T))
+  proof
+    assume New: reg_every(prod_adjoin(A, a), T);
+    Last: (a in prod_adjoin(A, a))
+    proof
+      thus thesis by ProdAdjoinDef;
+    end;
+    Added: (reg_true(a, T))
+    proof
+      thus thesis by New, Last, RegEveryDef;
+    end;
+    Earlier: (for y being set st y in A holds reg_true(y, T))
+    proof
+      let y be set;
+      assume Old: y in A;
+      Member: (y in prod_adjoin(A, a))
+      proof
+        thus thesis by Old, ProdAdjoinDef;
+      end;
+      thus thesis by New, Member, RegEveryDef;
+    end;
+    Prior: (ex B being set st B = A & reg_every(B, T))
+    proof
+      take A;
+      thus thesis by Earlier, RegEveryDef;
+    end;
+    thus thesis by Prior, Added;
+  end;
+  Back: ((reg_every(A, T) & reg_true(a, T)) implies reg_every(prod_adjoin(A, a), T))
+  proof
+    assume Both: reg_every(A, T) & reg_true(a, T);
+    All: (for y being set st y in prod_adjoin(A, a) holds reg_true(y, T))
+    proof
+      let y be set;
+      assume Member: y in prod_adjoin(A, a);
+      Old: (y in A implies reg_true(y, T))
+      proof
+        assume InA: y in A;
+        thus thesis by Both, InA, RegEveryDef;
+      end;
+      Last: (y = a implies reg_true(y, T))
+      proof
+        thus thesis by Both;
+      end;
+      thus thesis by Old, Last, Member, ProdAdjoinDef;
+    end;
+    thus thesis by All, RegEveryDef;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+:: Keep the same history at every length. The read in the invariant
+:: must agree with any actual read used by a transition or the endpoint.
+definition
+  let H, k, A, T be set;
+  private pred RegAgreesDef: reg_agrees(H, k, A, T) means
+    ex q being set st fol_value(H, k, q) & (q in T iff reg_every(A, T));
+end;
+
+theorem RegTruthRead:
+  for H, m, k, q, A, T being set st fol_sequence(H, m) & k in m &
+    fol_value(H, k, q) & reg_agrees(H, k, A, T) holds
+      (q in T iff reg_every(A, T))
+proof
+  let H, m, k, q, A, T be set;
+  assume Input: fol_sequence(H, m) & k in m &
+    fol_value(H, k, q) & reg_agrees(H, k, A, T);
+  Agree: (reg_agrees(H, k, A, T))
+  proof
+    thus thesis by Input;
+  end;
+  Found: (ex r being set st r in lib_row_singleton(r) &
+    fol_value(H, k, r) & (r in T iff reg_every(A, T)))
+  proof
+    thus thesis by Agree, RegAgreesDef, LibRowSingletonDef;
+  end;
+  Each: (for r being set st r in lib_row_singleton(r) holds
+    (fol_value(H, k, r) & (r in T iff reg_every(A, T))) implies
+      (q in T iff reg_every(A, T)))
+  proof
+    let r be set;
+    assume Guard: r in lib_row_singleton(r);
+    assume Row: fol_value(H, k, r) & (r in T iff reg_every(A, T));
+    Reads: (fol_graph(H, m) & k in m & fol_value(H, k, q) & fol_value(H, k, r))
+    proof
+      thus thesis by Input, Row, FolSequenceDef;
+    end;
+    Same: (ex x being set st x = q & x = r)
+    proof
+      take q;
+      thus thesis by Reads, FolGraphDef;
+    end;
+    thus thesis by Row, Same;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: The empty fold reads the negation of false.
+theorem RegTruthSeed:
+  for F, E, H, T being set st fol_value(H, fol_zero, fol_not(fol_false)) &
+    fol_not(fol_false) in T holds
+      reg_agrees(H, fol_zero, union_prefix(fol_zero, F, E, fol_zero), T)
+proof
+  let F, E, H, T be set;
+  assume Seed: fol_value(H, fol_zero, fol_not(fol_false)) & fol_not(fol_false) in T;
+  Base: (union_prefix(fol_zero, F, E, fol_zero) = fol_zero)
+  proof
+    thus thesis by PlanUnionPrefixZero;
+  end;
+  Empty: (reg_every(fol_zero, T))
+  proof
+    thus thesis by RegEveryDef, FolZeroDef;
+  end;
+  Transfer: (for A, B being set st A = B & reg_every(A, T) holds reg_every(B, T))
+  proof
+    let A, B be set;
+    assume Both: A = B & reg_every(A, T);
+    thus thesis by Both;
+  end;
+  At: ((fol_zero = union_prefix(fol_zero, F, E, fol_zero) & reg_every(fol_zero, T))
+    implies reg_every(union_prefix(fol_zero, F, E, fol_zero), T))
+  proof
+    thus thesis by Transfer;
+  end;
+  Initial: (reg_every(union_prefix(fol_zero, F, E, fol_zero), T))
+  proof
+    thus thesis by Base, Empty, At;
+  end;
+  Witness: (ex q being set st fol_value(H, fol_zero, q) &
+    (q in T iff reg_every(union_prefix(fol_zero, F, E, fol_zero), T)))
+  proof
+    take fol_not(fol_false);
+    thus thesis by Seed, Initial;
+  end;
+  thus thesis by Witness, RegAgreesDef;
+end;
+
+:: Only actual links at keys in n constrain conjunction truth.
+:: All three membership tests refer to the very same T.
+definition
+  let q, p, T be set;
+  private pred RegAndLawDef: reg_and_law(q, p, T) means
+    (fol_and(q, p) in T iff q in T & p in T);
+end;
+
+definition
+  let E, H, n, T be set;
+  private pred RegLocalDef: reg_local(E, H, n, T) means
+    fol_not(fol_false) in T &
+    (for i, j, a, p, q being set st i in n & reg_link(E, H, i, j, a, p, q) holds
+      reg_and_law(q, p, T));
+end;
+
+:: First apply the local truth law to a concrete link. No premise
+:: mentions a prefix of facts or the truth of the final code.
+theorem RegTruthLink:
+  for E, H, n, T, i, j, a, p, q being set st reg_local(E, H, n, T) &
+    i in n & reg_link(E, H, i, j, a, p, q) holds
+      (fol_and(q, p) in T iff q in T & reg_true(a, T))
+proof
+  let E, H, n, T, i, j, a, p, q be set;
+  assume Input: reg_local(E, H, n, T) & i in n & reg_link(E, H, i, j, a, p, q);
+  Law: (reg_local(E, H, n, T))
+  proof
+    thus thesis by Input;
+  end;
+  Row: (i in n & reg_link(E, H, i, j, a, p, q))
+  proof
+    thus thesis by Input;
+  end;
+  Apply: (fol_not(fol_false) in T &
+    ((i in n & reg_link(E, H, i, j, a, p, q)) implies reg_and_law(q, p, T)))
+  proof
+    thus thesis by Law, RegLocalDef;
+  end;
+  Local: (reg_and_law(q, p, T))
+  proof
+    thus thesis by Row, Apply;
+  end;
+  Conjunction: (fol_and(q, p) in T iff q in T & p in T)
+  proof
+    thus thesis by Local, RegAndLawDef;
+  end;
+  Image: (typ_fact_formula(a, p))
+  proof
+    thus thesis by Row, RegLinkDef;
+  end;
+  Unique: (typ_fact_formula(a, p) implies (reg_true(a, T) iff p in T))
+  proof
+    thus thesis by RegFactTruth;
+  end;
+  Fact: (ex b being set st b = a & (reg_true(b, T) iff p in T))
+  proof
+    take a;
+    thus thesis by Image, Unique;
+  end;
+  thus thesis by Conjunction, Fact;
+end;
+
+:: Combine the formula step with the image step at the same i and j.
+theorem RegTruthAdvance:
+  for F, c, E, H, n, m, T, i, j, a, p, q being set st
+    reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T) & i in n &
+    reg_link(E, H, i, j, a, p, q) &
+    reg_agrees(H, i, union_prefix(fol_zero, F, E, i), T)
+  holds reg_agrees(H, j, union_prefix(fol_zero, F, E, j), T)
+proof
+  let F, c, E, H, n, m, T, i, j, a, p, q be set;
+  assume Input: reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T) & i in n &
+    reg_link(E, H, i, j, a, p, q) &
+    reg_agrees(H, i, union_prefix(fol_zero, F, E, i), T);
+  Trace: (reg_trace(F, c, E, H, n, m))
+  proof
+    thus thesis by Input;
+  end;
+  Row: (reg_link(E, H, i, j, a, p, q))
+  proof
+    thus thesis by Input;
+  end;
+  Data: (reg_local(E, H, n, T) & i in n & reg_link(E, H, i, j, a, p, q))
+  proof
+    thus thesis by Input;
+  end;
+  Law: ((reg_local(E, H, n, T) & i in n & reg_link(E, H, i, j, a, p, q))
+    implies (fol_and(q, p) in T iff q in T & reg_true(a, T)))
+  proof
+    thus thesis by RegTruthLink;
+  end;
+  AndStep: (fol_and(q, p) in T iff q in T & reg_true(a, T))
+  proof
+    thus thesis by Data, Law;
+  end;
+  History: (fol_successor(n, m) & fol_sequence(H, m))
+  proof
+    thus thesis by Trace, RegTraceDef;
+  end;
+  Key: (i in n)
+  proof
+    thus thesis by Input;
+  end;
+  Inside: (i in m)
+  proof
+    At: (i in m iff i in n or i = n)
+    proof
+      thus thesis by History, FolSuccessorDef;
+    end;
+    thus thesis by Key, At;
+  end;
+  Values: (fol_value(H, i, q) & fol_value(H, j, fol_and(q, p)))
+  proof
+    thus thesis by Row, RegLinkDef;
+  end;
+  Prior: (fol_sequence(H, m) & i in m & fol_value(H, i, q) &
+    reg_agrees(H, i, union_prefix(fol_zero, F, E, i), T))
+  proof
+    Old: (reg_agrees(H, i, union_prefix(fol_zero, F, E, i), T))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by History, Inside, Values, Old;
+  end;
+  Read: ((fol_sequence(H, m) & i in m & fol_value(H, i, q) &
+    reg_agrees(H, i, union_prefix(fol_zero, F, E, i), T)) implies
+      (q in T iff reg_every(union_prefix(fol_zero, F, E, i), T)))
+  proof
+    thus thesis by RegTruthRead;
+  end;
+  Previous: (q in T iff reg_every(union_prefix(fol_zero, F, E, i), T))
+  proof
+    thus thesis by Prior, Read;
+  end;
+  List: (fol_finite(F) & fol_sequence(E, n) & inc_image(E, n, F))
+  proof
+    thus thesis by Trace, RegTraceDef;
+  end;
+  Source: (inc_source(E, n, F))
+  proof
+    thus thesis by List, FolFiniteDef, IncSourceDef;
+  end;
+  Position: (fol_successor(i, j) & fol_value(E, i, a))
+  proof
+    thus thesis by Row, RegLinkDef;
+  end;
+  Adjoin: ((inc_source(E, n, F) & i in n & fol_successor(i, j) & fol_value(E, i, a))
+    implies union_prefix(fol_zero, F, E, j) = prod_adjoin(union_prefix(fol_zero, F, E, i), a))
+  proof
+    thus thesis by PlanUnionPrefixAdjoin;
+  end;
+  Same: (union_prefix(fol_zero, F, E, j) = prod_adjoin(union_prefix(fol_zero, F, E, i), a))
+  proof
+    thus thesis by Source, Key, Position, Adjoin;
+  end;
+  Extend: (reg_every(prod_adjoin(union_prefix(fol_zero, F, E, i), a), T) iff
+    reg_every(union_prefix(fol_zero, F, E, i), T) & reg_true(a, T))
+  proof
+    thus thesis by RegTruthAdjoin;
+  end;
+  Transfer: (for A, B being set st A = B holds (reg_every(A, T) iff reg_every(B, T)))
+  proof
+    let A, B be set;
+    assume Equal: A = B;
+    thus thesis by Equal;
+  end;
+  Move: (union_prefix(fol_zero, F, E, j) = prod_adjoin(union_prefix(fol_zero, F, E, i), a)
+    implies (reg_every(union_prefix(fol_zero, F, E, j), T) iff
+      reg_every(prod_adjoin(union_prefix(fol_zero, F, E, i), a), T)))
+  proof
+    thus thesis by Transfer;
+  end;
+  Facts: (reg_every(union_prefix(fol_zero, F, E, j), T) iff
+    reg_every(union_prefix(fol_zero, F, E, i), T) & reg_true(a, T))
+  proof
+    thus thesis by Same, Move, Extend;
+  end;
+  Result: (fol_and(q, p) in T iff reg_every(union_prefix(fol_zero, F, E, j), T))
+  proof
+    thus thesis by Previous, AndStep, Facts;
+  end;
+  Witness: (ex r being set st fol_value(H, j, r) &
+    (r in T iff reg_every(union_prefix(fol_zero, F, E, j), T)))
+  proof
+    take fol_and(q, p);
+    thus thesis by Values, Result;
+  end;
+  thus thesis by Witness, RegAgreesDef;
+end;
+
+:: Extract the four witnesses together, as in RegKeepTransition.
+:: Successor uniqueness identifies their j with the requested boundary k.
+theorem RegTruthStep:
+  for F, c, E, H, n, m, T, i, k being set st reg_trace(F, c, E, H, n, m) &
+    reg_local(E, H, n, T) & i in n & fol_successor(i, k) &
+    reg_agrees(H, i, union_prefix(fol_zero, F, E, i), T)
+  holds reg_agrees(H, k, union_prefix(fol_zero, F, E, k), T)
+proof
+  let F, c, E, H, n, m, T, i, k be set;
+  assume Input: reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T) & i in n &
+    fol_successor(i, k) & reg_agrees(H, i, union_prefix(fol_zero, F, E, i), T);
+  Trace: (reg_trace(F, c, E, H, n, m))
+  proof
+    thus thesis by Input;
+  end;
+  Steps: (reg_steps(E, H, n))
+  proof
+    thus thesis by Trace, RegTraceDef;
+  end;
+  Key: (i in n)
+  proof
+    thus thesis by Input;
+  end;
+  Current: (reg_transition(E, H, i))
+  proof
+    thus thesis by Steps, Key, RegStepsDef;
+  end;
+  Found: (ex j, a, p, q being set st j in lib_row_singleton(j) &
+    a in pilot_members(a, a) & p in prod_adjoin(fol_zero, p) & q in pilot_succ(q) &
+    reg_link(E, H, i, j, a, p, q))
+  proof
+    thus thesis by Current, RegTransitionDef, RegLinkDef, LibRowSingletonDef,
+      PilotMembersDef, ProdAdjoinDef, PilotSuccDef;
+  end;
+  Each: (for j being set st j in lib_row_singleton(j) holds
+    for a being set st a in pilot_members(a, a) holds
+    for p being set st p in prod_adjoin(fol_zero, p) holds
+    for q being set st q in pilot_succ(q) holds
+      reg_link(E, H, i, j, a, p, q) implies
+        reg_agrees(H, k, union_prefix(fol_zero, F, E, k), T))
+  proof
+    let j be set;
+    assume Index: j in lib_row_singleton(j);
+    let a be set;
+    assume Fact: a in pilot_members(a, a);
+    let p be set;
+    assume Formula: p in prod_adjoin(fol_zero, p);
+    let q be set;
+    assume Prior: q in pilot_succ(q);
+    assume Row: reg_link(E, H, i, j, a, p, q);
+    Data: (reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T) & i in n &
+      reg_agrees(H, i, union_prefix(fol_zero, F, E, i), T))
+    proof
+      thus thesis by Input;
+    end;
+    Advance: ((reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T) & i in n &
+      reg_link(E, H, i, j, a, p, q) & reg_agrees(H, i, union_prefix(fol_zero, F, E, i), T))
+      implies reg_agrees(H, j, union_prefix(fol_zero, F, E, j), T))
+    proof
+      thus thesis by RegTruthAdvance;
+    end;
+    After: (reg_agrees(H, j, union_prefix(fol_zero, F, E, j), T))
+    proof
+      thus thesis by Data, Row, Advance;
+    end;
+    Next: (fol_successor(i, k))
+    proof
+      thus thesis by Input;
+    end;
+    Both: (fol_successor(i, j) & fol_successor(i, k))
+    proof
+      thus thesis by Next, Row, RegLinkDef;
+    end;
+    Unique: ((fol_successor(i, j) & fol_successor(i, k)) implies j = k)
+    proof
+      thus thesis by PlanSuccessorUnique;
+    end;
+    Same: (ex h being set st h = j & h = k)
+    proof
+      take j;
+      thus thesis by Both, Unique;
+    end;
+    thus thesis by After, Same;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Bounded separation in the actual H domain, including n itself.
+:: Adapt RegBadPredecessor and RegBadDescent to truth on one fixed trace.
+definition
+  let F, E, H, T, m be set;
+  private func RegErrorsDef: reg_errors(F, E, H, T, m) -> set means
+    for x being object holds (x in it iff x in m &
+      (ex k being set st x = k & not reg_agrees(H, k, union_prefix(fol_zero, F, E, k), T)));
+end;
+
+theorem RegErrorPredecessor:
+  for F, E, H, T, m, k being set st fol_natural(m) &
+    reg_agrees(H, fol_zero, union_prefix(fol_zero, F, E, fol_zero), T) &
+    k in reg_errors(F, E, H, T, m) holds union_has_previous(k)
+proof
+  let F, E, H, T, m, k be set;
+  assume Input: fol_natural(m) &
+    reg_agrees(H, fol_zero, union_prefix(fol_zero, F, E, fol_zero), T) &
+    k in reg_errors(F, E, H, T, m);
+  Bad: (k in m & not reg_agrees(H, k, union_prefix(fol_zero, F, E, k), T))
+  proof
+    thus thesis by Input, RegErrorsDef;
+  end;
+  Initial: (reg_agrees(H, fol_zero, union_prefix(fol_zero, F, E, fol_zero), T))
+  proof
+    thus thesis by Input;
+  end;
+  AtZero: (k = fol_zero implies reg_agrees(H, k, union_prefix(fol_zero, F, E, k), T))
+  proof
+    thus thesis by Initial;
+  end;
+  Nonzero: (k <> fol_zero)
+  proof
+    thus thesis by Bad, AtZero;
+  end;
+  Inherit: ((fol_natural(m) & k in m) implies fol_natural(k))
+  proof
+    thus thesis by PlanNaturalMember;
+  end;
+  Natural: (fol_natural(k))
+  proof
+    thus thesis by Input, Bad, Inherit;
+  end;
+  Predecessor: (for n being set st fol_natural(n) & n <> fol_zero holds
+    ex j being set st j in n & fol_successor(j, n))
+  proof
+    thus thesis by PlanNaturalPredecessor;
+  end;
+  Rule: (fol_natural(k) & ((fol_natural(k) & k <> fol_zero) implies union_has_previous(k)))
+  proof
+    thus thesis by Natural, Predecessor, UnionHasPreviousDef;
+  end;
+  Result: (ex i being set st i = k & union_has_previous(i))
+  proof
+    take k;
+    thus thesis by Rule, Nonzero;
+  end;
+  thus thesis by Result;
+end;
+
+theorem RegErrorDescent:
+  for F, c, E, H, n, m, T being set st reg_trace(F, c, E, H, n, m) &
+    reg_local(E, H, n, T) holds union_descends(reg_errors(F, E, H, T, m))
+proof
+  let F, c, E, H, n, m, T be set;
+  assume Input: reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T);
+  Trace: (reg_trace(F, c, E, H, n, m))
+  proof
+    thus thesis by Input;
+  end;
+  Length: (fol_successor(n, m))
+  proof
+    thus thesis by Trace, RegTraceDef;
+  end;
+  Ambient: (fol_natural(m) & fol_natural(n))
+  proof
+    thus thesis by Length, FolSuccessorDef;
+  end;
+  First: (fol_value(H, fol_zero, fol_not(fol_false)))
+  proof
+    thus thesis by Trace, RegTraceDef;
+  end;
+  TrueSeed: (fol_not(fol_false) in T)
+  proof
+    thus thesis by Input, RegLocalDef;
+  end;
+  Start: ((fol_value(H, fol_zero, fol_not(fol_false)) & fol_not(fol_false) in T)
+    implies reg_agrees(H, fol_zero, union_prefix(fol_zero, F, E, fol_zero), T))
+  proof
+    thus thesis by RegTruthSeed;
+  end;
+  Initial: (reg_agrees(H, fol_zero, union_prefix(fol_zero, F, E, fol_zero), T))
+  proof
+    thus thesis by First, TrueSeed, Start;
+  end;
+  Descent: (for k being set st k in reg_errors(F, E, H, T, m) holds
+    union_smaller(reg_errors(F, E, H, T, m), k))
+  proof
+    let k be set;
+    assume Bad: k in reg_errors(F, E, H, T, m);
+    Failure: (k in m & not reg_agrees(H, k, union_prefix(fol_zero, F, E, k), T))
+    proof
+      thus thesis by Bad, RegErrorsDef;
+    end;
+    Apply: ((fol_natural(m) & reg_agrees(H, fol_zero, union_prefix(fol_zero, F, E, fol_zero), T) &
+      k in reg_errors(F, E, H, T, m)) implies union_has_previous(k))
+    proof
+      thus thesis by RegErrorPredecessor;
+    end;
+    Found: (union_has_previous(k))
+    proof
+      thus thesis by Ambient, Initial, Bad, Apply;
+    end;
+    Part: (fol_subset(k, m))
+    proof
+      thus thesis by Ambient, Failure, FolNaturalDef, FolTransitiveDef;
+    end;
+    Cut: (k in n or k = n)
+    proof
+      At: (k in m iff k in n or k = n)
+      proof
+        thus thesis by Length, FolSuccessorDef;
+      end;
+      thus thesis by Failure, At;
+    end;
+    Each: (for j being set st j in k holds
+      fol_successor(j, k) implies union_smaller(reg_errors(F, E, H, T, m), k))
+    proof
+      let j be set;
+      assume Earlier: j in k;
+      assume Next: fol_successor(j, k);
+      Inside: (j in m)
+      proof
+        thus thesis by Part, Earlier, FolSubsetDef;
+      end;
+      Old: (k in n implies j in n)
+      proof
+        assume Before: k in n;
+        Sub: (fol_subset(k, n))
+        proof
+          thus thesis by Ambient, Before, FolNaturalDef, FolTransitiveDef;
+        end;
+        thus thesis by Earlier, Sub, FolSubsetDef;
+      end;
+      Last: (k = n implies j in n)
+      proof
+        thus thesis by Earlier;
+      end;
+      Key: (j in n)
+      proof
+        thus thesis by Old, Last, Cut;
+      end;
+      Step: ((reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T) & j in n & fol_successor(j, k) &
+        reg_agrees(H, j, union_prefix(fol_zero, F, E, j), T)) implies
+          reg_agrees(H, k, union_prefix(fol_zero, F, E, k), T))
+      proof
+        thus thesis by RegTruthStep;
+      end;
+      Missing: (not reg_agrees(H, k, union_prefix(fol_zero, F, E, k), T))
+      proof
+        thus thesis by Failure;
+      end;
+      Fails: (not reg_agrees(H, j, union_prefix(fol_zero, F, E, j), T))
+      proof
+        thus thesis by Input, Key, Next, Step, Missing;
+      end;
+      Witness: (ex i being set st i in k & i in reg_errors(F, E, H, T, m))
+      proof
+        take j;
+        thus thesis by Earlier, Inside, Fails, RegErrorsDef;
+      end;
+      thus thesis by Witness, UnionSmallerDef;
+    end;
+    thus thesis by Found, Each, UnionHasPreviousDef;
+  end;
+  thus thesis by Descent, UnionDescendsDef;
+end;
+
+:: Extrema for the natural length m rule out a nonempty error set.
+:: Recover the equivalence at the supplied H read, even when k = n.
+theorem RegTruthPrefix:
+  for F, c, E, H, n, m, T, k, q being set st reg_trace(F, c, E, H, n, m) &
+    reg_local(E, H, n, T) & k in m & fol_value(H, k, q) holds
+      (q in T iff reg_every(union_prefix(fol_zero, F, E, k), T))
+proof
+  let F, c, E, H, n, m, T, k, q be set;
+  assume Input: reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T) &
+    k in m & fol_value(H, k, q);
+  Data: (reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T))
+  proof
+    thus thesis by Input;
+  end;
+  Next: (fol_successor(n, m))
+  proof
+    thus thesis by Data, RegTraceDef;
+  end;
+  Part: (fol_subset(reg_errors(F, E, H, T, m), m))
+  proof
+    thus thesis by RegErrorsDef, FolSubsetDef;
+  end;
+  Apply: ((reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T))
+    implies union_descends(reg_errors(F, E, H, T, m)))
+  proof
+    thus thesis by RegErrorDescent;
+  end;
+  Down: (union_descends(reg_errors(F, E, H, T, m)))
+  proof
+    thus thesis by Data, Apply;
+  end;
+  Stop: ((fol_successor(n, m) & fol_subset(reg_errors(F, E, H, T, m), m) &
+    union_descends(reg_errors(F, E, H, T, m))) implies reg_errors(F, E, H, T, m) = fol_zero)
+  proof
+    thus thesis by PlanUnionNoDescent;
+  end;
+  Empty: (reg_errors(F, E, H, T, m) = fol_zero)
+  proof
+    thus thesis by Next, Part, Down, Stop;
+  end;
+  Key: (k in m)
+  proof
+    thus thesis by Input;
+  end;
+  Failure: (not reg_agrees(H, k, union_prefix(fol_zero, F, E, k), T) implies k in fol_zero)
+  proof
+    assume Bad: not reg_agrees(H, k, union_prefix(fol_zero, F, E, k), T);
+    Witness: (ex i being set st k = i & not reg_agrees(H, i, union_prefix(fol_zero, F, E, i), T))
+    proof
+      take k;
+      thus thesis by Bad;
+    end;
+    Member: (k in reg_errors(F, E, H, T, m))
+    proof
+      thus thesis by Key, Witness, RegErrorsDef;
+    end;
+    thus thesis by Empty, Member;
+  end;
+  Correct: (reg_agrees(H, k, union_prefix(fol_zero, F, E, k), T))
+  proof
+    thus thesis by Failure, FolZeroDef;
+  end;
+  History: (fol_sequence(H, m))
+  proof
+    thus thesis by Data, RegTraceDef;
+  end;
+  Row: (k in m & fol_value(H, k, q))
+  proof
+    thus thesis by Input;
+  end;
+  Read: ((fol_sequence(H, m) & k in m & fol_value(H, k, q) &
+    reg_agrees(H, k, union_prefix(fol_zero, F, E, k), T)) implies
+      (q in T iff reg_every(union_prefix(fol_zero, F, E, k), T)))
+  proof
+    thus thesis by RegTruthRead;
+  end;
+  thus thesis by History, Row, Correct, Read;
+end;
+
+:: inc_image inside reg_trace gives exact coverage in both directions.
+:: Thus the last prefix is F, including when E repeats a fact.
+theorem RegConjunctionTruth:
+  for F, c, E, H, n, m, T being set st reg_trace(F, c, E, H, n, m) &
+    reg_local(E, H, n, T) holds (c in T iff reg_every(F, T))
+proof
+  let F, c, E, H, n, m, T be set;
+  assume Input: reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T);
+  Trace: (reg_trace(F, c, E, H, n, m))
+  proof
+    thus thesis by Input;
+  end;
+  Last: (fol_successor(n, m) & fol_value(H, n, c))
+  proof
+    thus thesis by Trace, RegTraceDef;
+  end;
+  Shape: (n in m iff n in n or n = n)
+  proof
+    thus thesis by Last, FolSuccessorDef;
+  end;
+  End: (n in m & fol_value(H, n, c))
+  proof
+    thus thesis by Shape, Last;
+  end;
+  Prefix: ((reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T) &
+    n in m & fol_value(H, n, c)) implies
+      (c in T iff reg_every(union_prefix(fol_zero, F, E, n), T)))
+  proof
+    thus thesis by RegTruthPrefix;
+  end;
+  At: (c in T iff reg_every(union_prefix(fol_zero, F, E, n), T))
+  proof
+    thus thesis by Input, End, Prefix;
+  end;
+  List: (fol_finite(F) & fol_sequence(E, n) & inc_image(E, n, F))
+  proof
+    thus thesis by Trace, RegTraceDef;
+  end;
+  Source: (inc_source(E, n, F))
+  proof
+    thus thesis by List, FolFiniteDef, IncSourceDef;
+  end;
+  Members: (for x being object holds (x in union_prefix(fol_zero, F, E, n) iff x in F))
+  proof
+    let x be object;
+    Coverage: (inc_source(E, n, F) implies
+      (x in union_prefix(fol_zero, F, E, n) iff x in fol_zero or x in F))
+    proof
+      thus thesis by PlanUnionPrefixEnd;
+    end;
+    thus thesis by Source, Coverage, FolZeroDef;
+  end;
+  Representative: (ex A being set st A = union_prefix(fol_zero, F, E, n) &
+    (for x being object holds (x in A iff x in F)))
+  proof
+    take union_prefix(fol_zero, F, E, n);
+    thus thesis by Members;
+  end;
+  Same: (union_prefix(fol_zero, F, E, n) = F)
+  proof
+    thus thesis by Representative;
+  end;
+  Transfer: (for A, B being set st A = B holds (reg_every(A, T) iff reg_every(B, T)))
+  proof
+    let A, B be set;
+    assume Equal: A = B;
+    thus thesis by Equal;
+  end;
+  Move: (union_prefix(fol_zero, F, E, n) = F implies
+    (reg_every(union_prefix(fol_zero, F, E, n), T) iff reg_every(F, T)))
+  proof
+    thus thesis by Transfer;
+  end;
+  thus thesis by At, Same, Move;
+end;
+
+:: Compare two supplied traces for F. They need share neither length,
+:: enumeration nor history. Only membership in the common T is compared.
+theorem RegConjunctionTruthAgreement:
+  for F, c, E, H, n, m, d, R, D, k, s, T being set st
+    reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T) &
+    reg_trace(F, d, R, D, k, s) & reg_local(R, D, k, T)
+  holds (c in T iff d in T)
+proof
+  let F, c, E, H, n, m, d, R, D, k, s, T be set;
+  assume Input: reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T) &
+    reg_trace(F, d, R, D, k, s) & reg_local(R, D, k, T);
+  Left: ((reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T)) implies
+    (c in T iff reg_every(F, T)))
+  proof
+    thus thesis by RegConjunctionTruth;
+  end;
+  Right: ((reg_trace(F, d, R, D, k, s) & reg_local(R, D, k, T)) implies
+    (d in T iff reg_every(F, T)))
+  proof
+    thus thesis by RegConjunctionTruth;
+  end;
+  First: (reg_trace(F, c, E, H, n, m) & reg_local(E, H, n, T))
+  proof
+    thus thesis by Input;
+  end;
+  Second: (reg_trace(F, d, R, D, k, s) & reg_local(R, D, k, T))
+  proof
+    thus thesis by Input;
+  end;
+  One: (ex A being set st A = F & (c in T iff reg_every(A, T)))
+  proof
+    take F;
+    thus thesis by First, Left;
+  end;
+  Other: (d in T iff reg_every(F, T))
+  proof
+    thus thesis by Second, Right;
+  end;
+  thus thesis by One, Other;
+end;
