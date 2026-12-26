@@ -1,0 +1,633 @@
+:: Formal #39 B, FOL-03/v1. Comparison suffix, see model_application_table.md.
+:: The input uses a singleton range. The output is separated using the model.
+
+theorem NullaryCell:
+  for C, y, x, v being set holds
+    (fol_value(lib_grid(C, model_holder(y)), x, v) iff x in C & v = y)
+  by FolValueDef, LibGridDef, ModelHolderDef, FolPairDef, LibCodeDef, LibMembersDef;
+
+theorem NullaryGraph:
+  for C, y being set st fol_set_members(C) holds fol_graph(lib_grid(C, model_holder(y)), C)
+proof
+  let C, y be set;
+  assume Members: fol_set_members(C);
+  Shape: (for x being set st x in C holds for v being set st v in model_holder(y) holds
+    ex k, w being set st k in C & lib_code(x, v) = fol_pair(k, w))
+  proof
+    let x be set;
+    assume Key: x in C;
+    let v be set;
+    assume Value: v in model_holder(y);
+    take x, v;
+    thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Rows: (for z being object st z in lib_grid(C, model_holder(y)) holds
+    ex k, w being set st k in C & z = fol_pair(k, w))
+  proof
+    let z be object;
+    assume Member: z in lib_grid(C, model_holder(y));
+    thus thesis by Member, Shape, LibGridDef;
+  end;
+  Total: (for x being set st x in C holds ex v being set st
+    fol_value(lib_grid(C, model_holder(y)), x, v))
+  proof
+    let x be set;
+    assume Key: x in C;
+    Stored: (fol_value(lib_grid(C, model_holder(y)), x, y) iff x in C & y = y)
+    proof
+      thus thesis by NullaryCell;
+    end;
+    take y;
+    thus thesis by Key, Stored;
+  end;
+  Single: (for x being set st x in C holds for v, w being set st
+    fol_value(lib_grid(C, model_holder(y)), x, v) &
+    fol_value(lib_grid(C, model_holder(y)), x, w) holds v = w)
+  proof
+    let x be set;
+    assume Key: x in C;
+    let v, w be set;
+    assume Both: fol_value(lib_grid(C, model_holder(y)), x, v) &
+      fol_value(lib_grid(C, model_holder(y)), x, w);
+    Left: (fol_value(lib_grid(C, model_holder(y)), x, v) iff x in C & v = y)
+    proof
+      thus thesis by NullaryCell;
+    end;
+    Right: (fol_value(lib_grid(C, model_holder(y)), x, w) iff x in C & w = y)
+    proof
+      thus thesis by NullaryCell;
+    end;
+    Same: (ex a being set st v = a & w = a)
+    proof
+      take y;
+      thus thesis by Both, Left, Right;
+    end;
+    thus thesis by Same;
+  end;
+  thus thesis by Members, Rows, Total, Single, FolGraphDef;
+end;
+
+:: The interpretation selects the result. Keep the same T in both reads.
+definition
+  let U, f, v be set;
+  private pred NullaryPathDef: nullary_path(U, f, v) means
+    ex T being set st fol_value(U, f, T) & fol_value(T, fol_zero, v);
+end;
+
+definition
+  let C, D, U, f be set;
+  private func NullaryValuesDef: nullary_values(C, D, U, f) -> set means
+    for z being object holds z in it iff z in lib_grid(C, D) &
+      (ex x, v being set st z = lib_code(x, v) & nullary_path(U, f, v));
+end;
+
+theorem NullaryLookup:
+  for C, D, U, f, x, v being set holds
+    (fol_value(nullary_values(C, D, U, f), x, v) iff
+      x in C & v in D & nullary_path(U, f, v))
+  by FolValueDef, NullaryValuesDef, LibGridDef, FolPairDef, LibCodeDef, LibMembersDef;
+
+:: Produce the input graph once. The same row supplies the arguments for
+:: every history and every environment in the given carrier.
+theorem NullaryWitness:
+  for C, D, E, H, i, d being set st fol_set_members(C) holds
+    ex Q being set st Q = lib_grid(C, model_holder(fol_zero)) & fol_graph(Q, C) &
+      (for g, b being set st fol_pair(g, b) in C holds
+        fol_value(Q, fol_pair(g, b), fol_zero) &
+        fol_semantic_args(D, E, H, i, d, g, b, fol_zero, fol_zero, fol_zero))
+proof
+  let C, D, E, H, i, d be set;
+  assume Members: fol_set_members(C);
+  Law: (fol_set_members(C) implies fol_graph(lib_grid(C, model_holder(fol_zero)), C))
+  proof
+    thus thesis by NullaryGraph;
+  end;
+  Graph: fol_graph(lib_grid(C, model_holder(fol_zero)), C)
+  proof
+    thus thesis by Members, Law;
+  end;
+  Empty: (fol_sequence(fol_zero, fol_zero))
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Tuple: fol_tuple(D, fol_zero, fol_zero)
+  proof
+    thus thesis by Empty, FolTupleDef, FolZeroDef;
+  end;
+  Rows: (for g, b being set st fol_pair(g, b) in C holds
+    fol_value(lib_grid(C, model_holder(fol_zero)), fol_pair(g, b), fol_zero) &
+    fol_semantic_args(D, E, H, i, d, g, b, fol_zero, fol_zero, fol_zero))
+  proof
+    let g, b be set;
+    assume Key: fol_pair(g, b) in C;
+    Cell: (fol_value(lib_grid(C, model_holder(fol_zero)), fol_pair(g, b), fol_zero) iff
+      fol_pair(g, b) in C & fol_zero = fol_zero)
+    proof
+      thus thesis by NullaryCell;
+    end;
+    Args: fol_semantic_args(D, E, H, i, d, g, b, fol_zero, fol_zero, fol_zero)
+    proof
+      thus thesis by Empty, Tuple, FolSemanticArgsDef, FolZeroDef;
+    end;
+    thus thesis by Key, Cell, Args;
+  end;
+  take lib_grid(C, model_holder(fol_zero));
+  thus thesis by Graph, Rows;
+end;
+
+:: The whole product already has the required shape. Restriction retains it.
+theorem NullaryRows:
+  for C, D, G, d, U, f being set st eval_space(D, G, d, C)
+  holds ex V being set st V = nullary_values(C, D, U, f) & model_term_shape(D, G, d, V)
+proof
+  let C, D, G, d, U, f be set;
+  assume Space: eval_space(D, G, d, C);
+  Law: (eval_space(D, G, d, C) implies model_term_shape(D, G, d, lib_grid(C, D)))
+  proof
+    thus thesis by ModelTermGrid;
+  end;
+  Grid: model_term_shape(D, G, d, lib_grid(C, D))
+  proof
+    thus thesis by Space, Law;
+  end;
+  All: (for z being object st z in lib_grid(C, D) holds term_triple(z, D, G, d))
+  proof
+    thus thesis by Grid, ModelTermShapeDef, TermTripleDef;
+  end;
+  Rows: (for z being object st z in nullary_values(C, D, U, f) holds term_triple(z, D, G, d))
+  proof
+    let z be object;
+    assume Member: z in nullary_values(C, D, U, f);
+    Bound: (z in lib_grid(C, D))
+    proof
+      thus thesis by Member, NullaryValuesDef;
+    end;
+    thus thesis by Bound, All;
+  end;
+  take nullary_values(C, D, U, f);
+  thus thesis by Rows, TermTripleDef, ModelTermShapeDef;
+end;
+
+:: No arity or functionality premise is needed to justify a stored cell.
+theorem NullaryClause:
+  for C, D, U, E, H, i, d, g, b, f, v, t being set st t = fol_app(f, fol_zero) &
+    fol_table_value(nullary_values(C, D, U, f), fol_zero, g, b, v)
+  holds v in D & model_term_test(D, U, E, H, i, d, g, b, t, v)
+proof
+  let C, D, U, E, H, i, d, g, b, f, v, t be set;
+  assume Input: t = fol_app(f, fol_zero) &
+    fol_table_value(nullary_values(C, D, U, f), fol_zero, g, b, v);
+  Read: fol_table_value(nullary_values(C, D, U, f), fol_zero, g, b, v)
+  proof
+    thus thesis by Input;
+  end;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  Cell: fol_value(nullary_values(C, D, U, f), fol_pair(g, b), v)
+  proof
+    thus thesis by Read, Distinct, FolTableValueDef;
+  end;
+  Lookup: (fol_value(nullary_values(C, D, U, f), fol_pair(g, b), v) iff
+    fol_pair(g, b) in C & v in D & nullary_path(U, f, v))
+  proof
+    thus thesis by NullaryLookup;
+  end;
+  Path: nullary_path(U, f, v)
+  proof
+    thus thesis by Cell, Lookup;
+  end;
+  Empty: (fol_sequence(fol_zero, fol_zero))
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Tuple: fol_tuple(D, fol_zero, fol_zero)
+  proof
+    thus thesis by Empty, FolTupleDef, FolZeroDef;
+  end;
+  Args: fol_semantic_args(D, E, H, i, d, g, b, fol_zero, fol_zero, fol_zero)
+  proof
+    thus thesis by Empty, Tuple, FolSemanticArgsDef, FolZeroDef;
+  end;
+  Found: (ex T being set st T in model_holder(T) & fol_value(U, f, T) &
+    fol_value(T, fol_zero, v))
+  proof
+    thus thesis by Path, NullaryPathDef, ModelHolderDef;
+  end;
+  Each: (for T being set st T in model_holder(T) holds
+    (fol_value(U, f, T) & fol_value(T, fol_zero, v)) implies
+    model_term_test(D, U, E, H, i, d, g, b, t, v))
+  proof
+    let T be set;
+    assume Guard: T in model_holder(T);
+    assume Rows: fol_value(U, f, T) & fol_value(T, fol_zero, v);
+    Witness: (ex h, a, n, r, W being set st t = fol_app(h, a) &
+      fol_sequence(a, n) & fol_value(U, h, W) &
+      fol_semantic_args(D, E, H, i, d, g, b, a, n, r) & fol_value(W, r, v))
+    proof
+      take f, fol_zero, fol_zero, fol_zero, T;
+      thus thesis by Input, Empty, Rows, Args;
+    end;
+    thus thesis by Witness, ModelTermTestDef;
+  end;
+  Clause: model_term_test(D, U, E, H, i, d, g, b, t, v)
+  proof
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Clause, Cell, Lookup;
+end;
+
+:: Identify the intermediate table even for a path with its own witness.
+theorem NullaryPathRead:
+  for U, F, f, T, v being set st fol_graph(U, F) & fol_value(U, f, T)
+  holds (nullary_path(U, f, v) iff fol_value(T, fol_zero, v))
+proof
+  let U, F, f, T, v be set;
+  assume Input: fol_graph(U, F) & fol_value(U, f, T);
+  Forward: (nullary_path(U, f, v) implies fol_value(T, fol_zero, v))
+  proof
+    assume Path: nullary_path(U, f, v);
+    Found: (ex W being set st W in model_holder(W) & fol_value(U, f, W) &
+      fol_value(W, fol_zero, v))
+    proof
+      thus thesis by Path, NullaryPathDef, ModelHolderDef;
+    end;
+    Each: (for W being set st W in model_holder(W) holds
+      (fol_value(U, f, W) & fol_value(W, fol_zero, v)) implies fol_value(T, fol_zero, v))
+    proof
+      let W be set;
+      assume Guard: W in model_holder(W);
+      assume Other: fol_value(U, f, W) & fol_value(W, fol_zero, v);
+      Law: (fol_graph(U, F) implies (fol_value(U, f, T) implies f in F) &
+        ((fol_value(U, f, T) & fol_value(U, f, W)) implies T = W))
+      proof
+        thus thesis by PlanGraphLookup;
+      end;
+      Same: (T = W)
+      proof
+        thus thesis by Input, Other, Law;
+      end;
+      Actual: (ex S being set st S = T & fol_value(S, fol_zero, v))
+      proof
+        take W;
+        thus thesis by Other, Same;
+      end;
+      thus thesis by Actual;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Back: (fol_value(T, fol_zero, v) implies nullary_path(U, f, v))
+  proof
+    assume Row: fol_value(T, fol_zero, v);
+    Witness: (ex W being set st fol_value(U, f, W) & fol_value(W, fol_zero, v))
+    proof
+      take T;
+      thus thesis by Input, Row;
+    end;
+    thus thesis by Witness, NullaryPathDef;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+:: Transfer totality and single-valuedness from the interpretation table.
+theorem NullaryAt:
+  for C, D, U, F, f, T, g, b being set st fol_graph(U, F) & fol_value(U, f, T) &
+    fol_function_table(D, fol_zero, T) & fol_pair(g, b) in C
+  holds model_read(nullary_values(C, D, U, f), g, b)
+proof
+  let C, D, U, F, f, T, g, b be set;
+  assume Input: fol_graph(U, F) & fol_value(U, f, T) &
+    fol_function_table(D, fol_zero, T) & fol_pair(g, b) in C;
+  Symbol: (fol_graph(U, F) & fol_value(U, f, T))
+  proof
+    thus thesis by Input;
+  end;
+  Key: (fol_pair(g, b) in C)
+  proof
+    thus thesis by Input;
+  end;
+  Cells: (for v being set holds (fol_value(nullary_values(C, D, U, f), fol_pair(g, b), v)
+    iff v in D & fol_value(T, fol_zero, v)))
+  proof
+    let v be set;
+    Lookup: (fol_value(nullary_values(C, D, U, f), fol_pair(g, b), v) iff
+      fol_pair(g, b) in C & v in D & nullary_path(U, f, v))
+    proof
+      thus thesis by NullaryLookup;
+    end;
+    Rule: ((fol_graph(U, F) & fol_value(U, f, T)) implies
+      (nullary_path(U, f, v) iff fol_value(T, fol_zero, v)))
+    proof
+      thus thesis by NullaryPathRead;
+    end;
+    Path: (nullary_path(U, f, v) iff fol_value(T, fol_zero, v))
+    proof
+      thus thesis by Symbol, Rule;
+    end;
+    thus thesis by Key, Lookup, Path;
+  end;
+  Source: term_source(D, nullary_values(C, D, U, f), g, b, T, fol_zero)
+  proof
+    thus thesis by Cells, TermSourceDef;
+  end;
+  Empty: (fol_sequence(fol_zero, fol_zero))
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Tuple: fol_tuple(D, fol_zero, fol_zero)
+  proof
+    thus thesis by Empty, FolTupleDef, FolZeroDef;
+  end;
+  Law: ((fol_function_table(D, fol_zero, T) & fol_tuple(D, fol_zero, fol_zero))
+    implies model_output(D, T, fol_zero))
+  proof
+    thus thesis by ModelFunctionRead;
+  end;
+  Output: model_output(D, T, fol_zero)
+  proof
+    thus thesis by Input, Tuple, Law;
+  end;
+  Transfer: ((model_output(D, T, fol_zero) &
+    term_source(D, nullary_values(C, D, U, f), g, b, T, fol_zero))
+    implies model_read(nullary_values(C, D, U, f), g, b))
+  proof
+    thus thesis by ModelSourceRead;
+  end;
+  Result: (ex V being set st V = nullary_values(C, D, U, f) & model_read(V, g, b))
+  proof
+    take nullary_values(C, D, U, f);
+    thus thesis by Output, Source, Transfer;
+  end;
+  thus thesis by Result;
+end;
+
+:: F = S.functions, A = S.function_arities, U = M.function_values.
+:: Only the function part of the interpretation and the declaration at f.
+definition
+  let D, U, F, A, f be set;
+  private pred NullarySymbolDef: nullary_symbol(D, U, F, A, f) means
+    fol_graph(U, F) & f in F & fol_value(A, f, fol_zero) &
+    (for T being set st fol_value(U, f, T) holds fol_function_table(D, fol_zero, T));
+end;
+
+theorem NullaryAll:
+  for C, D, U, F, A, f, G, d being set st
+    eval_space(D, G, d, C) & nullary_symbol(D, U, F, A, f)
+  holds model_term_reads(D, G, d, nullary_values(C, D, U, f))
+proof
+  let C, D, U, F, A, f, G, d be set;
+  assume Input: eval_space(D, G, d, C) & nullary_symbol(D, U, F, A, f);
+  Space: eval_space(D, G, d, C)
+  proof
+    thus thesis by Input;
+  end;
+  Symbol: (fol_graph(U, F) & f in F & fol_value(A, f, fol_zero))
+  proof
+    thus thesis by Input, NullarySymbolDef;
+  end;
+  Tables: (for T being set st fol_value(U, f, T) holds fol_function_table(D, fol_zero, T))
+  proof
+    thus thesis by Input, NullarySymbolDef;
+  end;
+  Found: (ex T being set st T in model_holder(T) & fol_value(U, f, T))
+  proof
+    thus thesis by Symbol, FolGraphDef, ModelHolderDef;
+  end;
+  Each: (for T being set st T in model_holder(T) holds fol_value(U, f, T) implies
+    model_term_reads(D, G, d, nullary_values(C, D, U, f)))
+  proof
+    let T be set;
+    assume Guard: T in model_holder(T);
+    assume Row: fol_value(U, f, T);
+    At: (fol_value(U, f, T) & (fol_value(U, f, T) implies fol_function_table(D, fol_zero, T)))
+    proof
+      thus thesis by Tables, Row;
+    end;
+    Table: fol_function_table(D, fol_zero, T)
+    proof
+      thus thesis by At;
+    end;
+    Reads: (for g, b being set st fol_environment(D, G, d, g, b) holds
+      model_read(nullary_values(C, D, U, f), g, b))
+    proof
+      let g, b be set;
+      assume Env: fol_environment(D, G, d, g, b);
+      Code: (lib_code(g, b) in C iff eval_environment(lib_code(g, b), D, G, d))
+      proof
+        thus thesis by Space, EvalSpaceDef;
+      end;
+      Decode: (eval_environment(lib_code(g, b), D, G, d) iff fol_environment(D, G, d, g, b))
+      proof
+        thus thesis by EvalEnvironmentDef, LibCodeDef, LibMembersDef, FolPairDef;
+      end;
+      Key: (fol_pair(g, b) in C)
+      proof
+        Same: (fol_pair(g, b) in C iff lib_code(g, b) in C)
+        proof
+          thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+        end;
+        thus thesis by Same, Code, Decode, Env;
+      end;
+      Data: (fol_graph(U, F) & fol_value(U, f, T) &
+        fol_function_table(D, fol_zero, T) & fol_pair(g, b) in C)
+      proof
+        thus thesis by Symbol, Row, Table, Key;
+      end;
+      Law: ((fol_graph(U, F) & fol_value(U, f, T) &
+        fol_function_table(D, fol_zero, T) & fol_pair(g, b) in C)
+        implies model_read(nullary_values(C, D, U, f), g, b))
+      proof
+        thus thesis by NullaryAt;
+      end;
+      Result: (ex V being set st V = nullary_values(C, D, U, f) & model_read(V, g, b))
+      proof
+        take nullary_values(C, D, U, f);
+        thus thesis by Data, Law;
+      end;
+      thus thesis by Result;
+    end;
+    thus thesis by Reads, ModelTermReadsDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Exact sort-zero read, including exclusion at invalid environments.
+theorem NullaryTableValue:
+  for C, D, U, f, G, d, g, b, v being set st eval_space(D, G, d, C)
+  holds (fol_table_value(nullary_values(C, D, U, f), fol_zero, g, b, v) iff
+    fol_environment(D, G, d, g, b) & v in D & nullary_path(U, f, v))
+proof
+  let C, D, U, f, G, d, g, b, v be set;
+  assume Space: eval_space(D, G, d, C);
+  Code: (lib_code(g, b) in C iff eval_environment(lib_code(g, b), D, G, d))
+  proof
+    thus thesis by Space, EvalSpaceDef;
+  end;
+  Decode: (eval_environment(lib_code(g, b), D, G, d) iff fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by EvalEnvironmentDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Key: (fol_pair(g, b) in C iff fol_environment(D, G, d, g, b))
+  proof
+    Same: (fol_pair(g, b) in C iff lib_code(g, b) in C)
+    proof
+      thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    thus thesis by Same, Code, Decode;
+  end;
+  Lookup: (fol_value(nullary_values(C, D, U, f), fol_pair(g, b), v) iff
+    fol_pair(g, b) in C & v in D & nullary_path(U, f, v))
+  proof
+    thus thesis by NullaryLookup;
+  end;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  Read: (fol_table_value(nullary_values(C, D, U, f), fol_zero, g, b, v) iff
+    fol_value(nullary_values(C, D, U, f), fol_pair(g, b), v))
+  proof
+    thus thesis by Distinct, FolTableValueDef;
+  end;
+  Witness: (ex V being set st V = nullary_values(C, D, U, f) &
+    (fol_table_value(V, fol_zero, g, b, v) iff
+      fol_environment(D, G, d, g, b) & v in D & nullary_path(U, f, v)))
+  proof
+    take nullary_values(C, D, U, f);
+    thus thesis by Read, Key, Lookup;
+  end;
+  thus thesis by Witness;
+end;
+
+:: With one environment as a starting point, exhibit a common model
+:: output. No environment witness is needed by NullaryAll or NullaryRows.
+definition
+  let C, D, U, f, G, d be set;
+  private pred NullaryCommonDef: nullary_common(C, D, U, f, G, d) means
+    ex v being set st v in D & nullary_path(U, f, v) &
+      (for g, b being set st fol_environment(D, G, d, g, b) holds
+        fol_table_value(nullary_values(C, D, U, f), fol_zero, g, b, v));
+end;
+
+theorem NullaryCommon:
+  for C, D, U, F, A, f, G, d, g, b being set st eval_space(D, G, d, C) &
+    nullary_symbol(D, U, F, A, f) & fol_environment(D, G, d, g, b)
+  holds nullary_common(C, D, U, f, G, d)
+proof
+  let C, D, U, F, A, f, G, d, g, b be set;
+  assume Input: eval_space(D, G, d, C) & nullary_symbol(D, U, F, A, f) &
+    fol_environment(D, G, d, g, b);
+  Space: eval_space(D, G, d, C)
+  proof
+    thus thesis by Input;
+  end;
+  Rule: ((eval_space(D, G, d, C) & nullary_symbol(D, U, F, A, f)) implies
+    model_term_reads(D, G, d, nullary_values(C, D, U, f)))
+  proof
+    thus thesis by NullaryAll;
+  end;
+  Reads: model_term_reads(D, G, d, nullary_values(C, D, U, f))
+  proof
+    thus thesis by Input, Rule;
+  end;
+  At: (fol_environment(D, G, d, g, b) & (fol_environment(D, G, d, g, b) implies
+    model_read(nullary_values(C, D, U, f), g, b)))
+  proof
+    thus thesis by Input, Reads, ModelTermReadsDef;
+  end;
+  Read: model_read(nullary_values(C, D, U, f), g, b)
+  proof
+    thus thesis by At;
+  end;
+  Found: (ex v being set st v in model_holder(v) &
+    fol_value(nullary_values(C, D, U, f), fol_pair(g, b), v))
+  proof
+    thus thesis by Read, ModelReadDef, ModelHolderDef;
+  end;
+  Each: (for v being set st v in model_holder(v) holds
+    fol_value(nullary_values(C, D, U, f), fol_pair(g, b), v) implies
+    nullary_common(C, D, U, f, G, d))
+  proof
+    let v be set;
+    assume Guard: v in model_holder(v);
+    assume Row: fol_value(nullary_values(C, D, U, f), fol_pair(g, b), v);
+    Cell: (fol_value(nullary_values(C, D, U, f), fol_pair(g, b), v) iff
+      fol_pair(g, b) in C & v in D & nullary_path(U, f, v))
+    proof
+      thus thesis by NullaryLookup;
+    end;
+    Output: (v in D & nullary_path(U, f, v))
+    proof
+      thus thesis by Row, Cell;
+    end;
+    All: (for h, c being set st fol_environment(D, G, d, h, c) holds
+      fol_table_value(nullary_values(C, D, U, f), fol_zero, h, c, v))
+    proof
+      let h, c be set;
+      assume Env: fol_environment(D, G, d, h, c);
+      Law: (eval_space(D, G, d, C) implies
+        (fol_table_value(nullary_values(C, D, U, f), fol_zero, h, c, v) iff
+          fol_environment(D, G, d, h, c) & v in D & nullary_path(U, f, v)))
+      proof
+        thus thesis by NullaryTableValue;
+      end;
+      thus thesis by Space, Law, Env, Output;
+    end;
+    Witness: (ex w being set st w in D & nullary_path(U, f, w) &
+      (for h, c being set st fol_environment(D, G, d, h, c) holds
+        fol_table_value(nullary_values(C, D, U, f), fol_zero, h, c, w)))
+    proof
+      take v;
+      thus thesis by Output, All;
+    end;
+    thus thesis by Witness, NullaryCommonDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: The function table condition in FolInterpretationDef, lines 48-49.
+definition
+  let D, U, A be set;
+  private pred NullaryFunctionRuleDef: nullary_function_rule(D, U, A) means
+    for h, n, T being set st fol_value(A, h, n) & fol_value(U, h, T)
+      holds fol_function_table(D, n, T);
+end;
+
+theorem NullaryFields:
+  for D, U, F, A, f being set st fol_graph(U, F) & f in F & fol_value(A, f, fol_zero) &
+    nullary_function_rule(D, U, A) holds nullary_symbol(D, U, F, A, f)
+proof
+  let D, U, F, A, f be set;
+  assume Input: fol_graph(U, F) & f in F & fol_value(A, f, fol_zero) &
+    nullary_function_rule(D, U, A);
+  Symbol: (fol_graph(U, F) & f in F & fol_value(A, f, fol_zero))
+  proof
+    thus thesis by Input;
+  end;
+  Rule: nullary_function_rule(D, U, A)
+  proof
+    thus thesis by Input;
+  end;
+  Tables: (for T being set st fol_value(U, f, T) holds fol_function_table(D, fol_zero, T))
+  proof
+    let T be set;
+    assume Row: fol_value(U, f, T);
+    Key: (fol_value(A, f, fol_zero) & fol_value(U, f, T))
+    proof
+      thus thesis by Symbol, Row;
+    end;
+    At: (fol_value(A, f, fol_zero) & ((fol_value(A, f, fol_zero) & fol_value(U, f, T))
+      implies fol_function_table(D, fol_zero, T)))
+    proof
+      thus thesis by Key, Rule, NullaryFunctionRuleDef;
+    end;
+    Witness: (ex W being set st W = T & fol_function_table(D, fol_zero, W))
+    proof
+      take T;
+      thus thesis by Key, At;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Symbol, Tables, NullarySymbolDef;
+end;
