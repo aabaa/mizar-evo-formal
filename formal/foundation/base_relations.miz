@@ -1,0 +1,144 @@
+:: #39, ASSURE-06/v1. Linked comparison only. See base_relations.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 13-16.
+import ..fol.syntax;
+
+:: Base relations, unchanged across the three candidates.
+definition
+  let A, B be set;
+  func SetIntersectionDef: set_intersection(A,B) -> set means
+    for x being object holds x in it iff x in A & x in B;
+  commutativity;
+  idempotence;
+end;
+definition
+  let a, b be object;
+  func UnorderedPairDef: unordered_pair(a,b) -> set means
+    for x being object holds x in it iff x = a or x = b;
+end;
+
+definition
+  let a, b be object;
+  func OrderedPairDef: ordered_pair(a,b) -> set equals
+    unordered_pair(unordered_pair(a,b),unordered_pair(a,a));
+end;
+
+definition
+  let A, B be set;
+  func CartesianProductDef: cartesian_product(A,B) -> set means
+    for p being object holds p in it iff
+      ex a, b being object st a in A & b in B & p = ordered_pair(a,b);
+end;
+definition
+  let R be set;
+  func GraphRangeDef: graph_range(R) -> set means
+    for b being object holds b in it iff
+      ex a being object st ordered_pair(a,b) in R;
+end;
+
+:: Formal pair, grid and image from the linked AG comparison.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+definition
+  let m, B be set;
+  private func LibGridDef: lib_grid(m, B) -> set means
+    for p being object holds p in it iff
+      ex j, v being set st j in m & v in B & p = lib_code(j, v);
+end;
+
+definition
+  let a, b be object;
+  private func EcBitsDef: ec_bits(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func EcLiteralDef: ec_literal(a, b) -> set equals
+    ec_bits(ec_bits(a, b), ec_bits(a, a));
+end;
+
+definition
+  let E be set;
+  private func EcImageDef: ec_image(E) -> set means
+    for x being object holds (x in it iff ex t being object st ec_literal(t, x) in E);
+end;
+
+:: Private comparison witness for bounded separation on a supplied set G.
+definition
+  let G, R be set;
+  private func ReverseCutDef: reverse_cut(G, R) -> set means
+    for p being object holds p in it iff p in G &
+      (ex y, x being set st p = lib_code(y, x) & fol_value(R, x, y));
+end;
+
+:: The name reverse_cut here refers only to the Formal witness (order 173).
+:: Expand the distinct Base cut (7ac2f1ef) at graph_range(R) times A.
+:: Bind the output coordinates y,x in that order and test their code
+:: first. The edge in R is still (x,y), with x in the original domain.
+theorem BaseReverseRows:
+  for R, A being set st fol_graph(R, A) holds
+    ex I being set st I = reverse_cut(lib_grid(ec_image(R), A), R) &
+      (for p being object holds (p in I iff p in cartesian_product(graph_range(R),A) &
+        (ex y, x being object st p = ordered_pair(y,x) & ordered_pair(x,y) in R)))
+proof
+  let R, A be set;
+  assume Graph: fol_graph(R, A);
+  Carriers: (fol_set_members(ec_image(R)) & fol_set_members(A))
+  proof
+    thus thesis by Graph, FolGraphDef, FolSetMembersDef;
+  end;
+  take reverse_cut(lib_grid(ec_image(R), A), R);
+  Members: (for p being object holds (p in reverse_cut(lib_grid(ec_image(R), A), R) iff
+    p in cartesian_product(graph_range(R),A) &
+    (ex y, x being object st p = ordered_pair(y,x) & ordered_pair(x,y) in R)))
+  proof
+    let p be object;
+    thus thesis by Graph, Carriers, FolGraphDef, FolSetMembersDef, ReverseCutDef,
+      CartesianProductDef, GraphRangeDef, OrderedPairDef, UnorderedPairDef,
+      LibGridDef, LibCodeDef, LibMembersDef, EcImageDef, EcLiteralDef, EcBitsDef,
+      FolValueDef, FolPairDef;
+  end;
+  thus thesis by Members;
+end;
+
+:: Recover both set representatives from the Base rectangle alone,
+:: before testing whether the corresponding edge belongs to R.
+theorem BaseReverseCoordinates:
+  for R, A being set st fol_graph(R, A) holds
+    ex G being set st G = cartesian_product(graph_range(R),A) &
+      (for y, x being object st ordered_pair(y,x) in G holds
+        y in ec_image(R) & x in A &
+        (ex v being set st y = v) & (ex k being set st x = k))
+proof
+  let R, A be set;
+  assume Graph: fol_graph(R, A);
+  Carriers: (fol_set_members(ec_image(R)) & fol_set_members(A))
+  proof
+    thus thesis by Graph, FolGraphDef, FolSetMembersDef;
+  end;
+  take cartesian_product(graph_range(R),A);
+  Coordinates: (for y, x being object st ordered_pair(y,x) in cartesian_product(graph_range(R),A)
+    holds y in ec_image(R) & x in A &
+      (ex v being set st y = v) & (ex k being set st x = k))
+  proof
+    let y, x be object;
+    assume Cell: ordered_pair(y,x) in cartesian_product(graph_range(R),A);
+    Bounds: (y in ec_image(R) & x in A)
+    proof
+      thus thesis by Cell, CartesianProductDef, OrderedPairDef, UnorderedPairDef,
+        GraphRangeDef, EcImageDef, EcLiteralDef, EcBitsDef;
+    end;
+    thus thesis by Bounds, Carriers, FolSetMembersDef;
+  end;
+  thus thesis by Coordinates;
+end;
