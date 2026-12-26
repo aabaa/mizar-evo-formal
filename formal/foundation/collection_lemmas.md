@@ -134,3 +134,74 @@ detected altered claims, citations or witnesses. No negative Kernel run,
 local-only check, independent audit, official-pin verification, pilot
 execution, R generation or P ⇒ R validation. The ASSURE-06/v1 fragment,
 specification pin and trust boundaries above remain unchanged.
+
+## Natural addition and concatenation after #331
+
+**Both original statements passed in the same linked prefix.** This
+unsigned #39 comparison extends Formal `beede4fc4f319a7d0322d3dabb208cee875ada87`,
+tree `4de218b6d94b20cee929c499114b8d733f7bbc10`. The first 122,577 bytes
+are the accepted #331 input. All four remaining drafts and their comments
+are unchanged. The [first open theorem](collection_lemmas.miz#L5913) now
+starts at byte 189406. The full file was excluded from the check.
+
+Each header matches the parent, its `94a252c6` ancestor and the archived
+`38-both` entry from `6a41df21`. Ranges start at `theorem` and exclude the
+old semicolon and newline. Byte ranges are half-open and rows start at zero.
+
+| Original statement | Parent bytes → current bytes | Bridge → linked row | Trace / index lines on stdout |
+| --- | --- | --- | --- |
+| [PlanNaturalAddition](collection_lemmas.miz#L4901-L4923) | [122910,123131) → [156891,157112) | 162 → 236 | 69 / 320 |
+| [PlanConcatExistsUnique](collection_lemmas.miz#L5853-L5910) | [122582,122835) → [187260,187513) | 186 → 260 | 82 / 344 |
+
+For [natural addition](integers.miz#L6-L15), start with a single row
+holding the left operand. Pushing the successor of the last value extends
+the trace by one step. Bounded descent on missing sums gives existence
+(226). Applying the same descent to disagreement between two traces
+gives equal graphs and hence equal endpoints (235). Row 236 cites
+`[226, 235, 221]`, unfolding the existential in `BridgeTotalDef`.
+
+For [concatenation](collections.miz#L57-L66), start with the left sequence
+and append each successive right value. The stage carries the sum length,
+both copy laws and coverage of every output key. The completed stage
+(255) supplies graph V and length c. Row 256 realizes the relation.
+Addition uniqueness (235) fixes the domain of any two candidates. Coverage
+from the constructed stage then gives row transfer and graph equality
+(258 via 110), including for repeated values. Row 260 cites
+`[255, 256, 241, 258, 259, 242, 259]`.
+
+The archived `natural_addition_bridge.miz` (SHA-256
+`a0daba47ffe3b8202b585eca5584633770e6268314fdb8224ab725ce7f0e35be`)
+contributes lines 1169–3288 verbatim at [3791–5910](collection_lemmas.miz#L3791-L5910).
+Rows 208–260 comprise 21 private definitions, 30 supporting theorems
+and the two targets. All are reachable by citation. The 43 shared entry
+items already occur once in #331, including six predicates already
+private there. No change to existing definitions, imports or assumptions.
+
+### Single linked comparison
+
+Use the package and fixed [8e265633 comparator](#linked-comparison-and-stop)
+above with the entry cut immediately before `open theorem PlanEnumerationExists`.
+Lines 1–5912 have SHA-256
+`2c1c8982c1052a669e2e7630b74b6a183adf1099cb33271a4a6b78b6066b98e4`.
+The archived 1.99.1 toolchain was unavailable on dev2. Installed Cargo
+1.100.1 read the frozen package offline without changing it. With one
+thread and offline Cargo, the only new comparison was
+
+```sh
+/usr/bin/taskset --cpu-list 4 /usr/bin/prlimit --cpu=60:60 -- \
+  /usr/bin/timeout --signal=KILL 60s "$comparator" foundation.collection_lemmas indexed
+```
+
+Exit 0 in 4.17 s, 261 items, Kernel schema 1, 79 explicit proofs,
+zero release registration views and empty stderr. All 208 old indexed
+rows match byte for byte. Trace 97 is unchanged. In the other 48 old
+traces only variable and binder IDs shift by +37579. All 187 archived
+rows and 43 traces match after mapping module, declaration and reference
+indices and shifting variable IDs per block. The #63 author evidence
+retains both maps, the new package, raw output and twelve static controls.
+
+No historical replay, negative Kernel trial, local-only or official-pin
+check, independent audit, reusable receipt, pilot execution, R generation
+or P ⇒ R validation. Enumeration existence and length, the injection
+bound and finite product remain open. The specification pin, comparison
+scope and trust limits above remain unchanged. All holds remain in force.
