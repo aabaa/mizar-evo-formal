@@ -1,0 +1,141 @@
+:: #56, TR-05/v1. Formation across a fresh signature edge.
+:: SRC-04/v1 and FOL-01/v1. See validation_edges.md for excerpt boundaries.
+import .fol.syntax;
+import .source.definitions;
+
+:: The target graph forces the symbol into the target carrier and
+:: excludes a change of arity. No carrier inclusion premise is needed.
+theorem TvArityRigid:
+  for R, U, T, A, x, n, m, z being set st
+    def_union(R, U, T) & fol_graph(T, A) & z = fol_pair(x, n) & z in R
+  holds ex k being set st k = n & x in A & fol_value(T, x, k) &
+    (fol_value(T, x, m) implies k = m)
+proof
+  let R, U, T, A, x, n, m, z be set;
+  assume Data: def_union(R, U, T) & fol_graph(T, A) & z = fol_pair(x, n) & z in R;
+  Growth: (def_union(R, U, T))
+  proof
+    thus thesis by Data;
+  end;
+  Law: (z in T iff z in R or z in U)
+  proof
+    thus thesis by Growth, DefUnionDef;
+  end;
+  Pair: (ex p being set st p = fol_pair(x, n) & p in T)
+  proof
+    take z;
+    thus thesis by Data, Law;
+  end;
+  Stored: (fol_value(T, x, n))
+  proof
+    thus thesis by Pair, FolValueDef;
+  end;
+  Lookup: (fol_graph(T, A) implies
+    (fol_value(T, x, n) implies x in A) &
+    ((fol_value(T, x, n) & fol_value(T, x, m)) implies n = m))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Graph: (fol_graph(T, A))
+  proof
+    thus thesis by Data;
+  end;
+  take n;
+  thus thesis by Graph, Stored, Lookup;
+end;
+
+:: Conversely, adding the fresh unary row forces a change of both
+:: fields. Neither a separate carrier update nor old graph inclusion
+:: is assumed. U can contain more than the one required pair.
+theorem TvUnaryGrowth:
+  for R, A, U, T, B, h, z being set st
+    fol_graph(R, A) & fol_graph(T, B) & not h in A &
+    def_union(R, U, T) & z = fol_pair(h, fol_one) & z in U
+  holds ex p being set st p = z & p in T & not p in R &
+    h in B & fol_value(T, h, fol_one) & T <> R & B <> A
+proof
+  let R, A, U, T, B, h, z be set;
+  assume Data: fol_graph(R, A) & fol_graph(T, B) & not h in A &
+    def_union(R, U, T) & z = fol_pair(h, fol_one) & z in U;
+  Edge: (def_union(R, U, T))
+  proof
+    thus thesis by Data;
+  end;
+  Law: (z in T iff z in R or z in U)
+  proof
+    thus thesis by Edge, DefUnionDef;
+  end;
+  Row: (z = fol_pair(h, fol_one) & z in U)
+  proof
+    thus thesis by Data;
+  end;
+  Added: (z in T)
+  proof
+    thus thesis by Row, Law;
+  end;
+  Stored: (fol_value(T, h, fol_one))
+  proof
+    Pair: (ex p being set st p = fol_pair(h, fol_one) & p in T)
+    proof
+      take z;
+      thus thesis by Row, Added;
+    end;
+    thus thesis by Pair, FolValueDef;
+  end;
+  Old: (fol_graph(R, A) & not h in A)
+  proof
+    thus thesis by Data;
+  end;
+  Missing: (not z in R)
+  proof
+    Before: (z in R implies fol_value(R, h, fol_one))
+    proof
+      assume Present: z in R;
+      Witness: (ex p being set st p = fol_pair(h, fol_one) & p in R)
+      proof
+        take z;
+        thus thesis by Row, Present;
+      end;
+      thus thesis by Witness, FolValueDef;
+    end;
+    Source: (fol_graph(R, A) implies
+      (fol_value(R, h, fol_one) implies h in A) &
+      ((fol_value(R, h, fol_one) & fol_value(R, h, fol_one)) implies fol_one = fol_one))
+    proof
+      thus thesis by PlanGraphLookup;
+    end;
+    thus thesis by Before, Old, Source;
+  end;
+  Key: (h in B)
+  proof
+    Graph: (fol_graph(T, B))
+    proof
+      thus thesis by Data;
+    end;
+    Target: (fol_graph(T, B) implies
+      (fol_value(T, h, fol_one) implies h in B) &
+      ((fol_value(T, h, fol_one) & fol_value(T, h, fol_one)) implies fol_one = fol_one))
+    proof
+      thus thesis by PlanGraphLookup;
+    end;
+    thus thesis by Graph, Stored, Target;
+  end;
+  Tables: (T <> R)
+  proof
+    Same: (T = R implies z in R)
+    proof
+      thus thesis by Added;
+    end;
+    thus thesis by Same, Missing;
+  end;
+  Domains: (B <> A)
+  proof
+    Equal: (B = A implies h in A)
+    proof
+      thus thesis by Key;
+    end;
+    thus thesis by Equal, Old;
+  end;
+  take z;
+  thus thesis by Added, Missing, Key, Stored, Tables, Domains;
+end;
