@@ -1,0 +1,112 @@
+:: ASSURE-06/v1 (#39), SRC-02/v2. Independent linked comparison entry.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, sections 11.2.4 and 19.4.
+import ..fol.syntax, .syntax as SrcSyntax, .environments;
+
+:: The very identity selected at u witnesses candidate existence there.
+:: Keep both structure guards and require no resolution graph.
+theorem EnvSelectedWitness:
+  for I being SrcInput, E being SrcEnvironment, u, d being set st
+    env_selected(I, E, u, d) holds
+    ex a being set st a = d & env_candidate(I, E, u, a)
+  by EnvSelectedDef;
+
+:: Missing and unsupported nonlocal references are disjoint even without
+:: a valid environment. The latter is a separate resolution outcome.
+theorem EnvMissingExcludesNonlocal:
+  for I being SrcInput, E being SrcEnvironment, u being set st
+    env_missing(I, E, u) holds not env_nonlocal_reference(I, u)
+  by EnvMissingDef;
+
+:: The four guards before the graph witness in EnvResolutionDef.
+:: Each constructor has arbitrary fields, including independent snapshots.
+theorem EnvResolutionGuards:
+  for v, id, B, s, o, T, N, D, r, t, M, P, L, X, A, O, S, H, U, G, R being set st
+    env_resolution(
+      SrcInput(version: v, source_id: id, source_bytes: B, environment: s,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r),
+      SrcEnvironment(syntax_environment: t, modules: M, namespaces: P,
+      dependencies: L, reexports: X, roots: A, order: O, symbols: S,
+      owners: H, public_symbols: U, roles: G), R)
+  holds src_s0_input(
+      SrcInput(version: v, source_id: id, source_bytes: B, environment: s,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r)) &
+    env_environment(
+      SrcEnvironment(syntax_environment: t, modules: M, namespaces: P,
+      dependencies: L, reexports: X, roots: A, order: O, symbols: S,
+      owners: H, public_symbols: U, roles: G)) &
+    s = t & env_declarations(
+      SrcInput(version: v, source_id: id, source_bytes: B, environment: s,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r))
+  by EnvResolutionDef;
+
+:: Use the selected d at the same u. No reference, well-formedness
+:: or successful resolution premise is needed for this witness.
+theorem EnvSelectedCandidateExists:
+  for v, id, B, s, o, T, N, D, r, t, M, P, L, X, A, O, S, H, U, G, u, d being set st
+    env_selected(
+      SrcInput(version: v, source_id: id, source_bytes: B, environment: s,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r),
+      SrcEnvironment(syntax_environment: t, modules: M, namespaces: P,
+      dependencies: L, reexports: X, roots: A, order: O, symbols: S,
+      owners: H, public_symbols: U, roles: G), u, d)
+  holds ex a being set st env_candidate(
+      SrcInput(version: v, source_id: id, source_bytes: B, environment: s,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r),
+      SrcEnvironment(syntax_environment: t, modules: M, namespaces: P,
+      dependencies: L, reexports: X, roots: A, order: O, symbols: S,
+      owners: H, public_symbols: U, roles: G), u, a)
+proof
+  let v, id, B, s, o, T, N, D, r, t, M, P, L, X, A, O, S, H, U, G, u, d be set;
+  assume Selected: env_selected(
+      SrcInput(version: v, source_id: id, source_bytes: B, environment: s,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r),
+      SrcEnvironment(syntax_environment: t, modules: M, namespaces: P,
+      dependencies: L, reexports: X, roots: A, order: O, symbols: S,
+      owners: H, public_symbols: U, roles: G), u, d);
+  take d;
+  thus thesis by Selected, EnvSelectedDef;
+end;
+
+:: The same resolution supplies the original structural input and a
+:: shared snapshot. Both failure flags must be clear (examples 348-358).
+theorem EnvResolutionSource:
+  for v, id, B, s, o, T, N, D, r, t, M, P, L, X, A, O, S, H, U, G, R being set st
+    env_resolution(
+      SrcInput(version: v, source_id: id, source_bytes: B, environment: s,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r),
+      SrcEnvironment(syntax_environment: t, modules: M, namespaces: P,
+      dependencies: L, reexports: X, roots: A, order: O, symbols: S,
+      owners: H, public_symbols: U, roles: G), R)
+  holds src_input(
+      SrcInput(version: v, source_id: id, source_bytes: B, environment: s,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r)) &
+    D = fol_zero & r = fol_zero & (ex snapshot being set st
+      snapshot = s & snapshot = t)
+proof
+  let v, id, B, s, o, T, N, D, r, t, M, P, L, X, A, O, S, H, U, G, R be set;
+  assume Resolved: env_resolution(
+      SrcInput(version: v, source_id: id, source_bytes: B, environment: s,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r),
+      SrcEnvironment(syntax_environment: t, modules: M, namespaces: P,
+      dependencies: L, reexports: X, roots: A, order: O, symbols: S,
+      owners: H, public_symbols: U, roles: G), R);
+  S0: (src_s0_input(
+      SrcInput(version: v, source_id: id, source_bytes: B, environment: s,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r)))
+  proof
+    thus thesis by Resolved, EnvResolutionDef;
+  end;
+  Clean: (src_input(
+      SrcInput(version: v, source_id: id, source_bytes: B, environment: s,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r)) &
+    D = fol_zero & r = fol_zero)
+  proof
+    thus thesis by S0, SrcS0InputDef;
+  end;
+  Common: (ex snapshot being set st snapshot = s & snapshot = t)
+  proof
+    take s;
+    thus thesis by Resolved, EnvResolutionDef;
+  end;
+  thus thesis by Clean, Common;
+end;
