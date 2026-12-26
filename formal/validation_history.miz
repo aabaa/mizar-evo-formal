@@ -1,0 +1,548 @@
+:: Formal #56, SRC-06/v1. Fixed listing in TrConjunctionDef.
+:: E is never rebuilt. At prefix k only H grows. No well-formedness
+:: judgement is defined here. See validation_history.md for the typed gates.
+definition
+  let E, H, i, j, a, b be set;
+  private pred TvFoldRowDef: tv_fold_row(E, H, i, j, a, b) means
+    fol_successor(i, j) & fol_value(E, i, a) &
+    fol_value(H, i, b) & fol_value(H, j, fol_and(b, a));
+end;
+
+definition
+  let E, H, i be set;
+  private pred TvFoldStepDef: tv_fold_step(E, H, i) means
+    ex j, a, b being set st tv_fold_row(E, H, i, j, a, b);
+end;
+
+definition
+  let E, H, n be set;
+  private pred TvFoldStepsDef: tv_fold_steps(E, H, n) means
+    for i being set st i in n holds tv_fold_step(E, H, i);
+end;
+
+:: Retain both H reads with the original successor and premise.
+theorem TvFoldKeep:
+  for E, H, i, m, d being set st tv_fold_step(E, H, i) holds
+    tv_fold_step(E, pilot_push(H, m, d), i)
+proof
+  let E, H, i, m, d be set;
+  assume Old: tv_fold_step(E, H, i);
+  Found: (ex j, a, b being set st j in lib_row_singleton(j) &
+    a in pilot_members(a, a) & b in pilot_succ(b) & tv_fold_row(E, H, i, j, a, b))
+  proof
+    thus thesis by Old, TvFoldStepDef, LibRowSingletonDef, PilotMembersDef, PilotSuccDef;
+  end;
+  Each: (for j being set st j in lib_row_singleton(j) holds
+    for a being set st a in pilot_members(a, a) holds
+    for b being set st b in pilot_succ(b) holds
+      tv_fold_row(E, H, i, j, a, b) implies tv_fold_step(E, pilot_push(H, m, d), i))
+  proof
+    let j be set;
+    assume Index: j in lib_row_singleton(j);
+    let a be set;
+    assume Entry: a in pilot_members(a, a);
+    let b be set;
+    assume Prior: b in pilot_succ(b);
+    assume Row: tv_fold_row(E, H, i, j, a, b);
+    Values: (fol_value(H, i, b) & fol_value(H, j, fol_and(b, a)))
+    proof
+      thus thesis by Row, TvFoldRowDef;
+    end;
+    Stored: (fol_value(pilot_push(H, m, d), i, b) &
+      fol_value(pilot_push(H, m, d), j, fol_and(b, a)))
+    proof
+      thus thesis by Values, FolValueDef, PilotPushDef;
+    end;
+    Copy: (ex k, x, y being set st tv_fold_row(E, pilot_push(H, m, d), i, k, x, y))
+    proof
+      take j, a, b;
+      thus thesis by Row, Stored, TvFoldRowDef;
+    end;
+    thus thesis by Copy, TvFoldStepDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem TvFoldExtend:
+  for E, H, n, m, c, a being set st tv_fold_steps(E, H, n) & fol_successor(n, m) &
+    fol_value(H, n, c) & fol_value(E, n, a) holds
+      tv_fold_steps(E, pilot_push(H, m, fol_and(c, a)), m)
+proof
+  let E, H, n, m, c, a be set;
+  assume Input: tv_fold_steps(E, H, n) & fol_successor(n, m) &
+    fol_value(H, n, c) & fol_value(E, n, a);
+  Last: (tv_fold_step(E, pilot_push(H, m, fol_and(c, a)), n))
+  proof
+    Added: (fol_value(pilot_push(H, m, fol_and(c, a)), m, fol_and(c, a)))
+    proof
+      thus thesis by PilotPushDef, FolValueDef, FolPairDef, PilotCodeDef, PilotMembersDef;
+    end;
+    Before: (fol_value(pilot_push(H, m, fol_and(c, a)), n, c))
+    proof
+      thus thesis by Input, FolValueDef, PilotPushDef;
+    end;
+    Row: (ex j, x, z being set st fol_successor(n, j) &
+      fol_value(E, n, x) &
+      fol_value(pilot_push(H, m, fol_and(c, a)), n, z) &
+      fol_value(pilot_push(H, m, fol_and(c, a)), j, fol_and(z, x)))
+    proof
+      take m, a, c;
+      thus thesis by Input, Added, Before;
+    end;
+    thus thesis by Row, TvFoldStepDef, TvFoldRowDef;
+  end;
+  All: (for i being set st i in m holds
+    tv_fold_step(E, pilot_push(H, m, fol_and(c, a)), i))
+  proof
+    let i be set;
+    assume Key: i in m;
+    Cut: (i in m iff i in n or i = n)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    Old: (i in n implies tv_fold_step(E, pilot_push(H, m, fol_and(c, a)), i))
+    proof
+      assume Earlier: i in n;
+      Row: (tv_fold_step(E, H, i))
+      proof
+        thus thesis by Input, Earlier, TvFoldStepsDef;
+      end;
+      Keep: (tv_fold_step(E, H, i) implies
+        tv_fold_step(E, pilot_push(H, m, fol_and(c, a)), i))
+      proof
+        thus thesis by TvFoldKeep;
+      end;
+      thus thesis by Row, Keep;
+    end;
+    New: (i = n implies tv_fold_step(E, pilot_push(H, m, fol_and(c, a)), i))
+    proof
+      thus thesis by Last;
+    end;
+    thus thesis by Key, Cut, Old, New;
+  end;
+  thus thesis by All, TvFoldStepsDef;
+end;
+
+definition
+  let E, n, H, m, c be set;
+  private pred TvHistoryDef: tv_history(E, n, H, m, c) means
+    fol_successor(n, m) & fol_sequence(H, m) &
+    fol_value(H, fol_zero, fol_not(fol_false)) & fol_value(H, n, c) &
+    tv_fold_steps(E, H, n);
+end;
+
+:: The output is an actual LIB-01 append, with no supplied length or output.
+theorem TvHistoryAppend:
+  for E, n, H, m, c, a being set st tv_history(E, n, H, m, c) & fol_value(E, n, a)
+  holds lib_append(H, m, fol_and(c, a), pilot_push(H, m, fol_and(c, a))) &
+    tv_history(E, m, pilot_push(H, m, fol_and(c, a)), pilot_succ(m), fol_and(c, a))
+proof
+  let E, n, H, m, c, a be set;
+  assume Input: tv_history(E, n, H, m, c) & fol_value(E, n, a);
+  Domain: (fol_sequence(H, m) & fol_natural(m))
+  proof
+    thus thesis by Input, TvHistoryDef, FolSequenceDef;
+  end;
+  Make: (fol_natural(m) implies ex h being set st h = pilot_succ(m) & fol_successor(m, h))
+  proof
+    thus thesis by PilotMakeSuccessor;
+  end;
+  Next: (fol_successor(m, pilot_succ(m)))
+  proof
+    thus thesis by Domain, Make;
+  end;
+  Push: ((fol_sequence(H, m) & fol_successor(m, pilot_succ(m))) implies
+    fol_sequence(pilot_push(H, m, fol_and(c, a)), pilot_succ(m)) &
+    fol_value(pilot_push(H, m, fol_and(c, a)), m, fol_and(c, a)) &
+    lib_append(H, m, fol_and(c, a), pilot_push(H, m, fol_and(c, a))))
+  proof
+    thus thesis by RegPushAtSuccessor;
+  end;
+  EndRow: (fol_sequence(pilot_push(H, m, fol_and(c, a)), pilot_succ(m)) &
+    fol_value(pilot_push(H, m, fol_and(c, a)), m, fol_and(c, a)) &
+    lib_append(H, m, fol_and(c, a), pilot_push(H, m, fol_and(c, a))))
+  proof
+    thus thesis by Domain, Next, Push;
+  end;
+  Initial: (fol_value(H, fol_zero, fol_not(fol_false)))
+  proof
+    thus thesis by Input, TvHistoryDef;
+  end;
+  Start: (fol_value(pilot_push(H, m, fol_and(c, a)), fol_zero, fol_not(fol_false)))
+  proof
+    thus thesis by Initial, FolValueDef, PilotPushDef;
+  end;
+  Before: (tv_fold_steps(E, H, n) & fol_successor(n, m) &
+    fol_value(H, n, c) & fol_value(E, n, a))
+  proof
+    thus thesis by Input, TvHistoryDef;
+  end;
+  Extend: ((tv_fold_steps(E, H, n) & fol_successor(n, m) &
+    fol_value(H, n, c) & fol_value(E, n, a)) implies
+      tv_fold_steps(E, pilot_push(H, m, fol_and(c, a)), m))
+  proof
+    thus thesis by TvFoldExtend;
+  end;
+  Steps: (tv_fold_steps(E, pilot_push(H, m, fol_and(c, a)), m))
+  proof
+    thus thesis by Before, Extend;
+  end;
+  Output: (ex T being set st T = pilot_push(H, m, fol_and(c, a)) &
+    lib_append(H, m, fol_and(c, a), T) & tv_history(E, m, T, pilot_succ(m), fol_and(c, a)))
+  proof
+    take pilot_push(H, m, fol_and(c, a));
+    thus thesis by Next, EndRow, Start, Steps, TvHistoryDef;
+  end;
+  thus thesis by Output;
+end;
+
+definition
+  let E, n be set;
+  private pred TvBuiltDef: tv_built(E, n) means
+    ex H, m, c being set st tv_history(E, n, H, m, c);
+end;
+
+theorem TvBuildNext:
+  for E, n, h, a being set st tv_built(E, n) & fol_successor(n, h) & fol_value(E, n, a)
+  holds tv_built(E, h)
+proof
+  let E, n, h, a be set;
+  assume Input: tv_built(E, n) & fol_successor(n, h) & fol_value(E, n, a);
+  Found: (ex H, m, c being set st H in lib_row_singleton(H) &
+    m in pilot_members(m, m) & c in pilot_succ(c) & tv_history(E, n, H, m, c))
+  proof
+    thus thesis by Input, TvBuiltDef, LibRowSingletonDef, PilotMembersDef, PilotSuccDef;
+  end;
+  Each: (for H being set st H in lib_row_singleton(H) holds
+    for m being set st m in pilot_members(m, m) holds
+    for c being set st c in pilot_succ(c) holds tv_history(E, n, H, m, c) implies tv_built(E, h))
+  proof
+    let H be set;
+    assume Sequence: H in lib_row_singleton(H);
+    let m be set;
+    assume Length: m in pilot_members(m, m);
+    let c be set;
+    assume Formula: c in pilot_succ(c);
+    assume Trace: tv_history(E, n, H, m, c);
+    Next: (fol_successor(n, m))
+    proof
+      thus thesis by Trace, TvHistoryDef;
+    end;
+    Unique: ((fol_successor(n, m) & fol_successor(n, h)) implies m = h)
+    proof
+      thus thesis by PlanSuccessorUnique;
+    end;
+    Same: (m = h)
+    proof
+      thus thesis by Input, Next, Unique;
+    end;
+    Extend: ((tv_history(E, n, H, m, c) & fol_value(E, n, a)) implies
+      lib_append(H, m, fol_and(c, a), pilot_push(H, m, fol_and(c, a))) &
+      tv_history(E, m, pilot_push(H, m, fol_and(c, a)), pilot_succ(m), fol_and(c, a)))
+    proof
+      thus thesis by TvHistoryAppend;
+    end;
+    Built: (ex T, k, d being set st tv_history(E, h, T, k, d))
+    proof
+      take pilot_push(H, m, fol_and(c, a)), pilot_succ(m), fol_and(c, a);
+      thus thesis by Trace, Input, Extend, Same;
+    end;
+    thus thesis by Built, TvBuiltDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem TvBuildPosition:
+  for E, n, k, h being set st fol_sequence(E, n) & k in n & fol_successor(k, h) &
+    tv_built(E, k) holds tv_built(E, h)
+proof
+  let E, n, k, h be set;
+  assume Input: fol_sequence(E, n) & k in n & fol_successor(k, h) & tv_built(E, k);
+  Graph: (fol_graph(E, n) & k in n)
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Found: (ex a being set st a in lib_row_singleton(a) & fol_value(E, k, a))
+  proof
+    thus thesis by Graph, FolGraphDef, LibRowSingletonDef;
+  end;
+  Each: (for a being set st a in lib_row_singleton(a) holds fol_value(E, k, a) implies tv_built(E, h))
+  proof
+    let a be set;
+    assume Guard: a in lib_row_singleton(a);
+    assume Value: fol_value(E, k, a);
+    Step: ((tv_built(E, k) & fol_successor(k, h) & fol_value(E, k, a)) implies tv_built(E, h))
+    proof
+      thus thesis by TvBuildNext;
+    end;
+    Result: (ex j being set st j = h & tv_built(E, j))
+    proof
+      take h;
+      thus thesis by Input, Value, Step;
+    end;
+    thus thesis by Result;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Separate failed lengths inside the successor domain for induction.
+definition
+  let R, s be set;
+  private func TvMissingDef: tv_missing(R, s) -> set means
+    for p being object holds (p in it iff p in s &
+      (ex k being set st p = k & not tv_built(R, k)));
+end;
+
+:: Every bad length is nonzero and has an actual predecessor.
+theorem TvMissingPredecessor:
+  for R, s, k being set st fol_natural(s) &
+    k in tv_missing(R, s) holds union_has_previous(k)
+proof
+  let R, s, k be set;
+  assume Input: fol_natural(s) & k in tv_missing(R, s);
+  Bad: (k in s & not tv_built(R, k))
+  proof
+    thus thesis by Input, TvMissingDef;
+  end;
+  Initial: (tv_built(R, fol_zero))
+  proof
+    Graphs: (fol_sequence(fol_zero, fol_zero) & fol_sequence(src_seq1(k), fol_one) &
+      (for i, x being set holds (fol_value(src_seq1(k), i, x) iff i = fol_zero & x = k)))
+    proof
+      thus thesis by PcSupportSingleRow;
+    end;
+    Empty: (fol_sequence(fol_zero, fol_zero))
+    proof
+      thus thesis by Graphs;
+    end;
+    Natural: (fol_natural(fol_zero))
+    proof
+      thus thesis by Empty, FolSequenceDef;
+    end;
+    Make: (fol_natural(fol_zero) implies
+      ex m being set st m = pilot_succ(fol_zero) & fol_successor(fol_zero, m))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    Next: (fol_successor(fol_zero, pilot_succ(fol_zero)))
+    proof
+      thus thesis by Natural, Make;
+    end;
+    Push: ((fol_sequence(fol_zero, fol_zero) & fol_successor(fol_zero, pilot_succ(fol_zero)))
+      implies fol_sequence(pilot_push(fol_zero, fol_zero, fol_not(fol_false)), pilot_succ(fol_zero)) &
+        fol_value(pilot_push(fol_zero, fol_zero, fol_not(fol_false)), fol_zero, fol_not(fol_false)) &
+        lib_append(fol_zero, fol_zero, fol_not(fol_false), pilot_push(fol_zero, fol_zero, fol_not(fol_false))))
+    proof
+      thus thesis by RegPushAtSuccessor;
+    end;
+    Row: (fol_sequence(pilot_push(fol_zero, fol_zero, fol_not(fol_false)), pilot_succ(fol_zero)) &
+      fol_value(pilot_push(fol_zero, fol_zero, fol_not(fol_false)), fol_zero, fol_not(fol_false)))
+    proof
+      thus thesis by Empty, Next, Push;
+    end;
+    Steps: (tv_fold_steps(R, pilot_push(fol_zero, fol_zero, fol_not(fol_false)), fol_zero))
+    proof
+      thus thesis by TvFoldStepsDef, FolZeroDef;
+    end;
+    Seed: (ex H, m, c being set st tv_history(R, fol_zero, H, m, c))
+    proof
+      take pilot_push(fol_zero, fol_zero, fol_not(fol_false)), pilot_succ(fol_zero), fol_not(fol_false);
+      thus thesis by Next, Row, Steps, TvHistoryDef;
+    end;
+    thus thesis by Seed, TvBuiltDef;
+  end;
+  AtZero: (k = fol_zero implies tv_built(R, k))
+  proof
+    thus thesis by Initial;
+  end;
+  Nonzero: (k <> fol_zero)
+  proof
+    thus thesis by Bad, AtZero;
+  end;
+  Inherit: ((fol_natural(s) & k in s) implies fol_natural(k))
+  proof
+    thus thesis by PlanNaturalMember;
+  end;
+  Natural: (fol_natural(k))
+  proof
+    thus thesis by Input, Bad, Inherit;
+  end;
+  Predecessor: (for n being set st fol_natural(n) & n <> fol_zero holds
+    ex j being set st j in n & fol_successor(j, n))
+  proof
+    thus thesis by PlanNaturalPredecessor;
+  end;
+  Rule: (fol_natural(k) & ((fol_natural(k) & k <> fol_zero) implies union_has_previous(k)))
+  proof
+    thus thesis by Natural, Predecessor, UnionHasPreviousDef;
+  end;
+  Result: (ex i being set st i = k & union_has_previous(i))
+  proof
+    take k;
+    thus thesis by Rule, Nonzero;
+  end;
+  thus thesis by Result;
+end;
+
+:: Descend from any bad length, without a minimality hypothesis.
+theorem TvMissingDescent:
+  for R, m, s being set st fol_sequence(R, m) &
+    fol_successor(m, s) holds union_descends(tv_missing(R, s))
+proof
+  let R, m, s be set;
+  assume Input: fol_sequence(R, m) & fol_successor(m, s);
+  Ambient: (fol_natural(s) & fol_natural(m))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Descent: (for k being set st k in tv_missing(R, s) holds
+    union_smaller(tv_missing(R, s), k))
+  proof
+    let k be set;
+    assume Bad: k in tv_missing(R, s);
+    Failure: (k in s & not tv_built(R, k))
+    proof
+      thus thesis by Bad, TvMissingDef;
+    end;
+    Apply: ((fol_natural(s) & k in tv_missing(R, s))
+      implies union_has_previous(k))
+    proof
+      thus thesis by TvMissingPredecessor;
+    end;
+    Data: (fol_natural(s))
+    proof
+      thus thesis by Input, Ambient;
+    end;
+    Found: (union_has_previous(k))
+    proof
+      thus thesis by Data, Bad, Apply;
+    end;
+    Part: (fol_subset(k, s))
+    proof
+      thus thesis by Ambient, Failure, FolNaturalDef, FolTransitiveDef;
+    end;
+    Cut: (k in m or k = m)
+    proof
+      At: (k in s iff k in m or k = m)
+      proof
+        thus thesis by Input, FolSuccessorDef;
+      end;
+      thus thesis by Failure, At;
+    end;
+    Each: (for j being set st j in k holds
+      fol_successor(j, k) implies union_smaller(tv_missing(R, s), k))
+    proof
+      let j be set;
+      assume Earlier: j in k;
+      assume Next: fol_successor(j, k);
+      Inside: (j in s)
+      proof
+        thus thesis by Part, Earlier, FolSubsetDef;
+      end;
+      Old: (k in m implies j in m)
+      proof
+        assume Before: k in m;
+        Sub: (fol_subset(k, m))
+        proof
+          thus thesis by Ambient, Before, FolNaturalDef, FolTransitiveDef;
+        end;
+        thus thesis by Earlier, Sub, FolSubsetDef;
+      end;
+      Last: (k = m implies j in m)
+      proof
+        thus thesis by Earlier;
+      end;
+      Key: (j in m)
+      proof
+        thus thesis by Old, Last, Cut;
+      end;
+      Source: (fol_sequence(R, m))
+      proof
+        thus thesis by Input;
+      end;
+      Step: ((fol_sequence(R, m) & j in m & fol_successor(j, k) &
+        tv_built(R, j)) implies tv_built(R, k))
+      proof
+        thus thesis by TvBuildPosition;
+      end;
+      Missing: (not tv_built(R, k))
+      proof
+        thus thesis by Failure;
+      end;
+      Fails: (not tv_built(R, j))
+      proof
+        thus thesis by Source, Key, Next, Step, Missing;
+      end;
+      Witness: (ex i being set st i in k & i in tv_missing(R, s))
+      proof
+        take j;
+        thus thesis by Earlier, Inside, Fails, TvMissingDef;
+      end;
+      thus thesis by Witness, UnionSmallerDef;
+    end;
+    thus thesis by Found, Each, UnionHasPreviousDef;
+  end;
+  thus thesis by Descent, UnionDescendsDef;
+end;
+
+theorem TvAllPrefixes:
+  for R, m being set st fol_sequence(R, m) holds
+    for k being set st k in pilot_succ(m) holds tv_built(R, k)
+proof
+  let R, m be set;
+  assume Input: fol_sequence(R, m);
+  Natural: (fol_natural(m))
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Successor: (fol_natural(m) implies
+    ex s being set st s = pilot_succ(m) & fol_successor(m, s))
+  proof
+    thus thesis by PilotMakeSuccessor;
+  end;
+  Next: (fol_successor(m, pilot_succ(m)))
+  proof
+    thus thesis by Natural, Successor;
+  end;
+  Part: (fol_subset(tv_missing(R, pilot_succ(m)), pilot_succ(m)))
+  proof
+    thus thesis by TvMissingDef, FolSubsetDef;
+  end;
+  Apply: ((fol_sequence(R, m) & fol_successor(m, pilot_succ(m)))
+    implies union_descends(tv_missing(R, pilot_succ(m))))
+  proof
+    thus thesis by TvMissingDescent;
+  end;
+  Down: (union_descends(tv_missing(R, pilot_succ(m))))
+  proof
+    thus thesis by Input, Next, Apply;
+  end;
+  Stop: ((fol_successor(m, pilot_succ(m)) &
+    fol_subset(tv_missing(R, pilot_succ(m)), pilot_succ(m)) &
+    union_descends(tv_missing(R, pilot_succ(m)))) implies
+    tv_missing(R, pilot_succ(m)) = fol_zero)
+  proof
+    thus thesis by PlanUnionNoDescent;
+  end;
+  Empty: (tv_missing(R, pilot_succ(m)) = fol_zero)
+  proof
+    thus thesis by Next, Part, Down, Stop;
+  end;
+  let k be set;
+  assume Key: k in pilot_succ(m);
+  Failure: (not tv_built(R, k) implies k in fol_zero)
+  proof
+    assume Bad: not tv_built(R, k);
+    Witness: (ex i being set st k = i & not tv_built(R, i))
+    proof
+      take k;
+      thus thesis by Bad;
+    end;
+    Member: (k in tv_missing(R, pilot_succ(m)))
+    proof
+      thus thesis by Key, Witness, TvMissingDef;
+    end;
+    thus thesis by Empty, Member;
+  end;
+  thus thesis by Failure, FolZeroDef;
+end;
