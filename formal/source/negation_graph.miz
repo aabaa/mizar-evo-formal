@@ -1,0 +1,254 @@
+:: #39, SRC-06/v1. Linked proof suffix, see negation_graph.md.
+:: TrFormulaClauseDef, lines 76-77, N for I.nodes. The child and
+:: its translation are existential in the unary arm.
+definition
+  let N, H, u, p, i, x be set;
+  private pred TrNotRowDef: tr_not_row(N, H, u, p, i, x) means
+    env_slot(N, u, fol_zero, i) & fol_value(H, i, x) &
+    env_kind(N, u, src_not) & p = fol_not(x);
+end;
+
+definition
+  let N, H, u, p be set;
+  private pred TrNegationDef: tr_negation(N, H, u, p) means
+    ex i, x being set st tr_not_row(N, H, u, p, i, x);
+end;
+
+definition
+  let N, u, c be set;
+  private pred TrNotSiteDef: tr_not_site(N, u, c) means
+    env_kind(N, u, src_not) & env_slot(N, u, fol_zero, c);
+end;
+
+:: The new arm uses the retained child in H, not a lookup in T.
+theorem TrInstallNegation:
+  for N, u, c, T, D, t being set st
+    tr_not_site(N, u, c) & tr_fresh(T, D, u) & fol_value(T, c, t)
+  holds lib_put(T, D, u, fol_not(t), lib_write(T, D, u, fol_not(t)), lib_adjoin(D, u)) &
+    tr_negation(N, lib_write(T, D, u, fol_not(t)), u, fol_not(t))
+proof
+  let N, u, c, T, D, t be set;
+  assume Input: tr_not_site(N, u, c) & tr_fresh(T, D, u) & fol_value(T, c, t);
+  Map: lib_map(T, D)
+  proof
+    thus thesis by Input, TrFreshDef;
+  end;
+  Prior: (not u in D & fol_value(T, c, t))
+  proof
+    thus thesis by Input, TrFreshDef;
+  end;
+  Site: (env_kind(N, u, src_not) & env_slot(N, u, fol_zero, c))
+  proof
+    thus thesis by Input, TrNotSiteDef;
+  end;
+  Write: (lib_map(T, D) implies lib_put(T, D, u, fol_not(t),
+    lib_write(T, D, u, fol_not(t)), lib_adjoin(D, u)))
+  proof
+    thus thesis by PlanPutWrite;
+  end;
+  Put: lib_put(T, D, u, fol_not(t), lib_write(T, D, u, fol_not(t)), lib_adjoin(D, u))
+  proof
+    thus thesis by Map, Write;
+  end;
+  Keep: ((lib_put(T, D, u, fol_not(t), lib_write(T, D, u, fol_not(t)), lib_adjoin(D, u)) &
+    not u in D & fol_value(T, c, t)) implies fol_value(lib_write(T, D, u, fol_not(t)), c, t))
+  proof
+    thus thesis by TrKeepChild;
+  end;
+  Child: fol_value(lib_write(T, D, u, fol_not(t)), c, t)
+  proof
+    thus thesis by Prior, Put, Keep;
+  end;
+  Row: tr_not_row(N, lib_write(T, D, u, fol_not(t)), u, fol_not(t), c, t)
+  proof
+    thus thesis by Site, Child, TrNotRowDef;
+  end;
+  Arm: (ex i, x being set st tr_not_row(N, lib_write(T, D, u, fol_not(t)), u, fol_not(t), i, x))
+  proof
+    take c, t;
+    thus thesis by Row;
+  end;
+  thus thesis by Put, Arm, TrNegationDef;
+end;
+
+:: Identify the output of any witnesses chosen by the unary arm.
+theorem TrNegationCode:
+  for N, u, c, H, B, t, p being set st
+    tr_fixed_slot(N, u, fol_zero, c) & fol_graph(H, B) & fol_value(H, c, t) &
+    tr_negation(N, H, u, p)
+  holds p = fol_not(t)
+proof
+  let N, u, c, H, B, t, p be set;
+  assume Input: tr_fixed_slot(N, u, fol_zero, c) & fol_graph(H, B) & fol_value(H, c, t) &
+    tr_negation(N, H, u, p);
+  Arm: tr_negation(N, H, u, p)
+  proof
+    thus thesis by Input;
+  end;
+  Prior: (tr_fixed_slot(N, u, fol_zero, c) & fol_graph(H, B) & fol_value(H, c, t))
+  proof
+    thus thesis by Input;
+  end;
+  Values: (ex i, x being set st i in model_holder(i) & x in lib_row_singleton(x) &
+    tr_not_row(N, H, u, p, i, x))
+  proof
+    thus thesis by Arm, TrNegationDef, ModelHolderDef, LibRowSingletonDef;
+  end;
+  Each: (for i being set st i in model_holder(i) holds
+    for x being set st x in lib_row_singleton(x) holds
+      tr_not_row(N, H, u, p, i, x) implies p in model_holder(fol_not(t)))
+  proof
+    let i be set;
+    assume Key: i in model_holder(i);
+    let x be set;
+    assume Value: x in lib_row_singleton(x);
+    assume Row: tr_not_row(N, H, u, p, i, x);
+    Read: (env_slot(N, u, fol_zero, i) & fol_value(H, i, x))
+    proof
+      thus thesis by Row, TrNotRowDef;
+    end;
+    Match: ((tr_fixed_slot(N, u, fol_zero, c) & fol_graph(H, B) & fol_value(H, c, t) &
+      env_slot(N, u, fol_zero, i) & fol_value(H, i, x)) implies x = t)
+    proof
+      thus thesis by TrOperandAt;
+    end;
+    Same: (x = t)
+    proof
+      thus thesis by Prior, Read, Match;
+    end;
+    Code: (p = fol_not(x))
+    proof
+      thus thesis by Row, TrNotRowDef;
+    end;
+    Aligned: (ex z being set st z = t & p = fol_not(z))
+    proof
+      take x;
+      thus thesis by Same, Code;
+    end;
+    thus thesis by Aligned, ModelHolderDef;
+  end;
+  Result: (p in model_holder(fol_not(t)))
+  proof
+    thus thesis by Values, Each;
+  end;
+  thus thesis by Result, ModelHolderDef;
+end;
+
+:: Construct the two formula rows for "not contradiction" from
+:: the empty map. There is no input translation or supplied code.
+definition
+  let N, c, u, H be set;
+  private pred TrNotFalseDef: tr_not_false(N, c, u, H) means
+    lib_map(H, lib_adjoin(lib_adjoin(fol_zero, c), u)) &
+    fol_value(H, c, fol_false) & env_kind(N, c, src_false) &
+    fol_value(H, u, fol_not(fol_false)) & tr_negation(N, H, u, fol_not(fol_false));
+end;
+
+theorem TrNegateFalse:
+  for N, c, u being set st env_kind(N, c, src_false) & env_kind(N, u, src_not) &
+    env_slot(N, u, fol_zero, c) & u <> c
+  holds ex H being set st tr_not_false(N, c, u, H)
+proof
+  let N, c, u be set;
+  assume Input: env_kind(N, c, src_false) & env_kind(N, u, src_not) &
+    env_slot(N, u, fol_zero, c) & u <> c;
+  Empty: fol_sequence(fol_zero, fol_zero)
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Base: ((fol_set_members(fol_zero) & not sub_inhabited(fol_zero)) implies fol_finite(fol_zero))
+  proof
+    thus thesis by PlanFiniteEmpty;
+  end;
+  Finite: fol_finite(fol_zero)
+  proof
+    thus thesis by Base, FolSetMembersDef, SubInhabitedDef, FolZeroDef;
+  end;
+  Map: lib_map(fol_zero, fol_zero)
+  proof
+    thus thesis by Empty, Finite, FolSequenceDef, LibMapDef;
+  end;
+  Start: (lib_map(fol_zero, fol_zero) implies
+    lib_put(fol_zero, fol_zero, c, fol_false, lib_write(fol_zero, fol_zero, c, fol_false),
+      lib_adjoin(fol_zero, c)))
+  proof
+    thus thesis by PlanPutWrite;
+  end;
+  First: lib_put(fol_zero, fol_zero, c, fol_false, lib_write(fol_zero, fol_zero, c, fol_false),
+    lib_adjoin(fol_zero, c))
+  proof
+    thus thesis by Map, Start;
+  end;
+  Seed: lib_map(lib_write(fol_zero, fol_zero, c, fol_false), lib_adjoin(fol_zero, c))
+  proof
+    thus thesis by First, LibPutDef;
+  end;
+  Child: fol_value(lib_write(fol_zero, fol_zero, c, fol_false), c, fol_false)
+  proof
+    thus thesis by First, LibPutDef;
+  end;
+  Fresh: (not u in lib_adjoin(fol_zero, c))
+  proof
+    thus thesis by Input, LibAdjoinDef, FolZeroDef;
+  end;
+  Ready: tr_fresh(lib_write(fol_zero, fol_zero, c, fol_false), lib_adjoin(fol_zero, c), u)
+  proof
+    thus thesis by Seed, Fresh, TrFreshDef;
+  end;
+  Site: tr_not_site(N, u, c)
+  proof
+    thus thesis by Input, TrNotSiteDef;
+  end;
+  Step: ((tr_not_site(N, u, c) &
+    tr_fresh(lib_write(fol_zero, fol_zero, c, fol_false), lib_adjoin(fol_zero, c), u) &
+    fol_value(lib_write(fol_zero, fol_zero, c, fol_false), c, fol_false)) implies
+      lib_put(lib_write(fol_zero, fol_zero, c, fol_false), lib_adjoin(fol_zero, c), u, fol_not(fol_false),
+        lib_write(lib_write(fol_zero, fol_zero, c, fol_false), lib_adjoin(fol_zero, c), u, fol_not(fol_false)),
+        lib_adjoin(lib_adjoin(fol_zero, c), u)) &
+      tr_negation(N, lib_write(lib_write(fol_zero, fol_zero, c, fol_false), lib_adjoin(fol_zero, c),
+        u, fol_not(fol_false)), u, fol_not(fol_false)))
+  proof
+    thus thesis by TrInstallNegation;
+  end;
+  Second: lib_put(lib_write(fol_zero, fol_zero, c, fol_false), lib_adjoin(fol_zero, c), u, fol_not(fol_false),
+    lib_write(lib_write(fol_zero, fol_zero, c, fol_false), lib_adjoin(fol_zero, c), u, fol_not(fol_false)),
+    lib_adjoin(lib_adjoin(fol_zero, c), u))
+  proof
+    thus thesis by Site, Ready, Child, Step;
+  end;
+  Arm: tr_negation(N, lib_write(lib_write(fol_zero, fol_zero, c, fol_false), lib_adjoin(fol_zero, c),
+    u, fol_not(fol_false)), u, fol_not(fol_false))
+  proof
+    thus thesis by Site, Ready, Child, Step;
+  end;
+  Table: lib_map(lib_write(lib_write(fol_zero, fol_zero, c, fol_false),
+    lib_adjoin(fol_zero, c), u, fol_not(fol_false)), lib_adjoin(lib_adjoin(fol_zero, c), u))
+  proof
+    thus thesis by Second, LibPutDef;
+  end;
+  Parent: fol_value(lib_write(lib_write(fol_zero, fol_zero, c, fol_false),
+    lib_adjoin(fol_zero, c), u, fol_not(fol_false)), u, fol_not(fol_false))
+  proof
+    thus thesis by Second, LibPutDef;
+  end;
+  Keep: ((lib_put(lib_write(fol_zero, fol_zero, c, fol_false), lib_adjoin(fol_zero, c), u, fol_not(fol_false),
+    lib_write(lib_write(fol_zero, fol_zero, c, fol_false), lib_adjoin(fol_zero, c), u, fol_not(fol_false)),
+    lib_adjoin(lib_adjoin(fol_zero, c), u)) & not u in lib_adjoin(fol_zero, c) &
+    fol_value(lib_write(fol_zero, fol_zero, c, fol_false), c, fol_false)) implies
+      fol_value(lib_write(lib_write(fol_zero, fol_zero, c, fol_false),
+        lib_adjoin(fol_zero, c), u, fol_not(fol_false)), c, fol_false))
+  proof
+    thus thesis by TrKeepChild;
+  end;
+  Retained: fol_value(lib_write(lib_write(fol_zero, fol_zero, c, fol_false),
+    lib_adjoin(fol_zero, c), u, fol_not(fol_false)), c, fol_false)
+  proof
+    thus thesis by Second, Fresh, Child, Keep;
+  end;
+  Kind: env_kind(N, c, src_false)
+  proof
+    thus thesis by Input;
+  end;
+  take lib_write(lib_write(fol_zero, fol_zero, c, fol_false), lib_adjoin(fol_zero, c), u, fol_not(fol_false));
+  thus thesis by Table, Retained, Kind, Parent, Arm, TrNotFalseDef;
+end;
