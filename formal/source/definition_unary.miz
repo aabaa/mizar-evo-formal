@@ -1,0 +1,412 @@
+:: SRC-04/v1. Unary arguments of a fresh symbol. See definition_unary.md.
+:: Read the sole coordinate, then recover the entire tuple by extensionality.
+theorem DefUnaryDecode:
+  for D, a, x being set st fol_tuple(D, fol_one, a) & fol_value(a, fol_zero, x)
+    holds x in D & a = src_seq1(x)
+proof
+  let D, a, x be set;
+  assume Input: fol_tuple(D, fol_one, a) & fol_value(a, fol_zero, x);
+  One: (fol_one = pilot_members(fol_zero, fol_zero))
+  proof
+    thus thesis by FolOneDef, PilotMembersDef;
+  end;
+  Key: (fol_zero in fol_one)
+  proof
+    InPair: (fol_zero in pilot_members(fol_zero, fol_zero))
+    proof
+      thus thesis by PilotMembersDef;
+    end;
+    thus thesis by One, InPair;
+  end;
+  At: (fol_zero in fol_one &
+    ((fol_zero in fol_one & fol_value(a, fol_zero, x)) implies x in D))
+  proof
+    thus thesis by Key, Input, FolTupleDef;
+  end;
+  Range: (x in D)
+  proof
+    thus thesis by Input, Key, At;
+  end;
+  Row: (fol_sequence(fol_zero, fol_zero) & fol_sequence(src_seq1(x), fol_one) &
+    (for i, y being set holds (fol_value(src_seq1(x), i, y) iff i = fol_zero & y = x)))
+  proof
+    thus thesis by PilotSingleRow;
+  end;
+  Graphs: (fol_graph(src_seq1(x), fol_one) & fol_graph(a, fol_one))
+  proof
+    thus thesis by Input, Row, FolTupleDef, FolSequenceDef;
+  end;
+  Rows: (for i, y being set st i in fol_one & fol_value(src_seq1(x), i, y)
+    holds fol_value(a, i, y))
+  proof
+    let i, y be set;
+    assume Given: i in fol_one & fol_value(src_seq1(x), i, y);
+    Test: (fol_value(src_seq1(x), i, y) iff i = fol_zero & y = x)
+    proof
+      thus thesis by Row;
+    end;
+    Same: (i = fol_zero & y = x)
+    proof
+      thus thesis by Given, Test;
+    end;
+    AtKey: (ex j being set st j = i & fol_value(a, j, x))
+    proof
+      take fol_zero;
+      thus thesis by Same, Input;
+    end;
+    Read: fol_value(a, i, x)
+    proof
+      thus thesis by AtKey;
+    end;
+    Stored: (ex z being set st z = y & fol_value(a, i, z))
+    proof
+      take x;
+      thus thesis by Same, Read;
+    end;
+    thus thesis by Stored;
+  end;
+  Transfer: lib_row_transfer(src_seq1(x), a, fol_one)
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Equal: ((fol_graph(src_seq1(x), fol_one) & fol_graph(a, fol_one) &
+    lib_row_transfer(src_seq1(x), a, fol_one)) implies src_seq1(x) = a)
+  proof
+    thus thesis by PlanGraphEquality;
+  end;
+  Result: (ex b being set st b = a & b = src_seq1(x))
+  proof
+    take src_seq1(x);
+    thus thesis by Graphs, Transfer, Equal;
+  end;
+  thus thesis by Range, Result;
+end;
+
+:: A closed goal has no free names. Before closing its sole parameter,
+:: the context is the first successor of the empty context.
+theorem DefUnaryContext:
+  fol_successor(fol_zero, fol_one) & fol_context(fol_one)
+proof
+  One: (fol_one = pilot_members(fol_zero, fol_zero))
+  proof
+    thus thesis by FolOneDef, PilotMembersDef;
+  end;
+  Keys: (for x being object st x in fol_one holds x = fol_zero)
+  proof
+    let x be object;
+    assume Key: x in fol_one;
+    Here: (x in pilot_members(fol_zero, fol_zero))
+    proof
+      thus thesis by Key, One;
+    end;
+    thus thesis by Here, PilotMembersDef;
+  end;
+  Member: (fol_zero in fol_one)
+  proof
+    InPair: (fol_zero in pilot_members(fol_zero, fol_zero))
+    proof
+      thus thesis by PilotMembersDef;
+    end;
+    thus thesis by One, InPair;
+  end;
+  Law: (for i being object holds (i in fol_one iff i in fol_zero or i = fol_zero))
+  proof
+    let i be object;
+    Forward: (i in fol_one implies i = fol_zero)
+    proof
+      assume Entry: i in fol_one;
+      thus thesis by Entry, Keys;
+    end;
+    thus thesis by Forward, Member, FolZeroDef;
+  end;
+  Graphs: (fol_sequence(fol_zero, fol_zero) & fol_sequence(src_seq1(fol_zero), fol_one) &
+    (for i, x being set holds (fol_value(src_seq1(fol_zero), i, x) iff i = fol_zero & x = fol_zero)))
+  proof
+    thus thesis by PilotSingleRow;
+  end;
+  Successor: (fol_successor(fol_zero, fol_one))
+  proof
+    thus thesis by Graphs, Law, FolSequenceDef, FolSuccessorDef;
+  end;
+  Empty: fol_environment(fol_zero, fol_zero, fol_zero, fol_zero, fol_zero)
+  proof
+    thus thesis by ModelEmptyEnvironment;
+  end;
+  Context: fol_context(fol_zero)
+  proof
+    thus thesis by Empty, FolEnvironmentDef, FolAssignmentDef;
+  end;
+  Step: ((fol_context(fol_zero) & fol_successor(fol_zero, fol_one)) implies fol_context(fol_one))
+  proof
+    thus thesis by ModelSuccessorContext;
+  end;
+  Next: (ex n being set st n = fol_one & fol_context(n))
+  proof
+    take fol_one;
+    thus thesis by Context, Successor, Step;
+  end;
+  thus thesis by Successor, Next;
+end;
+
+:: Before and after closing ID zero the same length-one graph moves
+:: from the assignment to the nearest end of the stack.
+theorem DefUnaryClose:
+  for D, x being set st x in D holds
+    fol_environment(D, fol_one, fol_zero, src_seq1(x), fol_zero) &
+    fol_value(src_seq1(x), fol_zero, x) &
+    fol_push(D, fol_zero, fol_zero, x, src_seq1(x)) &
+    fol_environment(D, fol_zero, fol_one, fol_zero, src_seq1(x))
+proof
+  let D, x be set;
+  assume Member: x in D;
+  Context: (fol_successor(fol_zero, fol_one) & fol_context(fol_one))
+  proof
+    thus thesis by DefUnaryContext;
+  end;
+  Initial: fol_environment(D, fol_zero, fol_zero, fol_zero, fol_zero)
+  proof
+    thus thesis by ModelEmptyEnvironment;
+  end;
+  Base: (fol_assignment(D, fol_zero, fol_zero) & fol_tuple(D, fol_zero, fol_zero))
+  proof
+    thus thesis by Initial, FolEnvironmentDef;
+  end;
+  Sequence: (fol_sequence(fol_zero, fol_zero) & fol_sequence(src_seq1(x), fol_one) &
+    (for i, v being set holds (fol_value(src_seq1(x), i, v) iff i = fol_zero & v = x)))
+  proof
+    thus thesis by PilotSingleRow;
+  end;
+  Range: (for i, v being set st i in fol_one & fol_value(src_seq1(x), i, v) holds v in D)
+  proof
+    let i, v be set;
+    assume Row: i in fol_one & fol_value(src_seq1(x), i, v);
+    Test: (fol_value(src_seq1(x), i, v) iff i = fol_zero & v = x)
+    proof
+      thus thesis by Sequence;
+    end;
+    Value: (ex y being set st y = v & y in D)
+    proof
+      take x;
+      thus thesis by Row, Test, Member;
+    end;
+    thus thesis by Value;
+  end;
+  Tuple: fol_tuple(D, fol_one, src_seq1(x))
+  proof
+    thus thesis by Sequence, Range, FolTupleDef;
+  end;
+  Free: fol_assignment(D, fol_one, src_seq1(x))
+  proof
+    thus thesis by Context, Sequence, Range, FolSequenceDef, FolAssignmentDef;
+  end;
+  Start: fol_value(src_seq1(x), fol_zero, x)
+  proof
+    Row: (fol_pair(fol_zero, x) in {fol_pair(fol_zero, x)})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Row, SrcSeq1Def, FolValueDef;
+  end;
+  Next: (ex e being set st fol_successor(fol_zero, e) & fol_tuple(D, e, src_seq1(x)))
+  proof
+    take fol_one;
+    thus thesis by Context, Tuple;
+  end;
+  Push: fol_push(D, fol_zero, fol_zero, x, src_seq1(x))
+  proof
+    thus thesis by Member, Base, Next, Start, FolZeroDef, FolPushDef;
+  end;
+  thus thesis by Base, Free, Tuple, Start, Push, FolEnvironmentDef;
+end;
+
+:: Eliminate the unknown successor length in an arbitrary first push.
+theorem DefUnaryPushAssignment:
+  for D, x, g being set st fol_push(D, fol_zero, fol_zero, x, g) holds
+    fol_assignment(D, fol_one, g) & fol_value(g, fol_zero, x) & g = src_seq1(x)
+proof
+  let D, x, g be set;
+  assume Push: fol_push(D, fol_zero, fol_zero, x, g);
+  Context: (fol_successor(fol_zero, fol_one) & fol_context(fol_one))
+  proof
+    thus thesis by DefUnaryContext;
+  end;
+  Read: fol_value(g, fol_zero, x)
+  proof
+    thus thesis by Push, FolPushDef;
+  end;
+  Found: (ex e being set st e in lib_row_singleton(e) &
+    fol_successor(fol_zero, e) & fol_tuple(D, e, g))
+  proof
+    thus thesis by Push, FolPushDef, LibRowSingletonDef;
+  end;
+  Each: (for e being set st e in lib_row_singleton(e) holds
+    (fol_successor(fol_zero, e) & fol_tuple(D, e, g)) implies fol_tuple(D, fol_one, g))
+  proof
+    let e be set;
+    assume Guard: e in lib_row_singleton(e);
+    assume Step: fol_successor(fol_zero, e) & fol_tuple(D, e, g);
+    Unique: ((fol_successor(fol_zero, e) & fol_successor(fol_zero, fol_one)) implies e = fol_one)
+    proof
+      thus thesis by PlanSuccessorUnique;
+    end;
+    AtOne: (ex n being set st n = fol_one & fol_tuple(D, n, g))
+    proof
+      take e;
+      thus thesis by Step, Context, Unique;
+    end;
+    thus thesis by AtOne;
+  end;
+  Tuple: fol_tuple(D, fol_one, g)
+  proof
+    thus thesis by Found, Each;
+  end;
+  Assignment: fol_assignment(D, fol_one, g)
+  proof
+    thus thesis by Context, Tuple, FolTupleDef, FolSequenceDef, FolAssignmentDef;
+  end;
+  Code: ((fol_tuple(D, fol_one, g) & fol_value(g, fol_zero, x)) implies
+    x in D & g = src_seq1(x))
+  proof
+    thus thesis by DefUnaryDecode;
+  end;
+  thus thesis by Assignment, Read, Tuple, Code;
+end;
+
+theorem DefUnaryCorrespondence:
+  for D, x, g being set holds
+    (fol_push(D, fol_zero, fol_zero, x, g) iff
+      fol_assignment(D, fol_one, g) & fol_value(g, fol_zero, x))
+proof
+  let D, x, g be set;
+  Forward: (fol_push(D, fol_zero, fol_zero, x, g) implies
+    fol_assignment(D, fol_one, g) & fol_value(g, fol_zero, x) & g = src_seq1(x))
+  proof
+    thus thesis by DefUnaryPushAssignment;
+  end;
+  Back: (fol_assignment(D, fol_one, g) & fol_value(g, fol_zero, x) implies
+    fol_push(D, fol_zero, fol_zero, x, g))
+  proof
+    assume Input: fol_assignment(D, fol_one, g) & fol_value(g, fol_zero, x);
+    Context: (fol_successor(fol_zero, fol_one) & fol_context(fol_one))
+    proof
+      thus thesis by DefUnaryContext;
+    end;
+    Natural: fol_natural(fol_one)
+    proof
+      thus thesis by Context, FolSuccessorDef;
+    end;
+    Tuple: fol_tuple(D, fol_one, g)
+    proof
+      thus thesis by Input, Natural, FolAssignmentDef, FolSequenceDef, FolTupleDef;
+    end;
+    Code: ((fol_tuple(D, fol_one, g) & fol_value(g, fol_zero, x)) implies
+      x in D & g = src_seq1(x))
+    proof
+      thus thesis by DefUnaryDecode;
+    end;
+    Value: (x in D & g = src_seq1(x))
+    proof
+      thus thesis by Input, Tuple, Code;
+    end;
+    Close: (x in D implies
+      fol_environment(D, fol_one, fol_zero, src_seq1(x), fol_zero) &
+      fol_value(src_seq1(x), fol_zero, x) &
+      fol_push(D, fol_zero, fol_zero, x, src_seq1(x)) &
+      fol_environment(D, fol_zero, fol_one, fol_zero, src_seq1(x)))
+    proof
+      thus thesis by DefUnaryClose;
+    end;
+    Witness: (ex b being set st b = g & fol_push(D, fol_zero, fol_zero, x, b))
+    proof
+      take src_seq1(x);
+      thus thesis by Value, Close;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+:: The innermost test in the universal arm of FolTruthClauseDef at
+:: depth zero with empty free assignment and successor depth one.
+definition
+  let D, E, H, i, p, x be set;
+  private pred DefUnaryHitDef: def_unary_hit(D, E, H, i, p, x) means
+    ex c being set st fol_push(D, fol_zero, fol_zero, x, c) &
+      fol_semantic_prior(E, H, i, fol_one, fol_one, p, fol_zero, c, fol_one);
+end;
+
+:: Any representative with the same read works, even when there are
+:: many earlier occurrences of the body. The histories stay fixed.
+theorem DefUnaryHit:
+  for D, E, H, i, p, x, g being set st fol_push(D, fol_zero, fol_zero, x, g) holds
+    (def_unary_hit(D, E, H, i, p, x) iff
+      fol_semantic_prior(E, H, i, fol_one, fol_one, p, fol_zero, g, fol_one))
+proof
+  let D, E, H, i, p, x, g be set;
+  assume Push: fol_push(D, fol_zero, fol_zero, x, g);
+  Left: (fol_push(D, fol_zero, fol_zero, x, g) implies
+    fol_assignment(D, fol_one, g) & fol_value(g, fol_zero, x) & g = src_seq1(x))
+  proof
+    thus thesis by DefUnaryPushAssignment;
+  end;
+  Original: (g = src_seq1(x))
+  proof
+    thus thesis by Left, Push;
+  end;
+  Forward: (def_unary_hit(D, E, H, i, p, x) implies
+    fol_semantic_prior(E, H, i, fol_one, fol_one, p, fol_zero, g, fol_one))
+  proof
+    assume Hit: def_unary_hit(D, E, H, i, p, x);
+    Found: (ex c being set st c in lib_row_singleton(c) &
+      fol_push(D, fol_zero, fol_zero, x, c) &
+      fol_semantic_prior(E, H, i, fol_one, fol_one, p, fol_zero, c, fol_one))
+    proof
+      thus thesis by Hit, DefUnaryHitDef, LibRowSingletonDef;
+    end;
+    Each: (for c being set st c in lib_row_singleton(c) holds
+      (fol_push(D, fol_zero, fol_zero, x, c) &
+        fol_semantic_prior(E, H, i, fol_one, fol_one, p, fol_zero, c, fol_one)) implies
+      fol_semantic_prior(E, H, i, fol_one, fol_one, p, fol_zero, g, fol_one))
+    proof
+      let c be set;
+      assume Guard: c in lib_row_singleton(c);
+      assume Other: fol_push(D, fol_zero, fol_zero, x, c) &
+        fol_semantic_prior(E, H, i, fol_one, fol_one, p, fol_zero, c, fol_one);
+      Right: (fol_push(D, fol_zero, fol_zero, x, c) implies
+        fol_assignment(D, fol_one, c) & fol_value(c, fol_zero, x) & c = src_seq1(x))
+      proof
+        thus thesis by DefUnaryPushAssignment;
+      end;
+      Common: (ex a being set st c = a & g = a)
+      proof
+        take src_seq1(x);
+        thus thesis by Right, Other, Original;
+      end;
+      Same: (c = g)
+      proof
+        thus thesis by Common;
+      end;
+      Transfer: (ex b being set st b = g &
+        fol_semantic_prior(E, H, i, fol_one, fol_one, p, fol_zero, b, fol_one))
+      proof
+        take c;
+        thus thesis by Other, Same;
+      end;
+      thus thesis by Transfer;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Back: (fol_semantic_prior(E, H, i, fol_one, fol_one, p, fol_zero, g, fol_one) implies
+    def_unary_hit(D, E, H, i, p, x))
+  proof
+    assume Prior: fol_semantic_prior(E, H, i, fol_one, fol_one, p, fol_zero, g, fol_one);
+    Witness: (ex c being set st fol_push(D, fol_zero, fol_zero, x, c) &
+      fol_semantic_prior(E, H, i, fol_one, fol_one, p, fol_zero, c, fol_one))
+    proof
+      take g;
+      thus thesis by Push, Prior;
+    end;
+    thus thesis by Witness, DefUnaryHitDef;
+  end;
+  thus thesis by Forward, Back;
+end;
