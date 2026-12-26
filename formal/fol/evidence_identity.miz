@@ -1,0 +1,268 @@
+:: #39 FOL-04/v1. Proof fragment assembled as in evidence_identity.md.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 12-16.
+import .syntax;
+
+:: Exact singleton and empty listings for the contexts before and after discharge.
+theorem EvidenceIdentityContexts:
+  for p being set holds
+    fol_finite(lib_row_singleton(p)) & fol_finite(fol_zero) &
+    ev_add_assumption(fol_zero, p, lib_row_singleton(p)) & p in lib_row_singleton(p)
+proof
+  let p be set;
+  Listing: (fol_successor(fol_zero, lib_row_singleton(fol_zero)) &
+    fol_sequence(lib_row_singleton(pilot_code(fol_zero, p)), lib_row_singleton(fol_zero)) &
+    fol_value(lib_row_singleton(pilot_code(fol_zero, p)), fol_zero, p) &
+    fol_finite(lib_row_singleton(p)))
+  proof
+    thus thesis by BindingListing;
+  end;
+  Empty: fol_sequence(fol_zero, fol_zero)
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  List: (ex R, n being set st fol_sequence(R, n) &
+    (for y being set holds (y in fol_zero iff ex i being set st i in n & fol_value(R, i, y))))
+  proof
+    take fol_zero, fol_zero;
+    thus thesis by Empty, FolZeroDef;
+  end;
+  Finite: fol_finite(fol_zero)
+  proof
+    thus thesis by List, FolFiniteDef, FolSetMembersDef, FolZeroDef;
+  end;
+  Members: fol_set_members(lib_row_singleton(p))
+  proof
+    thus thesis by Listing, FolFiniteDef;
+  end;
+  Exact: (for q being set holds (q in lib_row_singleton(p) iff q in fol_zero or q = p))
+  proof
+    thus thesis by LibRowSingletonDef, FolZeroDef;
+  end;
+  Added: ev_add_assumption(fol_zero, p, lib_row_singleton(p))
+  proof
+    thus thesis by Members, Exact, EvAddAssumptionDef;
+  end;
+  thus thesis by Listing, Finite, Added, LibRowSingletonDef;
+end;
+
+:: Store the two rule witnesses in K. Both expanded arms use those very
+:: entries s and t. No graph, premise read or rule is supplied by the caller.
+theorem EvidenceIdentityHistory:
+  for p being set holds
+    ex J, K, s, t being set st
+      binding_two(K, s, t) &
+      fol_finite(lib_row_singleton(p)) & fol_finite(fol_zero) &
+      (s = ev_step(ev_tag_hyp, fol_zero) & p in lib_row_singleton(p)) &
+      binding_two(J, ev_sequent(lib_row_singleton(p), p),
+        ev_sequent(fol_zero, fol_imp(p, p))) &
+      ev_at(J, lib_row_singleton(fol_zero), fol_zero, lib_row_singleton(p), p) &
+      (ex j, q, r, C being set st
+        t = ev_step(ev_tag_imp_i, fol_pair(j, q)) &
+        fol_imp(p, p) = fol_imp(q, r) & ev_add_assumption(fol_zero, q, C) &
+        ev_at(J, lib_row_singleton(fol_zero), j, C, r))
+proof
+  let p be set;
+  take pilot_push(binding_unary(ev_sequent(lib_row_singleton(p), p)),
+    lib_row_singleton(fol_zero), ev_sequent(fol_zero, fol_imp(p, p))),
+    pilot_push(binding_unary(ev_step(ev_tag_hyp, fol_zero)), lib_row_singleton(fol_zero),
+      ev_step(ev_tag_imp_i, fol_pair(fol_zero, p))),
+    ev_step(ev_tag_hyp, fol_zero), ev_step(ev_tag_imp_i, fol_pair(fol_zero, p));
+  Steps: binding_two(pilot_push(binding_unary(ev_step(ev_tag_hyp, fol_zero)),
+    lib_row_singleton(fol_zero), ev_step(ev_tag_imp_i, fol_pair(fol_zero, p))),
+    ev_step(ev_tag_hyp, fol_zero), ev_step(ev_tag_imp_i, fol_pair(fol_zero, p)))
+  proof
+    thus thesis by BindingTwoRows;
+  end;
+  Rows: binding_two(pilot_push(binding_unary(ev_sequent(lib_row_singleton(p), p)),
+    lib_row_singleton(fol_zero), ev_sequent(fol_zero, fol_imp(p, p))),
+    ev_sequent(lib_row_singleton(p), p), ev_sequent(fol_zero, fol_imp(p, p)))
+  proof
+    thus thesis by BindingTwoRows;
+  end;
+  Stored: fol_value(pilot_push(binding_unary(ev_sequent(lib_row_singleton(p), p)),
+    lib_row_singleton(fol_zero), ev_sequent(fol_zero, fol_imp(p, p))),
+    fol_zero, ev_sequent(lib_row_singleton(p), p))
+  proof
+    thus thesis by Rows, BindingTwoDef;
+  end;
+  Earlier: (fol_zero in lib_row_singleton(fol_zero))
+  proof
+    thus thesis by LibRowSingletonDef;
+  end;
+  Parent: ev_at(pilot_push(binding_unary(ev_sequent(lib_row_singleton(p), p)),
+    lib_row_singleton(fol_zero), ev_sequent(fol_zero, fol_imp(p, p))),
+    lib_row_singleton(fol_zero), fol_zero, lib_row_singleton(p), p)
+  proof
+    thus thesis by Earlier, Stored, EvAtDef;
+  end;
+  Contexts: (fol_finite(lib_row_singleton(p)) & fol_finite(fol_zero) &
+    ev_add_assumption(fol_zero, p, lib_row_singleton(p)) & p in lib_row_singleton(p))
+  proof
+    thus thesis by EvidenceIdentityContexts;
+  end;
+  Rule: (ex j, q, r, C being set st
+    ev_step(ev_tag_imp_i, fol_pair(fol_zero, p)) = ev_step(ev_tag_imp_i, fol_pair(j, q)) &
+    fol_imp(p, p) = fol_imp(q, r) & ev_add_assumption(fol_zero, q, C) &
+    ev_at(pilot_push(binding_unary(ev_sequent(lib_row_singleton(p), p)),
+      lib_row_singleton(fol_zero), ev_sequent(fol_zero, fol_imp(p, p))),
+      lib_row_singleton(fol_zero), j, C, r))
+  proof
+    take fol_zero, p, p, lib_row_singleton(p);
+    thus thesis by Contexts, Parent;
+  end;
+  thus thesis by Steps, Contexts, Rows, Parent, Rule;
+end;
+
+:: Independent semantic prefix. V is the formula table at row zero.
+:: Use the same g and empty stack for both occurrences of p.
+theorem EvidenceIdentityValues:
+  for p, V, g being set holds
+    fol_sequence(binding_unary(fol_judgement(fol_one, fol_zero, p)), lib_row_singleton(fol_zero)) &
+    fol_sequence(binding_unary(V), lib_row_singleton(fol_zero)) &
+    (fol_pair(g, fol_zero) in V implies
+      fol_semantic_prior(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+        binding_unary(V), lib_row_singleton(fol_zero), fol_one, fol_zero, p, g, fol_zero, fol_one)) &
+    (not fol_pair(g, fol_zero) in V implies
+      fol_semantic_prior(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+        binding_unary(V), lib_row_singleton(fol_zero), fol_one, fol_zero, p, g, fol_zero, fol_zero))
+proof
+  let p, V, g be set;
+  Formula: (fol_sequence(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+      lib_row_singleton(fol_zero)) &
+    fol_value(binding_unary(fol_judgement(fol_one, fol_zero, p)), fol_zero,
+      fol_judgement(fol_one, fol_zero, p)))
+  proof
+    thus thesis by BindingUnaryList;
+  end;
+  Table: (fol_sequence(binding_unary(V), lib_row_singleton(fol_zero)) &
+    fol_value(binding_unary(V), fol_zero, V))
+  proof
+    thus thesis by BindingUnaryList;
+  end;
+  Earlier: (fol_zero in lib_row_singleton(fol_zero))
+  proof
+    thus thesis by LibRowSingletonDef;
+  end;
+  Present: (fol_pair(g, fol_zero) in V implies
+    fol_semantic_prior(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+      binding_unary(V), lib_row_singleton(fol_zero), fol_one, fol_zero, p, g, fol_zero, fol_one))
+  proof
+    assume Hit: fol_pair(g, fol_zero) in V;
+    Value: fol_table_value(V, fol_one, g, fol_zero, fol_one)
+    proof
+      thus thesis by Hit, FolTableValueDef;
+    end;
+    Row: (ex j, T being set st j in lib_row_singleton(fol_zero) &
+      fol_value(binding_unary(fol_judgement(fol_one, fol_zero, p)), j,
+        fol_judgement(fol_one, fol_zero, p)) &
+      fol_value(binding_unary(V), j, T) & fol_table_value(T, fol_one, g, fol_zero, fol_one))
+    proof
+      take fol_zero, V;
+      thus thesis by Earlier, Formula, Table, Value;
+    end;
+    thus thesis by Row, FolSemanticPriorDef;
+  end;
+  Absent: (not fol_pair(g, fol_zero) in V implies
+    fol_semantic_prior(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+      binding_unary(V), lib_row_singleton(fol_zero), fol_one, fol_zero, p, g, fol_zero, fol_zero))
+  proof
+    assume Miss: not fol_pair(g, fol_zero) in V;
+    Value: fol_table_value(V, fol_one, g, fol_zero, fol_zero)
+    proof
+      thus thesis by Miss, FolTableValueDef;
+    end;
+    Row: (ex j, T being set st j in lib_row_singleton(fol_zero) &
+      fol_value(binding_unary(fol_judgement(fol_one, fol_zero, p)), j,
+        fol_judgement(fol_one, fol_zero, p)) &
+      fol_value(binding_unary(V), j, T) & fol_table_value(T, fol_one, g, fol_zero, fol_zero))
+    proof
+      take fol_zero, V;
+      thus thesis by Earlier, Formula, Table, Value;
+    end;
+    thus thesis by Row, FolSemanticPriorDef;
+  end;
+  thus thesis by Formula, Table, Present, Absent;
+end;
+
+:: For falsum use the empty truth table. Both inputs to the binary
+:: implication clause are witnessed by the same zero row at depth zero.
+theorem EvidenceFalseImplication:
+  for g being set holds
+    ex q, r, v, w being set st
+      fol_semantic_prior(binding_unary(fol_judgement(fol_one, fol_zero, fol_false)),
+        binding_unary(fol_zero), lib_row_singleton(fol_zero), fol_one, fol_zero, q, g, fol_zero, v) &
+      fol_semantic_prior(binding_unary(fol_judgement(fol_one, fol_zero, fol_false)),
+        binding_unary(fol_zero), lib_row_singleton(fol_zero), fol_one, fol_zero, r, g, fol_zero, w) &
+      (fol_imp(fol_false, fol_false) = fol_imp(q, r) & (v = fol_zero or w = fol_one))
+proof
+  let g be set;
+  Values: (
+    fol_sequence(binding_unary(fol_judgement(fol_one, fol_zero, fol_false)),
+      lib_row_singleton(fol_zero)) &
+    fol_sequence(binding_unary(fol_zero), lib_row_singleton(fol_zero)) &
+    (fol_pair(g, fol_zero) in fol_zero implies
+      fol_semantic_prior(binding_unary(fol_judgement(fol_one, fol_zero, fol_false)),
+        binding_unary(fol_zero), lib_row_singleton(fol_zero), fol_one, fol_zero,
+        fol_false, g, fol_zero, fol_one)) &
+    (not fol_pair(g, fol_zero) in fol_zero implies
+      fol_semantic_prior(binding_unary(fol_judgement(fol_one, fol_zero, fol_false)),
+        binding_unary(fol_zero), lib_row_singleton(fol_zero), fol_one, fol_zero,
+        fol_false, g, fol_zero, fol_zero)))
+  proof
+    thus thesis by EvidenceIdentityValues;
+  end;
+  Miss: (not fol_pair(g, fol_zero) in fol_zero)
+  proof
+    thus thesis by FolZeroDef;
+  end;
+  Parent: fol_semantic_prior(binding_unary(fol_judgement(fol_one, fol_zero, fol_false)),
+    binding_unary(fol_zero), lib_row_singleton(fol_zero), fol_one, fol_zero,
+    fol_false, g, fol_zero, fol_zero)
+  proof
+    thus thesis by Miss, Values;
+  end;
+  take fol_false, fol_false, fol_zero, fol_zero;
+  thus thesis by Parent;
+end;
+
+:: The other polarity uses the explicit singleton containing this environment.
+:: This tests the local clause only. No model realizing a table is asserted.
+theorem EvidencePresentImplication:
+  for p, g being set holds
+    ex q, r, v, w being set st
+      fol_semantic_prior(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+        binding_unary(lib_row_singleton(fol_pair(g, fol_zero))), lib_row_singleton(fol_zero),
+        fol_one, fol_zero, q, g, fol_zero, v) &
+      fol_semantic_prior(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+        binding_unary(lib_row_singleton(fol_pair(g, fol_zero))), lib_row_singleton(fol_zero),
+        fol_one, fol_zero, r, g, fol_zero, w) &
+      (fol_imp(p, p) = fol_imp(q, r) & (v = fol_zero or w = fol_one))
+proof
+  let p, g be set;
+  Values: (
+    fol_sequence(binding_unary(fol_judgement(fol_one, fol_zero, p)), lib_row_singleton(fol_zero)) &
+    fol_sequence(binding_unary(lib_row_singleton(fol_pair(g, fol_zero))), lib_row_singleton(fol_zero)) &
+    (fol_pair(g, fol_zero) in lib_row_singleton(fol_pair(g, fol_zero)) implies
+      fol_semantic_prior(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+        binding_unary(lib_row_singleton(fol_pair(g, fol_zero))), lib_row_singleton(fol_zero),
+        fol_one, fol_zero, p, g, fol_zero, fol_one)) &
+    (not fol_pair(g, fol_zero) in lib_row_singleton(fol_pair(g, fol_zero)) implies
+      fol_semantic_prior(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+        binding_unary(lib_row_singleton(fol_pair(g, fol_zero))), lib_row_singleton(fol_zero),
+        fol_one, fol_zero, p, g, fol_zero, fol_zero)))
+  proof
+    thus thesis by EvidenceIdentityValues;
+  end;
+  Hit: (fol_pair(g, fol_zero) in lib_row_singleton(fol_pair(g, fol_zero)))
+  proof
+    thus thesis by LibRowSingletonDef;
+  end;
+  Parent: fol_semantic_prior(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+    binding_unary(lib_row_singleton(fol_pair(g, fol_zero))), lib_row_singleton(fol_zero),
+    fol_one, fol_zero, p, g, fol_zero, fol_one)
+  proof
+    thus thesis by Hit, Values;
+  end;
+  take p, p, fol_one, fol_one;
+  thus thesis by Parent;
+end;
