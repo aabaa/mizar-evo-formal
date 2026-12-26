@@ -1,0 +1,57 @@
+:: SRC-03/v1. Public consumers for the comparison excerpts.
+import ..fol.syntax;
+import .types;
+import .registrations;
+
+theorem TypWfTypeVocabulary:
+  for S being FolSignature, V being TypVocabulary, T being set st
+    typ_wf_type(S, V, T) holds typ_vocabulary(S, V)
+  by TypWfTypeDef;
+
+theorem TypSymbolCases:
+  for V being TypVocabulary, p being set holds
+    (typ_symbol(V, p) iff
+      p = V.object_symbol or p = V.set_symbol or p in V.attribute_symbols)
+  by TypSymbolDef;
+
+theorem TypRadixSymbolLiteral:
+  for V being TypVocabulary, r being set st
+    r = V.object_symbol or r = V.set_symbol holds
+      typ_symbol(V, r) & typ_literal(V, typ_positive(r))
+  by TypSymbolDef, TypLiteralDef;
+
+theorem TypAttributesFinite:
+  for V being TypVocabulary, L being set st typ_attributes(V, L) holds fol_finite(L)
+  by TypAttributesDef;
+
+theorem TypNonRadixSymbol:
+  for V being TypVocabulary, p being set st
+    p <> V.object_symbol & p <> V.set_symbol holds
+      (typ_symbol(V, p) iff p in V.attribute_symbols)
+  by TypSymbolDef;
+
+theorem TypApplicableAttributesFinite:
+  for V being TypVocabulary, T, A being set st typ_attributes_applicable(V, T, A)
+  holds typ_attributes(V, A) & fol_finite(A)
+  by TypAttributesApplicableDef, TypAttributesDef;
+
+theorem TypTermsFiniteContext:
+  for S being FolSignature, G, W being set st typ_terms(S, G, W) holds
+    fol_signature(S) & fol_context(G) & fol_finite(W)
+  by TypTermsDef;
+
+theorem TypUniverseState:
+  for S being FolSignature, V being TypVocabulary, G, W, U being set st
+    typ_universe(S, V, G, W, U) holds typ_state(S, V, G, W, U)
+  by TypUniverseDef;
+
+theorem TypGuardFormation:
+  for S being FolSignature, V being TypVocabulary, G, d, T, t, c being set st
+    typ_guard(S, V, G, d, T, t, c) holds
+      typ_wf_type(S, V, T) & fol_wf_term(S, G, d, t)
+  by TypGuardDef;
+
+theorem TypConjunctionFormation:
+  for S being FolSignature, G, d, F, c being set st typ_conjunction(S, G, d, F, c)
+  holds fol_finite(F) & fol_wf_formula(S, G, d, c)
+  by TypConjunctionDef;
