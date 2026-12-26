@@ -1,0 +1,169 @@
+:: #56, TR-05/v1. The identity and immediate projection alternatives only.
+:: Formation of both formulas remains a separate gate in TvGoalRuleDef.
+definition
+  let p, C be set;
+  private pred TvGoalSetDef: tv_goal_set(p, C) means
+    fol_finite(C) &
+    (for r being set holds (r in C iff p = r or tv_projection(p, r)));
+end;
+
+:: The rule quantifies over sets. Inclusion must cover arbitrary objects.
+theorem TvGoalSetInclusion:
+  for p, C, D being set st tv_goal_set(p, C) & tv_goal_set(p, D)
+  holds fol_subset(C, D)
+proof
+  let p, C, D be set;
+  assume Input: tv_goal_set(p, C) & tv_goal_set(p, D);
+  Members: fol_set_members(C)
+  proof
+    thus thesis by Input, TvGoalSetDef, FolFiniteDef;
+  end;
+  Rows: (for r being set st r in C holds r in D)
+  proof
+    let r be set;
+    assume Entry: r in C;
+    First: (r in C iff p = r or tv_projection(p, r))
+    proof
+      thus thesis by Input, TvGoalSetDef;
+    end;
+    Second: (r in D iff p = r or tv_projection(p, r))
+    proof
+      thus thesis by Input, TvGoalSetDef;
+    end;
+    thus thesis by Entry, First, Second;
+  end;
+  All: (for x being object st x in C holds x in D)
+  proof
+    let x be object;
+    assume Entry: x in C;
+    Found: (ex r being set st r in C & x = r)
+    proof
+      thus thesis by Entry, Members, FolSetMembersDef;
+    end;
+    Each: (for r being set st r in C holds x = r implies x in D)
+    proof
+      let r be set;
+      assume Key: r in C;
+      assume Equal: x = r;
+      Hit: (r in D)
+      proof
+        thus thesis by Key, Rows;
+      end;
+      Representative: (ex y being set st x = y & y in D)
+      proof
+        take r;
+        thus thesis by Equal, Hit;
+      end;
+      thus thesis by Representative;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by All, FolSubsetDef;
+end;
+
+:: Uniqueness applies to any raw goal, without a constructor hypothesis.
+theorem TvGoalSetUnique:
+  for p, C, D being set st tv_goal_set(p, C) & tv_goal_set(p, D) holds C = D
+proof
+  let p, C, D be set;
+  assume Input: tv_goal_set(p, C) & tv_goal_set(p, D);
+  Forward: ((tv_goal_set(p, C) & tv_goal_set(p, D)) implies fol_subset(C, D))
+  proof
+    thus thesis by TvGoalSetInclusion;
+  end;
+  Backward: ((tv_goal_set(p, D) & tv_goal_set(p, C)) implies fol_subset(D, C))
+  proof
+    thus thesis by TvGoalSetInclusion;
+  end;
+  Both: (fol_subset(C, D) & fol_subset(D, C))
+  proof
+    thus thesis by Input, Forward, Backward;
+  end;
+  Representative: (ex S being set st S = C &
+    (for x being object holds (x in S iff x in D)))
+  proof
+    take C;
+    Members: (for x being object holds (x in C iff x in D))
+    proof
+      let x be object;
+      thus thesis by Both, FolSubsetDef;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Representative;
+end;
+
+:: A single construction also handles equal children.
+theorem TvConjunctGoals:
+  for a, b being set holds ex C being set st tv_goal_set(fol_and(a, b), C) &
+    (for D being set st tv_goal_set(fol_and(a, b), D) holds C = D)
+proof
+  let a, b be set;
+  Start: (fol_set_members(fol_zero) & not sub_inhabited(fol_zero))
+  proof
+    thus thesis by FolSetMembersDef, FolZeroDef, SubInhabitedDef;
+  end;
+  Base: ((fol_set_members(fol_zero) & not sub_inhabited(fol_zero)) implies fol_finite(fol_zero))
+  proof
+    thus thesis by PlanFiniteEmpty;
+  end;
+  First: (fol_finite(fol_zero) implies fol_finite(prod_adjoin(fol_zero, a)))
+  proof
+    thus thesis by PlanFiniteAdjoin;
+  end;
+  Second: (fol_finite(prod_adjoin(fol_zero, a)) implies
+    fol_finite(prod_adjoin(prod_adjoin(fol_zero, a), b)))
+  proof
+    thus thesis by PlanFiniteAdjoin;
+  end;
+  Last: (fol_finite(prod_adjoin(prod_adjoin(fol_zero, a), b)) implies
+    fol_finite(prod_adjoin(prod_adjoin(prod_adjoin(fol_zero, a), b), fol_and(a, b))))
+  proof
+    thus thesis by PlanFiniteAdjoin;
+  end;
+  Small: fol_finite(prod_adjoin(prod_adjoin(prod_adjoin(fol_zero, a), b), fol_and(a, b)))
+  proof
+    thus thesis by Start, Base, First, Second, Last;
+  end;
+  Exact: (for r being set holds
+    (r in prod_adjoin(prod_adjoin(prod_adjoin(fol_zero, a), b), fol_and(a, b)) iff
+      fol_and(a, b) = r or tv_projection(fol_and(a, b), r)))
+  proof
+    let r be set;
+    Children: (tv_projection(fol_and(a, b), r) iff a = r or b = r)
+    proof
+      thus thesis by TvAndAlternatives;
+    end;
+    Pair: (r in prod_adjoin(prod_adjoin(fol_zero, a), b) iff a = r or b = r)
+    proof
+      thus thesis by ProdAdjoinDef, FolZeroDef;
+    end;
+    Full: (r in prod_adjoin(prod_adjoin(prod_adjoin(fol_zero, a), b), fol_and(a, b)) iff
+      r in prod_adjoin(prod_adjoin(fol_zero, a), b) or r = fol_and(a, b))
+    proof
+      thus thesis by ProdAdjoinDef;
+    end;
+    thus thesis by Children, Pair, Full;
+  end;
+  Good: tv_goal_set(fol_and(a, b),
+    prod_adjoin(prod_adjoin(prod_adjoin(fol_zero, a), b), fol_and(a, b)))
+  proof
+    thus thesis by Small, Exact, TvGoalSetDef;
+  end;
+  Only: (for D being set st tv_goal_set(fol_and(a, b), D) holds
+    prod_adjoin(prod_adjoin(prod_adjoin(fol_zero, a), b), fol_and(a, b)) = D)
+  proof
+    let D be set;
+    assume Other: tv_goal_set(fol_and(a, b), D);
+    Unique: ((tv_goal_set(fol_and(a, b),
+      prod_adjoin(prod_adjoin(prod_adjoin(fol_zero, a), b), fol_and(a, b))) &
+      tv_goal_set(fol_and(a, b), D)) implies
+      prod_adjoin(prod_adjoin(prod_adjoin(fol_zero, a), b), fol_and(a, b)) = D)
+    proof
+      thus thesis by TvGoalSetUnique;
+    end;
+    thus thesis by Good, Other, Unique;
+  end;
+  take prod_adjoin(prod_adjoin(prod_adjoin(fol_zero, a), b), fol_and(a, b));
+  thus thesis by Good, Only;
+end;
