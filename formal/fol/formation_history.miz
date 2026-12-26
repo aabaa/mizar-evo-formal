@@ -1,0 +1,286 @@
+:: #39 H, FOL-01/02. Same-entry proof fragment. See formation_history.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: Build the first two rows, with no input graph. The second code is
+:: arbitrary. In particular the first judgement is available before it.
+theorem FormationFirstPrior:
+  for s, d, t, y being set holds
+    fol_successor(fol_one, pc_support_succ(fol_one)) &
+    fol_sequence(pc_support_push(src_seq1(fol_judgement(s, d, t)), fol_one, y),
+      pc_support_succ(fol_one)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(s, d, t)), fol_one, y),
+      fol_zero, fol_judgement(s, d, t)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(s, d, t)), fol_one, y), fol_one, y) &
+    fol_prior(pc_support_push(src_seq1(fol_judgement(s, d, t)), fol_one, y), fol_one, s, d, t)
+proof
+  let s, d, t, y be set;
+  Pair: (for x being set holds
+    fol_successor(fol_one, pc_support_succ(fol_one)) &
+    fol_sequence(pc_support_push(src_seq1(x), fol_one, y), pc_support_succ(fol_one)) &
+    fol_value(pc_support_push(src_seq1(x), fol_one, y), fol_zero, x) &
+    fol_value(pc_support_push(src_seq1(x), fol_one, y), fol_one, y))
+  proof
+    let x be set;
+    Base: (fol_sequence(fol_zero, fol_zero) & fol_sequence(src_seq1(x), fol_one) &
+      (for i, v being set holds (fol_value(src_seq1(x), i, v) iff i = fol_zero & v = x)))
+    proof
+      thus thesis by PcSupportSingleRow;
+    end;
+    Unit: (fol_natural(fol_one) & fol_sequence(src_seq1(x), fol_one))
+    proof
+      thus thesis by Base, FolSequenceDef;
+    end;
+    Make: (fol_natural(fol_one) implies ex m being set st
+      m = pc_support_succ(fol_one) & fol_successor(fol_one, m))
+    proof
+      thus thesis by PcSupportMakeSuccessor;
+    end;
+    Length: (fol_successor(fol_one, pc_support_succ(fol_one)))
+    proof
+      thus thesis by Unit, Make;
+    end;
+    Start: (fol_value(src_seq1(x), fol_zero, x))
+    proof
+      Row: (fol_pair(fol_zero, x) in {fol_pair(fol_zero, x)})
+      proof
+        thus thesis;
+      end;
+      thus thesis by Row, SrcSeq1Def, FolValueDef;
+    end;
+    Add: (fol_sequence(src_seq1(x), fol_one) &
+      fol_successor(fol_one, pc_support_succ(fol_one)) implies
+      fol_sequence(pc_support_push(src_seq1(x), fol_one, y), pc_support_succ(fol_one)) &
+      fol_value(pc_support_push(src_seq1(x), fol_one, y), fol_one, y) &
+      (for i, v being set st fol_value(src_seq1(x), i, v) holds
+        fol_value(pc_support_push(src_seq1(x), fol_one, y), i, v)))
+    proof
+      thus thesis by PcSupportPush;
+    end;
+    Appended: (fol_sequence(pc_support_push(src_seq1(x), fol_one, y), pc_support_succ(fol_one)) &
+      fol_value(pc_support_push(src_seq1(x), fol_one, y), fol_one, y))
+    proof
+      thus thesis by Unit, Length, Add;
+    end;
+    First: (fol_value(pc_support_push(src_seq1(x), fol_one, y), fol_zero, x))
+    proof
+      thus thesis by Start, PcSupportPushDef, FolValueDef;
+    end;
+    thus thesis by Length, Appended, First;
+  end;
+  Stored: (fol_successor(fol_one, pc_support_succ(fol_one)) &
+    fol_sequence(pc_support_push(src_seq1(fol_judgement(s, d, t)), fol_one, y),
+      pc_support_succ(fol_one)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(s, d, t)), fol_one, y),
+      fol_zero, fol_judgement(s, d, t)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(s, d, t)), fol_one, y), fol_one, y))
+  proof
+    thus thesis by Pair;
+  end;
+  Before: (fol_zero in fol_one)
+  proof
+    One: (fol_one = pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by FolOneDef, PcSupportMembersDef;
+    end;
+    InPair: (fol_zero in pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by PcSupportMembersDef;
+    end;
+    thus thesis by InPair, One;
+  end;
+  Hit: (ex j being set st j in fol_one &
+    fol_value(pc_support_push(src_seq1(fol_judgement(s, d, t)), fol_one, y),
+      j, fol_judgement(s, d, t)))
+  proof
+    take fol_zero;
+    thus thesis by Before, Stored;
+  end;
+  Prior: (fol_prior(pc_support_push(src_seq1(fol_judgement(s, d, t)), fol_one, y),
+    fol_one, s, d, t))
+  proof
+    thus thesis by Hit, FolPriorDef;
+  end;
+  thus thesis by Stored, Prior;
+end;
+
+:: At cut one, the sort and the depth are as rigid as the node.
+theorem FormationUnitCut:
+  for D, n, s, d, t, r, e, u being set st fol_sequence(D, n) & fol_zero in n &
+    fol_value(D, fol_zero, fol_judgement(s, d, t))
+  holds (fol_prior(D, fol_one, r, e, u) iff r = s & e = d & u = t)
+proof
+  let D, n, s, d, t, r, e, u be set;
+  assume Input: fol_sequence(D, n) & fol_zero in n &
+    fol_value(D, fol_zero, fol_judgement(s, d, t));
+  Graph: (fol_graph(D, n))
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Decode: (fol_judgement(s, d, t) = fol_judgement(s, d, t) implies
+    (fol_judgement(r, e, u) = fol_judgement(s, d, t) iff r = s & e = d & u = t))
+  proof
+    thus thesis by FormationSingleton;
+  end;
+  Only: (for j being set st j in fol_one holds fol_value(D, j, fol_judgement(r, e, u))
+    implies r = s & e = d & u = t)
+  proof
+    let j be set;
+    assume Key: j in fol_one;
+    assume Row: fol_value(D, j, fol_judgement(r, e, u));
+    Index: (j = fol_zero)
+    proof
+      One: (fol_one = pc_support_members(fol_zero, fol_zero))
+      proof
+        thus thesis by FolOneDef, PcSupportMembersDef;
+      end;
+      Here: (j in pc_support_members(fol_zero, fol_zero))
+      proof
+        thus thesis by Key, One;
+      end;
+      thus thesis by Here, PcSupportMembersDef;
+    end;
+    Read: (fol_value(D, fol_zero, fol_judgement(r, e, u)))
+    proof
+      thus thesis by Index, Row;
+    end;
+    Same: (fol_judgement(r, e, u) = fol_judgement(s, d, t))
+    proof
+      thus thesis by Input, Graph, Read, FolGraphDef;
+    end;
+    thus thesis by Same, Decode;
+  end;
+  Forward: (fol_prior(D, fol_one, r, e, u) implies r = s & e = d & u = t)
+  proof
+    assume Present: fol_prior(D, fol_one, r, e, u);
+    Found: (ex j being set st j in fol_one & fol_value(D, j, fol_judgement(r, e, u)))
+    proof
+      thus thesis by Present, FolPriorDef;
+    end;
+    thus thesis by Found, Only;
+  end;
+  Back: (r = s & e = d & u = t implies fol_prior(D, fol_one, r, e, u))
+  proof
+    assume Equal: r = s & e = d & u = t;
+    Before: (fol_zero in fol_one)
+    proof
+      One: (fol_one = pc_support_members(fol_zero, fol_zero))
+      proof
+        thus thesis by FolOneDef, PcSupportMembersDef;
+      end;
+      InPair: (fol_zero in pc_support_members(fol_zero, fol_zero))
+      proof
+        thus thesis by PcSupportMembersDef;
+      end;
+      thus thesis by InPair, One;
+    end;
+    Hit: (ex j being set st j in fol_one & fol_value(D, j, fol_judgement(r, e, u)))
+    proof
+      take fol_zero;
+      thus thesis by Before, Equal, Input;
+    end;
+    thus thesis by Hit, FolPriorDef;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+:: False has no premise. At one, exhibit the operand of the Not
+:: disjunct of FolFormulaStepDef at the same natural depth.
+theorem FormationNegatedFalse:
+  for d being set st fol_natural(d) holds
+    ex D, n being set st fol_successor(fol_one, n) & fol_sequence(D, n) &
+      fol_natural(d) & fol_value(D, fol_zero, fol_judgement(fol_one, d, fol_false)) &
+      fol_value(D, fol_one, fol_judgement(fol_one, d, fol_not(fol_false))) &
+      fol_child(fol_not(fol_false), fol_false) &
+      (ex p being set st fol_not(fol_false) = fol_not(p) & fol_prior(D, fol_one, fol_one, d, p))
+proof
+  let d be set;
+  assume Depth: fol_natural(d);
+  Rows: (fol_successor(fol_one, pc_support_succ(fol_one)) &
+    fol_sequence(pc_support_push(src_seq1(fol_judgement(fol_one, d, fol_false)),
+      fol_one, fol_judgement(fol_one, d, fol_not(fol_false))), pc_support_succ(fol_one)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(fol_one, d, fol_false)),
+      fol_one, fol_judgement(fol_one, d, fol_not(fol_false))), fol_zero,
+      fol_judgement(fol_one, d, fol_false)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(fol_one, d, fol_false)),
+      fol_one, fol_judgement(fol_one, d, fol_not(fol_false))), fol_one,
+      fol_judgement(fol_one, d, fol_not(fol_false))) &
+    fol_prior(pc_support_push(src_seq1(fol_judgement(fol_one, d, fol_false)),
+      fol_one, fol_judgement(fol_one, d, fol_not(fol_false))), fol_one, fol_one, d, fol_false))
+  proof
+    thus thesis by FormationFirstPrior;
+  end;
+  Edge: (fol_child(fol_not(fol_false), fol_false))
+  proof
+    Wrap: (fol_not(fol_false) = fol_not(fol_false))
+    proof
+      thus thesis;
+    end;
+    thus thesis by Wrap, FolChildDef;
+  end;
+  Operand: (ex p being set st fol_not(fol_false) = fol_not(p) &
+    fol_prior(pc_support_push(src_seq1(fol_judgement(fol_one, d, fol_false)),
+      fol_one, fol_judgement(fol_one, d, fol_not(fol_false))), fol_one, fol_one, d, p))
+  proof
+    take fol_false;
+    thus thesis by Rows;
+  end;
+  take pc_support_push(src_seq1(fol_judgement(fol_one, d, fol_false)),
+    fol_one, fol_judgement(fol_one, d, fol_not(fol_false))), pc_support_succ(fol_one);
+  thus thesis by Rows, Depth, Edge, Operand;
+end;
+
+:: Either binder over False. Construct the premise depth as well as
+:: the sequence, with row order opposite to the change of depth.
+theorem FormationQuantifiedFalse:
+  for d, q being set st fol_natural(d) & (q = fol_all(fol_false) or q = fol_ex(fol_false))
+  holds ex D, n, e being set st fol_successor(fol_one, n) & fol_sequence(D, n) &
+    fol_successor(d, e) & fol_natural(e) &
+    fol_value(D, fol_zero, fol_judgement(fol_one, e, fol_false)) &
+    fol_value(D, fol_one, fol_judgement(fol_one, d, q)) &
+    fol_child(q, fol_false) & fol_prior(D, fol_one, fol_one, e, fol_false) &
+    (ex p, h being set st (q = fol_all(p) or q = fol_ex(p)) &
+      fol_successor(d, h) & fol_prior(D, fol_one, fol_one, h, p))
+proof
+  let d, q be set;
+  assume Input: fol_natural(d) & (q = fol_all(fol_false) or q = fol_ex(fol_false));
+  Step: (fol_natural(d) implies ex m being set st m = pc_support_succ(d) & fol_successor(d, m))
+  proof
+    thus thesis by PcSupportMakeSuccessor;
+  end;
+  Depth: (fol_successor(d, pc_support_succ(d)))
+  proof
+    thus thesis by Input, Step;
+  end;
+  Natural: (fol_natural(pc_support_succ(d)))
+  proof
+    thus thesis by Depth, FolSuccessorDef;
+  end;
+  Rows: (fol_successor(fol_one, pc_support_succ(fol_one)) &
+    fol_sequence(pc_support_push(src_seq1(fol_judgement(fol_one, pc_support_succ(d), fol_false)),
+      fol_one, fol_judgement(fol_one, d, q)), pc_support_succ(fol_one)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(fol_one, pc_support_succ(d), fol_false)),
+      fol_one, fol_judgement(fol_one, d, q)), fol_zero,
+      fol_judgement(fol_one, pc_support_succ(d), fol_false)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(fol_one, pc_support_succ(d), fol_false)),
+      fol_one, fol_judgement(fol_one, d, q)), fol_one, fol_judgement(fol_one, d, q)) &
+    fol_prior(pc_support_push(src_seq1(fol_judgement(fol_one, pc_support_succ(d), fol_false)),
+      fol_one, fol_judgement(fol_one, d, q)), fol_one, fol_one, pc_support_succ(d), fol_false))
+  proof
+    thus thesis by FormationFirstPrior;
+  end;
+  Edge: (fol_child(q, fol_false))
+  proof
+    thus thesis by Input, FolChildDef;
+  end;
+  Body: (ex p, h being set st (q = fol_all(p) or q = fol_ex(p)) &
+    fol_successor(d, h) &
+    fol_prior(pc_support_push(src_seq1(fol_judgement(fol_one, pc_support_succ(d), fol_false)),
+      fol_one, fol_judgement(fol_one, d, q)), fol_one, fol_one, h, p))
+  proof
+    take fol_false, pc_support_succ(d);
+    thus thesis by Input, Depth, Rows;
+  end;
+  take pc_support_push(src_seq1(fol_judgement(fol_one, pc_support_succ(d), fol_false)),
+    fol_one, fol_judgement(fol_one, d, q)), pc_support_succ(fol_one), pc_support_succ(d);
+  thus thesis by Rows, Depth, Natural, Edge, Body;
+end;
