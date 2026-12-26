@@ -1,0 +1,1098 @@
+:: ASSURE-06/v1 (#39), FOL-02/v1. Same-entry dependencies in binding_supply.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 12-14, 16.
+import .syntax;
+import .binding;
+import ..foundation.integers;
+import ..foundation.collections;
+
+:: A ceiling can equal a listed natural. Only its successor must be absent.
+:: A stays fixed while B runs through the exact images of listing prefixes.
+definition
+  let A, B be set;
+  private pred BindingCommonDef: binding_common(A, B) means
+    ex a being set st fol_natural(a) & binding_ceiling(A, a) & binding_ceiling(B, a);
+end;
+
+theorem BindingSupplyRaise:
+  for A, a, b being set st binding_ceiling(A, a) & a in b holds binding_ceiling(A, b)
+proof
+  let A, a, b be set;
+  assume Input: binding_ceiling(A, a) & a in b;
+  Rows: (for x being set st x in A holds (fol_natural(x) implies not b in x))
+  proof
+    let x be set;
+    assume Key: x in A;
+    assume Natural: fol_natural(x);
+    Bound: (not a in x)
+    proof
+      thus thesis by Input, Natural, Key, BindingCeilingDef;
+    end;
+    Down: (b in x implies a in x)
+    proof
+      assume Member: b in x;
+      Part: fol_subset(b, x)
+      proof
+        thus thesis by Natural, Member, FolNaturalDef, FolTransitiveDef;
+      end;
+      thus thesis by Part, Input, FolSubsetDef;
+    end;
+    thus thesis by Bound, Down;
+  end;
+  Result: (ex y being set st y = b & binding_ceiling(A, y))
+  proof
+    take b;
+    thus thesis by Rows, BindingCeilingDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem BindingSupplyInclude:
+  for B, a, x being set st binding_ceiling(B, a) & (fol_natural(x) implies not a in x)
+  holds binding_ceiling(lib_adjoin(B, x), a)
+proof
+  let B, a, x be set;
+  assume Input: binding_ceiling(B, a) & (fol_natural(x) implies not a in x);
+  Rows: (for y being set st y in lib_adjoin(B, x) holds (fol_natural(y) implies not a in y))
+  proof
+    let y be set;
+    assume Key: y in lib_adjoin(B, x);
+    assume Natural: fol_natural(y);
+    Cases: (y in B or y = x)
+    proof
+      thus thesis by Key, LibAdjoinDef;
+    end;
+    Old: (y in B implies not a in y)
+    proof
+      assume Before: y in B;
+      thus thesis by Input, Natural, Before, BindingCeilingDef;
+    end;
+    New: (y = x implies not a in y)
+    proof
+      assume Same: y = x;
+      thus thesis by Input, Natural, Same;
+    end;
+    thus thesis by Cases, Old, New;
+  end;
+  Result: (ex C being set st C = lib_adjoin(B, x) & binding_ceiling(C, a))
+  proof
+    take lib_adjoin(B, x);
+    thus thesis by Rows, BindingCeilingDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: For an arbitrary new value either keep a, or use x itself. No comparison
+:: principle for unrelated ordinals and no distinctness of entries are needed.
+theorem BindingSupplyChoose:
+  for A, B, a, x being set st fol_natural(a) & binding_ceiling(A, a) & binding_ceiling(B, a)
+  holds binding_common(A, lib_adjoin(B, x))
+proof
+  let A, B, a, x be set;
+  assume Input: fol_natural(a) & binding_ceiling(A, a) & binding_ceiling(B, a);
+  Stay: ((fol_natural(x) implies not a in x) implies binding_common(A, lib_adjoin(B, x)))
+  proof
+    assume Fits: fol_natural(x) implies not a in x;
+    Include: ((binding_ceiling(B, a) & (fol_natural(x) implies not a in x))
+      implies binding_ceiling(lib_adjoin(B, x), a))
+    proof
+      thus thesis by BindingSupplyInclude;
+    end;
+    Kept: (binding_ceiling(lib_adjoin(B, x), a))
+    proof
+      thus thesis by Input, Fits, Include;
+    end;
+    Witness: (ex b being set st fol_natural(b) & binding_ceiling(A, b) &
+      binding_ceiling(lib_adjoin(B, x), b))
+    proof
+      take a;
+      thus thesis by Input, Kept;
+    end;
+    thus thesis by Witness, BindingCommonDef;
+  end;
+  Grow: ((fol_natural(x) & a in x) implies binding_common(A, lib_adjoin(B, x)))
+  proof
+    assume Later: fol_natural(x) & a in x;
+    Left: ((binding_ceiling(A, a) & a in x) implies binding_ceiling(A, x))
+    proof
+      thus thesis by BindingSupplyRaise;
+    end;
+    Right: ((binding_ceiling(B, a) & a in x) implies binding_ceiling(B, x))
+    proof
+      thus thesis by BindingSupplyRaise;
+    end;
+    First: (binding_ceiling(A, x))
+    proof
+      thus thesis by Input, Later, Left;
+    end;
+    Second: (binding_ceiling(B, x))
+    proof
+      thus thesis by Input, Later, Right;
+    end;
+    Strict: (not x in x)
+    proof
+      Cycle: (x in x implies not x in x)
+      proof
+        assume Loop: x in x;
+        thus thesis by Loop, Later, FolNaturalDef;
+      end;
+      thus thesis by Cycle;
+    end;
+    Include: ((binding_ceiling(B, x) & (fol_natural(x) implies not x in x))
+      implies binding_ceiling(lib_adjoin(B, x), x))
+    proof
+      thus thesis by BindingSupplyInclude;
+    end;
+    Extended: (binding_ceiling(lib_adjoin(B, x), x))
+    proof
+      thus thesis by Second, Strict, Include;
+    end;
+    Witness: (ex b being set st fol_natural(b) & binding_ceiling(A, b) &
+      binding_ceiling(lib_adjoin(B, x), b))
+    proof
+      take x;
+      thus thesis by Later, First, Extended;
+    end;
+    thus thesis by Witness, BindingCommonDef;
+  end;
+  thus thesis by Stay, Grow;
+end;
+
+theorem BindingSupplyAdjoin:
+  for A, B, x being set st fol_set_members(B) & binding_common(A, B)
+  holds fol_set_members(lib_adjoin(B, x)) & binding_common(A, lib_adjoin(B, x))
+proof
+  let A, B, x be set;
+  assume Input: fol_set_members(B) & binding_common(A, B);
+  Members: (for p being object st p in lib_adjoin(B, x) holds ex y being set st p = y)
+  proof
+    let p be object;
+    assume Present: p in lib_adjoin(B, x);
+    Old: (p in B implies ex y being set st p = y)
+    proof
+      assume Key: p in B;
+      thus thesis by Key, Input, FolSetMembersDef;
+    end;
+    New: (p = x implies ex y being set st p = y)
+    proof
+      assume Same: p = x;
+      take x;
+      thus thesis by Same;
+    end;
+    thus thesis by Present, Old, New, LibAdjoinDef;
+  end;
+  Found: (ex a being set st a in lib_row_singleton(a) & fol_natural(a) &
+    binding_ceiling(A, a) & binding_ceiling(B, a))
+  proof
+    thus thesis by Input, BindingCommonDef, LibRowSingletonDef;
+  end;
+  Each: (for a being set st a in lib_row_singleton(a) holds
+    (fol_natural(a) & binding_ceiling(A, a) & binding_ceiling(B, a))
+      implies binding_common(A, lib_adjoin(B, x)))
+  proof
+    let a be set;
+    assume Guard: a in lib_row_singleton(a);
+    assume Old: fol_natural(a) & binding_ceiling(A, a) & binding_ceiling(B, a);
+    Choose: ((fol_natural(a) & binding_ceiling(A, a) & binding_ceiling(B, a))
+      implies binding_common(A, lib_adjoin(B, x)))
+    proof
+      thus thesis by BindingSupplyChoose;
+    end;
+    thus thesis by Old, Choose;
+  end;
+  Common: (binding_common(A, lib_adjoin(B, x)))
+  proof
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Members, Common, FolSetMembersDef;
+end;
+
+:: Adapt the exact image argument of #249. The stage carries no lookup
+:: invariant and no choice of a ceiling for more than one prefix at a time.
+definition
+  let A, R, j be set;
+  private pred BindingSupplyStageDef: binding_supply_stage(A, R, j) means
+    ex B being set st B in lib_row_singleton(B) & inc_image(R, j, B) &
+      fol_set_members(B) & binding_common(A, B);
+end;
+
+theorem BindingSupplyStart:
+  for A, R being set st binding_common(A, fol_zero) holds binding_supply_stage(A, R, fol_zero)
+proof
+  let A, R be set;
+  assume Common: binding_common(A, fol_zero);
+  Image: (inc_image(R, fol_zero, fol_zero))
+  proof
+    thus thesis by FolZeroDef, IncImageDef, IncListedDef;
+  end;
+  Stage: (ex B being set st B in lib_row_singleton(B) & inc_image(R, fol_zero, B) &
+    fol_set_members(B) & binding_common(A, B))
+  proof
+    take fol_zero;
+    thus thesis by Image, Common, LibRowSingletonDef, FolSetMembersDef, FolZeroDef;
+  end;
+  thus thesis by Stage, BindingSupplyStageDef;
+end;
+
+theorem BindingSupplyStageAtValue:
+  for A, R, m, j, k, a being set st binding_supply_stage(A, R, j) &
+    model_listing_row(R, m, j, a) & fol_successor(j, k)
+  holds binding_supply_stage(A, R, k)
+proof
+  let A, R, m, j, k, a be set;
+  assume Input: binding_supply_stage(A, R, j) & model_listing_row(R, m, j, a) &
+    fol_successor(j, k);
+  Stage: (binding_supply_stage(A, R, j))
+  proof
+    thus thesis by Input;
+  end;
+  Index: (fol_sequence(R, m) & j in m & fol_successor(j, k) & fol_value(R, j, a))
+  proof
+    Row: (model_listing_row(R, m, j, a) & fol_successor(j, k))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Row, ModelListingRowDef;
+  end;
+  Found: (ex B being set st B in lib_row_singleton(B) & inc_image(R, j, B) &
+    fol_set_members(B) & binding_common(A, B))
+  proof
+    thus thesis by Stage, BindingSupplyStageDef;
+  end;
+  Each: (for B being set st B in lib_row_singleton(B) holds
+    (inc_image(R, j, B) & fol_set_members(B) & binding_common(A, B)) implies binding_supply_stage(A, R, k))
+  proof
+    let B be set;
+    assume Guard: B in lib_row_singleton(B);
+    assume Prior: inc_image(R, j, B) & fol_set_members(B) & binding_common(A, B);
+    Before: (inc_image(R, j, B))
+    proof
+      thus thesis by Prior;
+    end;
+    Step: ((fol_sequence(R, m) & j in m & fol_successor(j, k) &
+      fol_value(R, j, a) & inc_image(R, j, B)) implies inc_image(R, k, lib_adjoin(B, a)))
+    proof
+      thus thesis by ModelListingStep;
+    end;
+    Range: (inc_image(R, k, lib_adjoin(B, a)))
+    proof
+      thus thesis by Index, Before, Step;
+    end;
+    Extend: ((fol_set_members(B) & binding_common(A, B)) implies
+      fol_set_members(lib_adjoin(B, a)) & binding_common(A, lib_adjoin(B, a)))
+    proof
+      thus thesis by BindingSupplyAdjoin;
+    end;
+    Output: (fol_set_members(lib_adjoin(B, a)) & binding_common(A, lib_adjoin(B, a)))
+    proof
+      thus thesis by Prior, Extend;
+    end;
+    Next: (ex C being set st C in lib_row_singleton(C) & inc_image(R, k, C) &
+      fol_set_members(C) & binding_common(A, C))
+    proof
+      take lib_adjoin(B, a);
+      thus thesis by Range, Output, LibRowSingletonDef;
+    end;
+    thus thesis by Next, BindingSupplyStageDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem BindingSupplyAdvance:
+  for A, R, m, j, k being set st binding_supply_stage(A, R, j) & fol_sequence(R, m) &
+    j in m & fol_successor(j, k) holds binding_supply_stage(A, R, k)
+proof
+  let A, R, m, j, k be set;
+  assume Input: binding_supply_stage(A, R, j) & fol_sequence(R, m) &
+    j in m & fol_successor(j, k);
+  Key: (fol_sequence(R, m) & j in m)
+  proof
+    thus thesis by Input;
+  end;
+  Step: (binding_supply_stage(A, R, j) & fol_successor(j, k))
+  proof
+    thus thesis by Input;
+  end;
+  Found: (ex a being set st a in lib_row_singleton(a) & fol_value(R, j, a))
+  proof
+    thus thesis by Key, FolSequenceDef, FolGraphDef, LibRowSingletonDef;
+  end;
+  Each: (for a being set st a in lib_row_singleton(a) holds
+    fol_value(R, j, a) implies binding_supply_stage(A, R, k))
+  proof
+    let a be set;
+    assume Guard: a in lib_row_singleton(a);
+    assume Hit: fol_value(R, j, a);
+    Row: (model_listing_row(R, m, j, a))
+    proof
+      thus thesis by Key, Hit, ModelListingRowDef;
+    end;
+    Grow: ((binding_supply_stage(A, R, j) & model_listing_row(R, m, j, a) &
+      fol_successor(j, k)) implies binding_supply_stage(A, R, k))
+    proof
+      thus thesis by BindingSupplyStageAtValue;
+    end;
+    Next: (ex i being set st i = k & binding_supply_stage(A, R, i))
+    proof
+      take k;
+      thus thesis by Step, Row, Grow;
+    end;
+    thus thesis by Next;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Separate only the missing lengths in the successor of m. This uses
+:: the bounded induction argument of #249, now for common ceilings.
+definition
+  let A, R, s be set;
+  private func BindingSupplyMissingDef: binding_supply_missing(A, R, s) -> set means
+    for p being object holds (p in it iff p in s &
+      (ex k being set st p = k & not binding_supply_stage(A, R, k)));
+end;
+
+theorem BindingSupplyAllStages:
+  for A, R, m being set st fol_sequence(R, m) & binding_common(A, fol_zero)
+  holds binding_supply_stage(A, R, m)
+proof
+  let A, R, m be set;
+  assume Input: fol_sequence(R, m) & binding_common(A, fol_zero);
+  Natural: (fol_natural(m))
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Make: (fol_natural(m) implies fol_successor(m, pilot_succ(m)))
+  proof
+    thus thesis by BridgeSuccessor;
+  end;
+  Next: (fol_successor(m, pilot_succ(m)))
+  proof
+    thus thesis by Natural, Make;
+  end;
+  Start: (binding_supply_stage(A, R, fol_zero))
+  proof
+    Base: (binding_common(A, fol_zero) implies binding_supply_stage(A, R, fol_zero))
+    proof
+      thus thesis by BindingSupplyStart;
+    end;
+    thus thesis by Input, Base;
+  end;
+  Zero: (not fol_zero in binding_supply_missing(A, R, pilot_succ(m)))
+  proof
+    thus thesis by Start, BindingSupplyMissingDef;
+  end;
+  Sub: (fol_subset(binding_supply_missing(A, R, pilot_succ(m)), pilot_succ(m)))
+  proof
+    thus thesis by BindingSupplyMissingDef, FolSubsetDef;
+  end;
+  Descent: (for k being set st k in binding_supply_missing(A, R, pilot_succ(m)) holds
+    for j being set st j in k holds (j in m & fol_successor(j, k)) implies
+      j in binding_supply_missing(A, R, pilot_succ(m)))
+  proof
+    let k be set;
+    assume Bad: k in binding_supply_missing(A, R, pilot_succ(m));
+    Missing: (not binding_supply_stage(A, R, k))
+    proof
+      thus thesis by Bad, BindingSupplyMissingDef;
+    end;
+    let j be set;
+    assume Earlier: j in k;
+    assume Step: j in m & fol_successor(j, k);
+    Grow: ((binding_supply_stage(A, R, j) & fol_sequence(R, m) & j in m &
+      fol_successor(j, k)) implies binding_supply_stage(A, R, k))
+    proof
+      thus thesis by BindingSupplyAdvance;
+    end;
+    Failure: (ex i being set st j = i & not binding_supply_stage(A, R, i))
+    proof
+      take j;
+      thus thesis by Input, Step, Missing, Grow;
+    end;
+    thus thesis by Step, Failure, PilotSuccDef, BindingSupplyMissingDef;
+  end;
+  Closed: (bridge_back(binding_supply_missing(A, R, pilot_succ(m)), m))
+  proof
+    thus thesis by Descent, BridgeBackDef;
+  end;
+  Stop: ((fol_successor(m, pilot_succ(m)) &
+    fol_subset(binding_supply_missing(A, R, pilot_succ(m)), pilot_succ(m)) &
+    not fol_zero in binding_supply_missing(A, R, pilot_succ(m)) &
+    bridge_back(binding_supply_missing(A, R, pilot_succ(m)), m)) implies
+      binding_supply_missing(A, R, pilot_succ(m)) = fol_zero)
+  proof
+    thus thesis by BridgeInduction;
+  end;
+  Empty: (binding_supply_missing(A, R, pilot_succ(m)) = fol_zero)
+  proof
+    thus thesis by Next, Sub, Zero, Closed, Stop;
+  end;
+  Failure: (not binding_supply_stage(A, R, m) implies m in fol_zero)
+  proof
+    assume Absent: not binding_supply_stage(A, R, m);
+    Witness: (ex i being set st m = i & not binding_supply_stage(A, R, i))
+    proof
+      take m;
+      thus thesis by Absent;
+    end;
+    Member: (m in binding_supply_missing(A, R, pilot_succ(m)))
+    proof
+      thus thesis by Witness, PilotSuccDef, BindingSupplyMissingDef;
+    end;
+    thus thesis by Member, Empty;
+  end;
+  thus thesis by Failure, FolZeroDef;
+end;
+
+theorem BindingSupplyFromListing:
+  for A, G, R, m being set st fol_finite(G) & inc_image(R, m, G) &
+    fol_sequence(R, m) & binding_common(A, fol_zero)
+  holds binding_common(A, G)
+proof
+  let A, G, R, m be set;
+  assume Input: fol_finite(G) & inc_image(R, m, G) &
+    fol_sequence(R, m) & binding_common(A, fol_zero);
+  Build: ((fol_sequence(R, m) & binding_common(A, fol_zero)) implies binding_supply_stage(A, R, m))
+  proof
+    thus thesis by BindingSupplyAllStages;
+  end;
+  Stage: (binding_supply_stage(A, R, m))
+  proof
+    thus thesis by Input, Build;
+  end;
+  Source: (fol_finite(G) & inc_image(R, m, G))
+  proof
+    thus thesis by Input;
+  end;
+  Sets: (fol_set_members(G))
+  proof
+    thus thesis by Source, FolFiniteDef;
+  end;
+  Found: (ex B being set st B in lib_row_singleton(B) & inc_image(R, m, B) &
+    fol_set_members(B) & binding_common(A, B))
+  proof
+    thus thesis by Stage, BindingSupplyStageDef;
+  end;
+  Each: (for B being set st B in lib_row_singleton(B) holds
+    (inc_image(R, m, B) & fol_set_members(B) & binding_common(A, B)) implies binding_common(A, G))
+  proof
+    let B be set;
+    assume Guard: B in lib_row_singleton(B);
+    assume Prior: inc_image(R, m, B) & fol_set_members(B) & binding_common(A, B);
+    Images: (inc_image(R, m, B) & inc_image(R, m, G) & fol_set_members(B))
+    proof
+      thus thesis by Prior, Source;
+    end;
+    Equal: ((fol_set_members(B) & fol_set_members(G) &
+      inc_image(R, m, B) & inc_image(R, m, G)) implies B = G)
+    proof
+      thus thesis by ModelListingEquality;
+    end;
+    Same: (B = G)
+    proof
+      thus thesis by Images, Sets, Equal;
+    end;
+    Target: (ex C being set st C = G & binding_common(A, C))
+    proof
+      take B;
+      thus thesis by Same, Prior;
+    end;
+    thus thesis by Target;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem BindingSupplyExtend:
+  for A, G being set st fol_finite(G) & binding_common(A, fol_zero) holds binding_common(A, G)
+proof
+  let A, G be set;
+  assume Input: fol_finite(G) & binding_common(A, fol_zero);
+  Finite: (fol_finite(G))
+  proof
+    thus thesis by Input;
+  end;
+  Listing: (ex R, m being set st R in lib_row_singleton(R) &
+    m in pilot_members(m, m) & fol_sequence(R, m) & inc_image(R, m, G))
+  proof
+    thus thesis by Finite, FolFiniteDef, LibRowSingletonDef, PilotMembersDef, IncImageDef, IncListedDef;
+  end;
+  Each: (for R being set st R in lib_row_singleton(R) holds
+    for m being set st m in pilot_members(m, m) holds
+      (fol_sequence(R, m) & inc_image(R, m, G)) implies binding_common(A, G))
+  proof
+    let R be set;
+    assume GraphGuard: R in lib_row_singleton(R);
+    let m be set;
+    assume LengthGuard: m in pilot_members(m, m);
+    assume Rows: fol_sequence(R, m) & inc_image(R, m, G);
+    Build: ((fol_finite(G) & inc_image(R, m, G) & fol_sequence(R, m) & binding_common(A, fol_zero))
+      implies binding_common(A, G))
+    proof
+      thus thesis by BindingSupplyFromListing;
+    end;
+    Witness: (ex C being set st C = G & binding_common(A, C))
+    proof
+      take G;
+      thus thesis by Input, Rows, Build;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Listing, Each;
+end;
+
+:: Apply the listing construction twice, first with no exclusions.
+theorem BindingSupplyFinite:
+  for A, G being set st fol_finite(A) & fol_finite(G) holds binding_common(A, G)
+proof
+  let A, G be set;
+  assume Input: fol_finite(A) & fol_finite(G);
+  Empty: (fol_sequence(fol_zero, fol_zero))
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Base: (ex a being set st fol_natural(a) & binding_ceiling(fol_zero, a) &
+    binding_ceiling(fol_zero, a))
+  proof
+    take fol_zero;
+    thus thesis by Empty, FolSequenceDef, BindingCeilingDef, FolZeroDef;
+  end;
+  Start: (binding_common(fol_zero, fol_zero))
+  proof
+    thus thesis by Base, BindingCommonDef;
+  end;
+  First: ((fol_finite(A) & binding_common(fol_zero, fol_zero)) implies binding_common(fol_zero, A))
+  proof
+    thus thesis by BindingSupplyExtend;
+  end;
+  One: (binding_common(fol_zero, A))
+  proof
+    thus thesis by Start, Input, First;
+  end;
+  Reverse: (binding_common(A, fol_zero))
+  proof
+    Found: (ex a being set st a in lib_row_singleton(a) & fol_natural(a) &
+      binding_ceiling(fol_zero, a) & binding_ceiling(A, a))
+    proof
+      thus thesis by One, BindingCommonDef, LibRowSingletonDef;
+    end;
+    Each: (for a being set st a in lib_row_singleton(a) holds
+      (fol_natural(a) & binding_ceiling(fol_zero, a) & binding_ceiling(A, a))
+        implies binding_common(A, fol_zero))
+    proof
+      let a be set;
+      assume Guard: a in lib_row_singleton(a);
+      assume Pair: fol_natural(a) & binding_ceiling(fol_zero, a) & binding_ceiling(A, a);
+      Witness: (ex b being set st fol_natural(b) & binding_ceiling(A, b) &
+        binding_ceiling(fol_zero, b))
+      proof
+        take a;
+        thus thesis by Pair;
+      end;
+      thus thesis by Witness, BindingCommonDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Second: ((fol_finite(G) & binding_common(A, fol_zero)) implies binding_common(A, G))
+  proof
+    thus thesis by BindingSupplyExtend;
+  end;
+  thus thesis by Input, Reverse, Second;
+end;
+
+:: A natural containing a cannot belong to a set with ceiling a.
+theorem BindingSupplyOutside:
+  for A, a, b being set st binding_ceiling(A, a) & fol_natural(b) & a in b
+  holds not b in A
+proof
+  let A, a, b be set;
+  assume Input: binding_ceiling(A, a) & fol_natural(b) & a in b;
+  Exclude: (b in A implies not a in b)
+  proof
+    assume Present: b in A;
+    thus thesis by Input, Present, BindingCeilingDef;
+  end;
+  Result: (ex x being set st x = b & not x in A)
+  proof
+    take b;
+    thus thesis by Input, Exclude;
+  end;
+  thus thesis by Result;
+end;
+
+:: The same ID avoids all nodes whose actual occurrence names lie in G.
+:: No set of nodes is supplied or required to be finite.
+definition
+  let G, b be set;
+  private pred BindingAvoidsDef: binding_avoids(G, b) means
+    for t being set st binding_inside(t, G) holds not fol_occurs(t, b);
+end;
+
+definition
+  let A, G be set;
+  private pred BindingSupplyDef: binding_supply(A, G) means
+    ex b being set st not b in A & fol_natural(b) & not b in G & binding_avoids(G, b);
+end;
+
+theorem BindingSupplySuccessor:
+  for A, G, a being set st fol_natural(a) & binding_ceiling(A, a) & binding_ceiling(G, a)
+  holds binding_supply(A, G)
+proof
+  let A, G, a be set;
+  assume Input: fol_natural(a) & binding_ceiling(A, a) & binding_ceiling(G, a);
+  Make: (fol_natural(a) implies fol_successor(a, pilot_succ(a)))
+  proof
+    thus thesis by BridgeSuccessor;
+  end;
+  Next: (fol_successor(a, pilot_succ(a)))
+  proof
+    thus thesis by Input, Make;
+  end;
+  Candidate: (fol_natural(pilot_succ(a)) & a in pilot_succ(a))
+  proof
+    thus thesis by Next, FolSuccessorDef, PilotSuccDef;
+  end;
+  Left: ((binding_ceiling(A, a) & fol_natural(pilot_succ(a)) & a in pilot_succ(a))
+    implies not pilot_succ(a) in A)
+  proof
+    thus thesis by BindingSupplyOutside;
+  end;
+  Right: ((binding_ceiling(G, a) & fol_natural(pilot_succ(a)) & a in pilot_succ(a))
+    implies not pilot_succ(a) in G)
+  proof
+    thus thesis by BindingSupplyOutside;
+  end;
+  Reserved: (not pilot_succ(a) in A)
+  proof
+    thus thesis by Input, Candidate, Left;
+  end;
+  Outside: (not pilot_succ(a) in G)
+  proof
+    thus thesis by Input, Candidate, Right;
+  end;
+  Nodes: (for t being set st binding_inside(t, G) holds not fol_occurs(t, pilot_succ(a)))
+  proof
+    let t be set;
+    assume Cover: binding_inside(t, G);
+    Applies: (binding_inside(t, G) & (fol_occurs(t, pilot_succ(a)) implies pilot_succ(a) in G))
+    proof
+      thus thesis by Cover, BindingInsideDef;
+    end;
+    thus thesis by Outside, Applies;
+  end;
+  Avoids: (binding_avoids(G, pilot_succ(a)))
+  proof
+    thus thesis by Nodes, BindingAvoidsDef;
+  end;
+  Witness: (ex b being set st not b in A & fol_natural(b) & not b in G & binding_avoids(G, b))
+  proof
+    take pilot_succ(a);
+    thus thesis by Reserved, Candidate, Outside, Avoids;
+  end;
+  thus thesis by Witness, BindingSupplyDef;
+end;
+
+theorem BindingSupplyExists:
+  for A, G being set st fol_finite(A) & fol_finite(G) holds
+    ex b being set st not b in A & fol_natural(b) & not b in G &
+      (for t being set st binding_inside(t, G) holds not fol_occurs(t, b))
+proof
+  let A, G be set;
+  assume Input: fol_finite(A) & fol_finite(G);
+  Build: ((fol_finite(A) & fol_finite(G)) implies binding_common(A, G))
+  proof
+    thus thesis by BindingSupplyFinite;
+  end;
+  Common: (binding_common(A, G))
+  proof
+    thus thesis by Input, Build;
+  end;
+  Found: (ex a being set st a in lib_row_singleton(a) & fol_natural(a) &
+    binding_ceiling(A, a) & binding_ceiling(G, a))
+  proof
+    thus thesis by Common, BindingCommonDef, LibRowSingletonDef;
+  end;
+  Each: (for a being set st a in lib_row_singleton(a) holds
+    (fol_natural(a) & binding_ceiling(A, a) & binding_ceiling(G, a)) implies binding_supply(A, G))
+  proof
+    let a be set;
+    assume Guard: a in lib_row_singleton(a);
+    assume Bound: fol_natural(a) & binding_ceiling(A, a) & binding_ceiling(G, a);
+    Apply: ((fol_natural(a) & binding_ceiling(A, a) & binding_ceiling(G, a))
+      implies binding_supply(A, G))
+    proof
+      thus thesis by BindingSupplySuccessor;
+    end;
+    Result: (ex B being set st B = A & binding_supply(B, G))
+    proof
+      take A;
+      thus thesis by Bound, Apply;
+    end;
+    thus thesis by Result;
+  end;
+  Supply: (binding_supply(A, G))
+  proof
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Supply, BindingSupplyDef, BindingAvoidsDef;
+end;
+
+:: Occurrence paths. X is an arbitrary set of nodes, with no listing.
+definition
+  let X be set;
+  private pred BindingClosedDef: binding_closed(X) means
+    for v, w being set st v in X & fol_child(v, w) holds w in X;
+end;
+
+definition
+  let X, D, i be set;
+  private pred BindingMarkedDef: binding_marked(X, D, i) means
+    ex v being set st v in X & fol_value(D, i, v);
+end;
+
+:: At a position in the domain, every read agrees with the marked read.
+theorem BindingMarkedRead:
+  for X, D, m, i, v being set st fol_sequence(D, m) & i in m &
+    binding_marked(X, D, i) & fol_value(D, i, v) holds v in X
+proof
+  let X, D, m, i, v be set;
+  assume Input: fol_sequence(D, m) & i in m & binding_marked(X, D, i) & fol_value(D, i, v);
+  Found: (ex u being set st u in X & fol_value(D, i, u))
+  proof
+    thus thesis by Input, BindingMarkedDef;
+  end;
+  Each: (for u being set st u in X holds fol_value(D, i, u) implies v in X)
+  proof
+    let u be set;
+    assume Member: u in X;
+    assume Other: fol_value(D, i, u);
+    Same: (v = u)
+    proof
+      thus thesis by Input, Other, FolSequenceDef, FolGraphDef;
+    end;
+    Witness: (ex y being set st y = v & y in X)
+    proof
+      take u;
+      thus thesis by Member, Same;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Found, Each;
+end;
+
+definition
+  let D, i, j, v, w be set;
+  private pred BindingEdgeDef: binding_edge(D, i, j, v, w) means
+    fol_successor(i, j) & fol_value(D, i, v) & fol_value(D, j, w) & fol_child(v, w);
+end;
+
+definition
+  let X, D, m, i be set;
+  private pred BindingPositionDef: binding_position(X, D, m, i) means
+    fol_sequence(D, m) & i in m & binding_marked(X, D, i);
+end;
+
+:: A step in the path and the induction step may name the successor differently.
+theorem BindingMarkedEdge:
+  for X, D, m, i, j, r, v, w being set st binding_closed(X) & binding_position(X, D, m, i) &
+    fol_successor(i, j) & binding_edge(D, i, r, v, w)
+  holds binding_marked(X, D, j)
+proof
+  let X, D, m, i, j, r, v, w be set;
+  assume Input: binding_closed(X) & binding_position(X, D, m, i) &
+    fol_successor(i, j) & binding_edge(D, i, r, v, w);
+  Row: (fol_sequence(D, m) & i in m & binding_marked(X, D, i))
+  proof
+    thus thesis by Input, BindingPositionDef;
+  end;
+  Step: (fol_successor(i, j) & binding_edge(D, i, r, v, w))
+  proof
+    thus thesis by Input;
+  end;
+  Closed: (binding_closed(X))
+  proof
+    thus thesis by Input;
+  end;
+  Ends: (fol_value(D, i, v) & fol_value(D, r, w) & fol_child(v, w))
+  proof
+    thus thesis by Step, BindingEdgeDef;
+  end;
+  Read: ((fol_sequence(D, m) & i in m & binding_marked(X, D, i) & fol_value(D, i, v))
+    implies v in X)
+  proof
+    thus thesis by BindingMarkedRead;
+  end;
+  Present: (v in X)
+  proof
+    Left: (fol_value(D, i, v))
+    proof
+      thus thesis by Ends;
+    end;
+    thus thesis by Row, Left, Read;
+  end;
+  Apply: (binding_closed(X) & ((v in X & fol_child(v, w)) implies w in X))
+  proof
+    thus thesis by Closed, BindingClosedDef;
+  end;
+  Child: (w in X)
+  proof
+    thus thesis by Present, Ends, Apply;
+  end;
+  Steps: (fol_successor(i, r) & fol_successor(i, j))
+  proof
+    thus thesis by Step, BindingEdgeDef;
+  end;
+  Unique: ((fol_successor(i, r) & fol_successor(i, j)) implies r = j)
+  proof
+    thus thesis by PlanSuccessorUnique;
+  end;
+  Same: (r = j)
+  proof
+    thus thesis by Steps, Unique;
+  end;
+  Found: (ex y being set st y in X & fol_value(D, j, y))
+  proof
+    take w;
+    thus thesis by Child, Ends, Same;
+  end;
+  thus thesis by Found, BindingMarkedDef;
+end;
+
+theorem BindingMarkedAdvance:
+  for X, D, k, m, t, x, i, j being set st binding_closed(X) & binding_path(D, k, m, t, x) &
+    i in k & fol_successor(i, j) & binding_marked(X, D, i) holds binding_marked(X, D, j)
+proof
+  let X, D, k, m, t, x, i, j be set;
+  assume Input: binding_closed(X) & binding_path(D, k, m, t, x) & i in k &
+    fol_successor(i, j) & binding_marked(X, D, i);
+  Path: (binding_path(D, k, m, t, x) & i in k)
+  proof
+    thus thesis by Input;
+  end;
+  Step: (binding_closed(X) & fol_successor(i, j))
+  proof
+    thus thesis by Input;
+  end;
+  Marked: (binding_marked(X, D, i))
+  proof
+    thus thesis by Input;
+  end;
+  Trace: (fol_successor(k, m) & fol_sequence(D, m))
+  proof
+    thus thesis by Path, BindingPathDef;
+  end;
+  Key: (i in m)
+  proof
+    Law: (i in m iff i in k or i = k)
+    proof
+      thus thesis by Trace, FolSuccessorDef;
+    end;
+    thus thesis by Path, Law;
+  end;
+  Position: (binding_position(X, D, m, i))
+  proof
+    thus thesis by Trace, Key, Marked, BindingPositionDef;
+  end;
+  Edge: (ex r, v, w being set st fol_successor(i, r) & fol_value(D, i, v) &
+    fol_value(D, r, w) & fol_child(v, w))
+  proof
+    thus thesis by Path, BindingPathDef;
+  end;
+  Found: (ex r, v, w being set st r in lib_row_singleton(r) & v in lib_members(v, v) &
+    w in lib_members(w, fol_zero) & binding_edge(D, i, r, v, w))
+  proof
+    thus thesis by Edge, BindingEdgeDef, LibRowSingletonDef, LibMembersDef;
+  end;
+  Each: (for r being set st r in lib_row_singleton(r) holds
+    for v being set st v in lib_members(v, v) holds
+    for w being set st w in lib_members(w, fol_zero) holds
+      binding_edge(D, i, r, v, w) implies binding_marked(X, D, j))
+  proof
+    let r be set;
+    assume Next: r in lib_row_singleton(r);
+    let v be set;
+    assume Parent: v in lib_members(v, v);
+    let w be set;
+    assume Child: w in lib_members(w, fol_zero);
+    assume Link: binding_edge(D, i, r, v, w);
+    Advance: ((binding_closed(X) & binding_position(X, D, m, i) & fol_successor(i, j) &
+      binding_edge(D, i, r, v, w)) implies binding_marked(X, D, j))
+    proof
+      thus thesis by BindingMarkedEdge;
+    end;
+    Witness: (ex p being set st p = j & binding_marked(X, D, p))
+    proof
+      take j;
+      thus thesis by Step, Position, Link, Advance;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Found, Each;
+end;
+
+definition
+  let X, D, m be set;
+  private func BindingUnmarkedDef: binding_unmarked(X, D, m) -> set means
+    for p being object holds (p in it iff p in m &
+      (ex j being set st p = j & not binding_marked(X, D, j)));
+end;
+
+:: Induct on the supplied path itself, up to and including its last read.
+theorem BindingPathClosed:
+  for X, D, k, m, t, x being set st binding_closed(X) & t in X &
+    binding_path(D, k, m, t, x) holds x in X
+proof
+  let X, D, k, m, t, x be set;
+  assume Input: binding_closed(X) & t in X & binding_path(D, k, m, t, x);
+  Path: (binding_closed(X) & binding_path(D, k, m, t, x))
+  proof
+    thus thesis by Input;
+  end;
+  Next: (fol_successor(k, m))
+  proof
+    thus thesis by Path, BindingPathDef;
+  end;
+  Key: (k in m)
+  proof
+    Law: (k in m iff k in k or k = k)
+    proof
+      thus thesis by Next, FolSuccessorDef;
+    end;
+    thus thesis by Law;
+  end;
+  Start: (ex v being set st v in X & fol_value(D, fol_zero, v))
+  proof
+    take t;
+    thus thesis by Input, BindingPathDef;
+  end;
+  First: (binding_marked(X, D, fol_zero))
+  proof
+    thus thesis by Start, BindingMarkedDef;
+  end;
+  Zero: (not fol_zero in binding_unmarked(X, D, m))
+  proof
+    thus thesis by First, BindingUnmarkedDef;
+  end;
+  Sub: (fol_subset(binding_unmarked(X, D, m), m))
+  proof
+    thus thesis by BindingUnmarkedDef, FolSubsetDef;
+  end;
+  Descent: (for j being set st j in binding_unmarked(X, D, m) holds
+    for i being set st i in j holds (i in k & fol_successor(i, j)) implies
+      i in binding_unmarked(X, D, m))
+  proof
+    let j be set;
+    assume Bad: j in binding_unmarked(X, D, m);
+    Missing: (not binding_marked(X, D, j))
+    proof
+      thus thesis by Bad, BindingUnmarkedDef;
+    end;
+    let i be set;
+    assume Earlier: i in j;
+    assume Step: i in k & fol_successor(i, j);
+    Grow: ((binding_closed(X) & binding_path(D, k, m, t, x) & i in k &
+      fol_successor(i, j) & binding_marked(X, D, i)) implies binding_marked(X, D, j))
+    proof
+      thus thesis by BindingMarkedAdvance;
+    end;
+    Failure: (ex h being set st i = h & not binding_marked(X, D, h))
+    proof
+      take i;
+      thus thesis by Path, Step, Missing, Grow;
+    end;
+    Law: (i in m iff i in k or i = k)
+    proof
+      thus thesis by Next, FolSuccessorDef;
+    end;
+    Domain: (i in m)
+    proof
+      thus thesis by Law, Step;
+    end;
+    thus thesis by Domain, Failure, BindingUnmarkedDef;
+  end;
+  Closed: (bridge_back(binding_unmarked(X, D, m), k))
+  proof
+    thus thesis by Descent, BridgeBackDef;
+  end;
+  Stop: ((fol_successor(k, m) & fol_subset(binding_unmarked(X, D, m), m) &
+    not fol_zero in binding_unmarked(X, D, m) & bridge_back(binding_unmarked(X, D, m), k))
+      implies binding_unmarked(X, D, m) = fol_zero)
+  proof
+    thus thesis by BridgeInduction;
+  end;
+  Empty: (binding_unmarked(X, D, m) = fol_zero)
+  proof
+    thus thesis by Next, Sub, Zero, Closed, Stop;
+  end;
+  Failure: (not binding_marked(X, D, k) implies k in fol_zero)
+  proof
+    assume Absent: not binding_marked(X, D, k);
+    Witness: (ex i being set st k = i & not binding_marked(X, D, i))
+    proof
+      take k;
+      thus thesis by Absent;
+    end;
+    Member: (k in binding_unmarked(X, D, m))
+    proof
+      thus thesis by Witness, Key, BindingUnmarkedDef;
+    end;
+    thus thesis by Member, Empty;
+  end;
+  Marked: (binding_marked(X, D, k))
+  proof
+    thus thesis by Failure, FolZeroDef;
+  end;
+  Last: (fol_sequence(D, m) & fol_value(D, k, x))
+  proof
+    thus thesis by Path, BindingPathDef;
+  end;
+  Read: ((fol_sequence(D, m) & k in m & binding_marked(X, D, k) & fol_value(D, k, x))
+    implies x in X)
+  proof
+    thus thesis by BindingMarkedRead;
+  end;
+  thus thesis by Last, Key, Marked, Read;
+end;
+
+theorem BindingOccurrenceClosed:
+  for X, t, a being set st t in X & binding_closed(X) & fol_occurs(t, a)
+  holds fol_free(a) in X
+proof
+  let X, t, a be set;
+  assume Input: t in X & binding_closed(X) & fol_occurs(t, a);
+  Source: (t in X & binding_closed(X))
+  proof
+    thus thesis by Input;
+  end;
+  Occurs: (fol_occurs(t, a))
+  proof
+    thus thesis by Input;
+  end;
+  Found: (ex D, k, m being set st D in lib_row_singleton(D) & k in lib_members(k, k) &
+    m in lib_members(m, fol_zero) & binding_path(D, k, m, t, fol_free(a)))
+  proof
+    thus thesis by Occurs, FolOccursDef, BindingPathDef, LibRowSingletonDef, LibMembersDef;
+  end;
+  Each: (for D being set st D in lib_row_singleton(D) holds
+    for k being set st k in lib_members(k, k) holds
+    for m being set st m in lib_members(m, fol_zero) holds
+      binding_path(D, k, m, t, fol_free(a)) implies fol_free(a) in X)
+  proof
+    let D be set;
+    assume Trace: D in lib_row_singleton(D);
+    let k be set;
+    assume Last: k in lib_members(k, k);
+    let m be set;
+    assume Length: m in lib_members(m, fol_zero);
+    assume Data: binding_path(D, k, m, t, fol_free(a));
+    Apply: ((binding_closed(X) & t in X & binding_path(D, k, m, t, fol_free(a)))
+      implies fol_free(a) in X)
+    proof
+      thus thesis by BindingPathClosed;
+    end;
+    Witness: (ex v being set st v = fol_free(a) & v in X)
+    proof
+      take fol_free(a);
+      thus thesis by Source, Data, Apply;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Found, Each;
+end;
