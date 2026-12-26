@@ -1,0 +1,703 @@
+:: ASSURE-06/v1 (#39), SRC-03/v1. Linked comparison after #242.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec. See registration_closure.md.
+:: W, p (set), q (object) and the instance relation J stay fixed.
+:: Express the built-in rule by its singleton requirement.
+definition
+  let W, p, q, J, A, b be set;
+  private pred RegRuleDef: reg_rule(W, p, q, J, A, b) means
+    (ex t being set st t in W & b = typ_fact(t, typ_positive(q)) &
+      A = lib_row_singleton(typ_fact(t, typ_positive(p)))) or
+    fol_pair(A, b) in J;
+end;
+
+definition
+  let W, p, q, J, F, b be set;
+  private pred RegInferDef: reg_infer(W, p, q, J, F, b) means
+    ex A being set st reg_rule(W, p, q, J, A, b) & fol_subset(A, F);
+end;
+
+definition
+  let W, p, q, J, F, H be set;
+  private pred RegStepDef: reg_step(W, p, q, J, F, H) means
+    fol_set_members(F) & fol_set_members(H) &
+    (for b being set holds (b in H iff b in F or reg_infer(W, p, q, J, F, b)));
+end;
+
+theorem RegWidenRequirement:
+  for t, p, F being set holds
+    (fol_subset(lib_row_singleton(typ_fact(t, typ_positive(p))), F) iff
+      typ_fact(t, typ_positive(p)) in F)
+proof
+  let t, p, F be set;
+  Single: (for a being set holds (fol_subset(lib_row_singleton(a), F) iff a in F))
+  proof
+    let a be set;
+    Forward: (fol_subset(lib_row_singleton(a), F) implies a in F)
+    proof
+      assume Part: fol_subset(lib_row_singleton(a), F);
+      Member: (a in lib_row_singleton(a))
+      proof
+        thus thesis by LibRowSingletonDef;
+      end;
+      thus thesis by Part, Member, FolSubsetDef;
+    end;
+    Back: (a in F implies fol_subset(lib_row_singleton(a), F))
+    proof
+      assume Member: a in F;
+      Each: (for x being object st x in lib_row_singleton(a) holds x in F)
+      proof
+        let x be object;
+        assume InSet: x in lib_row_singleton(a);
+        Same: (x = a)
+        proof
+          thus thesis by InSet, LibRowSingletonDef;
+        end;
+        thus thesis by Same, Member;
+      end;
+      thus thesis by Each, FolSubsetDef;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  Fact: (ex a being set st a = typ_fact(t, typ_positive(p)) &
+    (fol_subset(lib_row_singleton(a), F) iff a in F))
+  proof
+    take typ_fact(t, typ_positive(p));
+    thus thesis by Single;
+  end;
+  thus thesis by Fact;
+end;
+
+:: Both kinds of rule keep exactly the same requirement and conclusion.
+theorem RegInferTransfer:
+  for W, p, q, J, F, K, b being set st fol_subset(F, K) & reg_infer(W, p, q, J, F, b)
+  holds reg_infer(W, p, q, J, K, b)
+proof
+  let W, p, q, J, F, K, b be set;
+  assume Input: fol_subset(F, K) & reg_infer(W, p, q, J, F, b);
+  Part: (fol_subset(F, K))
+  proof
+    thus thesis by Input;
+  end;
+  Old: (reg_infer(W, p, q, J, F, b))
+  proof
+    thus thesis by Input;
+  end;
+  Found: (ex A being set st A in lib_row_singleton(A) &
+    reg_rule(W, p, q, J, A, b) & fol_subset(A, F))
+  proof
+    thus thesis by Old, RegInferDef, LibRowSingletonDef;
+  end;
+  Each: (for A being set st A in lib_row_singleton(A) holds
+    (reg_rule(W, p, q, J, A, b) & fol_subset(A, F)) implies reg_infer(W, p, q, J, K, b))
+  proof
+    let A be set;
+    assume Guard: A in lib_row_singleton(A);
+    assume Rule: reg_rule(W, p, q, J, A, b) & fol_subset(A, F);
+    Included: (fol_subset(A, K))
+    proof
+      thus thesis by Rule, Part, FolSubsetDef;
+    end;
+    Witness: (ex B being set st reg_rule(W, p, q, J, B, b) & fol_subset(B, K))
+    proof
+      take A;
+      thus thesis by Rule, Included;
+    end;
+    thus thesis by Witness, RegInferDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem RegStepInflation:
+  for W, p, q, J, F, H being set st reg_step(W, p, q, J, F, H) holds fol_subset(F, H)
+proof
+  let W, p, q, J, F, H be set;
+  assume Step: reg_step(W, p, q, J, F, H);
+  Members: (fol_set_members(F))
+  proof
+    thus thesis by Step, RegStepDef;
+  end;
+  Each: (for b being set st b in F holds b in H)
+  proof
+    let b be set;
+    assume Old: b in F;
+    Exact: (fol_set_members(F) & fol_set_members(H) &
+      (b in H iff b in F or reg_infer(W, p, q, J, F, b)))
+    proof
+      thus thesis by Step, RegStepDef;
+    end;
+    thus thesis by Old, Exact;
+  end;
+  All: (for x being object st x in F holds x in H)
+  proof
+    let x be object;
+    assume Old: x in F;
+    Fact: (ex b being set st x = b & b in F)
+    proof
+      thus thesis by Members, Old, FolSetMembersDef;
+    end;
+    thus thesis by Fact, Each;
+  end;
+  Result: (ex B being set st B = F & fol_subset(B, H))
+  proof
+    take F;
+    thus thesis by All, FolSubsetDef;
+  end;
+  thus thesis by Result;
+end;
+
+theorem RegStepInflationaryMonotone:
+  for W, p, q, J, F, H, K, L being set st
+    reg_step(W, p, q, J, F, H) & reg_step(W, p, q, J, K, L) &
+    fol_subset(F, K) holds fol_subset(F, H) & fol_subset(H, L)
+proof
+  let W, p, q, J, F, H, K, L be set;
+  assume Input: reg_step(W, p, q, J, F, H) & reg_step(W, p, q, J, K, L) &
+    fol_subset(F, K);
+  Left: (reg_step(W, p, q, J, F, H))
+  proof
+    thus thesis by Input;
+  end;
+  Right: (reg_step(W, p, q, J, K, L))
+  proof
+    thus thesis by Input;
+  end;
+  Part: (fol_subset(F, K))
+  proof
+    thus thesis by Input;
+  end;
+  Members: (fol_set_members(H))
+  proof
+    thus thesis by Left, RegStepDef;
+  end;
+  Each: (for b being set st b in H holds b in L)
+  proof
+    let b be set;
+    assume Output: b in H;
+    From: (fol_set_members(F) & fol_set_members(H) &
+      (b in H iff b in F or reg_infer(W, p, q, J, F, b)))
+    proof
+      thus thesis by Left, RegStepDef;
+    end;
+    Cases: (b in F or reg_infer(W, p, q, J, F, b))
+    proof
+      thus thesis by Output, From;
+    end;
+    Keep: (b in F implies b in K)
+    proof
+      thus thesis by Part, FolSubsetDef;
+    end;
+    Transfer: ((fol_subset(F, K) & reg_infer(W, p, q, J, F, b))
+      implies reg_infer(W, p, q, J, K, b))
+    proof
+      thus thesis by RegInferTransfer;
+    end;
+    New: (b in K or reg_infer(W, p, q, J, K, b))
+    proof
+      thus thesis by Cases, Keep, Part, Transfer;
+    end;
+    Exact: (fol_set_members(K) & fol_set_members(L) &
+      (b in L iff b in K or reg_infer(W, p, q, J, K, b)))
+    proof
+      thus thesis by Right, RegStepDef;
+    end;
+    thus thesis by New, Exact;
+  end;
+  All: (for x being object st x in H holds x in L)
+  proof
+    let x be object;
+    assume Output: x in H;
+    Fact: (ex b being set st x = b & b in H)
+    proof
+      thus thesis by Members, Output, FolSetMembersDef;
+    end;
+    thus thesis by Fact, Each;
+  end;
+  Monotone: (ex B being set st B = H & fol_subset(B, L))
+  proof
+    take H;
+    thus thesis by All, FolSubsetDef;
+  end;
+  Inflate: (reg_step(W, p, q, J, F, H) implies fol_subset(F, H))
+  proof
+    thus thesis by RegStepInflation;
+  end;
+  thus thesis by Left, Inflate, Monotone;
+end;
+
+:: Keep the successor and both reads together with their actual step.
+definition
+  let W, p, q, J, D, i, j, B, C be set;
+  private pred RegRoundDef: reg_round(W, p, q, J, D, i, j, B, C) means
+    fol_successor(i, j) & fol_value(D, i, B) & fol_value(D, j, C) &
+    reg_step(W, p, q, J, B, C);
+end;
+
+definition
+  let W, p, q, J, D, i be set;
+  private pred RegNextDef: reg_next(W, p, q, J, D, i) means
+    ex j, B, C being set st reg_round(W, p, q, J, D, i, j, B, C);
+end;
+
+definition
+  let W, p, q, J, F, D, k, s be set;
+  private pred RegRunDef: reg_run(W, p, q, J, F, D, k, s) means
+    fol_successor(k, s) & fol_sequence(D, s) &
+    fol_value(D, fol_zero, F) & fol_set_members(F) &
+    (for i being set st i in k holds reg_next(W, p, q, J, D, i));
+end;
+
+:: Inclusion is derived, including when a round makes no change.
+theorem RegRunChain:
+  for W, p, q, J, F, D, k, s being set st reg_run(W, p, q, J, F, D, k, s)
+  holds reg_chain(D, k, s)
+proof
+  let W, p, q, J, F, D, k, s be set;
+  assume Run: reg_run(W, p, q, J, F, D, k, s);
+  Length: (fol_successor(k, s) & fol_sequence(D, s))
+  proof
+    thus thesis by Run, RegRunDef;
+  end;
+  Edges: (for i being set st i in k holds reg_edge(D, i))
+  proof
+    let i be set;
+    assume Key: i in k;
+    Next: (reg_next(W, p, q, J, D, i))
+    proof
+      thus thesis by Run, Key, RegRunDef;
+    end;
+    Found: (ex j, B, C being set st j in lib_row_singleton(j) & B in pilot_members(B, B) &
+      C in pilot_succ(C) & reg_round(W, p, q, J, D, i, j, B, C))
+    proof
+      thus thesis by Next, RegNextDef, LibRowSingletonDef, PilotMembersDef, PilotSuccDef;
+    end;
+    Each: (for j being set st j in lib_row_singleton(j) holds
+      for B being set st B in pilot_members(B, B) holds
+      for C being set st C in pilot_succ(C) holds
+        reg_round(W, p, q, J, D, i, j, B, C) implies reg_edge(D, i))
+    proof
+      let j be set;
+      assume Index: j in lib_row_singleton(j);
+      let B be set;
+      assume Old: B in pilot_members(B, B);
+      let C be set;
+      assume New: C in pilot_succ(C);
+      assume Row: reg_round(W, p, q, J, D, i, j, B, C);
+      Step: (reg_step(W, p, q, J, B, C))
+      proof
+        thus thesis by Row, RegRoundDef;
+      end;
+      Inflate: (reg_step(W, p, q, J, B, C) implies fol_subset(B, C))
+      proof
+        thus thesis by RegStepInflation;
+      end;
+      Included: (fol_subset(B, C))
+      proof
+        thus thesis by Step, Inflate;
+      end;
+      Rise: (ex h, X, Y being set st reg_rise(D, i, h, X, Y))
+      proof
+        take j, B, C;
+        thus thesis by Row, Included, RegRoundDef, RegRiseDef;
+      end;
+      thus thesis by Rise, RegEdgeDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Length, Edges, RegChainDef;
+end;
+
+:: Membership in #238's bounded set of good keys survives this round.
+theorem RegFixedPreserves:
+  for W, p, q, J, D, s, K, i, r being set st
+    fol_sequence(D, s) & reg_next(W, p, q, J, D, i) & reg_step(W, p, q, J, K, K) &
+    fol_successor(i, r) & i in reg_inside(D, s, K) holds r in reg_inside(D, s, K)
+proof
+  let W, p, q, J, D, s, K, i, r be set;
+  assume Input: fol_sequence(D, s) & reg_next(W, p, q, J, D, i) & reg_step(W, p, q, J, K, K) &
+    fol_successor(i, r) & i in reg_inside(D, s, K);
+  Next: (reg_next(W, p, q, J, D, i))
+  proof
+    thus thesis by Input;
+  end;
+  Fixed: (reg_step(W, p, q, J, K, K))
+  proof
+    thus thesis by Input;
+  end;
+  Prior: (fol_sequence(D, s) & i in reg_inside(D, s, K))
+  proof
+    thus thesis by Input;
+  end;
+  Found: (ex j, B, C being set st j in lib_row_singleton(j) & B in pilot_members(B, B) &
+    C in pilot_succ(C) & reg_round(W, p, q, J, D, i, j, B, C))
+  proof
+    thus thesis by Next, RegNextDef, LibRowSingletonDef, PilotMembersDef, PilotSuccDef;
+  end;
+  Each: (for j being set st j in lib_row_singleton(j) holds
+    for B being set st B in pilot_members(B, B) holds
+    for C being set st C in pilot_succ(C) holds
+      reg_round(W, p, q, J, D, i, j, B, C) implies r in reg_inside(D, s, K))
+  proof
+    let j be set;
+    assume Index: j in lib_row_singleton(j);
+    let B be set;
+    assume Old: B in pilot_members(B, B);
+    let C be set;
+    assume New: C in pilot_succ(C);
+    assume Row: reg_round(W, p, q, J, D, i, j, B, C);
+    Reads: (fol_value(D, i, B) & fol_value(D, j, C))
+    proof
+      thus thesis by Row, RegRoundDef;
+    end;
+    Left: ((fol_sequence(D, s) & fol_value(D, i, B)) implies
+      (i in reg_inside(D, s, K) iff fol_subset(B, K)))
+    proof
+      thus thesis by RegInsideAt;
+    end;
+    Before: (fol_subset(B, K))
+    proof
+      thus thesis by Prior, Reads, Left;
+    end;
+    Step: (reg_step(W, p, q, J, B, C))
+    proof
+      thus thesis by Row, RegRoundDef;
+    end;
+    Transfer: ((reg_step(W, p, q, J, B, C) & reg_step(W, p, q, J, K, K) &
+      fol_subset(B, K)) implies fol_subset(B, C) & fol_subset(C, K))
+    proof
+      thus thesis by RegStepInflationaryMonotone;
+    end;
+    After: (fol_subset(B, C) & fol_subset(C, K))
+    proof
+      thus thesis by Step, Fixed, Before, Transfer;
+    end;
+    Right: ((fol_sequence(D, s) & fol_value(D, j, C)) implies
+      (j in reg_inside(D, s, K) iff fol_subset(C, K)))
+    proof
+      thus thesis by RegInsideAt;
+    end;
+    Bound: (fol_subset(C, K))
+    proof
+      thus thesis by After;
+    end;
+    Read: (fol_sequence(D, s) & fol_value(D, j, C))
+    proof
+      thus thesis by Prior, Reads;
+    end;
+    Inside: (j in reg_inside(D, s, K))
+    proof
+      thus thesis by Read, Bound, Right;
+    end;
+    Target: (fol_successor(i, r))
+    proof
+      thus thesis by Input;
+    end;
+    Both: (fol_successor(i, j) & fol_successor(i, r))
+    proof
+      thus thesis by Target, Row, RegRoundDef;
+    end;
+    Unique: ((fol_successor(i, j) & fol_successor(i, r)) implies j = r)
+    proof
+      thus thesis by PlanSuccessorUnique;
+    end;
+    Same: (ex h being set st h = j & h = r)
+    proof
+      take j;
+      thus thesis by Both, Unique;
+    end;
+    thus thesis by Inside, Same;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Even an unfinished run is bounded by every fixed point above the seed.
+theorem RegRunLeast:
+  for W, p, q, J, F, D, k, s, H, K being set st
+    reg_run(W, p, q, J, F, D, k, s) & fol_value(D, k, H) &
+    fol_subset(F, K) & reg_step(W, p, q, J, K, K) holds fol_subset(H, K)
+proof
+  let W, p, q, J, F, D, k, s, H, K be set;
+  assume Input: reg_run(W, p, q, J, F, D, k, s) & fol_value(D, k, H) &
+    fol_subset(F, K) & reg_step(W, p, q, J, K, K);
+  Run: (reg_run(W, p, q, J, F, D, k, s))
+  proof
+    thus thesis by Input;
+  end;
+  Project: (reg_run(W, p, q, J, F, D, k, s) implies reg_chain(D, k, s))
+  proof
+    thus thesis by RegRunChain;
+  end;
+  Chain: (reg_chain(D, k, s))
+  proof
+    thus thesis by Run, Project;
+  end;
+  Seed: (fol_value(D, fol_zero, F))
+  proof
+    thus thesis by Run, RegRunDef;
+  end;
+  Bound: (fol_value(D, k, H) & fol_subset(F, K))
+  proof
+    thus thesis by Input;
+  end;
+  Rule: ((reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H) &
+    fol_subset(F, K) & not fol_subset(H, K)) implies reg_exit(reg_inside(D, s, K), k, s))
+  proof
+    thus thesis by RegBoundExit;
+  end;
+  Missing: (not fol_subset(H, K) implies reg_exit(reg_inside(D, s, K), k, s))
+  proof
+    thus thesis by Chain, Seed, Bound, Rule;
+  end;
+  Fixed: (reg_step(W, p, q, J, K, K))
+  proof
+    thus thesis by Input;
+  end;
+  Each: (for i being set st i in k holds for r being set st r in s holds
+    (fol_successor(i, r) & i in reg_inside(D, s, K) & not r in reg_inside(D, s, K))
+      implies fol_subset(H, K))
+  proof
+    let i be set;
+    assume Key: i in k;
+    let r be set;
+    assume Target: r in s;
+    assume Lost: fol_successor(i, r) & i in reg_inside(D, s, K) & not r in reg_inside(D, s, K);
+    Data: (fol_sequence(D, s) & reg_next(W, p, q, J, D, i))
+    proof
+      thus thesis by Run, Key, RegRunDef;
+    end;
+    Prior: (fol_successor(i, r) & i in reg_inside(D, s, K))
+    proof
+      thus thesis by Lost;
+    end;
+    Step: ((fol_sequence(D, s) & reg_next(W, p, q, J, D, i) & reg_step(W, p, q, J, K, K) &
+      fol_successor(i, r) & i in reg_inside(D, s, K)) implies r in reg_inside(D, s, K))
+    proof
+      thus thesis by RegFixedPreserves;
+    end;
+    Result: (ex h being set st h = r & h in reg_inside(D, s, K))
+    proof
+      take r;
+      thus thesis by Data, Fixed, Prior, Step;
+    end;
+    thus thesis by Result, Lost;
+  end;
+  Exit: (reg_exit(reg_inside(D, s, K), k, s) implies fol_subset(H, K))
+  proof
+    assume Cross: reg_exit(reg_inside(D, s, K), k, s);
+    thus thesis by Cross, Each, RegExitDef;
+  end;
+  thus thesis by Missing, Exit;
+end;
+
+:: No endpoint read is required from the caller. Totality supplies it.
+theorem RegRunRows:
+  for W, p, q, J, F, D, k, s, K, r, B being set st
+    reg_run(W, p, q, J, F, D, k, s) & fol_subset(F, K) &
+    reg_step(W, p, q, J, K, K) & fol_value(D, r, B)
+  holds fol_subset(F, B) & fol_subset(B, K)
+proof
+  let W, p, q, J, F, D, k, s, K, r, B be set;
+  assume Input: reg_run(W, p, q, J, F, D, k, s) & fol_subset(F, K) &
+    reg_step(W, p, q, J, K, K) & fol_value(D, r, B);
+  Run: (reg_run(W, p, q, J, F, D, k, s))
+  proof
+    thus thesis by Input;
+  end;
+  Project: (reg_run(W, p, q, J, F, D, k, s) implies reg_chain(D, k, s))
+  proof
+    thus thesis by RegRunChain;
+  end;
+  Chain: (reg_chain(D, k, s))
+  proof
+    thus thesis by Run, Project;
+  end;
+  Shape: (fol_successor(k, s) & fol_sequence(D, s))
+  proof
+    thus thesis by Chain, RegChainDef;
+  end;
+  Law: (k in s iff k in k or k = k)
+  proof
+    thus thesis by Shape, FolSuccessorDef;
+  end;
+  Key: (k in s & fol_graph(D, s))
+  proof
+    thus thesis by Law, Shape, FolSequenceDef;
+  end;
+  Found: (ex H being set st H in lib_row_singleton(H) & fol_value(D, k, H))
+  proof
+    thus thesis by Key, FolGraphDef, LibRowSingletonDef;
+  end;
+  Seed: (fol_value(D, fol_zero, F))
+  proof
+    thus thesis by Run, RegRunDef;
+  end;
+  Row: (fol_value(D, r, B))
+  proof
+    thus thesis by Input;
+  end;
+  Bound: (fol_subset(F, K) & reg_step(W, p, q, J, K, K))
+  proof
+    thus thesis by Input;
+  end;
+  Each: (for H being set st H in lib_row_singleton(H) holds
+    fol_value(D, k, H) implies fol_subset(F, B) & fol_subset(B, K))
+  proof
+    let H be set;
+    assume Guard: H in lib_row_singleton(H);
+    assume Last: fol_value(D, k, H);
+    Between: ((fol_zero = fol_zero & reg_chain(D, k, s) & fol_value(D, fol_zero, F) &
+      fol_value(D, k, H) & fol_value(D, r, B)) implies fol_subset(F, B) & fol_subset(B, H))
+    proof
+      thus thesis by RegBetween;
+    end;
+    Range: (fol_subset(F, B) & fol_subset(B, H))
+    proof
+      thus thesis by Chain, Seed, Last, Row, Between;
+    end;
+    Least: ((reg_run(W, p, q, J, F, D, k, s) & fol_value(D, k, H) &
+      fol_subset(F, K) & reg_step(W, p, q, J, K, K)) implies fol_subset(H, K))
+    proof
+      thus thesis by RegRunLeast;
+    end;
+    Upper: (fol_subset(H, K))
+    proof
+      thus thesis by Run, Last, Bound, Least;
+    end;
+    Included: (ex C being set st C = B & fol_subset(C, K))
+    proof
+      take B;
+      thus thesis by Range, Upper, FolSubsetDef;
+    end;
+    thus thesis by Range, Included;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Keep each trace witness explicit. A run may stutter, but the
+:: endpoint of a closure must itself take an exact step to itself.
+definition
+  let W, p, q, J, F, H, D, k, s be set;
+  private pred RegClosureDef: reg_closure(W, p, q, J, F, H, D, k, s) means
+    reg_run(W, p, q, J, F, D, k, s) & fol_value(D, k, H) & reg_step(W, p, q, J, H, H);
+end;
+
+:: Derive seed inclusion independently of the candidate fixed point.
+theorem RegClosureLeast:
+  for W, p, q, J, F, H, D, k, s, K being set st reg_closure(W, p, q, J, F, H, D, k, s)
+  holds fol_subset(F, H) &
+    ((fol_subset(F, K) & reg_step(W, p, q, J, K, K)) implies fol_subset(H, K))
+proof
+  let W, p, q, J, F, H, D, k, s, K be set;
+  assume End: reg_closure(W, p, q, J, F, H, D, k, s);
+  Run: (reg_run(W, p, q, J, F, D, k, s))
+  proof
+    thus thesis by End, RegClosureDef;
+  end;
+  Last: (fol_value(D, k, H))
+  proof
+    thus thesis by End, RegClosureDef;
+  end;
+  Seed: (fol_value(D, fol_zero, F))
+  proof
+    thus thesis by Run, RegRunDef;
+  end;
+  Project: (reg_run(W, p, q, J, F, D, k, s) implies reg_chain(D, k, s))
+  proof
+    thus thesis by RegRunChain;
+  end;
+  Chain: (reg_chain(D, k, s))
+  proof
+    thus thesis by Run, Project;
+  end;
+  Between: ((fol_zero = fol_zero & reg_chain(D, k, s) & fol_value(D, fol_zero, F) &
+    fol_value(D, k, H) & fol_value(D, k, H)) implies fol_subset(F, H) & fol_subset(H, H))
+  proof
+    thus thesis by RegBetween;
+  end;
+  Lower: (ex B being set st B = F & fol_subset(B, H))
+  proof
+    take F;
+    thus thesis by Chain, Seed, Last, Between;
+  end;
+  Least: ((reg_run(W, p, q, J, F, D, k, s) & fol_value(D, k, H) &
+    fol_subset(F, K) & reg_step(W, p, q, J, K, K)) implies fol_subset(H, K))
+  proof
+    thus thesis by RegRunLeast;
+  end;
+  Upper: ((fol_subset(F, K) & reg_step(W, p, q, J, K, K)) implies fol_subset(H, K))
+  proof
+    thus thesis by Run, Last, Least;
+  end;
+  thus thesis by Lower, Upper;
+end;
+
+:: Independent histories and lengths, with the same seed and rules.
+theorem RegClosureUnique:
+  for W, p, q, J, F, H, D, k, s, K, E, n, m being set st
+    reg_closure(W, p, q, J, F, H, D, k, s) &
+    reg_closure(W, p, q, J, F, K, E, n, m) holds H = K
+proof
+  let W, p, q, J, F, H, D, k, s, K, E, n, m be set;
+  assume Input: reg_closure(W, p, q, J, F, H, D, k, s) &
+    reg_closure(W, p, q, J, F, K, E, n, m);
+  First: (reg_closure(W, p, q, J, F, H, D, k, s))
+  proof
+    thus thesis by Input;
+  end;
+  Second: (reg_closure(W, p, q, J, F, K, E, n, m))
+  proof
+    thus thesis by Input;
+  end;
+  FixedH: (reg_step(W, p, q, J, H, H))
+  proof
+    thus thesis by First, RegClosureDef;
+  end;
+  FixedK: (reg_step(W, p, q, J, K, K))
+  proof
+    thus thesis by Second, RegClosureDef;
+  end;
+  Left: (reg_closure(W, p, q, J, F, H, D, k, s) implies fol_subset(F, H) &
+    ((fol_subset(F, K) & reg_step(W, p, q, J, K, K)) implies fol_subset(H, K)))
+  proof
+    thus thesis by RegClosureLeast;
+  end;
+  Right: (reg_closure(W, p, q, J, F, K, E, n, m) implies fol_subset(F, K) &
+    ((fol_subset(F, H) & reg_step(W, p, q, J, H, H)) implies fol_subset(K, H)))
+  proof
+    thus thesis by RegClosureLeast;
+  end;
+  SeedH: (fol_subset(F, H))
+  proof
+    thus thesis by First, Left;
+  end;
+  SeedK: (fol_subset(F, K))
+  proof
+    thus thesis by Second, Right;
+  end;
+  Forward: (fol_subset(H, K))
+  proof
+    thus thesis by First, Left, SeedK, FixedK;
+  end;
+  Back: (fol_subset(K, H))
+  proof
+    thus thesis by Second, Right, SeedH, FixedH;
+  end;
+  Same: (ex A being set st A = H & (for x being object holds (x in A iff x in K)))
+  proof
+    take H;
+    Members: (for x being object holds (x in H iff x in K))
+    proof
+      let x be object;
+      One: (x in H implies x in K)
+      proof
+        thus thesis by Forward, FolSubsetDef;
+      end;
+      Other: (x in K implies x in H)
+      proof
+        thus thesis by Back, FolSubsetDef;
+      end;
+      thus thesis by One, Other;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Same;
+end;
