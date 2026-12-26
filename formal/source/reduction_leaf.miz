@@ -1,0 +1,55 @@
+:: SRC-05/v1, #39. Leaf and unary spine witnesses for RedSizeDef.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec, §§16.2-5, 17.6.4.
+:: Comparison continuation after SrcSeq1Def and the singleton, successor
+:: and graph extension proofs listed in reduction_trace.md.
+import ..fol.syntax;
+import .reductions;
+
+:: Supply all three witnesses before opening the typed hypotheses.
+:: The conclusion expands RedSizeDef and RedChainDef with these witnesses.
+theorem RedLeafWitness:
+  for u being set holds ex D, k, v being set st D = src_seq1(u) & k = fol_zero & v = u &
+    (for S being FolSignature, G being set st
+      fol_wf_term(S, G, fol_zero, u) & red_leaf(S, G, u)
+    holds fol_wf_term(S, G, fol_zero, u) & fol_sequence(D, fol_one) &
+      fol_value(D, fol_zero, u) & fol_successor(k, fol_one) &
+      fol_value(D, k, v) & red_leaf(S, G, v) &
+      (for i being set st i in k holds ex j, a, b being set st
+        fol_successor(i, j) & fol_value(D, i, a) & fol_value(D, j, b) & red_child(S, a, b)))
+proof
+  let u be set;
+  Graphs: ((fol_sequence fol_zero, fol_zero) &
+    (fol_sequence src_seq1(u), fol_one) &
+    (for i, x being set holds
+      ((fol_value src_seq1(u), i, x) iff i = fol_zero & x = u)))
+  proof
+    thus thesis by PilotSingleRow;
+  end;
+  Row: (fol_pair(fol_zero, u) in {fol_pair(fol_zero, u)})
+  proof
+    thus thesis;
+  end;
+  Start: (fol_value(src_seq1(u), fol_zero, u))
+  proof
+    thus thesis by Row, FolValueDef, SrcSeq1Def;
+  end;
+  Unit: (fol_successor(fol_zero, fol_one))
+  proof
+    One: (fol_one = pilot_members(fol_zero, fol_zero))
+    proof
+      thus thesis by FolOneDef, PilotMembersDef;
+    end;
+    Keys: (for i being object holds (i in fol_one iff i in fol_zero or i = fol_zero))
+    proof
+      let i be object;
+      At: (i in fol_one iff i in pilot_members(fol_zero, fol_zero))
+      proof
+        thus thesis by One;
+      end;
+      thus thesis by At, PilotMembersDef, FolZeroDef;
+    end;
+    thus thesis by Graphs, Keys, FolSequenceDef, FolSuccessorDef;
+  end;
+  take src_seq1(u), fol_zero, u;
+  thus thesis by Graphs, Start, Unit, FolZeroDef;
+end;

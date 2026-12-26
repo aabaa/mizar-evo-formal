@@ -1,0 +1,265 @@
+:: SRC-05/v1, #39. Finite traces for a supplied set of labelled steps.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec, §§16.2-5, 17.6.4.
+:: Proof continuation after the successor and push proofs.
+:: See reduction_trace.md for the exact comparison scope.
+import ..fol.syntax;
+
+:: X stores (a,(b,q)) for a permitted step from a to b labelled q.
+:: The two tables have the offsets of RedNormalizeDef. A prefix
+:: carries no claim about normality or the origin of X.
+definition
+  let X, D, L, i, j, a, b, q be set;
+  private pred RedLinkDef: red_link(X, D, L, i, j, a, b, q) means
+    fol_successor(i, j) & fol_value(D, i, a) & fol_value(D, j, b) &
+    fol_value(X, a, fol_pair(b, q)) & fol_value(L, i, q);
+end;
+
+definition
+  let X, D, L, i be set;
+  private pred RedEdgeDef: red_edge(X, D, L, i) means
+    ex j, a, b, q being set st j in pilot_members(i, j) &
+      a in pilot_members(j, a) & b in pilot_members(a, b) & q in pilot_members(b, q) &
+      red_link(X, D, L, i, j, a, b, q);
+end;
+
+definition
+  let X, t, u, D, L, k, n be set;
+  pred RedPrefixDef: red_prefix(X, t, u, D, L, k, n) means
+    fol_successor(k, n) & fol_sequence(D, n) & fol_sequence(L, k) &
+    fol_value(D, fol_zero, t) & fol_value(D, k, u) &
+    (for i being set st i in k holds red_edge(X, D, L, i));
+end;
+
+:: The same four witnesses certify each old edge after both insertions.
+theorem RedKeepEdge:
+  for X, D, L, i, n, k, v, f being set st red_edge(X, D, L, i)
+  holds red_edge(X, pilot_push(D, n, v), pilot_push(L, k, f), i)
+proof
+  let X, D, L, i, n, k, v, f be set;
+  assume Old: red_edge(X, D, L, i);
+  Copy: (for j being set st j in pilot_members(i, j) holds
+    for a being set st a in pilot_members(j, a) holds
+    for b being set st b in pilot_members(a, b) holds
+    for q being set st q in pilot_members(b, q) holds
+      red_link(X, D, L, i, j, a, b, q) implies
+        red_edge(X, pilot_push(D, n, v), pilot_push(L, k, f), i))
+  proof
+    let j be set;
+    assume Index: j in pilot_members(i, j);
+    let a be set;
+    assume Before: a in pilot_members(j, a);
+    let b be set;
+    assume After: b in pilot_members(a, b);
+    let q be set;
+    assume Label: q in pilot_members(b, q);
+    assume Row: red_link(X, D, L, i, j, a, b, q);
+    Step: (ex h, x, y, z being set st h in pilot_members(i, h) &
+      x in pilot_members(h, x) & y in pilot_members(x, y) & z in pilot_members(y, z) &
+      red_link(X, pilot_push(D, n, v), pilot_push(L, k, f), i, h, x, y, z))
+    proof
+      take j, a, b, q;
+      thus thesis by Index, Before, After, Label, Row, RedLinkDef, PilotPushDef, FolValueDef;
+    end;
+    thus thesis by Step, RedEdgeDef;
+  end;
+  thus thesis by Old, Copy, RedEdgeDef;
+end;
+
+:: One more step from u to v. Insert v at n, but its label at k.
+theorem RedExtendPrefix:
+  for X, t, u, D, L, k, n, v, f being set st
+    red_prefix(X, t, u, D, L, k, n) & fol_value(X, u, fol_pair(v, f))
+  holds ex F, K, m being set st F = pilot_push(D, n, v) & K = pilot_push(L, k, f) &
+    m = pilot_succ(n) & red_prefix(X, t, v, F, K, n, m)
+proof
+  let X, t, u, D, L, k, n, v, f be set;
+  assume Run: red_prefix(X, t, u, D, L, k, n) & fol_value(X, u, fol_pair(v, f));
+  Length: (fol_successor(k, n) & fol_natural(n) & fol_sequence(D, n) & fol_sequence(L, k))
+  proof
+    thus thesis by Run, RedPrefixDef, FolSuccessorDef;
+  end;
+  Next: (fol_successor(n, pilot_succ(n)))
+  proof
+    Law: (fol_natural(n) implies ex m being set st m = pilot_succ(n) & fol_successor(n, m))
+    proof
+      thus thesis by PilotMakeSuccessor;
+    end;
+    thus thesis by Length, Law;
+  end;
+  Terms: (fol_sequence(pilot_push(D, n, v), pilot_succ(n)) &
+    fol_value(pilot_push(D, n, v), n, v))
+  proof
+    Push: (fol_sequence(D, n) & fol_successor(n, pilot_succ(n)) implies
+      fol_sequence(pilot_push(D, n, v), pilot_succ(n)) & fol_value(pilot_push(D, n, v), n, v) &
+      (for i, x being set st fol_value(D, i, x) holds fol_value(pilot_push(D, n, v), i, x)))
+    proof
+      thus thesis by PilotPush;
+    end;
+    Before: (fol_sequence(D, n))
+    proof
+      thus thesis by Length;
+    end;
+    thus thesis by Push, Next, Before;
+  end;
+  Labels: (fol_sequence(pilot_push(L, k, f), n) & fol_value(pilot_push(L, k, f), k, f))
+  proof
+    Push: (fol_sequence(L, k) & fol_successor(k, n) implies
+      fol_sequence(pilot_push(L, k, f), n) & fol_value(pilot_push(L, k, f), k, f) &
+      (for i, x being set st fol_value(L, i, x) holds fol_value(pilot_push(L, k, f), i, x)))
+    proof
+      thus thesis by PilotPush;
+    end;
+    Before: (fol_sequence(L, k) & fol_successor(k, n))
+    proof
+      thus thesis by Length;
+    end;
+    thus thesis by Push, Before;
+  end;
+  Kept: (fol_value(pilot_push(D, n, v), fol_zero, t) & fol_value(pilot_push(D, n, v), k, u))
+  proof
+    thus thesis by Run, RedPrefixDef, FolValueDef, PilotPushDef;
+  end;
+  Last: (red_edge(X, pilot_push(D, n, v), pilot_push(L, k, f), k))
+  proof
+    Witness: (ex j, a, b, q being set st j in pilot_members(k, j) &
+      a in pilot_members(j, a) & b in pilot_members(a, b) & q in pilot_members(b, q) &
+      red_link(X, pilot_push(D, n, v), pilot_push(L, k, f), k, j, a, b, q))
+    proof
+      take n, u, v, f;
+      thus thesis by Length, Kept, Terms, Labels, Run, RedLinkDef, PilotMembersDef;
+    end;
+    thus thesis by Witness, RedEdgeDef;
+  end;
+  All: (for i being set st i in n holds red_edge(X, pilot_push(D, n, v), pilot_push(L, k, f), i))
+  proof
+    let i be set;
+    assume Index: i in n;
+    Split: (i in n iff i in k or i = k)
+    proof
+      thus thesis by Length, FolSuccessorDef;
+    end;
+    Old: (i in k implies red_edge(X, pilot_push(D, n, v), pilot_push(L, k, f), i))
+    proof
+      assume Inside: i in k;
+      Edge: (red_edge(X, D, L, i))
+      proof
+        thus thesis by Inside, Run, RedPrefixDef;
+      end;
+      Copy: (red_edge(X, D, L, i) implies
+        red_edge(X, pilot_push(D, n, v), pilot_push(L, k, f), i))
+      proof
+        thus thesis by RedKeepEdge;
+      end;
+      thus thesis by Edge, Copy;
+    end;
+    New: (i = k implies red_edge(X, pilot_push(D, n, v), pilot_push(L, k, f), i))
+    proof
+      thus thesis by Last;
+    end;
+    thus thesis by Index, Split, Old, New;
+  end;
+  take pilot_push(D, n, v), pilot_push(L, k, f), pilot_succ(n);
+  thus thesis by Next, Terms, Labels, Kept, All, RedPrefixDef;
+end;
+
+:: B relates terms to ranks. Neither uniqueness nor decrease is assumed.
+definition
+  let X, t, B, h be set;
+  pred RedAttainedDef: red_attained(X, t, B, h) means
+    ex u, D, L, k, n being set st
+      red_prefix(X, t, u, D, L, k, n) & fol_value(B, u, h);
+end;
+
+theorem RedNextAttained:
+  for X, t, B, u, D, L, k, n, v, f, h being set st
+    red_prefix(X, t, u, D, L, k, n) & fol_value(X, u, fol_pair(v, f)) & fol_value(B, v, h)
+  holds red_attained(X, t, B, h)
+proof
+  let X, t, B, u, D, L, k, n, v, f, h be set;
+  assume Step: red_prefix(X, t, u, D, L, k, n) & fol_value(X, u, fol_pair(v, f)) & fol_value(B, v, h);
+  Extend: (red_prefix(X, t, u, D, L, k, n) & fol_value(X, u, fol_pair(v, f)) implies
+    ex F, K, m being set st F = pilot_push(D, n, v) & K = pilot_push(L, k, f) &
+      m = pilot_succ(n) & red_prefix(X, t, v, F, K, n, m))
+  proof
+    thus thesis by RedExtendPrefix;
+  end;
+  Run: (red_prefix(X, t, v, pilot_push(D, n, v), pilot_push(L, k, f), n, pilot_succ(n)))
+  proof
+    thus thesis by Extend, Step;
+  end;
+  Witness: (ex y, F, K, j, m being set st
+    red_prefix(X, t, y, F, K, j, m) & fol_value(B, y, h))
+  proof
+    take v, pilot_push(D, n, v), pilot_push(L, k, f), n, pilot_succ(n);
+    thus thesis by Run, Step;
+  end;
+  thus thesis by Witness, RedAttainedDef;
+end;
+
+:: A terminal term for X cannot occur as the source of any step.
+:: No determinism or rank hypothesis is required.
+definition
+  let X, z be set;
+  pred RedOutgoingDef: red_outgoing(X, z) means
+    ex v, f being set st fol_value(X, z, fol_pair(v, f));
+end;
+
+theorem RedNonfinalOutgoing:
+  for X, t, u, D, L, k, n, i, z being set st
+    red_prefix(X, t, u, D, L, k, n) & i in k & fol_value(D, i, z)
+  holds red_outgoing(X, z)
+proof
+  let X, t, u, D, L, k, n, i, z be set;
+  assume Run: red_prefix(X, t, u, D, L, k, n) & i in k & fol_value(D, i, z);
+  Step: (red_edge(X, D, L, i))
+  proof
+    thus thesis by Run, RedPrefixDef;
+  end;
+  Key: (i in n)
+  proof
+    Law: (i in n iff i in k or i = k)
+    proof
+      thus thesis by Run, RedPrefixDef, FolSuccessorDef;
+    end;
+    thus thesis by Law, Run;
+  end;
+  Graph: (fol_graph(D, n))
+  proof
+    thus thesis by Run, RedPrefixDef, FolSequenceDef;
+  end;
+  Each: (for j being set st j in pilot_members(i, j) holds
+    for a being set st a in pilot_members(j, a) holds
+    for b being set st b in pilot_members(a, b) holds
+    for q being set st q in pilot_members(b, q) holds
+      red_link(X, D, L, i, j, a, b, q) implies red_outgoing(X, z))
+  proof
+    let j be set;
+    assume Index: j in pilot_members(i, j);
+    let a be set;
+    assume Before: a in pilot_members(j, a);
+    let b be set;
+    assume After: b in pilot_members(a, b);
+    let q be set;
+    assume Label: q in pilot_members(b, q);
+    assume Link: red_link(X, D, L, i, j, a, b, q);
+    Source: (fol_value(D, i, a) & fol_value(X, a, fol_pair(b, q)))
+    proof
+      thus thesis by Link, RedLinkDef;
+    end;
+    Same: (z = a)
+    proof
+      Read: (fol_value(D, i, z) & fol_value(D, i, a))
+      proof
+        thus thesis by Run, Source;
+      end;
+      thus thesis by Read, Key, Graph, FolGraphDef;
+    end;
+    Witness: (ex v, f being set st fol_value(X, z, fol_pair(v, f)))
+    proof
+      take b, q;
+      thus thesis by Source, Same;
+    end;
+    thus thesis by Witness, RedOutgoingDef;
+  end;
+  thus thesis by Step, Each, RedEdgeDef;
+end;
