@@ -1,0 +1,256 @@
+:: #39 SRC-04/v1, predicate fields. Same-entry suffix for the linked comparison.
+:: See definition_extension.md for the providers and assembly.
+
+:: At a fresh key the write is a genuine extension. This also classifies
+:: readings at keys outside the extended domain, without a key premise.
+theorem DefFreshRows:
+  for R, A, k, v, i, x being set st fol_graph(R, A) & not k in A holds
+    (fol_value(lib_write(R, A, k, v), i, x) iff fol_value(R, i, x) or (i = k & x = v))
+proof
+  let R, A, k, v, i, x be set;
+  assume Input: fol_graph(R, A) & not k in A;
+  Guard: (x in {i, x})
+  proof
+    thus thesis;
+  end;
+  Law: (fol_value(lib_write(R, A, k, v), i, x) iff
+    (i in A & i <> k & fol_value(R, i, x)) or (i = k & x = v))
+  proof
+    thus thesis by Guard, FolValueDef, LibWriteDef, LibKeptDef, LibCodeDef,
+      LibMembersDef, FolPairDef;
+  end;
+  Lookup: (fol_graph(R, A) implies (fol_value(R, i, x) implies i in A) &
+    ((fol_value(R, i, x) & fol_value(R, i, x)) implies x = x))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Old: (fol_value(R, i, x) implies i in A & i <> k)
+  proof
+    assume Row: fol_value(R, i, x);
+    Member: (ex j being set st j = i & j in A)
+    proof
+      take i;
+      thus thesis by Input, Row, Lookup;
+    end;
+    Key: (i in A)
+    proof
+      thus thesis by Member;
+    end;
+    Clash: (i = k implies k in A)
+    proof
+      thus thesis by Key;
+    end;
+    thus thesis by Key, Clash, Input;
+  end;
+  thus thesis by Law, Old;
+end;
+
+definition
+  let R, U, i be set;
+  private pred DefSharedDef: def_shared(R, U, i) means
+    ex x being set st fol_value(R, i, x) & fol_value(U, i, x);
+end;
+
+:: The final clause supplies the shared-table witness of DefReductDef.
+definition
+  let A, R, k, v, B, U be set;
+  private pred DefGrowthDef: def_growth(A, R, k, v, B, U) means
+    lib_put(R, A, k, v, U, B) &
+    (for i, x being set holds
+      (fol_value(U, i, x) iff fol_value(R, i, x) or (i = k & x = v))) &
+    (for i being set st i in A holds def_shared(R, U, i));
+end;
+
+theorem DefGrow:
+  for A, R, k, v being set st lib_map(R, A) & not k in A holds
+    def_growth(A, R, k, v, lib_adjoin(A, k), lib_write(R, A, k, v))
+proof
+  let A, R, k, v be set;
+  assume Input: lib_map(R, A) & not k in A;
+  Data: (fol_graph(R, A) & not k in A)
+  proof
+    thus thesis by Input, LibMapDef;
+  end;
+  Write: (lib_map(R, A) implies lib_put(R, A, k, v, lib_write(R, A, k, v), lib_adjoin(A, k)))
+  proof
+    thus thesis by PlanPutWrite;
+  end;
+  Output: lib_put(R, A, k, v, lib_write(R, A, k, v), lib_adjoin(A, k))
+  proof
+    thus thesis by Input, Write;
+  end;
+  Reads: (for i, x being set holds (fol_value(lib_write(R, A, k, v), i, x) iff
+    fol_value(R, i, x) or (i = k & x = v)))
+  proof
+    let i, x be set;
+    Law: ((fol_graph(R, A) & not k in A) implies
+      (fol_value(lib_write(R, A, k, v), i, x) iff fol_value(R, i, x) or (i = k & x = v)))
+    proof
+      thus thesis by DefFreshRows;
+    end;
+    thus thesis by Data, Law;
+  end;
+  Common: (for i being set st i in A holds
+    def_shared(R, lib_write(R, A, k, v), i))
+  proof
+    let i be set;
+    assume Key: i in A;
+    Found: (ex y being set st y in lib_row_singleton(y) & fol_value(R, i, y))
+    proof
+      thus thesis by Data, Key, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for y being set st y in lib_row_singleton(y) holds
+      fol_value(R, i, y) implies def_shared(R, lib_write(R, A, k, v), i))
+    proof
+      let y be set;
+      assume Guard: y in lib_row_singleton(y);
+      assume Stored: fol_value(R, i, y);
+      Test: (fol_value(lib_write(R, A, k, v), i, y) iff fol_value(R, i, y) or (i = k & y = v))
+      proof
+        thus thesis by Reads;
+      end;
+      Witness: (ex x being set st fol_value(R, i, x) & fol_value(lib_write(R, A, k, v), i, x))
+      proof
+        take y;
+        thus thesis by Stored, Test;
+      end;
+      thus thesis by Witness, DefSharedDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Output, Reads, Common, DefGrowthDef;
+end;
+
+:: A unary interpretation true of one tuple. No tuple space is assumed.
+theorem DefSingletonPredicate:
+  for D, x being set st x in D holds
+    fol_predicate_extension(D, fol_one, lib_row_singleton(src_seq1(x))) &
+    src_seq1(x) in lib_row_singleton(src_seq1(x))
+proof
+  let D, x be set;
+  assume Member: x in D;
+  Sequence: (fol_sequence(fol_zero, fol_zero) & fol_sequence(src_seq1(x), fol_one) &
+    (for i, v being set holds (fol_value(src_seq1(x), i, v) iff i = fol_zero & v = x)))
+  proof
+    thus thesis by PilotSingleRow;
+  end;
+  Natural: fol_natural(fol_one)
+  proof
+    thus thesis by Sequence, FolSequenceDef;
+  end;
+  Range: (for i, v being set st i in fol_one & fol_value(src_seq1(x), i, v) holds v in D)
+  proof
+    let i, v be set;
+    assume Row: i in fol_one & fol_value(src_seq1(x), i, v);
+    Test: (fol_value(src_seq1(x), i, v) iff i = fol_zero & v = x)
+    proof
+      thus thesis by Sequence;
+    end;
+    Value: (ex y being set st y = v & y in D)
+    proof
+      take x;
+      thus thesis by Row, Test, Member;
+    end;
+    thus thesis by Value;
+  end;
+  Tuple: fol_tuple(D, fol_one, src_seq1(x))
+  proof
+    thus thesis by Sequence, Range, FolTupleDef;
+  end;
+  Sets: fol_set_members(lib_row_singleton(src_seq1(x)))
+  proof
+    thus thesis by LibRowSingletonDef, FolSetMembersDef;
+  end;
+  All: (for a being set st a in lib_row_singleton(src_seq1(x)) holds fol_tuple(D, fol_one, a))
+  proof
+    let a be set;
+    assume Entry: a in lib_row_singleton(src_seq1(x));
+    Same: (a = src_seq1(x))
+    proof
+      thus thesis by Entry, LibRowSingletonDef;
+    end;
+    Witness: (ex b being set st b = a & fol_tuple(D, fol_one, b))
+    proof
+      take src_seq1(x);
+      thus thesis by Same, Tuple;
+    end;
+    thus thesis by Witness;
+  end;
+  Table: fol_predicate_extension(D, fol_one, lib_row_singleton(src_seq1(x)))
+  proof
+    thus thesis by Natural, Sets, All, FolPredicateExtensionDef;
+  end;
+  thus thesis by Table, LibRowSingletonDef;
+end;
+
+:: Exact recovery of the old graph and its symbol domain by deletion.
+:: Even an overwrite of the very same value fails the reverse domain law.
+theorem DefRecoverGraph:
+  for A, R, k, v being set st lib_map(R, A) holds
+    (lib_remove(lib_write(R, A, k, v), lib_adjoin(A, k), k, R, A) iff not k in A)
+proof
+  let A, R, k, v be set;
+  assume Input: lib_map(R, A);
+  Write: (lib_map(R, A) implies lib_put(R, A, k, v, lib_write(R, A, k, v), lib_adjoin(A, k)))
+  proof
+    thus thesis by PlanPutWrite;
+  end;
+  Put: lib_put(R, A, k, v, lib_write(R, A, k, v), lib_adjoin(A, k))
+  proof
+    thus thesis by Input, Write;
+  end;
+  Output: lib_map(lib_write(R, A, k, v), lib_adjoin(A, k))
+  proof
+    thus thesis by Put, LibPutDef;
+  end;
+  Necessary: (lib_remove(lib_write(R, A, k, v), lib_adjoin(A, k), k, R, A) implies not k in A)
+  proof
+    assume Back: lib_remove(lib_write(R, A, k, v), lib_adjoin(A, k), k, R, A);
+    Test: (k in A iff k in lib_adjoin(A, k) & k <> k)
+    proof
+      thus thesis by Back, LibRemoveDef;
+    end;
+    thus thesis by Test;
+  end;
+  Enough: (not k in A implies lib_remove(lib_write(R, A, k, v), lib_adjoin(A, k), k, R, A))
+  proof
+    assume Fresh: not k in A;
+    Keys: (for p being object holds (p in A iff p in lib_adjoin(A, k) & p <> k))
+    proof
+      let p be object;
+      Clash: (p = k & p in A implies k in A)
+      proof
+        thus thesis;
+      end;
+      thus thesis by Clash, Fresh, LibAdjoinDef;
+    end;
+    Rows: (for i, x being set st i in A holds
+      (fol_value(R, i, x) iff fol_value(lib_write(R, A, k, v), i, x)))
+    proof
+      let i, x be set;
+      assume Key: i in A;
+      Domain: (i in A iff i in lib_adjoin(A, k) & i <> k)
+      proof
+        thus thesis by Keys;
+      end;
+      Away: (i <> k)
+      proof
+        thus thesis by Key, Domain;
+      end;
+      Law: ((lib_put(R, A, k, v, lib_write(R, A, k, v), lib_adjoin(A, k)) &
+        i in A & i <> k) implies (fol_value(lib_write(R, A, k, v), i, x) iff fol_value(R, i, x)))
+      proof
+        thus thesis by PlanPutRetained;
+      end;
+      thus thesis by Put, Key, Away, Law;
+    end;
+    Recover: (ex T being set st T = R &
+      lib_remove(lib_write(R, A, k, v), lib_adjoin(A, k), k, T, A))
+    proof
+      take R;
+      thus thesis by Input, Output, Keys, Rows, LibRemoveDef;
+    end;
+    thus thesis by Recover;
+  end;
+  thus thesis by Necessary, Enough;
+end;
