@@ -1,0 +1,39 @@
+import ..fol.syntax, .natural_extrema;
+
+theorem PlanNaturalSubsetMinimum:
+  for q, A being set st fol_natural(q) & fol_subset(A, q) & A <> fol_zero holds
+    ex m being set st m in A &
+      (for x being set st x in A holds m = x or m in x)
+proof
+  let q, A be set;
+  assume Input: fol_natural(q) & fol_subset(A, q) & A <> fol_zero;
+  Instance: (fol_natural(q) implies lib_extrema_clause(q, A))
+  proof
+    thus thesis by LibNaturalExtremaClause;
+  end;
+  Clause: lib_extrema_clause(q, A)
+  proof
+    thus thesis by Input, Instance;
+  end;
+  Apply: ((lib_extrema_clause(q, A) & fol_subset(A, q) & A <> fol_zero)
+    implies lib_has_extrema(A))
+  proof
+    thus thesis by LibApplyExtremaClause;
+  end;
+  Extrema: (ex B being set st B = A & lib_has_extrema(B))
+  proof
+    take A;
+    thus thesis by Input, Clause, Apply;
+  end;
+  Both: lib_has_extrema(A)
+  proof
+    thus thesis by Extrema;
+  end;
+  Minimum: (lib_has_extrema(A) implies
+    ex m being set st m in A &
+      (for x being set st x in A holds m = x or m in x))
+  proof
+    thus thesis by LibExtremaMinimum;
+  end;
+  thus thesis by Both, Minimum, LibHasExtremaDef;
+end;

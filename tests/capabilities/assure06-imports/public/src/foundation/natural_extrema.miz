@@ -1,0 +1,37 @@
+:: ASSURE-06 (#39). Membership extrema from FolNaturalDef in ../fol/syntax.miz.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 14 and 16.
+import ..fol.syntax;
+
+:: The two witnesses are independent and may coincide.
+definition
+  let A be set;
+  pred LibHasExtremaDef: lib_has_extrema(A) means
+    (ex a being set st a in A &
+      (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A &
+      (for x being set st x in A holds x = b or x in b));
+end;
+
+:: Keep the entire implication together when specializing the universal clause.
+definition
+  let n, A be set;
+  pred LibExtremaClauseDef: lib_extrema_clause(n, A) means
+    (fol_subset(A, n) & A <> fol_zero) implies lib_has_extrema(A);
+end;
+
+theorem LibNaturalExtremaClause:
+  for n, A being set st fol_natural(n) holds lib_extrema_clause(n, A)
+  by FolNaturalDef, LibExtremaClauseDef, LibHasExtremaDef;
+
+:: Apply the instance to its two guards before choosing either projection.
+theorem LibApplyExtremaClause:
+  for n, A being set st lib_extrema_clause(n, A) & fol_subset(A, n) & A <> fol_zero
+  holds lib_has_extrema(A)
+  by LibExtremaClauseDef;
+
+theorem LibExtremaMinimum:
+  for A being set st lib_has_extrema(A) holds
+    ex a being set st a in A &
+      (for x being set st x in A holds a = x or a in x)
+  by LibHasExtremaDef;
+
