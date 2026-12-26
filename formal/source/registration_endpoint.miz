@@ -1,0 +1,91 @@
+:: ASSURE-06/v1 (#39), SRC-03/v1. Continue #320's registration_length entry.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: D has n updates and s states. E lists exactly the facts available
+:: outside the seed. A further update would use the same carrier and E.
+theorem RegHistoryEndpointHalt:
+  for W, p, q, J, U, F, D, n, s, G, E being set st
+    reg_history(W, p, q, J, U, F, D, n, s, G) & lib_enumerates(E, n, reg_carrier_diff(U, F))
+  holds reg_halt(W, p, q, J, U, G)
+proof
+  let W, p, q, J, U, F, D, n, s, G, E be set;
+  assume Input: reg_history(W, p, q, J, U, F, D, n, s, G) &
+    lib_enumerates(E, n, reg_carrier_diff(U, F));
+  Run: (reg_history(W, p, q, J, U, F, D, n, s, G))
+  proof
+    thus thesis by Input;
+  end;
+  Edge: (fol_successor(n, s))
+  proof
+    thus thesis by Run, RegHistoryDef;
+  end;
+  Natural: (fol_natural(s))
+  proof
+    thus thesis by Edge, FolSuccessorDef;
+  end;
+  Key: (n in s)
+  proof
+    Law: (n in s iff n in n or n = n)
+    proof
+      thus thesis by Edge, FolSuccessorDef;
+    end;
+    thus thesis by Law;
+  end;
+  Strict: (fol_transitive(n) & not n in n)
+  proof
+    thus thesis by Key, Natural, FolNaturalDef;
+  end;
+  Cycle: (s in n implies n in n)
+  proof
+    assume Back: s in n;
+    Part: (fol_subset(s, n))
+    proof
+      thus thesis by Strict, Back, FolTransitiveDef;
+    end;
+    thus thesis by Key, Part, FolSubsetDef;
+  end;
+  Equal: (s = n implies n in n)
+  proof
+    thus thesis by Key;
+  end;
+  Smaller: (not s in n & s <> n)
+  proof
+    thus thesis by Strict, Cycle, Equal;
+  end;
+  Listed: (lib_enumerates(E, n, reg_carrier_diff(U, F)))
+  proof
+    thus thesis by Input;
+  end;
+  Longer: (not reg_halt(W, p, q, J, U, G) implies (s in n or s = n))
+  proof
+    assume Moving: not reg_halt(W, p, q, J, U, G);
+    Append: ((reg_history(W, p, q, J, U, F, D, n, s, G) & not reg_halt(W, p, q, J, U, G) &
+      reg_output(W, p, q, J, G, U) = reg_output(W, p, q, J, G, U)) implies
+      reg_history(W, p, q, J, U, F, pilot_push(D, s, reg_output(W, p, q, J, G, U)),
+        s, pilot_succ(s), reg_output(W, p, q, J, G, U)))
+    proof
+      thus thesis by RegHistoryAppend;
+    end;
+    Next: (reg_history(W, p, q, J, U, F, pilot_push(D, s, reg_output(W, p, q, J, G, U)),
+      s, pilot_succ(s), reg_output(W, p, q, J, G, U)))
+    proof
+      thus thesis by Run, Moving, Append;
+    end;
+    Measure: ((reg_history(W, p, q, J, U, F, pilot_push(D, s, reg_output(W, p, q, J, G, U)),
+      s, pilot_succ(s), reg_output(W, p, q, J, G, U)) &
+      lib_enumerates(E, n, reg_carrier_diff(U, F))) implies
+      reg_growth_bound(pilot_push(D, s, reg_output(W, p, q, J, G, U)), s, U, F) &
+      (s in n or s = n))
+    proof
+      thus thesis by RegHistoryLength;
+    end;
+    Bound: (ex R being set st R = pilot_push(D, s, reg_output(W, p, q, J, G, U)) &
+      reg_growth_bound(R, s, U, F) & (s in n or s = n))
+    proof
+      take pilot_push(D, s, reg_output(W, p, q, J, G, U));
+      thus thesis by Next, Listed, Measure;
+    end;
+    thus thesis by Bound;
+  end;
+  thus thesis by Longer, Smaller;
+end;
