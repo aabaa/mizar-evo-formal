@@ -1,0 +1,1115 @@
+:: ASSURE-06/v1 (#39), FOL-02/v1. See binding_children.md for assembly.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 12-14, 16.
+import .syntax;
+import .binding;
+import ..foundation.integers;
+import ..foundation.collections;
+
+:: Write the two positions separately, even for identical payloads.
+definition
+  let D, a, b be set;
+  private pred BindingDoubleDef: binding_double(D, a, b) means
+    fol_sequence(D, pilot_succ(lib_row_singleton(fol_zero))) &
+    fol_value(D, fol_zero, a) & fol_value(D, lib_row_singleton(fol_zero), b);
+end;
+
+definition
+  let D, a, b, r be set;
+  private pred BindingTripleDef: binding_triple(D, a, b, r) means
+    fol_sequence(D, pilot_succ(pilot_succ(lib_row_singleton(fol_zero)))) &
+    fol_value(D, fol_zero, a) & fol_value(D, lib_row_singleton(fol_zero), b) &
+    fol_value(D, pilot_succ(lib_row_singleton(fol_zero)), r);
+end;
+
+definition
+  let a, b be set;
+  private pred BindingHasPairDef: binding_has_pair(a, b) means
+    ex D being set st D in lib_row_singleton(D) & binding_double(D, a, b);
+end;
+
+definition
+  let a, b, r be set;
+  private pred BindingHasTripleDef: binding_has_triple(a, b, r) means
+    ex D being set st D in lib_row_singleton(D) & binding_triple(D, a, b, r);
+end;
+
+theorem BindingTwoPositions:
+  for a, b being set holds binding_has_pair(a, b)
+proof
+  let a, b be set;
+  Listing: (fol_successor(fol_zero, lib_row_singleton(fol_zero)) &
+    fol_sequence(lib_row_singleton(pilot_code(fol_zero, a)), lib_row_singleton(fol_zero)) &
+    fol_value(lib_row_singleton(pilot_code(fol_zero, a)), fol_zero, a) &
+    fol_finite(lib_row_singleton(a)))
+  proof
+    thus thesis by BindingListing;
+  end;
+  Make: (fol_natural(lib_row_singleton(fol_zero)) implies
+    fol_successor(lib_row_singleton(fol_zero), pilot_succ(lib_row_singleton(fol_zero))))
+  proof
+    thus thesis by BridgeSuccessor;
+  end;
+  Natural: (fol_natural(lib_row_singleton(fol_zero)))
+  proof
+    thus thesis by Listing, FolSuccessorDef;
+  end;
+  Next: (fol_successor(lib_row_singleton(fol_zero), pilot_succ(lib_row_singleton(fol_zero))))
+  proof
+    thus thesis by Make, Natural;
+  end;
+  Append: ((fol_sequence(lib_row_singleton(pilot_code(fol_zero, a)), lib_row_singleton(fol_zero)) &
+    fol_successor(lib_row_singleton(fol_zero), pilot_succ(lib_row_singleton(fol_zero)))) implies
+    fol_sequence(pilot_push(lib_row_singleton(pilot_code(fol_zero, a)), lib_row_singleton(fol_zero), b),
+      pilot_succ(lib_row_singleton(fol_zero))) &
+    fol_value(pilot_push(lib_row_singleton(pilot_code(fol_zero, a)), lib_row_singleton(fol_zero), b),
+      lib_row_singleton(fol_zero), b) &
+    (for i, x being set st fol_value(lib_row_singleton(pilot_code(fol_zero, a)), i, x) holds
+      fol_value(pilot_push(lib_row_singleton(pilot_code(fol_zero, a)), lib_row_singleton(fol_zero), b), i, x)))
+  proof
+    thus thesis by PilotPush;
+  end;
+  Source: (fol_sequence(lib_row_singleton(pilot_code(fol_zero, a)), lib_row_singleton(fol_zero)))
+  proof
+    thus thesis by Listing;
+  end;
+  Last: (fol_sequence(pilot_push(lib_row_singleton(pilot_code(fol_zero, a)), lib_row_singleton(fol_zero), b),
+      pilot_succ(lib_row_singleton(fol_zero))) &
+    fol_value(pilot_push(lib_row_singleton(pilot_code(fol_zero, a)), lib_row_singleton(fol_zero), b),
+      lib_row_singleton(fol_zero), b))
+  proof
+    thus thesis by Source, Next, Append;
+  end;
+  First: (fol_value(pilot_push(lib_row_singleton(pilot_code(fol_zero, a)), lib_row_singleton(fol_zero), b),
+    fol_zero, a))
+  proof
+    Old: (fol_value(lib_row_singleton(pilot_code(fol_zero, a)), fol_zero, a))
+    proof
+      thus thesis by Listing;
+    end;
+    thus thesis by Old, FolValueDef, PilotPushDef;
+  end;
+  Pair: (ex D being set st D in lib_row_singleton(D) & binding_double(D, a, b))
+  proof
+    take pilot_push(lib_row_singleton(pilot_code(fol_zero, a)), lib_row_singleton(fol_zero), b);
+    thus thesis by First, Last, BindingDoubleDef, LibRowSingletonDef;
+  end;
+  thus thesis by Pair, BindingHasPairDef;
+end;
+
+theorem BindingThreePositions:
+  for a, b, r being set holds binding_has_triple(a, b, r)
+proof
+  let a, b, r be set;
+  Found: (binding_has_pair(a, b))
+  proof
+    thus thesis by BindingTwoPositions;
+  end;
+  Both: (ex B being set st B in lib_row_singleton(B) & binding_double(B, a, b))
+  proof
+    thus thesis by Found, BindingHasPairDef;
+  end;
+  Each: (for B being set st B in lib_row_singleton(B) holds binding_double(B, a, b) implies
+    binding_has_triple(a, b, r))
+  proof
+    let B be set;
+    assume Guard: B in lib_row_singleton(B);
+    assume Pair: binding_double(B, a, b);
+    Source: (fol_sequence(B, pilot_succ(lib_row_singleton(fol_zero))))
+    proof
+      thus thesis by Pair, BindingDoubleDef;
+    end;
+    Make: (fol_natural(pilot_succ(lib_row_singleton(fol_zero))) implies
+      fol_successor(pilot_succ(lib_row_singleton(fol_zero)), pilot_succ(pilot_succ(lib_row_singleton(fol_zero)))))
+    proof
+      thus thesis by BridgeSuccessor;
+    end;
+    Natural: (fol_natural(pilot_succ(lib_row_singleton(fol_zero))))
+    proof
+      thus thesis by Source, FolSequenceDef;
+    end;
+    Next: (fol_successor(pilot_succ(lib_row_singleton(fol_zero)), pilot_succ(pilot_succ(lib_row_singleton(fol_zero)))))
+    proof
+      thus thesis by Natural, Make;
+    end;
+    Append: ((fol_sequence(B, pilot_succ(lib_row_singleton(fol_zero))) &
+      fol_successor(pilot_succ(lib_row_singleton(fol_zero)), pilot_succ(pilot_succ(lib_row_singleton(fol_zero))))) implies
+      fol_sequence(pilot_push(B, pilot_succ(lib_row_singleton(fol_zero)), r), pilot_succ(pilot_succ(lib_row_singleton(fol_zero)))) &
+      fol_value(pilot_push(B, pilot_succ(lib_row_singleton(fol_zero)), r), pilot_succ(lib_row_singleton(fol_zero)), r) &
+      (for i, x being set st fol_value(B, i, x) holds
+        fol_value(pilot_push(B, pilot_succ(lib_row_singleton(fol_zero)), r), i, x)))
+    proof
+      thus thesis by PilotPush;
+    end;
+    Last: (fol_sequence(pilot_push(B, pilot_succ(lib_row_singleton(fol_zero)), r),
+        pilot_succ(pilot_succ(lib_row_singleton(fol_zero)))) &
+      fol_value(pilot_push(B, pilot_succ(lib_row_singleton(fol_zero)), r), pilot_succ(lib_row_singleton(fol_zero)), r))
+    proof
+      thus thesis by Source, Next, Append;
+    end;
+    First: (fol_value(pilot_push(B, pilot_succ(lib_row_singleton(fol_zero)), r), fol_zero, a) &
+      fol_value(pilot_push(B, pilot_succ(lib_row_singleton(fol_zero)), r), lib_row_singleton(fol_zero), b))
+    proof
+      thus thesis by Pair, BindingDoubleDef, FolValueDef, PilotPushDef;
+    end;
+    Three: (ex D being set st D in lib_row_singleton(D) & binding_triple(D, a, b, r))
+    proof
+      take pilot_push(B, pilot_succ(lib_row_singleton(fol_zero)), r);
+      thus thesis by First, Last, BindingTripleDef, LibRowSingletonDef;
+    end;
+    thus thesis by Three, BindingHasTripleDef;
+  end;
+  thus thesis by Both, Each;
+end;
+
+:: Recover the complete formula rule, including the less immediate alternatives.
+theorem BindingFormulaCases:
+  for D, i, t, c being set holds
+    (fol_rewrite_formula_step(D, i, c, t, t) iff binding_alternatives(D, i, c, t, t))
+  by BindingAlternativesDef, BindingSimpleDef, FolRewriteFormulaStepDef,
+    BindingAtomCaseDef, BindingAtomDef, BindingEqCaseDef, BindingEquationDef,
+    BindingNegCaseDef, BindingNegationDef, BindingBinaryCaseDef, BindingConnectiveDef,
+    BindingConnectiveCodesDef, BindingQuantifiedCaseDef, BindingQuantifierDef,
+    BindingBinderDef, LibRowSingletonDef, LibMembersDef;
+
+theorem BindingAtomRule:
+  for D, i, c, t, h, A being set st t = fol_atom(h, A) & fol_rewrite_args(D, i, c, A, A)
+    holds fol_rewrite_formula_step(D, i, c, t, t)
+proof
+  let D, i, c, t, h, A be set;
+  assume Input: t = fol_atom(h, A) & fol_rewrite_args(D, i, c, A, A);
+  Atom: (ex f, a, b being set st t = fol_atom(f, a) &
+    t = fol_atom(f, b) & fol_rewrite_args(D, i, c, a, b))
+  proof
+    take h, A, A;
+    thus thesis by Input;
+  end;
+  Case: binding_atom_case(D, i, c, t, t)
+  proof
+    thus thesis by Atom, BindingAtomCaseDef, BindingAtomDef, LibRowSingletonDef, LibMembersDef;
+  end;
+  Simple: binding_simple(D, i, c, t, t)
+  proof
+    thus thesis by Case, BindingSimpleDef;
+  end;
+  Alternatives: binding_alternatives(D, i, c, t, t)
+  proof
+    thus thesis by Simple, BindingAlternativesDef;
+  end;
+  Rule: (fol_rewrite_formula_step(D, i, c, t, t) iff binding_alternatives(D, i, c, t, t))
+  proof
+    thus thesis by BindingFormulaCases;
+  end;
+  thus thesis by Alternatives, Rule;
+end;
+
+theorem BindingAppRule:
+  for D, i, c, t, h, A being set st t = fol_app(h, A) & fol_rewrite_args(D, i, c, A, A)
+    holds fol_rewrite_term_step(fol_zero, D, i, c, t, t)
+proof
+  let D, i, c, t, h, A be set;
+  assume Input: t = fol_app(h, A) & fol_rewrite_args(D, i, c, A, A);
+  App: (ex f, a, b being set st t = fol_app(f, a) &
+    t = fol_app(f, b) & fol_rewrite_args(D, i, c, a, b))
+  proof
+    take h, A, A;
+    thus thesis by Input;
+  end;
+  thus thesis by App, FolRewriteTermStepDef;
+end;
+
+definition
+  let s, h, t be set;
+  private pred BindingBasicDef: binding_basic(s, h, t) means
+    (s = fol_zero & t = fol_app(h, fol_zero)) or
+    (s = fol_one & (t = fol_false or t = fol_atom(h, fol_zero)));
+end;
+
+theorem BindingBasicStep:
+  for D, i, c, s, h, t being set st fol_natural(c) & binding_basic(s, h, t) &
+    fol_value(D, i, fol_rewrite_row(s, c, t, t)) holds fol_rewrite_step(fol_zero, D, i)
+proof
+  let D, i, c, s, h, t be set;
+  assume Input: fol_natural(c) & binding_basic(s, h, t) & fol_value(D, i, fol_rewrite_row(s, c, t, t));
+  Row: (fol_value(D, i, fol_rewrite_row(s, c, t, t)))
+  proof
+    thus thesis by Input;
+  end;
+  Args: (fol_rewrite_args(D, i, c, fol_zero, fol_zero))
+  proof
+    thus thesis by BindingPrimitiveArgs;
+  end;
+  Term: ((s = fol_zero & t = fol_app(h, fol_zero)) implies
+    fol_value(D, i, fol_rewrite_row(fol_zero, c, t, t)) & fol_rewrite_term_step(fol_zero, D, i, c, t, t))
+  proof
+    assume Code: s = fol_zero & t = fol_app(h, fol_zero);
+    Stored: (fol_value(D, i, fol_rewrite_row(fol_zero, c, t, t)))
+    proof
+      thus thesis by Code, Row;
+    end;
+    Apply: ((t = fol_app(h, fol_zero) & fol_rewrite_args(D, i, c, fol_zero, fol_zero)) implies
+      fol_rewrite_term_step(fol_zero, D, i, c, t, t))
+    proof
+      thus thesis by BindingAppRule;
+    end;
+    thus thesis by Code, Args, Apply, Stored;
+  end;
+  Formula: ((s = fol_one & (t = fol_false or t = fol_atom(h, fol_zero))) implies
+    fol_value(D, i, fol_rewrite_row(fol_one, c, t, t)) & fol_rewrite_formula_step(D, i, c, t, t))
+  proof
+    assume Code: s = fol_one & (t = fol_false or t = fol_atom(h, fol_zero));
+    Stored: (fol_value(D, i, fol_rewrite_row(fol_one, c, t, t)))
+    proof
+      thus thesis by Code, Row;
+    end;
+    Bottom: (t = fol_false implies fol_rewrite_formula_step(D, i, c, t, t))
+    proof
+      thus thesis by FolRewriteFormulaStepDef;
+    end;
+    Apply: ((t = fol_atom(h, fol_zero) & fol_rewrite_args(D, i, c, fol_zero, fol_zero)) implies
+      fol_rewrite_formula_step(D, i, c, t, t))
+    proof
+      thus thesis by BindingAtomRule;
+    end;
+    thus thesis by Code, Args, Bottom, Apply, Stored;
+  end;
+  Step: (ex d, x, y being set st fol_natural(d) &
+    ((fol_value(D, i, fol_rewrite_row(fol_zero, d, x, y)) &
+      fol_rewrite_term_step(fol_zero, D, i, d, x, y)) or
+     (fol_value(D, i, fol_rewrite_row(fol_one, d, x, y)) &
+      fol_rewrite_formula_step(D, i, d, x, y))))
+  proof
+    take c, t, t;
+    thus thesis by Input, Term, Formula, BindingBasicDef;
+  end;
+  thus thesis by Step, FolRewriteStepDef;
+end;
+
+:: A unary constructor fixes its own body cutoff.
+definition
+  let c, d, x, t be set;
+  private pred BindingUnaryDef: binding_unary(c, d, x, t) means
+    (c = d & t = fol_not(x)) or
+    (fol_successor(c, d) & binding_binder(t, t, x, x));
+end;
+
+theorem BindingUnaryRule:
+  for D, i, c, d, x, t being set st binding_unary(c, d, x, t) &
+    fol_rewrite_prior(D, i, fol_one, d, x, x) holds fol_rewrite_formula_step(D, i, c, t, t)
+proof
+  let D, i, c, d, x, t be set;
+  assume Input: binding_unary(c, d, x, t) & fol_rewrite_prior(D, i, fol_one, d, x, x);
+  Earlier: (fol_rewrite_prior(D, i, fol_one, d, x, x))
+  proof
+    thus thesis by Input;
+  end;
+  Neg: ((c = d & t = fol_not(x)) implies binding_alternatives(D, i, c, t, t))
+  proof
+    assume Code: c = d & t = fol_not(x);
+    Read: (fol_rewrite_prior(D, i, fol_one, c, x, x))
+    proof
+      thus thesis by Code, Earlier;
+    end;
+    Witness: (ex v, w being set st v in lib_row_singleton(v) & w in lib_members(w, w) &
+      binding_negation(D, i, c, t, t, v, w))
+    proof
+      take x, x;
+      thus thesis by Code, Read, BindingNegationDef, LibRowSingletonDef, LibMembersDef;
+    end;
+    Case: binding_neg_case(D, i, c, t, t)
+    proof
+      thus thesis by Witness, BindingNegCaseDef;
+    end;
+    Simple: binding_simple(D, i, c, t, t)
+    proof
+      thus thesis by Case, BindingSimpleDef;
+    end;
+    thus thesis by Simple, BindingAlternativesDef;
+  end;
+  Quant: ((fol_successor(c, d) & binding_binder(t, t, x, x)) implies binding_alternatives(D, i, c, t, t))
+  proof
+    assume Code: fol_successor(c, d) & binding_binder(t, t, x, x);
+    Witness: (ex v, w, e being set st v in lib_row_singleton(v) & w in lib_members(w, w) &
+      e in lib_members(e, fol_zero) & binding_quantifier(D, i, c, t, t, v, w, e))
+    proof
+      take x, x, d;
+      thus thesis by Code, Earlier, BindingQuantifierDef, LibRowSingletonDef, LibMembersDef;
+    end;
+    Case: binding_quantified_case(D, i, c, t, t)
+    proof
+      thus thesis by Witness, BindingQuantifiedCaseDef;
+    end;
+    thus thesis by Case, BindingAlternativesDef;
+  end;
+  Alternatives: binding_alternatives(D, i, c, t, t)
+  proof
+    thus thesis by Input, Neg, Quant, BindingUnaryDef;
+  end;
+  Rule: (fol_rewrite_formula_step(D, i, c, t, t) iff binding_alternatives(D, i, c, t, t))
+  proof
+    thus thesis by BindingFormulaCases;
+  end;
+  thus thesis by Alternatives, Rule;
+end;
+
+theorem BindingFormulaRow:
+  for D, i, c, t being set st fol_natural(c) & fol_rewrite_formula_step(D, i, c, t, t) &
+    fol_value(D, i, fol_rewrite_row(fol_one, c, t, t)) holds fol_rewrite_step(fol_zero, D, i)
+proof
+  let D, i, c, t be set;
+  assume Input: fol_natural(c) & fol_rewrite_formula_step(D, i, c, t, t) &
+    fol_value(D, i, fol_rewrite_row(fol_one, c, t, t));
+  Step: (ex d, x, y being set st fol_natural(d) &
+    ((fol_value(D, i, fol_rewrite_row(fol_zero, d, x, y)) &
+      fol_rewrite_term_step(fol_zero, D, i, d, x, y)) or
+     (fol_value(D, i, fol_rewrite_row(fol_one, d, x, y)) &
+      fol_rewrite_formula_step(D, i, d, x, y))))
+  proof
+    take c, t, t;
+    thus thesis by Input;
+  end;
+  thus thesis by Step, FolRewriteStepDef;
+end;
+
+definition
+  let D, k, n, s, c, t be set;
+  private pred BindingExactDef: binding_exact(D, k, n, s, c, t) means
+    fol_successor(k, n) & fol_sequence(D, n) &
+    (for i being set st i in n holds fol_rewrite_step(fol_zero, D, i)) &
+    fol_value(D, k, fol_rewrite_row(s, c, t, t));
+end;
+
+theorem BindingExactRun:
+  for D, k, n, s, c, t being set st fol_natural(c) & binding_exact(D, k, n, s, c, t)
+    holds fol_rebuild(fol_zero, s, c, t, t)
+proof
+  let D, k, n, s, c, t be set;
+  assume Input: fol_natural(c) & binding_exact(D, k, n, s, c, t);
+  Empty: (fol_sequence(fol_zero, fol_zero))
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Base: ((fol_set_members(fol_zero) & not sub_inhabited(fol_zero)) implies fol_finite(fol_zero))
+  proof
+    thus thesis by PlanFiniteEmpty;
+  end;
+  Finite: (fol_finite(fol_zero))
+  proof
+    thus thesis by Base, FolSetMembersDef, SubInhabitedDef, FolZeroDef;
+  end;
+  Domain: (ex K being set st fol_finite(K) & fol_graph(fol_zero, K))
+  proof
+    take fol_zero;
+    thus thesis by Finite, Empty, FolSequenceDef;
+  end;
+  Trace: (ex B, j, m being set st fol_successor(j, m) & fol_sequence(B, m) &
+    (for i being set st i in m holds fol_rewrite_step(fol_zero, B, i)) &
+    fol_value(B, j, fol_rewrite_row(s, c, t, t)))
+  proof
+    take D, k, n;
+    thus thesis by Input, BindingExactDef;
+  end;
+  Natural: (fol_natural(c))
+  proof
+    thus thesis by Input;
+  end;
+  thus thesis by Domain, Natural, Trace, FolRebuildDef;
+end;
+
+:: Use row zero for the body at d, and row one for its parent at c.
+theorem BindingUnaryRebuild:
+  for c, d, h, x, t being set st fol_natural(c) & fol_natural(d) &
+    binding_basic(fol_one, h, x) & binding_unary(c, d, x, t)
+  holds fol_rebuild(fol_zero, fol_one, c, t, t)
+proof
+  let c, d, h, x, t be set;
+  assume Input: fol_natural(c) & fol_natural(d) & binding_basic(fol_one, h, x) &
+    binding_unary(c, d, x, t);
+  Source: (fol_natural(d) & binding_basic(fol_one, h, x))
+  proof
+    thus thesis by Input;
+  end;
+  Root: (fol_natural(c) & binding_unary(c, d, x, t))
+  proof
+    thus thesis by Input;
+  end;
+  Listing: (fol_successor(fol_zero, lib_row_singleton(fol_zero)) &
+    fol_sequence(lib_row_singleton(pilot_code(fol_zero, x)), lib_row_singleton(fol_zero)) &
+    fol_value(lib_row_singleton(pilot_code(fol_zero, x)), fol_zero, x) &
+    fol_finite(lib_row_singleton(x)))
+  proof
+    thus thesis by BindingListing;
+  end;
+  One: (fol_natural(lib_row_singleton(fol_zero)))
+  proof
+    thus thesis by Listing, FolSuccessorDef;
+  end;
+  Make: (fol_natural(lib_row_singleton(fol_zero)) implies
+    fol_successor(lib_row_singleton(fol_zero), pilot_succ(lib_row_singleton(fol_zero))))
+  proof
+    thus thesis by BridgeSuccessor;
+  end;
+  Next: (fol_successor(lib_row_singleton(fol_zero), pilot_succ(lib_row_singleton(fol_zero))))
+  proof
+    thus thesis by One, Make;
+  end;
+  Pair: (binding_has_pair(fol_rewrite_row(fol_one, d, x, x), fol_rewrite_row(fol_one, c, t, t)))
+  proof
+    thus thesis by BindingTwoPositions;
+  end;
+  Found: (ex D being set st D in lib_row_singleton(D) &
+    binding_double(D, fol_rewrite_row(fol_one, d, x, x), fol_rewrite_row(fol_one, c, t, t)))
+  proof
+    thus thesis by Pair, BindingHasPairDef;
+  end;
+  Each: (for D being set st D in lib_row_singleton(D) holds
+    binding_double(D, fol_rewrite_row(fol_one, d, x, x), fol_rewrite_row(fol_one, c, t, t))
+    implies fol_rebuild(fol_zero, fol_one, c, t, t))
+  proof
+    let D be set;
+    assume Guard: D in lib_row_singleton(D);
+    assume Data: binding_double(D, fol_rewrite_row(fol_one, d, x, x), fol_rewrite_row(fol_one, c, t, t));
+    Read: (fol_value(D, fol_zero, fol_rewrite_row(fol_one, d, x, x)))
+    proof
+      thus thesis by Data, BindingDoubleDef;
+    end;
+    Last: (fol_value(D, lib_row_singleton(fol_zero), fol_rewrite_row(fol_one, c, t, t)))
+    proof
+      thus thesis by Data, BindingDoubleDef;
+    end;
+    Base: ((fol_natural(d) & binding_basic(fol_one, h, x) &
+      fol_value(D, fol_zero, fol_rewrite_row(fol_one, d, x, x))) implies
+      fol_rewrite_step(fol_zero, D, fol_zero))
+    proof
+      thus thesis by BindingBasicStep;
+    end;
+    Body: (fol_rewrite_step(fol_zero, D, fol_zero))
+    proof
+      thus thesis by Source, Read, Base;
+    end;
+    Prior: (ex j being set st j in lib_row_singleton(fol_zero) &
+      fol_value(D, j, fol_rewrite_row(fol_one, d, x, x)))
+    proof
+      take fol_zero;
+      thus thesis by Read, LibRowSingletonDef;
+    end;
+    Earlier: (fol_rewrite_prior(D, lib_row_singleton(fol_zero), fol_one, d, x, x))
+    proof
+      thus thesis by Prior, FolRewritePriorDef;
+    end;
+    Apply: ((binding_unary(c, d, x, t) &
+      fol_rewrite_prior(D, lib_row_singleton(fol_zero), fol_one, d, x, x)) implies
+      fol_rewrite_formula_step(D, lib_row_singleton(fol_zero), c, t, t))
+    proof
+      thus thesis by BindingUnaryRule;
+    end;
+    Rule: (fol_rewrite_formula_step(D, lib_row_singleton(fol_zero), c, t, t))
+    proof
+      thus thesis by Root, Earlier, Apply;
+    end;
+    Store: ((fol_natural(c) & fol_rewrite_formula_step(D, lib_row_singleton(fol_zero), c, t, t) &
+      fol_value(D, lib_row_singleton(fol_zero), fol_rewrite_row(fol_one, c, t, t)))
+      implies fol_rewrite_step(fol_zero, D, lib_row_singleton(fol_zero)))
+    proof
+      thus thesis by BindingFormulaRow;
+    end;
+    Parent: (fol_rewrite_step(fol_zero, D, lib_row_singleton(fol_zero)))
+    proof
+      thus thesis by Root, Rule, Last, Store;
+    end;
+    Steps: (for i being set st i in pilot_succ(lib_row_singleton(fol_zero)) holds
+      fol_rewrite_step(fol_zero, D, i))
+    proof
+      let i be set;
+      assume Key: i in pilot_succ(lib_row_singleton(fol_zero));
+      Split: (i = fol_zero or i = lib_row_singleton(fol_zero))
+      proof
+        thus thesis by Key, PilotSuccDef, LibRowSingletonDef;
+      end;
+      Left: (i = fol_zero implies fol_rewrite_step(fol_zero, D, i))
+      proof
+        thus thesis by Body;
+      end;
+      Right: (i = lib_row_singleton(fol_zero) implies fol_rewrite_step(fol_zero, D, i))
+      proof
+        thus thesis by Parent;
+      end;
+      thus thesis by Split, Left, Right;
+    end;
+    Sequence: (fol_sequence(D, pilot_succ(lib_row_singleton(fol_zero))))
+    proof
+      thus thesis by Data, BindingDoubleDef;
+    end;
+    Run: (binding_exact(D, lib_row_singleton(fol_zero), pilot_succ(lib_row_singleton(fol_zero)),
+      fol_one, c, t))
+    proof
+      thus thesis by Next, Sequence, Steps, Last, BindingExactDef;
+    end;
+    Build: ((fol_natural(c) & binding_exact(D, lib_row_singleton(fol_zero),
+      pilot_succ(lib_row_singleton(fol_zero)), fol_one, c, t)) implies fol_rebuild(fol_zero, fol_one, c, t, t))
+    proof
+      thus thesis by BindingExactRun;
+    end;
+    thus thesis by Root, Run, Build;
+  end;
+  thus thesis by Found, Each;
+end;
+
+definition
+  let s, x, y, t be set;
+  private pred BindingBinaryRootDef: binding_binary_root(s, x, y, t) means
+    (s = fol_zero & t = fol_eq(x, y)) or
+    (s = fol_one & binding_connective_codes(t, t, x, y, x, y));
+end;
+
+theorem BindingBinaryRule:
+  for D, i, c, s, x, y, t being set st binding_binary_root(s, x, y, t) &
+    fol_rewrite_prior(D, i, s, c, x, x) & fol_rewrite_prior(D, i, s, c, y, y)
+    holds fol_rewrite_formula_step(D, i, c, t, t)
+proof
+  let D, i, c, s, x, y, t be set;
+  assume Input: binding_binary_root(s, x, y, t) &
+    fol_rewrite_prior(D, i, s, c, x, x) & fol_rewrite_prior(D, i, s, c, y, y);
+  Terms: ((s = fol_zero & t = fol_eq(x, y)) implies binding_alternatives(D, i, c, t, t))
+  proof
+    assume Code: s = fol_zero & t = fol_eq(x, y);
+    Rows: (fol_rewrite_prior(D, i, fol_zero, c, x, x) & fol_rewrite_prior(D, i, fol_zero, c, y, y))
+    proof
+      thus thesis by Code, Input;
+    end;
+    Equation: (binding_equation(D, i, c, t, t, x, y, x, y))
+    proof
+      thus thesis by Code, Rows, BindingEquationDef;
+    end;
+    Witness: (ex a, b, v, w being set st a in lib_row_singleton(a) & b in lib_members(b, b) &
+      v in lib_members(v, fol_zero) & w in lib_members(w, fol_one) &
+      binding_equation(D, i, c, t, t, a, b, v, w))
+    proof
+      take x, y, x, y;
+      thus thesis by Equation, LibRowSingletonDef, LibMembersDef;
+    end;
+    Case: (binding_eq_case(D, i, c, t, t))
+    proof
+      thus thesis by Witness, BindingEqCaseDef;
+    end;
+    Simple: (binding_simple(D, i, c, t, t))
+    proof
+      thus thesis by Case, BindingSimpleDef;
+    end;
+    thus thesis by Simple, BindingAlternativesDef;
+  end;
+  Formulas: ((s = fol_one & binding_connective_codes(t, t, x, y, x, y))
+    implies binding_alternatives(D, i, c, t, t))
+  proof
+    assume Codes: s = fol_one & binding_connective_codes(t, t, x, y, x, y);
+    Earlier: (fol_rewrite_prior(D, i, fol_one, c, x, x) & fol_rewrite_prior(D, i, fol_one, c, y, y))
+    proof
+      thus thesis by Codes, Input;
+    end;
+    Connective: (binding_connective(D, i, c, t, t, x, y, x, y))
+    proof
+      thus thesis by Codes, Earlier, BindingConnectiveDef;
+    end;
+    Pair: (ex a, b, v, w being set st a in lib_row_singleton(a) & b in lib_members(b, b) &
+      v in lib_members(v, fol_zero) & w in lib_members(w, fol_one) &
+      binding_connective(D, i, c, t, t, a, b, v, w))
+    proof
+      take x, y, x, y;
+      thus thesis by Connective, LibRowSingletonDef, LibMembersDef;
+    end;
+    Binary: (binding_binary_case(D, i, c, t, t))
+    proof
+      thus thesis by Pair, BindingBinaryCaseDef;
+    end;
+    thus thesis by Binary, BindingAlternativesDef;
+  end;
+  Root: (binding_binary_root(s, x, y, t))
+  proof
+    thus thesis by Input;
+  end;
+  Alternatives: (binding_alternatives(D, i, c, t, t))
+  proof
+    thus thesis by Root, Terms, Formulas, BindingBinaryRootDef;
+  end;
+  Rule: (fol_rewrite_formula_step(D, i, c, t, t) iff binding_alternatives(D, i, c, t, t))
+  proof
+    thus thesis by BindingFormulaCases;
+  end;
+  thus thesis by Alternatives, Rule;
+end;
+
+:: The same positions serve two term arguments, an equation, or a connective.
+definition
+  let D, s, c, x, y be set;
+  private pred BindingOperandsDef: binding_operands(D, s, c, x, y) means
+    fol_rewrite_step(fol_zero, D, fol_zero) &
+    fol_rewrite_step(fol_zero, D, lib_row_singleton(fol_zero)) &
+    fol_rewrite_prior(D, pilot_succ(lib_row_singleton(fol_zero)), s, c, x, x) &
+    fol_rewrite_prior(D, pilot_succ(lib_row_singleton(fol_zero)), s, c, y, y);
+end;
+
+theorem BindingOperandRows:
+  for D, r, s, c, f, g, x, y being set st fol_natural(c) & binding_basic(s, f, x) &
+    binding_basic(s, g, y) & binding_triple(D, fol_rewrite_row(s, c, x, x), fol_rewrite_row(s, c, y, y), r)
+  holds binding_operands(D, s, c, x, y)
+proof
+  let D, r, s, c, f, g, x, y be set;
+  assume Input: fol_natural(c) & binding_basic(s, f, x) & binding_basic(s, g, y) &
+    binding_triple(D, fol_rewrite_row(s, c, x, x), fol_rewrite_row(s, c, y, y), r);
+  Rows: (binding_triple(D, fol_rewrite_row(s, c, x, x), fol_rewrite_row(s, c, y, y), r))
+  proof
+    thus thesis by Input;
+  end;
+  Left: (fol_value(D, fol_zero, fol_rewrite_row(s, c, x, x)))
+  proof
+    thus thesis by Rows, BindingTripleDef;
+  end;
+  Right: (fol_value(D, lib_row_singleton(fol_zero), fol_rewrite_row(s, c, y, y)))
+  proof
+    thus thesis by Rows, BindingTripleDef;
+  end;
+  First: (fol_rewrite_step(fol_zero, D, fol_zero))
+  proof
+    Apply: ((fol_natural(c) & binding_basic(s, f, x) &
+      fol_value(D, fol_zero, fol_rewrite_row(s, c, x, x))) implies fol_rewrite_step(fol_zero, D, fol_zero))
+    proof
+      thus thesis by BindingBasicStep;
+    end;
+    thus thesis by Input, Left, Apply;
+  end;
+  Second: (fol_rewrite_step(fol_zero, D, lib_row_singleton(fol_zero)))
+  proof
+    Apply: ((fol_natural(c) & binding_basic(s, g, y) &
+      fol_value(D, lib_row_singleton(fol_zero), fol_rewrite_row(s, c, y, y))) implies
+      fol_rewrite_step(fol_zero, D, lib_row_singleton(fol_zero)))
+    proof
+      thus thesis by BindingBasicStep;
+    end;
+    thus thesis by Input, Right, Apply;
+  end;
+  Earlier: (fol_rewrite_prior(D, pilot_succ(lib_row_singleton(fol_zero)), s, c, x, x))
+  proof
+    Prior: (ex j being set st j in pilot_succ(lib_row_singleton(fol_zero)) &
+      fol_value(D, j, fol_rewrite_row(s, c, x, x)))
+    proof
+      take fol_zero;
+      thus thesis by Left, PilotSuccDef, LibRowSingletonDef;
+    end;
+    thus thesis by Prior, FolRewritePriorDef;
+  end;
+  Later: (fol_rewrite_prior(D, pilot_succ(lib_row_singleton(fol_zero)), s, c, y, y))
+  proof
+    Prior: (ex j being set st j in pilot_succ(lib_row_singleton(fol_zero)) &
+      fol_value(D, j, fol_rewrite_row(s, c, y, y)))
+    proof
+      take lib_row_singleton(fol_zero);
+      thus thesis by Right, PilotSuccDef;
+    end;
+    thus thesis by Prior, FolRewritePriorDef;
+  end;
+  thus thesis by First, Second, Earlier, Later, BindingOperandsDef;
+end;
+
+:: There are exactly two argument positions. Select the matching earlier
+:: term row at each, without comparing the two child codes for inequality.
+theorem BindingTwoArguments:
+  for A, D, c, x, y being set st binding_double(A, x, y) & binding_operands(D, fol_zero, c, x, y)
+    holds fol_rewrite_args(D, pilot_succ(lib_row_singleton(fol_zero)), c, A, A)
+proof
+  let A, D, c, x, y be set;
+  assume Input: binding_double(A, x, y) & binding_operands(D, fol_zero, c, x, y);
+  Reads: (fol_value(A, fol_zero, x) & fol_value(A, lib_row_singleton(fol_zero), y))
+  proof
+    thus thesis by Input, BindingDoubleDef;
+  end;
+  Earlier: (fol_rewrite_prior(D, pilot_succ(lib_row_singleton(fol_zero)), fol_zero, c, x, x) &
+    fol_rewrite_prior(D, pilot_succ(lib_row_singleton(fol_zero)), fol_zero, c, y, y))
+  proof
+    thus thesis by Input, BindingOperandsDef;
+  end;
+  Slots: (for j being set st j in pilot_succ(lib_row_singleton(fol_zero)) holds
+    ex t, u being set st fol_value(A, j, t) & fol_value(A, j, u) &
+      fol_rewrite_prior(D, pilot_succ(lib_row_singleton(fol_zero)), fol_zero, c, t, u))
+  proof
+    let j be set;
+    assume Key: j in pilot_succ(lib_row_singleton(fol_zero));
+    Split: (j = fol_zero or j = lib_row_singleton(fol_zero))
+    proof
+      thus thesis by Key, PilotSuccDef, LibRowSingletonDef;
+    end;
+    Left: (j = fol_zero implies ex t, u being set st fol_value(A, j, t) & fol_value(A, j, u) &
+      fol_rewrite_prior(D, pilot_succ(lib_row_singleton(fol_zero)), fol_zero, c, t, u))
+    proof
+      assume First: j = fol_zero;
+      At: (fol_value(A, j, x))
+      proof
+        thus thesis by First, Reads;
+      end;
+      take x, x;
+      thus thesis by At, Earlier;
+    end;
+    Right: (j = lib_row_singleton(fol_zero) implies ex t, u being set st
+      fol_value(A, j, t) & fol_value(A, j, u) &
+      fol_rewrite_prior(D, pilot_succ(lib_row_singleton(fol_zero)), fol_zero, c, t, u))
+    proof
+      assume Second: j = lib_row_singleton(fol_zero);
+      At: (fol_value(A, j, y))
+      proof
+        thus thesis by Second, Reads;
+      end;
+      take y, y;
+      thus thesis by At, Earlier;
+    end;
+    thus thesis by Split, Left, Right;
+  end;
+  Sequence: (fol_sequence(A, pilot_succ(lib_row_singleton(fol_zero))))
+  proof
+    thus thesis by Input, BindingDoubleDef;
+  end;
+  Lists: (ex n being set st fol_sequence(A, n) & fol_sequence(A, n) &
+    (for j being set st j in n holds ex t, u being set st
+      fol_value(A, j, t) & fol_value(A, j, u) &
+      fol_rewrite_prior(D, pilot_succ(lib_row_singleton(fol_zero)), fol_zero, c, t, u)))
+  proof
+    take pilot_succ(lib_row_singleton(fol_zero));
+    thus thesis by Sequence, Slots;
+  end;
+  thus thesis by Lists, FolRewriteArgsDef;
+end;
+
+:: A different use of the two-position graph. All slots of an arbitrary
+:: length argument sequence may share a single earlier judgement.
+definition
+  let A, n, x be set;
+  private pred BindingRepeatedDef: binding_repeated(A, n, x) means
+    fol_sequence(A, n) & (for j being set st j in n holds fol_value(A, j, x));
+end;
+
+theorem BindingRepeatedArgs:
+  for D, A, n, c, x being set st binding_repeated(A, n, x) &
+    fol_value(D, fol_zero, fol_rewrite_row(fol_zero, c, x, x))
+  holds fol_rewrite_args(D, lib_row_singleton(fol_zero), c, A, A)
+proof
+  let D, A, n, c, x be set;
+  assume Input: binding_repeated(A, n, x) & fol_value(D, fol_zero, fol_rewrite_row(fol_zero, c, x, x));
+  Prior: (ex i being set st i in lib_row_singleton(fol_zero) &
+    fol_value(D, i, fol_rewrite_row(fol_zero, c, x, x)))
+  proof
+    take fol_zero;
+    thus thesis by Input, LibRowSingletonDef;
+  end;
+  Earlier: (fol_rewrite_prior(D, lib_row_singleton(fol_zero), fol_zero, c, x, x))
+  proof
+    thus thesis by Prior, FolRewritePriorDef;
+  end;
+  Slots: (for j being set st j in n holds ex t, u being set st
+    fol_value(A, j, t) & fol_value(A, j, u) &
+    fol_rewrite_prior(D, lib_row_singleton(fol_zero), fol_zero, c, t, u))
+  proof
+    let j be set;
+    assume Key: j in n;
+    At: (fol_value(A, j, x))
+    proof
+      thus thesis by Input, Key, BindingRepeatedDef;
+    end;
+    take x, x;
+    thus thesis by At, Earlier;
+  end;
+  Sequence: (fol_sequence(A, n))
+  proof
+    thus thesis by Input, BindingRepeatedDef;
+  end;
+  Lists: (ex m being set st fol_sequence(A, m) & fol_sequence(A, m) &
+    (for j being set st j in m holds ex t, u being set st fol_value(A, j, t) &
+      fol_value(A, j, u) & fol_rewrite_prior(D, lib_row_singleton(fol_zero), fol_zero, c, t, u)))
+  proof
+    take n;
+    thus thesis by Sequence, Slots;
+  end;
+  thus thesis by Lists, FolRewriteArgsDef;
+end;
+
+theorem BindingRepeatedApp:
+  for c, A, n, f, h, x, t being set st fol_natural(c) & x = fol_app(f, fol_zero) &
+    binding_repeated(A, n, x) & t = fol_app(h, A)
+  holds fol_rebuild(fol_zero, fol_zero, c, t, t)
+proof
+  let c, A, n, f, h, x, t be set;
+  assume Input: fol_natural(c) & x = fol_app(f, fol_zero) & binding_repeated(A, n, x) &
+    t = fol_app(h, A);
+  Source: (fol_natural(c) & binding_basic(fol_zero, f, x))
+  proof
+    thus thesis by Input, BindingBasicDef;
+  end;
+  Root: (fol_natural(c) & t = fol_app(h, A))
+  proof
+    thus thesis by Input;
+  end;
+  Arguments: (binding_repeated(A, n, x))
+  proof
+    thus thesis by Input;
+  end;
+  Listing: (fol_successor(fol_zero, lib_row_singleton(fol_zero)) &
+    fol_sequence(lib_row_singleton(pilot_code(fol_zero, x)), lib_row_singleton(fol_zero)) &
+    fol_value(lib_row_singleton(pilot_code(fol_zero, x)), fol_zero, x) &
+    fol_finite(lib_row_singleton(x)))
+  proof
+    thus thesis by BindingListing;
+  end;
+  One: (fol_natural(lib_row_singleton(fol_zero)))
+  proof
+    thus thesis by Listing, FolSuccessorDef;
+  end;
+  Make: (fol_natural(lib_row_singleton(fol_zero)) implies
+    fol_successor(lib_row_singleton(fol_zero), pilot_succ(lib_row_singleton(fol_zero))))
+  proof
+    thus thesis by BridgeSuccessor;
+  end;
+  Next: (fol_successor(lib_row_singleton(fol_zero), pilot_succ(lib_row_singleton(fol_zero))))
+  proof
+    thus thesis by One, Make;
+  end;
+  Pair: (binding_has_pair(fol_rewrite_row(fol_zero, c, x, x), fol_rewrite_row(fol_zero, c, t, t)))
+  proof
+    thus thesis by BindingTwoPositions;
+  end;
+  Found: (ex D being set st D in lib_row_singleton(D) &
+    binding_double(D, fol_rewrite_row(fol_zero, c, x, x), fol_rewrite_row(fol_zero, c, t, t)))
+  proof
+    thus thesis by Pair, BindingHasPairDef;
+  end;
+  Each: (for D being set st D in lib_row_singleton(D) holds
+    binding_double(D, fol_rewrite_row(fol_zero, c, x, x), fol_rewrite_row(fol_zero, c, t, t))
+    implies fol_rebuild(fol_zero, fol_zero, c, t, t))
+  proof
+    let D be set;
+    assume Guard: D in lib_row_singleton(D);
+    assume Data: binding_double(D, fol_rewrite_row(fol_zero, c, x, x), fol_rewrite_row(fol_zero, c, t, t));
+    Read: (fol_value(D, fol_zero, fol_rewrite_row(fol_zero, c, x, x)))
+    proof
+      thus thesis by Data, BindingDoubleDef;
+    end;
+    Last: (fol_value(D, lib_row_singleton(fol_zero), fol_rewrite_row(fol_zero, c, t, t)))
+    proof
+      thus thesis by Data, BindingDoubleDef;
+    end;
+    Base: ((fol_natural(c) & binding_basic(fol_zero, f, x) &
+      fol_value(D, fol_zero, fol_rewrite_row(fol_zero, c, x, x))) implies
+      fol_rewrite_step(fol_zero, D, fol_zero))
+    proof
+      thus thesis by BindingBasicStep;
+    end;
+    Body: (fol_rewrite_step(fol_zero, D, fol_zero))
+    proof
+      thus thesis by Source, Read, Base;
+    end;
+    Repeat: ((binding_repeated(A, n, x) & fol_value(D, fol_zero, fol_rewrite_row(fol_zero, c, x, x)))
+      implies fol_rewrite_args(D, lib_row_singleton(fol_zero), c, A, A))
+    proof
+      thus thesis by BindingRepeatedArgs;
+    end;
+    Args: (fol_rewrite_args(D, lib_row_singleton(fol_zero), c, A, A))
+    proof
+      thus thesis by Arguments, Read, Repeat;
+    end;
+    Apply: ((t = fol_app(h, A) & fol_rewrite_args(D, lib_row_singleton(fol_zero), c, A, A))
+      implies fol_rewrite_term_step(fol_zero, D, lib_row_singleton(fol_zero), c, t, t))
+    proof
+      thus thesis by BindingAppRule;
+    end;
+    Rule: (fol_rewrite_term_step(fol_zero, D, lib_row_singleton(fol_zero), c, t, t))
+    proof
+      thus thesis by Root, Args, Apply;
+    end;
+    Step: (ex d, v, w being set st fol_natural(d) &
+      ((fol_value(D, lib_row_singleton(fol_zero), fol_rewrite_row(fol_zero, d, v, w)) &
+        fol_rewrite_term_step(fol_zero, D, lib_row_singleton(fol_zero), d, v, w)) or
+       (fol_value(D, lib_row_singleton(fol_zero), fol_rewrite_row(fol_one, d, v, w)) &
+        fol_rewrite_formula_step(D, lib_row_singleton(fol_zero), d, v, w))))
+    proof
+      take c, t, t;
+      thus thesis by Root, Last, Rule;
+    end;
+    Parent: (fol_rewrite_step(fol_zero, D, lib_row_singleton(fol_zero)))
+    proof
+      thus thesis by Step, FolRewriteStepDef;
+    end;
+    Steps: (for i being set st i in pilot_succ(lib_row_singleton(fol_zero)) holds
+      fol_rewrite_step(fol_zero, D, i))
+    proof
+      let i be set;
+      assume Key: i in pilot_succ(lib_row_singleton(fol_zero));
+      Split: (i = fol_zero or i = lib_row_singleton(fol_zero))
+      proof
+        thus thesis by Key, PilotSuccDef, LibRowSingletonDef;
+      end;
+      Left: (i = fol_zero implies fol_rewrite_step(fol_zero, D, i))
+      proof
+        thus thesis by Body;
+      end;
+      Right: (i = lib_row_singleton(fol_zero) implies fol_rewrite_step(fol_zero, D, i))
+      proof
+        thus thesis by Parent;
+      end;
+      thus thesis by Split, Left, Right;
+    end;
+    Sequence: (fol_sequence(D, pilot_succ(lib_row_singleton(fol_zero))))
+    proof
+      thus thesis by Data, BindingDoubleDef;
+    end;
+    Run: (binding_exact(D, lib_row_singleton(fol_zero), pilot_succ(lib_row_singleton(fol_zero)),
+      fol_zero, c, t))
+    proof
+      thus thesis by Next, Sequence, Steps, Last, BindingExactDef;
+    end;
+    Build: ((fol_natural(c) & binding_exact(D, lib_row_singleton(fol_zero),
+      pilot_succ(lib_row_singleton(fol_zero)), fol_zero, c, t)) implies fol_rebuild(fol_zero, fol_zero, c, t, t))
+    proof
+      thus thesis by BindingExactRun;
+    end;
+    thus thesis by Root, Run, Build;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem BindingRepeatedAtom:
+  for c, A, n, f, h, x, t being set st fol_natural(c) & x = fol_app(f, fol_zero) &
+    binding_repeated(A, n, x) & t = fol_atom(h, A)
+  holds fol_rebuild(fol_zero, fol_one, c, t, t)
+proof
+  let c, A, n, f, h, x, t be set;
+  assume Input: fol_natural(c) & x = fol_app(f, fol_zero) & binding_repeated(A, n, x) &
+    t = fol_atom(h, A);
+  Source: (fol_natural(c) & binding_basic(fol_zero, f, x))
+  proof
+    thus thesis by Input, BindingBasicDef;
+  end;
+  Root: (fol_natural(c) & t = fol_atom(h, A))
+  proof
+    thus thesis by Input;
+  end;
+  Arguments: (binding_repeated(A, n, x))
+  proof
+    thus thesis by Input;
+  end;
+  Listing: (fol_successor(fol_zero, lib_row_singleton(fol_zero)) &
+    fol_sequence(lib_row_singleton(pilot_code(fol_zero, x)), lib_row_singleton(fol_zero)) &
+    fol_value(lib_row_singleton(pilot_code(fol_zero, x)), fol_zero, x) &
+    fol_finite(lib_row_singleton(x)))
+  proof
+    thus thesis by BindingListing;
+  end;
+  One: (fol_natural(lib_row_singleton(fol_zero)))
+  proof
+    thus thesis by Listing, FolSuccessorDef;
+  end;
+  Make: (fol_natural(lib_row_singleton(fol_zero)) implies
+    fol_successor(lib_row_singleton(fol_zero), pilot_succ(lib_row_singleton(fol_zero))))
+  proof
+    thus thesis by BridgeSuccessor;
+  end;
+  Next: (fol_successor(lib_row_singleton(fol_zero), pilot_succ(lib_row_singleton(fol_zero))))
+  proof
+    thus thesis by One, Make;
+  end;
+  Pair: (binding_has_pair(fol_rewrite_row(fol_zero, c, x, x), fol_rewrite_row(fol_one, c, t, t)))
+  proof
+    thus thesis by BindingTwoPositions;
+  end;
+  Found: (ex D being set st D in lib_row_singleton(D) &
+    binding_double(D, fol_rewrite_row(fol_zero, c, x, x), fol_rewrite_row(fol_one, c, t, t)))
+  proof
+    thus thesis by Pair, BindingHasPairDef;
+  end;
+  Each: (for D being set st D in lib_row_singleton(D) holds
+    binding_double(D, fol_rewrite_row(fol_zero, c, x, x), fol_rewrite_row(fol_one, c, t, t))
+    implies fol_rebuild(fol_zero, fol_one, c, t, t))
+  proof
+    let D be set;
+    assume Guard: D in lib_row_singleton(D);
+    assume Data: binding_double(D, fol_rewrite_row(fol_zero, c, x, x), fol_rewrite_row(fol_one, c, t, t));
+    Read: (fol_value(D, fol_zero, fol_rewrite_row(fol_zero, c, x, x)))
+    proof
+      thus thesis by Data, BindingDoubleDef;
+    end;
+    Last: (fol_value(D, lib_row_singleton(fol_zero), fol_rewrite_row(fol_one, c, t, t)))
+    proof
+      thus thesis by Data, BindingDoubleDef;
+    end;
+    Base: ((fol_natural(c) & binding_basic(fol_zero, f, x) &
+      fol_value(D, fol_zero, fol_rewrite_row(fol_zero, c, x, x))) implies
+      fol_rewrite_step(fol_zero, D, fol_zero))
+    proof
+      thus thesis by BindingBasicStep;
+    end;
+    Body: (fol_rewrite_step(fol_zero, D, fol_zero))
+    proof
+      thus thesis by Source, Read, Base;
+    end;
+    Repeat: ((binding_repeated(A, n, x) & fol_value(D, fol_zero, fol_rewrite_row(fol_zero, c, x, x)))
+      implies fol_rewrite_args(D, lib_row_singleton(fol_zero), c, A, A))
+    proof
+      thus thesis by BindingRepeatedArgs;
+    end;
+    Args: (fol_rewrite_args(D, lib_row_singleton(fol_zero), c, A, A))
+    proof
+      thus thesis by Arguments, Read, Repeat;
+    end;
+    Apply: ((t = fol_atom(h, A) & fol_rewrite_args(D, lib_row_singleton(fol_zero), c, A, A))
+      implies fol_rewrite_formula_step(D, lib_row_singleton(fol_zero), c, t, t))
+    proof
+      thus thesis by BindingAtomRule;
+    end;
+    Rule: (fol_rewrite_formula_step(D, lib_row_singleton(fol_zero), c, t, t))
+    proof
+      thus thesis by Root, Args, Apply;
+    end;
+    Step: (ex d, v, w being set st fol_natural(d) &
+      ((fol_value(D, lib_row_singleton(fol_zero), fol_rewrite_row(fol_zero, d, v, w)) &
+        fol_rewrite_term_step(fol_zero, D, lib_row_singleton(fol_zero), d, v, w)) or
+       (fol_value(D, lib_row_singleton(fol_zero), fol_rewrite_row(fol_one, d, v, w)) &
+        fol_rewrite_formula_step(D, lib_row_singleton(fol_zero), d, v, w))))
+    proof
+      take c, t, t;
+      thus thesis by Root, Last, Rule;
+    end;
+    Parent: (fol_rewrite_step(fol_zero, D, lib_row_singleton(fol_zero)))
+    proof
+      thus thesis by Step, FolRewriteStepDef;
+    end;
+    Steps: (for i being set st i in pilot_succ(lib_row_singleton(fol_zero)) holds
+      fol_rewrite_step(fol_zero, D, i))
+    proof
+      let i be set;
+      assume Key: i in pilot_succ(lib_row_singleton(fol_zero));
+      Split: (i = fol_zero or i = lib_row_singleton(fol_zero))
+      proof
+        thus thesis by Key, PilotSuccDef, LibRowSingletonDef;
+      end;
+      Left: (i = fol_zero implies fol_rewrite_step(fol_zero, D, i))
+      proof
+        thus thesis by Body;
+      end;
+      Right: (i = lib_row_singleton(fol_zero) implies fol_rewrite_step(fol_zero, D, i))
+      proof
+        thus thesis by Parent;
+      end;
+      thus thesis by Split, Left, Right;
+    end;
+    Sequence: (fol_sequence(D, pilot_succ(lib_row_singleton(fol_zero))))
+    proof
+      thus thesis by Data, BindingDoubleDef;
+    end;
+    Run: (binding_exact(D, lib_row_singleton(fol_zero), pilot_succ(lib_row_singleton(fol_zero)),
+      fol_one, c, t))
+    proof
+      thus thesis by Next, Sequence, Steps, Last, BindingExactDef;
+    end;
+    Build: ((fol_natural(c) & binding_exact(D, lib_row_singleton(fol_zero),
+      pilot_succ(lib_row_singleton(fol_zero)), fol_one, c, t)) implies fol_rebuild(fol_zero, fol_one, c, t, t))
+    proof
+      thus thesis by BindingExactRun;
+    end;
+    thus thesis by Root, Run, Build;
+  end;
+  thus thesis by Found, Each;
+end;
