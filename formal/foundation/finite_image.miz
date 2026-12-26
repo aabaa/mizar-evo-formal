@@ -1,0 +1,418 @@
+:: ASSURE-06/v1 (#39). Proof suffix for the assembly in finite_image.md.
+:: Shape puts every preimage in the exact domain, even for a graph
+:: whose domain is not a natural number.
+theorem PlanGraphImageRange:
+  for R, A being set st fol_graph(R, A) holds
+    fol_set_members(ec_image(R)) & ec_range(R, A, ec_image(R))
+proof
+  let R, A be set;
+  assume Graph: fol_graph(R, A);
+  Members: fol_set_members(ec_image(R))
+  proof
+    thus thesis by FolSetMembersDef;
+  end;
+  Exact: (for y being set holds (y in ec_image(R) iff ec_listed(R, A, y)))
+  proof
+    let y be set;
+    Forward: (y in ec_image(R) implies ec_listed(R, A, y))
+    proof
+      assume Image: y in ec_image(R);
+      Found: (ex x being set st x in model_holder(x) & fol_value(R, x, y))
+      proof
+        thus thesis by Image, EcImageDef, EcLiteralDef, EcBitsDef, FolValueDef, FolPairDef, ModelHolderDef;
+      end;
+      Each: (for x being set st x in model_holder(x) holds
+        fol_value(R, x, y) implies ec_listed(R, A, y))
+      proof
+        let x be set;
+        assume Guard: x in model_holder(x);
+        assume Edge: fol_value(R, x, y);
+        Lookup: (fol_graph(R, A) implies
+          (fol_value(R, x, y) implies x in A) &
+          ((fol_value(R, x, y) & fol_value(R, x, y)) implies y = y))
+        proof
+          thus thesis by PlanGraphLookup;
+        end;
+        Witness: (ex i being set st i in A & fol_value(R, i, y))
+        proof
+          take x;
+          thus thesis by Graph, Edge, Lookup;
+        end;
+        thus thesis by Witness, EcListedDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    Back: (ec_listed(R, A, y) implies y in ec_image(R))
+    proof
+      thus thesis by EcListedDef, FolValueDef, FolPairDef, EcImageDef, EcLiteralDef, EcBitsDef;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  thus thesis by Members, Exact, EcRangeDef;
+end;
+
+:: Every stored output comes from R. In the other direction, lift an
+:: actual R row along any occurrence of its key in L.
+theorem PlanImageListing:
+  for L, n, R, A being set st ec_range(L, n, A) & fol_graph(R, A)
+  holds ec_range(term_composition(n, ec_image(R), L, R), n, ec_image(R))
+proof
+  let L, n, R, A be set;
+  assume Input: ec_range(L, n, A) & fol_graph(R, A);
+  Law: (fol_graph(R, A) implies
+    fol_set_members(ec_image(R)) & ec_range(R, A, ec_image(R)))
+  proof
+    thus thesis by PlanGraphImageRange;
+  end;
+  Range: ec_range(R, A, ec_image(R))
+  proof
+    thus thesis by Input, Law;
+  end;
+  Exact: (for y being set holds
+    (y in ec_image(R) iff ec_listed(term_composition(n, ec_image(R), L, R), n, y)))
+  proof
+    let y be set;
+    Lift: (y in ec_image(R) implies ec_listed(term_composition(n, ec_image(R), L, R), n, y))
+    proof
+      assume Image: y in ec_image(R);
+      At: (y in ec_image(R) iff ec_listed(R, A, y))
+      proof
+        thus thesis by Range, EcRangeDef;
+      end;
+      Hit: ec_listed(R, A, y)
+      proof
+        thus thesis by Image, At;
+      end;
+      Found: (ex x being set st x in A & fol_value(R, x, y))
+      proof
+        thus thesis by Hit, EcListedDef;
+      end;
+      Each: (for x being set st x in A holds fol_value(R, x, y) implies
+        ec_listed(term_composition(n, ec_image(R), L, R), n, y))
+      proof
+        let x be set;
+        assume Key: x in A;
+        assume Edge: fol_value(R, x, y);
+        Occurs: (x in A iff ec_listed(L, n, x))
+        proof
+          thus thesis by Input, EcRangeDef;
+        end;
+        Listed: ec_listed(L, n, x)
+        proof
+          thus thesis by Key, Occurs;
+        end;
+        Position: (ex i being set st i in n & fol_value(L, i, x))
+        proof
+          thus thesis by Listed, EcListedDef;
+        end;
+        Store: (for i being set st i in n holds fol_value(L, i, x) implies
+          ec_listed(term_composition(n, ec_image(R), L, R), n, y))
+        proof
+          let i be set;
+          assume Index: i in n;
+          assume Row: fol_value(L, i, x);
+          Route: (ex j being set st fol_value(L, i, j) & fol_value(R, j, y))
+          proof
+            take x;
+            thus thesis by Row, Edge;
+          end;
+          Path: term_path(L, R, i, y)
+          proof
+            thus thesis by Route, TermPathDef;
+          end;
+          Cell: (fol_value(term_composition(n, ec_image(R), L, R), i, y) iff
+            i in n & y in ec_image(R) & term_path(L, R, i, y))
+          proof
+            thus thesis by ModelCompositionCell;
+          end;
+          Witness: (ex k being set st k in n &
+            fol_value(term_composition(n, ec_image(R), L, R), k, y))
+          proof
+            take i;
+            thus thesis by Index, Image, Path, Cell;
+          end;
+          thus thesis by Witness, EcListedDef;
+        end;
+        thus thesis by Position, Store;
+      end;
+      thus thesis by Found, Each;
+    end;
+    Read: (ec_listed(term_composition(n, ec_image(R), L, R), n, y) implies y in ec_image(R))
+    proof
+      assume Listed: ec_listed(term_composition(n, ec_image(R), L, R), n, y);
+      Found: (ex i being set st i in n & fol_value(term_composition(n, ec_image(R), L, R), i, y))
+      proof
+        thus thesis by Listed, EcListedDef;
+      end;
+      Each: (for i being set st i in n holds
+        fol_value(term_composition(n, ec_image(R), L, R), i, y) implies y in ec_image(R))
+      proof
+        let i be set;
+        assume Index: i in n;
+        assume Row: fol_value(term_composition(n, ec_image(R), L, R), i, y);
+        Cell: (fol_value(term_composition(n, ec_image(R), L, R), i, y) iff
+          i in n & y in ec_image(R) & term_path(L, R, i, y))
+        proof
+          thus thesis by ModelCompositionCell;
+        end;
+        Path: term_path(L, R, i, y)
+        proof
+          thus thesis by Row, Cell;
+        end;
+        thus thesis by Path, TermPathDef, FolValueDef, FolPairDef, EcImageDef, EcLiteralDef, EcBitsDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Lift, Read;
+  end;
+  thus thesis by Exact, EcRangeDef;
+end;
+
+:: The same listing determines at most one set of set values.
+theorem PlanListingUnique:
+  for L, n, A, B being set st fol_set_members(A) & fol_set_members(B) &
+    ec_range(L, n, A) & ec_range(L, n, B)
+  holds A = B
+proof
+  let L, n, A, B be set;
+  assume Input: fol_set_members(A) & fol_set_members(B) &
+    ec_range(L, n, A) & ec_range(L, n, B);
+  Both: (for x being set holds (x in A iff x in B))
+  proof
+    let x be set;
+    Seen: (x in A iff ec_listed(L, n, x))
+    proof
+      thus thesis by Input, EcRangeDef;
+    end;
+    Full: (x in B iff ec_listed(L, n, x))
+    proof
+      thus thesis by Input, EcRangeDef;
+    end;
+    thus thesis by Seen, Full;
+  end;
+  Left: (for x being set st x in A holds x in B)
+  proof
+    let x be set;
+    assume Hit: x in A;
+    Iff: (x in A iff x in B)
+    proof
+      thus thesis by Both;
+    end;
+    thus thesis by Hit, Iff;
+  end;
+  Right: (for x being set st x in B holds x in A)
+  proof
+    let x be set;
+    assume Hit: x in B;
+    Iff: (x in A iff x in B)
+    proof
+      thus thesis by Both;
+    end;
+    thus thesis by Hit, Iff;
+  end;
+  First: (for z being object st z in A holds ex y being set st z = y)
+  proof
+    thus thesis by Input, FolSetMembersDef;
+  end;
+  Second: (for z being object st z in B holds ex y being set st z = y)
+  proof
+    thus thesis by Input, FolSetMembersDef;
+  end;
+  Equal: (for z being object holds (z in A iff z in B))
+  proof
+    let z be object;
+    Forward: (z in A implies z in B)
+    proof
+      assume Key: z in A;
+      Witness: (ex y being set st z = y)
+      proof
+        thus thesis by Key, First;
+      end;
+      thus thesis by Key, Witness, Left;
+    end;
+    Back: (z in B implies z in A)
+    proof
+      assume Key: z in B;
+      Witness: (ex y being set st z = y)
+      proof
+        thus thesis by Key, Second;
+      end;
+      thus thesis by Key, Witness, Right;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  Result: (ex S being set st A = S & S = B)
+  proof
+    take A;
+    thus thesis by Equal;
+  end;
+  thus thesis by Result;
+end;
+
+:: Compose on the original natural domain. The range bound for the
+:: second factor is reflexive, even when nothing is yet known of its size.
+theorem PlanImageSequence:
+  for L, n, R, A being set st fol_sequence(L, n) & ec_range(L, n, A) & fol_graph(R, A)
+  holds ex T being set st T = term_composition(n, ec_image(R), L, R) &
+    fol_sequence(T, n) & ec_range(T, n, ec_image(R)) & ec_image(T) = ec_image(R)
+proof
+  let L, n, R, A be set;
+  assume Input: fol_sequence(L, n) & ec_range(L, n, A) & fol_graph(R, A);
+  Natural: fol_natural(n)
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Source: fol_graph(L, n)
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Target: fol_graph(R, A)
+  proof
+    thus thesis by Input;
+  end;
+  Domain: fol_set_members(A)
+  proof
+    thus thesis by Target, FolGraphDef;
+  end;
+  Listing: ec_range(L, n, A)
+  proof
+    thus thesis by Input;
+  end;
+  FirstLaw: (fol_graph(L, n) implies
+    fol_set_members(ec_image(L)) & ec_range(L, n, ec_image(L)))
+  proof
+    thus thesis by PlanGraphImageRange;
+  end;
+  First: (fol_set_members(ec_image(L)) & ec_range(L, n, ec_image(L)))
+  proof
+    thus thesis by Source, FirstLaw;
+  end;
+  Identify: ((fol_set_members(ec_image(L)) & fol_set_members(A) &
+    ec_range(L, n, ec_image(L)) & ec_range(L, n, A)) implies ec_image(L) = A)
+  proof
+    thus thesis by PlanListingUnique;
+  end;
+  Same: (ec_image(L) = A)
+  proof
+    thus thesis by First, Domain, Listing, Identify;
+  end;
+  Middle: fol_subset(ec_image(L), A)
+  proof
+    thus thesis by Same, FolSubsetDef;
+  end;
+  Bound: fol_subset(ec_image(R), ec_image(R))
+  proof
+    thus thesis by FolSubsetDef;
+  end;
+  Compose: ((fol_graph(L, n) & fol_graph(R, A) & fol_subset(ec_image(L), A) &
+    fol_subset(ec_image(R), ec_image(R))) implies
+      fol_graph(term_composition(n, ec_image(R), L, R), n))
+  proof
+    thus thesis by PlanCompositionGraph;
+  end;
+  Graph: fol_graph(term_composition(n, ec_image(R), L, R), n)
+  proof
+    thus thesis by Source, Target, Middle, Bound, Compose;
+  end;
+  Sequence: fol_sequence(term_composition(n, ec_image(R), L, R), n)
+  proof
+    thus thesis by Natural, Graph, FolSequenceDef;
+  end;
+  Lift: ((ec_range(L, n, A) & fol_graph(R, A)) implies
+    ec_range(term_composition(n, ec_image(R), L, R), n, ec_image(R)))
+  proof
+    thus thesis by PlanImageListing;
+  end;
+  Range: ec_range(term_composition(n, ec_image(R), L, R), n, ec_image(R))
+  proof
+    thus thesis by Listing, Target, Lift;
+  end;
+  LastLaw: (fol_graph(term_composition(n, ec_image(R), L, R), n) implies
+    fol_set_members(ec_image(term_composition(n, ec_image(R), L, R))) &
+    ec_range(term_composition(n, ec_image(R), L, R), n,
+      ec_image(term_composition(n, ec_image(R), L, R))))
+  proof
+    thus thesis by PlanGraphImageRange;
+  end;
+  Last: (fol_set_members(ec_image(term_composition(n, ec_image(R), L, R))) &
+    ec_range(term_composition(n, ec_image(R), L, R), n,
+      ec_image(term_composition(n, ec_image(R), L, R))))
+  proof
+    thus thesis by Graph, LastLaw;
+  end;
+  Members: fol_set_members(ec_image(R))
+  proof
+    thus thesis by FolSetMembersDef;
+  end;
+  Unique: ((fol_set_members(ec_image(term_composition(n, ec_image(R), L, R))) &
+    fol_set_members(ec_image(R)) & ec_range(term_composition(n, ec_image(R), L, R), n,
+      ec_image(term_composition(n, ec_image(R), L, R))) &
+    ec_range(term_composition(n, ec_image(R), L, R), n, ec_image(R))) implies
+      ec_image(term_composition(n, ec_image(R), L, R)) = ec_image(R))
+  proof
+    thus thesis by PlanListingUnique;
+  end;
+  Equal: (ec_image(term_composition(n, ec_image(R), L, R)) = ec_image(R))
+  proof
+    thus thesis by Last, Members, Range, Unique;
+  end;
+  take term_composition(n, ec_image(R), L, R);
+  thus thesis by Sequence, Range, Equal;
+end;
+
+:: Open the two FolFiniteDef witnesses as in EcEnumerationExists.
+:: Neither the source listing nor its composite has to be injective.
+theorem PlanFiniteImage:
+  for R, A being set st fol_graph(R, A) & fol_finite(A)
+  holds fol_finite(ec_image(R))
+proof
+  let R, A be set;
+  assume Input: fol_graph(R, A) & fol_finite(A);
+  Graph: fol_graph(R, A)
+  proof
+    thus thesis by Input;
+  end;
+  Members: fol_set_members(ec_image(R))
+  proof
+    thus thesis by FolSetMembersDef;
+  end;
+  Source: (ex L, n being set st L in model_holder(L) & n in ec_bits(L, n) &
+    fol_sequence(L, n) & ec_range(L, n, A))
+  proof
+    thus thesis by Input, FolFiniteDef, ModelHolderDef, EcBitsDef, EcRangeDef, EcListedDef;
+  end;
+  Each: (for L being set st L in model_holder(L) holds
+    for n being set st n in ec_bits(L, n) holds
+    (fol_sequence(L, n) & ec_range(L, n, A)) implies fol_finite(ec_image(R)))
+  proof
+    let L be set;
+    assume Guard: L in model_holder(L);
+    let n be set;
+    assume Bound: n in ec_bits(L, n);
+    assume Listing: fol_sequence(L, n) & ec_range(L, n, A);
+    Step: ((fol_sequence(L, n) & ec_range(L, n, A) & fol_graph(R, A)) implies
+      ex T being set st T = term_composition(n, ec_image(R), L, R) &
+        fol_sequence(T, n) & ec_range(T, n, ec_image(R)) & ec_image(T) = ec_image(R))
+    proof
+      thus thesis by PlanImageSequence;
+    end;
+    Sequence: (fol_sequence(term_composition(n, ec_image(R), L, R), n) &
+      ec_range(term_composition(n, ec_image(R), L, R), n, ec_image(R)))
+    proof
+      thus thesis by Graph, Listing, Step;
+    end;
+    Witness: (ex T, m being set st fol_sequence(T, m) &
+      (for y being set holds (y in ec_image(R) iff ex i being set st i in m & fol_value(T, i, y))))
+    proof
+      take term_composition(n, ec_image(R), L, R), n;
+      thus thesis by Sequence, EcRangeDef, EcListedDef;
+    end;
+    thus thesis by Members, Witness, FolFiniteDef;
+  end;
+  Result: (ex B being set st B = ec_image(R) & fol_finite(B))
+  proof
+    take ec_image(R);
+    thus thesis by Source, Each;
+  end;
+  thus thesis by Result;
+end;
