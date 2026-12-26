@@ -1,0 +1,579 @@
+:: ASSURE-06/v1 (#39), finite sets for SRC-03/v1. Same-entry fragment.
+:: See registration_universe.md for the exact prefix and comparison scope.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Ch. 9, 10, 13, 14, 16.
+
+theorem RegFiniteEmpty:
+  fol_finite(fol_zero)
+proof
+  Natural: (fol_natural(fol_zero))
+  proof
+    thus thesis by EcZeroNatural;
+  end;
+  Graph: (fol_graph(fol_zero, fol_zero))
+  proof
+    thus thesis by FolGraphDef, FolSetMembersDef, FolZeroDef;
+  end;
+  Listing: (ex R, n being set st fol_sequence(R, n) &
+    (for y being set holds (y in fol_zero iff ex i being set st i in n & fol_value(R, i, y))))
+  proof
+    take fol_zero, fol_zero;
+    thus thesis by Natural, Graph, FolSequenceDef, FolZeroDef;
+  end;
+  thus thesis by Listing, FolFiniteDef, FolSetMembersDef, FolZeroDef;
+end;
+
+theorem RegFiniteTags:
+  fol_finite(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one)) &
+  (for x being object holds
+    (x in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one) iff
+      x = fol_zero or x = fol_one)) & fol_zero <> fol_one
+proof
+  EmptySet: (fol_finite(fol_zero))
+  proof
+    thus thesis by RegFiniteEmpty;
+  end;
+  First: (fol_finite(fol_zero) implies fol_finite(prod_adjoin(fol_zero, fol_zero)))
+  proof
+    thus thesis by PlanFiniteAdjoin;
+  end;
+  Second: (fol_finite(prod_adjoin(fol_zero, fol_zero)) implies
+    fol_finite(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one)))
+  proof
+    thus thesis by PlanFiniteAdjoin;
+  end;
+  Tags: (for x being object holds
+    (x in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one) iff
+      x = fol_zero or x = fol_one))
+  proof
+    let x be object;
+    thus thesis by ProdAdjoinDef, FolZeroDef;
+  end;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    Here: (fol_zero in {fol_zero})
+    proof
+      thus thesis;
+    end;
+    Member: (fol_zero in fol_one)
+    proof
+      thus thesis by Here, FolOneDef;
+    end;
+    Empty: (fol_zero = fol_one implies ex A being set st A = fol_zero & fol_zero in A)
+    proof
+      assume Same: fol_zero = fol_one;
+      take fol_one;
+      thus thesis by Same, Member;
+    end;
+    thus thesis by Empty, FolZeroDef;
+  end;
+  thus thesis by EmptySet, First, Second, Tags, Distinct;
+end;
+
+:: PlanFiniteProduct describes set members. Extend that agreement to objects
+:: before transferring finiteness to the particular grid used below.
+definition
+  let A, B, C be set;
+  private pred RegProductDef: reg_product(A, B, C) means
+    fol_finite(C) & (for z being set holds (z in C iff prod_pair(z, A, B)));
+end;
+
+definition
+  let A, B be set;
+  private pred RegHasProductDef: reg_has_product(A, B) means
+    ex C being set st reg_product(A, B, C);
+end;
+
+theorem RegFiniteGrid:
+  for A, B being set st fol_finite(A) & fol_finite(B) holds fol_finite(lib_grid(A, B))
+proof
+  let A, B be set;
+  assume Input: fol_finite(A) & fol_finite(B);
+  Rule: (for X, Y being set st fol_finite(X) & fol_finite(Y) holds
+    ex C being set st fol_finite(C) &
+      (for z being set holds (z in C iff ex a, b being set st a in X & b in Y & z = fol_pair(a, b))))
+  proof
+    thus thesis by PlanFiniteProduct;
+  end;
+  Apply: (fol_finite(A) & ((fol_finite(A) & fol_finite(B)) implies reg_has_product(A, B)))
+  proof
+    thus thesis by Input, Rule, RegHasProductDef, RegProductDef, ProdPairDef;
+  end;
+  Exists: (reg_has_product(A, B))
+  proof
+    thus thesis by Input, Apply;
+  end;
+  Witness: (ex C being set st C in lib_row_singleton(C) & reg_product(A, B, C))
+  proof
+    thus thesis by Exists, RegHasProductDef, LibRowSingletonDef;
+  end;
+  Grid: (fol_set_members(lib_grid(A, B)) &
+    (for z being set holds (z in lib_grid(A, B) iff
+      ex a, b being set st a in A & b in B & z = fol_pair(a, b))))
+  proof
+    thus thesis by PlanProductGrid;
+  end;
+  Each: (for C being set st C in lib_row_singleton(C) holds
+    reg_product(A, B, C) implies fol_finite(lib_grid(A, B)))
+  proof
+    let C be set;
+    assume Guard: C in lib_row_singleton(C);
+    assume Product: reg_product(A, B, C);
+    Finite: (fol_finite(C))
+    proof
+      thus thesis by Product, RegProductDef;
+    end;
+    Sets: (fol_set_members(C) & fol_set_members(lib_grid(A, B)))
+    proof
+      thus thesis by Finite, Grid, FolFiniteDef;
+    end;
+    Law: (for z being set holds (z in C iff z in lib_grid(A, B)))
+    proof
+      let z be set;
+      Left: (z in C iff prod_pair(z, A, B))
+      proof
+        thus thesis by Product, RegProductDef;
+      end;
+      Right: (z in lib_grid(A, B) iff prod_pair(z, A, B))
+      proof
+        thus thesis by Grid, ProdPairDef;
+      end;
+      thus thesis by Left, Right;
+    end;
+    ToGrid: (for z being set st z in C holds z in lib_grid(A, B))
+    proof
+      let z be set;
+      assume InC: z in C;
+      At: (z in C iff z in lib_grid(A, B))
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by InC, At;
+    end;
+    ToC: (for z being set st z in lib_grid(A, B) holds z in C)
+    proof
+      let z be set;
+      assume InGrid: z in lib_grid(A, B);
+      At: (z in C iff z in lib_grid(A, B))
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by InGrid, At;
+    end;
+    Members: (for p being object holds (p in C iff p in lib_grid(A, B)))
+    proof
+      let p be object;
+      Forward: (p in C implies p in lib_grid(A, B))
+      proof
+        assume InC: p in C;
+        Rep: (ex z being set st p = z & z in C)
+        proof
+          thus thesis by InC, Sets, FolSetMembersDef;
+        end;
+        thus thesis by Rep, ToGrid;
+      end;
+      Back: (p in lib_grid(A, B) implies p in C)
+      proof
+        assume InGrid: p in lib_grid(A, B);
+        Rep: (ex z being set st p = z & z in lib_grid(A, B))
+        proof
+          thus thesis by InGrid, Sets, FolSetMembersDef;
+        end;
+        thus thesis by Rep, ToC;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    Representative: (ex S being set st S = C &
+      (for p being object holds (p in S iff p in lib_grid(A, B))))
+    proof
+      take C;
+      thus thesis by Members;
+    end;
+    Same: (C = lib_grid(A, B))
+    proof
+      thus thesis by Representative;
+    end;
+    thus thesis by Same, Finite;
+  end;
+  thus thesis by Witness, Each;
+end;
+
+:: At one fixed symbol, the two permitted tag witnesses give exactly
+:: the two original codes. No carrier or finiteness premise is needed.
+definition
+  let p, l be set;
+  private pred RegCodeDef: reg_code(p, l) means
+    ex b being set st b in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one) &
+      l = fol_pair(b, p);
+end;
+
+theorem RegPolarityCode:
+  for p, l being set holds
+    (reg_code(p, l) iff l = typ_positive(p) or l = typ_negative(p))
+proof
+  let p, l be set;
+  Read: (for b being set st b in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one)
+    holds l = fol_pair(b, p) implies l = typ_positive(p) or l = typ_negative(p))
+  proof
+    let b be set;
+    assume Tag: b in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one);
+    assume Pair: l = fol_pair(b, p);
+    Choice: (b = fol_zero or b = fol_one)
+    proof
+      thus thesis by Tag, ProdAdjoinDef, FolZeroDef;
+    end;
+    Plus: (b = fol_one implies l = typ_positive(p))
+    proof
+      assume One: b = fol_one;
+      thus thesis by Pair, One, TypPositiveDef;
+    end;
+    Minus: (b = fol_zero implies l = typ_negative(p))
+    proof
+      assume Zero: b = fol_zero;
+      thus thesis by Pair, Zero, TypNegativeDef;
+    end;
+    thus thesis by Choice, Plus, Minus;
+  end;
+  Forward: (reg_code(p, l) implies l = typ_positive(p) or l = typ_negative(p))
+  proof
+    thus thesis by Read, RegCodeDef;
+  end;
+  Positive: (l = typ_positive(p) implies reg_code(p, l))
+  proof
+    assume Pos: l = typ_positive(p);
+    Witness: (ex b being set st b in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one) &
+      l = fol_pair(b, p))
+    proof
+      take fol_one;
+      thus thesis by Pos, ProdAdjoinDef, TypPositiveDef;
+    end;
+    thus thesis by Witness, RegCodeDef;
+  end;
+  Negative: (l = typ_negative(p) implies reg_code(p, l))
+  proof
+    assume Neg: l = typ_negative(p);
+    Witness: (ex b being set st b in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one) &
+      l = fol_pair(b, p))
+    proof
+      take fol_zero;
+      thus thesis by Neg, ProdAdjoinDef, TypNegativeDef;
+    end;
+    thus thesis by Witness, RegCodeDef;
+  end;
+  thus thesis by Forward, Positive, Negative;
+end;
+
+:: L is obtained by adjoining only the two positive radixes. The last
+:: disjunct records the two coordinates in the original product order.
+definition
+  let A, o, s, L be set;
+  private pred RegCarrierDef: reg_carrier(A, o, s, L) means
+    fol_finite(L) & fol_set_members(L) &
+    (for l being set holds (l in L iff
+      l = typ_positive(o) or l = typ_positive(s) or
+      prod_pair(l, prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A)));
+end;
+
+theorem RegLiteralCarrier:
+  for A, o, s being set st fol_finite(A) holds
+    fol_finite(lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A)) &
+    fol_set_members(lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A)) &
+    reg_carrier(A, o, s, prod_adjoin(prod_adjoin(
+      lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A),
+      typ_positive(o)), typ_positive(s)))
+proof
+  let A, o, s be set;
+  assume Finite: fol_finite(A);
+  Tags: (fol_finite(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one)) &
+    (for x being object holds
+      (x in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one) iff
+        x = fol_zero or x = fol_one)) & fol_zero <> fol_one)
+  proof
+    thus thesis by RegFiniteTags;
+  end;
+  Apply: ((fol_finite(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one)) &
+    fol_finite(A)) implies
+    fol_finite(lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A)))
+  proof
+    thus thesis by RegFiniteGrid;
+  end;
+  Signed: (fol_finite(lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A)))
+  proof
+    thus thesis by Tags, Finite, Apply;
+  end;
+  Grid: (fol_set_members(lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A)) &
+    (for z being set holds (z in lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A)
+      iff ex b, p being set st b in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one) &
+        p in A & z = fol_pair(b, p))))
+  proof
+    thus thesis by PlanProductGrid;
+  end;
+  AddObject: (fol_finite(lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A))
+    implies fol_finite(prod_adjoin(
+      lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A), typ_positive(o))))
+  proof
+    thus thesis by PlanFiniteAdjoin;
+  end;
+  AddSet: (fol_finite(prod_adjoin(
+    lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A), typ_positive(o)))
+    implies fol_finite(prod_adjoin(prod_adjoin(
+      lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A),
+      typ_positive(o)), typ_positive(s))))
+  proof
+    thus thesis by PlanFiniteAdjoin;
+  end;
+  Result: (ex L being set st L = prod_adjoin(prod_adjoin(
+    lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A),
+    typ_positive(o)), typ_positive(s)) & reg_carrier(A, o, s, L))
+  proof
+    take prod_adjoin(prod_adjoin(lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero),
+      fol_one), A), typ_positive(o)), typ_positive(s));
+    Both: (fol_finite(prod_adjoin(prod_adjoin(
+      lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A),
+      typ_positive(o)), typ_positive(s))))
+    proof
+      thus thesis by Signed, AddObject, AddSet;
+    end;
+    Members: (fol_set_members(prod_adjoin(prod_adjoin(
+      lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A),
+      typ_positive(o)), typ_positive(s))))
+    proof
+      thus thesis by Both, FolFiniteDef;
+    end;
+    Law: (for l being set holds (l in prod_adjoin(prod_adjoin(
+      lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A),
+      typ_positive(o)), typ_positive(s)) iff
+        l = typ_positive(o) or l = typ_positive(s) or
+        prod_pair(l, prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A)))
+    proof
+      let l be set;
+      At: (l in lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A)
+        iff prod_pair(l, prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A))
+      proof
+        thus thesis by Grid, ProdPairDef;
+      end;
+      thus thesis by At, ProdAdjoinDef;
+    end;
+    thus thesis by Both, Members, Law, RegCarrierDef;
+  end;
+  thus thesis by Signed, Grid, Result;
+end;
+
+:: TypLiteralDef with the three projections replaced by o, s and A.
+definition
+  let A, o, s, l be set;
+  private pred RegLiteralDef: reg_literal(A, o, s, l) means
+    l = typ_positive(o) or l = typ_positive(s) or
+    (ex p being set st p in A &
+      (l = typ_positive(p) or l = typ_negative(p)));
+end;
+
+theorem RegLiteralContent:
+  for A, o, s, L being set st reg_carrier(A, o, s, L) holds
+    for l being set holds (l in L iff reg_literal(A, o, s, l))
+proof
+  let A, o, s, L be set;
+  assume Carrier: reg_carrier(A, o, s, L);
+  let l be set;
+  At: (l in L iff l = typ_positive(o) or l = typ_positive(s) or
+    prod_pair(l, prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A))
+  proof
+    thus thesis by Carrier, RegCarrierDef;
+  end;
+  Radix: ((l = typ_positive(o) or l = typ_positive(s)) implies reg_literal(A, o, s, l))
+  proof
+    thus thesis by RegLiteralDef;
+  end;
+  Attribute: (for b being set st b in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one)
+    holds for p being set st p in A holds l = fol_pair(b, p) implies reg_literal(A, o, s, l))
+  proof
+    let b be set;
+    assume Tag: b in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one);
+    let p be set;
+    assume Symbol: p in A;
+    assume Pair: l = fol_pair(b, p);
+    Coded: (ex j being set st j in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one) &
+      l = fol_pair(j, p))
+    proof
+      take b;
+      thus thesis by Tag, Pair;
+    end;
+    Code: (reg_code(p, l))
+    proof
+      thus thesis by Coded, RegCodeDef;
+    end;
+    Law: (reg_code(p, l) iff l = typ_positive(p) or l = typ_negative(p))
+    proof
+      thus thesis by RegPolarityCode;
+    end;
+    Signed: (ex q being set st q in A & (l = typ_positive(q) or l = typ_negative(q)))
+    proof
+      take p;
+      thus thesis by Symbol, Code, Law;
+    end;
+    thus thesis by Signed, RegLiteralDef;
+  end;
+  FromGrid: (prod_pair(l, prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A)
+    implies reg_literal(A, o, s, l))
+  proof
+    thus thesis by Attribute, ProdPairDef;
+  end;
+  Forward: (l in L implies reg_literal(A, o, s, l))
+  proof
+    thus thesis by At, Radix, FromGrid;
+  end;
+  Include: (for p being set st p in A holds
+    (l = typ_positive(p) or l = typ_negative(p)) implies l in L)
+  proof
+    let p be set;
+    assume Symbol: p in A;
+    assume Sign: l = typ_positive(p) or l = typ_negative(p);
+    Law: (reg_code(p, l) iff l = typ_positive(p) or l = typ_negative(p))
+    proof
+      thus thesis by RegPolarityCode;
+    end;
+    Code: (reg_code(p, l))
+    proof
+      thus thesis by Law, Sign;
+    end;
+    Insert: (for b being set st b in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one)
+      holds l = fol_pair(b, p) implies l in L)
+    proof
+      let b be set;
+      assume Tag: b in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one);
+      assume Pair: l = fol_pair(b, p);
+      Coordinates: (ex j, q being set st
+        j in prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one) &
+        q in A & l = fol_pair(j, q))
+      proof
+        take b, p;
+        thus thesis by Tag, Symbol, Pair;
+      end;
+      Row: (prod_pair(l, prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A))
+      proof
+        thus thesis by Coordinates, ProdPairDef;
+      end;
+      thus thesis by Row, At;
+    end;
+    thus thesis by Insert, Code, RegCodeDef;
+  end;
+  Back: (reg_literal(A, o, s, l) implies l in L)
+  proof
+    thus thesis by Include, At, RegLiteralDef;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+:: Exhibit both sets. RegLiteralContent characterizes every L satisfying
+:: reg_carrier, and the last conjunct fixes both coordinates of every row.
+theorem RegFiniteUniverse:
+  for A, o, s, W being set st fol_finite(A) & fol_finite(W) holds
+    ex L, U being set st reg_carrier(A, o, s, L) & U = lib_grid(W, L) &
+      fol_finite(U) & fol_set_members(U) &
+      (for a being set holds (a in U iff ex t, l being set st
+        t in W & l in L & a = fol_pair(t, l)))
+proof
+  let A, o, s, W be set;
+  assume Input: fol_finite(A) & fol_finite(W);
+  Build: (fol_finite(A) implies
+    fol_finite(lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A)) &
+    fol_set_members(lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A)) &
+    reg_carrier(A, o, s, prod_adjoin(prod_adjoin(
+      lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A),
+      typ_positive(o)), typ_positive(s))))
+  proof
+    thus thesis by RegLiteralCarrier;
+  end;
+  Carrier: (reg_carrier(A, o, s, prod_adjoin(prod_adjoin(
+    lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A),
+    typ_positive(o)), typ_positive(s))))
+  proof
+    thus thesis by Input, Build;
+  end;
+  Finite: (fol_finite(prod_adjoin(prod_adjoin(
+    lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A),
+    typ_positive(o)), typ_positive(s))))
+  proof
+    thus thesis by Carrier, RegCarrierDef;
+  end;
+  Product: ((fol_finite(W) & fol_finite(prod_adjoin(prod_adjoin(
+    lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A),
+    typ_positive(o)), typ_positive(s)))) implies fol_finite(lib_grid(W,
+      prod_adjoin(prod_adjoin(lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero),
+        fol_one), A), typ_positive(o)), typ_positive(s)))))
+  proof
+    thus thesis by RegFiniteGrid;
+  end;
+  Universe: (fol_finite(lib_grid(W, prod_adjoin(prod_adjoin(
+    lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A),
+    typ_positive(o)), typ_positive(s)))))
+  proof
+    thus thesis by Input, Finite, Product;
+  end;
+  Grid: (fol_set_members(lib_grid(W, prod_adjoin(prod_adjoin(
+    lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A),
+    typ_positive(o)), typ_positive(s)))) &
+    (for a being set holds (a in lib_grid(W, prod_adjoin(prod_adjoin(
+      lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A),
+      typ_positive(o)), typ_positive(s))) iff ex t, l being set st
+        t in W & l in prod_adjoin(prod_adjoin(
+          lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero), fol_one), A),
+          typ_positive(o)), typ_positive(s)) & a = fol_pair(t, l))))
+  proof
+    thus thesis by PlanProductGrid;
+  end;
+  take prod_adjoin(prod_adjoin(lib_grid(prod_adjoin(prod_adjoin(fol_zero, fol_zero),
+    fol_one), A), typ_positive(o)), typ_positive(s));
+  take lib_grid(W, prod_adjoin(prod_adjoin(lib_grid(prod_adjoin(prod_adjoin(fol_zero,
+    fol_zero), fol_one), A), typ_positive(o)), typ_positive(s)));
+  thus thesis by Carrier, Universe, Grid;
+end;
+
+:: Pointwise change of notation for the very same t, l and a. This does
+:: not infer a new term from a pair or assert a typing judgment.
+definition
+  let A, o, s, L be set;
+  private pred RegExactDef: reg_exact(A, o, s, L) means
+    for l being set holds (l in L iff reg_literal(A, o, s, l));
+end;
+
+theorem RegFactCoordinates:
+  for A, o, s, W, L, t, l, a being set st reg_carrier(A, o, s, L) holds
+    (t in W & l in L & a = fol_pair(t, l) iff
+      t in W & reg_literal(A, o, s, l) & a = typ_fact(t, l))
+proof
+  let A, o, s, W, L, t, l, a be set;
+  assume Carrier: reg_carrier(A, o, s, L);
+  Content: (for X, u, v, D being set st reg_carrier(X, u, v, D) holds
+    for y being set holds (y in D iff reg_literal(X, u, v, y)))
+  proof
+    thus thesis by RegLiteralContent;
+  end;
+  Lift: (reg_carrier(A, o, s, L) & (reg_carrier(A, o, s, L) implies reg_exact(A, o, s, L)))
+  proof
+    thus thesis by Content, Carrier, RegExactDef;
+  end;
+  Exact: (reg_exact(A, o, s, L))
+  proof
+    thus thesis by Lift;
+  end;
+  At: (l in L iff reg_literal(A, o, s, l))
+  proof
+    thus thesis by Exact, RegExactDef;
+  end;
+  Forward: (a = fol_pair(t, l) implies a = typ_fact(t, l))
+  proof
+    assume Pair: a = fol_pair(t, l);
+    Witness: (ex z being set st z = a & z = typ_fact(t, l))
+    proof
+      take a;
+      thus thesis by Pair, TypFactDef;
+    end;
+    thus thesis by Witness;
+  end;
+  Back: (a = typ_fact(t, l) implies a = fol_pair(t, l))
+  proof
+    assume Fact: a = typ_fact(t, l);
+    thus thesis by Fact, TypFactDef;
+  end;
+  thus thesis by At, Forward, Back;
+end;

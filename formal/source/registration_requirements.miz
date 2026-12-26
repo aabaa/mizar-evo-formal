@@ -1,0 +1,486 @@
+:: ASSURE-06/v1 (#39), SRC-03/v1. See registration_requirements.md for assembly.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Ch. 9, 10, 13, 14, 16.
+
+:: Name the existential on the right of TypConclusionsDef.
+definition
+  let B, t, a be set;
+  private pred RegRowDef: reg_row(B, t, a) means
+    ex l being set st l in B & a = typ_fact(t, l);
+end;
+
+theorem RegConclusionsGrid:
+  for B, t being set st fol_finite(B) holds
+    typ_conclusions(B, t, lib_grid(prod_adjoin(fol_zero, t), B))
+proof
+  let B, t be set;
+  assume Finite: fol_finite(B);
+  Empty: (fol_finite(fol_zero))
+  proof
+    thus thesis by RegFiniteEmpty;
+  end;
+  Add: (fol_finite(fol_zero) implies fol_finite(prod_adjoin(fol_zero, t)))
+  proof
+    thus thesis by PlanFiniteAdjoin;
+  end;
+  Product: ((fol_finite(prod_adjoin(fol_zero, t)) & fol_finite(B)) implies
+    fol_finite(lib_grid(prod_adjoin(fol_zero, t), B)))
+  proof
+    thus thesis by RegFiniteGrid;
+  end;
+  Bound: (fol_finite(lib_grid(prod_adjoin(fol_zero, t), B)))
+  proof
+    thus thesis by Empty, Add, Finite, Product;
+  end;
+  Grid: (fol_set_members(lib_grid(prod_adjoin(fol_zero, t), B)) &
+    (for a being set holds (a in lib_grid(prod_adjoin(fol_zero, t), B) iff
+      ex s, l being set st s in prod_adjoin(fol_zero, t) & l in B & a = fol_pair(s, l))))
+  proof
+    thus thesis by PlanProductGrid;
+  end;
+  Law: (for a being set holds
+    (a in lib_grid(prod_adjoin(fol_zero, t), B) iff reg_row(B, t, a)))
+  proof
+    let a be set;
+    At: (a in lib_grid(prod_adjoin(fol_zero, t), B) iff
+      prod_pair(a, prod_adjoin(fol_zero, t), B))
+    proof
+      thus thesis by Grid, ProdPairDef;
+    end;
+    Read: (for s being set st s in prod_adjoin(fol_zero, t) holds
+      for l being set st l in B holds a = fol_pair(s, l) implies reg_row(B, t, a))
+    proof
+      let s be set;
+      assume Subject: s in prod_adjoin(fol_zero, t);
+      let l be set;
+      assume Literal: l in B;
+      assume Code: a = fol_pair(s, l);
+      Same: (s = t)
+      proof
+        thus thesis by Subject, ProdAdjoinDef, FolZeroDef;
+      end;
+      Row: (ex m being set st m in B & a = typ_fact(t, m))
+      proof
+        take l;
+        thus thesis by Literal, Code, Same, TypFactDef;
+      end;
+      thus thesis by Row, RegRowDef;
+    end;
+    Forward: (prod_pair(a, prod_adjoin(fol_zero, t), B) implies reg_row(B, t, a))
+    proof
+      thus thesis by Read, ProdPairDef;
+    end;
+    Write: (for l being set st l in B holds
+      a = typ_fact(t, l) implies prod_pair(a, prod_adjoin(fol_zero, t), B))
+    proof
+      let l be set;
+      assume Literal: l in B;
+      assume Fact: a = typ_fact(t, l);
+      Subject: (t in prod_adjoin(fol_zero, t))
+      proof
+        thus thesis by ProdAdjoinDef;
+      end;
+      Pair: (ex s, m being set st s in prod_adjoin(fol_zero, t) & m in B &
+        a = fol_pair(s, m))
+      proof
+        take t, l;
+        thus thesis by Subject, Literal, Fact, TypFactDef;
+      end;
+      thus thesis by Pair, ProdPairDef;
+    end;
+    Back: (reg_row(B, t, a) implies prod_pair(a, prod_adjoin(fol_zero, t), B))
+    proof
+      thus thesis by Write, RegRowDef;
+    end;
+    thus thesis by At, Forward, Back;
+  end;
+  thus thesis by Bound, Law, RegRowDef, TypConclusionsDef;
+end;
+
+:: The attribute alternative of TypRequirementsDef allows overlap.
+definition
+  let L, A, t, a be set;
+  private pred RegAttributeRowDef: reg_attribute_row(L, A, t, a) means
+    ex l being set st (l in L or l in A) & a = typ_fact(t, l);
+end;
+
+theorem RegUnionRow:
+  for L, A, U, t, a being set st lib_union(L, A, U) holds
+    (reg_row(U, t, a) iff reg_attribute_row(L, A, t, a))
+proof
+  let L, A, U, t, a be set;
+  assume Union: lib_union(L, A, U);
+  Read: (for l being set st l in U holds
+    a = typ_fact(t, l) implies reg_attribute_row(L, A, t, a))
+  proof
+    let l be set;
+    assume Member: l in U;
+    assume Fact: a = typ_fact(t, l);
+    At: (l in U iff l in L or l in A)
+    proof
+      thus thesis by Union, LibUnionDef;
+    end;
+    Row: (ex m being set st (m in L or m in A) & a = typ_fact(t, m))
+    proof
+      take l;
+      thus thesis by Member, At, Fact;
+    end;
+    thus thesis by Row, RegAttributeRowDef;
+  end;
+  Forward: (reg_row(U, t, a) implies reg_attribute_row(L, A, t, a))
+  proof
+    thus thesis by Read, RegRowDef;
+  end;
+  :: A reflexive guard keeps one witness across the two alternatives.
+  Write: (for l being set st l in lib_row_singleton(l) holds
+    ((l in L or l in A) & a = typ_fact(t, l)) implies reg_row(U, t, a))
+  proof
+    let l be set;
+    assume Guard: l in lib_row_singleton(l);
+    assume Data: (l in L or l in A) & a = typ_fact(t, l);
+    At: (l in U iff l in L or l in A)
+    proof
+      thus thesis by Union, LibUnionDef;
+    end;
+    Row: (ex m being set st m in U & a = typ_fact(t, m))
+    proof
+      take l;
+      thus thesis by Data, At;
+    end;
+    thus thesis by Row, RegRowDef;
+  end;
+  Back: (reg_attribute_row(L, A, t, a) implies reg_row(U, t, a))
+  proof
+    assume Attribute: reg_attribute_row(L, A, t, a);
+    Witness: (ex l being set st l in lib_row_singleton(l) &
+      (l in L or l in A) & a = typ_fact(t, l))
+    proof
+      thus thesis by Attribute, RegAttributeRowDef, LibRowSingletonDef;
+    end;
+    thus thesis by Witness, Write;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+definition
+  let r, L, A, t, F be set;
+  private pred RegContentDef: reg_content(r, L, A, t, F) means
+    for a being set holds
+      (a in F iff a = typ_fact(t, typ_positive(r)) or reg_attribute_row(L, A, t, a));
+end;
+
+:: Any conclusions set for the union can supply the attribute facts.
+theorem RegRequirementsAdjoin:
+  for T, r, L, A, t, U, H being set st
+    T = typ_type(r, L) & lib_union(L, A, U) & typ_conclusions(U, t, H) holds
+    typ_requirements(T, A, t, prod_adjoin(H, typ_fact(t, typ_positive(r))))
+proof
+  let T, r, L, A, t, U, H be set;
+  assume Data: T = typ_type(r, L) & lib_union(L, A, U) & typ_conclusions(U, t, H);
+  Rows: (fol_finite(H) & (for a being set holds (a in H iff reg_row(U, t, a))))
+  proof
+    thus thesis by Data, TypConclusionsDef, RegRowDef;
+  end;
+  Add: (fol_finite(H) implies fol_finite(prod_adjoin(H, typ_fact(t, typ_positive(r)))))
+  proof
+    thus thesis by PlanFiniteAdjoin;
+  end;
+  Law: (for a being set holds (a in prod_adjoin(H, typ_fact(t, typ_positive(r))) iff
+    a = typ_fact(t, typ_positive(r)) or reg_attribute_row(L, A, t, a)))
+  proof
+    let a be set;
+    At: (a in H iff reg_row(U, t, a))
+    proof
+      thus thesis by Rows;
+    end;
+    Rule: (lib_union(L, A, U) implies (reg_row(U, t, a) iff reg_attribute_row(L, A, t, a)))
+    proof
+      thus thesis by RegUnionRow;
+    end;
+    Attribute: (a in H iff reg_attribute_row(L, A, t, a))
+    proof
+      thus thesis by Data, At, Rule;
+    end;
+    thus thesis by Attribute, ProdAdjoinDef;
+  end;
+  Content: (reg_content(r, L, A, t, prod_adjoin(H, typ_fact(t, typ_positive(r)))))
+  proof
+    thus thesis by Law, RegContentDef;
+  end;
+  Finite: (fol_finite(prod_adjoin(H, typ_fact(t, typ_positive(r)))))
+  proof
+    thus thesis by Rows, Add;
+  end;
+  Decode: (ex q, M being set st T = typ_type(q, M) &
+    fol_finite(prod_adjoin(H, typ_fact(t, typ_positive(r)))) &
+    reg_content(q, M, A, t, prod_adjoin(H, typ_fact(t, typ_positive(r)))))
+  proof
+    take r, L;
+    thus thesis by Data, Finite, Content;
+  end;
+  thus thesis by Decode, RegContentDef, RegAttributeRowDef, TypRequirementsDef;
+end;
+
+definition
+  let T, A, t be set;
+  private pred RegHasRequirementsDef: reg_has_requirements(T, A, t) means
+    ex F being set st typ_requirements(T, A, t, F);
+end;
+
+theorem RegRequirementsExist:
+  for T, r, L, A, t being set st T = typ_type(r, L) & fol_finite(L) & fol_finite(A) holds
+    ex F being set st typ_requirements(T, A, t, F)
+proof
+  let T, r, L, A, t be set;
+  assume Data: T = typ_type(r, L) & fol_finite(L) & fol_finite(A);
+  Rule: (for X, Y being set st fol_finite(X) & fol_finite(Y) holds
+    ex U being set st lib_union(X, Y, U))
+  proof
+    thus thesis by PlanFiniteUnion;
+  end;
+  Apply: (fol_finite(L) & ((fol_finite(L) & fol_finite(A)) implies union_exists(L, A)))
+  proof
+    thus thesis by Data, Rule, UnionExistsDef;
+  end;
+  Exists: (union_exists(L, A))
+  proof
+    thus thesis by Data, Apply;
+  end;
+  Witness: (ex U being set st U in lib_row_singleton(U) & lib_union(L, A, U))
+  proof
+    thus thesis by Exists, UnionExistsDef, LibRowSingletonDef;
+  end;
+  Each: (for U being set st U in lib_row_singleton(U) holds
+    lib_union(L, A, U) implies reg_has_requirements(T, A, t))
+  proof
+    let U be set;
+    assume Guard: U in lib_row_singleton(U);
+    assume Union: lib_union(L, A, U);
+    Finite: (fol_finite(U))
+    proof
+      thus thesis by Union, LibUnionDef;
+    end;
+    Grid: (fol_finite(U) implies typ_conclusions(U, t, lib_grid(prod_adjoin(fol_zero, t), U)))
+    proof
+      thus thesis by RegConclusionsGrid;
+    end;
+    Add: ((T = typ_type(r, L) & lib_union(L, A, U) &
+      typ_conclusions(U, t, lib_grid(prod_adjoin(fol_zero, t), U))) implies
+      typ_requirements(T, A, t, prod_adjoin(lib_grid(prod_adjoin(fol_zero, t), U),
+        typ_fact(t, typ_positive(r)))))
+    proof
+      thus thesis by RegRequirementsAdjoin;
+    end;
+    Result: (ex F being set st typ_requirements(T, A, t, F))
+    proof
+      take prod_adjoin(lib_grid(prod_adjoin(fol_zero, t), U), typ_fact(t, typ_positive(r)));
+      thus thesis by Data, Union, Finite, Grid, Add;
+    end;
+    thus thesis by Result, RegHasRequirementsDef;
+  end;
+  Result: (reg_has_requirements(T, A, t))
+  proof
+    thus thesis by Witness, Each;
+  end;
+  thus thesis by Result, RegHasRequirementsDef;
+end;
+
+:: Invert a fact at the given subject in any conclusions witness.
+theorem RegConclusionsMember:
+  for B, t, H, l being set st typ_conclusions(B, t, H) holds
+    (typ_fact(t, l) in H iff l in B)
+proof
+  let B, t, H, l be set;
+  assume Data: typ_conclusions(B, t, H);
+  Rows: (for a being set holds (a in H iff reg_row(B, t, a)))
+  proof
+    thus thesis by Data, TypConclusionsDef, RegRowDef;
+  end;
+  At: (typ_fact(t, l) in H iff reg_row(B, t, typ_fact(t, l)))
+  proof
+    thus thesis by Rows;
+  end;
+  Read: (for m being set st m in B holds typ_fact(t, l) = typ_fact(t, m) implies l in B)
+  proof
+    let m be set;
+    assume Member: m in B;
+    assume Same: typ_fact(t, l) = typ_fact(t, m);
+    Decode: (typ_fact(t, l) = typ_fact(t, m) implies t = t & l = m)
+    proof
+      thus thesis by TypFactCoordinates;
+    end;
+    Literal: (l = m)
+    proof
+      thus thesis by Same, Decode;
+    end;
+    thus thesis by Literal, Member;
+  end;
+  Forward: (reg_row(B, t, typ_fact(t, l)) implies l in B)
+  proof
+    thus thesis by Read, RegRowDef;
+  end;
+  Insert: (for a being set st l in B & a = typ_fact(t, l) holds reg_row(B, t, a))
+  proof
+    let a be set;
+    assume DataRow: l in B & a = typ_fact(t, l);
+    Witness: (ex m being set st m in B & a = typ_fact(t, m))
+    proof
+      take l;
+      thus thesis by DataRow;
+    end;
+    thus thesis by Witness, RegRowDef;
+  end;
+  Back: ((l in B & typ_fact(t, l) = typ_fact(t, l)) implies reg_row(B, t, typ_fact(t, l)))
+  proof
+    thus thesis by Insert;
+  end;
+  thus thesis by At, Forward, Back;
+end;
+
+:: Recover the original radix and attribute set from the existential in F.
+theorem RegRequirementsContent:
+  for T, r, L, A, t, F being set st T = typ_type(r, L) & typ_requirements(T, A, t, F) holds
+    reg_content(r, L, A, t, F)
+proof
+  let T, r, L, A, t, F be set;
+  assume Data: T = typ_type(r, L) & typ_requirements(T, A, t, F);
+  Input: (typ_requirements(T, A, t, F))
+  proof
+    thus thesis by Data;
+  end;
+  Witness: (ex q, M being set st q in lib_row_singleton(q) & M in pilot_members(M, M) &
+    T = typ_type(q, M) & fol_finite(F) & reg_content(q, M, A, t, F))
+  proof
+    thus thesis by Input, TypRequirementsDef, RegContentDef, RegAttributeRowDef,
+      LibRowSingletonDef, PilotMembersDef;
+  end;
+  Each: (for q being set st q in lib_row_singleton(q) holds
+    for M being set st M in pilot_members(M, M) holds
+    (T = typ_type(q, M) & reg_content(q, M, A, t, F)) implies reg_content(r, L, A, t, F))
+  proof
+    let q be set;
+    assume Radix: q in lib_row_singleton(q);
+    let M be set;
+    assume Attributes: M in pilot_members(M, M);
+    assume Given: T = typ_type(q, M) & reg_content(q, M, A, t, F);
+    First: (T in lib_members(fol_pair(r, L), fol_pair(r, L)))
+    proof
+      thus thesis by Data, TypTypeDef, LibMembersDef;
+    end;
+    Other: (ex x being set st x = typ_type(q, M) &
+      x in lib_members(fol_pair(r, L), fol_pair(r, L)))
+    proof
+      take T;
+      thus thesis by First, Given;
+    end;
+    Stored: (fol_pair(q, M) in lib_members(fol_pair(r, L), fol_pair(r, L)))
+    proof
+      thus thesis by Other, TypTypeDef;
+    end;
+    Codes: (fol_pair(r, L) = fol_pair(q, M))
+    proof
+      thus thesis by Stored, LibMembersDef;
+    end;
+    Decode: (fol_pair(r, L) = fol_pair(q, M) implies r = q & L = M)
+    proof
+      thus thesis by PlanPairInjective;
+    end;
+    Fields: (r = q & L = M)
+    proof
+      thus thesis by Codes, Decode;
+    end;
+    thus thesis by Fields, Given;
+  end;
+  thus thesis by Witness, Each;
+end;
+
+theorem RegRequirementsMember:
+  for T, r, L, A, t, F, l being set st T = typ_type(r, L) & typ_requirements(T, A, t, F) holds
+    (typ_fact(t, l) in F iff l = typ_positive(r) or l in L or l in A)
+proof
+  let T, r, L, A, t, F, l be set;
+  assume Data: T = typ_type(r, L) & typ_requirements(T, A, t, F);
+  Rule: ((T = typ_type(r, L) & typ_requirements(T, A, t, F)) implies reg_content(r, L, A, t, F))
+  proof
+    thus thesis by RegRequirementsContent;
+  end;
+  Content: (reg_content(r, L, A, t, F))
+  proof
+    thus thesis by Data, Rule;
+  end;
+  At: (typ_fact(t, l) in F iff typ_fact(t, l) = typ_fact(t, typ_positive(r)) or
+    reg_attribute_row(L, A, t, typ_fact(t, l)))
+  proof
+    thus thesis by Content, RegContentDef;
+  end;
+  Decode: (typ_fact(t, l) = typ_fact(t, typ_positive(r)) implies t = t & l = typ_positive(r))
+  proof
+    thus thesis by TypFactCoordinates;
+  end;
+  Encode: (l = typ_positive(r) implies typ_fact(t, l) = typ_fact(t, typ_positive(r)))
+  proof
+    thus thesis;
+  end;
+  Radix: (typ_fact(t, l) = typ_fact(t, typ_positive(r)) iff l = typ_positive(r))
+  proof
+    thus thesis by Decode, Encode;
+  end;
+  :: Decode either source of an attribute without requiring disjointness.
+  Read: (for X, m being set st m in X & typ_fact(t, l) = typ_fact(t, m) holds l in X)
+  proof
+    let X, m be set;
+    assume Row: m in X & typ_fact(t, l) = typ_fact(t, m);
+    Pair: (typ_fact(t, l) = typ_fact(t, m) implies t = t & l = m)
+    proof
+      thus thesis by TypFactCoordinates;
+    end;
+    Literal: (l = m)
+    proof
+      thus thesis by Row, Pair;
+    end;
+    thus thesis by Literal, Row;
+  end;
+  Left: (for m being set st m in L holds typ_fact(t, l) = typ_fact(t, m) implies l in L)
+  proof
+    let m be set;
+    assume Member: m in L;
+    assume Fact: typ_fact(t, l) = typ_fact(t, m);
+    Apply: ((m in L & typ_fact(t, l) = typ_fact(t, m)) implies l in L)
+    proof
+      thus thesis by Read;
+    end;
+    thus thesis by Member, Fact, Apply;
+  end;
+  Right: (for m being set st m in A holds typ_fact(t, l) = typ_fact(t, m) implies l in A)
+  proof
+    let m be set;
+    assume Member: m in A;
+    assume Fact: typ_fact(t, l) = typ_fact(t, m);
+    Apply: ((m in A & typ_fact(t, l) = typ_fact(t, m)) implies l in A)
+    proof
+      thus thesis by Read;
+    end;
+    thus thesis by Member, Fact, Apply;
+  end;
+  Forward: (reg_attribute_row(L, A, t, typ_fact(t, l)) implies (l in L or l in A))
+  proof
+    thus thesis by Left, Right, RegAttributeRowDef;
+  end;
+  Insert: (for a being set st (l in L or l in A) & a = typ_fact(t, l) holds
+    reg_attribute_row(L, A, t, a))
+  proof
+    let a be set;
+    assume Row: (l in L or l in A) & a = typ_fact(t, l);
+    Witness: (ex m being set st (m in L or m in A) & a = typ_fact(t, m))
+    proof
+      take l;
+      thus thesis by Row;
+    end;
+    thus thesis by Witness, RegAttributeRowDef;
+  end;
+  Back: (((l in L or l in A) & typ_fact(t, l) = typ_fact(t, l)) implies
+    reg_attribute_row(L, A, t, typ_fact(t, l)))
+  proof
+    thus thesis by Insert;
+  end;
+  thus thesis by At, Radix, Forward, Back;
+end;
