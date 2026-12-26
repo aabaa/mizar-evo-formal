@@ -1,0 +1,259 @@
+:: #39 FOL-04/v1. Proof fragment assembled as in evidence_conjunction.md.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 12-16.
+import .syntax;
+
+:: Contraction on the parent index is allowed by EvRuleDef. Both fields of
+:: the introduction payload point strictly back to the same hypothesis.
+theorem EvidenceConjunctionIntroduction:
+  for p being set holds
+    ex J, K, s, t being set st
+      binding_two(K, s, t) &
+      fol_finite(lib_row_singleton(p)) &
+      (s = ev_step(ev_tag_hyp, fol_zero) & p in lib_row_singleton(p)) &
+      binding_two(J, ev_sequent(lib_row_singleton(p), p),
+        ev_sequent(lib_row_singleton(p), fol_and(p, p))) &
+      ev_at(J, lib_row_singleton(fol_zero), fol_zero, lib_row_singleton(p), p) &
+      (ex j, l, q, r being set st
+        t = ev_step(ev_tag_and_i, fol_pair(j, l)) &
+        fol_and(p, p) = fol_and(q, r) & ev_at(J, lib_row_singleton(fol_zero), j, lib_row_singleton(p), q) &
+        ev_at(J, lib_row_singleton(fol_zero), l, lib_row_singleton(p), r))
+proof
+  let p be set;
+  take pilot_push(binding_unary(ev_sequent(lib_row_singleton(p), p)),
+      lib_row_singleton(fol_zero), ev_sequent(lib_row_singleton(p), fol_and(p, p))),
+    pilot_push(binding_unary(ev_step(ev_tag_hyp, fol_zero)), lib_row_singleton(fol_zero),
+      ev_step(ev_tag_and_i, fol_pair(fol_zero, fol_zero))),
+    ev_step(ev_tag_hyp, fol_zero), ev_step(ev_tag_and_i, fol_pair(fol_zero, fol_zero));
+  Steps: binding_two(pilot_push(binding_unary(ev_step(ev_tag_hyp, fol_zero)),
+    lib_row_singleton(fol_zero), ev_step(ev_tag_and_i, fol_pair(fol_zero, fol_zero))),
+    ev_step(ev_tag_hyp, fol_zero), ev_step(ev_tag_and_i, fol_pair(fol_zero, fol_zero)))
+  proof
+    thus thesis by BindingTwoRows;
+  end;
+  Rows: binding_two(pilot_push(binding_unary(ev_sequent(lib_row_singleton(p), p)),
+    lib_row_singleton(fol_zero), ev_sequent(lib_row_singleton(p), fol_and(p, p))),
+    ev_sequent(lib_row_singleton(p), p), ev_sequent(lib_row_singleton(p), fol_and(p, p)))
+  proof
+    thus thesis by BindingTwoRows;
+  end;
+  Stored: fol_value(pilot_push(binding_unary(ev_sequent(lib_row_singleton(p), p)),
+    lib_row_singleton(fol_zero), ev_sequent(lib_row_singleton(p), fol_and(p, p))),
+    fol_zero, ev_sequent(lib_row_singleton(p), p))
+  proof
+    thus thesis by Rows, BindingTwoDef;
+  end;
+  Earlier: (fol_zero in lib_row_singleton(fol_zero))
+  proof
+    thus thesis by LibRowSingletonDef;
+  end;
+  Parent: ev_at(pilot_push(binding_unary(ev_sequent(lib_row_singleton(p), p)),
+    lib_row_singleton(fol_zero), ev_sequent(lib_row_singleton(p), fol_and(p, p))),
+    lib_row_singleton(fol_zero), fol_zero, lib_row_singleton(p), p)
+  proof
+    thus thesis by Earlier, Stored, EvAtDef;
+  end;
+  Listing: (fol_successor(fol_zero, lib_row_singleton(fol_zero)) &
+    fol_sequence(lib_row_singleton(pilot_code(fol_zero, p)), lib_row_singleton(fol_zero)) &
+    fol_value(lib_row_singleton(pilot_code(fol_zero, p)), fol_zero, p) &
+    fol_finite(lib_row_singleton(p)))
+  proof
+    thus thesis by BindingListing;
+  end;
+  Member: (p in lib_row_singleton(p))
+  proof
+    thus thesis by LibRowSingletonDef;
+  end;
+  Rule: (ex j, l, q, r being set st
+    ev_step(ev_tag_and_i, fol_pair(fol_zero, fol_zero)) = ev_step(ev_tag_and_i, fol_pair(j, l)) &
+    fol_and(p, p) = fol_and(q, r) &
+    ev_at(pilot_push(binding_unary(ev_sequent(lib_row_singleton(p), p)),
+      lib_row_singleton(fol_zero), ev_sequent(lib_row_singleton(p), fol_and(p, p))),
+      lib_row_singleton(fol_zero), j, lib_row_singleton(p), q) &
+    ev_at(pilot_push(binding_unary(ev_sequent(lib_row_singleton(p), p)),
+      lib_row_singleton(fol_zero), ev_sequent(lib_row_singleton(p), fol_and(p, p))),
+      lib_row_singleton(fol_zero), l, lib_row_singleton(p), r))
+  proof
+    take fol_zero, fol_zero, p, p;
+    thus thesis by Parent;
+  end;
+  thus thesis by Steps, Listing, Member, Rows, Parent, Rule;
+end;
+
+:: Here the operands vary independently. Name the compound hypothesis h
+:: and its exact context A in the witness together with J and K.
+theorem EvidenceConjunctionLeft:
+  for p, q being set holds
+    ex J, K, s, t, h, A being set st
+      h = fol_and(p, q) & A = lib_row_singleton(h) &
+      binding_two(K, s, t) & fol_finite(A) &
+      (s = ev_step(ev_tag_hyp, fol_zero) & h in A) &
+      binding_two(J, ev_sequent(A, h), ev_sequent(A, p)) &
+      ev_at(J, lib_row_singleton(fol_zero), fol_zero, A, h) &
+      (ex j, x, y being set st ev_at(J, lib_row_singleton(fol_zero), j, A, fol_and(x, y)) &
+        ((t = ev_step(ev_tag_and_l, j) & p = x) or
+         (t = ev_step(ev_tag_and_r, j) & p = y))) &
+      t = ev_step(ev_tag_and_l, fol_zero)
+proof
+  let p, q be set;
+  take pilot_push(binding_unary(ev_sequent(lib_row_singleton(fol_and(p, q)), fol_and(p, q))),
+      lib_row_singleton(fol_zero), ev_sequent(lib_row_singleton(fol_and(p, q)), p)),
+    pilot_push(binding_unary(ev_step(ev_tag_hyp, fol_zero)), lib_row_singleton(fol_zero),
+      ev_step(ev_tag_and_l, fol_zero)),
+    ev_step(ev_tag_hyp, fol_zero), ev_step(ev_tag_and_l, fol_zero),
+    fol_and(p, q), lib_row_singleton(fol_and(p, q));
+  Steps: binding_two(pilot_push(binding_unary(ev_step(ev_tag_hyp, fol_zero)),
+    lib_row_singleton(fol_zero), ev_step(ev_tag_and_l, fol_zero)),
+    ev_step(ev_tag_hyp, fol_zero), ev_step(ev_tag_and_l, fol_zero))
+  proof
+    thus thesis by BindingTwoRows;
+  end;
+  Rows: binding_two(pilot_push(binding_unary(ev_sequent(lib_row_singleton(fol_and(p, q)), fol_and(p, q))),
+      lib_row_singleton(fol_zero), ev_sequent(lib_row_singleton(fol_and(p, q)), p)),
+    ev_sequent(lib_row_singleton(fol_and(p, q)), fol_and(p, q)),
+    ev_sequent(lib_row_singleton(fol_and(p, q)), p))
+  proof
+    thus thesis by BindingTwoRows;
+  end;
+  Stored: fol_value(pilot_push(binding_unary(ev_sequent(lib_row_singleton(fol_and(p, q)), fol_and(p, q))),
+      lib_row_singleton(fol_zero), ev_sequent(lib_row_singleton(fol_and(p, q)), p)),
+    fol_zero, ev_sequent(lib_row_singleton(fol_and(p, q)), fol_and(p, q)))
+  proof
+    thus thesis by Rows, BindingTwoDef;
+  end;
+  Earlier: (fol_zero in lib_row_singleton(fol_zero))
+  proof
+    thus thesis by LibRowSingletonDef;
+  end;
+  Parent: ev_at(pilot_push(binding_unary(ev_sequent(lib_row_singleton(fol_and(p, q)), fol_and(p, q))),
+      lib_row_singleton(fol_zero), ev_sequent(lib_row_singleton(fol_and(p, q)), p)),
+    lib_row_singleton(fol_zero), fol_zero, lib_row_singleton(fol_and(p, q)), fol_and(p, q))
+  proof
+    thus thesis by Earlier, Stored, EvAtDef;
+  end;
+  Listing: (fol_successor(fol_zero, lib_row_singleton(fol_zero)) &
+    fol_sequence(lib_row_singleton(pilot_code(fol_zero, fol_and(p, q))), lib_row_singleton(fol_zero)) &
+    fol_value(lib_row_singleton(pilot_code(fol_zero, fol_and(p, q))), fol_zero, fol_and(p, q)) &
+    fol_finite(lib_row_singleton(fol_and(p, q))))
+  proof
+    thus thesis by BindingListing;
+  end;
+  Rule: (ex j, x, y being set st
+    ev_at(pilot_push(binding_unary(ev_sequent(lib_row_singleton(fol_and(p, q)), fol_and(p, q))),
+      lib_row_singleton(fol_zero), ev_sequent(lib_row_singleton(fol_and(p, q)), p)),
+      lib_row_singleton(fol_zero), j, lib_row_singleton(fol_and(p, q)), fol_and(x, y)) &
+    ((ev_step(ev_tag_and_l, fol_zero) = ev_step(ev_tag_and_l, j) & p = x) or
+     (ev_step(ev_tag_and_l, fol_zero) = ev_step(ev_tag_and_r, j) & p = y)))
+  proof
+    take fol_zero, p, q;
+    thus thesis by Parent;
+  end;
+  thus thesis by Steps, Listing, LibRowSingletonDef, Rows, Parent, Rule;
+end;
+
+:: A separate semantic prefix for a conjunction with two operands.
+:: Both tables contain the very same environment. The prior witnesses
+:: come from different rows even if the operands coincide.
+theorem EvidenceConjunctionTruth:
+  for p, q, g being set holds
+    ex E, H, V, i being set st
+      V = lib_row_singleton(fol_pair(g, fol_zero)) &
+      i = pilot_succ(lib_row_singleton(fol_zero)) &
+      binding_two(E, fol_judgement(fol_one, fol_zero, p), fol_judgement(fol_one, fol_zero, q)) &
+      binding_two(H, V, V) &
+      fol_semantic_prior(E, H, i, fol_one, fol_zero, p, g, fol_zero, fol_one) &
+      fol_semantic_prior(E, H, i, fol_one, fol_zero, q, g, fol_zero, fol_one) &
+      (ex x, y, v, w being set st
+        fol_semantic_prior(E, H, i, fol_one, fol_zero, x, g, fol_zero, v) &
+        fol_semantic_prior(E, H, i, fol_one, fol_zero, y, g, fol_zero, w) &
+        (fol_and(p, q) = fol_and(x, y) & v = fol_one & w = fol_one))
+proof
+  let p, q, g be set;
+  take pilot_push(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+      lib_row_singleton(fol_zero), fol_judgement(fol_one, fol_zero, q)),
+    pilot_push(binding_unary(lib_row_singleton(fol_pair(g, fol_zero))),
+      lib_row_singleton(fol_zero), lib_row_singleton(fol_pair(g, fol_zero))),
+    lib_row_singleton(fol_pair(g, fol_zero)), pilot_succ(lib_row_singleton(fol_zero));
+  Formulas: binding_two(pilot_push(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+      lib_row_singleton(fol_zero), fol_judgement(fol_one, fol_zero, q)),
+    fol_judgement(fol_one, fol_zero, p), fol_judgement(fol_one, fol_zero, q))
+  proof
+    thus thesis by BindingTwoRows;
+  end;
+  Tables: binding_two(pilot_push(binding_unary(lib_row_singleton(fol_pair(g, fol_zero))),
+      lib_row_singleton(fol_zero), lib_row_singleton(fol_pair(g, fol_zero))),
+    lib_row_singleton(fol_pair(g, fol_zero)), lib_row_singleton(fol_pair(g, fol_zero)))
+  proof
+    thus thesis by BindingTwoRows;
+  end;
+  Hit: (fol_pair(g, fol_zero) in lib_row_singleton(fol_pair(g, fol_zero)))
+  proof
+    thus thesis by LibRowSingletonDef;
+  end;
+  Value: fol_table_value(lib_row_singleton(fol_pair(g, fol_zero)), fol_one, g, fol_zero, fol_one)
+  proof
+    thus thesis by Hit, FolTableValueDef;
+  end;
+  First: (fol_zero in pilot_succ(lib_row_singleton(fol_zero)))
+  proof
+    thus thesis by LibRowSingletonDef, PilotSuccDef;
+  end;
+  Second: (lib_row_singleton(fol_zero) in pilot_succ(lib_row_singleton(fol_zero)))
+  proof
+    thus thesis by PilotSuccDef;
+  end;
+  Left: fol_semantic_prior(pilot_push(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+      lib_row_singleton(fol_zero), fol_judgement(fol_one, fol_zero, q)),
+    pilot_push(binding_unary(lib_row_singleton(fol_pair(g, fol_zero))),
+      lib_row_singleton(fol_zero), lib_row_singleton(fol_pair(g, fol_zero))),
+    pilot_succ(lib_row_singleton(fol_zero)), fol_one, fol_zero, p, g, fol_zero, fol_one)
+  proof
+    Row: (ex j, T being set st j in pilot_succ(lib_row_singleton(fol_zero)) &
+      fol_value(pilot_push(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+        lib_row_singleton(fol_zero), fol_judgement(fol_one, fol_zero, q)),
+        j, fol_judgement(fol_one, fol_zero, p)) &
+      fol_value(pilot_push(binding_unary(lib_row_singleton(fol_pair(g, fol_zero))),
+        lib_row_singleton(fol_zero), lib_row_singleton(fol_pair(g, fol_zero))), j, T) &
+      fol_table_value(T, fol_one, g, fol_zero, fol_one))
+    proof
+      take fol_zero, lib_row_singleton(fol_pair(g, fol_zero));
+      thus thesis by First, Formulas, Tables, BindingTwoDef, Value;
+    end;
+    thus thesis by Row, FolSemanticPriorDef;
+  end;
+  Right: fol_semantic_prior(pilot_push(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+      lib_row_singleton(fol_zero), fol_judgement(fol_one, fol_zero, q)),
+    pilot_push(binding_unary(lib_row_singleton(fol_pair(g, fol_zero))),
+      lib_row_singleton(fol_zero), lib_row_singleton(fol_pair(g, fol_zero))),
+    pilot_succ(lib_row_singleton(fol_zero)), fol_one, fol_zero, q, g, fol_zero, fol_one)
+  proof
+    Row: (ex j, T being set st j in pilot_succ(lib_row_singleton(fol_zero)) &
+      fol_value(pilot_push(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+        lib_row_singleton(fol_zero), fol_judgement(fol_one, fol_zero, q)),
+        j, fol_judgement(fol_one, fol_zero, q)) &
+      fol_value(pilot_push(binding_unary(lib_row_singleton(fol_pair(g, fol_zero))),
+        lib_row_singleton(fol_zero), lib_row_singleton(fol_pair(g, fol_zero))), j, T) &
+      fol_table_value(T, fol_one, g, fol_zero, fol_one))
+    proof
+      take lib_row_singleton(fol_zero), lib_row_singleton(fol_pair(g, fol_zero));
+      thus thesis by Second, Formulas, Tables, BindingTwoDef, Value;
+    end;
+    thus thesis by Row, FolSemanticPriorDef;
+  end;
+  Clause: (ex x, y, v, w being set st
+    fol_semantic_prior(pilot_push(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+        lib_row_singleton(fol_zero), fol_judgement(fol_one, fol_zero, q)),
+      pilot_push(binding_unary(lib_row_singleton(fol_pair(g, fol_zero))),
+        lib_row_singleton(fol_zero), lib_row_singleton(fol_pair(g, fol_zero))),
+      pilot_succ(lib_row_singleton(fol_zero)), fol_one, fol_zero, x, g, fol_zero, v) &
+    fol_semantic_prior(pilot_push(binding_unary(fol_judgement(fol_one, fol_zero, p)),
+        lib_row_singleton(fol_zero), fol_judgement(fol_one, fol_zero, q)),
+      pilot_push(binding_unary(lib_row_singleton(fol_pair(g, fol_zero))),
+        lib_row_singleton(fol_zero), lib_row_singleton(fol_pair(g, fol_zero))),
+      pilot_succ(lib_row_singleton(fol_zero)), fol_one, fol_zero, y, g, fol_zero, w) &
+    (fol_and(p, q) = fol_and(x, y) & v = fol_one & w = fol_one))
+  proof
+    take p, q, fol_one, fol_one;
+    thus thesis by Left, Right;
+  end;
+  thus thesis by Formulas, Tables, Left, Right, Clause;
+end;
