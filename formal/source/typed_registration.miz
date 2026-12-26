@@ -1,0 +1,173 @@
+:: ASSURE-06/v1 (#39), SRC-03/v1. Linked comparison excerpts.
+import ..fol.syntax;
+import .types;
+import .registrations;
+
+theorem TypFixedStepGuards:
+  for S being FolSignature, V being TypVocabulary, G, R, W, K being set st
+    typ_step(S, V, G, R, W, K, K) holds
+      typ_database(S, V, R) & typ_state(S, V, G, W, K)
+  by TypStepDef;
+
+theorem TypConjunctionSetMembers:
+  for S being FolSignature, G, d, F, c being set st
+    typ_conjunction(S, G, d, F, c) holds fol_set_members(F)
+  by TypConjunctionDef, FolFiniteDef;
+
+:: S and V range over the indicated aggregates, with all fields arbitrary.
+theorem TypInstanceRecordGuards:
+  for f, p, h, k, o, s, C, D, I, G, W, r, t, A, b being set holds
+    for S being FolSignature, V being TypVocabulary st
+      S = FolSignature(functions: f, predicates: p,
+        function_arities: h, predicate_arities: k) &
+      V = TypVocabulary(object_symbol: o, set_symbol: s,
+        attribute_symbols: C, attribute_bases: D, identities: I) holds
+      (typ_instance(S, V, G, W, r, t, A, b) implies
+        typ_registration(S, V, r) & typ_terms(S, G, W) & t in W)
+  by TypInstanceDef;
+
+theorem TypDatabaseRecordGuards:
+  for f, p, h, k, o, s, C, D, I, R being set holds
+    for S being FolSignature, V being TypVocabulary st
+      S = FolSignature(functions: f, predicates: p,
+        function_arities: h, predicate_arities: k) &
+      V = TypVocabulary(object_symbol: o, set_symbol: s,
+        attribute_symbols: C, attribute_bases: D, identities: I) holds
+      (typ_database(S, V, R) implies
+        typ_vocabulary(S, V) & fol_finite(R) & fol_set_members(R))
+  by TypDatabaseDef, FolFiniteDef;
+
+theorem TypStateRecordGuards:
+  for f, p, h, k, o, s, C, D, I, G, W, F being set holds
+    for S being FolSignature, V being TypVocabulary st
+      S = FolSignature(functions: f, predicates: p,
+        function_arities: h, predicate_arities: k) &
+      V = TypVocabulary(object_symbol: o, set_symbol: s,
+        attribute_symbols: C, attribute_bases: D, identities: I) holds
+      (typ_state(S, V, G, W, F) implies
+        typ_vocabulary(S, V) & typ_terms(S, G, W) & fol_finite(F) & fol_set_members(F))
+  by TypStateDef, FolFiniteDef;
+
+:: Only S is constructed here. V is arbitrary.
+theorem TypStepSignatureGuards:
+  for f, p, h, k, G, R, W, F, H being set holds
+    for S being FolSignature, V being TypVocabulary st
+      S = FolSignature(functions: f, predicates: p,
+        function_arities: h, predicate_arities: k) holds
+      (typ_step(S, V, G, R, W, F, H) implies
+        typ_database(S, V, R) & typ_state(S, V, G, W, F) & typ_state(S, V, G, W, H))
+  by TypStepDef;
+
+:: The two set-member guards of RegStepDef from a single original step.
+theorem TypStepFiniteSides:
+  for f, p, h, k, o, s, C, D, I, G, R, W, F, H being set st
+    typ_step(FolSignature(functions: f, predicates: p,
+        function_arities: h, predicate_arities: k),
+      TypVocabulary(object_symbol: o, set_symbol: s,
+        attribute_symbols: C, attribute_bases: D, identities: I), G, R, W, F, H)
+  holds fol_finite(F) & fol_set_members(F) & fol_finite(H) & fol_set_members(H)
+proof
+  let f, p, h, k, o, s, C, D, I, G, R, W, F, H be set;
+  assume Step: typ_step(FolSignature(functions: f, predicates: p,
+      function_arities: h, predicate_arities: k),
+    TypVocabulary(object_symbol: o, set_symbol: s,
+      attribute_symbols: C, attribute_bases: D, identities: I), G, R, W, F, H);
+  Before: (typ_state(FolSignature(functions: f, predicates: p,
+      function_arities: h, predicate_arities: k),
+    TypVocabulary(object_symbol: o, set_symbol: s,
+      attribute_symbols: C, attribute_bases: D, identities: I), G, W, F))
+  proof
+    thus thesis by Step, TypStepDef;
+  end;
+  After: (typ_state(FolSignature(functions: f, predicates: p,
+      function_arities: h, predicate_arities: k),
+    TypVocabulary(object_symbol: o, set_symbol: s,
+      attribute_symbols: C, attribute_bases: D, identities: I), G, W, H))
+  proof
+    thus thesis by Step, TypStepDef;
+  end;
+  Input: (fol_finite(F) & fol_set_members(F))
+  proof
+    thus thesis by Before, TypStateDef, FolFiniteDef;
+  end;
+  Output: (fol_finite(H) & fol_set_members(H))
+  proof
+    thus thesis by After, TypStateDef, FolFiniteDef;
+  end;
+  Sides: (ex B being set st B = H & fol_finite(F) & fol_set_members(F) &
+    fol_finite(B) & fol_set_members(B))
+  proof
+    take H;
+    thus thesis by Input, Output;
+  end;
+  thus thesis by Sides;
+end;
+
+:: Reduce inflation and the two carrier bounds to tests on set facts.
+:: U is supplied. Neither the tests nor their negations are premises.
+theorem TypStepInclusionTests:
+  for f, p, h, k, o, s, C, D, I, G, R, W, F, H, U being set st
+    typ_step(FolSignature(functions: f, predicates: p,
+        function_arities: h, predicate_arities: k),
+      TypVocabulary(object_symbol: o, set_symbol: s,
+        attribute_symbols: C, attribute_bases: D, identities: I), G, R, W, F, H) &
+    typ_universe(FolSignature(functions: f, predicates: p,
+        function_arities: h, predicate_arities: k),
+      TypVocabulary(object_symbol: o, set_symbol: s,
+        attribute_symbols: C, attribute_bases: D, identities: I), G, W, U)
+  holds fol_finite(U) &
+    (fol_subset(F, H) iff (for b being set st b in F holds b in H)) &
+    (fol_subset(F, U) iff (for b being set st b in F holds b in U)) &
+    (fol_subset(H, U) iff (for b being set st b in H holds b in U))
+proof
+  let f, p, h, k, o, s, C, D, I, G, R, W, F, H, U be set;
+  assume Data: typ_step(FolSignature(functions: f, predicates: p,
+      function_arities: h, predicate_arities: k),
+    TypVocabulary(object_symbol: o, set_symbol: s,
+      attribute_symbols: C, attribute_bases: D, identities: I), G, R, W, F, H) &
+    typ_universe(FolSignature(functions: f, predicates: p,
+      function_arities: h, predicate_arities: k),
+    TypVocabulary(object_symbol: o, set_symbol: s,
+      attribute_symbols: C, attribute_bases: D, identities: I), G, W, U);
+  Carrier: (typ_state(FolSignature(functions: f, predicates: p,
+      function_arities: h, predicate_arities: k),
+    TypVocabulary(object_symbol: o, set_symbol: s,
+      attribute_symbols: C, attribute_bases: D, identities: I), G, W, U))
+  proof
+    thus thesis by Data, TypUniverseDef;
+  end;
+  Finite: (fol_finite(U))
+  proof
+    thus thesis by Carrier, TypStateDef;
+  end;
+  Before: (typ_state(FolSignature(functions: f, predicates: p,
+      function_arities: h, predicate_arities: k),
+    TypVocabulary(object_symbol: o, set_symbol: s,
+      attribute_symbols: C, attribute_bases: D, identities: I), G, W, F))
+  proof
+    thus thesis by Data, TypStepDef;
+  end;
+  After: (typ_state(FolSignature(functions: f, predicates: p,
+      function_arities: h, predicate_arities: k),
+    TypVocabulary(object_symbol: o, set_symbol: s,
+      attribute_symbols: C, attribute_bases: D, identities: I), G, W, H))
+  proof
+    thus thesis by Data, TypStepDef;
+  end;
+  Input: (fol_finite(F) & fol_set_members(F))
+  proof
+    thus thesis by Before, TypStateDef, FolFiniteDef;
+  end;
+  Output: (fol_finite(H) & fol_set_members(H))
+  proof
+    thus thesis by After, TypStateDef, FolFiniteDef;
+  end;
+  Rows: (ex A, B being set st A = F & B = H &
+    (for x being object st x in A holds ex b being set st x = b & b in A) &
+    (for x being object st x in B holds ex b being set st x = b & b in B))
+  proof
+    take F, H;
+    thus thesis by Input, Output, FolSetMembersDef;
+  end;
+  thus thesis by Finite, Rows, FolSubsetDef;
+end;
