@@ -1,0 +1,176 @@
+:: #39, SRC-05/v1. Proof continuation after the spans in coercion_extension.md.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, §§19.2–19.3.1.
+:: A path is a mathematical witness over the fields of #270.
+
+definition
+  let B, D, E, n, m, v be set;
+  private pred CoeGrowthDef: coe_growth(B, D, E, n, m, v) means
+    coe_table(B, E, m) & coe_read(B, E, n) = v &
+    (for i being set st i in n holds coe_read(B, E, i) = coe_read(B, D, i));
+end;
+
+:: PilotPush gives the graph. Check the bound even for a row presented
+:: without its key guard, then use the same stored value for both reads.
+theorem CoeGrowTable:
+  for B, D, n, m, v being set st
+    coe_table(B, D, n) & fol_successor(n, m) & fol_subset(v, B)
+  holds coe_growth(B, D, pilot_push(D, n, v), n, m, v)
+proof
+  let B, D, n, m, v be set;
+  assume Input: coe_table(B, D, n) & fol_successor(n, m) & fol_subset(v, B);
+  Table: (coe_table(B, D, n))
+  proof
+    thus thesis by Input;
+  end;
+  Step: (fol_successor(n, m))
+  proof
+    thus thesis by Input;
+  end;
+  Before: (fol_graph(D, n))
+  proof
+    thus thesis by Table, CoeTableDef;
+  end;
+  Sequence: (fol_sequence(D, n))
+  proof
+    thus thesis by Before, Step, FolSuccessorDef, FolSequenceDef;
+  end;
+  Push: (fol_sequence(D, n) & fol_successor(n, m) implies
+    fol_sequence(pilot_push(D, n, v), m) & fol_value(pilot_push(D, n, v), n, v) &
+    (for i, x being set st fol_value(D, i, x) holds fol_value(pilot_push(D, n, v), i, x)))
+  proof
+    thus thesis by PilotPush;
+  end;
+  Added: (fol_sequence(pilot_push(D, n, v), m) & fol_value(pilot_push(D, n, v), n, v))
+  proof
+    Ready: (fol_sequence(D, n) & fol_successor(n, m))
+    proof
+      thus thesis by Sequence, Step;
+    end;
+    thus thesis by Ready, Push;
+  end;
+  Bounds: (for i, x being set st fol_value(pilot_push(D, n, v), i, x) holds fol_subset(x, B))
+  proof
+    let i, x be set;
+    assume Row: fol_value(pilot_push(D, n, v), i, x);
+    Split: (fol_pair(i, x) in D or fol_pair(i, x) = pilot_code(n, v))
+    proof
+      Pair: (fol_pair(i, x) in pilot_push(D, n, v))
+      proof
+        thus thesis by Row, FolValueDef;
+      end;
+      thus thesis by Pair, PilotPushDef;
+    end;
+    Old: (fol_pair(i, x) in D implies fol_subset(x, B))
+    proof
+      assume Stored: fol_pair(i, x) in D;
+      Test: (fol_graph(D, n) & (fol_value(D, i, x) implies fol_subset(x, B)))
+      proof
+        thus thesis by Table, CoeTableDef;
+      end;
+      thus thesis by Stored, Test, FolValueDef;
+    end;
+    Last: (fol_pair(i, x) = pilot_code(n, v) implies fol_subset(x, B))
+    proof
+      assume Same: fol_pair(i, x) = pilot_code(n, v);
+      Single: (pilot_code(n, v) in pilot_members(pilot_code(n, v), pilot_code(n, v)))
+      proof
+        thus thesis by PilotMembersDef;
+      end;
+      Member: (ex z being set st z = fol_pair(i, x) &
+        z in pilot_members(pilot_code(n, v), pilot_code(n, v)))
+      proof
+        take fol_pair(i, x);
+        thus thesis by Single, Same;
+      end;
+      Payload: (i = n & x = v)
+      proof
+        thus thesis by Member, FolPairDef, PilotCodeDef, PilotMembersDef;
+      end;
+      Bound: (fol_subset(v, B))
+      proof
+        thus thesis by Input;
+      end;
+      thus thesis by Payload, Bound;
+    end;
+    thus thesis by Split, Old, Last;
+  end;
+  After: (coe_table(B, pilot_push(D, n, v), m))
+  proof
+    thus thesis by Added, Bounds, FolSequenceDef, CoeTableDef;
+  end;
+  Top: (n in m)
+  proof
+    Law: (n in m iff n in n or n = n)
+    proof
+      thus thesis by Step, FolSuccessorDef;
+    end;
+    thus thesis by Law;
+  end;
+  Final: (coe_read(B, pilot_push(D, n, v), n) = v)
+  proof
+    Read: (coe_table(B, pilot_push(D, n, v), m) & n in m &
+      fol_value(pilot_push(D, n, v), n, v) implies coe_read(B, pilot_push(D, n, v), n) = v)
+    proof
+      thus thesis by CoeTableAt;
+    end;
+    Stored: (fol_value(pilot_push(D, n, v), n, v))
+    proof
+      thus thesis by Added;
+    end;
+    thus thesis by Read, After, Top, Stored;
+  end;
+  Kept: (for i being set st i in n holds coe_read(B, pilot_push(D, n, v), i) = coe_read(B, D, i))
+  proof
+    let i be set;
+    assume Key: i in n;
+    Included: (i in m)
+    proof
+      Law: (i in m iff i in n or i = n)
+      proof
+        thus thesis by Step, FolSuccessorDef;
+      end;
+      thus thesis by Law, Key;
+    end;
+    Existing: (ex x being set st fol_value(D, i, x) & x in {i, x})
+    proof
+      thus thesis by Before, Key, FolGraphDef, FolValueDef;
+    end;
+    Both: (for x being set st x in {i, x} holds fol_value(D, i, x) implies
+      coe_read(B, pilot_push(D, n, v), i) = coe_read(B, D, i))
+    proof
+      let x be set;
+      assume Guard: x in {i, x};
+      assume Stored: fol_value(D, i, x);
+      Copied: (fol_value(pilot_push(D, n, v), i, x))
+      proof
+        thus thesis by Stored, FolValueDef, PilotPushDef;
+      end;
+      Left: (coe_table(B, D, n) & i in n & fol_value(D, i, x) implies coe_read(B, D, i) = x)
+      proof
+        thus thesis by CoeTableAt;
+      end;
+      Right: (coe_table(B, pilot_push(D, n, v), m) & i in m &
+        fol_value(pilot_push(D, n, v), i, x) implies coe_read(B, pilot_push(D, n, v), i) = x)
+      proof
+        thus thesis by CoeTableAt;
+      end;
+      Original: (coe_read(B, D, i) = x)
+      proof
+        thus thesis by Table, Key, Stored, Left;
+      end;
+      Extended: (coe_read(B, pilot_push(D, n, v), i) = x)
+      proof
+        thus thesis by After, Included, Copied, Right;
+      end;
+      Common: (ex y being set st y = x & coe_read(B, D, i) = y &
+        coe_read(B, pilot_push(D, n, v), i) = y)
+      proof
+        take x;
+        thus thesis by Original, Extended;
+      end;
+      thus thesis by Common;
+    end;
+    thus thesis by Existing, Both;
+  end;
+  thus thesis by After, Final, Kept, CoeGrowthDef;
+end;
