@@ -1,0 +1,130 @@
+:: ASSURE-06/v1 (#39). Proof suffix for finite_inverse.md.
+:: The reverse cut has image A even when an output has several preimages.
+theorem PlanReverseImage:
+  for R, A being set st fol_graph(R, A) holds
+    ex I being set st I = reverse_cut(lib_grid(ec_image(R), A), R) & ec_image(I) = A
+proof
+  let R, A be set;
+  assume Graph: fol_graph(R, A);
+  Bound: fol_subset(ec_image(reverse_cut(lib_grid(ec_image(R), A), R)), A)
+  proof
+    thus thesis by FolSubsetDef, EcImageDef, EcLiteralDef, EcBitsDef,
+      ReverseCutDef, LibGridDef, LibCodeDef, LibMembersDef;
+  end;
+  Listed: (for x being set st x in A holds
+    ec_listed(reverse_cut(lib_grid(ec_image(R), A), R), ec_image(R), x))
+  proof
+    let x be set;
+    assume Key: x in A;
+    Found: (ex y being set st y in model_holder(y) & fol_value(R, x, y))
+    proof
+      thus thesis by Graph, Key, FolGraphDef, ModelHolderDef;
+    end;
+    Each: (for y being set st y in model_holder(y) holds fol_value(R, x, y) implies
+      ec_listed(reverse_cut(lib_grid(ec_image(R), A), R), ec_image(R), x))
+    proof
+      let y be set;
+      assume Guard: y in model_holder(y);
+      assume Edge: fol_value(R, x, y);
+      Image: (y in ec_image(R))
+      proof
+        thus thesis by Edge, FolValueDef, EcImageDef, FolPairDef, EcLiteralDef, EcBitsDef;
+      end;
+      Back: fol_value(reverse_cut(lib_grid(ec_image(R), A), R), y, x)
+      proof
+        thus thesis by Key, Image, Edge, ReverseCutDef, LibGridDef, FolValueDef,
+          LibCodeDef, LibMembersDef, FolPairDef;
+      end;
+      Witness: (ex j being set st j in ec_image(R) &
+        fol_value(reverse_cut(lib_grid(ec_image(R), A), R), j, x))
+      proof
+        take y;
+        thus thesis by Image, Back;
+      end;
+      thus thesis by Witness, EcListedDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Covered: (for x being set st x in A holds
+    x in ec_image(reverse_cut(lib_grid(ec_image(R), A), R)))
+  proof
+    let x be set;
+    assume Key: x in A;
+    Hit: ec_listed(reverse_cut(lib_grid(ec_image(R), A), R), ec_image(R), x)
+    proof
+      thus thesis by Listed, Key;
+    end;
+    thus thesis by Hit, EcListedDef, FolValueDef, FolPairDef, EcImageDef, EcLiteralDef, EcBitsDef;
+  end;
+  Members: (for p being object st p in A holds ex x being set st p = x)
+  proof
+    thus thesis by Graph, FolGraphDef, FolSetMembersDef;
+  end;
+  Equal: (for p being object holds
+    (p in ec_image(reverse_cut(lib_grid(ec_image(R), A), R)) iff p in A))
+  proof
+    let p be object;
+    Left: (p in ec_image(reverse_cut(lib_grid(ec_image(R), A), R)) implies p in A)
+    proof
+      thus thesis by Bound, FolSubsetDef;
+    end;
+    Right: (p in A implies p in ec_image(reverse_cut(lib_grid(ec_image(R), A), R)))
+    proof
+      assume Hit: p in A;
+      Value: (ex x being set st p = x)
+      proof
+        thus thesis by Hit, Members;
+      end;
+      thus thesis by Hit, Value, Covered;
+    end;
+    thus thesis by Left, Right;
+  end;
+  take reverse_cut(lib_grid(ec_image(R), A), R);
+  thus thesis by Equal;
+end;
+
+:: Apply finite image in both directions. The backward step uses the
+:: actual reverse, so there is no separate surjectivity premise.
+theorem PlanFiniteViaReverse:
+  for R, A, I being set st fol_graph(R, A) &
+    I = reverse_cut(lib_grid(ec_image(R), A), R) & fol_graph(I, ec_image(R))
+  holds ex B being set st B = ec_image(I) & B = A &
+    (fol_finite(A) iff fol_finite(ec_image(R)))
+proof
+  let R, A, I be set;
+  assume Input: fol_graph(R, A) &
+    I = reverse_cut(lib_grid(ec_image(R), A), R) & fol_graph(I, ec_image(R));
+  Forward: ((fol_graph(R, A) & fol_finite(A)) implies fol_finite(ec_image(R)))
+  proof
+    thus thesis by PlanFiniteImage;
+  end;
+  Law: (fol_graph(R, A) implies
+    ex J being set st J = reverse_cut(lib_grid(ec_image(R), A), R) & ec_image(J) = A)
+  proof
+    thus thesis by PlanReverseImage;
+  end;
+  Projection: (ec_image(reverse_cut(lib_grid(ec_image(R), A), R)) = A)
+  proof
+    thus thesis by Input, Law;
+  end;
+  Exact: (ec_image(I) = A)
+  proof
+    thus thesis by Input, Projection;
+  end;
+  Backward: ((fol_graph(I, ec_image(R)) & fol_finite(ec_image(R))) implies
+    fol_finite(ec_image(I)))
+  proof
+    thus thesis by PlanFiniteImage;
+  end;
+  Back: (fol_finite(ec_image(R)) implies fol_finite(A))
+  proof
+    assume Finite: fol_finite(ec_image(R));
+    Image: fol_finite(ec_image(I))
+    proof
+      thus thesis by Input, Finite, Backward;
+    end;
+    thus thesis by Image, Exact;
+  end;
+  take A;
+  thus thesis by Exact, Input, Forward, Back;
+end;
