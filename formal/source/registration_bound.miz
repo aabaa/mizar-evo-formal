@@ -1,0 +1,164 @@
+:: ASSURE-06/v1 (#39), SRC-03/v1. See registration_bound.md for assembly.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: Project the sequence before using the selection rule at a stored key.
+theorem RegSelectedKey:
+  for D, k, N, i, a being set st reg_list(D, k, N) & fol_value(N, i, a)
+  holds i in k & reg_new(D, i, a)
+proof
+  let D, k, N, i, a be set;
+  assume Input: reg_list(D, k, N) & fol_value(N, i, a);
+  List: (reg_list(D, k, N))
+  proof
+    thus thesis by Input;
+  end;
+  Seq: (fol_sequence(N, k))
+  proof
+    thus thesis by List, RegListDef;
+  end;
+  Guard: ((fol_sequence(N, k) & fol_value(N, i, a)) implies i in k)
+  proof
+    thus thesis by RegReadKey;
+  end;
+  Stored: (i in k & fol_value(N, i, a))
+  proof
+    thus thesis by Input, Seq, Guard;
+  end;
+  Rule: (fol_sequence(N, k) & ((i in k & fol_value(N, i, a)) implies reg_new(D, i, a)))
+  proof
+    thus thesis by List, RegListDef;
+  end;
+  Result: (ex j being set st j = i & j in k & reg_new(D, j, a))
+  proof
+    take i;
+    thus thesis by Stored, Rule;
+  end;
+  thus thesis by Result;
+end;
+
+:: There is no domain premise on either row in LibInjectiveDef.
+theorem RegSelectedInjection:
+  for D, k, s, N being set st reg_chain(D, k, s) & reg_list(D, k, N)
+  holds fol_natural(k) & fol_graph(N, k) & lib_injective(N)
+proof
+  let D, k, s, N be set;
+  assume Input: reg_chain(D, k, s) & reg_list(D, k, N);
+  List: (reg_list(D, k, N))
+  proof
+    thus thesis by Input;
+  end;
+  Shape: (fol_natural(k) & fol_graph(N, k))
+  proof
+    thus thesis by List, RegListDef, FolSequenceDef;
+  end;
+  Distinct: (for i, j, a being set st fol_value(N, i, a) & fol_value(N, j, a) holds i = j)
+  proof
+    let i, j, a be set;
+    assume Rows: fol_value(N, i, a) & fol_value(N, j, a);
+    Left: ((reg_list(D, k, N) & fol_value(N, i, a)) implies i in k & reg_new(D, i, a))
+    proof
+      thus thesis by RegSelectedKey;
+    end;
+    Right: ((reg_list(D, k, N) & fol_value(N, j, a)) implies j in k & reg_new(D, j, a))
+    proof
+      thus thesis by RegSelectedKey;
+    end;
+    First: (reg_new(D, i, a))
+    proof
+      thus thesis by List, Rows, Left;
+    end;
+    Second: (reg_new(D, j, a))
+    proof
+      thus thesis by List, Rows, Right;
+    end;
+    Unique: ((reg_chain(D, k, s) & reg_new(D, i, a) & reg_new(D, j, a)) implies i = j)
+    proof
+      thus thesis by RegFreshUniqueIndex;
+    end;
+    thus thesis by Input, First, Second, Unique;
+  end;
+  Result: (ex R being set st R = N & lib_injective(R))
+  proof
+    take N;
+    thus thesis by Distinct, LibInjectiveDef;
+  end;
+  thus thesis by Shape, Result;
+end;
+
+:: A private proof abbreviation keeps both conclusions of RegFreshRange
+:: together when applying its five guards. It assumes no difference set.
+definition
+  let a, H, F be set;
+  private pred RegOutsideSeedDef: reg_outside_seed(a, H, F) means a in H & not a in F;
+end;
+
+theorem RegSelectedRange:
+  for D, k, s, F, H, N, A being set st reg_chain(D, k, s) &
+    fol_value(D, fol_zero, F) & fol_value(D, k, H) & reg_list(D, k, N) & fol_subset(H, A)
+  holds lib_values_in(N, A) & (for i, a being set st fol_value(N, i, a) holds a in A & not a in F)
+proof
+  let D, k, s, F, H, N, A be set;
+  assume Input: reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H) &
+    reg_list(D, k, N) & fol_subset(H, A);
+  Trace: (reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H))
+  proof
+    thus thesis by Input;
+  end;
+  List: (reg_list(D, k, N))
+  proof
+    thus thesis by Input;
+  end;
+  Upper: (fol_subset(H, A))
+  proof
+    thus thesis by Input;
+  end;
+  All: (for i, a being set st fol_value(N, i, a) holds a in A & not a in F)
+  proof
+    let i, a be set;
+    assume Row: fol_value(N, i, a);
+    Select: ((reg_list(D, k, N) & fol_value(N, i, a)) implies i in k & reg_new(D, i, a))
+    proof
+      thus thesis by RegSelectedKey;
+    end;
+    Fresh: (i in k & reg_new(D, i, a))
+    proof
+      thus thesis by List, Row, Select;
+    end;
+    Range: ((reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H) &
+      i in k & reg_new(D, i, a)) implies a in H & not a in F)
+    proof
+      thus thesis by RegFreshRange;
+    end;
+    Fold: (ex b being set st b = a &
+      ((reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H) &
+        i in k & reg_new(D, i, b)) implies reg_outside_seed(b, H, F)))
+    proof
+      take a;
+      thus thesis by Range, RegOutsideSeedDef;
+    end;
+    Gain: (reg_outside_seed(a, H, F))
+    proof
+      thus thesis by Trace, Fresh, Fold;
+    end;
+    Difference: (a in H & not a in F)
+    proof
+      thus thesis by Gain, RegOutsideSeedDef;
+    end;
+    Include: (a in H implies a in A)
+    proof
+      thus thesis by Upper, FolSubsetDef;
+    end;
+    thus thesis by Difference, Include;
+  end;
+  Values: (for i, a being set st fol_value(N, i, a) holds a in A)
+  proof
+    let i, a be set;
+    assume Row: fol_value(N, i, a);
+    Both: (fol_value(N, i, a) & (fol_value(N, i, a) implies a in A & not a in F))
+    proof
+      thus thesis by Row, All;
+    end;
+    thus thesis by Both;
+  end;
+  thus thesis by Values, All, LibValuesInDef;
+end;
