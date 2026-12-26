@@ -1,0 +1,146 @@
+:: SRC-07/v1, #39. Comparison suffix. See algorithm_restore.md for source slices.
+definition
+  let D, G, h, x, g be set;
+  private pred AlgRestorableDef: alg_restorable(D, G, h, x, g) means
+    ex w being set st alg_update(D, G, h, x, w, g);
+end;
+
+:: One assignment preserves every untouched row in both directions.
+:: Exactly one value restores the old store. It is the old read at x.
+theorem AlgRestoreTest:
+  for D, G, g, x, v being set st fol_assignment(D, G, g) & x in G & v in D holds
+    ex h being set st alg_update(D, G, g, x, v, h) &
+      (for i, z being set holds (fol_value(h, i, z) iff
+        (i in G & i <> x & fol_value(g, i, z)) or (i = x & z = v))) &
+      alg_restorable(D, G, h, x, g) &
+      (for w, t being set st alg_update(D, G, h, x, w, g) &
+        alg_update(D, G, h, x, t, g) holds w = t) &
+      (for w being set holds
+        (alg_update(D, G, h, x, w, g) iff fol_value(g, x, w)))
+proof
+  let D, G, g, x, v be set;
+  assume Input: fol_assignment(D, G, g) & x in G & v in D;
+  Write: ((fol_assignment(D, G, g) & x in G & v in D) implies
+    alg_update(D, G, g, x, v, lib_write(g, G, x, v)))
+  proof
+    thus thesis by AlgWriteAssignment;
+  end;
+  Forward: alg_update(D, G, g, x, v, lib_write(g, G, x, v))
+  proof
+    thus thesis by Input, Write;
+  end;
+  Output: (fol_assignment(D, G, lib_write(g, G, x, v)))
+  proof
+    thus thesis by Forward, AlgUpdateDef;
+  end;
+  Rows: (for i, z being set holds (fol_value(lib_write(g, G, x, v), i, z) iff
+    (i in G & i <> x & fol_value(g, i, z)) or (i = x & z = v)))
+  proof
+    let i, z be set;
+    Guard: (z in {i, z})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Guard, FolValueDef, LibWriteDef, LibKeptDef, LibCodeDef,
+      LibMembersDef, FolPairDef;
+  end;
+  :: The old graph itself meets the frame condition in the reverse direction.
+  Back: (for a, z being set st a in G & a <> x &
+    fol_value(lib_write(g, G, x, v), a, z) holds fol_value(g, a, z))
+  proof
+    let a, z be set;
+    assume Row: a in G & a <> x & fol_value(lib_write(g, G, x, v), a, z);
+    Cases: (fol_value(lib_write(g, G, x, v), a, z) iff
+      (a in G & a <> x & fol_value(g, a, z)) or (a = x & z = v))
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Row, Cases;
+  end;
+  OldRange: (for a, u being set st a in G & fol_value(g, a, u) holds u in D)
+  proof
+    thus thesis by Input, FolAssignmentDef;
+  end;
+  Test: (for w being set holds
+    (alg_update(D, G, lib_write(g, G, x, v), x, w, g) iff fol_value(g, x, w)))
+  proof
+    let w be set;
+    Range: ((x in G & fol_value(g, x, w)) implies w in D)
+    proof
+      thus thesis by OldRange;
+    end;
+    Restore: (fol_value(g, x, w) implies alg_update(D, G, lib_write(g, G, x, v), x, w, g))
+    proof
+      assume Read: fol_value(g, x, w);
+      Value: (w in D)
+      proof
+        thus thesis by Input, Range, Read;
+      end;
+      thus thesis by Input, Output, Value, Read, Back, AlgUpdateDef;
+    end;
+    Necessary: (alg_update(D, G, lib_write(g, G, x, v), x, w, g) implies fol_value(g, x, w))
+    proof
+      thus thesis by AlgUpdateDef;
+    end;
+    thus thesis by Restore, Necessary;
+  end;
+  Old: fol_graph(g, G)
+  proof
+    thus thesis by Input, FolAssignmentDef;
+  end;
+  Key: (x in G)
+  proof
+    thus thesis by Input;
+  end;
+  Saved: (ex w being set st fol_value(g, x, w) & w in {x, w})
+  proof
+    thus thesis by Key, Old, FolGraphDef, FolValueDef;
+  end;
+  Undo: alg_restorable(D, G, lib_write(g, G, x, v), x, g)
+  proof
+    Each: (for w being set st w in {x, w} holds fol_value(g, x, w) implies
+      alg_restorable(D, G, lib_write(g, G, x, v), x, g))
+    proof
+      let w be set;
+      assume Guard: w in {x, w};
+      assume Read: fol_value(g, x, w);
+      AtRow: (alg_update(D, G, lib_write(g, G, x, v), x, w, g) iff fol_value(g, x, w))
+      proof
+        thus thesis by Test;
+      end;
+      Witness: (ex t being set st alg_update(D, G, lib_write(g, G, x, v), x, t, g))
+      proof
+        take w;
+        thus thesis by Read, AtRow;
+      end;
+      thus thesis by Witness, AlgRestorableDef;
+    end;
+    thus thesis by Saved, Each;
+  end;
+  Unique: (for w, t being set st alg_update(D, G, lib_write(g, G, x, v), x, w, g) &
+    alg_update(D, G, lib_write(g, G, x, v), x, t, g) holds w = t)
+  proof
+    let w, t be set;
+    assume Pair: alg_update(D, G, lib_write(g, G, x, v), x, w, g) &
+      alg_update(D, G, lib_write(g, G, x, v), x, t, g);
+    Left: (alg_update(D, G, lib_write(g, G, x, v), x, w, g) iff fol_value(g, x, w))
+    proof
+      thus thesis by Test;
+    end;
+    Right: (alg_update(D, G, lib_write(g, G, x, v), x, t, g) iff fol_value(g, x, t))
+    proof
+      thus thesis by Test;
+    end;
+    First: (fol_value(g, x, w))
+    proof
+      thus thesis by Pair, Left;
+    end;
+    Second: (fol_value(g, x, t))
+    proof
+      thus thesis by Pair, Right;
+    end;
+    thus thesis by Old, Key, First, Second, FolGraphDef;
+  end;
+  take lib_write(g, G, x, v);
+  thus thesis by Forward, Rows, Undo, Unique, Test;
+end;
