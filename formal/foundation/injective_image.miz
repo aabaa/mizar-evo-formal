@@ -1,0 +1,160 @@
+:: ASSURE-06/v1 (#39). Proof suffix for the assembly in injective_image.md.
+:: Use the two actual path witnesses. Their last edges put both
+:: intermediate keys in A by the exact domain of R.
+theorem PlanInjectiveImage:
+  for L, n, R, A being set st lib_enumerates(L, n, A) & fol_graph(R, A) & ec_distinct(R, A)
+  holds ex T being set st T = term_composition(n, ec_image(R), L, R) &
+    lib_enumerates(T, n, ec_image(R))
+proof
+  let L, n, R, A be set;
+  assume Input: lib_enumerates(L, n, A) & fol_graph(R, A) & ec_distinct(R, A);
+  Listing: lib_enumerates(L, n, A)
+  proof
+    thus thesis by Input;
+  end;
+  Graph: fol_graph(R, A)
+  proof
+    thus thesis by Input;
+  end;
+  Injective: ec_distinct(R, A)
+  proof
+    thus thesis by Input;
+  end;
+  Original: ec_distinct(L, n)
+  proof
+    thus thesis by Listing, LibEnumeratesDef, EcDistinctDef;
+  end;
+  Source: (fol_sequence(L, n) & ec_range(L, n, A))
+  proof
+    thus thesis by Listing, LibEnumeratesDef, EcRangeDef, EcListedDef;
+  end;
+  Step: ((fol_sequence(L, n) & ec_range(L, n, A) & fol_graph(R, A)) implies
+    ex T being set st T = term_composition(n, ec_image(R), L, R) &
+      fol_sequence(T, n) & ec_range(T, n, ec_image(R)) & ec_image(T) = ec_image(R))
+  proof
+    thus thesis by PlanImageSequence;
+  end;
+  Sequence: (fol_sequence(term_composition(n, ec_image(R), L, R), n) &
+    ec_range(term_composition(n, ec_image(R), L, R), n, ec_image(R)))
+  proof
+    thus thesis by Graph, Source, Step;
+  end;
+  Members: fol_set_members(ec_image(R))
+  proof
+    thus thesis by FolSetMembersDef;
+  end;
+  Coverage: (fol_set_members(ec_image(R)) & fol_sequence(term_composition(n, ec_image(R), L, R), n) &
+    (for y being set holds (y in ec_image(R) iff
+      ex i being set st i in n & fol_value(term_composition(n, ec_image(R), L, R), i, y))))
+  proof
+    thus thesis by Members, Sequence, EcRangeDef, EcListedDef;
+  end;
+  Distinct: (for i, j, y being set st i in n & j in n &
+    fol_value(term_composition(n, ec_image(R), L, R), i, y) &
+    fol_value(term_composition(n, ec_image(R), L, R), j, y) holds i = j)
+  proof
+    let i, j, y be set;
+    assume Hits: i in n & j in n &
+      fol_value(term_composition(n, ec_image(R), L, R), i, y) &
+      fol_value(term_composition(n, ec_image(R), L, R), j, y);
+    Keys: (i in n & j in n)
+    proof
+      thus thesis by Hits;
+    end;
+    Left: (fol_value(term_composition(n, ec_image(R), L, R), i, y) iff
+      i in n & y in ec_image(R) & term_path(L, R, i, y))
+    proof
+      thus thesis by ModelCompositionCell;
+    end;
+    Right: (fol_value(term_composition(n, ec_image(R), L, R), j, y) iff
+      j in n & y in ec_image(R) & term_path(L, R, j, y))
+    proof
+      thus thesis by ModelCompositionCell;
+    end;
+    First: term_path(L, R, i, y)
+    proof
+      thus thesis by Hits, Left;
+    end;
+    Second: term_path(L, R, j, y)
+    proof
+      thus thesis by Hits, Right;
+    end;
+    One: (ex x being set st x in model_holder(x) & fol_value(L, i, x) & fol_value(R, x, y))
+    proof
+      thus thesis by First, TermPathDef, ModelHolderDef;
+    end;
+    Two: (ex z being set st z in model_holder(z) & fol_value(L, j, z) & fol_value(R, z, y))
+    proof
+      thus thesis by Second, TermPathDef, ModelHolderDef;
+    end;
+    Each: (for x being set st x in model_holder(x) holds
+      (fol_value(L, i, x) & fol_value(R, x, y)) implies i = j)
+    proof
+      let x be set;
+      assume Guard: x in model_holder(x);
+      assume Path: fol_value(L, i, x) & fol_value(R, x, y);
+      Lookup: (fol_graph(R, A) implies
+        (fol_value(R, x, y) implies x in A) &
+        ((fol_value(R, x, y) & fol_value(R, x, y)) implies y = y))
+      proof
+        thus thesis by PlanGraphLookup;
+      end;
+      Key: (x in A)
+      proof
+        thus thesis by Graph, Path, Lookup;
+      end;
+      Match: (for z being set st z in model_holder(z) holds
+        (fol_value(L, j, z) & fol_value(R, z, y)) implies i = j)
+      proof
+        let z be set;
+        assume Holder: z in model_holder(z);
+        assume Other: fol_value(L, j, z) & fol_value(R, z, y);
+        Domain: (fol_graph(R, A) implies
+          (fol_value(R, z, y) implies z in A) &
+          ((fol_value(R, z, y) & fol_value(R, z, y)) implies y = y))
+        proof
+          thus thesis by PlanGraphLookup;
+        end;
+        InA: (z in A)
+        proof
+          thus thesis by Graph, Other, Domain;
+        end;
+        Cancel: (ec_distinct(R, A) &
+          ((x in A & z in A & fol_value(R, x, y) & fol_value(R, z, y)) implies x = z))
+        proof
+          thus thesis by Injective, EcDistinctDef;
+        end;
+        Edges: (x in A & z in A & fol_value(R, x, y) & fol_value(R, z, y))
+        proof
+          thus thesis by Key, InA, Path, Other;
+        end;
+        Same: (x = z)
+        proof
+          thus thesis by Edges, Cancel;
+        end;
+        Stored: fol_value(L, j, z)
+        proof
+          thus thesis by Other;
+        end;
+        Aligned: fol_value(L, j, x)
+        proof
+          thus thesis by Stored, Same;
+        end;
+        Rows: (i in n & j in n & fol_value(L, i, x) & fol_value(L, j, x))
+        proof
+          thus thesis by Keys, Path, Aligned;
+        end;
+        Rule: (ec_distinct(L, n) &
+          ((i in n & j in n & fol_value(L, i, x) & fol_value(L, j, x)) implies i = j))
+        proof
+          thus thesis by Original, EcDistinctDef;
+        end;
+        thus thesis by Rows, Rule;
+      end;
+      thus thesis by Two, Match;
+    end;
+    thus thesis by One, Each;
+  end;
+  take term_composition(n, ec_image(R), L, R);
+  thus thesis by Coverage, Distinct, LibEnumeratesDef;
+end;
