@@ -112,7 +112,7 @@ From each package root, with stdin /dev/null, inherited HOME and PATH,
 offline Cargo, one job, one Rayon and OpenMP thread and GPUs hidden, run
 
 ```sh
-imported=/data/project/worktrees/mizar/dot-f39-imported-6a41df21.FsNuKcm9/target/debug/imported
+imported=<fixed-comparison-binary>
 /usr/bin/taskset -c 2 /usr/bin/prlimit --cpu=60:60 -- /usr/bin/timeout --signal=KILL 60s "$imported" foundation.finite_product_full indexed
 ```
 
@@ -158,6 +158,6 @@ evidence directory use `sha256sum -c RAW_SHA256SUMS` for all 150 run files.
 
 Results are relative to the comparison Kernel and its TG basis. Shared
 tool, fixture snapshot and assembly errors remain possible. Zero views
-give no registration admission. Independent audit is pending. No build,
+give no registration admission. Independent read-only audit matched 172/172 manifest entries, the delivered fragment, run 08 assembly and all seven theorem rows; both negative controls refused. No build,
 pin check, pilot execution, R generation or P ⇒ R validation. No original
 definition, proof, import, pin, Kernel, TCB, axiom, signature or HOLD changed.
