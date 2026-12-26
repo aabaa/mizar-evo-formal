@@ -1,0 +1,1353 @@
+:: FOL-03/v1, #39. Comparison continuation after the exact excerpts
+:: listed in model_environments.md. Only earlier term rows are read.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: For an argument position k, collect all matching earlier term rows.
+:: Neither a semantic trace nor consistency of duplicate occurrences is needed.
+definition
+  let E, d, a, k, j be set;
+  private pred ModelMatchDef: model_match(E, d, a, k, j) means
+    ex t being set st fol_value(a, k, t) &
+      fol_value(E, j, fol_judgement(fol_zero, d, t));
+end;
+
+definition
+  let E, i, d, a, k be set;
+  private func ModelRowsDef: model_rows(E, i, d, a, k) -> set means
+    for p being object holds p in it iff p in i &
+      (ex j being set st p = j & model_match(E, d, a, k, j));
+end;
+
+theorem ModelRowsIn:
+  for E, i, d, a, k, j being set holds
+    (j in model_rows(E, i, d, a, k) iff j in i & model_match(E, d, a, k, j))
+  by ModelRowsDef;
+
+theorem ModelRowsNonempty:
+  for E, i, d, a, k, t being set st fol_value(a, k, t) &
+    fol_prior(E, i, fol_zero, d, t) holds model_rows(E, i, d, a, k) <> fol_zero
+proof
+  let E, i, d, a, k, t be set;
+  assume Input: fol_value(a, k, t) & fol_prior(E, i, fol_zero, d, t);
+  Earlier: (ex j being set st j in i & fol_value(E, j, fol_judgement(fol_zero, d, t)))
+  proof
+    thus thesis by Input, FolPriorDef;
+  end;
+  Each: (for j being set st j in i holds fol_value(E, j, fol_judgement(fol_zero, d, t))
+    implies model_rows(E, i, d, a, k) <> fol_zero)
+  proof
+    let j be set;
+    assume Key: j in i;
+    assume Stored: fol_value(E, j, fol_judgement(fol_zero, d, t));
+    Witness: (ex u being set st fol_value(a, k, u) &
+      fol_value(E, j, fol_judgement(fol_zero, d, u)))
+    proof
+      take t;
+      thus thesis by Input, Stored;
+    end;
+    Member: j in model_rows(E, i, d, a, k)
+    proof
+      thus thesis by Key, Witness, ModelRowsDef, ModelMatchDef;
+    end;
+    General: (for C, z being set st z in C holds C <> fol_zero)
+    proof
+      let C, z be set;
+      assume Occupied: z in C;
+      EmptyLaw: (C = fol_zero implies not z in C)
+      proof
+        assume Empty: C = fol_zero;
+        thus thesis by Empty, FolZeroDef;
+      end;
+      thus thesis by Occupied, EmptyLaw;
+    end;
+    AtRows: (j in model_rows(E, i, d, a, k) implies model_rows(E, i, d, a, k) <> fol_zero)
+    proof
+      thus thesis by General;
+    end;
+    thus thesis by Member, AtRows;
+  end;
+  thus thesis by Earlier, Each;
+end;
+
+definition
+  let E, i, d, a, k be set;
+  private pred ModelChildDef: model_child(E, i, d, a, k) means
+    ex t being set st fol_value(a, k, t) & fol_prior(E, i, fol_zero, d, t);
+end;
+
+theorem ModelFirstExists:
+  for E, i, d, a, k being set st fol_natural(i) & model_child(E, i, d, a, k)
+  holds plan_inhabited(plan_minima(model_rows(E, i, d, a, k)))
+proof
+  let E, i, d, a, k be set;
+  assume Input: fol_natural(i) & model_child(E, i, d, a, k);
+  Found: (ex t being set st t in model_holder(t) & fol_value(a, k, t) &
+    fol_prior(E, i, fol_zero, d, t))
+  proof
+    thus thesis by Input, ModelChildDef, ModelHolderDef;
+  end;
+  Each: (for t being set st t in model_holder(t) holds
+    (fol_value(a, k, t) & fol_prior(E, i, fol_zero, d, t))
+      implies model_rows(E, i, d, a, k) <> fol_zero)
+  proof
+    let t be set;
+    assume Guard: t in model_holder(t);
+    thus thesis by ModelRowsNonempty;
+  end;
+  Part: (fol_subset(model_rows(E, i, d, a, k), i) &
+    model_rows(E, i, d, a, k) <> fol_zero)
+  proof
+    Nonempty: model_rows(E, i, d, a, k) <> fol_zero
+    proof
+      thus thesis by Found, Each;
+    end;
+    Sub: fol_subset(model_rows(E, i, d, a, k), i)
+    proof
+      thus thesis by FolSubsetDef, ModelRowsDef;
+    end;
+    thus thesis by Nonempty, Sub;
+  end;
+  Minimum: (for n, A being set st fol_natural(n) & fol_subset(A, n) & A <> fol_zero holds
+    ex m being set st m in A &
+      (for x being set st x in A holds m = x or m in x))
+  proof
+    thus thesis by PlanNaturalSubsetMinimum;
+  end;
+  Minima: (for A being set st fol_subset(A, i) & A <> fol_zero holds
+    plan_inhabited(plan_minima(A)))
+  proof
+    let A be set;
+    assume Bound: fol_subset(A, i) & A <> fol_zero;
+    AtA: (fol_natural(i) & ((fol_natural(i) & fol_subset(A, i) & A <> fol_zero)
+      implies plan_inhabited(plan_minima(A))))
+    proof
+      thus thesis by Input, Minimum, PlanInhabitedDef, PlanMinimaDef;
+    end;
+    thus thesis by Bound, AtA;
+  end;
+  AtRows: ((fol_subset(model_rows(E, i, d, a, k), i) &
+    model_rows(E, i, d, a, k) <> fol_zero)
+    implies plan_inhabited(plan_minima(model_rows(E, i, d, a, k))))
+  proof
+    thus thesis by Minima;
+  end;
+  Chosen: (ex A being set st A = model_rows(E, i, d, a, k) & plan_inhabited(plan_minima(A)))
+  proof
+    take model_rows(E, i, d, a, k);
+    thus thesis by Part, AtRows;
+  end;
+  thus thesis by Chosen;
+end;
+
+theorem ModelMinimumUnique:
+  for i, A, j, h being set st fol_natural(i) & fol_subset(A, i) &
+    j in plan_minima(A) & h in plan_minima(A) holds j = h
+proof
+  let i, A, j, h be set;
+  assume Input: fol_natural(i) & fol_subset(A, i) &
+    j in plan_minima(A) & h in plan_minima(A);
+  Here: (j in A & h in A)
+  proof
+    thus thesis by Input, PlanMinimaDef;
+  end;
+  First: (j = h or j in h)
+  proof
+    thus thesis by Input, Here, PlanMinimaDef;
+  end;
+  Second: (h = j or h in j)
+  proof
+    thus thesis by Input, Here, PlanMinimaDef;
+  end;
+  Member: j in i
+  proof
+    thus thesis by Input, Here, FolSubsetDef;
+  end;
+  Closed: (fol_transitive(j) & not j in j)
+  proof
+    thus thesis by Input, Member, FolNaturalDef;
+  end;
+  Impossible: (h in j implies not j in h)
+  proof
+    assume Smaller: h in j;
+    Sub: fol_subset(h, j)
+    proof
+      thus thesis by Closed, Smaller, FolTransitiveDef;
+    end;
+    Loop: (j in h implies j in j)
+    proof
+      thus thesis by Sub, FolSubsetDef;
+    end;
+    thus thesis by Closed, Loop;
+  end;
+  Common: (ex x being set st x = j & x = h)
+  proof
+    take j;
+    thus thesis by First, Second, Impossible;
+  end;
+  thus thesis by Common;
+end;
+
+:: A single sequence chooses the witnesses for all argument positions.
+definition
+  let E, i, d, a, n be set;
+  private func ModelIndicesDef: model_indices(E, i, d, a, n) -> set means
+    for p being object holds p in it iff p in lib_grid(n, i) &
+      (ex k, j being set st p = lib_code(k, j) &
+        j in plan_minima(model_rows(E, i, d, a, k)));
+end;
+
+theorem ModelIndexLookup:
+  for E, i, d, a, n, k, j being set holds
+    (fol_value(model_indices(E, i, d, a, n), k, j) iff
+      k in n & j in i & j in plan_minima(model_rows(E, i, d, a, k)))
+  by FolValueDef, ModelIndicesDef, LibGridDef, FolPairDef, LibCodeDef, LibMembersDef;
+
+definition
+  let R, k be set;
+  private pred ModelIndexTotalDef: model_index_total(R, k) means
+    ex j being set st fol_value(R, k, j);
+end;
+
+theorem ModelIndexTotal:
+  for E, i, d, a, n, k being set st fol_natural(i) & k in n & model_child(E, i, d, a, k)
+  holds model_index_total(model_indices(E, i, d, a, n), k)
+proof
+  let E, i, d, a, n, k be set;
+  assume Input: fol_natural(i) & k in n & model_child(E, i, d, a, k);
+  Law: ((fol_natural(i) & model_child(E, i, d, a, k)) implies
+    plan_inhabited(plan_minima(model_rows(E, i, d, a, k))))
+  proof
+    thus thesis by ModelFirstExists;
+  end;
+  Found: plan_inhabited(plan_minima(model_rows(E, i, d, a, k)))
+  proof
+    thus thesis by Input, Law;
+  end;
+  Each: (for j being set st j in plan_minima(model_rows(E, i, d, a, k)) holds
+    model_index_total(model_indices(E, i, d, a, n), k))
+  proof
+    let j be set;
+    assume First: j in plan_minima(model_rows(E, i, d, a, k));
+    Prior: j in i
+    proof
+      thus thesis by First, PlanMinimaDef, ModelRowsDef;
+    end;
+    Lookup: (fol_value(model_indices(E, i, d, a, n), k, j) iff
+      k in n & j in i & j in plan_minima(model_rows(E, i, d, a, k)))
+    proof
+      thus thesis by ModelIndexLookup;
+    end;
+    Key: k in n
+    proof
+      thus thesis by Input;
+    end;
+    Witness: (ex h being set st fol_value(model_indices(E, i, d, a, n), k, h))
+    proof
+      take j;
+      thus thesis by Key, First, Prior, Lookup;
+    end;
+    thus thesis by Witness, ModelIndexTotalDef;
+  end;
+  thus thesis by Found, Each, PlanInhabitedDef;
+end;
+
+theorem ModelIndexSingle:
+  for E, i, d, a, n, k, j, h being set st fol_natural(i) &
+    fol_value(model_indices(E, i, d, a, n), k, j) &
+    fol_value(model_indices(E, i, d, a, n), k, h) holds j = h
+proof
+  let E, i, d, a, n, k, j, h be set;
+  assume Input: fol_natural(i) & fol_value(model_indices(E, i, d, a, n), k, j) &
+    fol_value(model_indices(E, i, d, a, n), k, h);
+  Left: (fol_value(model_indices(E, i, d, a, n), k, j) iff
+    k in n & j in i & j in plan_minima(model_rows(E, i, d, a, k)))
+  proof
+    thus thesis by ModelIndexLookup;
+  end;
+  Right: (fol_value(model_indices(E, i, d, a, n), k, h) iff
+    k in n & h in i & h in plan_minima(model_rows(E, i, d, a, k)))
+  proof
+    thus thesis by ModelIndexLookup;
+  end;
+  Part: fol_subset(model_rows(E, i, d, a, k), i)
+  proof
+    thus thesis by ModelRowsDef, FolSubsetDef;
+  end;
+  Law: ((fol_natural(i) & fol_subset(model_rows(E, i, d, a, k), i) &
+    j in plan_minima(model_rows(E, i, d, a, k)) &
+    h in plan_minima(model_rows(E, i, d, a, k))) implies j = h)
+  proof
+    thus thesis by ModelMinimumUnique;
+  end;
+  Lower: (fol_natural(i) & j in plan_minima(model_rows(E, i, d, a, k)))
+  proof
+    thus thesis by Input, Left;
+  end;
+  Other: h in plan_minima(model_rows(E, i, d, a, k))
+  proof
+    thus thesis by Input, Right;
+  end;
+  Same: (ex x being set st x = j & x = h)
+  proof
+    take j;
+    thus thesis by Lower, Other, Part, Law;
+  end;
+  thus thesis by Same;
+end;
+
+:: This is exactly the sequence and prior-child conjunct of both application rules.
+definition
+  let E, i, d, a, n be set;
+  private pred ModelChildrenDef: model_children(E, i, d, a, n) means
+    fol_sequence(a, n) & (for k being set st k in n holds model_child(E, i, d, a, k));
+end;
+
+theorem ModelIndexSequence:
+  for E, i, d, a, n being set st fol_natural(i) & model_children(E, i, d, a, n)
+  holds fol_sequence(model_indices(E, i, d, a, n), n)
+proof
+  let E, i, d, a, n be set;
+  assume Input: fol_natural(i) & model_children(E, i, d, a, n);
+  Length: (fol_natural(n) & fol_set_members(n))
+  proof
+    thus thesis by Input, ModelChildrenDef, FolSequenceDef, FolGraphDef;
+  end;
+  Shape: (for k being set st k in n holds for j being set st j in i holds
+    ex x, y being set st x in n & lib_code(k, j) = fol_pair(x, y))
+  proof
+    let k be set;
+    assume Key: k in n;
+    let j be set;
+    assume Index: j in i;
+    take k, j;
+    thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Rows: (for p being object st p in model_indices(E, i, d, a, n) holds
+    ex x, y being set st x in n & p = fol_pair(x, y))
+  proof
+    let p be object;
+    assume Member: p in model_indices(E, i, d, a, n);
+    Bound: (p in lib_grid(n, i))
+    proof
+      thus thesis by Member, ModelIndicesDef;
+    end;
+    thus thesis by Bound, Shape, LibGridDef;
+  end;
+  Total: (for k being set st k in n holds ex j being set st
+    fol_value(model_indices(E, i, d, a, n), k, j))
+  proof
+    let k be set;
+    assume Key: k in n;
+    Child: model_child(E, i, d, a, k)
+    proof
+      thus thesis by Input, Key, ModelChildrenDef;
+    end;
+    Law: ((fol_natural(i) & k in n & model_child(E, i, d, a, k)) implies
+      model_index_total(model_indices(E, i, d, a, n), k))
+    proof
+      thus thesis by ModelIndexTotal;
+    end;
+    Found: model_index_total(model_indices(E, i, d, a, n), k)
+    proof
+      thus thesis by Input, Key, Child, Law;
+    end;
+    thus thesis by Found, ModelIndexTotalDef;
+  end;
+  Single: (for k being set st k in n holds for j, h being set st
+    fol_value(model_indices(E, i, d, a, n), k, j) &
+    fol_value(model_indices(E, i, d, a, n), k, h) holds j = h)
+  proof
+    let k be set;
+    assume Key: k in n;
+    let j, h be set;
+    assume Values: fol_value(model_indices(E, i, d, a, n), k, j) &
+      fol_value(model_indices(E, i, d, a, n), k, h);
+    Law: ((fol_natural(i) & fol_value(model_indices(E, i, d, a, n), k, j) &
+      fol_value(model_indices(E, i, d, a, n), k, h)) implies j = h)
+    proof
+      thus thesis by ModelIndexSingle;
+    end;
+    thus thesis by Input, Values, Law;
+  end;
+  thus thesis by Length, Rows, Total, Single, FolSequenceDef, FolGraphDef;
+end;
+
+theorem ModelSelectedRow:
+  for E, i, d, a, n, k, j being set st fol_value(model_indices(E, i, d, a, n), k, j)
+  holds k in n & j in i & model_match(E, d, a, k, j)
+proof
+  let E, i, d, a, n, k, j be set;
+  assume Input: fol_value(model_indices(E, i, d, a, n), k, j);
+  Lookup: (fol_value(model_indices(E, i, d, a, n), k, j) iff
+    k in n & j in i & j in plan_minima(model_rows(E, i, d, a, k)))
+  proof
+    thus thesis by ModelIndexLookup;
+  end;
+  First: (k in n & j in i & j in plan_minima(model_rows(E, i, d, a, k)))
+  proof
+    thus thesis by Input, Lookup;
+  end;
+  Stored: (ex x being set st x = j & x in model_rows(E, i, d, a, k))
+  proof
+    take j;
+    thus thesis by First, PlanMinimaDef;
+  end;
+  thus thesis by First, Stored, ModelRowsDef;
+end;
+
+:: Only term tables strictly below i are used in reading arguments.
+definition
+  let E, j, d be set;
+  private pred ModelTermRowDef: model_term_row(E, j, d) means
+    ex t being set st fol_value(E, j, fol_judgement(fol_zero, d, t));
+end;
+
+definition
+  let D, G, H, j, d be set;
+  private pred ModelStoredDef: model_stored(D, G, H, j, d) means
+    ex V being set st fol_value(H, j, V) & fol_semantic_table(D, G, d, fol_zero, V);
+end;
+
+definition
+  let D, G, E, H, i, d be set;
+  private pred ModelEarlierDef: model_earlier(D, G, E, H, i, d) means
+    fol_sequence(H, i) &
+    (for j being set st j in i holds
+      model_term_row(E, j, d) implies model_stored(D, G, H, j, d));
+end;
+
+definition
+  let D, H, j, g, b be set;
+  private pred ModelReadyDef: model_ready(D, H, j, g, b) means
+    (ex v being set st v in D & model_at_row(H, j, fol_zero, g, b, v)) &
+    (for v, w being set st model_at_row(H, j, fol_zero, g, b, v) &
+      model_at_row(H, j, fol_zero, g, b, w) holds v = w);
+end;
+
+definition
+  let D, H, j, g, b be set;
+  private pred ModelAvailableDef: model_available(D, H, j, g, b) means
+    ex v being set st v in D & model_at_row(H, j, fol_zero, g, b, v);
+end;
+
+theorem ModelStoredRead:
+  for D, G, H, i, j, d, V, g, b being set st fol_sequence(H, i) & j in i &
+    fol_value(H, j, V) & fol_semantic_table(D, G, d, fol_zero, V) &
+    fol_environment(D, G, d, g, b) holds model_ready(D, H, j, g, b)
+proof
+  let D, G, H, i, j, d, V, g, b be set;
+  assume Input: fol_sequence(H, i) & j in i & fol_value(H, j, V) &
+    fol_semantic_table(D, G, d, fol_zero, V) & fol_environment(D, G, d, g, b);
+  History: (fol_sequence(H, i) & j in i & fol_value(H, j, V))
+  proof
+    thus thesis by Input;
+  end;
+  Law: ((fol_semantic_table(D, G, d, fol_zero, V) & fol_environment(D, G, d, g, b))
+    implies model_has_value(D, V, fol_zero, g, b) & model_single(V, fol_zero, g, b))
+  proof
+    thus thesis by ModelTermValue;
+  end;
+  Table: (model_has_value(D, V, fol_zero, g, b) & model_single(V, fol_zero, g, b))
+  proof
+    Valid: (fol_semantic_table(D, G, d, fol_zero, V) & fol_environment(D, G, d, g, b))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Valid, Law;
+  end;
+  Total: model_available(D, H, j, g, b)
+  proof
+    Distinct: (fol_zero <> fol_one)
+    proof
+      thus thesis by ModelSortSeparation;
+    end;
+    Source: (ex v being set st v in model_holder(v) & fol_table_value(V, fol_zero, g, b, v) &
+      ((fol_zero = fol_zero & v in D) or (fol_zero = fol_one & v in fol_two)))
+    proof
+      thus thesis by Table, ModelHasValueDef, ModelHolderDef;
+    end;
+    Each: (for v being set st v in model_holder(v) holds
+      (fol_table_value(V, fol_zero, g, b, v) &
+        ((fol_zero = fol_zero & v in D) or (fol_zero = fol_one & v in fol_two))) implies
+          model_available(D, H, j, g, b))
+    proof
+      let v be set;
+      assume Guard: v in model_holder(v);
+      assume Value: fol_table_value(V, fol_zero, g, b, v) &
+        ((fol_zero = fol_zero & v in D) or (fol_zero = fol_one & v in fol_two));
+      Bound: v in D
+      proof
+        thus thesis by Value, Distinct;
+      end;
+      Read: fol_table_value(V, fol_zero, g, b, v)
+      proof
+        thus thesis by Value;
+      end;
+      Stored: (ex T being set st fol_value(H, j, T) & fol_table_value(T, fol_zero, g, b, v))
+      proof
+        take V;
+        thus thesis by History, Read;
+      end;
+      Row: model_at_row(H, j, fol_zero, g, b, v)
+      proof
+        thus thesis by Stored, ModelAtRowDef;
+      end;
+      Witness: (ex x being set st x in D & model_at_row(H, j, fol_zero, g, b, x))
+      proof
+        take v;
+        thus thesis by Bound, Row;
+      end;
+      thus thesis by Witness, ModelAvailableDef;
+    end;
+    thus thesis by Source, Each;
+  end;
+  Unique: (for v, w being set st model_at_row(H, j, fol_zero, g, b, v) &
+    model_at_row(H, j, fol_zero, g, b, w) holds v = w)
+  proof
+    let v, w be set;
+    assume Both: model_at_row(H, j, fol_zero, g, b, v) & model_at_row(H, j, fol_zero, g, b, w);
+    Left: ((fol_sequence(H, i) & j in i & fol_value(H, j, V)) implies
+      (model_at_row(H, j, fol_zero, g, b, v) iff fol_table_value(V, fol_zero, g, b, v)))
+    proof
+      thus thesis by ModelRowRead;
+    end;
+    Right: ((fol_sequence(H, i) & j in i & fol_value(H, j, V)) implies
+      (model_at_row(H, j, fol_zero, g, b, w) iff fol_table_value(V, fol_zero, g, b, w)))
+    proof
+      thus thesis by ModelRowRead;
+    end;
+    First: fol_table_value(V, fol_zero, g, b, v)
+    proof
+      thus thesis by Both, History, Left;
+    end;
+    Second: fol_table_value(V, fol_zero, g, b, w)
+    proof
+      thus thesis by Both, History, Right;
+    end;
+    thus thesis by First, Second, Table, ModelSingleDef;
+  end;
+  thus thesis by Total, Unique, ModelReadyDef, ModelAvailableDef;
+end;
+
+theorem ModelMatchTerm:
+  for E, d, a, k, j being set st model_match(E, d, a, k, j) holds model_term_row(E, j, d)
+proof
+  let E, d, a, k, j be set;
+  assume Input: model_match(E, d, a, k, j);
+  Found: (ex t being set st t in model_holder(t) & fol_value(a, k, t) &
+    fol_value(E, j, fol_judgement(fol_zero, d, t)))
+  proof
+    thus thesis by Input, ModelMatchDef, ModelHolderDef;
+  end;
+  Each: (for t being set st t in model_holder(t) holds
+    (fol_value(a, k, t) & fol_value(E, j, fol_judgement(fol_zero, d, t))) implies
+    model_term_row(E, j, d))
+  proof
+    let t be set;
+    assume Guard: t in model_holder(t);
+    assume Pair: fol_value(a, k, t) & fol_value(E, j, fol_judgement(fol_zero, d, t));
+    Term: (ex u being set st fol_value(E, j, fol_judgement(fol_zero, d, u)))
+    proof
+      take t;
+      thus thesis by Pair;
+    end;
+    thus thesis by Term, ModelTermRowDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem ModelEarlierRead:
+  for D, G, E, H, i, d, g, b, j being set st model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & j in i & model_term_row(E, j, d)
+  holds model_ready(D, H, j, g, b)
+proof
+  let D, G, E, H, i, d, g, b, j be set;
+  assume Input: model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & j in i & model_term_row(E, j, d);
+  Stored: model_stored(D, G, H, j, d)
+  proof
+    thus thesis by Input, ModelEarlierDef;
+  end;
+  History: (fol_sequence(H, i) & j in i & fol_environment(D, G, d, g, b))
+  proof
+    thus thesis by Input, ModelEarlierDef;
+  end;
+  Found: (ex V being set st V in model_holder(V) &
+    fol_value(H, j, V) & fol_semantic_table(D, G, d, fol_zero, V))
+  proof
+    thus thesis by Stored, ModelStoredDef, ModelHolderDef;
+  end;
+  Each: (for V being set st V in model_holder(V) holds
+    (fol_value(H, j, V) & fol_semantic_table(D, G, d, fol_zero, V)) implies
+      model_ready(D, H, j, g, b))
+  proof
+    let V be set;
+    assume Guard: V in model_holder(V);
+    assume Cell: fol_value(H, j, V) & fol_semantic_table(D, G, d, fol_zero, V);
+    Law: ((fol_sequence(H, i) & j in i & fol_value(H, j, V) &
+      fol_semantic_table(D, G, d, fol_zero, V) & fol_environment(D, G, d, g, b))
+      implies model_ready(D, H, j, g, b))
+    proof
+      thus thesis by ModelStoredRead;
+    end;
+    Read: (ex x being set st x = j & model_ready(D, H, x, g, b))
+    proof
+      take j;
+      thus thesis by History, Cell, Law;
+    end;
+    thus thesis by Read;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem ModelSelectedRead:
+  for D, G, E, H, i, d, g, b, a, n, k, j being set st model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & fol_value(model_indices(E, i, d, a, n), k, j)
+  holds model_ready(D, H, j, g, b)
+proof
+  let D, G, E, H, i, d, g, b, a, n, k, j be set;
+  assume Input: model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    fol_value(model_indices(E, i, d, a, n), k, j);
+  Look: (fol_value(model_indices(E, i, d, a, n), k, j) implies
+    k in n & j in i & model_match(E, d, a, k, j))
+  proof
+    thus thesis by ModelSelectedRow;
+  end;
+  Match: (j in i & model_match(E, d, a, k, j))
+  proof
+    thus thesis by Input, Look;
+  end;
+  Rule: (model_match(E, d, a, k, j) implies model_term_row(E, j, d))
+  proof
+    thus thesis by ModelMatchTerm;
+  end;
+  Term: (j in i & model_term_row(E, j, d))
+  proof
+    thus thesis by Match, Rule;
+  end;
+  Law: ((model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    j in i & model_term_row(E, j, d)) implies model_ready(D, H, j, g, b))
+  proof
+    thus thesis by ModelEarlierRead;
+  end;
+  Read: (ex x being set st x = j & model_ready(D, H, x, g, b))
+  proof
+    take j;
+    thus thesis by Input, Term, Law;
+  end;
+  thus thesis by Read;
+end;
+
+:: Separate the values on n times D. The selected indices are independent
+:: of the environment and no other occurrence contributes to this graph.
+definition
+  let R, H, i, g, b, k, v be set;
+  private pred ModelChosenDef: model_chosen(R, H, i, g, b, k, v) means
+    ex j being set st j in i & fol_value(R, k, j) & model_at_row(H, j, fol_zero, g, b, v);
+end;
+
+definition
+  let D, R, H, i, g, b, n be set;
+  private func ModelArgumentsDef: model_arguments(D, R, H, i, g, b, n) -> set means
+    for p being object holds p in it iff p in lib_grid(n, D) &
+      (ex k, v being set st p = lib_code(k, v) & model_chosen(R, H, i, g, b, k, v));
+end;
+
+theorem ModelArgumentLookup:
+  for D, R, H, i, g, b, n, k, v being set holds
+    (fol_value(model_arguments(D, R, H, i, g, b, n), k, v) iff
+      k in n & v in D & model_chosen(R, H, i, g, b, k, v))
+  by FolValueDef, ModelArgumentsDef, LibGridDef, FolPairDef, LibCodeDef, LibMembersDef;
+
+definition
+  let D, E, H, i, d, g, b, a, R, k be set;
+  private pred ModelLinkedDef: model_linked(D, E, H, i, d, g, b, a, R, k) means
+    ex j being set st j in i & fol_value(R, k, j) & model_match(E, d, a, k, j) &
+      model_ready(D, H, j, g, b);
+end;
+
+theorem ModelLinkPosition:
+  for D, G, E, H, i, d, g, b, a, n, k being set st model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & model_children(E, i, d, a, n) & k in n
+  holds model_linked(D, E, H, i, d, g, b, a, model_indices(E, i, d, a, n), k)
+proof
+  let D, G, E, H, i, d, g, b, a, n, k be set;
+  assume Input: model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, i, d, a, n) & k in n;
+  Natural: fol_natural(i)
+  proof
+    thus thesis by Input, ModelEarlierDef, FolSequenceDef;
+  end;
+  Child: (k in n & model_child(E, i, d, a, k))
+  proof
+    thus thesis by Input, ModelChildrenDef;
+  end;
+  Law: ((fol_natural(i) & k in n & model_child(E, i, d, a, k)) implies
+    model_index_total(model_indices(E, i, d, a, n), k))
+  proof
+    thus thesis by ModelIndexTotal;
+  end;
+  Total: model_index_total(model_indices(E, i, d, a, n), k)
+  proof
+    thus thesis by Natural, Child, Law;
+  end;
+  Found: (ex j being set st j in model_holder(j) & fol_value(model_indices(E, i, d, a, n), k, j))
+  proof
+    thus thesis by Total, ModelIndexTotalDef, ModelHolderDef;
+  end;
+  Each: (for j being set st j in model_holder(j) holds
+    fol_value(model_indices(E, i, d, a, n), k, j) implies
+      model_linked(D, E, H, i, d, g, b, a, model_indices(E, i, d, a, n), k))
+  proof
+    let j be set;
+    assume Guard: j in model_holder(j);
+    assume Index: fol_value(model_indices(E, i, d, a, n), k, j);
+    Look: (fol_value(model_indices(E, i, d, a, n), k, j) implies
+      k in n & j in i & model_match(E, d, a, k, j))
+    proof
+      thus thesis by ModelSelectedRow;
+    end;
+    Read: ((model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+      fol_value(model_indices(E, i, d, a, n), k, j)) implies model_ready(D, H, j, g, b))
+    proof
+      thus thesis by ModelSelectedRead;
+    end;
+    Ready: model_ready(D, H, j, g, b)
+    proof
+      thus thesis by Input, Index, Read;
+    end;
+    Link: (ex h being set st h in i & fol_value(model_indices(E, i, d, a, n), k, h) &
+      model_match(E, d, a, k, h) & model_ready(D, H, h, g, b))
+    proof
+      take j;
+      thus thesis by Index, Look, Ready;
+    end;
+    thus thesis by Link, ModelLinkedDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem ModelChosenRead:
+  for R, H, i, g, b, n, k, j, v being set st fol_sequence(R, n) & k in n &
+    j in i & fol_value(R, k, j) holds
+      (model_chosen(R, H, i, g, b, k, v) iff model_at_row(H, j, fol_zero, g, b, v))
+proof
+  let R, H, i, g, b, n, k, j, v be set;
+  assume Input: fol_sequence(R, n) & k in n & j in i & fol_value(R, k, j);
+  Forward: (model_chosen(R, H, i, g, b, k, v) implies model_at_row(H, j, fol_zero, g, b, v))
+  proof
+    assume Selected: model_chosen(R, H, i, g, b, k, v);
+    Each: (for h being set st h in i holds
+      (fol_value(R, k, h) & model_at_row(H, h, fol_zero, g, b, v)) implies
+      model_at_row(H, j, fol_zero, g, b, v))
+    proof
+      let h be set;
+      assume Guard: h in i;
+      assume Stored: fol_value(R, k, h) & model_at_row(H, h, fol_zero, g, b, v);
+      Same: (h = j)
+      proof
+        thus thesis by Input, Stored, FolSequenceDef, FolGraphDef;
+      end;
+      thus thesis by Stored, Same;
+    end;
+    thus thesis by Selected, Each, ModelChosenDef;
+  end;
+  Back: (model_at_row(H, j, fol_zero, g, b, v) implies model_chosen(R, H, i, g, b, k, v))
+  proof
+    assume Read: model_at_row(H, j, fol_zero, g, b, v);
+    Stored: (ex h being set st h in i & fol_value(R, k, h) & model_at_row(H, h, fol_zero, g, b, v))
+    proof
+      take j;
+      thus thesis by Input, Read;
+    end;
+    thus thesis by Stored, ModelChosenDef;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+theorem ModelArgumentTotal:
+  for D, R, H, i, g, b, n, k, j being set st k in n & j in i & fol_value(R, k, j) &
+    model_ready(D, H, j, g, b) holds model_index_total(model_arguments(D, R, H, i, g, b, n), k)
+proof
+  let D, R, H, i, g, b, n, k, j be set;
+  assume Input: k in n & j in i & fol_value(R, k, j) & model_ready(D, H, j, g, b);
+  Key: k in n
+  proof
+    thus thesis by Input;
+  end;
+  Found: (ex v being set st v in D & model_at_row(H, j, fol_zero, g, b, v))
+  proof
+    thus thesis by Input, ModelReadyDef;
+  end;
+  Each: (for v being set st v in D holds model_at_row(H, j, fol_zero, g, b, v)
+    implies model_index_total(model_arguments(D, R, H, i, g, b, n), k))
+  proof
+    let v be set;
+    assume Bound: v in D;
+    assume Read: model_at_row(H, j, fol_zero, g, b, v);
+    Stored: (ex h being set st h in i & fol_value(R, k, h) & model_at_row(H, h, fol_zero, g, b, v))
+    proof
+      take j;
+      thus thesis by Input, Read;
+    end;
+    Chosen: model_chosen(R, H, i, g, b, k, v)
+    proof
+      thus thesis by Stored, ModelChosenDef;
+    end;
+    Law: (fol_value(model_arguments(D, R, H, i, g, b, n), k, v) iff
+      k in n & v in D & model_chosen(R, H, i, g, b, k, v))
+    proof
+      thus thesis by ModelArgumentLookup;
+    end;
+    Value: (ex x being set st fol_value(model_arguments(D, R, H, i, g, b, n), k, x))
+    proof
+      take v;
+      thus thesis by Key, Bound, Chosen, Law;
+    end;
+    thus thesis by Value, ModelIndexTotalDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+definition
+  let r, k be set;
+  private pred ModelFunctionalDef: model_functional(r, k) means
+    for v, w being set st fol_value(r, k, v) & fol_value(r, k, w) holds v = w;
+end;
+
+theorem ModelArgumentSingle:
+  for D, R, H, i, g, b, n, k, j being set st fol_sequence(R, n) & k in n &
+    j in i & fol_value(R, k, j) & model_ready(D, H, j, g, b)
+  holds model_functional(model_arguments(D, R, H, i, g, b, n), k)
+proof
+  let D, R, H, i, g, b, n, k, j be set;
+  assume Input: fol_sequence(R, n) & k in n & j in i & fol_value(R, k, j) & model_ready(D, H, j, g, b);
+  Index: (fol_sequence(R, n) & k in n & j in i & fol_value(R, k, j))
+  proof
+    thus thesis by Input;
+  end;
+  Ready: model_ready(D, H, j, g, b)
+  proof
+    thus thesis by Input;
+  end;
+  ToRow: (for v being set st fol_value(model_arguments(D, R, H, i, g, b, n), k, v)
+    holds model_at_row(H, j, fol_zero, g, b, v))
+  proof
+    let v be set;
+    assume Value: fol_value(model_arguments(D, R, H, i, g, b, n), k, v);
+    Law: (fol_value(model_arguments(D, R, H, i, g, b, n), k, v) iff
+      k in n & v in D & model_chosen(R, H, i, g, b, k, v))
+    proof
+      thus thesis by ModelArgumentLookup;
+    end;
+    Chosen: model_chosen(R, H, i, g, b, k, v)
+    proof
+      thus thesis by Value, Law;
+    end;
+    Read: ((fol_sequence(R, n) & k in n & j in i & fol_value(R, k, j)) implies
+      (model_chosen(R, H, i, g, b, k, v) iff model_at_row(H, j, fol_zero, g, b, v)))
+    proof
+      thus thesis by ModelChosenRead;
+    end;
+    thus thesis by Index, Chosen, Read;
+  end;
+  Single: (for v, w being set st fol_value(model_arguments(D, R, H, i, g, b, n), k, v) &
+    fol_value(model_arguments(D, R, H, i, g, b, n), k, w) holds v = w)
+  proof
+    let v, w be set;
+    assume Both: fol_value(model_arguments(D, R, H, i, g, b, n), k, v) &
+      fol_value(model_arguments(D, R, H, i, g, b, n), k, w);
+    Left: (fol_value(model_arguments(D, R, H, i, g, b, n), k, v) implies
+      model_at_row(H, j, fol_zero, g, b, v))
+    proof
+      thus thesis by ToRow;
+    end;
+    Right: (fol_value(model_arguments(D, R, H, i, g, b, n), k, w) implies
+      model_at_row(H, j, fol_zero, g, b, w))
+    proof
+      thus thesis by ToRow;
+    end;
+    Rows: (model_at_row(H, j, fol_zero, g, b, v) & model_at_row(H, j, fol_zero, g, b, w))
+    proof
+      thus thesis by Both, Left, Right;
+    end;
+    thus thesis by Ready, Rows, ModelReadyDef;
+  end;
+  Point: (ex r being set st r = model_arguments(D, R, H, i, g, b, n) & model_functional(r, k))
+  proof
+    take model_arguments(D, R, H, i, g, b, n);
+    thus thesis by Single, ModelFunctionalDef;
+  end;
+  thus thesis by Point;
+end;
+
+definition
+  let D, E, H, i, d, g, b, a, n, R be set;
+  private pred ModelLinksDef: model_links(D, E, H, i, d, g, b, a, n, R) means
+    fol_sequence(R, n) &
+    (for k being set st k in n holds model_linked(D, E, H, i, d, g, b, a, R, k));
+end;
+
+theorem ModelArgumentTuple:
+  for D, E, H, i, d, g, b, a, n, R being set st model_links(D, E, H, i, d, g, b, a, n, R)
+  holds fol_tuple(D, n, model_arguments(D, R, H, i, g, b, n))
+proof
+  let D, E, H, i, d, g, b, a, n, R be set;
+  assume Links: model_links(D, E, H, i, d, g, b, a, n, R);
+  Indices: fol_sequence(R, n)
+  proof
+    thus thesis by Links, ModelLinksDef;
+  end;
+  Length: (fol_natural(n) & fol_set_members(n))
+  proof
+    thus thesis by Indices, FolSequenceDef, FolGraphDef;
+  end;
+  Shape: (for k being set st k in n holds for v being set st v in D holds
+    ex x, y being set st x in n & lib_code(k, v) = fol_pair(x, y))
+  proof
+    let k be set;
+    assume Key: k in n;
+    let v be set;
+    assume Value: v in D;
+    take k, v;
+    thus thesis by Key, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Rows: (for p being object st p in model_arguments(D, R, H, i, g, b, n) holds
+    ex x, y being set st x in n & p = fol_pair(x, y))
+  proof
+    let p be object;
+    assume Member: p in model_arguments(D, R, H, i, g, b, n);
+    Bound: (p in lib_grid(n, D))
+    proof
+      thus thesis by Member, ModelArgumentsDef;
+    end;
+    thus thesis by Bound, Shape, LibGridDef;
+  end;
+  Cells: (for k being set st k in n holds
+    model_index_total(model_arguments(D, R, H, i, g, b, n), k) &
+    model_functional(model_arguments(D, R, H, i, g, b, n), k))
+  proof
+    let k be set;
+    assume Key: k in n;
+    Link: model_linked(D, E, H, i, d, g, b, a, R, k)
+    proof
+      thus thesis by Links, Key, ModelLinksDef;
+    end;
+    Each: (for j being set st j in i holds
+      (fol_value(R, k, j) & model_match(E, d, a, k, j) & model_ready(D, H, j, g, b)) implies
+      model_index_total(model_arguments(D, R, H, i, g, b, n), k) &
+      model_functional(model_arguments(D, R, H, i, g, b, n), k))
+    proof
+      let j be set;
+      assume Earlier: j in i;
+      assume Good: fol_value(R, k, j) & model_match(E, d, a, k, j) & model_ready(D, H, j, g, b);
+      Read: (fol_value(R, k, j) & model_ready(D, H, j, g, b))
+      proof
+        thus thesis by Good;
+      end;
+      Total: ((k in n & j in i & fol_value(R, k, j) & model_ready(D, H, j, g, b))
+        implies model_index_total(model_arguments(D, R, H, i, g, b, n), k))
+      proof
+        thus thesis by ModelArgumentTotal;
+      end;
+      Single: ((fol_sequence(R, n) & k in n & j in i & fol_value(R, k, j) & model_ready(D, H, j, g, b))
+        implies model_functional(model_arguments(D, R, H, i, g, b, n), k))
+      proof
+        thus thesis by ModelArgumentSingle;
+      end;
+      Exists: model_index_total(model_arguments(D, R, H, i, g, b, n), k)
+      proof
+        thus thesis by Key, Earlier, Read, Total;
+      end;
+      Unique: model_functional(model_arguments(D, R, H, i, g, b, n), k)
+      proof
+        thus thesis by Indices, Key, Earlier, Read, Single;
+      end;
+      thus thesis by Exists, Unique;
+    end;
+    thus thesis by Link, Each, ModelLinkedDef;
+  end;
+  Graph: fol_graph(model_arguments(D, R, H, i, g, b, n), n)
+  proof
+    thus thesis by Length, Rows, Cells, ModelIndexTotalDef, ModelFunctionalDef, FolGraphDef;
+  end;
+  Range: (for k, v being set st k in n & fol_value(model_arguments(D, R, H, i, g, b, n), k, v)
+    holds v in D)
+  proof
+    let k, v be set;
+    assume Given: k in n & fol_value(model_arguments(D, R, H, i, g, b, n), k, v);
+    Law: (fol_value(model_arguments(D, R, H, i, g, b, n), k, v) iff
+      k in n & v in D & model_chosen(R, H, i, g, b, k, v))
+    proof
+      thus thesis by ModelArgumentLookup;
+    end;
+    thus thesis by Given, Law;
+  end;
+  thus thesis by Length, Graph, Range, FolTupleDef, FolSequenceDef;
+end;
+
+theorem ModelAtPrior:
+  for E, H, i, d, g, b, j, t, v being set st j in i &
+    fol_value(E, j, fol_judgement(fol_zero, d, t)) & model_at_row(H, j, fol_zero, g, b, v)
+  holds fol_semantic_prior(E, H, i, fol_zero, d, t, g, b, v)
+proof
+  let E, H, i, d, g, b, j, t, v be set;
+  assume Input: j in i & fol_value(E, j, fol_judgement(fol_zero, d, t)) &
+    model_at_row(H, j, fol_zero, g, b, v);
+  Found: (ex V being set st V in model_holder(V) & fol_value(H, j, V) &
+    fol_table_value(V, fol_zero, g, b, v))
+  proof
+    thus thesis by Input, ModelAtRowDef, ModelHolderDef;
+  end;
+  Each: (for V being set st V in model_holder(V) holds
+    (fol_value(H, j, V) & fol_table_value(V, fol_zero, g, b, v)) implies
+      fol_semantic_prior(E, H, i, fol_zero, d, t, g, b, v))
+  proof
+    let V be set;
+    assume Guard: V in model_holder(V);
+    assume Read: fol_value(H, j, V) & fol_table_value(V, fol_zero, g, b, v);
+    Witness: (ex h, T being set st h in i & fol_value(E, h, fol_judgement(fol_zero, d, t)) &
+      fol_value(H, h, T) & fol_table_value(T, fol_zero, g, b, v))
+    proof
+      take j, V;
+      thus thesis by Input, Read;
+    end;
+    thus thesis by Witness, FolSemanticPriorDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+definition
+  let E, H, i, d, g, b, a, r, k be set;
+  private pred ModelPositionDef: model_position(E, H, i, d, g, b, a, r, k) means
+    ex t, v being set st fol_value(a, k, t) & fol_value(r, k, v) &
+      fol_semantic_prior(E, H, i, fol_zero, d, t, g, b, v);
+end;
+
+theorem ModelPositionWitness:
+  for E, H, i, d, g, b, a, r, k, j, v being set st j in i & model_match(E, d, a, k, j) &
+    fol_value(r, k, v) & model_at_row(H, j, fol_zero, g, b, v)
+  holds model_position(E, H, i, d, g, b, a, r, k)
+proof
+  let E, H, i, d, g, b, a, r, k, j, v be set;
+  assume Input: j in i & model_match(E, d, a, k, j) &
+    fol_value(r, k, v) & model_at_row(H, j, fol_zero, g, b, v);
+  Found: (ex t being set st t in model_holder(t) & fol_value(a, k, t) &
+    fol_value(E, j, fol_judgement(fol_zero, d, t)))
+  proof
+    thus thesis by Input, ModelMatchDef, ModelHolderDef;
+  end;
+  Each: (for t being set st t in model_holder(t) holds
+    (fol_value(a, k, t) & fol_value(E, j, fol_judgement(fol_zero, d, t))) implies
+      model_position(E, H, i, d, g, b, a, r, k))
+  proof
+    let t be set;
+    assume Guard: t in model_holder(t);
+    assume Term: fol_value(a, k, t) & fol_value(E, j, fol_judgement(fol_zero, d, t));
+    Rule: ((j in i & fol_value(E, j, fol_judgement(fol_zero, d, t)) &
+      model_at_row(H, j, fol_zero, g, b, v)) implies
+        fol_semantic_prior(E, H, i, fol_zero, d, t, g, b, v))
+    proof
+      thus thesis by ModelAtPrior;
+    end;
+    Read: (j in i & model_at_row(H, j, fol_zero, g, b, v))
+    proof
+      thus thesis by Input;
+    end;
+    Prior: fol_semantic_prior(E, H, i, fol_zero, d, t, g, b, v)
+    proof
+      thus thesis by Read, Term, Rule;
+    end;
+    Value: fol_value(r, k, v)
+    proof
+      thus thesis by Input;
+    end;
+    Witness: (ex u, w being set st fol_value(a, k, u) & fol_value(r, k, w) &
+      fol_semantic_prior(E, H, i, fol_zero, d, u, g, b, w))
+    proof
+      take t, v;
+      thus thesis by Term, Value, Prior;
+    end;
+    thus thesis by Witness, ModelPositionDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem ModelLinkedPosition:
+  for D, E, H, i, d, g, b, a, n, R, k, j being set st k in n & j in i &
+    fol_value(R, k, j) & model_match(E, d, a, k, j) & model_ready(D, H, j, g, b)
+  holds model_position(E, H, i, d, g, b, a, model_arguments(D, R, H, i, g, b, n), k)
+proof
+  let D, E, H, i, d, g, b, a, n, R, k, j be set;
+  assume Input: k in n & j in i & fol_value(R, k, j) &
+    model_match(E, d, a, k, j) & model_ready(D, H, j, g, b);
+  Key: k in n
+  proof
+    thus thesis by Input;
+  end;
+  Term: (j in i & model_match(E, d, a, k, j))
+  proof
+    thus thesis by Input;
+  end;
+  Found: (ex v being set st v in D & model_at_row(H, j, fol_zero, g, b, v))
+  proof
+    thus thesis by Input, ModelReadyDef;
+  end;
+  Each: (for v being set st v in D holds model_at_row(H, j, fol_zero, g, b, v) implies
+    model_position(E, H, i, d, g, b, a, model_arguments(D, R, H, i, g, b, n), k))
+  proof
+    let v be set;
+    assume Bound: v in D;
+    assume Read: model_at_row(H, j, fol_zero, g, b, v);
+    Stored: (ex h being set st h in i & fol_value(R, k, h) & model_at_row(H, h, fol_zero, g, b, v))
+    proof
+      take j;
+      thus thesis by Input, Read;
+    end;
+    Chosen: model_chosen(R, H, i, g, b, k, v)
+    proof
+      thus thesis by Stored, ModelChosenDef;
+    end;
+    Law: (fol_value(model_arguments(D, R, H, i, g, b, n), k, v) iff
+      k in n & v in D & model_chosen(R, H, i, g, b, k, v))
+    proof
+      thus thesis by ModelArgumentLookup;
+    end;
+    Value: fol_value(model_arguments(D, R, H, i, g, b, n), k, v)
+    proof
+      thus thesis by Key, Bound, Chosen, Law;
+    end;
+    Rule: ((j in i & model_match(E, d, a, k, j) &
+      fol_value(model_arguments(D, R, H, i, g, b, n), k, v) & model_at_row(H, j, fol_zero, g, b, v))
+      implies model_position(E, H, i, d, g, b, a, model_arguments(D, R, H, i, g, b, n), k))
+    proof
+      thus thesis by ModelPositionWitness;
+    end;
+    thus thesis by Term, Value, Read, Rule;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem ModelLinkedArguments:
+  for D, E, H, i, d, g, b, a, n, R being set st fol_sequence(a, n) &
+    model_links(D, E, H, i, d, g, b, a, n, R)
+  holds fol_semantic_args(D, E, H, i, d, g, b, a, n, model_arguments(D, R, H, i, g, b, n))
+proof
+  let D, E, H, i, d, g, b, a, n, R be set;
+  assume Input: fol_sequence(a, n) & model_links(D, E, H, i, d, g, b, a, n, R);
+  Rule: (model_links(D, E, H, i, d, g, b, a, n, R) implies
+    fol_tuple(D, n, model_arguments(D, R, H, i, g, b, n)))
+  proof
+    thus thesis by ModelArgumentTuple;
+  end;
+  Tuple: (ex r being set st r = model_arguments(D, R, H, i, g, b, n) & fol_tuple(D, n, r))
+  proof
+    take model_arguments(D, R, H, i, g, b, n);
+    thus thesis by Input, Rule;
+  end;
+  Positions: (for k being set st k in n holds
+    model_position(E, H, i, d, g, b, a, model_arguments(D, R, H, i, g, b, n), k))
+  proof
+    let k be set;
+    assume Key: k in n;
+    Link: model_linked(D, E, H, i, d, g, b, a, R, k)
+    proof
+      thus thesis by Input, Key, ModelLinksDef;
+    end;
+    Each: (for j being set st j in i holds
+      (fol_value(R, k, j) & model_match(E, d, a, k, j) & model_ready(D, H, j, g, b)) implies
+      model_position(E, H, i, d, g, b, a, model_arguments(D, R, H, i, g, b, n), k))
+    proof
+      let j be set;
+      assume Earlier: j in i;
+      assume Good: fol_value(R, k, j) & model_match(E, d, a, k, j) & model_ready(D, H, j, g, b);
+      Law: ((k in n & j in i & fol_value(R, k, j) &
+        model_match(E, d, a, k, j) & model_ready(D, H, j, g, b)) implies
+        model_position(E, H, i, d, g, b, a, model_arguments(D, R, H, i, g, b, n), k))
+      proof
+        thus thesis by ModelLinkedPosition;
+      end;
+      thus thesis by Key, Earlier, Good, Law;
+    end;
+    thus thesis by Link, Each, ModelLinkedDef;
+  end;
+  thus thesis by Input, Tuple, Positions, ModelPositionDef, FolSemanticArgsDef;
+end;
+
+:: Compute the tuple from the earlier history and the syntax argument list.
+:: This does not assert that a different choice of rows gives the same values.
+theorem ModelConstructArguments:
+  for D, G, E, H, i, d, g, b, a, n being set st model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & model_children(E, i, d, a, n)
+  holds fol_semantic_args(D, E, H, i, d, g, b, a, n,
+    model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n))
+proof
+  let D, G, E, H, i, d, g, b, a, n be set;
+  assume Input: model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & model_children(E, i, d, a, n);
+  Natural: fol_natural(i)
+  proof
+    thus thesis by Input, ModelEarlierDef, FolSequenceDef;
+  end;
+  Source: fol_sequence(a, n)
+  proof
+    thus thesis by Input, ModelChildrenDef;
+  end;
+  IndexLaw: ((fol_natural(i) & model_children(E, i, d, a, n)) implies
+    fol_sequence(model_indices(E, i, d, a, n), n))
+  proof
+    thus thesis by ModelIndexSequence;
+  end;
+  Indices: fol_sequence(model_indices(E, i, d, a, n), n)
+  proof
+    thus thesis by Input, Natural, IndexLaw;
+  end;
+  Positions: (for k being set st k in n holds
+    model_linked(D, E, H, i, d, g, b, a, model_indices(E, i, d, a, n), k))
+  proof
+    let k be set;
+    assume Key: k in n;
+    Law: ((model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+      model_children(E, i, d, a, n) & k in n) implies
+      model_linked(D, E, H, i, d, g, b, a, model_indices(E, i, d, a, n), k))
+    proof
+      thus thesis by ModelLinkPosition;
+    end;
+    thus thesis by Input, Key, Law;
+  end;
+  Links: model_links(D, E, H, i, d, g, b, a, n, model_indices(E, i, d, a, n))
+  proof
+    thus thesis by Indices, Positions, ModelLinksDef;
+  end;
+  Rule: ((fol_sequence(a, n) &
+    model_links(D, E, H, i, d, g, b, a, n, model_indices(E, i, d, a, n))) implies
+    fol_semantic_args(D, E, H, i, d, g, b, a, n,
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)))
+  proof
+    thus thesis by ModelLinkedArguments;
+  end;
+  Witness: (ex R being set st R = model_indices(E, i, d, a, n) &
+    fol_semantic_args(D, E, H, i, d, g, b, a, n, model_arguments(D, R, H, i, g, b, n)))
+  proof
+    take model_indices(E, i, d, a, n);
+    thus thesis by Source, Links, Rule;
+  end;
+  thus thesis by Witness;
+end;
+
+:: The syntax conjunct is shared by fol_term_step and fol_formula_step.
+:: H has length i, hence it supplies no table for row i.
+theorem ModelSemanticArgsExist:
+  for D, G, E, H, i, d, g, b, a, n being set st model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & model_children(E, i, d, a, n)
+  holds ex r being set st fol_semantic_args(D, E, H, i, d, g, b, a, n, r)
+proof
+  let D, G, E, H, i, d, g, b, a, n be set;
+  assume Input: model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & model_children(E, i, d, a, n);
+  Rule: ((model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, i, d, a, n)) implies fol_semantic_args(D, E, H, i, d, g, b, a, n,
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)))
+  proof
+    thus thesis by ModelConstructArguments;
+  end;
+  take model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n);
+  thus thesis by Input, Rule;
+end;
+
+theorem ModelApplicationWitness:
+  for D, G, E, H, i, d, g, b, a, n, T being set st model_earlier(D, G, E, H, i, d) &
+    fol_environment(D, G, d, g, b) & model_children(E, i, d, a, n) & fol_function_table(D, n, T)
+  holds ex r being set st fol_semantic_args(D, E, H, i, d, g, b, a, n, r) &
+    (ex v being set st fol_value(T, r, v) & v in D) &
+    (for v, w being set st fol_value(T, r, v) & fol_value(T, r, w) holds v = w)
+proof
+  let D, G, E, H, i, d, g, b, a, n, T be set;
+  assume Input: model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, i, d, a, n) & fol_function_table(D, n, T);
+  Rule: ((model_earlier(D, G, E, H, i, d) & fol_environment(D, G, d, g, b) &
+    model_children(E, i, d, a, n)) implies fol_semantic_args(D, E, H, i, d, g, b, a, n,
+      model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)))
+  proof
+    thus thesis by ModelConstructArguments;
+  end;
+  Args: fol_semantic_args(D, E, H, i, d, g, b, a, n,
+    model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n))
+  proof
+    thus thesis by Input, Rule;
+  end;
+  Tuple: fol_tuple(D, n, model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n))
+  proof
+    thus thesis by Args, FolSemanticArgsDef;
+  end;
+  Law: ((fol_function_table(D, n, T) &
+    fol_tuple(D, n, model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n))) implies
+    model_output(D, T, model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n)))
+  proof
+    thus thesis by ModelFunctionRead;
+  end;
+  Output: model_output(D, T, model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n))
+  proof
+    thus thesis by Input, Tuple, Law;
+  end;
+  take model_arguments(D, model_indices(E, i, d, a, n), H, i, g, b, n);
+  thus thesis by Args, Output, ModelOutputDef;
+end;
+
+:: Syntax-only consequence for an actual position in the finite derivation.
+:: All earlier rows are selected together, without a model or history.
+theorem ModelOccurrenceTuple:
+  for E, L, i, d, a, n being set st fol_sequence(E, L) & i in L &
+    model_children(E, i, d, a, n)
+  holds ex R being set st fol_tuple(i, n, R) &
+    (for k, j being set st fol_value(R, k, j) holds k in n & j in i &
+      (ex t being set st fol_value(a, k, t) & fol_value(E, j, fol_judgement(fol_zero, d, t))))
+proof
+  let E, L, i, d, a, n be set;
+  assume Input: fol_sequence(E, L) & i in L & model_children(E, i, d, a, n);
+  Ambient: (fol_natural(L) & i in L)
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Member: ((fol_natural(L) & i in L) implies fol_natural(i))
+  proof
+    thus thesis by PlanNaturalMember;
+  end;
+  Natural: fol_natural(i)
+  proof
+    thus thesis by Ambient, Member;
+  end;
+  IndexLaw: ((fol_natural(i) & model_children(E, i, d, a, n)) implies
+    fol_sequence(model_indices(E, i, d, a, n), n))
+  proof
+    thus thesis by ModelIndexSequence;
+  end;
+  Indices: fol_sequence(model_indices(E, i, d, a, n), n)
+  proof
+    thus thesis by Input, Natural, IndexLaw;
+  end;
+  Rows: (for k, j being set st fol_value(model_indices(E, i, d, a, n), k, j) holds
+    k in n & j in i & model_match(E, d, a, k, j))
+  proof
+    let k, j be set;
+    thus thesis by ModelSelectedRow;
+  end;
+  Range: (for k, j being set st k in n & fol_value(model_indices(E, i, d, a, n), k, j)
+    holds j in i)
+  proof
+    let k, j be set;
+    assume Cell: k in n & fol_value(model_indices(E, i, d, a, n), k, j);
+    Law: (fol_value(model_indices(E, i, d, a, n), k, j) implies
+      k in n & j in i & model_match(E, d, a, k, j))
+    proof
+      thus thesis by ModelSelectedRow;
+    end;
+    thus thesis by Cell, Law;
+  end;
+  Tuple: fol_tuple(i, n, model_indices(E, i, d, a, n))
+  proof
+    thus thesis by Indices, Range, FolTupleDef;
+  end;
+  take model_indices(E, i, d, a, n);
+  thus thesis by Tuple, Rows, ModelMatchDef;
+end;
