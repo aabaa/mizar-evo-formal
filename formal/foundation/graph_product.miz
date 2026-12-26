@@ -1,0 +1,83 @@
+:: ASSURE-06/v1 (#39). Proof suffix for the assembly in graph_product.md.
+:: Split decoding at the outer pair, key and value. The cut itself
+:: ranges over the grid of the actual key and value bounds.
+definition
+  let R, S, x, y, t be set;
+  private pred PairedOutputDef: paired_output(R, S, x, y, t) means
+    ex v, w being set st v in ec_image(R) & w in ec_image(S) &
+      t = lib_code(v, w) & fol_value(R, x, v) & fol_value(S, y, w);
+end;
+
+definition
+  let R, S, k, t be set;
+  private pred PairedRowDef: paired_row(R, S, k, t) means
+    ex x, y being set st k = lib_code(x, y) & paired_output(R, S, x, y, t);
+end;
+
+definition
+  let D, C, R, S be set;
+  private func PairedCutDef: paired_cut(D, C, R, S) -> set means
+    for p being object holds p in it iff p in lib_grid(D, C) &
+      (ex k, t being set st p = lib_code(k, t) & paired_row(R, S, k, t));
+end;
+
+theorem PlanPairedCell:
+  for D, C, R, S, k, t being set holds
+    (fol_value(paired_cut(D, C, R, S), k, t) iff
+      k in D & t in C & paired_row(R, S, k, t))
+  by FolValueDef, PairedCutDef, LibGridDef, FolPairDef, LibCodeDef, LibMembersDef;
+
+theorem PlanPairedKey:
+  for R, S, x, y, t being set holds
+    (paired_row(R, S, lib_code(x, y), t) iff paired_output(R, S, x, y, t))
+  by PairedRowDef, LibCodeDef, LibMembersDef;
+
+:: The two factors of the value grid are actual second projections.
+:: This is a law of the grid itself, independent of the cut.
+theorem PlanPairedImageGrid:
+  for R, S, v, w being set holds
+    (fol_pair(v, w) in lib_grid(ec_image(R), ec_image(S)) iff
+      (ex x being set st fol_value(R, x, v)) & (ex y being set st fol_value(S, y, w)))
+  by LibGridDef, LibCodeDef, LibMembersDef, FolPairDef,
+    EcImageDef, EcLiteralDef, EcBitsDef, FolValueDef;
+
+:: Keep object preimages in the projection, exactly as in EcImageDef.
+theorem PlanPairedImageObjects:
+  for R, S being set holds
+    (for p being object holds (p in lib_grid(ec_image(R), ec_image(S)) iff
+      ex v, w being set st (ex x being object st ec_literal(x, v) in R) &
+        (ex y being object st ec_literal(y, w) in S) & p = lib_code(v, w)))
+  by LibGridDef, EcImageDef;
+
+:: Decode the output relation at fixed coordinates. Both image guards
+:: follow from the respective rows, even for nonfunctional relations.
+theorem PlanPairedOutput:
+  for R, S, x, y, v, w being set holds
+    (paired_output(R, S, x, y, lib_code(v, w)) iff
+      fol_value(R, x, v) & fol_value(S, y, w))
+  by PairedOutputDef, LibCodeDef, LibMembersDef, FolPairDef,
+    EcImageDef, EcLiteralDef, EcBitsDef, FolValueDef;
+
+:: Instantiate the separation at both actual grids. No proposed
+:: product, codomain or relation is an input to this construction.
+theorem PlanPairedObjects:
+  for A, B, R, S being set holds
+    (for p being object holds
+      (p in paired_cut(lib_grid(A, B), lib_grid(ec_image(R), ec_image(S)), R, S) iff
+      p in lib_grid(lib_grid(A, B), lib_grid(ec_image(R), ec_image(S))) &
+      (ex k, t being set st p = lib_code(k, t) & paired_row(R, S, k, t))))
+  by PairedCutDef;
+
+:: One bridge for either coordinate grid and for the outer row.
+theorem PlanPairedCode:
+  for A, B, x, y being set holds
+    fol_pair(x, y) = lib_code(x, y) &
+    (fol_pair(x, y) in lib_grid(A, B) iff x in A & y in B)
+  by FolPairDef, LibCodeDef, LibMembersDef, LibGridDef;
+
+:: The object test for any of the three grids, in FOL pair notation.
+theorem PlanPairedGridObjects:
+  for A, B being set holds
+    (for p being object holds (p in lib_grid(A, B) iff
+      ex x, y being set st x in A & y in B & p = fol_pair(x, y)))
+  by LibGridDef, LibCodeDef, LibMembersDef, FolPairDef;
