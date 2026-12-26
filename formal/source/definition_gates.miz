@@ -1,0 +1,26 @@
+:: Proof draft only. No admission or reusable evidence. See definition_proofs.md.
+:: SRC-04/v1, #39. Same statements as the open targets in definition_lemmas.
+import ..fol.syntax;
+import .types;
+import .registrations;
+import .definitions;
+
+theorem DefAdmissibleTypeEvidence:
+  for S being FolSignature, V being TypVocabulary, D being DefDeclaration,
+    B, R being set st def_admissible(S, V, B, R, D) holds
+      def_type_evidence(S, V, R, D)
+  by DefAdmissibleDef;
+
+theorem DefModeNeedsExactInhabitation:
+  for S being FolSignature, V being TypVocabulary, D being DefDeclaration,
+    B, R being set st D.kind = fol_three & def_admissible(S, V, B, R, D) holds
+      typ_inhabitation(S, V, R, D.body)
+  by DefAdmissibleTypeEvidence, DefTypeEvidenceDef;
+
+theorem DefParameterReturnNeedExactInhabitation:
+  for S being FolSignature, V being TypVocabulary, D being DefDeclaration,
+    B, R being set st def_admissible(S, V, B, R, D) holds
+      ((D.kind = fol_zero or D.kind = fol_one or D.kind = fol_two) implies
+        typ_inhabitation(S, V, R, D.parameter_type)) &
+      ((D.kind = fol_one or D.kind = fol_two) implies typ_inhabitation(S, V, R, D.result_type))
+  by DefAdmissibleTypeEvidence, DefTypeEvidenceDef;

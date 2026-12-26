@@ -1,0 +1,147 @@
+:: SRC-04/v1, #39. Unchecked proof continuation. See definition_proofs.md.
+:: Requires PlanPairInjective and PlanGraphLookup from collection_lemmas
+:: and PilotSingleRow, PilotMakeSuccessor and PilotPush from singleton.
+:: No open finite-set theorem is a premise.
+
+definition
+  let A, t be set;
+  private func DefInsertDef: def_insert(A, t) -> set means
+    for z being object holds z in it iff z in A or z = t;
+end;
+
+:: Append to an enumeration, not to the symbol graph. Repetition in the
+:: enumeration is harmless. Its last key is its old length.
+theorem DefFiniteInsert:
+  for A, t being set st fol_finite(A) holds
+    fol_finite(def_insert(A, t)) & def_union(A, {t}, def_insert(A, t))
+proof
+  let A, t be set;
+  assume Finite: fol_finite(A);
+  consider R, n being set such that Listed: fol_sequence(R, n) &
+    (for y being set holds
+      (y in A iff ex i being set st i in n & fol_value(R, i, y)))
+    by Finite, FolFiniteDef;
+  consider m being set such that Next: m = pilot_succ(n) & fol_successor(n, m)
+    by Listed, FolSequenceDef, PilotMakeSuccessor;
+  Extended: fol_sequence(pilot_push(R, n, t), m) &
+    fol_value(pilot_push(R, n, t), n, t) &
+    (for i, x being set st fol_value(R, i, x) holds fol_value(pilot_push(R, n, t), i, x))
+    by Listed, Next, PilotPush;
+  Range: (for y being set holds (y in def_insert(A, t) iff
+    ex i being set st i in m & fol_value(pilot_push(R, n, t), i, y)))
+  proof
+    let y be set;
+    Old: (y in A implies ex i being set st i in m & fol_value(pilot_push(R, n, t), i, y))
+    proof
+      assume Member: y in A;
+      consider i being set such that Hit: i in n & fol_value(R, i, y) by Member, Listed;
+      take i;
+      thus thesis by Hit, Next, Extended, FolSuccessorDef;
+    end;
+    Last: (y = t implies ex i being set st i in m & fol_value(pilot_push(R, n, t), i, y))
+    proof
+      assume Same: y = t;
+      take n;
+      thus thesis by Same, Next, Extended, FolSuccessorDef;
+    end;
+    Only: (for i being set st i in m & fol_value(pilot_push(R, n, t), i, y)
+      holds y in A or y = t)
+    proof
+      let i be set;
+      assume Row: i in m & fol_value(pilot_push(R, n, t), i, y);
+      Earlier: (i in n implies y in A)
+      proof
+        assume Key: i in n;
+        consider v being set such that At: fol_value(R, i, v)
+          by Listed, Key, FolSequenceDef, FolGraphDef;
+        Value: y = v by Row, At, Extended, FolSequenceDef, FolGraphDef;
+        thus thesis by Key, At, Value, Listed;
+      end;
+      EndValue: i = n implies y = t by Row, Extended, FolSequenceDef, FolGraphDef;
+      thus thesis by Earlier, EndValue, Row, Next, FolSuccessorDef;
+    end;
+    thus thesis by Old, Last, Only, DefInsertDef;
+  end;
+  Witness: (ex Q, k being set st fol_sequence(Q, k) &
+    (for y being set holds
+      (y in def_insert(A, t) iff ex i being set st i in k & fol_value(Q, i, y))))
+  proof
+    take pilot_push(R, n, t), m;
+    thus thesis by Extended, Range;
+  end;
+  thus thesis by Finite, Witness, FolFiniteDef, FolSetMembersDef, DefInsertDef, DefUnionDef;
+end;
+
+:: Freshness is needed for functionality. Natural arities are required
+:: at every stored pair, even without a separate domain premise.
+theorem DefFreshUnaryMap:
+  for A, R, x being set st fol_graph(R, A) & not x in A &
+    (for y, n being set st fol_value(R, y, n) holds fol_natural(n)) holds
+      fol_graph(def_insert(R, fol_pair(x, fol_one)), def_insert(A, x)) &
+      def_union(R, {fol_pair(x, fol_one)}, def_insert(R, fol_pair(x, fol_one))) &
+      (for y, n being set st fol_value(def_insert(R, fol_pair(x, fol_one)), y, n)
+        holds fol_natural(n))
+proof
+  let A, R, x be set;
+  assume Data: fol_graph(R, A) & not x in A &
+    (for y, n being set st fol_value(R, y, n) holds fol_natural(n));
+  Sequence: fol_sequence(src_seq1(fol_zero), fol_one) by PilotSingleRow;
+  Unit: fol_natural(fol_one) by Sequence, FolSequenceDef;
+  Rows: (for y, n being set holds
+    (fol_value(def_insert(R, fol_pair(x, fol_one)), y, n) iff
+      fol_value(R, y, n) or (y = x & n = fol_one)))
+    by DefInsertDef, FolValueDef, PlanPairInjective;
+  Fresh: (for n being set holds not fol_value(R, x, n)) by Data, PlanGraphLookup;
+  Shape: (for z being object st z in def_insert(R, fol_pair(x, fol_one)) holds
+    ex y, n being set st y in def_insert(A, x) & z = fol_pair(y, n))
+    by Data, DefInsertDef, FolGraphDef;
+  Total: (for y being set st y in def_insert(A, x) holds
+    ex n being set st fol_value(def_insert(R, fol_pair(x, fol_one)), y, n))
+    by Data, Rows, DefInsertDef, FolGraphDef;
+  Single: (for y, n, m being set st
+    fol_value(def_insert(R, fol_pair(x, fol_one)), y, n) &
+    fol_value(def_insert(R, fol_pair(x, fol_one)), y, m) holds n = m)
+    by Data, Rows, Fresh, PlanGraphLookup;
+  thus thesis by Data, Unit, Rows, Shape, Total, Single, DefInsertDef,
+    DefUnionDef, FolGraphDef, FolSetMembersDef;
+end;
+
+theorem DefSignatureExists:
+  for S being FolSignature, V being TypVocabulary, D being DefDeclaration st
+    def_declaration(S, V, D) holds ex N being FolSignature st def_signature(S, D, N)
+proof
+  let S be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  assume Decl: def_declaration(S, V, D);
+  Old: fol_signature(S) by Decl, DefDeclarationDef, TypVocabularyDef;
+  PredicateCase: ((D.kind = fol_zero or D.kind = fol_three) implies
+    ex N being FolSignature st def_signature(S, D, N))
+  proof
+    assume Kind: D.kind = fol_zero or D.kind = fol_three;
+    consider i being set such that NewSymbol: fol_natural(i) &
+      D.symbol = fol_predicate_symbol(i) & not D.symbol in S.predicates
+      by Kind, Decl, DefDeclarationDef;
+    take FolSignature(functions: S.functions,
+      predicates: def_insert(S.predicates, D.symbol),
+      function_arities: S.function_arities,
+      predicate_arities: def_insert(S.predicate_arities, fol_pair(D.symbol, fol_one)));
+    thus thesis by Old, Kind, NewSymbol, DefFiniteInsert, DefFreshUnaryMap,
+      DefInsertDef, FolSignatureDef, DefSignatureDef;
+  end;
+  FunctionCase: ((D.kind = fol_one or D.kind = fol_two) implies
+    ex N being FolSignature st def_signature(S, D, N))
+  proof
+    assume Kind: D.kind = fol_one or D.kind = fol_two;
+    consider i being set such that NewSymbol: fol_natural(i) &
+      D.symbol = fol_function_symbol(i) & not D.symbol in S.functions
+      by Kind, Decl, DefDeclarationDef;
+    take FolSignature(functions: def_insert(S.functions, D.symbol),
+      predicates: S.predicates,
+      function_arities: def_insert(S.function_arities, fol_pair(D.symbol, fol_one)),
+      predicate_arities: S.predicate_arities);
+    thus thesis by Old, Kind, NewSymbol, DefFiniteInsert, DefFreshUnaryMap,
+      DefInsertDef, FolSignatureDef, DefSignatureDef;
+  end;
+  thus thesis by Decl, PredicateCase, FunctionCase, DefDeclarationDef;
+end;

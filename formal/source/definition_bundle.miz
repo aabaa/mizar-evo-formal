@@ -1,0 +1,83 @@
+:: SRC-04/v1, #39. The empty sequence enumerates the empty obligation graph.
+:: Use the enumeration argument of AbsentIsNone (foundation/examples).
+import ..fol.syntax;
+import ..fol.semantics;
+import .types;
+import .definitions;
+
+theorem DefEmptyObligationGraph:
+  fol_finite(fol_zero) & fol_graph(fol_zero, fol_zero) &
+  (for k, o being set holds not fol_value(fol_zero, k, o))
+proof
+  Bounds: (for A being set st fol_subset(A, fol_zero) & A <> fol_zero holds
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, fol_zero) & A <> fol_zero;
+    Empty: (A = fol_zero)
+    proof
+      thus thesis by Part, FolSubsetDef, FolZeroDef;
+    end;
+    thus thesis by Part, Empty;
+  end;
+  Witness: (ex R, n being set st fol_sequence(R, n) &
+    (for y being set holds (y in fol_zero iff ex i being set st i in n & fol_value(R, i, y))))
+  proof
+    take fol_zero, fol_zero;
+    thus thesis by Bounds, FolNaturalDef, FolTransitiveDef, FolSetMembersDef, FolZeroDef,
+      FolSequenceDef, FolGraphDef;
+  end;
+  thus thesis by Witness, FolFiniteDef, FolGraphDef, FolValueDef,
+    FolSetMembersDef, FolZeroDef;
+end;
+
+theorem DefEmptyGoalsSatisfied:
+  for S being FolSignature, M being FolInterpretation holds
+    for k, o being set st fol_value(fol_zero, k, o) holds
+      fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, o)
+  by FolValueDef, FolZeroDef;
+
+:: Every graph on the empty key domain has exactly this representation.
+theorem DefNoKeysUnique:
+  for O being set st fol_graph(O, fol_zero) holds O = fol_zero
+proof
+  let O be set;
+  assume Graph: fol_graph(O, fol_zero);
+  Empty: (ex T being set st T = O & T = fol_zero)
+  proof
+    take O;
+    thus thesis by Graph, FolGraphDef, FolZeroDef;
+  end;
+  thus thesis by Empty;
+end;
+
+:: Construct the same finite graph for every declaration and model.
+:: The key test def_required(D, fol_zero) remains declaration-specific.
+theorem DefNoKeysConstruction:
+  ex O being set st fol_finite(O) & fol_graph(O, fol_zero) &
+    (for P being set st fol_graph(P, fol_zero) holds P = O) &
+    (for S being FolSignature, V being TypVocabulary, D being DefDeclaration,
+      M being FolInterpretation, k, o being set st fol_value(O, k, o) holds
+        def_obligation(S, V, D, k, o) &
+        fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, o))
+proof
+  Graph: (fol_finite(fol_zero) & fol_graph(fol_zero, fol_zero) &
+    (for k, o being set holds not fol_value(fol_zero, k, o)))
+  proof
+    thus thesis by DefEmptyObligationGraph;
+  end;
+  Unique: (for P being set st fol_graph(P, fol_zero) holds P = fol_zero)
+  proof
+    thus thesis by DefNoKeysUnique;
+  end;
+  Rows: (for S being FolSignature, V being TypVocabulary, D being DefDeclaration,
+    M being FolInterpretation, k, o being set st fol_value(fol_zero, k, o) holds
+      def_obligation(S, V, D, k, o) &
+      fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, o))
+  proof
+    thus thesis by FolValueDef, FolZeroDef;
+  end;
+  take fol_zero;
+  thus thesis by Graph, Unique, Rows;
+end;

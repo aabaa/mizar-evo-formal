@@ -1,0 +1,23 @@
+:: Proof draft only. No admission or reusable evidence. See definition_proofs.md.
+:: SRC-04/v1, #39. Same statements as the open targets in definition_lemmas.
+import ..fol.syntax;
+import .types;
+import .definitions;
+
+theorem DefMissingReceiptBlocksRelease:
+  for S, N being FolSignature, V being TypVocabulary, D being DefDeclaration,
+    B, R, J, C being set st not D in J holds not def_release(S, V, B, R, J, D, N, C)
+  by DefReleaseDef;
+
+theorem DefReleaseAddsOnlyDefinition:
+  for S, N being FolSignature, V being TypVocabulary, D being DefDeclaration,
+    B, R, J, C being set st def_release(S, V, B, R, J, D, N, C) holds
+      ex a being set st def_axiom(S, V, D, N, a) &
+        (for p being object holds (p in C iff p in B or p = a))
+  by DefReleaseDef, DefUnionDef;
+
+theorem DefLocalAvailabilityStrict:
+  for D being DefDeclaration, J, visible, imported, P, site being set st
+    not D in imported & (for i being set st fol_value(P, D, i) holds not i in site) holds
+      not def_available(D, J, visible, imported, P, site)
+  by DefAvailableDef;

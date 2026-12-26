@@ -1,0 +1,94 @@
+:: Proof draft only. No admission or reusable evidence. See definition_proofs.md.
+:: SRC-04/v1, #39. Apply to either pair of interpretation graphs.
+:: A shared row comes from DefReductDef. No new-domain membership
+:: assumption is needed, even for an empty predicate extension.
+import ..fol.syntax;
+import ..foundation.collection_lemmas;
+import ..fol.semantics;
+import .definitions;
+
+theorem DefSharedLookup:
+  for R, Q, A, B, x, T being set st fol_graph(R, A) & fol_graph(Q, B) &
+    (ex W being set st fol_value(R, x, W) & fol_value(Q, x, W)) holds
+      x in B & (fol_value(R, x, T) iff fol_value(Q, x, T))
+proof
+  let R, Q, A, B, x, T be set;
+  assume Data: fol_graph(R, A) & fol_graph(Q, B) &
+    (ex W being set st fol_value(R, x, W) & fol_value(Q, x, W));
+  Each: (for W being set st fol_value(R, x, W) & fol_value(Q, x, W) holds
+    x in B & (fol_value(R, x, T) iff fol_value(Q, x, T)))
+  proof
+    let W be set;
+    assume Common: fol_value(R, x, W) & fol_value(Q, x, W);
+    Old: (fol_graph(R, A) implies
+      (fol_value(R, x, W) implies x in A) &
+      ((fol_value(R, x, W) & fol_value(R, x, T)) implies W = T))
+    proof
+      thus thesis by PlanGraphLookup;
+    end;
+    New: (fol_graph(Q, B) implies
+      (fol_value(Q, x, W) implies x in B) &
+      ((fol_value(Q, x, W) & fol_value(Q, x, T)) implies W = T))
+    proof
+      thus thesis by PlanGraphLookup;
+    end;
+    thus thesis by Data, Common, Old, New;
+  end;
+  thus thesis by Data, Each;
+end;
+
+:: Draft. A reduct need not preserve arities. Membership of an old
+:: symbol in the new signature follows from its shared table row.
+theorem DefReductLookup:
+  for S, N being FolSignature, M, H being FolInterpretation,
+    x, T being set st def_reduct(S, N, M, H) holds
+      (x in S.functions implies x in N.functions &
+        (fol_value(M.function_values, x, T) iff fol_value(H.function_values, x, T))) &
+      (x in S.predicates implies x in N.predicates &
+        (fol_value(M.predicate_values, x, T) iff fol_value(H.predicate_values, x, T)))
+proof
+  let S, N be FolSignature;
+  let M, H be FolInterpretation;
+  let x, T be set;
+  assume Reduct: def_reduct(S, N, M, H);
+  Maps: fol_graph(M.function_values, S.functions) &
+    fol_graph(H.function_values, N.functions) &
+    fol_graph(M.predicate_values, S.predicates) &
+    fol_graph(H.predicate_values, N.predicates)
+    by Reduct, DefReductDef, FolInterpretationDef;
+  Functions: (x in S.functions implies x in N.functions &
+    (fol_value(M.function_values, x, T) iff fol_value(H.function_values, x, T)))
+  proof
+    assume OldFunction: x in S.functions;
+    Shared: (ex W being set st fol_value(M.function_values, x, W) &
+      fol_value(H.function_values, x, W)) by OldFunction, Reduct, DefReductDef;
+    thus thesis by Maps, Shared, DefSharedLookup;
+  end;
+  Predicates: (x in S.predicates implies x in N.predicates &
+    (fol_value(M.predicate_values, x, T) iff fol_value(H.predicate_values, x, T)))
+  proof
+    assume OldPredicate: x in S.predicates;
+    Shared: (ex W being set st fol_value(M.predicate_values, x, W) &
+      fol_value(H.predicate_values, x, W)) by OldPredicate, Reduct, DefReductDef;
+    thus thesis by Maps, Shared, DefSharedLookup;
+  end;
+  thus thesis by Functions, Predicates;
+end;
+
+:: Preserve the witnesses of the application and atom disjuncts of
+:: FolTermValueClauseDef and FolTruthClauseDef at fixed prior tables U.
+:: This step does not construct a semantic trace in either signature.
+theorem DefOldSymbolWitnesses:
+  for S, N being FolSignature, M, H being FolInterpretation,
+    E, U, i, d, g, b, t, v, x, a, n, r, T being set st def_reduct(S, N, M, H) holds
+      (x in S.functions implies
+        ((t = fol_app(x, a) & fol_sequence(a, n) & fol_value(M.function_values, x, T) &
+          fol_semantic_args(M.domain, E, U, i, d, g, b, a, n, r) & fol_value(T, r, v)) iff
+         (t = fol_app(x, a) & fol_sequence(a, n) & fol_value(H.function_values, x, T) &
+          fol_semantic_args(H.domain, E, U, i, d, g, b, a, n, r) & fol_value(T, r, v)))) &
+      (x in S.predicates implies
+        ((t = fol_atom(x, a) & fol_sequence(a, n) & fol_value(M.predicate_values, x, T) &
+          fol_semantic_args(M.domain, E, U, i, d, g, b, a, n, r) & r in T) iff
+         (t = fol_atom(x, a) & fol_sequence(a, n) & fol_value(H.predicate_values, x, T) &
+          fol_semantic_args(H.domain, E, U, i, d, g, b, a, n, r) & r in T)))
+  by DefReductDef, DefReductLookup;
