@@ -1,0 +1,463 @@
+:: ASSURE-06/v1 (#39). Proof suffix for the assembly in graph_union.md.
+:: Identify the finite witness from #219 by its test on every object.
+theorem PlanFiniteDomainUnion:
+  for A, B being set st fol_finite(A) & fol_finite(B)
+  holds lib_union(A, B, trc_union(A, B))
+proof
+  let A, B be set;
+  assume Input: fol_finite(A) & fol_finite(B);
+  Members: (fol_set_members(B))
+  proof
+    thus thesis by Input, FolFiniteDef;
+  end;
+  Listing: (ex F, m being set st F in lib_row_singleton(F) &
+    m in pilot_members(m, m) & fol_sequence(F, m) & inc_image(F, m, B))
+  proof
+    thus thesis by Input, FolFiniteDef, LibRowSingletonDef, PilotMembersDef, IncImageDef, IncListedDef;
+  end;
+  Each: (for F being set st F in lib_row_singleton(F) holds
+    for m being set st m in pilot_members(m, m) holds
+      (fol_sequence(F, m) & inc_image(F, m, B)) implies lib_union(A, B, trc_union(A, B)))
+  proof
+    let F be set;
+    assume GraphGuard: F in lib_row_singleton(F);
+    let m be set;
+    assume LengthGuard: m in pilot_members(m, m);
+    assume List: fol_sequence(F, m) & inc_image(F, m, B);
+    Source: (inc_source(F, m, B))
+    proof
+      thus thesis by Members, List, IncSourceDef;
+    end;
+    Apply: ((fol_finite(A) & fol_finite(B) & inc_source(F, m, B))
+      implies lib_union(A, B, union_prefix(A, B, F, m)))
+    proof
+      thus thesis by PlanUnionAtLength;
+    end;
+    Contract: lib_union(A, B, union_prefix(A, B, F, m))
+    proof
+      thus thesis by Input, Source, Apply;
+    end;
+    Same: (for p being object holds (p in union_prefix(A, B, F, m) iff p in trc_union(A, B)))
+    proof
+      let p be object;
+      Left: (p in union_prefix(A, B, F, m) iff p in A or p in B)
+      proof
+        thus thesis by Contract, LibUnionDef;
+      end;
+      Right: (p in trc_union(A, B) iff p in A or p in B)
+      proof
+        thus thesis by TrcUnionDef;
+      end;
+      thus thesis by Left, Right;
+    end;
+    Equal: (union_prefix(A, B, F, m) = trc_union(A, B))
+    proof
+      thus thesis by Same;
+    end;
+    Witness: (ex D being set st D = trc_union(A, B) & lib_union(A, B, D))
+    proof
+      take union_prefix(A, B, F, m);
+      thus thesis by Equal, Contract;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Listing, Each;
+end;
+
+:: Use this once for each side. Expanding the key bound preserves
+:: row shape. Expanding the row set preserves coverage of the old keys.
+theorem PlanUnionSide:
+  for R, A, T, D being set st fol_graph(R, A) & fol_subset(A, D) & fol_subset(R, T)
+  holds ec_rows(R, D) & ec_total(T, A)
+proof
+  let R, A, T, D be set;
+  assume Input: fol_graph(R, A) & fol_subset(A, D) & fol_subset(R, T);
+  Graph: fol_graph(R, A)
+  proof
+    thus thesis by Input;
+  end;
+  Keys: (for x being object st x in A holds x in D)
+  proof
+    thus thesis by Input, FolSubsetDef;
+  end;
+  Rows: fol_subset(R, T)
+  proof
+    thus thesis by Input;
+  end;
+  Shape: (for p being object st p in R holds ec_located(p, D))
+  proof
+    let p be object;
+    assume Row: p in R;
+    Found: (ex x, y being set st x in A & y in lib_row_singleton(y) & p = fol_pair(x, y))
+    proof
+      thus thesis by Graph, Row, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for x being set st x in A holds for y being set st y in lib_row_singleton(y)
+      holds p = fol_pair(x, y) implies ec_located(p, D))
+    proof
+      let x be set;
+      assume Key: x in A;
+      let y be set;
+      assume Guard: y in lib_row_singleton(y);
+      assume Pair: p = fol_pair(x, y);
+      Bound: (x in D)
+      proof
+        thus thesis by Keys, Key;
+      end;
+      Witness: (ex i, v being set st i in D & v in {i, v} & p = fol_pair(i, v))
+      proof
+        take x, y;
+        thus thesis by Bound, Pair;
+      end;
+      thus thesis by Witness, EcLocatedDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Covered: (for x being set st x in A holds ex y being set st fol_value(T, x, y))
+  proof
+    let x be set;
+    assume Key: x in A;
+    Found: (ex y being set st y in lib_row_singleton(y) & fol_value(R, x, y))
+    proof
+      thus thesis by Graph, Key, FolGraphDef, LibRowSingletonDef;
+    end;
+    Each: (for y being set st y in lib_row_singleton(y) holds
+      fol_value(R, x, y) implies ec_defined(T, x))
+    proof
+      let y be set;
+      assume Guard: y in lib_row_singleton(y);
+      assume Value: fol_value(R, x, y);
+      Keep: ((fol_subset(R, T) & fol_value(R, x, y)) implies fol_value(T, x, y))
+      proof
+        thus thesis by EcValueIncluded;
+      end;
+      Hit: (ex v being set st fol_value(T, x, v))
+      proof
+        take y;
+        thus thesis by Rows, Value, Keep;
+      end;
+      thus thesis by Hit, EcDefinedDef;
+    end;
+    Total: ec_defined(T, x)
+    proof
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Total, EcDefinedDef;
+  end;
+  thus thesis by Shape, Covered, EcRowsDef, EcTotalDef;
+end;
+
+:: Construct the two sets and prove shape and totality. These clauses
+:: are independent of disjointness, even if a key has two values.
+theorem PlanUnionCoverageRows:
+  for R, A, S, B being set st fol_graph(R, A) & fol_graph(S, B)
+  holds ex T, D being set st T = trc_union(R, S) & D = trc_union(A, B) &
+    (for p being object holds (p in T iff p in R or p in S)) &
+    (for i being object holds (i in D iff i in A or i in B)) &
+    fol_set_members(D) & ec_pairs(T, D) & ec_total(T, D) &
+    ((fol_finite(A) & fol_finite(B)) implies lib_union(A, B, D))
+proof
+  let R, A, S, B be set;
+  assume Input: fol_graph(R, A) & fol_graph(S, B);
+  Domain: (for i being object holds (i in trc_union(A, B) iff i in A or i in B))
+  proof
+    thus thesis by TrcUnionDef;
+  end;
+  Rows: (for p being object holds (p in trc_union(R, S) iff p in R or p in S))
+  proof
+    thus thesis by TrcUnionDef;
+  end;
+  Members: fol_set_members(trc_union(A, B))
+  proof
+    thus thesis by FolSetMembersDef;
+  end;
+  KeysA: (for p being object st p in A holds p in trc_union(A, B))
+  proof
+    let p be object;
+    assume Hit: p in A;
+    At: (p in trc_union(A, B) iff p in A or p in B)
+    proof
+      thus thesis by Domain;
+    end;
+    thus thesis by Hit, At;
+  end;
+  KeysB: (for p being object st p in B holds p in trc_union(A, B))
+  proof
+    let p be object;
+    assume Hit: p in B;
+    At: (p in trc_union(A, B) iff p in A or p in B)
+    proof
+      thus thesis by Domain;
+    end;
+    thus thesis by Hit, At;
+  end;
+  RowsR: (for p being object st p in R holds p in trc_union(R, S))
+  proof
+    let p be object;
+    assume Hit: p in R;
+    At: (p in trc_union(R, S) iff p in R or p in S)
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Hit, At;
+  end;
+  RowsS: (for p being object st p in S holds p in trc_union(R, S))
+  proof
+    let p be object;
+    assume Hit: p in S;
+    At: (p in trc_union(R, S) iff p in R or p in S)
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Hit, At;
+  end;
+  Left: (fol_graph(R, A) & fol_subset(A, trc_union(A, B)) & fol_subset(R, trc_union(R, S)))
+  proof
+    thus thesis by Input, KeysA, RowsR, FolSubsetDef;
+  end;
+  Right: (fol_graph(S, B) & fol_subset(B, trc_union(A, B)) & fol_subset(S, trc_union(R, S)))
+  proof
+    thus thesis by Input, KeysB, RowsS, FolSubsetDef;
+  end;
+  First: ((fol_graph(R, A) & fol_subset(A, trc_union(A, B)) & fol_subset(R, trc_union(R, S)))
+    implies ec_rows(R, trc_union(A, B)) & ec_total(trc_union(R, S), A))
+  proof
+    thus thesis by PlanUnionSide;
+  end;
+  Second: ((fol_graph(S, B) & fol_subset(B, trc_union(A, B)) & fol_subset(S, trc_union(R, S)))
+    implies ec_rows(S, trc_union(A, B)) & ec_total(trc_union(R, S), B))
+  proof
+    thus thesis by PlanUnionSide;
+  end;
+  FromLeft: (ec_rows(R, trc_union(A, B)) & ec_total(trc_union(R, S), A))
+  proof
+    thus thesis by Left, First;
+  end;
+  FromRight: (ec_rows(S, trc_union(A, B)) & ec_total(trc_union(R, S), B))
+  proof
+    thus thesis by Right, Second;
+  end;
+  Shape: (for p being object st p in trc_union(R, S) holds ec_located(p, trc_union(A, B)))
+  proof
+    let p be object;
+    assume Hit: p in trc_union(R, S);
+    Split: (p in trc_union(R, S) iff p in R or p in S)
+    proof
+      thus thesis by Rows;
+    end;
+    FromR: (p in R implies ec_located(p, trc_union(A, B)))
+    proof
+      assume Row: p in R;
+      Side: ec_rows(R, trc_union(A, B))
+      proof
+        thus thesis by FromLeft;
+      end;
+      thus thesis by Row, Side, EcRowsDef;
+    end;
+    FromS: (p in S implies ec_located(p, trc_union(A, B)))
+    proof
+      assume Row: p in S;
+      Side: ec_rows(S, trc_union(A, B))
+      proof
+        thus thesis by FromRight;
+      end;
+      thus thesis by Row, Side, EcRowsDef;
+    end;
+    thus thesis by Hit, Split, FromR, FromS;
+  end;
+  Located: ec_rows(trc_union(R, S), trc_union(A, B))
+  proof
+    thus thesis by Shape, EcRowsDef;
+  end;
+  Project: (ec_rows(trc_union(R, S), trc_union(A, B)) implies
+    ec_pairs(trc_union(R, S), trc_union(A, B)))
+  proof
+    thus thesis by EcRowsProject;
+  end;
+  Pairs: ec_pairs(trc_union(R, S), trc_union(A, B))
+  proof
+    thus thesis by Located, Project;
+  end;
+  Covered: (for x being set st x in trc_union(A, B) holds
+    ex y being set st fol_value(trc_union(R, S), x, y))
+  proof
+    let x be set;
+    assume Key: x in trc_union(A, B);
+    Split: (x in trc_union(A, B) iff x in A or x in B)
+    proof
+      thus thesis by Domain;
+    end;
+    FromA: (x in A implies ec_defined(trc_union(R, S), x))
+    proof
+      assume Index: x in A;
+      Side: ec_total(trc_union(R, S), A)
+      proof
+        thus thesis by FromLeft;
+      end;
+      Value: (ex v being set st fol_value(trc_union(R, S), x, v))
+      proof
+        thus thesis by Index, Side, EcTotalDef;
+      end;
+      thus thesis by Value, EcDefinedDef;
+    end;
+    FromB: (x in B implies ec_defined(trc_union(R, S), x))
+    proof
+      assume Index: x in B;
+      Side: ec_total(trc_union(R, S), B)
+      proof
+        thus thesis by FromRight;
+      end;
+      Value: (ex v being set st fol_value(trc_union(R, S), x, v))
+      proof
+        thus thesis by Index, Side, EcTotalDef;
+      end;
+      thus thesis by Value, EcDefinedDef;
+    end;
+    Hit: ec_defined(trc_union(R, S), x)
+    proof
+      thus thesis by Key, Split, FromA, FromB;
+    end;
+    thus thesis by Hit, EcDefinedDef;
+  end;
+  Total: ec_total(trc_union(R, S), trc_union(A, B))
+  proof
+    thus thesis by Covered, EcTotalDef;
+  end;
+  Finite: ((fol_finite(A) & fol_finite(B)) implies lib_union(A, B, trc_union(A, B)))
+  proof
+    thus thesis by PlanFiniteDomainUnion;
+  end;
+  take trc_union(R, S), trc_union(A, B);
+  thus thesis by Rows, Domain, Members, Pairs, Total, Finite;
+end;
+
+:: Projection distributes over union for any two sets of objects.
+:: Each direction keeps the original first coordinate.
+theorem PlanUnionImageProjection:
+  for R, S being set holds
+    ec_image(trc_union(R, S)) = trc_union(ec_image(R), ec_image(S))
+proof
+  let R, S be set;
+  Equal: (for x being object holds
+    (x in ec_image(trc_union(R, S)) iff x in trc_union(ec_image(R), ec_image(S))))
+  proof
+    let x be object;
+    Split: (x in trc_union(ec_image(R), ec_image(S)) iff x in ec_image(R) or x in ec_image(S))
+    proof
+      thus thesis by TrcUnionDef;
+    end;
+    Forward: (x in ec_image(trc_union(R, S)) implies x in ec_image(R) or x in ec_image(S))
+    proof
+      assume Hit: x in ec_image(trc_union(R, S));
+      Found: (ex t being object st t in ec_bits(t, t) & ec_literal(t, x) in trc_union(R, S))
+      proof
+        thus thesis by Hit, EcImageDef, EcBitsDef;
+      end;
+      Each: (for t being object st t in ec_bits(t, t) holds
+        ec_literal(t, x) in trc_union(R, S) implies x in ec_image(R) or x in ec_image(S))
+      proof
+        let t be object;
+        assume Guard: t in ec_bits(t, t);
+        assume Row: ec_literal(t, x) in trc_union(R, S);
+        Law: (for p being object holds (p in trc_union(R, S) iff p in R or p in S))
+        proof
+          thus thesis by TrcUnionDef;
+        end;
+        At: (ec_literal(t, x) in trc_union(R, S) iff ec_literal(t, x) in R or ec_literal(t, x) in S)
+        proof
+          thus thesis by Law;
+        end;
+        Left: (ec_literal(t, x) in R implies x in ec_image(R))
+        proof
+          assume First: ec_literal(t, x) in R;
+          Witness: (ex i being object st ec_literal(i, x) in R)
+          proof
+            take t;
+            thus thesis by First;
+          end;
+          thus thesis by Witness, EcImageDef;
+        end;
+        Right: (ec_literal(t, x) in S implies x in ec_image(S))
+        proof
+          assume Second: ec_literal(t, x) in S;
+          Witness: (ex i being object st ec_literal(i, x) in S)
+          proof
+            take t;
+            thus thesis by Second;
+          end;
+          thus thesis by Witness, EcImageDef;
+        end;
+        thus thesis by Row, At, Left, Right;
+      end;
+      thus thesis by Found, Each;
+    end;
+    FromR: (x in ec_image(R) implies x in ec_image(trc_union(R, S)))
+    proof
+      assume Hit: x in ec_image(R);
+      Found: (ex t being object st t in ec_bits(t, t) & ec_literal(t, x) in R)
+      proof
+        thus thesis by Hit, EcImageDef, EcBitsDef;
+      end;
+      Each: (for t being object st t in ec_bits(t, t) holds
+        ec_literal(t, x) in R implies x in ec_image(trc_union(R, S)))
+      proof
+        let t be object;
+        assume Guard: t in ec_bits(t, t);
+        assume Row: ec_literal(t, x) in R;
+        Law: (for p being object holds (p in trc_union(R, S) iff p in R or p in S))
+        proof
+          thus thesis by TrcUnionDef;
+        end;
+        At: (ec_literal(t, x) in trc_union(R, S) iff ec_literal(t, x) in R or ec_literal(t, x) in S)
+        proof
+          thus thesis by Law;
+        end;
+        Witness: (ex i being object st ec_literal(i, x) in trc_union(R, S))
+        proof
+          take t;
+          thus thesis by Row, At;
+        end;
+        thus thesis by Witness, EcImageDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    FromS: (x in ec_image(S) implies x in ec_image(trc_union(R, S)))
+    proof
+      assume Hit: x in ec_image(S);
+      Found: (ex t being object st t in ec_bits(t, t) & ec_literal(t, x) in S)
+      proof
+        thus thesis by Hit, EcImageDef, EcBitsDef;
+      end;
+      Each: (for t being object st t in ec_bits(t, t) holds
+        ec_literal(t, x) in S implies x in ec_image(trc_union(R, S)))
+      proof
+        let t be object;
+        assume Guard: t in ec_bits(t, t);
+        assume Row: ec_literal(t, x) in S;
+        Law: (for p being object holds (p in trc_union(R, S) iff p in R or p in S))
+        proof
+          thus thesis by TrcUnionDef;
+        end;
+        At: (ec_literal(t, x) in trc_union(R, S) iff ec_literal(t, x) in R or ec_literal(t, x) in S)
+        proof
+          thus thesis by Law;
+        end;
+        Witness: (ex i being object st ec_literal(i, x) in trc_union(R, S))
+        proof
+          take t;
+          thus thesis by Row, At;
+        end;
+        thus thesis by Witness, EcImageDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Split, Forward, FromR, FromS;
+  end;
+  Result: (ex U being set st U = ec_image(trc_union(R, S)) &
+    U = trc_union(ec_image(R), ec_image(S)))
+  proof
+    take ec_image(trc_union(R, S));
+    thus thesis by Equal;
+  end;
+  thus thesis by Result;
+end;
