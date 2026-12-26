@@ -1,0 +1,1756 @@
+:: ASSURE-06/v1 (#39), SRC-03/v1. Same-entry fragment, see registration_growth.md.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec. No typed step rule.
+
+definition
+  let T, i, s be set;
+  private func RegGapsDef: reg_gaps(T, i, s) -> set means
+    for p being object holds (p in it iff p in s & not p in T &
+      (ex h being set st p = h & i in h));
+end;
+
+theorem RegGapPredecessor:
+  for T, i, s, h being set st fol_natural(s) &
+    h in reg_gaps(T, i, s) holds union_has_previous(h)
+proof
+  let T, i, s, h be set;
+  assume Input: fol_natural(s) & h in reg_gaps(T, i, s);
+  Later: (h in s & i in h)
+  proof
+    thus thesis by Input, RegGapsDef;
+  end;
+  Impossible: (h = fol_zero implies i in fol_zero)
+  proof
+    thus thesis by Later;
+  end;
+  Nonzero: (h <> fol_zero)
+  proof
+    thus thesis by Impossible, FolZeroDef;
+  end;
+  Inherit: ((fol_natural(s) & h in s) implies fol_natural(h))
+  proof
+    thus thesis by PlanNaturalMember;
+  end;
+  Natural: (fol_natural(h))
+  proof
+    thus thesis by Input, Later, Inherit;
+  end;
+  Predecessor: (for n being set st fol_natural(n) & n <> fol_zero holds
+    ex j being set st j in n & fol_successor(j, n))
+  proof
+    thus thesis by PlanNaturalPredecessor;
+  end;
+  Rule: (fol_natural(h) & ((fol_natural(h) & h <> fol_zero) implies union_has_previous(h)))
+  proof
+    thus thesis by Natural, Predecessor, UnionHasPreviousDef;
+  end;
+  Result: (ex j being set st j = h & union_has_previous(j))
+  proof
+    take h;
+    thus thesis by Rule, Nonzero;
+  end;
+  thus thesis by Result;
+end;
+
+:: Equality would follow if no set in the larger state were new.
+definition
+  let A, B be set;
+  private pred RegGainDef: reg_gain(A, B) means
+    ex a being set st a in B & not a in A;
+end;
+
+theorem RegStrictGain:
+  for A, B being set st fol_subset(A, B) & A <> B & fol_set_members(B)
+  holds ex a being set st a in B & not a in A
+proof
+  let A, B be set;
+  assume Input: fol_subset(A, B) & A <> B & fol_set_members(B);
+  Members: (fol_set_members(B))
+  proof
+    thus thesis by Input;
+  end;
+  Equal: (not reg_gain(A, B) implies A = B)
+  proof
+    assume None: not reg_gain(A, B);
+    Each: (for a being set st a in B holds a in A)
+    proof
+      let a be set;
+      assume New: a in B;
+      Missing: (not a in A implies reg_gain(A, B))
+      proof
+        assume Absent: not a in A;
+        Found: (ex x being set st x in B & not x in A)
+        proof
+          take a;
+          thus thesis by New, Absent;
+        end;
+        thus thesis by Found, RegGainDef;
+      end;
+      thus thesis by Missing, None;
+    end;
+    Same: (for p being object holds (p in A iff p in B))
+    proof
+      let p be object;
+      Forward: (p in A implies p in B)
+      proof
+        thus thesis by Input, FolSubsetDef;
+      end;
+      Back: (p in B implies p in A)
+      proof
+        assume InB: p in B;
+        Fact: (ex a being set st p = a & a in B)
+        proof
+          thus thesis by Members, InB, FolSetMembersDef;
+        end;
+        thus thesis by Fact, Each;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    thus thesis by Same;
+  end;
+  Gain: (reg_gain(A, B))
+  proof
+    thus thesis by Input, Equal;
+  end;
+  thus thesis by Gain, RegGainDef;
+end;
+
+:: At the least missing key, its predecessor still belongs to T.
+definition
+  let T, k, s be set;
+  private pred RegExitDef: reg_exit(T, k, s) means
+    ex j, h being set st j in k & h in s & fol_successor(j, h) & j in T & not h in T;
+end;
+
+definition
+  let T, i, s, h be set;
+  private pred RegFirstDef: reg_first(T, i, s, h) means
+    h in reg_gaps(T, i, s) & pilot_least_in(reg_gaps(T, i, s), h);
+end;
+
+theorem RegLeastGapEdge:
+  for T, i, k, s, h, j being set st fol_successor(k, s) & i in T &
+    reg_first(T, i, s, h) &
+    j in h & fol_successor(j, h) holds reg_exit(T, k, s)
+proof
+  let T, i, k, s, h, j be set;
+  assume Input: fol_successor(k, s) & i in T & reg_first(T, i, s, h) & j in h & fol_successor(j, h);
+  Gap: (h in reg_gaps(T, i, s))
+  proof
+    thus thesis by Input, RegFirstDef;
+  end;
+  Missing: (h in s & not h in T & i in h)
+  proof
+    thus thesis by Gap, RegGapsDef;
+  end;
+  Range: (fol_successor(k, s) & h in s & pilot_least_in(reg_gaps(T, i, s), h) & j in h)
+  proof
+    thus thesis by Input, Missing, RegFirstDef;
+  end;
+  Order: ((fol_successor(k, s) & h in s & pilot_least_in(reg_gaps(T, i, s), h) &
+    j in h) implies j in s & j in k & not j in reg_gaps(T, i, s))
+  proof
+    thus thesis by PlanUnionEarlier;
+  end;
+  Fold: (ex r being set st r = j &
+    ((fol_successor(k, s) & h in s & pilot_least_in(reg_gaps(T, i, s), h) & r in h)
+      implies union_prior(r, s, k, reg_gaps(T, i, s))))
+  proof
+    take j;
+    thus thesis by Order, UnionPriorDef;
+  end;
+  Previous: (union_prior(j, s, k, reg_gaps(T, i, s)))
+  proof
+    thus thesis by Range, Fold;
+  end;
+  Inside: (j in s & j in k & not j in reg_gaps(T, i, s))
+  proof
+    thus thesis by Previous, UnionPriorDef;
+  end;
+  Next: (fol_successor(j, h))
+  proof
+    thus thesis by Input;
+  end;
+  Law: (i in h iff i in j or i = j)
+  proof
+    thus thesis by Next, FolSuccessorDef;
+  end;
+  Same: (i = j implies j in T)
+  proof
+    assume Eq: i = j;
+    thus thesis by Eq, Input;
+  end;
+  Before: (i in j implies j in T)
+  proof
+    assume Later: i in j;
+    Witness: (ex r being set st j = r & i in r)
+    proof
+      take j;
+      thus thesis by Later;
+    end;
+    WouldFail: (not j in T implies j in reg_gaps(T, i, s))
+    proof
+      assume Absent: not j in T;
+      thus thesis by Inside, Absent, Witness, RegGapsDef;
+    end;
+    thus thesis by Inside, WouldFail;
+  end;
+  Present: (j in T)
+  proof
+    thus thesis by Missing, Law, Before, Same;
+  end;
+  Cross: (ex u, v being set st u in k & v in s & fol_successor(u, v) &
+    u in T & not v in T)
+  proof
+    take j, h;
+    thus thesis by Inside, Missing, Next, Present;
+  end;
+  thus thesis by Cross, RegExitDef;
+end;
+
+:: A later omission gives a concrete adjacent exit, including at the endpoint.
+theorem RegMissingEdge:
+  for T, i, k, s, r being set st fol_successor(k, s) & i in T &
+    r in s & i in r & not r in T holds reg_exit(T, k, s)
+proof
+  let T, i, k, s, r be set;
+  assume Input: fol_successor(k, s) & i in T & r in s & i in r & not r in T;
+  Start: (fol_successor(k, s) & i in T)
+  proof
+    thus thesis by Input;
+  end;
+  Ambient: (fol_natural(s))
+  proof
+    thus thesis by Start, FolSuccessorDef;
+  end;
+  Part: (fol_subset(reg_gaps(T, i, s), s))
+  proof
+    thus thesis by RegGapsDef, FolSubsetDef;
+  end;
+  Rep: (ex h being set st r = h & i in h)
+  proof
+    take r;
+    thus thesis by Input;
+  end;
+  Member: (r in reg_gaps(T, i, s))
+  proof
+    thus thesis by Rep, Input, RegGapsDef;
+  end;
+  Impossible: (reg_gaps(T, i, s) = fol_zero implies r in fol_zero)
+  proof
+    thus thesis by Member;
+  end;
+  Nonempty: (reg_gaps(T, i, s) <> fol_zero)
+  proof
+    thus thesis by Impossible, FolZeroDef;
+  end;
+  First: ((fol_natural(s) & fol_subset(reg_gaps(T, i, s), s) &
+    reg_gaps(T, i, s) <> fol_zero) implies lib_inhabited(union_minima(reg_gaps(T, i, s))))
+  proof
+    thus thesis by PlanUnionFirst;
+  end;
+  Minimum: (lib_inhabited(union_minima(reg_gaps(T, i, s))))
+  proof
+    thus thesis by Ambient, Part, Nonempty, First;
+  end;
+  Each: (for h being set st h in union_minima(reg_gaps(T, i, s)) holds reg_exit(T, k, s))
+  proof
+    let h be set;
+    assume Least: h in union_minima(reg_gaps(T, i, s));
+    Small: (reg_first(T, i, s, h))
+    proof
+      thus thesis by Least, UnionMinimaDef, PilotLeastInDef, RegFirstDef;
+    end;
+    Gap: (h in reg_gaps(T, i, s))
+    proof
+      thus thesis by Small, RegFirstDef;
+    end;
+    Apply: ((fol_natural(s) & h in reg_gaps(T, i, s)) implies union_has_previous(h))
+    proof
+      thus thesis by RegGapPredecessor;
+    end;
+    Found: (union_has_previous(h))
+    proof
+      thus thesis by Ambient, Gap, Apply;
+    end;
+    Earlier: (for j being set st j in h holds fol_successor(j, h) implies reg_exit(T, k, s))
+    proof
+      let j be set;
+      assume Key: j in h;
+      assume Next: fol_successor(j, h);
+      Fold: ((fol_successor(k, s) & i in T & reg_first(T, i, s, h) &
+        j in h & fol_successor(j, h)) implies reg_exit(T, k, s))
+      proof
+        thus thesis by RegLeastGapEdge;
+      end;
+      thus thesis by Start, Small, Key, Next, Fold;
+    end;
+    thus thesis by Found, Earlier, UnionHasPreviousDef;
+  end;
+  thus thesis by Minimum, Each, LibInhabitedDef;
+end;
+
+:: Track an arbitrary object, so persistence will give object-level inclusion.
+definition
+  let D, s be set;
+  let x be object;
+  private func RegHitsDef: reg_hits(D, s, x) -> set means
+    for p being object holds (p in it iff p in s &
+      (ex j being set st p = j & (for C being set st fol_value(D, j, C) holds x in C)));
+end;
+
+theorem RegHitAt:
+  for D, s, j, B being set holds for x being object st
+    fol_sequence(D, s) & fol_value(D, j, B) holds (j in reg_hits(D, s, x) iff x in B)
+proof
+  let D, s, j, B be set;
+  let x be object;
+  assume Input: fol_sequence(D, s) & fol_value(D, j, B);
+  Graph: (fol_graph(D, s))
+  proof
+    thus thesis by Input, FolSequenceDef;
+  end;
+  Lookup: (fol_graph(D, s) implies (fol_value(D, j, B) implies j in s) &
+    ((fol_value(D, j, B) & fol_value(D, j, B)) implies B = B))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Key: (j in s)
+  proof
+    thus thesis by Graph, Input, Lookup;
+  end;
+  Forward: (j in reg_hits(D, s, x) implies x in B)
+  proof
+    assume Hit: j in reg_hits(D, s, x);
+    Law: (j in s & (fol_value(D, j, B) implies x in B))
+    proof
+      thus thesis by Hit, RegHitsDef;
+    end;
+    thus thesis by Law, Input;
+  end;
+  Back: (x in B implies j in reg_hits(D, s, x))
+  proof
+    assume Member: x in B;
+    All: (for C being set st fol_value(D, j, C) holds x in C)
+    proof
+      let C be set;
+      assume Row: fol_value(D, j, C);
+      Same: (C = B)
+      proof
+        thus thesis by Graph, Input, Key, Row, FolGraphDef;
+      end;
+      thus thesis by Same, Member;
+    end;
+    Row: (ex i being set st j = i & (for C being set st fol_value(D, i, C) holds x in C))
+    proof
+      take j;
+      thus thesis by All;
+    end;
+    thus thesis by Key, Row, RegHitsDef;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+:: The existential groups the same successor and reads as TypTraceDef.
+definition
+  let D, j, h, B, C be set;
+  private pred RegRiseDef: reg_rise(D, j, h, B, C) means
+    fol_successor(j, h) & fol_value(D, j, B) & fol_value(D, h, C) & fol_subset(B, C);
+end;
+
+definition
+  let D, j be set;
+  private pred RegEdgeDef: reg_edge(D, j) means
+    ex h, B, C being set st reg_rise(D, j, h, B, C);
+end;
+
+definition
+  let D, k, s be set;
+  private pred RegChainDef: reg_chain(D, k, s) means
+    fol_successor(k, s) & fol_sequence(D, s) &
+    (for j being set st j in k holds reg_edge(D, j));
+end;
+
+theorem RegHitNext:
+  for D, s, j, r being set holds for x being object st
+    fol_sequence(D, s) & reg_edge(D, j) & fol_successor(j, r) &
+    j in reg_hits(D, s, x) holds r in reg_hits(D, s, x)
+proof
+  let D, s, j, r be set;
+  let x be object;
+  assume Input: fol_sequence(D, s) & reg_edge(D, j) & fol_successor(j, r) &
+    j in reg_hits(D, s, x);
+  Edge: (reg_edge(D, j))
+  proof
+    thus thesis by Input;
+  end;
+  Found: (ex h, B, C being set st h in lib_row_singleton(h) & B in pilot_members(B, B) &
+    C in pilot_succ(C) & reg_rise(D, j, h, B, C))
+  proof
+    thus thesis by Edge, RegEdgeDef, LibRowSingletonDef, PilotMembersDef, PilotSuccDef;
+  end;
+  Each: (for h being set st h in lib_row_singleton(h) holds
+    for B being set st B in pilot_members(B, B) holds
+    for C being set st C in pilot_succ(C) holds
+      reg_rise(D, j, h, B, C) implies r in reg_hits(D, s, x))
+  proof
+    let h be set;
+    assume Index: h in lib_row_singleton(h);
+    let B be set;
+    assume Old: B in pilot_members(B, B);
+    let C be set;
+    assume New: C in pilot_succ(C);
+    assume Row: reg_rise(D, j, h, B, C);
+    Values: (fol_value(D, j, B) & fol_value(D, h, C))
+    proof
+      thus thesis by Row, RegRiseDef;
+    end;
+    Left: ((fol_sequence(D, s) & fol_value(D, j, B)) implies
+      (j in reg_hits(D, s, x) iff x in B))
+    proof
+      thus thesis by RegHitAt;
+    end;
+    Right: ((fol_sequence(D, s) & fol_value(D, h, C)) implies
+      (h in reg_hits(D, s, x) iff x in C))
+    proof
+      thus thesis by RegHitAt;
+    end;
+    Prior: (fol_sequence(D, s) & j in reg_hits(D, s, x))
+    proof
+      thus thesis by Input;
+    end;
+    Present: (x in B)
+    proof
+      thus thesis by Prior, Left, Values;
+    end;
+    After: (x in C)
+    proof
+      thus thesis by Present, Row, RegRiseDef, FolSubsetDef;
+    end;
+    Hit: (h in reg_hits(D, s, x))
+    proof
+      thus thesis by Prior, Values, Right, After;
+    end;
+    Both: (fol_successor(j, h) & fol_successor(j, r))
+    proof
+      thus thesis by Input, Row, RegRiseDef;
+    end;
+    Unique: ((fol_successor(j, h) & fol_successor(j, r)) implies h = r)
+    proof
+      thus thesis by PlanSuccessorUnique;
+    end;
+    Same: (ex u being set st u = h & u = r)
+    proof
+      take h;
+      thus thesis by Both, Unique;
+    end;
+    thus thesis by Hit, Same;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem RegHitLater:
+  for D, k, s, i, r being set holds for x being object st reg_chain(D, k, s) &
+    i in reg_hits(D, s, x) & r in s & i in r holds r in reg_hits(D, s, x)
+proof
+  let D, k, s, i, r be set;
+  let x be object;
+  assume Input: reg_chain(D, k, s) & i in reg_hits(D, s, x) & r in s & i in r;
+  Chain: (reg_chain(D, k, s))
+  proof
+    thus thesis by Input;
+  end;
+  Range: (fol_successor(k, s) & i in reg_hits(D, s, x) & r in s & i in r)
+  proof
+    thus thesis by Input, RegChainDef;
+  end;
+  Rule: ((fol_successor(k, s) & i in reg_hits(D, s, x) & r in s & i in r &
+    not r in reg_hits(D, s, x)) implies reg_exit(reg_hits(D, s, x), k, s))
+  proof
+    thus thesis by RegMissingEdge;
+  end;
+  Missing: (not r in reg_hits(D, s, x) implies reg_exit(reg_hits(D, s, x), k, s))
+  proof
+    thus thesis by Range, Rule;
+  end;
+  Each: (for j being set st j in k holds for h being set st h in s holds
+    (fol_successor(j, h) & j in reg_hits(D, s, x) & not h in reg_hits(D, s, x))
+      implies r in reg_hits(D, s, x))
+  proof
+    let j be set;
+    assume Key: j in k;
+    let h be set;
+    assume Target: h in s;
+    assume Lost: fol_successor(j, h) & j in reg_hits(D, s, x) & not h in reg_hits(D, s, x);
+    Data: (fol_sequence(D, s) & reg_edge(D, j))
+    proof
+      thus thesis by Key, Chain, RegChainDef;
+    end;
+    Step: ((fol_sequence(D, s) & reg_edge(D, j) & fol_successor(j, h) &
+      j in reg_hits(D, s, x)) implies h in reg_hits(D, s, x))
+    proof
+      thus thesis by RegHitNext;
+    end;
+    Result: (ex u being set st u = h & u in reg_hits(D, s, x))
+    proof
+      take h;
+      thus thesis by Data, Lost, Step;
+    end;
+    thus thesis by Result, Lost;
+  end;
+  Exit: (reg_exit(reg_hits(D, s, x), k, s) implies r in reg_hits(D, s, x))
+  proof
+    assume Cross: reg_exit(reg_hits(D, s, x), k, s);
+    thus thesis by Cross, Each, RegExitDef;
+  end;
+  thus thesis by Missing, Exit;
+end;
+
+theorem RegReadKey:
+  for D, s, j, B being set st fol_sequence(D, s) & fol_value(D, j, B) holds j in s
+proof
+  let D, s, j, B be set;
+  assume Input: fol_sequence(D, s) & fol_value(D, j, B);
+  Lookup: (fol_graph(D, s) implies (fol_value(D, j, B) implies j in s) &
+    ((fol_value(D, j, B) & fol_value(D, j, B)) implies B = B))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Key: (ex i being set st j = i & i in s)
+  proof
+    take j;
+    thus thesis by Input, FolSequenceDef, Lookup;
+  end;
+  thus thesis by Key;
+end;
+
+theorem RegAllPrefixInclusion:
+  for D, k, s, i, r, A, B being set st reg_chain(D, k, s) &
+    fol_value(D, i, A) & fol_value(D, r, B) & (i in r or i = r) holds fol_subset(A, B)
+proof
+  let D, k, s, i, r, A, B be set;
+  assume Input: reg_chain(D, k, s) & fol_value(D, i, A) &
+    fol_value(D, r, B) & (i in r or i = r);
+  Chain: (reg_chain(D, k, s))
+  proof
+    thus thesis by Input;
+  end;
+  Reads: (fol_sequence(D, s) & fol_value(D, i, A) & fol_value(D, r, B))
+  proof
+    thus thesis by Chain, Input, RegChainDef;
+  end;
+  Key: ((fol_sequence(D, s) & fol_value(D, r, B)) implies r in s)
+  proof
+    thus thesis by RegReadKey;
+  end;
+  Bound: (r in s)
+  proof
+    thus thesis by Key, Reads;
+  end;
+  Order: (i in r or i = r)
+  proof
+    thus thesis by Input;
+  end;
+  Included: (for x being object st x in A holds x in B)
+  proof
+    let x be object;
+    assume Member: x in A;
+    Left: ((fol_sequence(D, s) & fol_value(D, i, A)) implies
+      (i in reg_hits(D, s, x) iff x in A))
+    proof
+      thus thesis by RegHitAt;
+    end;
+    Right: ((fol_sequence(D, s) & fol_value(D, r, B)) implies
+      (r in reg_hits(D, s, x) iff x in B))
+    proof
+      thus thesis by RegHitAt;
+    end;
+    Start: (i in reg_hits(D, s, x))
+    proof
+      thus thesis by Reads, Left, Member;
+    end;
+    Same: (i = r implies r in reg_hits(D, s, x))
+    proof
+      thus thesis by Start;
+    end;
+    Later: ((reg_chain(D, k, s) & i in reg_hits(D, s, x) & r in s & i in r)
+      implies r in reg_hits(D, s, x))
+    proof
+      thus thesis by RegHitLater;
+    end;
+    Final: (ex j being set st j = r & j in reg_hits(D, s, x))
+    proof
+      take r;
+      thus thesis by Chain, Start, Bound, Order, Same, Later;
+    end;
+    thus thesis by Final, Reads, Right;
+  end;
+  thus thesis by Included, FolSubsetDef;
+end;
+
+:: Any actual row lies between the two boundary reads.
+theorem RegBetween:
+  for D, z, r, k, s, F, H, B being set st z = fol_zero & reg_chain(D, k, s) &
+    fol_value(D, z, F) & fol_value(D, k, H) & fol_value(D, r, B)
+  holds fol_subset(F, B) & fol_subset(B, H)
+proof
+  let D, z, r, k, s, F, H, B be set;
+  assume Input: z = fol_zero & reg_chain(D, k, s) & fol_value(D, z, F) &
+    fol_value(D, k, H) & fol_value(D, r, B);
+  Chain: (reg_chain(D, k, s))
+  proof
+    thus thesis by Input;
+  end;
+  Length: (fol_sequence(D, s) & fol_successor(k, s))
+  proof
+    thus thesis by Chain, RegChainDef;
+  end;
+  Reads: (fol_value(D, z, F) & fol_value(D, r, B))
+  proof
+    thus thesis by Input;
+  end;
+  Zero: ((fol_sequence(D, s) & fol_value(D, z, F)) implies z in s)
+  proof
+    thus thesis by RegReadKey;
+  end;
+  Key: ((fol_sequence(D, s) & fol_value(D, r, B)) implies r in s)
+  proof
+    thus thesis by RegReadKey;
+  end;
+  Both: (z in s & r in s)
+  proof
+    thus thesis by Reads, Length, Zero, Key;
+  end;
+  Natural: (fol_natural(s))
+  proof
+    thus thesis by Length, FolSequenceDef;
+  end;
+  Compare: (fol_transitive(s) & ((z in s & r in s) implies
+    z in r or z = r or r in z))
+  proof
+    thus thesis by Natural, FolNaturalDef;
+  end;
+  Empty: (r in z implies r in fol_zero)
+  proof
+    assume Earlier: r in z;
+    thus thesis by Earlier, Input;
+  end;
+  Absent: (not r in z)
+  proof
+    thus thesis by Empty, FolZeroDef;
+  end;
+  First: (z in r or z = r)
+  proof
+    thus thesis by Both, Compare, Absent;
+  end;
+  Cut: (r in s iff r in k or r = k)
+  proof
+    thus thesis by Length, FolSuccessorDef;
+  end;
+  Last: (r in k or r = k)
+  proof
+    thus thesis by Both, Cut;
+  end;
+  Left: ((reg_chain(D, k, s) & fol_value(D, z, F) &
+    fol_value(D, r, B) & (z in r or z = r)) implies fol_subset(F, B))
+  proof
+    thus thesis by RegAllPrefixInclusion;
+  end;
+  Lower: (fol_subset(F, B))
+  proof
+    thus thesis by Chain, Reads, Left, First;
+  end;
+  Right: ((reg_chain(D, k, s) & fol_value(D, r, B) &
+    fol_value(D, k, H) & (r in k or r = k)) implies fol_subset(B, H))
+  proof
+    thus thesis by RegAllPrefixInclusion;
+  end;
+  Rows: (fol_value(D, r, B) & fol_value(D, k, H))
+  proof
+    thus thesis by Input;
+  end;
+  Upper: (ex C being set st C = H & fol_subset(B, C))
+  proof
+    take H;
+    thus thesis by Chain, Rows, Right, Last;
+  end;
+  thus thesis by Lower, Upper;
+end;
+
+:: The middle clause of TypGrowthDef, before selection.
+definition
+  let D, i, a be set;
+  private pred RegNewDef: reg_new(D, i, a) means
+    ex j, F, H being set st fol_successor(i, j) & fol_value(D, i, F) &
+      fol_value(D, j, H) & a in H & not a in F;
+end;
+
+definition
+  let D, i be set;
+  private pred RegAvailableDef: reg_available(D, i) means
+    ex a being set st reg_new(D, i, a);
+end;
+
+definition
+  let D, i, j, F, H be set;
+  private pred RegStrictDef: reg_strict(D, i, j, F, H) means
+    reg_rise(D, i, j, F, H) & F <> H & fol_set_members(H);
+end;
+
+theorem RegFreshAt:
+  for D, i, j, F, H being set st reg_strict(D, i, j, F, H)
+  holds reg_available(D, i)
+proof
+  let D, i, j, F, H be set;
+  assume Input: reg_strict(D, i, j, F, H);
+  Data: (fol_subset(F, H) & F <> H & fol_set_members(H))
+  proof
+    thus thesis by Input, RegStrictDef, RegRiseDef;
+  end;
+  Rule: (for A, B being set st fol_subset(A, B) & A <> B & fol_set_members(B)
+    holds ex a being set st a in B & not a in A)
+  proof
+    thus thesis by RegStrictGain;
+  end;
+  At: (fol_subset(F, H) & ((fol_subset(F, H) & F <> H & fol_set_members(H))
+    implies reg_gain(F, H)))
+  proof
+    thus thesis by Data, Rule, RegGainDef;
+  end;
+  Found: (reg_gain(F, H))
+  proof
+    thus thesis by At, Data;
+  end;
+  Each: (for a being set st a in H holds not a in F implies reg_available(D, i))
+  proof
+    let a be set;
+    assume New: a in H;
+    assume Absent: not a in F;
+    Witness: (ex h, B, C being set st fol_successor(i, h) & fol_value(D, i, B) &
+      fol_value(D, h, C) & a in C & not a in B)
+    proof
+      take j, F, H;
+      thus thesis by Input, RegStrictDef, RegRiseDef, New, Absent;
+    end;
+    Choice: (ex x being set st reg_new(D, i, x))
+    proof
+      take a;
+      thus thesis by Witness, RegNewDef;
+    end;
+    thus thesis by Choice, RegAvailableDef;
+  end;
+  thus thesis by Found, Each, RegGainDef;
+end;
+
+definition
+  let D, s, i, a be set;
+  private pred RegEntryDef: reg_entry(D, s, i, a) means
+    i in s & not i in reg_hits(D, s, a) &
+    (ex j being set st j in s & fol_successor(i, j) & j in reg_hits(D, s, a));
+end;
+
+definition
+  let D, i, a, j, F, H be set;
+  private pred RegChangeDef: reg_change(D, i, a, j, F, H) means
+    fol_successor(i, j) & fol_value(D, i, F) & fol_value(D, j, H) & a in H & not a in F;
+end;
+
+theorem RegFreshBoundary:
+  for D, s, i, a being set st fol_sequence(D, s) & reg_new(D, i, a)
+  holds reg_entry(D, s, i, a)
+proof
+  let D, s, i, a be set;
+  assume Input: fol_sequence(D, s) & reg_new(D, i, a);
+  Found: (ex j, F, H being set st j in lib_row_singleton(j) &
+    F in pilot_members(F, F) & H in pilot_succ(H) & reg_change(D, i, a, j, F, H))
+  proof
+    thus thesis by Input, RegNewDef, RegChangeDef, LibRowSingletonDef,
+      PilotMembersDef, PilotSuccDef;
+  end;
+  Each: (for j being set st j in lib_row_singleton(j) holds
+    for F being set st F in pilot_members(F, F) holds
+    for H being set st H in pilot_succ(H) holds
+      reg_change(D, i, a, j, F, H) implies reg_entry(D, s, i, a))
+  proof
+    let j be set;
+    assume Index: j in lib_row_singleton(j);
+    let F be set;
+    assume Old: F in pilot_members(F, F);
+    let H be set;
+    assume New: H in pilot_succ(H);
+    assume Row: reg_change(D, i, a, j, F, H);
+    Reads: (fol_sequence(D, s) & fol_value(D, i, F) & fol_value(D, j, H))
+    proof
+      thus thesis by Input, Row, RegChangeDef;
+    end;
+    Difference: (a in H & not a in F)
+    proof
+      thus thesis by Row, RegChangeDef;
+    end;
+    Left: ((fol_sequence(D, s) & fol_value(D, i, F)) implies
+      (i in reg_hits(D, s, a) iff a in F))
+    proof
+      thus thesis by RegHitAt;
+    end;
+    Right: ((fol_sequence(D, s) & fol_value(D, j, H)) implies
+      (j in reg_hits(D, s, a) iff a in H))
+    proof
+      thus thesis by RegHitAt;
+    end;
+    Missing: (not i in reg_hits(D, s, a))
+    proof
+      thus thesis by Reads, Difference, Left;
+    end;
+    Present: (j in reg_hits(D, s, a))
+    proof
+      thus thesis by Reads, Difference, Right;
+    end;
+    Before: ((fol_sequence(D, s) & fol_value(D, i, F)) implies i in s)
+    proof
+      thus thesis by RegReadKey;
+    end;
+    After: ((fol_sequence(D, s) & fol_value(D, j, H)) implies j in s)
+    proof
+      thus thesis by RegReadKey;
+    end;
+    Keys: (i in s & j in s)
+    proof
+      thus thesis by Reads, Before, After;
+    end;
+    Witness: (ex h being set st h in s & fol_successor(i, h) & h in reg_hits(D, s, a))
+    proof
+      take j;
+      thus thesis by Keys, Row, RegChangeDef, Present;
+    end;
+    thus thesis by Keys, Missing, Witness, RegEntryDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Once new, a is present at every later key, even the immediate successor.
+theorem RegFreshPersists:
+  for D, k, s, i, r, a being set st reg_chain(D, k, s) & reg_new(D, i, a) &
+    r in s & i in r holds r in reg_hits(D, s, a)
+proof
+  let D, k, s, i, r, a be set;
+  assume Input: reg_chain(D, k, s) & reg_new(D, i, a) & r in s & i in r;
+  Chain: (reg_chain(D, k, s))
+  proof
+    thus thesis by Input;
+  end;
+  Data: (fol_sequence(D, s) & reg_new(D, i, a))
+  proof
+    thus thesis by Input, RegChainDef;
+  end;
+  Apply: ((fol_sequence(D, s) & reg_new(D, i, a)) implies reg_entry(D, s, i, a))
+  proof
+    thus thesis by RegFreshBoundary;
+  end;
+  Entry: (reg_entry(D, s, i, a))
+  proof
+    thus thesis by Data, Apply;
+  end;
+  Natural: (fol_natural(s))
+  proof
+    thus thesis by Data, FolSequenceDef;
+  end;
+  Key: (r in s & i in r)
+  proof
+    thus thesis by Input;
+  end;
+  Strict: (fol_transitive(r) & not r in r)
+  proof
+    thus thesis by Key, Natural, FolNaturalDef;
+  end;
+  Part: (fol_subset(i, r))
+  proof
+    thus thesis by Strict, Key, FolTransitiveDef;
+  end;
+  Cycle: (r in i implies r in r)
+  proof
+    assume Back: r in i;
+    thus thesis by Back, Part, FolSubsetDef;
+  end;
+  Equal: (r = i implies r in r)
+  proof
+    thus thesis by Key;
+  end;
+  Smaller: (not r in i & r <> i)
+  proof
+    thus thesis by Strict, Cycle, Equal;
+  end;
+  Each: (for j being set st j in s holds
+    (fol_successor(i, j) & j in reg_hits(D, s, a)) implies r in reg_hits(D, s, a))
+  proof
+    let j be set;
+    assume Bound: j in s;
+    assume Hit: fol_successor(i, j) & j in reg_hits(D, s, a);
+    Law: (r in j iff r in i or r = i)
+    proof
+      thus thesis by Hit, FolSuccessorDef;
+    end;
+    Outside: (not r in j)
+    proof
+      thus thesis by Law, Smaller;
+    end;
+    Compare: (fol_transitive(s) & ((r in s & j in s) implies r in j or r = j or j in r))
+    proof
+      thus thesis by Natural, FolNaturalDef;
+    end;
+    Both: (r in s & j in s)
+    proof
+      thus thesis by Key, Bound;
+    end;
+    Order: (r = j or j in r)
+    proof
+      thus thesis by Both, Compare, Outside;
+    end;
+    Same: (r = j implies r in reg_hits(D, s, a))
+    proof
+      thus thesis by Hit;
+    end;
+    Later: ((reg_chain(D, k, s) & j in reg_hits(D, s, a) & r in s & j in r)
+      implies r in reg_hits(D, s, a))
+    proof
+      thus thesis by RegHitLater;
+    end;
+    Source: (reg_chain(D, k, s) & j in reg_hits(D, s, a) & r in s)
+    proof
+      thus thesis by Chain, Hit, Key;
+    end;
+    Result: (ex h being set st h = r & h in reg_hits(D, s, a))
+    proof
+      take r;
+      thus thesis by Source, Order, Same, Later;
+    end;
+    thus thesis by Result;
+  end;
+  Found: (ex j being set st j in s & fol_successor(i, j) & j in reg_hits(D, s, a))
+  proof
+    thus thesis by Entry, RegEntryDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem RegFreshUniqueIndex:
+  for D, k, s, i, r, a being set st reg_chain(D, k, s) &
+    reg_new(D, i, a) & reg_new(D, r, a) holds i = r
+proof
+  let D, k, s, i, r, a be set;
+  assume Input: reg_chain(D, k, s) & reg_new(D, i, a) & reg_new(D, r, a);
+  Seq: (fol_sequence(D, s))
+  proof
+    thus thesis by Input, RegChainDef;
+  end;
+  Left: ((fol_sequence(D, s) & reg_new(D, i, a)) implies reg_entry(D, s, i, a))
+  proof
+    thus thesis by RegFreshBoundary;
+  end;
+  Right: ((fol_sequence(D, s) & reg_new(D, r, a)) implies reg_entry(D, s, r, a))
+  proof
+    thus thesis by RegFreshBoundary;
+  end;
+  Entries: (reg_entry(D, s, i, a) & reg_entry(D, s, r, a))
+  proof
+    thus thesis by Input, Seq, Left, Right;
+  end;
+  Keys: (i in s & r in s)
+  proof
+    thus thesis by Entries, RegEntryDef;
+  end;
+  First: (i in s & not i in reg_hits(D, s, a))
+  proof
+    thus thesis by Entries, RegEntryDef;
+  end;
+  Second: (r in s & not r in reg_hits(D, s, a))
+  proof
+    thus thesis by Entries, RegEntryDef;
+  end;
+  Forward: ((reg_chain(D, k, s) & reg_new(D, i, a) & r in s & i in r)
+    implies r in reg_hits(D, s, a))
+  proof
+    thus thesis by RegFreshPersists;
+  end;
+  Backward: ((reg_chain(D, k, s) & reg_new(D, r, a) & i in s & r in i)
+    implies i in reg_hits(D, s, a))
+  proof
+    thus thesis by RegFreshPersists;
+  end;
+  NotBefore: (not i in r)
+  proof
+    thus thesis by Input, Forward, Second;
+  end;
+  NotAfter: (not r in i)
+  proof
+    thus thesis by Input, Backward, First;
+  end;
+  Compare: (fol_transitive(s) & ((i in s & r in s) implies i in r or i = r or r in i))
+  proof
+    thus thesis by Seq, FolSequenceDef, FolNaturalDef;
+  end;
+  Result: (ex j being set st i = j & j = r)
+  proof
+    take i;
+    thus thesis by Compare, Keys, NotBefore, NotAfter;
+  end;
+  thus thesis by Result;
+end;
+
+:: A strict list of adjacent inclusions supplies both the chain and
+:: pointwise availability. Only the post-state needs set members.
+definition
+  let D, i be set;
+  private pred RegIncreaseDef: reg_increase(D, i) means
+    ex j, F, H being set st reg_strict(D, i, j, F, H);
+end;
+
+definition
+  let D, k, s be set;
+  private pred RegStrictChainDef: reg_strict_chain(D, k, s) means
+    fol_successor(k, s) & fol_sequence(D, s) &
+    (for i being set st i in k holds reg_increase(D, i));
+end;
+
+theorem RegIncreaseData:
+  for D, i being set st reg_increase(D, i) holds reg_edge(D, i) & reg_available(D, i)
+proof
+  let D, i be set;
+  assume Step: reg_increase(D, i);
+  Found: (ex j, F, H being set st j in lib_row_singleton(j) &
+    F in pilot_members(F, F) & H in pilot_succ(H) & reg_strict(D, i, j, F, H))
+  proof
+    thus thesis by Step, RegIncreaseDef, LibRowSingletonDef, PilotMembersDef, PilotSuccDef;
+  end;
+  Each: (for j being set st j in lib_row_singleton(j) holds
+    for F being set st F in pilot_members(F, F) holds
+    for H being set st H in pilot_succ(H) holds
+      reg_strict(D, i, j, F, H) implies reg_edge(D, i) & reg_available(D, i))
+  proof
+    let j be set;
+    assume Index: j in lib_row_singleton(j);
+    let F be set;
+    assume Old: F in pilot_members(F, F);
+    let H be set;
+    assume New: H in pilot_succ(H);
+    assume Row: reg_strict(D, i, j, F, H);
+    Rise: (ex h, B, C being set st reg_rise(D, i, h, B, C))
+    proof
+      take j, F, H;
+      thus thesis by Row, RegStrictDef;
+    end;
+    Apply: (reg_strict(D, i, j, F, H) implies reg_available(D, i))
+    proof
+      thus thesis by RegFreshAt;
+    end;
+    thus thesis by Row, Apply, Rise, RegEdgeDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Construct a finite listing by appending one fresh value at its old length.
+definition
+  let D, n, N be set;
+  private pred RegListDef: reg_list(D, n, N) means
+    fol_sequence(N, n) &
+    (for i, a being set st i in n & fol_value(N, i, a) holds reg_new(D, i, a));
+end;
+
+definition
+  let D, n be set;
+  private pred RegListedDef: reg_listed(D, n) means ex N being set st reg_list(D, n, N);
+end;
+
+theorem RegListAppend:
+  for D, n, m, N, a being set st reg_list(D, n, N) & fol_successor(n, m) &
+    reg_new(D, n, a) holds reg_listed(D, m)
+proof
+  let D, n, m, N, a be set;
+  assume Input: reg_list(D, n, N) & fol_successor(n, m) & reg_new(D, n, a);
+  Old: (fol_sequence(N, n) & fol_successor(n, m))
+  proof
+    thus thesis by Input, RegListDef;
+  end;
+  Push: ((fol_sequence(N, n) & fol_successor(n, m)) implies
+    fol_sequence(pilot_push(N, n, a), m) & fol_value(pilot_push(N, n, a), n, a) &
+    lib_append(N, n, a, pilot_push(N, n, a)))
+  proof
+    thus thesis by RegPushAtSuccessor;
+  end;
+  Extended: (fol_sequence(pilot_push(N, n, a), m) & fol_value(pilot_push(N, n, a), n, a) &
+    lib_append(N, n, a, pilot_push(N, n, a)))
+  proof
+    thus thesis by Old, Push;
+  end;
+  Rows: (for i, b being set st i in m & fol_value(pilot_push(N, n, a), i, b)
+    holds reg_new(D, i, b))
+  proof
+    let i, b be set;
+    assume Row: i in m & fol_value(pilot_push(N, n, a), i, b);
+    Law: (i in m iff i in n or i = n)
+    proof
+      thus thesis by Old, FolSuccessorDef;
+    end;
+    Before: (i in n implies reg_new(D, i, b))
+    proof
+      assume Key: i in n;
+      Keep: (fol_sequence(N, n) & (i in n implies
+        (fol_value(pilot_push(N, n, a), i, b) iff fol_value(N, i, b))))
+      proof
+        thus thesis by Extended, LibAppendDef;
+      end;
+      Value: (fol_value(N, i, b))
+      proof
+        thus thesis by Row, Key, Keep;
+      end;
+      Rule: (fol_sequence(N, n) & ((i in n & fol_value(N, i, b)) implies reg_new(D, i, b)))
+      proof
+        thus thesis by Input, RegListDef;
+      end;
+      thus thesis by Key, Value, Rule;
+    end;
+    Last: (i = n implies reg_new(D, i, b))
+    proof
+      assume Same: i = n;
+      Pair: (i in m & fol_value(pilot_push(N, n, a), i, b) &
+        fol_value(pilot_push(N, n, a), i, a))
+      proof
+        thus thesis by Row, Same, Extended;
+      end;
+      Graph: (fol_graph(pilot_push(N, n, a), m))
+      proof
+        thus thesis by Extended, FolSequenceDef;
+      end;
+      Unique: (b = a)
+      proof
+        thus thesis by Pair, Graph, FolGraphDef;
+      end;
+      thus thesis by Same, Unique, Input;
+    end;
+    thus thesis by Row, Law, Before, Last;
+  end;
+  Witness: (ex T being set st reg_list(D, m, T))
+  proof
+    take pilot_push(N, n, a);
+    thus thesis by Extended, Rows, RegListDef;
+  end;
+  thus thesis by Witness, RegListedDef;
+end;
+
+theorem RegListStep:
+  for D, k, s, n, m being set st reg_strict_chain(D, k, s) & n in k &
+    fol_successor(n, m) & reg_listed(D, n) holds reg_listed(D, m)
+proof
+  let D, k, s, n, m be set;
+  assume Input: reg_strict_chain(D, k, s) & n in k & fol_successor(n, m) & reg_listed(D, n);
+  Step: (reg_increase(D, n))
+  proof
+    thus thesis by Input, RegStrictChainDef;
+  end;
+  Data: (reg_increase(D, n) implies reg_edge(D, n) & reg_available(D, n))
+  proof
+    thus thesis by RegIncreaseData;
+  end;
+  Available: (reg_available(D, n))
+  proof
+    thus thesis by Step, Data;
+  end;
+  Value: (ex a being set st a in lib_row_singleton(a) & reg_new(D, n, a))
+  proof
+    thus thesis by Available, RegAvailableDef, LibRowSingletonDef;
+  end;
+  Graph: (ex N being set st N in pilot_members(N, N) & reg_list(D, n, N))
+  proof
+    thus thesis by Input, RegListedDef, PilotMembersDef;
+  end;
+  Each: (for N being set st N in pilot_members(N, N) holds
+    reg_list(D, n, N) implies reg_listed(D, m))
+  proof
+    let N be set;
+    assume Guard: N in pilot_members(N, N);
+    assume Old: reg_list(D, n, N);
+    Choose: (for a being set st a in lib_row_singleton(a) holds
+      reg_new(D, n, a) implies reg_listed(D, m))
+    proof
+      let a be set;
+      assume Fact: a in lib_row_singleton(a);
+      assume Fresh: reg_new(D, n, a);
+      Next: (fol_successor(n, m))
+      proof
+        thus thesis by Input;
+      end;
+      Push: ((reg_list(D, n, N) & fol_successor(n, m) & reg_new(D, n, a))
+        implies reg_listed(D, m))
+      proof
+        thus thesis by RegListAppend;
+      end;
+      Result: (ex j being set st j = m & reg_listed(D, j))
+      proof
+        take m;
+        thus thesis by Old, Next, Fresh, Push;
+      end;
+      thus thesis by Result;
+    end;
+    thus thesis by Value, Choose;
+  end;
+  thus thesis by Graph, Each;
+end;
+
+definition
+  let D, s be set;
+  private func RegLengthsDef: reg_lengths(D, s) -> set means
+    for p being object holds (p in it iff p in s &
+      (ex n being set st p = n & reg_listed(D, n)));
+end;
+
+theorem RegListZero:
+  for D, s, F being set st fol_sequence(D, s) & fol_value(D, fol_zero, F)
+  holds fol_zero in reg_lengths(D, s)
+proof
+  let D, s, F be set;
+  assume Input: fol_sequence(D, s) & fol_value(D, fol_zero, F);
+  Read: ((fol_sequence(D, s) & fol_value(D, fol_zero, F)) implies fol_zero in s)
+  proof
+    thus thesis by RegReadKey;
+  end;
+  Key: (fol_zero in s)
+  proof
+    thus thesis by Input, Read;
+  end;
+  Inherit: ((fol_natural(s) & fol_zero in s) implies fol_natural(fol_zero))
+  proof
+    thus thesis by PlanNaturalMember;
+  end;
+  Natural: (fol_natural(fol_zero))
+  proof
+    thus thesis by Key, Input, FolSequenceDef, Inherit;
+  end;
+  Graph: (fol_graph(fol_zero, fol_zero))
+  proof
+    thus thesis by FolGraphDef, FolSetMembersDef, FolZeroDef;
+  end;
+  Empty: (fol_sequence(fol_zero, fol_zero))
+  proof
+    thus thesis by Natural, Graph, FolSequenceDef;
+  end;
+  Rows: (for i, a being set st i in fol_zero & fol_value(fol_zero, i, a)
+    holds reg_new(D, i, a))
+  proof
+    thus thesis by FolZeroDef;
+  end;
+  Witness: (ex N being set st reg_list(D, fol_zero, N))
+  proof
+    take fol_zero;
+    thus thesis by Empty, Rows, RegListDef;
+  end;
+  Rep: (ex n being set st fol_zero = n & reg_listed(D, n))
+  proof
+    take fol_zero;
+    thus thesis by Witness, RegListedDef;
+  end;
+  thus thesis by Key, Rep, RegLengthsDef;
+end;
+
+:: A missing final listing would force a missing adjacent extension.
+theorem RegFiniteSelection:
+  for D, k, s, F being set st reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F)
+  holds reg_listed(D, k)
+proof
+  let D, k, s, F be set;
+  assume Input: reg_strict_chain(D, k, s) & fol_value(D, fol_zero, F);
+  Chain: (reg_strict_chain(D, k, s))
+  proof
+    thus thesis by Input;
+  end;
+  Length: (fol_successor(k, s) & fol_sequence(D, s))
+  proof
+    thus thesis by Chain, RegStrictChainDef;
+  end;
+  Base: ((fol_sequence(D, s) & fol_value(D, fol_zero, F)) implies
+    fol_zero in reg_lengths(D, s))
+  proof
+    thus thesis by RegListZero;
+  end;
+  Start: (fol_zero in reg_lengths(D, s))
+  proof
+    thus thesis by Input, Length, Base;
+  end;
+  First: (fol_zero in s)
+  proof
+    thus thesis by Start, RegLengthsDef;
+  end;
+  Law: (k in s iff k in k or k = k)
+  proof
+    thus thesis by Length, FolSuccessorDef;
+  end;
+  Key: (k in s)
+  proof
+    thus thesis by Law;
+  end;
+  Compare: (fol_transitive(s) & ((k in s & fol_zero in s) implies
+    k in fol_zero or k = fol_zero or fol_zero in k))
+  proof
+    thus thesis by Length, FolSequenceDef, FolNaturalDef;
+  end;
+  Order: (k = fol_zero or fol_zero in k)
+  proof
+    thus thesis by Key, First, Compare, FolZeroDef;
+  end;
+  Same: (k = fol_zero implies k in reg_lengths(D, s))
+  proof
+    thus thesis by Start;
+  end;
+  Rule: ((fol_successor(k, s) & fol_zero in reg_lengths(D, s) & k in s & fol_zero in k &
+    not k in reg_lengths(D, s)) implies reg_exit(reg_lengths(D, s), k, s))
+  proof
+    thus thesis by RegMissingEdge;
+  end;
+  Missing: (not k in reg_lengths(D, s) implies reg_exit(reg_lengths(D, s), k, s))
+  proof
+    assume Bad: not k in reg_lengths(D, s);
+    Nonzero: (fol_zero in k)
+    proof
+      thus thesis by Order, Same, Bad;
+    end;
+    Next: (fol_successor(k, s))
+    proof
+      thus thesis by Length;
+    end;
+    thus thesis by Next, Start, Key, Nonzero, Bad, Rule;
+  end;
+  Each: (for j being set st j in k holds for h being set st h in s holds
+    (fol_successor(j, h) & j in reg_lengths(D, s) & not h in reg_lengths(D, s))
+      implies k in reg_lengths(D, s))
+  proof
+    let j be set;
+    assume Index: j in k;
+    let h be set;
+    assume Target: h in s;
+    assume Lost: fol_successor(j, h) & j in reg_lengths(D, s) & not h in reg_lengths(D, s);
+    Old: (reg_listed(D, j))
+    proof
+      thus thesis by Lost, RegLengthsDef;
+    end;
+    Step: ((reg_strict_chain(D, k, s) & j in k & fol_successor(j, h) & reg_listed(D, j))
+      implies reg_listed(D, h))
+    proof
+      thus thesis by RegListStep;
+    end;
+    Edge: (fol_successor(j, h))
+    proof
+      thus thesis by Lost;
+    end;
+    Rep: (ex m being set st h = m & reg_listed(D, m))
+    proof
+      take h;
+      thus thesis by Chain, Index, Edge, Old, Step;
+    end;
+    New: (h in reg_lengths(D, s))
+    proof
+      thus thesis by Target, Rep, RegLengthsDef;
+    end;
+    thus thesis by New, Lost;
+  end;
+  Exit: (reg_exit(reg_lengths(D, s), k, s) implies k in reg_lengths(D, s))
+  proof
+    assume Cross: reg_exit(reg_lengths(D, s), k, s);
+    thus thesis by Cross, Each, RegExitDef;
+  end;
+  Complete: (k in reg_lengths(D, s))
+  proof
+    thus thesis by Missing, Exit;
+  end;
+  thus thesis by Complete, RegLengthsDef;
+end;
+
+:: Bound every possible fresh value, independently of a particular listing.
+theorem RegFreshRange:
+  for D, k, s, F, H, i, a being set st reg_chain(D, k, s) &
+    fol_value(D, fol_zero, F) & fol_value(D, k, H) & i in k & reg_new(D, i, a)
+  holds a in H & not a in F
+proof
+  let D, k, s, F, H, i, a be set;
+  assume Input: reg_chain(D, k, s) & fol_value(D, fol_zero, F) &
+    fol_value(D, k, H) & i in k & reg_new(D, i, a);
+  Chain: (reg_chain(D, k, s))
+  proof
+    thus thesis by Input;
+  end;
+  Data: (reg_chain(D, k, s) & reg_new(D, i, a) & i in k)
+  proof
+    thus thesis by Input;
+  end;
+  Seq: (fol_sequence(D, s))
+  proof
+    thus thesis by Chain, RegChainDef;
+  end;
+  Reads: (fol_value(D, fol_zero, F) & fol_value(D, k, H))
+  proof
+    thus thesis by Input;
+  end;
+  Zero: ((fol_sequence(D, s) & fol_value(D, fol_zero, F)) implies fol_zero in s)
+  proof
+    thus thesis by RegReadKey;
+  end;
+  EndKey: ((fol_sequence(D, s) & fol_value(D, k, H)) implies k in s)
+  proof
+    thus thesis by RegReadKey;
+  end;
+  Bounds: (fol_zero in s & k in s)
+  proof
+    thus thesis by Seq, Reads, Zero, EndKey;
+  end;
+  Persist: ((reg_chain(D, k, s) & reg_new(D, i, a) & k in s & i in k)
+    implies k in reg_hits(D, s, a))
+  proof
+    thus thesis by RegFreshPersists;
+  end;
+  Hit: (k in reg_hits(D, s, a))
+  proof
+    thus thesis by Bounds, Data, Persist;
+  end;
+  Right: ((fol_sequence(D, s) & fol_value(D, k, H)) implies
+    (k in reg_hits(D, s, a) iff a in H))
+  proof
+    thus thesis by RegHitAt;
+  end;
+  Present: (a in H)
+  proof
+    thus thesis by Hit, Seq, Reads, Right;
+  end;
+  Boundary: ((fol_sequence(D, s) & reg_new(D, i, a)) implies reg_entry(D, s, i, a))
+  proof
+    thus thesis by RegFreshBoundary;
+  end;
+  Entry: (reg_entry(D, s, i, a))
+  proof
+    thus thesis by Seq, Data, Boundary;
+  end;
+  First: (i in s & not i in reg_hits(D, s, a))
+  proof
+    thus thesis by Entry, RegEntryDef;
+  end;
+  Compare: (fol_transitive(s) & ((i in s & fol_zero in s) implies
+    i in fol_zero or i = fol_zero or fol_zero in i))
+  proof
+    thus thesis by Seq, FolSequenceDef, FolNaturalDef;
+  end;
+  Keys: (i in s & fol_zero in s)
+  proof
+    thus thesis by First, Bounds;
+  end;
+  Order: (i = fol_zero or fol_zero in i)
+  proof
+    thus thesis by Keys, Compare, FolZeroDef;
+  end;
+  Old: (fol_zero in reg_hits(D, s, a) implies i in reg_hits(D, s, a))
+  proof
+    assume Initial: fol_zero in reg_hits(D, s, a);
+    Same: (i = fol_zero implies i in reg_hits(D, s, a))
+    proof
+      thus thesis by Initial;
+    end;
+    Later: ((reg_chain(D, k, s) & fol_zero in reg_hits(D, s, a) & i in s & fol_zero in i)
+      implies i in reg_hits(D, s, a))
+    proof
+      thus thesis by RegHitLater;
+    end;
+    Key: (i in s)
+    proof
+      thus thesis by Keys;
+    end;
+    thus thesis by Order, Same, Later, Chain, Initial, Key;
+  end;
+  Left: ((fol_sequence(D, s) & fol_value(D, fol_zero, F)) implies
+    (fol_zero in reg_hits(D, s, a) iff a in F))
+  proof
+    thus thesis by RegHitAt;
+  end;
+  Initial: (fol_zero in reg_hits(D, s, a) iff a in F)
+  proof
+    thus thesis by Seq, Reads, Left;
+  end;
+  Result: (ex b being set st b = a & b in H & not b in F)
+  proof
+    take a;
+    thus thesis by Present, First, Old, Initial;
+  end;
+  thus thesis by Result;
+end;
+
+:: Leastness obstruction. Locate a transition escaping a proposed upper
+:: bound K without assuming a fixed point or preservation rule for K.
+definition
+  let D, s, K be set;
+  private func RegInsideDef: reg_inside(D, s, K) -> set means
+    for p being object holds (p in it iff p in s &
+      (ex j being set st p = j & (for B being set st fol_value(D, j, B) holds fol_subset(B, K))));
+end;
+
+theorem RegInsideAt:
+  for D, s, K, j, B being set st fol_sequence(D, s) & fol_value(D, j, B)
+  holds (j in reg_inside(D, s, K) iff fol_subset(B, K))
+proof
+  let D, s, K, j, B be set;
+  assume Input: fol_sequence(D, s) & fol_value(D, j, B);
+  Read: ((fol_sequence(D, s) & fol_value(D, j, B)) implies j in s)
+  proof
+    thus thesis by RegReadKey;
+  end;
+  Key: (j in s)
+  proof
+    thus thesis by Read, Input;
+  end;
+  Forward: (j in reg_inside(D, s, K) implies fol_subset(B, K))
+  proof
+    assume Hit: j in reg_inside(D, s, K);
+    Law: (j in s & (fol_value(D, j, B) implies fol_subset(B, K)))
+    proof
+      thus thesis by Hit, RegInsideDef;
+    end;
+    thus thesis by Law, Input;
+  end;
+  Back: (fol_subset(B, K) implies j in reg_inside(D, s, K))
+  proof
+    assume Included: fol_subset(B, K);
+    All: (for C being set st fol_value(D, j, C) holds fol_subset(C, K))
+    proof
+      let C be set;
+      assume Row: fol_value(D, j, C);
+      Same: (C = B)
+      proof
+        thus thesis by Input, Key, Row, FolSequenceDef, FolGraphDef;
+      end;
+      thus thesis by Same, Included;
+    end;
+    Rep: (ex i being set st j = i & (for C being set st fol_value(D, i, C) holds fol_subset(C, K)))
+    proof
+      take j;
+      thus thesis by All;
+    end;
+    thus thesis by Key, Rep, RegInsideDef;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+theorem RegBoundExit:
+  for D, k, s, F, H, K being set st reg_chain(D, k, s) &
+    fol_value(D, fol_zero, F) & fol_value(D, k, H) &
+    fol_subset(F, K) & not fol_subset(H, K) holds reg_exit(reg_inside(D, s, K), k, s)
+proof
+  let D, k, s, F, H, K be set;
+  assume Input: reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H) &
+    fol_subset(F, K) & not fol_subset(H, K);
+  Chain: (reg_chain(D, k, s))
+  proof
+    thus thesis by Input;
+  end;
+  Length: (fol_successor(k, s) & fol_sequence(D, s))
+  proof
+    thus thesis by Chain, RegChainDef;
+  end;
+  Left: ((fol_sequence(D, s) & fol_value(D, fol_zero, F)) implies
+    (fol_zero in reg_inside(D, s, K) iff fol_subset(F, K)))
+  proof
+    thus thesis by RegInsideAt;
+  end;
+  Right: ((fol_sequence(D, s) & fol_value(D, k, H)) implies
+    (k in reg_inside(D, s, K) iff fol_subset(H, K)))
+  proof
+    thus thesis by RegInsideAt;
+  end;
+  Start: (fol_value(D, fol_zero, F) & fol_subset(F, K))
+  proof
+    thus thesis by Input;
+  end;
+  Last: (fol_value(D, k, H) & not fol_subset(H, K))
+  proof
+    thus thesis by Input;
+  end;
+  Inside: (fol_zero in reg_inside(D, s, K))
+  proof
+    thus thesis by Length, Start, Left;
+  end;
+  Outside: (not k in reg_inside(D, s, K))
+  proof
+    thus thesis by Length, Last, Right;
+  end;
+  First: (fol_zero in s)
+  proof
+    thus thesis by Inside, RegInsideDef;
+  end;
+  Law: (k in s iff k in k or k = k)
+  proof
+    thus thesis by Length, FolSuccessorDef;
+  end;
+  Key: (k in s)
+  proof
+    thus thesis by Law;
+  end;
+  Compare: (fol_transitive(s) & ((k in s & fol_zero in s) implies
+    k in fol_zero or k = fol_zero or fol_zero in k))
+  proof
+    thus thesis by Length, FolSequenceDef, FolNaturalDef;
+  end;
+  Order: (k = fol_zero or fol_zero in k)
+  proof
+    thus thesis by Key, First, Compare, FolZeroDef;
+  end;
+  Same: (k = fol_zero implies k in reg_inside(D, s, K))
+  proof
+    thus thesis by Inside;
+  end;
+  Nonzero: (fol_zero in k)
+  proof
+    thus thesis by Order, Same, Outside;
+  end;
+  Rule: ((fol_successor(k, s) & fol_zero in reg_inside(D, s, K) & k in s & fol_zero in k &
+    not k in reg_inside(D, s, K)) implies reg_exit(reg_inside(D, s, K), k, s))
+  proof
+    thus thesis by RegMissingEdge;
+  end;
+  Next: (fol_successor(k, s))
+  proof
+    thus thesis by Length;
+  end;
+  Result: (ex T being set st T = reg_inside(D, s, K) & reg_exit(T, k, s))
+  proof
+    take reg_inside(D, s, K);
+    thus thesis by Next, Inside, Key, Nonzero, Outside, Rule;
+  end;
+  thus thesis by Result;
+end;
+
+definition
+  let D, k, K be set;
+  private pred RegEscapeDef: reg_escape(D, k, K) means
+    ex i, j, B, C being set st i in k & reg_rise(D, i, j, B, C) &
+      fol_subset(B, K) & not fol_subset(C, K);
+end;
+
+theorem RegEscapeRows:
+  for D, k, s, K, i, r being set st reg_chain(D, k, s) & i in k & fol_successor(i, r) &
+    i in reg_inside(D, s, K) & not r in reg_inside(D, s, K) holds reg_escape(D, k, K)
+proof
+  let D, k, s, K, i, r be set;
+  assume Input: reg_chain(D, k, s) & i in k & fol_successor(i, r) &
+    i in reg_inside(D, s, K) & not r in reg_inside(D, s, K);
+  Seq: (fol_sequence(D, s))
+  proof
+    thus thesis by Input, RegChainDef;
+  end;
+  Edge: (reg_edge(D, i))
+  proof
+    thus thesis by Input, RegChainDef;
+  end;
+  Found: (ex j, B, C being set st j in lib_row_singleton(j) & B in pilot_members(B, B) &
+    C in pilot_succ(C) & reg_rise(D, i, j, B, C))
+  proof
+    thus thesis by Edge, RegEdgeDef, LibRowSingletonDef, PilotMembersDef, PilotSuccDef;
+  end;
+  Each: (for j being set st j in lib_row_singleton(j) holds
+    for B being set st B in pilot_members(B, B) holds
+    for C being set st C in pilot_succ(C) holds
+      reg_rise(D, i, j, B, C) implies reg_escape(D, k, K))
+  proof
+    let j be set;
+    assume Index: j in lib_row_singleton(j);
+    let B be set;
+    assume Old: B in pilot_members(B, B);
+    let C be set;
+    assume New: C in pilot_succ(C);
+    assume Row: reg_rise(D, i, j, B, C);
+    Values: (fol_value(D, i, B) & fol_value(D, j, C))
+    proof
+      thus thesis by Row, RegRiseDef;
+    end;
+    Left: ((fol_sequence(D, s) & fol_value(D, i, B)) implies
+      (i in reg_inside(D, s, K) iff fol_subset(B, K)))
+    proof
+      thus thesis by RegInsideAt;
+    end;
+    Right: ((fol_sequence(D, s) & fol_value(D, j, C)) implies
+      (j in reg_inside(D, s, K) iff fol_subset(C, K)))
+    proof
+      thus thesis by RegInsideAt;
+    end;
+    Prior: (i in k & i in reg_inside(D, s, K))
+    proof
+      thus thesis by Input;
+    end;
+    Before: (fol_subset(B, K))
+    proof
+      thus thesis by Seq, Values, Prior, Left;
+    end;
+    Both: (fol_successor(i, j) & fol_successor(i, r))
+    proof
+      thus thesis by Input, Row, RegRiseDef;
+    end;
+    Unique: ((fol_successor(i, j) & fol_successor(i, r)) implies j = r)
+    proof
+      thus thesis by PlanSuccessorUnique;
+    end;
+    Same: (j = r)
+    proof
+      thus thesis by Both, Unique;
+    end;
+    Missing: (not j in reg_inside(D, s, K))
+    proof
+      thus thesis by Input, Same;
+    end;
+    After: (not fol_subset(C, K))
+    proof
+      thus thesis by Seq, Values, Missing, Right;
+    end;
+    Witness: (ex u, v, X, Y being set st u in k & reg_rise(D, u, v, X, Y) &
+      fol_subset(X, K) & not fol_subset(Y, K))
+    proof
+      take i, j, B, C;
+      thus thesis by Prior, Row, Before, After;
+    end;
+    thus thesis by Witness, RegEscapeDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem RegBoundObstruction:
+  for D, k, s, F, H, K being set st reg_chain(D, k, s) & fol_value(D, fol_zero, F) &
+    fol_value(D, k, H) & fol_subset(F, K) & not fol_subset(H, K) holds reg_escape(D, k, K)
+proof
+  let D, k, s, F, H, K be set;
+  assume Input: reg_chain(D, k, s) & fol_value(D, fol_zero, F) &
+    fol_value(D, k, H) & fol_subset(F, K) & not fol_subset(H, K);
+  Rule: ((reg_chain(D, k, s) & fol_value(D, fol_zero, F) & fol_value(D, k, H) &
+    fol_subset(F, K) & not fol_subset(H, K)) implies reg_exit(reg_inside(D, s, K), k, s))
+  proof
+    thus thesis by RegBoundExit;
+  end;
+  Exit: (reg_exit(reg_inside(D, s, K), k, s))
+  proof
+    thus thesis by Input, Rule;
+  end;
+  Chain: (reg_chain(D, k, s))
+  proof
+    thus thesis by Input;
+  end;
+  Each: (for i being set st i in k holds for r being set st r in s holds
+    (fol_successor(i, r) & i in reg_inside(D, s, K) & not r in reg_inside(D, s, K))
+      implies reg_escape(D, k, K))
+  proof
+    let i be set;
+    assume Key: i in k;
+    let r be set;
+    assume Target: r in s;
+    assume Cross: fol_successor(i, r) & i in reg_inside(D, s, K) & not r in reg_inside(D, s, K);
+    Edge: ((reg_chain(D, k, s) & i in k & fol_successor(i, r) &
+      i in reg_inside(D, s, K) & not r in reg_inside(D, s, K)) implies reg_escape(D, k, K))
+    proof
+      thus thesis by RegEscapeRows;
+    end;
+    Result: (ex R being set st R = D & reg_escape(R, k, K))
+    proof
+      take D;
+      thus thesis by Chain, Key, Cross, Edge;
+    end;
+    thus thesis by Result;
+  end;
+  thus thesis by Exit, Each, RegExitDef;
+end;
