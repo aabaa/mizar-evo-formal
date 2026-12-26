@@ -1,0 +1,229 @@
+:: ASSURE-06/v1 (#39 B), FOL-01/v1 and FOL-02/v1. Append after #236.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec. See binding.md.
+:: In declaration order F, P, FA, PA stand for the four FolSignature fields.
+:: Only predicates taking S are projected. In particular fol_prior and
+:: fol_occurs retain their original finite witnesses.
+
+definition
+  let F, P, FA, PA be set;
+  private pred BindingSignatureDef: binding_signature(F, P, FA, PA) means
+    fol_finite(F) & fol_finite(P) &
+    (for f being set st f in F holds
+      ex n being set st fol_natural(n) & f = fol_function_symbol(n)) &
+    (for p being set st p in P holds
+      ex n being set st fol_natural(n) & p = fol_predicate_symbol(n)) &
+    fol_graph(FA, F) &
+    fol_graph(PA, P) &
+    (for f, n being set st fol_value(FA, f, n)
+      holds fol_natural(n)) &
+    (for p, n being set st fol_value(PA, p, n)
+      holds fol_natural(n));
+end;
+
+definition
+  let F, P, FA, PA, G, D, i, d, t be set;
+  private pred BindingTermStepDef: binding_term_step(F, P, FA, PA, G, D, i, d, t) means
+    (ex a being set st a in G & t = fol_free(a)) or
+    (ex k being set st fol_natural(k) & k in d & t = fol_bound(k)) or
+    (ex f, a, n being set st t = fol_app(f, a) & f in F &
+      fol_value(FA, f, n) & fol_sequence(a, n) &
+      (for j being set st j in n holds ex u being set st
+        fol_value(a, j, u) & fol_prior(D, i, fol_zero, d, u)));
+end;
+
+definition
+  let F, P, FA, PA, D, i, d, t be set;
+  private pred BindingFormulaStepDef: binding_formula_step(F, P, FA, PA, D, i, d, t) means
+    (ex p, a, n being set st t = fol_atom(p, a) & p in P &
+      fol_value(PA, p, n) & fol_sequence(a, n) &
+      (for j being set st j in n holds ex u being set st
+        fol_value(a, j, u) & fol_prior(D, i, fol_zero, d, u))) or
+    (ex u, v being set st t = fol_eq(u, v) &
+      fol_prior(D, i, fol_zero, d, u) & fol_prior(D, i, fol_zero, d, v)) or
+    t = fol_false or
+    (ex p being set st t = fol_not(p) & fol_prior(D, i, fol_one, d, p)) or
+    (ex p, q being set st
+      (t = fol_and(p, q) or t = fol_or(p, q) or
+       t = fol_imp(p, q) or t = fol_iff(p, q)) &
+      fol_prior(D, i, fol_one, d, p) & fol_prior(D, i, fol_one, d, q)) or
+    (ex p, e being set st (t = fol_all(p) or t = fol_ex(p)) &
+      fol_successor(d, e) & fol_prior(D, i, fol_one, e, p));
+end;
+
+definition
+  let F, P, FA, PA, G, D, i be set;
+  private pred BindingStepDef: binding_step(F, P, FA, PA, G, D, i) means
+    ex d, t being set st fol_natural(d) &
+      ((fol_value(D, i, fol_judgement(fol_zero, d, t)) &
+        binding_term_step(F, P, FA, PA, G, D, i, d, t)) or
+       (fol_value(D, i, fol_judgement(fol_one, d, t)) &
+        binding_formula_step(F, P, FA, PA, D, i, d, t)));
+end;
+
+definition
+  let F, P, FA, PA, G, D, k be set;
+  private pred BindingDerivationDef: binding_derivation(F, P, FA, PA, G, D, k) means
+    ex n being set st fol_successor(k, n) & fol_sequence(D, n) &
+      (for i being set st i in n holds binding_step(F, P, FA, PA, G, D, i));
+end;
+
+definition
+  let F, P, FA, PA, G, d, t be set;
+  private pred BindingWfTermDef: binding_wf_term(F, P, FA, PA, G, d, t) means
+    binding_signature(F, P, FA, PA) & fol_context(G) & fol_natural(d) &
+    (ex D, k being set st binding_derivation(F, P, FA, PA, G, D, k) &
+      fol_value(D, k, fol_judgement(fol_zero, d, t)));
+end;
+
+definition
+  let F, P, FA, PA, G, d, t be set;
+  private pred BindingWfFormulaDef: binding_wf_formula(F, P, FA, PA, G, d, t) means
+    binding_signature(F, P, FA, PA) & fol_context(G) & fol_natural(d) &
+    (ex D, k being set st binding_derivation(F, P, FA, PA, G, D, k) &
+      fol_value(D, k, fol_judgement(fol_one, d, t)));
+end;
+
+definition
+  let F, P, FA, PA, G, d, s, t be set;
+  private pred BindingWfNodeDef: binding_wf_node(F, P, FA, PA, G, d, s, t) means
+    (s = fol_zero & binding_wf_term(F, P, FA, PA, G, d, t)) or
+    (s = fol_one & binding_wf_formula(F, P, FA, PA, G, d, t));
+end;
+
+definition
+  let F, P, FA, PA, G, d, s, t, u be set;
+  private pred BindingAlphaDef: binding_alpha(F, P, FA, PA, G, d, s, t, u) means
+    binding_wf_node(F, P, FA, PA, G, d, s, t) & t = u;
+end;
+
+definition
+  let F, P, FA, PA, G, d, s, t, V be set;
+  private pred BindingFvDef: binding_fv(F, P, FA, PA, G, d, s, t, V) means
+    binding_wf_node(F, P, FA, PA, G, d, s, t) & fol_context(V) &
+    (for a being set holds (a in V iff fol_occurs(t, a)));
+end;
+
+definition
+  let F, P, FA, PA, G, d, s, t, a be set;
+  private pred BindingFreshDef: binding_fresh(F, P, FA, PA, G, d, s, t, a) means
+    binding_wf_node(F, P, FA, PA, G, d, s, t) & fol_natural(a) & not fol_occurs(t, a);
+end;
+
+:: Equality transports the entire formation predicate, including the
+:: last judgement of the same derivation, without a second WF premise.
+theorem BindingAlphaEndpoints:
+  for F, P, FA, PA, G, d, s, t, u being set st
+    binding_alpha(F, P, FA, PA, G, d, s, t, u) holds
+      binding_wf_node(F, P, FA, PA, G, d, s, t) &
+      binding_wf_node(F, P, FA, PA, G, d, s, u) & t = u
+proof
+  let F, P, FA, PA, G, d, s, t, u be set;
+  assume Link: binding_alpha(F, P, FA, PA, G, d, s, t, u);
+  Shared: (ex x being set st x = t & x = u &
+    binding_wf_node(F, P, FA, PA, G, d, s, x))
+  proof
+    take t;
+    thus thesis by Link, BindingAlphaDef;
+  end;
+  Right: binding_wf_node(F, P, FA, PA, G, d, s, u)
+  proof
+    thus thesis by Shared;
+  end;
+  thus thesis by Shared, Right;
+end;
+
+:: Full conjunction of BindingAlphaEquivalence with S expanded.
+theorem BindingProjectedAlphaEquivalence:
+  for F, P, FA, PA, G, d, s, t, u, v being set st
+    binding_wf_node(F, P, FA, PA, G, d, s, t) holds
+      binding_alpha(F, P, FA, PA, G, d, s, t, t) &
+      (binding_alpha(F, P, FA, PA, G, d, s, t, u) implies
+        binding_alpha(F, P, FA, PA, G, d, s, u, t)) &
+      ((binding_alpha(F, P, FA, PA, G, d, s, t, u) &
+        binding_alpha(F, P, FA, PA, G, d, s, u, v))
+        implies binding_alpha(F, P, FA, PA, G, d, s, t, v))
+proof
+  let F, P, FA, PA, G, d, s, t, u, v be set;
+  assume Formed: binding_wf_node(F, P, FA, PA, G, d, s, t);
+  Refl: binding_alpha(F, P, FA, PA, G, d, s, t, t)
+  proof
+    thus thesis by Formed, BindingAlphaDef;
+  end;
+  Sym: (binding_alpha(F, P, FA, PA, G, d, s, t, u) implies
+    binding_alpha(F, P, FA, PA, G, d, s, u, t))
+  proof
+    assume Link: binding_alpha(F, P, FA, PA, G, d, s, t, u);
+    Ends: (binding_alpha(F, P, FA, PA, G, d, s, t, u) implies
+      binding_wf_node(F, P, FA, PA, G, d, s, t) &
+      binding_wf_node(F, P, FA, PA, G, d, s, u) & t = u)
+    proof
+      thus thesis by BindingAlphaEndpoints;
+    end;
+    thus thesis by Link, Ends, BindingAlphaDef;
+  end;
+  Trans: ((binding_alpha(F, P, FA, PA, G, d, s, t, u) &
+    binding_alpha(F, P, FA, PA, G, d, s, u, v)) implies
+    binding_alpha(F, P, FA, PA, G, d, s, t, v))
+  proof
+    assume Chain: binding_alpha(F, P, FA, PA, G, d, s, t, u) &
+      binding_alpha(F, P, FA, PA, G, d, s, u, v);
+    Common: (ex x being set st x = t & x = v &
+      binding_wf_node(F, P, FA, PA, G, d, s, x))
+    proof
+      take u;
+      thus thesis by Chain, BindingAlphaDef;
+    end;
+    thus thesis by Common, BindingAlphaDef;
+  end;
+  thus thesis by Refl, Sym, Trans;
+end;
+
+theorem BindingAlphaCongruence:
+  for F, P, FA, PA, G, d, s, t, u, a, V being set st
+    binding_alpha(F, P, FA, PA, G, d, s, t, u) holds
+      (fol_occurs(t, a) iff fol_occurs(u, a)) &
+      (binding_fresh(F, P, FA, PA, G, d, s, t, a) iff
+        binding_fresh(F, P, FA, PA, G, d, s, u, a)) &
+      (binding_fv(F, P, FA, PA, G, d, s, t, V) iff
+        binding_fv(F, P, FA, PA, G, d, s, u, V))
+proof
+  let F, P, FA, PA, G, d, s, t, u, a, V be set;
+  assume Link: binding_alpha(F, P, FA, PA, G, d, s, t, u);
+  Same: (ex x being set st x = t & x = u)
+  proof
+    take t;
+    thus thesis by Link, BindingAlphaDef;
+  end;
+  thus thesis by Same;
+end;
+
+:: Compare supplied exact supports only. Existence is a separate obligation.
+theorem BindingAlphaFvUnique:
+  for F, P, FA, PA, G, d, s, t, u, V, W being set st
+    binding_alpha(F, P, FA, PA, G, d, s, t, u) &
+    binding_fv(F, P, FA, PA, G, d, s, t, V) &
+    binding_fv(F, P, FA, PA, G, d, s, u, W) holds V = W
+proof
+  let F, P, FA, PA, G, d, s, t, u, V, W be set;
+  assume Both: binding_alpha(F, P, FA, PA, G, d, s, t, u) &
+    binding_fv(F, P, FA, PA, G, d, s, t, V) &
+    binding_fv(F, P, FA, PA, G, d, s, u, W);
+  First: binding_support(t, V)
+  proof
+    thus thesis by Both, BindingFvDef, BindingSupportDef;
+  end;
+  Second: binding_support(u, W)
+  proof
+    thus thesis by Both, BindingFvDef, BindingSupportDef;
+  end;
+  Common: (ex x being set st x = t & binding_support(x, W))
+  proof
+    take t;
+    thus thesis by Both, Second, BindingAlphaDef;
+  end;
+  Unique: (binding_support(t, V) & binding_support(t, W) implies V = W)
+  proof
+    thus thesis by BindingSupportUnique;
+  end;
+  thus thesis by First, Common, Unique;
+end;
