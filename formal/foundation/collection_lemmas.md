@@ -205,3 +205,96 @@ check, independent audit, reusable receipt, pilot execution, R generation
 or P ⇒ R validation. Enumeration existence and length, the injection
 bound and finite product remain open. The specification pin, comparison
 scope and trust limits above remain unchanged. All holds remain in force.
+
+## Enumeration and finite product after order 241
+
+**Three more original statements passed together on the linked comparison.**
+The [injection bound](collection_lemmas.miz#L12779-L12783) is the only
+remaining open declaration here. Its text and STOP are unchanged. It was
+excluded from every input and gets no credit from any other result.
+
+The first 189,406 bytes match the accepted 261-row entry at Formal
+`cf046892a6bbf887596d67fef950130d56ceb9bc`. All 23 original theorem
+headers match that parent and `94a252c69d40df8a67623819ed0169b890e5fdd4`.
+Header offsets start at `theorem` and exclude the draft semicolon.
+Bytes are half-open and rows zero-based. Output lines refer to the final run.
+
+| Original statement | Parent bytes → current bytes | Row | Proof / index lines |
+| --- | --- | ---: | --- |
+| [PlanEnumerationExists](collection_lemmas.miz#L9190-L9192) | [189411,189527) → [282469,282585) | 381 | direct `[380]` / 576 |
+| [PlanEnumerationLengthUnique](collection_lemmas.miz#L10676-L10715) | [189535,189666) → [323712,323843) | 412 | 169 / 607 |
+| [PlanFiniteProduct](collection_lemmas.miz#L12725-L12776) | [190062,190281) → [390732,390951) | 460 | 193 / 655 |
+
+### Proofs and source correspondence
+
+* [Finiteness](../fol/syntax.miz#L237-L244) permits repetitions.
+  [EcEnumerationExists](collection_lemmas.miz#L9142-L9188) opens the
+  listing and combines its range with the set-membership condition.
+  EcEnumerateNatural (378) supplies an [injective enumeration](collections.miz#L68-L76)
+  by keeping first occurrences. Row 381 cites that same entry's row 380
+  (trace 146, index 575). Its statement renames D,F,k to A,E,n.
+* The [length proof](../../checker/rup_transition.miz#L10406-L10446)
+  fits the original binders exactly. Row 412 uses its proof bytes verbatim.
+  EcEnumCard (389) retains a total, functional, injective prefix with the
+  given range. [Cancellation](collection_lemmas.miz#L10289) removes the same
+  value from each prefix. Move the last value into the removed position
+  and read only the shorter prefix, even when deleting the last position.
+  [EcNaturalRigid](collection_lemmas.miz#L10588) (411) excludes a least
+  failing length. Opposite orders can still give different graphs.
+* The [#221](https://github.com/aabaa/mizar-evo-formal/pull/221) row 325
+  proof is unchanged. Finite union (414) joins a finite strip to the
+  smaller grid. The empty left carrier gives the base case. Descent on
+  failing lengths gives the grid for any enumerated left carrier (459).
+  Row 460 uses 380 for existence and 431 for exact grid membership,
+  taking the existing `lib_grid(A, B)` (147). Only the original two
+  finiteness hypotheses are needed.
+
+The [#174 audit](https://github.com/aabaa/mizar-evo-formal/pull/174#issuecomment-7997134963)
+covers head `95888a9c50fff196d23c3d2a35bee2637aa8861b` on processor
+`09c54809c52571c1300f9ac5ce12dcfe92014306`. The fixed transition file
+through line 10503 matches the [recorded blob](https://github.com/aabaa/mizar-evo-formal/pull/174#issuecomment-7997250028)
+after excluding just the later import at line 6 for comparison.
+The Tracer import alias also lies outside the selected declarations.
+No import from either module was added.
+
+Rows 261–380 reproduce the 120 mathematical blocks of #221 rows 195–314
+from the fixed sources. Rows 382–412 use [successor uniqueness](../../checker/rup_successor.miz#L562-L582),
+[member rows](../../checker/rup_transition.miz#L5005-L5068) and
+[cancellation through length uniqueness](../../checker/rup_transition.miz#L9010-L10446).
+The 48 product rows use #221 entry lines 2274–2326, 2349–3852 and
+7013–7511 verbatim. The prefix already supplies the other 67 entry
+declarations and all 91 imports. All 84 added auxiliary definitions
+are private, with 47 visibility markers added to the copies.
+All 116 added theorems are reachable by citation from the three originals.
+
+### Three offline comparisons
+
+Use the [fixed comparator and package](#linked-comparison-and-stop)
+with Cargo 1.100.1 on dev2, one thread, CPU 4 and both 60 s limits.
+From each new package root the command was
+
+```sh
+/usr/bin/taskset --cpu-list 4 /usr/bin/prlimit --cpu=60:60 -- \
+  /usr/bin/timeout --signal=KILL 60s "$comparator" foundation.collection_lemmas indexed
+```
+
+| Entry through line | Bytes | Rows | Explicit proofs | Wall seconds |
+| ---: | ---: | ---: | ---: | ---: |
+| 9193 | 282613 | 382 | 143 | 6.69 |
+| 10716 | 324757 | 413 | 166 | 7.98 |
+| 12778 | 392523 | 461 | 190 | 10.18 |
+
+Each exited 0 with Kernel schema 1, zero release registration views,
+empty stderr and unchanged inputs. Final prefix SHA-256
+`f2d626a2480395e51e5a544c7da391cad65bbd7a1f151bc08cb8b9d85c872a35`.
+The 261 indexed rows are byte-identical. Trace 97 is unchanged, and the
+other 78 traces differ only by +117851 on variable and binder IDs.
+All 326 archived #221 rows and 114 traces match after mapping module,
+ordinal, row references and per-proof variable offsets. The author
+handoff retains the maps, raw streams and 13 static mismatch controls.
+
+This unsigned ASSURE-06/v1 result is relative to the comparison Kernel
+and its foundation. No full module, historical replay, local-only check,
+negative Kernel run, official-pin check, independent audit of this delta,
+reusable receipt, Algorithm execution, R generation or P ⇒ R validation.
+Existing definitions, imports, pin, trust boundary and holds are unchanged.
