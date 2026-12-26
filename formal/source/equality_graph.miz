@@ -1,0 +1,996 @@
+:: #39, SRC-06/v1. Same-entry proof suffix, see equality_graph.md.
+:: The equality alternative is tested against the OUTPUT graph.
+definition
+  let N, T, D, u, H be set;
+  private pred TrEqExtensionDef: tr_eq_extension(N, T, D, u, H) means
+    ex p being set st lib_put(T, D, u, p, H, lib_adjoin(D, u)) &
+      tr_equation(N, H, u, p);
+end;
+
+:: No translation read at an old occurrence is lost at a fresh write.
+theorem TrKeepChild:
+  for T, D, u, p, H, B, a, t being set st lib_put(T, D, u, p, H, B) &
+    not u in D & fol_value(T, a, t)
+  holds fol_value(H, a, t)
+proof
+  let T, D, u, p, H, B, a, t be set;
+  assume Input: lib_put(T, D, u, p, H, B) & not u in D & fol_value(T, a, t);
+  Graph: fol_graph(T, D)
+  proof
+    thus thesis by Input, LibPutDef, LibMapDef;
+  end;
+  Lookup: (fol_graph(T, D) implies (fol_value(T, a, t) implies a in D) &
+    ((fol_value(T, a, t) & fol_value(T, a, t)) implies t = t))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Key: (a in D)
+  proof
+    thus thesis by Graph, Lookup, Input;
+  end;
+  Clash: (a = u implies u in D)
+  proof
+    thus thesis by Key;
+  end;
+  Fresh: (a <> u)
+  proof
+    thus thesis by Clash, Input;
+  end;
+  Keep: ((lib_put(T, D, u, p, H, B) & a in D & a <> u) implies
+    (fol_value(H, a, t) iff fol_value(T, a, t)))
+  proof
+    thus thesis by PlanPutRetained;
+  end;
+  Stored: (ex x being set st x = t & fol_value(H, a, x))
+  proof
+    take t;
+    thus thesis by Input, Key, Fresh, Keep;
+  end;
+  thus thesis by Stored;
+end;
+
+definition
+  let N, u, a, b be set;
+  private pred TrEqSiteDef: tr_eq_site(N, u, a, b) means
+    env_kind(N, u, src_eq) & env_slot(N, u, fol_zero, a) & env_slot(N, u, fol_one, b);
+end;
+
+definition
+  let T, D, u be set;
+  private pred TrFreshDef: tr_fresh(T, D, u) means lib_map(T, D) & not u in D;
+end;
+
+definition
+  let T, a, b, t, v be set;
+  private pred TrOperandsDef: tr_operands(T, a, b, t, v) means
+    fol_value(T, a, t) & fol_value(T, b, v);
+end;
+
+:: Compute the ordered code before writing. Recover both child witnesses
+:: after writing, so the new row and its premises use the same graph.
+theorem TrInstallEquation:
+  for N, u, a, b, T, D, t, v being set st
+    tr_eq_site(N, u, a, b) & tr_fresh(T, D, u) & tr_operands(T, a, b, t, v)
+  holds tr_eq_extension(N, T, D, u, lib_write(T, D, u, fol_eq(t, v))) &
+    fol_value(lib_write(T, D, u, fol_eq(t, v)), u, fol_eq(t, v))
+proof
+  let N, u, a, b, T, D, t, v be set;
+  assume Input: tr_eq_site(N, u, a, b) & tr_fresh(T, D, u) & tr_operands(T, a, b, t, v);
+  Map: lib_map(T, D)
+  proof
+    thus thesis by Input, TrFreshDef;
+  end;
+  Prior: (not u in D & fol_value(T, a, t) & fol_value(T, b, v))
+  proof
+    thus thesis by Input, TrFreshDef, TrOperandsDef;
+  end;
+  Node: (env_kind(N, u, src_eq) & env_slot(N, u, fol_zero, a) & env_slot(N, u, fol_one, b))
+  proof
+    thus thesis by Input, TrEqSiteDef;
+  end;
+  Write: (lib_map(T, D) implies lib_put(T, D, u, fol_eq(t, v),
+    lib_write(T, D, u, fol_eq(t, v)), lib_adjoin(D, u)))
+  proof
+    thus thesis by PlanPutWrite;
+  end;
+  Put: lib_put(T, D, u, fol_eq(t, v), lib_write(T, D, u, fol_eq(t, v)), lib_adjoin(D, u))
+  proof
+    thus thesis by Map, Write;
+  end;
+  Left: ((lib_put(T, D, u, fol_eq(t, v), lib_write(T, D, u, fol_eq(t, v)), lib_adjoin(D, u)) &
+    not u in D & fol_value(T, a, t)) implies fol_value(lib_write(T, D, u, fol_eq(t, v)), a, t))
+  proof
+    thus thesis by TrKeepChild;
+  end;
+  Right: ((lib_put(T, D, u, fol_eq(t, v), lib_write(T, D, u, fol_eq(t, v)), lib_adjoin(D, u)) &
+    not u in D & fol_value(T, b, v)) implies fol_value(lib_write(T, D, u, fol_eq(t, v)), b, v))
+  proof
+    thus thesis by TrKeepChild;
+  end;
+  Children: (fol_value(lib_write(T, D, u, fol_eq(t, v)), a, t) &
+    fol_value(lib_write(T, D, u, fol_eq(t, v)), b, v))
+  proof
+    thus thesis by Prior, Put, Left, Right;
+  end;
+  Row: tr_eq_row(N, lib_write(T, D, u, fol_eq(t, v)), u, fol_eq(t, v), a, b, t, v)
+  proof
+    thus thesis by Node, Children, TrEqRowDef;
+  end;
+  Slots: (ex i, j, x, y being set st
+    tr_eq_row(N, lib_write(T, D, u, fol_eq(t, v)), u, fol_eq(t, v), i, j, x, y))
+  proof
+    take a, b, t, v;
+    thus thesis by Row;
+  end;
+  Equation: tr_equation(N, lib_write(T, D, u, fol_eq(t, v)), u, fol_eq(t, v))
+  proof
+    thus thesis by Slots, TrEquationDef;
+  end;
+  Witness: (ex p being set st
+    lib_put(T, D, u, p, lib_write(T, D, u, fol_eq(t, v)), lib_adjoin(D, u)) &
+    tr_equation(N, lib_write(T, D, u, fol_eq(t, v)), u, p))
+  proof
+    take fol_eq(t, v);
+    thus thesis by Put, Equation;
+  end;
+  Parent: fol_value(lib_write(T, D, u, fol_eq(t, v)), u, fol_eq(t, v))
+  proof
+    thus thesis by Put, LibPutDef;
+  end;
+  thus thesis by Witness, Parent, TrEqExtensionDef;
+end;
+
+definition
+  let N, T, D, u be set;
+  private pred TrCanExtendDef: tr_can_extend(N, T, D, u) means
+    ex H being set st tr_eq_extension(N, T, D, u, H);
+end;
+
+:: Only the occurrence keys need to be in the prior domain. Neither
+:: translated operand, the parent code nor an output graph is supplied.
+theorem TrEquationExists:
+  for N, u, a, b, T, D being set st
+    tr_eq_site(N, u, a, b) & tr_fresh(T, D, u) & a in D & b in D
+  holds tr_can_extend(N, T, D, u)
+proof
+  let N, u, a, b, T, D be set;
+  assume Input: tr_eq_site(N, u, a, b) & tr_fresh(T, D, u) & a in D & b in D;
+  Graph: fol_graph(T, D)
+  proof
+    thus thesis by Input, TrFreshDef, LibMapDef;
+  end;
+  Ready: (tr_eq_site(N, u, a, b) & tr_fresh(T, D, u))
+  proof
+    thus thesis by Input;
+  end;
+  Left: (ex t being set st t in lib_row_singleton(t) & fol_value(T, a, t))
+  proof
+    thus thesis by Input, Graph, FolGraphDef, LibRowSingletonDef;
+  end;
+  Right: (ex v being set st v in lib_row_singleton(v) & fol_value(T, b, v))
+  proof
+    thus thesis by Input, Graph, FolGraphDef, LibRowSingletonDef;
+  end;
+  Each: (for t being set st t in lib_row_singleton(t) holds
+    fol_value(T, a, t) implies tr_can_extend(N, T, D, u))
+  proof
+    let t be set;
+    assume First: t in lib_row_singleton(t);
+    assume L: fol_value(T, a, t);
+    Other: (for v being set st v in lib_row_singleton(v) holds
+      fol_value(T, b, v) implies tr_can_extend(N, T, D, u))
+    proof
+      let v be set;
+      assume Second: v in lib_row_singleton(v);
+      assume R: fol_value(T, b, v);
+      Reads: tr_operands(T, a, b, t, v)
+      proof
+        thus thesis by L, R, TrOperandsDef;
+      end;
+      Install: ((tr_eq_site(N, u, a, b) & tr_fresh(T, D, u) & tr_operands(T, a, b, t, v))
+        implies tr_eq_extension(N, T, D, u, lib_write(T, D, u, fol_eq(t, v))) &
+          fol_value(lib_write(T, D, u, fol_eq(t, v)), u, fol_eq(t, v)))
+      proof
+        thus thesis by TrInstallEquation;
+      end;
+      Built: (ex H being set st tr_eq_extension(N, T, D, u, H))
+      proof
+        take lib_write(T, D, u, fol_eq(t, v));
+        thus thesis by Ready, Reads, Install;
+      end;
+      thus thesis by Built, TrCanExtendDef;
+    end;
+    thus thesis by Right, Other;
+  end;
+  thus thesis by Left, Each;
+end;
+
+:: The singleton guard ranges over every set. This states exactness of
+:: a source slot, with no choice of translation or restriction on values.
+definition
+  let N, u, j, a be set;
+  private pred TrFixedSlotDef: tr_fixed_slot(N, u, j, a) means
+    for i being set st i in lib_row_singleton(i) holds (env_slot(N, u, j, i) iff i = a);
+end;
+
+theorem TrFixSlot:
+  for N, X, u, q, s, k, A, C, d, n, j, a being set st
+    fol_graph(N, X) & fol_value(N, u, src_node(q, s, k, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, j, a)
+  holds env_slot(N, u, j, a) & tr_fixed_slot(N, u, j, a)
+proof
+  let N, X, u, q, s, k, A, C, d, n, j, a be set;
+  assume Input: fol_graph(N, X) & fol_value(N, u, src_node(q, s, k, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, j, a);
+  All: (for i being set st i in lib_row_singleton(i) holds (env_slot(N, u, j, i) iff i = a))
+  proof
+    let i be set;
+    assume Guard: i in lib_row_singleton(i);
+    Law: ((fol_graph(N, X) & fol_value(N, u, src_node(q, s, k, A, C, d)) &
+      fol_sequence(C, n) & fol_value(C, j, a)) implies (env_slot(N, u, j, i) iff i = a))
+    proof
+      thus thesis by TrChildAt;
+    end;
+    thus thesis by Input, Law;
+  end;
+  Read: (ex i being set st i = a & env_slot(N, u, j, i))
+  proof
+    take a;
+    Law: ((fol_graph(N, X) & fol_value(N, u, src_node(q, s, k, A, C, d)) &
+      fol_sequence(C, n) & fol_value(C, j, a)) implies (env_slot(N, u, j, a) iff a = a))
+    proof
+      thus thesis by TrChildAt;
+    end;
+    thus thesis by Input, Law;
+  end;
+  Slot: env_slot(N, u, j, a)
+  proof
+    thus thesis by Read;
+  end;
+  thus thesis by Slot, All, TrFixedSlotDef;
+end;
+
+definition
+  let N, u, a, b be set;
+  private pred TrOrderedSiteDef: tr_ordered_site(N, u, a, b) means
+    tr_eq_site(N, u, a, b) & tr_fixed_slot(N, u, fol_zero, a) &
+    tr_fixed_slot(N, u, fol_one, b);
+end;
+
+theorem TrOrderedSite:
+  for N, X, u, q, s, A, C, d, n, a, b being set st
+    fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_eq, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_zero, a) & fol_value(C, fol_one, b)
+  holds tr_ordered_site(N, u, a, b)
+proof
+  let N, X, u, q, s, A, C, d, n, a, b be set;
+  assume Input: fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_eq, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_zero, a) & fol_value(C, fol_one, b);
+  Witness: (ex r, h, B, F, e being set st fol_value(N, u, src_node(r, h, src_eq, B, F, e)))
+  proof
+    take q, s, A, C, d;
+    thus thesis by Input;
+  end;
+  Kind: env_kind(N, u, src_eq)
+  proof
+    thus thesis by Witness, EnvKindDef;
+  end;
+  First: (fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_eq, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_zero, a))
+  proof
+    thus thesis by Input;
+  end;
+  Second: (fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_eq, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_one, b))
+  proof
+    thus thesis by Input;
+  end;
+  Zero: ((fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_eq, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_zero, a)) implies
+      env_slot(N, u, fol_zero, a) & tr_fixed_slot(N, u, fol_zero, a))
+  proof
+    thus thesis by TrFixSlot;
+  end;
+  One: ((fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_eq, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_one, b)) implies
+      env_slot(N, u, fol_one, b) & tr_fixed_slot(N, u, fol_one, b))
+  proof
+    thus thesis by TrFixSlot;
+  end;
+  Left: (env_slot(N, u, fol_zero, a) & tr_fixed_slot(N, u, fol_zero, a))
+  proof
+    thus thesis by First, Zero;
+  end;
+  Right: (env_slot(N, u, fol_one, b) & tr_fixed_slot(N, u, fol_one, b))
+  proof
+    thus thesis by Second, One;
+  end;
+  thus thesis by Kind, Left, Right, TrOrderedSiteDef, TrEqSiteDef;
+end;
+
+:: Identify a single operand before combining the two existential slots.
+theorem TrOperandAt:
+  for N, u, j, a, H, B, t, i, x being set st
+    tr_fixed_slot(N, u, j, a) & fol_graph(H, B) & fol_value(H, a, t) &
+    env_slot(N, u, j, i) & fol_value(H, i, x)
+  holds x = t
+proof
+  let N, u, j, a, H, B, t, i, x be set;
+  assume Input: tr_fixed_slot(N, u, j, a) & fol_graph(H, B) & fol_value(H, a, t) &
+    env_slot(N, u, j, i) & fol_value(H, i, x);
+  Fixed: tr_fixed_slot(N, u, j, a)
+  proof
+    thus thesis by Input;
+  end;
+  Guard: (i in lib_row_singleton(i))
+  proof
+    thus thesis by LibRowSingletonDef;
+  end;
+  Law: (i in lib_row_singleton(i) implies (env_slot(N, u, j, i) iff i = a))
+  proof
+    thus thesis by Fixed, TrFixedSlotDef;
+  end;
+  Slot: env_slot(N, u, j, i)
+  proof
+    thus thesis by Input;
+  end;
+  Key: (i = a)
+  proof
+    thus thesis by Guard, Slot, Law;
+  end;
+  Aligned: (ex c being set st c = a & fol_value(H, c, x))
+  proof
+    take i;
+    thus thesis by Input, Key;
+  end;
+  Row: fol_value(H, a, x)
+  proof
+    thus thesis by Aligned;
+  end;
+  Prior: (fol_graph(H, B) & fol_value(H, a, t))
+  proof
+    thus thesis by Input;
+  end;
+  Lookup: (fol_graph(H, B) implies (fol_value(H, a, x) implies a in B) &
+    ((fol_value(H, a, x) & fol_value(H, a, t)) implies x = t))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  thus thesis by Prior, Row, Lookup;
+end;
+
+:: Different witnesses of the equality arm may choose their own keys
+:: and codes. Align the two coordinates separately, in source order.
+theorem TrOrderedCode:
+  for N, u, a, b, H, B, t, v, p, i, j, x, y being set st
+    tr_ordered_site(N, u, a, b) & fol_graph(H, B) & tr_operands(H, a, b, t, v) &
+    tr_eq_row(N, H, u, p, i, j, x, y)
+  holds p = fol_eq(t, v)
+proof
+  let N, u, a, b, H, B, t, v, p, i, j, x, y be set;
+  assume Input: tr_ordered_site(N, u, a, b) & fol_graph(H, B) & tr_operands(H, a, b, t, v) &
+    tr_eq_row(N, H, u, p, i, j, x, y);
+  Site: tr_ordered_site(N, u, a, b)
+  proof
+    thus thesis by Input;
+  end;
+  Table: (fol_graph(H, B) & tr_operands(H, a, b, t, v))
+  proof
+    thus thesis by Input;
+  end;
+  Row: tr_eq_row(N, H, u, p, i, j, x, y)
+  proof
+    thus thesis by Input;
+  end;
+  First: (tr_fixed_slot(N, u, fol_zero, a) & fol_graph(H, B) & fol_value(H, a, t))
+  proof
+    thus thesis by Site, Table, TrOrderedSiteDef, TrOperandsDef;
+  end;
+  Second: (tr_fixed_slot(N, u, fol_one, b) & fol_graph(H, B) & fol_value(H, b, v))
+  proof
+    thus thesis by Site, Table, TrOrderedSiteDef, TrOperandsDef;
+  end;
+  Left: (env_slot(N, u, fol_zero, i) & fol_value(H, i, x))
+  proof
+    thus thesis by Row, TrEqRowDef;
+  end;
+  Right: (env_slot(N, u, fol_one, j) & fol_value(H, j, y))
+  proof
+    thus thesis by Row, TrEqRowDef;
+  end;
+  Zero: ((tr_fixed_slot(N, u, fol_zero, a) & fol_graph(H, B) & fol_value(H, a, t) &
+    env_slot(N, u, fol_zero, i) & fol_value(H, i, x)) implies x = t)
+  proof
+    thus thesis by TrOperandAt;
+  end;
+  One: ((tr_fixed_slot(N, u, fol_one, b) & fol_graph(H, B) & fol_value(H, b, v) &
+    env_slot(N, u, fol_one, j) & fol_value(H, j, y)) implies y = v)
+  proof
+    thus thesis by TrOperandAt;
+  end;
+  X: (x = t)
+  proof
+    thus thesis by First, Left, Zero;
+  end;
+  Y: (y = v)
+  proof
+    thus thesis by Second, Right, One;
+  end;
+  Code: (p = fol_eq(x, y))
+  proof
+    thus thesis by Row, TrEqRowDef;
+  end;
+  AlignLeft: (ex l being set st l = t & p = fol_eq(l, y))
+  proof
+    take x;
+    thus thesis by X, Code;
+  end;
+  Partial: (p = fol_eq(t, y))
+  proof
+    thus thesis by AlignLeft;
+  end;
+  AlignRight: (ex r being set st r = v & p = fol_eq(t, r))
+  proof
+    take y;
+    thus thesis by Y, Partial;
+  end;
+  thus thesis by AlignRight;
+end;
+
+definition
+  let N, H, u, p, i, j be set;
+  private pred TrEqTermsDef: tr_eq_terms(N, H, u, p, i, j) means
+    ex x, y being set st tr_eq_row(N, H, u, p, i, j, x, y);
+end;
+
+theorem TrEquationCode:
+  for N, u, a, b, H, B, t, v, p being set st
+    tr_ordered_site(N, u, a, b) & fol_graph(H, B) & tr_operands(H, a, b, t, v) &
+    tr_equation(N, H, u, p)
+  holds p = fol_eq(t, v)
+proof
+  let N, u, a, b, H, B, t, v, p be set;
+  assume Input: tr_ordered_site(N, u, a, b) & fol_graph(H, B) & tr_operands(H, a, b, t, v) &
+    tr_equation(N, H, u, p);
+  Equation: tr_equation(N, H, u, p)
+  proof
+    thus thesis by Input;
+  end;
+  Slots: (ex i, j being set st i in model_holder(i) & j in lib_row_singleton(j) &
+    tr_eq_terms(N, H, u, p, i, j))
+  proof
+    thus thesis by Equation, TrEquationDef, TrEqTermsDef, ModelHolderDef, LibRowSingletonDef;
+  end;
+  Each: (for i being set st i in model_holder(i) holds
+    for j being set st j in lib_row_singleton(j) holds
+      tr_eq_terms(N, H, u, p, i, j) implies p in model_holder(fol_eq(t, v)))
+  proof
+    let i be set;
+    assume First: i in model_holder(i);
+    let j be set;
+    assume Second: j in lib_row_singleton(j);
+    assume Terms: tr_eq_terms(N, H, u, p, i, j);
+    Values: (ex x, y being set st x in model_holder(x) & y in lib_row_singleton(y) &
+      tr_eq_row(N, H, u, p, i, j, x, y))
+    proof
+      thus thesis by Terms, TrEqTermsDef, ModelHolderDef, LibRowSingletonDef;
+    end;
+    Compare: (for x being set st x in model_holder(x) holds
+      for y being set st y in lib_row_singleton(y) holds
+        tr_eq_row(N, H, u, p, i, j, x, y) implies p in model_holder(fol_eq(t, v)))
+    proof
+      let x be set;
+      assume Left: x in model_holder(x);
+      let y be set;
+      assume Right: y in lib_row_singleton(y);
+      assume Row: tr_eq_row(N, H, u, p, i, j, x, y);
+      Law: ((tr_ordered_site(N, u, a, b) & fol_graph(H, B) & tr_operands(H, a, b, t, v) &
+        tr_eq_row(N, H, u, p, i, j, x, y)) implies p = fol_eq(t, v))
+      proof
+        thus thesis by TrOrderedCode;
+      end;
+      Aligned: (ex z being set st z = p & z = fol_eq(t, v))
+      proof
+        take p;
+        thus thesis by Input, Row, Law;
+      end;
+      thus thesis by Aligned, ModelHolderDef;
+    end;
+    thus thesis by Values, Compare;
+  end;
+  Result: (p in model_holder(fol_eq(t, v)))
+  proof
+    thus thesis by Slots, Each;
+  end;
+  thus thesis by Result, ModelHolderDef;
+end;
+
+:: Every competing extension must write the code computed from T.
+theorem TrExtensionPut:
+  for N, u, a, b, T, D, t, v, H being set st
+    tr_ordered_site(N, u, a, b) & not u in D & tr_operands(T, a, b, t, v) &
+    tr_eq_extension(N, T, D, u, H)
+  holds lib_put(T, D, u, fol_eq(t, v), H, lib_adjoin(D, u))
+proof
+  let N, u, a, b, T, D, t, v, H be set;
+  assume Input: tr_ordered_site(N, u, a, b) & not u in D & tr_operands(T, a, b, t, v) &
+    tr_eq_extension(N, T, D, u, H);
+  Extension: tr_eq_extension(N, T, D, u, H)
+  proof
+    thus thesis by Input;
+  end;
+  Prior: (not u in D & fol_value(T, a, t) & fol_value(T, b, v))
+  proof
+    thus thesis by Input, TrOperandsDef;
+  end;
+  Site: tr_ordered_site(N, u, a, b)
+  proof
+    thus thesis by Input;
+  end;
+  Found: (ex p being set st p in model_holder(p) &
+    lib_put(T, D, u, p, H, lib_adjoin(D, u)) & tr_equation(N, H, u, p))
+  proof
+    thus thesis by Extension, TrEqExtensionDef, ModelHolderDef;
+  end;
+  Each: (for p being set st p in model_holder(p) holds
+    (lib_put(T, D, u, p, H, lib_adjoin(D, u)) & tr_equation(N, H, u, p)) implies
+      lib_put(T, D, u, fol_eq(t, v), H, lib_adjoin(D, u)))
+  proof
+    let p be set;
+    assume Guard: p in model_holder(p);
+    assume Row: lib_put(T, D, u, p, H, lib_adjoin(D, u)) & tr_equation(N, H, u, p);
+    Put: lib_put(T, D, u, p, H, lib_adjoin(D, u))
+    proof
+      thus thesis by Row;
+    end;
+    Graph: fol_graph(H, lib_adjoin(D, u))
+    proof
+      thus thesis by Put, LibPutDef, LibMapDef;
+    end;
+    Left: ((lib_put(T, D, u, p, H, lib_adjoin(D, u)) & not u in D & fol_value(T, a, t))
+      implies fol_value(H, a, t))
+    proof
+      thus thesis by TrKeepChild;
+    end;
+    Right: ((lib_put(T, D, u, p, H, lib_adjoin(D, u)) & not u in D & fol_value(T, b, v))
+      implies fol_value(H, b, v))
+    proof
+      thus thesis by TrKeepChild;
+    end;
+    Children: tr_operands(H, a, b, t, v)
+    proof
+      thus thesis by Prior, Put, Left, Right, TrOperandsDef;
+    end;
+    Decode: ((tr_ordered_site(N, u, a, b) & fol_graph(H, lib_adjoin(D, u)) &
+      tr_operands(H, a, b, t, v) & tr_equation(N, H, u, p)) implies p = fol_eq(t, v))
+    proof
+      thus thesis by TrEquationCode;
+    end;
+    Code: (p = fol_eq(t, v))
+    proof
+      thus thesis by Site, Graph, Children, Row, Decode;
+    end;
+    Aligned: (ex z being set st z = fol_eq(t, v) & lib_put(T, D, u, z, H, lib_adjoin(D, u)))
+    proof
+      take p;
+      thus thesis by Put, Code;
+    end;
+    thus thesis by Aligned;
+  end;
+  thus thesis by Found, Each;
+end;
+
+theorem TrExtensionAgreement:
+  for N, u, a, b, T, D, t, v, H, J being set st
+    tr_ordered_site(N, u, a, b) & not u in D & tr_operands(T, a, b, t, v) &
+    tr_eq_extension(N, T, D, u, H) & tr_eq_extension(N, T, D, u, J)
+  holds H = J
+proof
+  let N, u, a, b, T, D, t, v, H, J be set;
+  assume Input: tr_ordered_site(N, u, a, b) & not u in D & tr_operands(T, a, b, t, v) &
+    tr_eq_extension(N, T, D, u, H) & tr_eq_extension(N, T, D, u, J);
+  Left: ((tr_ordered_site(N, u, a, b) & not u in D & tr_operands(T, a, b, t, v) &
+    tr_eq_extension(N, T, D, u, H)) implies lib_put(T, D, u, fol_eq(t, v), H, lib_adjoin(D, u)))
+  proof
+    thus thesis by TrExtensionPut;
+  end;
+  Right: ((tr_ordered_site(N, u, a, b) & not u in D & tr_operands(T, a, b, t, v) &
+    tr_eq_extension(N, T, D, u, J)) implies lib_put(T, D, u, fol_eq(t, v), J, lib_adjoin(D, u)))
+  proof
+    thus thesis by TrExtensionPut;
+  end;
+  First: lib_put(T, D, u, fol_eq(t, v), H, lib_adjoin(D, u))
+  proof
+    thus thesis by Input, Left;
+  end;
+  Second: lib_put(T, D, u, fol_eq(t, v), J, lib_adjoin(D, u))
+  proof
+    thus thesis by Input, Right;
+  end;
+  Compare: ((lib_put(T, D, u, fol_eq(t, v), H, lib_adjoin(D, u)) &
+    lib_put(T, D, u, fol_eq(t, v), J, lib_adjoin(D, u))) implies
+      H = J & lib_adjoin(D, u) = lib_adjoin(D, u))
+  proof
+    thus thesis by PlanPutUnique;
+  end;
+  Common: (ex G being set st G = H & G = J)
+  proof
+    take H;
+    thus thesis by First, Second, Compare;
+  end;
+  thus thesis by Common;
+end;
+
+:: A child-before-parent induction step, stated at the original node
+:: and child sequence. T is arbitrary outside the two required keys.
+theorem TrEquationExistsUnique:
+  for N, X, u, q, s, A, C, d, n, a, b, T, D being set st
+    fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_eq, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_zero, a) & fol_value(C, fol_one, b) &
+    lib_map(T, D) & not u in D & a in D & b in D
+  holds (ex H being set st tr_eq_extension(N, T, D, u, H)) &
+    (for H, J being set st tr_eq_extension(N, T, D, u, H) &
+      tr_eq_extension(N, T, D, u, J) holds H = J)
+proof
+  let N, X, u, q, s, A, C, d, n, a, b, T, D be set;
+  assume Input: fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_eq, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_zero, a) & fol_value(C, fol_one, b) &
+    lib_map(T, D) & not u in D & a in D & b in D;
+  Node: (fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_eq, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_zero, a) & fol_value(C, fol_one, b))
+  proof
+    thus thesis by Input;
+  end;
+  Order: ((fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_eq, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_zero, a) & fol_value(C, fol_one, b))
+    implies tr_ordered_site(N, u, a, b))
+  proof
+    thus thesis by TrOrderedSite;
+  end;
+  Ordered: tr_ordered_site(N, u, a, b)
+  proof
+    thus thesis by Node, Order;
+  end;
+  Site: tr_eq_site(N, u, a, b)
+  proof
+    thus thesis by Ordered, TrOrderedSiteDef;
+  end;
+  Prior: (tr_fresh(T, D, u) & a in D & b in D)
+  proof
+    thus thesis by Input, TrFreshDef;
+  end;
+  Build: ((tr_eq_site(N, u, a, b) & tr_fresh(T, D, u) & a in D & b in D)
+    implies tr_can_extend(N, T, D, u))
+  proof
+    thus thesis by TrEquationExists;
+  end;
+  Exists: tr_can_extend(N, T, D, u)
+  proof
+    thus thesis by Site, Prior, Build;
+  end;
+  Graph: fol_graph(T, D)
+  proof
+    thus thesis by Prior, TrFreshDef, LibMapDef;
+  end;
+  Fresh: (not u in D)
+  proof
+    thus thesis by Prior, TrFreshDef;
+  end;
+  Left: (ex t being set st t in lib_row_singleton(t) & fol_value(T, a, t))
+  proof
+    thus thesis by Prior, Graph, FolGraphDef, LibRowSingletonDef;
+  end;
+  Right: (ex v being set st v in lib_row_singleton(v) & fol_value(T, b, v))
+  proof
+    thus thesis by Prior, Graph, FolGraphDef, LibRowSingletonDef;
+  end;
+  Unique: (for H, J being set st tr_eq_extension(N, T, D, u, H) &
+    tr_eq_extension(N, T, D, u, J) holds H = J)
+  proof
+    let H, J be set;
+    assume Both: tr_eq_extension(N, T, D, u, H) & tr_eq_extension(N, T, D, u, J);
+    Each: (for t being set st t in lib_row_singleton(t) holds
+      fol_value(T, a, t) implies H in model_holder(J))
+    proof
+      let t be set;
+      assume First: t in lib_row_singleton(t);
+      assume L: fol_value(T, a, t);
+      Other: (for v being set st v in lib_row_singleton(v) holds
+        fol_value(T, b, v) implies H in model_holder(J))
+      proof
+        let v be set;
+        assume Second: v in lib_row_singleton(v);
+        assume R: fol_value(T, b, v);
+        Reads: tr_operands(T, a, b, t, v)
+        proof
+          thus thesis by L, R, TrOperandsDef;
+        end;
+        Compare: ((tr_ordered_site(N, u, a, b) & not u in D & tr_operands(T, a, b, t, v) &
+          tr_eq_extension(N, T, D, u, H) & tr_eq_extension(N, T, D, u, J)) implies H = J)
+        proof
+          thus thesis by TrExtensionAgreement;
+        end;
+        Same: (ex G being set st G = H & G = J)
+        proof
+          take H;
+          thus thesis by Ordered, Fresh, Reads, Both, Compare;
+        end;
+        thus thesis by Same, ModelHolderDef;
+      end;
+      thus thesis by Right, Other;
+    end;
+    Member: (H in model_holder(J))
+    proof
+      thus thesis by Left, Each;
+    end;
+    thus thesis by Member, ModelHolderDef;
+  end;
+  thus thesis by Exists, Unique, TrCanExtendDef;
+end;
+
+:: Start from no translation at all. The two slots may even designate
+:: the same occurrence. In that case resolution fixes the rewritten value.
+definition
+  let T, a, b, x, y be set;
+  private pred TrSeedDef: tr_seed(T, a, b, x, y) means
+    lib_map(T, lib_adjoin(lib_adjoin(fol_zero, a), b)) &
+    tr_operands(T, a, b, fol_free(x), fol_free(y));
+end;
+
+theorem TrResolvedPair:
+  for R, U, id, a, b, x, y being set st fol_graph(R, U) &
+    fol_value(R, a, env_local_id(id, x)) & fol_value(R, b, env_local_id(id, y))
+  holds ex T being set st tr_seed(T, a, b, x, y)
+proof
+  let R, U, id, a, b, x, y be set;
+  assume Input: fol_graph(R, U) & fol_value(R, a, env_local_id(id, x)) &
+    fol_value(R, b, env_local_id(id, y));
+  Empty: fol_sequence(fol_zero, fol_zero)
+  proof
+    thus thesis by BridgeEmpty;
+  end;
+  Base: ((fol_set_members(fol_zero) & not sub_inhabited(fol_zero)) implies fol_finite(fol_zero))
+  proof
+    thus thesis by PlanFiniteEmpty;
+  end;
+  Finite: fol_finite(fol_zero)
+  proof
+    thus thesis by Base, FolSetMembersDef, SubInhabitedDef, FolZeroDef;
+  end;
+  Map: lib_map(fol_zero, fol_zero)
+  proof
+    thus thesis by Empty, Finite, FolSequenceDef, LibMapDef;
+  end;
+  Start: (lib_map(fol_zero, fol_zero) implies
+    lib_put(fol_zero, fol_zero, a, fol_free(x), lib_write(fol_zero, fol_zero, a, fol_free(x)),
+      lib_adjoin(fol_zero, a)))
+  proof
+    thus thesis by PlanPutWrite;
+  end;
+  First: lib_put(fol_zero, fol_zero, a, fol_free(x), lib_write(fol_zero, fol_zero, a, fol_free(x)),
+    lib_adjoin(fol_zero, a))
+  proof
+    thus thesis by Map, Start;
+  end;
+  Old: (lib_map(lib_write(fol_zero, fol_zero, a, fol_free(x)), lib_adjoin(fol_zero, a)) &
+    fol_value(lib_write(fol_zero, fol_zero, a, fol_free(x)), a, fol_free(x)))
+  proof
+    thus thesis by First, LibPutDef;
+  end;
+  Next: (lib_map(lib_write(fol_zero, fol_zero, a, fol_free(x)), lib_adjoin(fol_zero, a)) implies
+    lib_put(lib_write(fol_zero, fol_zero, a, fol_free(x)), lib_adjoin(fol_zero, a), b, fol_free(y),
+      lib_write(lib_write(fol_zero, fol_zero, a, fol_free(x)), lib_adjoin(fol_zero, a), b, fol_free(y)),
+      lib_adjoin(lib_adjoin(fol_zero, a), b)))
+  proof
+    thus thesis by PlanPutWrite;
+  end;
+  Second: lib_put(lib_write(fol_zero, fol_zero, a, fol_free(x)), lib_adjoin(fol_zero, a), b, fol_free(y),
+    lib_write(lib_write(fol_zero, fol_zero, a, fol_free(x)), lib_adjoin(fol_zero, a), b, fol_free(y)),
+    lib_adjoin(lib_adjoin(fol_zero, a), b))
+  proof
+    thus thesis by Old, Next;
+  end;
+  Right: fol_value(lib_write(lib_write(fol_zero, fol_zero, a, fol_free(x)),
+    lib_adjoin(fol_zero, a), b, fol_free(y)), b, fol_free(y))
+  proof
+    thus thesis by Second, LibPutDef;
+  end;
+  Repeat: (a = b implies fol_value(lib_write(lib_write(fol_zero, fol_zero, a, fol_free(x)),
+    lib_adjoin(fol_zero, a), b, fol_free(y)), a, fol_free(x)))
+  proof
+    assume Same: a = b;
+    Row: fol_value(R, a, env_local_id(id, y))
+    proof
+      thus thesis by Input, Same;
+    end;
+    Law: ((fol_graph(R, U) & fol_value(R, a, env_local_id(id, x)) &
+      fol_value(R, a, env_local_id(id, y))) implies id = id & x = y)
+    proof
+      thus thesis by TrLocalCoordinates;
+    end;
+    Binder: (x = y)
+    proof
+      thus thesis by Input, Row, Law;
+    end;
+    thus thesis by Right, Same, Binder;
+  end;
+  Distinct: (a <> b implies fol_value(lib_write(lib_write(fol_zero, fol_zero, a, fol_free(x)),
+    lib_adjoin(fol_zero, a), b, fol_free(y)), a, fol_free(x)))
+  proof
+    assume Away: a <> b;
+    Key: (a in lib_adjoin(fol_zero, a))
+    proof
+      thus thesis by LibAdjoinDef;
+    end;
+    Keep: ((lib_put(lib_write(fol_zero, fol_zero, a, fol_free(x)), lib_adjoin(fol_zero, a), b, fol_free(y),
+      lib_write(lib_write(fol_zero, fol_zero, a, fol_free(x)), lib_adjoin(fol_zero, a), b, fol_free(y)),
+      lib_adjoin(lib_adjoin(fol_zero, a), b)) & a in lib_adjoin(fol_zero, a) & a <> b) implies
+        (fol_value(lib_write(lib_write(fol_zero, fol_zero, a, fol_free(x)),
+          lib_adjoin(fol_zero, a), b, fol_free(y)), a, fol_free(x)) iff
+          fol_value(lib_write(fol_zero, fol_zero, a, fol_free(x)), a, fol_free(x))))
+    proof
+      thus thesis by PlanPutRetained;
+    end;
+    thus thesis by Second, Key, Away, Old, Keep;
+  end;
+  Left: fol_value(lib_write(lib_write(fol_zero, fol_zero, a, fol_free(x)),
+    lib_adjoin(fol_zero, a), b, fol_free(y)), a, fol_free(x))
+  proof
+    thus thesis by Repeat, Distinct;
+  end;
+  Table: lib_map(lib_write(lib_write(fol_zero, fol_zero, a, fol_free(x)),
+    lib_adjoin(fol_zero, a), b, fol_free(y)), lib_adjoin(lib_adjoin(fol_zero, a), b))
+  proof
+    thus thesis by Second, LibPutDef;
+  end;
+  take lib_write(lib_write(fol_zero, fol_zero, a, fol_free(x)), lib_adjoin(fol_zero, a), b, fol_free(y));
+  thus thesis by Table, Left, Right, TrSeedDef, TrOperandsDef;
+end;
+
+definition
+  let N, u, a, b, H, t, v be set;
+  private pred TrEqGraphDef: tr_eq_graph(N, u, a, b, H, t, v) means
+    lib_map(H, lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u)) &
+    tr_operands(H, a, b, t, v) & fol_value(H, u, fol_eq(t, v)) &
+    tr_equation(N, H, u, fol_eq(t, v));
+end;
+
+definition
+  let N, u, a, b, x, y be set;
+  private pred TrHasEqGraphDef: tr_has_eq_graph(N, u, a, b, x, y) means
+    ex H being set st tr_eq_graph(N, u, a, b, H, fol_free(x), fol_free(y));
+end;
+
+:: Recover the complete equality alternative at the stored code, even
+:: when a and b resolve to the same binder.
+theorem TrCompletePair:
+  for N, u, a, b, T, x, y being set st tr_eq_site(N, u, a, b) &
+    u <> a & u <> b & tr_seed(T, a, b, x, y)
+  holds tr_has_eq_graph(N, u, a, b, x, y)
+proof
+  let N, u, a, b, T, x, y be set;
+  assume Input: tr_eq_site(N, u, a, b) & u <> a & u <> b & tr_seed(T, a, b, x, y);
+  Map: lib_map(T, lib_adjoin(lib_adjoin(fol_zero, a), b))
+  proof
+    thus thesis by Input, TrSeedDef;
+  end;
+  Prior: tr_operands(T, a, b, fol_free(x), fol_free(y))
+  proof
+    thus thesis by Input, TrSeedDef;
+  end;
+  Fresh: (not u in lib_adjoin(lib_adjoin(fol_zero, a), b))
+  proof
+    thus thesis by Input, LibAdjoinDef, FolZeroDef;
+  end;
+  Site: tr_eq_site(N, u, a, b)
+  proof
+    thus thesis by Input;
+  end;
+  Ready: tr_fresh(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u)
+  proof
+    thus thesis by Map, Fresh, TrFreshDef;
+  end;
+  Install: ((tr_eq_site(N, u, a, b) & tr_fresh(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u) &
+    tr_operands(T, a, b, fol_free(x), fol_free(y))) implies
+      tr_eq_extension(N, T, lib_adjoin(lib_adjoin(fol_zero, a), b), u,
+        lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_eq(fol_free(x), fol_free(y)))) &
+      fol_value(lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_eq(fol_free(x), fol_free(y))),
+        u, fol_eq(fol_free(x), fol_free(y))))
+  proof
+    thus thesis by TrInstallEquation;
+  end;
+  Built: (ex H being set st H in model_holder(H) &
+    tr_eq_extension(N, T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, H) &
+    fol_value(H, u, fol_eq(fol_free(x), fol_free(y))))
+  proof
+    take lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_eq(fol_free(x), fol_free(y)));
+    thus thesis by Site, Ready, Prior, Install, ModelHolderDef;
+  end;
+  Each: (for H being set st H in model_holder(H) holds
+    (tr_eq_extension(N, T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, H) &
+      fol_value(H, u, fol_eq(fol_free(x), fol_free(y)))) implies
+        tr_has_eq_graph(N, u, a, b, x, y))
+  proof
+    let H be set;
+    assume Guard: H in model_holder(H);
+    assume Output: tr_eq_extension(N, T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, H) &
+      fol_value(H, u, fol_eq(fol_free(x), fol_free(y)));
+    Found: (ex p being set st p in model_holder(p) & lib_put(T, lib_adjoin(lib_adjoin(fol_zero, a), b),
+      u, p, H, lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u)) & tr_equation(N, H, u, p))
+    proof
+      thus thesis by Output, TrEqExtensionDef, ModelHolderDef;
+    end;
+    Check: (for p being set st p in model_holder(p) holds
+      (lib_put(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, p, H,
+        lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u)) & tr_equation(N, H, u, p))
+      implies tr_eq_graph(N, u, a, b, H, fol_free(x), fol_free(y)))
+    proof
+      let p be set;
+      assume Value: p in model_holder(p);
+      assume Row: lib_put(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, p, H,
+        lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u)) & tr_equation(N, H, u, p);
+      Put: lib_put(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, p, H,
+        lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u))
+      proof
+        thus thesis by Row;
+      end;
+      Table: lib_map(H, lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u))
+      proof
+        thus thesis by Put, LibPutDef;
+      end;
+      Graph: fol_graph(H, lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u))
+      proof
+        thus thesis by Table, LibMapDef;
+      end;
+      Stored: fol_value(H, u, p)
+      proof
+        thus thesis by Put, LibPutDef;
+      end;
+      Code: fol_value(H, u, fol_eq(fol_free(x), fol_free(y)))
+      proof
+        thus thesis by Output;
+      end;
+      Lookup: (fol_graph(H, lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u)) implies
+        (fol_value(H, u, p) implies u in lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u)) &
+        ((fol_value(H, u, p) & fol_value(H, u, fol_eq(fol_free(x), fol_free(y))))
+          implies p = fol_eq(fol_free(x), fol_free(y))))
+      proof
+        thus thesis by PlanGraphLookup;
+      end;
+      Same: (p = fol_eq(fol_free(x), fol_free(y)))
+      proof
+        thus thesis by Graph, Stored, Code, Lookup;
+      end;
+      Equation: tr_equation(N, H, u, fol_eq(fol_free(x), fol_free(y)))
+      proof
+        thus thesis by Row, Same;
+      end;
+      Left: ((lib_put(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, p, H,
+        lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u)) &
+        not u in lib_adjoin(lib_adjoin(fol_zero, a), b) & fol_value(T, a, fol_free(x)))
+        implies fol_value(H, a, fol_free(x)))
+      proof
+        thus thesis by TrKeepChild;
+      end;
+      Right: ((lib_put(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, p, H,
+        lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u)) &
+        not u in lib_adjoin(lib_adjoin(fol_zero, a), b) & fol_value(T, b, fol_free(y)))
+        implies fol_value(H, b, fol_free(y)))
+      proof
+        thus thesis by TrKeepChild;
+      end;
+      Children: tr_operands(H, a, b, fol_free(x), fol_free(y))
+      proof
+        thus thesis by Prior, Put, Fresh, Left, Right, TrOperandsDef;
+      end;
+      thus thesis by Table, Children, Code, Equation, TrEqGraphDef;
+    end;
+    Witness: (ex J being set st tr_eq_graph(N, u, a, b, J, fol_free(x), fol_free(y)))
+    proof
+      take H;
+      thus thesis by Found, Check;
+    end;
+    thus thesis by Witness, TrHasEqGraphDef;
+  end;
+  thus thesis by Built, Each;
+end;
