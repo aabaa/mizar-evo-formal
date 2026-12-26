@@ -1,0 +1,952 @@
+:: Formal #39 A, FOL-02/v1 and FOL-03/v1. Same-entry proof suffix.
+:: See model_free_agreement.md for assembly, source guards and scope.
+
+:: Exactly the directed hypothesis of ModelFreeVariableAgreement.
+definition
+  let t, g, h be set;
+  private pred FreeTransferDef: free_transfer(t, g, h) means
+    for a, w being set st fol_occurs(t, a) & fol_value(g, a, w)
+      holds fol_value(h, a, w);
+end;
+
+:: A path stores syntax nodes, not elements of the interpretation domain.
+definition
+  let P, t be set;
+  private func FreeNodesDef: free_nodes(P, t) -> set means
+    for z being object holds z in it iff z = t or (ex i being set st lib_code(i, z) in P);
+end;
+
+:: Apply the stack construction to the path itself, with the parent at 0.
+theorem FreePrependSequence:
+  for P, n, m, t being set st fol_sequence(P, n) & fol_successor(n, m)
+  holds fol_push(free_nodes(P, t), n, P, t, model_stack(free_nodes(P, t), n, m, P, t))
+proof
+  let P, n, m, t be set;
+  assume Input: fol_sequence(P, n) & fol_successor(n, m);
+  Parent: (t in free_nodes(P, t))
+  proof
+    thus thesis by FreeNodesDef;
+  end;
+  Values: (for i, v being set st i in n & fol_value(P, i, v) holds v in free_nodes(P, t))
+  proof
+    let i, v be set;
+    assume Row: i in n & fol_value(P, i, v);
+    Stored: (ex j being set st lib_code(j, v) in P)
+    proof
+      take i;
+      thus thesis by Row, FolValueDef, LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    thus thesis by Stored, FreeNodesDef;
+  end;
+  Tuple: fol_tuple(free_nodes(P, t), n, P)
+  proof
+    thus thesis by Input, Values, FolTupleDef;
+  end;
+  Make: ((fol_tuple(free_nodes(P, t), n, P) & t in free_nodes(P, t) & fol_successor(n, m))
+    implies fol_push(free_nodes(P, t), n, P, t, model_stack(free_nodes(P, t), n, m, P, t)))
+  proof
+    thus thesis by ModelStackPush;
+  end;
+  thus thesis by Input, Tuple, Parent, Make;
+end;
+
+:: When the suffix has just one node there are no old edges to transport.
+theorem FreeAdjacentPath:
+  for B, P, Q, t, u, n, m being set st fol_successor(fol_zero, n) &
+    fol_successor(n, m) & fol_value(P, fol_zero, u) & fol_child(t, u) &
+    fol_push(B, n, P, t, Q) holds binding_path(Q, n, m, t, u)
+proof
+  let B, P, Q, t, u, n, m be set;
+  assume Input: fol_successor(fol_zero, n) & fol_successor(n, m) &
+    fol_value(P, fol_zero, u) & fol_child(t, u) & fol_push(B, n, P, t, Q);
+  Push: fol_push(B, n, P, t, Q)
+  proof
+    thus thesis by Input;
+  end;
+  Size: fol_successor(fol_zero, n)
+  proof
+    thus thesis by Input;
+  end;
+  Next: fol_successor(n, m)
+  proof
+    thus thesis by Input;
+  end;
+  Law: ((fol_push(B, n, P, t, Q) & fol_successor(n, m)) implies fol_tuple(B, m, Q))
+  proof
+    thus thesis by ModelPushLength;
+  end;
+  List: fol_sequence(Q, m)
+  proof
+    Tuple: fol_tuple(B, m, Q)
+    proof
+      thus thesis by Push, Next, Law;
+    end;
+    thus thesis by Tuple, FolTupleDef;
+  end;
+  First: fol_value(Q, fol_zero, t)
+  proof
+    thus thesis by Push, FolPushDef;
+  end;
+  Second: fol_value(Q, n, u)
+  proof
+    Rule: (fol_push(B, n, P, t, Q) &
+      ((fol_zero in n & fol_successor(fol_zero, n) & fol_value(P, fol_zero, u))
+        implies fol_value(Q, n, u)))
+    proof
+      thus thesis by Push, FolPushDef;
+    end;
+    Key: (fol_zero in n iff fol_zero in fol_zero or fol_zero = fol_zero)
+    proof
+      thus thesis by Size, FolSuccessorDef;
+    end;
+    Row: fol_value(P, fol_zero, u)
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Rule, Key, Row, Size;
+  end;
+  Edges: (for i being set st i in n holds ex j, v, w being set st
+    fol_successor(i, j) & fol_value(Q, i, v) & fol_value(Q, j, w) & fol_child(v, w))
+  proof
+    let i be set;
+    assume Index: i in n;
+    At: (i in n iff i in fol_zero or i = fol_zero)
+    proof
+      thus thesis by Size, FolSuccessorDef;
+    end;
+    Only: (i = fol_zero)
+    proof
+      thus thesis by Index, At, FolZeroDef;
+    end;
+    Child: fol_child(t, u)
+    proof
+      thus thesis by Input;
+    end;
+    take n, t, u;
+    thus thesis by Only, Size, First, Second, Child;
+  end;
+  thus thesis by Next, List, First, Second, Edges, BindingPathDef;
+end;
+
+:: Obtain an occurrence from an immediate free child, with no path premise.
+theorem FreeChildOccurs:
+  for t, a being set st fol_child(t, fol_free(a)) & fol_natural(a)
+  holds fol_occurs(t, a)
+proof
+  let t, a be set;
+  assume Input: fol_child(t, fol_free(a)) & fol_natural(a);
+  FromList: (fol_successor(fol_zero, lib_row_singleton(fol_zero)) &
+    fol_sequence(lib_row_singleton(pilot_code(fol_zero, fol_free(a))), lib_row_singleton(fol_zero)) &
+    fol_value(lib_row_singleton(pilot_code(fol_zero, fol_free(a))), fol_zero, fol_free(a)) &
+    fol_finite(lib_row_singleton(fol_free(a))))
+  proof
+    thus thesis by BindingListing;
+  end;
+  Start: (ex P, n being set st P in lib_row_singleton(P) & n in lib_members(n, n) &
+    fol_successor(fol_zero, n) & fol_sequence(P, n) & fol_value(P, fol_zero, fol_free(a)))
+  proof
+    take lib_row_singleton(pilot_code(fol_zero, fol_free(a))), lib_row_singleton(fol_zero);
+    thus thesis by FromList, LibRowSingletonDef, LibMembersDef;
+  end;
+  Each: (for P being set st P in lib_row_singleton(P) holds
+    for n being set st n in lib_members(n, n) holds
+    (fol_successor(fol_zero, n) & fol_sequence(P, n) & fol_value(P, fol_zero, fol_free(a)))
+      implies fol_occurs(t, a))
+  proof
+    let P be set;
+    assume Path: P in lib_row_singleton(P);
+    let n be set;
+    assume Size: n in lib_members(n, n);
+    assume Data: fol_successor(fol_zero, n) & fol_sequence(P, n) & fol_value(P, fol_zero, fol_free(a));
+    Next: fol_successor(n, pilot_succ(n))
+    proof
+      Nat: fol_natural(n)
+      proof
+        thus thesis by Data, FolSequenceDef;
+      end;
+      Make: (fol_natural(n) implies fol_successor(n, pilot_succ(n)))
+      proof
+        thus thesis by BridgeSuccessor;
+      end;
+      thus thesis by Nat, Make;
+    end;
+    Extend: ((fol_sequence(P, n) & fol_successor(n, pilot_succ(n))) implies
+      fol_push(free_nodes(P, t), n, P, t, model_stack(free_nodes(P, t), n, pilot_succ(n), P, t)))
+    proof
+      thus thesis by FreePrependSequence;
+    end;
+    Push: fol_push(free_nodes(P, t), n, P, t, model_stack(free_nodes(P, t), n, pilot_succ(n), P, t))
+    proof
+      thus thesis by Data, Next, Extend;
+    end;
+    Adjacent: ((fol_successor(fol_zero, n) & fol_successor(n, pilot_succ(n)) &
+      fol_value(P, fol_zero, fol_free(a)) & fol_child(t, fol_free(a)) &
+      fol_push(free_nodes(P, t), n, P, t, model_stack(free_nodes(P, t), n, pilot_succ(n), P, t)))
+      implies binding_path(model_stack(free_nodes(P, t), n, pilot_succ(n), P, t),
+        n, pilot_succ(n), t, fol_free(a)))
+    proof
+      thus thesis by FreeAdjacentPath;
+    end;
+    Ends: (fol_successor(fol_zero, n) & fol_value(P, fol_zero, fol_free(a)) & fol_child(t, fol_free(a)))
+    proof
+      thus thesis by Data, Input;
+    end;
+    Built: binding_path(model_stack(free_nodes(P, t), n, pilot_succ(n), P, t),
+      n, pilot_succ(n), t, fol_free(a))
+    proof
+      thus thesis by Ends, Next, Push, Adjacent;
+    end;
+    Report: (binding_path(model_stack(free_nodes(P, t), n, pilot_succ(n), P, t),
+      n, pilot_succ(n), t, fol_free(a)) implies
+      (fol_value(model_stack(free_nodes(P, t), n, pilot_succ(n), P, t), n, fol_free(a))
+        iff fol_free(a) = fol_free(a)) &
+      ((fol_natural(a) & fol_free(a) = fol_free(a)) implies fol_occurs(t, a)))
+    proof
+      thus thesis by BindingPathWitness;
+    end;
+    thus thesis by Built, Input, Report;
+  end;
+  thus thesis by Start, Each;
+end;
+
+:: Compare supplied reads at the root or a direct child.
+definition
+  let t, g, h, a, v, w be set;
+  private pred FreeObservationDef: free_observation(t, g, h, a, v, w) means
+    (t = fol_free(a) or fol_child(t, fol_free(a))) &
+    fol_value(g, a, v) & fol_value(h, a, w);
+end;
+
+theorem FreeLocatedRead:
+  for D, G, g, h, t, a, v, w being set st fol_assignment(D, G, h) &
+    free_transfer(t, g, h) & free_observation(t, g, h, a, v, w)
+  holds fol_occurs(t, a) & v = w
+proof
+  let D, G, g, h, t, a, v, w be set;
+  assume Given: fol_assignment(D, G, h) & free_transfer(t, g, h) & free_observation(t, g, h, a, v, w);
+  Input: (fol_assignment(D, G, h) & free_transfer(t, g, h) &
+    (t = fol_free(a) or fol_child(t, fol_free(a))) &
+    fol_value(g, a, v) & fol_value(h, a, w))
+  proof
+    thus thesis by Given, FreeObservationDef;
+  end;
+  Assignment: fol_assignment(D, G, h)
+  proof
+    thus thesis by Input;
+  end;
+  Graph: fol_graph(h, G)
+  proof
+    thus thesis by Assignment, FolAssignmentDef;
+  end;
+  Lookup: (fol_graph(h, G) implies
+    (fol_value(h, a, w) implies a in G) &
+    ((fol_value(h, a, w) & fol_value(h, a, v)) implies w = v))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Read: fol_value(h, a, w)
+  proof
+    thus thesis by Input;
+  end;
+  Key: (a in G)
+  proof
+    thus thesis by Graph, Lookup, Read;
+  end;
+  Natural: fol_natural(a)
+  proof
+    Context: fol_context(G)
+    proof
+      thus thesis by Assignment, FolAssignmentDef;
+    end;
+    thus thesis by Context, Key, FolContextDef;
+  end;
+  Root: (t = fol_free(a) implies fol_occurs(t, a))
+  proof
+    assume Code: t = fol_free(a);
+    Zero: (fol_occurs(fol_free(a), a) iff fol_natural(a))
+    proof
+      thus thesis by BindingFreeOccurs;
+    end;
+    thus thesis by Code, Zero, Natural;
+  end;
+  Child: ((fol_child(t, fol_free(a)) & fol_natural(a)) implies fol_occurs(t, a))
+  proof
+    thus thesis by FreeChildOccurs;
+  end;
+  Present: fol_occurs(t, a)
+  proof
+    Location: (t = fol_free(a) or fol_child(t, fol_free(a)))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Location, Root, Child, Natural;
+  end;
+  Hypothesis: free_transfer(t, g, h)
+  proof
+    thus thesis by Input;
+  end;
+  Rule: (free_transfer(t, g, h) &
+    ((fol_occurs(t, a) & fol_value(g, a, v)) implies fol_value(h, a, v)))
+  proof
+    thus thesis by Hypothesis, FreeTransferDef;
+  end;
+  Copy: fol_value(h, a, v)
+  proof
+    Source: fol_value(g, a, v)
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Present, Source, Rule;
+  end;
+  Common: (ex x being set st x = v & x = w)
+  proof
+    take w;
+    thus thesis by Graph, Lookup, Read, Copy;
+  end;
+  thus thesis by Present, Common;
+end;
+
+:: The path-extension obligation for an arbitrary child remains explicit.
+definition
+  let t, u be set;
+  private pred FreeInsideDef: free_inside(t, u) means
+    for a being set st fol_occurs(u, a) holds fol_occurs(t, a);
+end;
+
+definition
+  let D, G, d, t, g, h, b be set;
+  private pred FreeEnvironmentsDef: free_environments(D, G, d, t, g, h, b) means
+    fol_environment(D, G, d, g, b) & fol_environment(D, G, d, h, b) &
+    free_transfer(t, g, h);
+end;
+
+:: Applies also to unquantified children with the original stack.
+theorem FreeDescend:
+  for t, u, g, h being set st fol_child(t, u) & free_inside(t, u) & free_transfer(t, g, h)
+  holds free_transfer(u, g, h)
+proof
+  let t, u, g, h be set;
+  assume Input: fol_child(t, u) & free_inside(t, u) & free_transfer(t, g, h);
+  Body: (for a, w being set st fol_occurs(u, a) & fol_value(g, a, w) holds fol_value(h, a, w))
+  proof
+    let a, w be set;
+    assume Row: fol_occurs(u, a) & fol_value(g, a, w);
+    Include: (free_inside(t, u) & (fol_occurs(u, a) implies fol_occurs(t, a)))
+    proof
+      thus thesis by Input, FreeInsideDef;
+    end;
+    Root: fol_occurs(t, a)
+    proof
+      thus thesis by Row, Include;
+    end;
+    Transfer: (free_transfer(t, g, h) &
+      ((fol_occurs(t, a) & fol_value(g, a, w)) implies fol_value(h, a, w)))
+    proof
+      thus thesis by Input, FreeTransferDef;
+    end;
+    Stored: (ex v being set st v = w & fol_value(h, a, v))
+    proof
+      take w;
+      thus thesis by Root, Row, Transfer;
+    end;
+    thus thesis by Stored;
+  end;
+  thus thesis by Body, FreeTransferDef;
+end;
+
+theorem FreeBodyEnvironments:
+  for D, G, d, e, t, p, g, h, b, v, c being set st
+    free_environments(D, G, d, t, g, h, b) & (t = fol_all(p) or t = fol_ex(p)) &
+    free_inside(t, p) & fol_successor(d, e) & fol_push(D, d, b, v, c)
+  holds free_environments(D, G, e, p, g, h, c)
+proof
+  let D, G, d, e, t, p, g, h, b, v, c be set;
+  assume Input: free_environments(D, G, d, t, g, h, b) & (t = fol_all(p) or t = fol_ex(p)) &
+    free_inside(t, p) & fol_successor(d, e) & fol_push(D, d, b, v, c);
+  Original: free_environments(D, G, d, t, g, h, b)
+  proof
+    thus thesis by Input;
+  end;
+  Assignments: (fol_assignment(D, G, g) & fol_assignment(D, G, h))
+  proof
+    thus thesis by Original, FreeEnvironmentsDef, FolEnvironmentDef;
+  end;
+  Tuple: fol_tuple(D, e, c)
+  proof
+    Size: (fol_push(D, d, b, v, c) & fol_successor(d, e))
+    proof
+      thus thesis by Input;
+    end;
+    Law: ((fol_push(D, d, b, v, c) & fol_successor(d, e)) implies fol_tuple(D, e, c))
+    proof
+      thus thesis by ModelPushLength;
+    end;
+    thus thesis by Size, Law;
+  end;
+  Envs: (fol_environment(D, G, e, g, c) & fol_environment(D, G, e, h, c))
+  proof
+    thus thesis by Assignments, Tuple, FolEnvironmentDef;
+  end;
+  Child: fol_child(t, p)
+  proof
+    Constructor: (t = fol_all(p) or t = fol_ex(p))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Constructor, FolChildDef;
+  end;
+  Given: (free_inside(t, p) & free_transfer(t, g, h))
+  proof
+    Inside: free_inside(t, p)
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Inside, Original, FreeEnvironmentsDef;
+  end;
+  Apply: ((fol_child(t, p) & free_inside(t, p) & free_transfer(t, g, h))
+    implies free_transfer(p, g, h))
+  proof
+    thus thesis by FreeDescend;
+  end;
+  Same: (ex x being set st x = p & free_transfer(x, g, h))
+  proof
+    take p;
+    thus thesis by Child, Given, Apply;
+  end;
+  thus thesis by Envs, Same, FreeEnvironmentsDef;
+end;
+
+:: At a fixed pair of environments, transfer membership in each
+:: matching earlier formula table. No earlier row need exist.
+definition
+  let E, H, i, e, p, g, h, c be set;
+  private pred FreeRowsDef: free_rows(E, H, i, e, p, g, h, c) means
+    for j, V being set st j in i & fol_value(E, j, fol_judgement(fol_one, e, p)) &
+      fol_value(H, j, V) & fol_pair(g, c) in V holds fol_pair(h, c) in V;
+end;
+
+theorem FreePriorTruth:
+  for E, H, i, e, p, g, h, c being set st free_rows(E, H, i, e, p, g, h, c) &
+    fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one)
+  holds fol_semantic_prior(E, H, i, fol_one, e, p, h, c, fol_one)
+proof
+  let E, H, i, e, p, g, h, c be set;
+  assume Input: free_rows(E, H, i, e, p, g, h, c) &
+    fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one);
+  Found: (ex j, V being set st j in i & V in lib_row_singleton(V) &
+    fol_value(E, j, fol_judgement(fol_one, e, p)) & fol_value(H, j, V) &
+    fol_table_value(V, fol_one, g, c, fol_one))
+  proof
+    thus thesis by Input, FolSemanticPriorDef, LibRowSingletonDef;
+  end;
+  Each: (for j being set st j in i holds for V being set st V in lib_row_singleton(V) holds
+    (fol_value(E, j, fol_judgement(fol_one, e, p)) & fol_value(H, j, V) &
+      fol_table_value(V, fol_one, g, c, fol_one)) implies
+    fol_semantic_prior(E, H, i, fol_one, e, p, h, c, fol_one))
+  proof
+    let j be set;
+    assume Earlier: j in i;
+    let V be set;
+    assume Guard: V in lib_row_singleton(V);
+    assume Given: fol_value(E, j, fol_judgement(fol_one, e, p)) & fol_value(H, j, V) &
+      fol_table_value(V, fol_one, g, c, fol_one);
+    Tags: (fol_one <> fol_zero)
+    proof
+      Singleton: (ex s being set st s = fol_one & fol_zero in s)
+      proof
+        take {fol_zero};
+        thus thesis by FolOneDef;
+      end;
+      Bad: (fol_one = fol_zero implies fol_zero in fol_zero)
+      proof
+        thus thesis by Singleton;
+      end;
+      thus thesis by Bad, FolZeroDef;
+    end;
+    Member: (fol_pair(g, c) in V)
+    proof
+      thus thesis by Given, Tags, FolTableValueDef;
+    end;
+    Instance: (j in i & ((j in i & fol_value(E, j, fol_judgement(fol_one, e, p)) &
+      fol_value(H, j, V) & fol_pair(g, c) in V) implies fol_pair(h, c) in V))
+    proof
+      thus thesis by Earlier, Input, FreeRowsDef;
+    end;
+    Copied: (fol_pair(h, c) in V)
+    proof
+      thus thesis by Given, Instance, Member;
+    end;
+    Target: fol_table_value(V, fol_one, h, c, fol_one)
+    proof
+      thus thesis by Copied, FolTableValueDef;
+    end;
+    Witness: (ex k, W being set st k in i & fol_value(E, k, fol_judgement(fol_one, e, p)) &
+      fol_value(H, k, W) & fol_table_value(W, fol_one, h, c, fol_one))
+    proof
+      take j, V;
+      thus thesis by Earlier, Given, Target;
+    end;
+    thus thesis by Witness, FolSemanticPriorDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Open induction hypothesis on strictly earlier tables of this body.
+:: It concerns membership for all eligible assignments and stacks.
+definition
+  let D, G, E, H, i, e, p be set;
+  private pred FreeStableDef: free_stable(D, G, E, H, i, e, p) means
+    for x, y, z being set st free_environments(D, G, e, p, x, y, z) holds
+      free_rows(E, H, i, e, p, x, y, z) & free_rows(E, H, i, e, p, y, x, z);
+end;
+
+definition
+  let D, G, E, H, i, d, e, t, p, g, h, b be set;
+  private pred FreeBinderDef: free_binder(D, G, E, H, i, d, e, t, p, g, h, b) means
+    free_environments(D, G, d, t, g, h, b) & (t = fol_all(p) or t = fol_ex(p)) &
+    free_inside(t, p) & fol_successor(d, e) & free_stable(D, G, E, H, i, e, p);
+end;
+
+theorem FreeBodyTruth:
+  for D, G, E, H, i, d, e, t, p, g, h, b, v, c being set st
+    free_binder(D, G, E, H, i, d, e, t, p, g, h, b) & fol_push(D, d, b, v, c)
+  holds (fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one) iff
+    fol_semantic_prior(E, H, i, fol_one, e, p, h, c, fol_one))
+proof
+  let D, G, E, H, i, d, e, t, p, g, h, b, v, c be set;
+  assume Input: free_binder(D, G, E, H, i, d, e, t, p, g, h, b) & fol_push(D, d, b, v, c);
+  Binder: free_binder(D, G, E, H, i, d, e, t, p, g, h, b)
+  proof
+    thus thesis by Input;
+  end;
+  Push: fol_push(D, d, b, v, c)
+  proof
+    thus thesis by Input;
+  end;
+  Guards: (free_environments(D, G, d, t, g, h, b) & (t = fol_all(p) or t = fol_ex(p)) &
+    free_inside(t, p) & fol_successor(d, e))
+  proof
+    thus thesis by Binder, FreeBinderDef;
+  end;
+  Descend: ((free_environments(D, G, d, t, g, h, b) & (t = fol_all(p) or t = fol_ex(p)) &
+    free_inside(t, p) & fol_successor(d, e) & fol_push(D, d, b, v, c))
+      implies free_environments(D, G, e, p, g, h, c))
+  proof
+    thus thesis by FreeBodyEnvironments;
+  end;
+  Body: free_environments(D, G, e, p, g, h, c)
+  proof
+    thus thesis by Guards, Push, Descend;
+  end;
+  Induction: free_stable(D, G, E, H, i, e, p)
+  proof
+    thus thesis by Binder, FreeBinderDef;
+  end;
+  At: (free_environments(D, G, e, p, g, h, c) &
+    (free_environments(D, G, e, p, g, h, c) implies
+      free_rows(E, H, i, e, p, g, h, c) & free_rows(E, H, i, e, p, h, g, c)))
+  proof
+    thus thesis by Body, Induction, FreeStableDef;
+  end;
+  Forward: ((free_rows(E, H, i, e, p, g, h, c) &
+    fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one))
+    implies fol_semantic_prior(E, H, i, fol_one, e, p, h, c, fol_one))
+  proof
+    thus thesis by FreePriorTruth;
+  end;
+  Backward: ((free_rows(E, H, i, e, p, h, g, c) &
+    fol_semantic_prior(E, H, i, fol_one, e, p, h, c, fol_one))
+    implies fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one))
+  proof
+    thus thesis by FreePriorTruth;
+  end;
+  Both: (ex z being set st z = c &
+    (fol_semantic_prior(E, H, i, fol_one, e, p, g, z, fol_one) iff
+      fol_semantic_prior(E, H, i, fol_one, e, p, h, z, fol_one)))
+  proof
+    take c;
+    thus thesis by At, Forward, Backward;
+  end;
+  thus thesis by Both;
+end;
+
+:: Fix the (independently chosen) ID of each leaf-clause witness.
+definition
+  let g, b, u, a, v be set;
+  private pred FreeAtDef: free_at(g, b, u, a, v) means
+    (u = fol_free(a) & fol_value(g, a, v)) or
+    (u = fol_bound(a) & fol_value(b, a, v));
+end;
+
+theorem FreeVariableComparison:
+  for D, G, d, t, u, g, h, b, a, k, v, w being set st
+    free_environments(D, G, d, t, g, h, b) & (t = u or fol_child(t, u)) &
+    free_at(g, b, u, a, v) & free_at(h, b, u, k, w)
+  holds a = k & v = w
+proof
+  let D, G, d, t, u, g, h, b, a, k, v, w be set;
+  assume Input: free_environments(D, G, d, t, g, h, b) & (t = u or fol_child(t, u)) &
+    free_at(g, b, u, a, v) & free_at(h, b, u, k, w);
+  Pair: free_environments(D, G, d, t, g, h, b)
+  proof
+    thus thesis by Input;
+  end;
+  Env: fol_environment(D, G, d, h, b)
+  proof
+    thus thesis by Pair, FreeEnvironmentsDef;
+  end;
+  FirstRead: free_at(g, b, u, a, v)
+  proof
+    thus thesis by Input;
+  end;
+  SecondRead: free_at(h, b, u, k, w)
+  proof
+    thus thesis by Input;
+  end;
+  Left: ((u = fol_free(a) & fol_value(g, a, v)) or (u = fol_bound(a) & fol_value(b, a, v)))
+  proof
+    thus thesis by FirstRead, FreeAtDef;
+  end;
+  Right: ((u = fol_free(k) & fol_value(h, k, w)) or (u = fol_bound(k) & fol_value(b, k, w)))
+  proof
+    thus thesis by SecondRead, FreeAtDef;
+  end;
+  Codes: (((u = fol_free(a) & u = fol_free(k)) implies a = k) &
+    ((u = fol_bound(a) & u = fol_bound(k)) implies a = k) &
+    (u = fol_free(a) implies u <> fol_bound(k)))
+  proof
+    thus thesis by BindingVariableCodes;
+  end;
+  Reverse: (((u = fol_free(k) & u = fol_free(a)) implies k = a) &
+    ((u = fol_bound(k) & u = fol_bound(a)) implies k = a) &
+    (u = fol_free(k) implies u <> fol_bound(a)))
+  proof
+    thus thesis by BindingVariableCodes;
+  end;
+  Free: ((u = fol_free(a) & fol_value(g, a, v)) implies a = k & v = w)
+  proof
+    assume First: u = fol_free(a) & fol_value(g, a, v);
+    Name: (u = fol_free(a))
+    proof
+      thus thesis by First;
+    end;
+    Match: (a = k & fol_value(h, k, w))
+    proof
+      Apart: (u <> fol_bound(k))
+      proof
+        thus thesis by Name, Codes;
+      end;
+      Other: (u = fol_free(k) & fol_value(h, k, w))
+      proof
+        thus thesis by Right, Apart;
+      end;
+      Equal: (a = k)
+      proof
+        thus thesis by Name, Other, Codes;
+      end;
+      thus thesis by Equal, Other;
+    end;
+    Reads: (fol_value(g, a, v) & fol_value(h, a, w))
+    proof
+      thus thesis by First, Match;
+    end;
+    Here: (t = fol_free(a) or fol_child(t, fol_free(a)))
+    proof
+      Location: (t = u or fol_child(t, u))
+      proof
+        thus thesis by Input;
+      end;
+      thus thesis by Location, Name;
+    end;
+    Assign: fol_assignment(D, G, h)
+    proof
+      thus thesis by Env, FolEnvironmentDef;
+    end;
+    Restrict: free_transfer(t, g, h)
+    proof
+      thus thesis by Pair, FreeEnvironmentsDef;
+    end;
+    Seen: free_observation(t, g, h, a, v, w)
+    proof
+      thus thesis by Here, Reads, FreeObservationDef;
+    end;
+    Compare: ((fol_assignment(D, G, h) & free_transfer(t, g, h) &
+      free_observation(t, g, h, a, v, w)) implies fol_occurs(t, a) & v = w)
+    proof
+      thus thesis by FreeLocatedRead;
+    end;
+    Same: (v = w)
+    proof
+      thus thesis by Assign, Restrict, Seen, Compare;
+    end;
+    thus thesis by Match, Same;
+  end;
+  Bound: ((u = fol_bound(a) & fol_value(b, a, v)) implies a = k & v = w)
+  proof
+    assume First: u = fol_bound(a) & fol_value(b, a, v);
+    Name: (u = fol_bound(a))
+    proof
+      thus thesis by First;
+    end;
+    Match: (k = a & fol_value(b, k, w))
+    proof
+      Apart: (u <> fol_free(k))
+      proof
+        thus thesis by Name, Reverse;
+      end;
+      Other: (u = fol_bound(k) & fol_value(b, k, w))
+      proof
+        thus thesis by Right, Apart;
+      end;
+      Equal: (k = a)
+      proof
+        thus thesis by Name, Other, Reverse;
+      end;
+      thus thesis by Equal, Other;
+    end;
+    Reads: (fol_value(b, a, v) & fol_value(b, a, w))
+    proof
+      thus thesis by First, Match;
+    end;
+    Stack: fol_graph(b, d)
+    proof
+      thus thesis by Env, FolEnvironmentDef, FolTupleDef, FolSequenceDef;
+    end;
+    Law: (fol_graph(b, d) implies (fol_value(b, a, v) implies a in d) &
+      ((fol_value(b, a, v) & fol_value(b, a, w)) implies v = w))
+    proof
+      thus thesis by PlanGraphLookup;
+    end;
+    Common: (ex z being set st z = v & z = w)
+    proof
+      take v;
+      thus thesis by Reads, Stack, Law;
+    end;
+    thus thesis by Match, Common;
+  end;
+  thus thesis by Left, Free, Bound;
+end;
+
+:: Under the original WF guard the second alternative is exactly
+:: fol_fresh at a. This tests disagreements, including keys outside FV.
+definition
+  let t, g, h be set;
+  private pred FreeDifferencesDef: free_differences(t, g, h) means
+    for a, v, w being set st fol_value(g, a, v) & fol_value(h, a, w)
+      holds v = w or (fol_natural(a) & not fol_occurs(t, a));
+end;
+
+theorem FreeChangesAreFresh:
+  for D, G, t, g, h being set st fol_assignment(D, G, h) & free_transfer(t, g, h)
+  holds free_differences(t, g, h)
+proof
+  let D, G, t, g, h be set;
+  assume Input: fol_assignment(D, G, h) & free_transfer(t, g, h);
+  Graph: fol_graph(h, G)
+  proof
+    thus thesis by Input, FolAssignmentDef;
+  end;
+  Context: fol_context(G)
+  proof
+    thus thesis by Input, FolAssignmentDef;
+  end;
+  All: (for a, v, w being set st fol_value(g, a, v) & fol_value(h, a, w)
+    holds v = w or (fol_natural(a) & not fol_occurs(t, a)))
+  proof
+    let a, v, w be set;
+    assume Rows: fol_value(g, a, v) & fol_value(h, a, w);
+    Lookup: (fol_graph(h, G) implies
+      (fol_value(h, a, w) implies a in G) &
+      ((fol_value(h, a, w) & fol_value(h, a, v)) implies w = v))
+    proof
+      thus thesis by PlanGraphLookup;
+    end;
+    Key: (a in G)
+    proof
+      thus thesis by Graph, Rows, Lookup;
+    end;
+    Natural: fol_natural(a)
+    proof
+      thus thesis by Context, Key, FolContextDef;
+    end;
+    Same: (fol_occurs(t, a) implies v = w)
+    proof
+      assume Present: fol_occurs(t, a);
+      At: (free_transfer(t, g, h) &
+        ((fol_occurs(t, a) & fol_value(g, a, v)) implies fol_value(h, a, v)))
+      proof
+        thus thesis by Input, FreeTransferDef;
+      end;
+      Both: (fol_value(h, a, v) & fol_value(h, a, w))
+      proof
+        thus thesis by Rows, Present, At;
+      end;
+      Common: (ex x being set st x = v & x = w)
+      proof
+        take w;
+        thus thesis by Both, Graph, Lookup;
+      end;
+      thus thesis by Common;
+    end;
+    thus thesis by Natural, Same;
+  end;
+  thus thesis by All, FreeDifferencesDef;
+end;
+
+:: Sufficiency uses totality, with the key guard recovered from the
+:: source graph. No global containment of all paths in G is needed.
+theorem FreeFreshCriterion:
+  for D, G, t, g, h being set st fol_assignment(D, G, g) & fol_assignment(D, G, h)
+  holds (free_transfer(t, g, h) iff free_differences(t, g, h))
+proof
+  let D, G, t, g, h be set;
+  assume Input: fol_assignment(D, G, g) & fol_assignment(D, G, h);
+  Source: fol_graph(g, G)
+  proof
+    First: fol_assignment(D, G, g)
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by First, FolAssignmentDef;
+  end;
+  Target: fol_graph(h, G)
+  proof
+    Second: fol_assignment(D, G, h)
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Second, FolAssignmentDef;
+  end;
+  Necessary: ((fol_assignment(D, G, h) & free_transfer(t, g, h)) implies free_differences(t, g, h))
+  proof
+    thus thesis by FreeChangesAreFresh;
+  end;
+  Sufficient: (free_differences(t, g, h) implies free_transfer(t, g, h))
+  proof
+    assume Fresh: free_differences(t, g, h);
+    Every: (for a, v being set st fol_occurs(t, a) & fol_value(g, a, v) holds fol_value(h, a, v))
+    proof
+      let a, v be set;
+      assume Row: fol_occurs(t, a) & fol_value(g, a, v);
+      Lookup: (fol_graph(g, G) implies
+        (fol_value(g, a, v) implies a in G) &
+        ((fol_value(g, a, v) & fol_value(g, a, t)) implies v = t))
+      proof
+        thus thesis by PlanGraphLookup;
+      end;
+      Key: (a in G)
+      proof
+        thus thesis by Source, Row, Lookup;
+      end;
+      Found: (ex w being set st w in lib_row_singleton(w) & fol_value(h, a, w))
+      proof
+        thus thesis by Target, Key, FolGraphDef, LibRowSingletonDef;
+      end;
+      Each: (for w being set st w in lib_row_singleton(w) holds
+        fol_value(h, a, w) implies fol_value(h, a, v))
+      proof
+        let w be set;
+        assume Guard: w in lib_row_singleton(w);
+        assume Other: fol_value(h, a, w);
+        At: (free_differences(t, g, h) &
+          ((fol_value(g, a, v) & fol_value(h, a, w)) implies
+            v = w or (fol_natural(a) & not fol_occurs(t, a))))
+        proof
+          thus thesis by Fresh, FreeDifferencesDef;
+        end;
+        Same: (v = w)
+        proof
+          thus thesis by Row, Other, At;
+        end;
+        Stored: (ex y being set st y = v & fol_value(h, a, y))
+        proof
+          take w;
+          thus thesis by Same, Other;
+        end;
+        thus thesis by Stored;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Every, FreeTransferDef;
+  end;
+  thus thesis by Input, Necessary, Sufficient;
+end;
+
+:: The exact inner existential at a fixed v. Unlike the comparison of
+:: histories, keep E, H, i fixed and change only the free assignment.
+theorem FreePushedTruth:
+  for D, G, E, H, i, d, e, t, p, g, h, b, v being set st
+    free_binder(D, G, E, H, i, d, e, t, p, g, h, b)
+  holds (model_pushed_truth(D, E, H, i, d, e, p, g, b, v) iff
+    model_pushed_truth(D, E, H, i, d, e, p, h, b, v))
+proof
+  let D, G, E, H, i, d, e, t, p, g, h, b, v be set;
+  assume Binder: free_binder(D, G, E, H, i, d, e, t, p, g, h, b);
+  Forward: (model_pushed_truth(D, E, H, i, d, e, p, g, b, v) implies
+    model_pushed_truth(D, E, H, i, d, e, p, h, b, v))
+  proof
+    assume Source: model_pushed_truth(D, E, H, i, d, e, p, g, b, v);
+    Found: (ex c being set st c in lib_row_singleton(c) & fol_push(D, d, b, v, c) &
+      fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one))
+    proof
+      thus thesis by Source, ModelPushedTruthDef, LibRowSingletonDef;
+    end;
+    Each: (for c being set st c in lib_row_singleton(c) holds
+      (fol_push(D, d, b, v, c) & fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one))
+      implies model_pushed_truth(D, E, H, i, d, e, p, h, b, v))
+    proof
+      let c be set;
+      assume Guard: c in lib_row_singleton(c);
+      assume Given: fol_push(D, d, b, v, c) &
+        fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one);
+      Compare: ((free_binder(D, G, E, H, i, d, e, t, p, g, h, b) & fol_push(D, d, b, v, c))
+        implies (fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one) iff
+          fol_semantic_prior(E, H, i, fol_one, e, p, h, c, fol_one)))
+      proof
+        thus thesis by FreeBodyTruth;
+      end;
+      Witness: (ex z being set st fol_push(D, d, b, v, z) &
+        fol_semantic_prior(E, H, i, fol_one, e, p, h, z, fol_one))
+      proof
+        take c;
+        thus thesis by Binder, Given, Compare;
+      end;
+      thus thesis by Witness, ModelPushedTruthDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Backward: (model_pushed_truth(D, E, H, i, d, e, p, h, b, v) implies
+    model_pushed_truth(D, E, H, i, d, e, p, g, b, v))
+  proof
+    assume Source: model_pushed_truth(D, E, H, i, d, e, p, h, b, v);
+    Found: (ex c being set st c in lib_row_singleton(c) & fol_push(D, d, b, v, c) &
+      fol_semantic_prior(E, H, i, fol_one, e, p, h, c, fol_one))
+    proof
+      thus thesis by Source, ModelPushedTruthDef, LibRowSingletonDef;
+    end;
+    Each: (for c being set st c in lib_row_singleton(c) holds
+      (fol_push(D, d, b, v, c) & fol_semantic_prior(E, H, i, fol_one, e, p, h, c, fol_one))
+      implies model_pushed_truth(D, E, H, i, d, e, p, g, b, v))
+    proof
+      let c be set;
+      assume Guard: c in lib_row_singleton(c);
+      assume Given: fol_push(D, d, b, v, c) &
+        fol_semantic_prior(E, H, i, fol_one, e, p, h, c, fol_one);
+      Compare: ((free_binder(D, G, E, H, i, d, e, t, p, g, h, b) & fol_push(D, d, b, v, c))
+        implies (fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one) iff
+          fol_semantic_prior(E, H, i, fol_one, e, p, h, c, fol_one)))
+      proof
+        thus thesis by FreeBodyTruth;
+      end;
+      Witness: (ex z being set st fol_push(D, d, b, v, z) &
+        fol_semantic_prior(E, H, i, fol_one, e, p, g, z, fol_one))
+      proof
+        take c;
+        thus thesis by Binder, Given, Compare;
+      end;
+      thus thesis by Witness, ModelPushedTruthDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  thus thesis by Forward, Backward;
+end;
