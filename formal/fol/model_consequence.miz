@@ -1,0 +1,492 @@
+:: Formal #39, FOL-03/v1. Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+:: See model_consequence.md for the conditional interpretation of W, H and F.
+import .syntax;
+
+:: The set quantifier in FolTheoryDef and FolSatisfiesTheoryDef.
+:: W tests formation at depth zero. H tests truth at one fixed (M,g).
+definition
+  let H, T be set;
+  private pred ModelCoversDef: model_covers(H, T) means
+    for p being set st p in T holds p in H;
+end;
+
+definition
+  let W, T be set;
+  private pred ModelTheoryDef: model_theory(W, T) means
+    fol_set_members(T) & model_covers(W, T);
+end;
+
+theorem ModelPremise:
+  for W, H, T, p being set st
+    model_theory(W, T) & model_covers(H, T) & p in T
+  holds p in W & p in H
+  by ModelTheoryDef, ModelCoversDef;
+
+:: Subset is the original object-quantified relation. The point stays fixed.
+theorem ModelRestrictPremises:
+  for H, T, U being set st fol_subset(T, U) & model_covers(H, U)
+  holds model_covers(H, T)
+proof
+  let H, T, U be set;
+  assume Input: fol_subset(T, U) & model_covers(H, U);
+  Each: (for p being set st p in T holds p in H)
+  proof
+    let p be set;
+    assume Member: p in T;
+    Larger: (p in U)
+    proof
+      thus thesis by Input, Member, FolSubsetDef;
+    end;
+    TruePremise: (ex x being set st x = p & x in U & x in H)
+    proof
+      take p;
+      thus thesis by Input, Larger, ModelCoversDef;
+    end;
+    thus thesis by TruePremise;
+  end;
+  thus thesis by Each, ModelCoversDef;
+end;
+
+:: Expose the singleton membership rule for arbitrary objects.
+definition
+  let p be set;
+  private func ModelUnitDef: model_unit(p) -> set means
+    for x being object holds (x in it iff x = p);
+end;
+
+theorem ModelSingletonCoverage:
+  for H, p being set holds (model_covers(H, model_unit(p)) iff p in H)
+  by ModelCoversDef, ModelUnitDef;
+
+theorem ModelSingletonPremises:
+  for W, H, p being set holds
+    (model_theory(W, model_unit(p)) & model_covers(H, model_unit(p))
+      iff p in W & p in H)
+proof
+  let W, H, p be set;
+  Members: (for x being object st x in model_unit(p) holds ex y being set st x = y)
+  proof
+    let x be object;
+    assume Member: x in model_unit(p);
+    take p;
+    thus thesis by Member, ModelUnitDef;
+  end;
+  Formed: (model_covers(W, model_unit(p)) iff p in W)
+  proof
+    thus thesis by ModelSingletonCoverage;
+  end;
+  Satisfied: (model_covers(H, model_unit(p)) iff p in H)
+  proof
+    thus thesis by ModelSingletonCoverage;
+  end;
+  thus thesis by Members, Formed, Satisfied, FolSetMembersDef, ModelTheoryDef;
+end;
+
+:: One test at one eligible point. The premise and conclusion share H.
+definition
+  let H, T, p be set;
+  private pred ModelTestDef: model_test(H, T, p) means
+    model_covers(H, T) implies p in H;
+end;
+
+:: F is an arbitrary family. The theory guard is common to all its points.
+definition
+  let W, F, T, p be set;
+  private pred ModelEntailsDef: model_entails(W, F, T, p) means
+    model_theory(W, T) & p in W &
+    (for H being set st H in F holds model_test(H, T, p));
+end;
+
+definition
+  let W, F, T be set;
+  private pred ModelFeasibleDef: model_feasible(W, F, T) means
+    model_theory(W, T) &
+    (ex H being set st H in F & model_covers(H, T));
+end;
+
+:: No restriction on the conclusions beyond formation.
+theorem ModelVacuousConsequence:
+  for W, F, T, p being set st
+    model_theory(W, T) & p in W & not model_feasible(W, F, T)
+  holds model_entails(W, F, T, p)
+proof
+  let W, F, T, p be set;
+  assume Input: model_theory(W, T) & p in W & not model_feasible(W, F, T);
+  AllPoints: (for H being set st H in F holds model_test(H, T, p))
+  proof
+    let H be set;
+    assume Point: H in F;
+    Witness: (model_covers(H, T) implies model_feasible(W, F, T))
+    proof
+      assume Satisfies: model_covers(H, T);
+      Found: (ex K being set st K in F & model_covers(K, T))
+      proof
+        take H;
+        thus thesis by Point, Satisfies;
+      end;
+      thus thesis by Found, Input, ModelFeasibleDef;
+    end;
+    thus thesis by Witness, Input, ModelTestDef;
+  end;
+  thus thesis by Input, AllPoints, ModelEntailsDef;
+end;
+
+:: Retain a single witness for the theory and its consequence.
+definition
+  let F, T, p be set;
+  private pred ModelJointWitnessDef: model_joint_witness(F, T, p) means
+    ex H being set st H in F & model_covers(H, T) & p in H;
+end;
+
+theorem ModelConsequenceWitness:
+  for W, F, T, p being set st
+    model_feasible(W, F, T) & model_entails(W, F, T, p)
+  holds model_joint_witness(F, T, p)
+proof
+  let W, F, T, p be set;
+  assume Input: model_feasible(W, F, T) & model_entails(W, F, T, p);
+  Found: (ex H being set st H in F & model_covers(H, T))
+  proof
+    thus thesis by Input, ModelFeasibleDef;
+  end;
+  Each: (for H being set st H in F holds model_covers(H, T) implies
+    model_joint_witness(F, T, p))
+  proof
+    let H be set;
+    assume Point: H in F;
+    assume Satisfies: model_covers(H, T);
+    Test: model_test(H, T, p)
+    proof
+      thus thesis by Input, Point, ModelEntailsDef;
+    end;
+    Joint: (ex K being set st K in F & model_covers(K, T) & p in K)
+    proof
+      take H;
+      thus thesis by Point, Satisfies, Test, ModelTestDef;
+    end;
+    thus thesis by Joint, ModelJointWitnessDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: A separate semantic obligation, independent of the theory T.
+definition
+  let F, p be set;
+  private pred ModelOmittedDef: model_omitted(F, p) means
+    for H being set st H in F holds not p in H;
+end;
+
+theorem ModelJointNotOmitted:
+  for F, T, p being set st model_joint_witness(F, T, p)
+  holds not model_omitted(F, p)
+proof
+  let F, T, p be set;
+  assume Joint: model_joint_witness(F, T, p);
+  Found: (ex H being set st H in F & model_covers(H, T) & p in H)
+  proof
+    thus thesis by Joint, ModelJointWitnessDef;
+  end;
+  Each: (for H being set st H in F holds
+    (model_covers(H, T) & p in H) implies not model_omitted(F, p))
+  proof
+    let H be set;
+    assume Point: H in F;
+    assume Here: model_covers(H, T) & p in H;
+    Exclusion: (model_omitted(F, p) implies not p in H)
+    proof
+      assume Omitted: model_omitted(F, p);
+      thus thesis by Omitted, Point, ModelOmittedDef;
+    end;
+    Present: (ex x being set st x = p & x in H)
+    proof
+      take p;
+      thus thesis by Here;
+    end;
+    thus thesis by Exclusion, Present;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Only the reverse direction uses omission. No falsity law is postulated.
+theorem ModelFalseConsequence:
+  for W, F, T being set st model_theory(W, T) & fol_false in W
+  holds (not model_feasible(W, F, T) implies model_entails(W, F, T, fol_false)) &
+    ((model_omitted(F, fol_false) & model_entails(W, F, T, fol_false))
+      implies not model_feasible(W, F, T))
+proof
+  let W, F, T be set;
+  assume Input: model_theory(W, T) & fol_false in W;
+  Vacuity: ((model_theory(W, T) & fol_false in W & not model_feasible(W, F, T))
+    implies model_entails(W, F, T, fol_false))
+  proof
+    thus thesis by ModelVacuousConsequence;
+  end;
+  Forward: (not model_feasible(W, F, T) implies model_entails(W, F, T, fol_false))
+  proof
+    assume Empty: not model_feasible(W, F, T);
+    Result: (ex p being set st p = fol_false & p in W & model_entails(W, F, T, p))
+    proof
+      take fol_false;
+      thus thesis by Input, Empty, Vacuity;
+    end;
+    thus thesis by Result;
+  end;
+  Joint: ((model_feasible(W, F, T) & model_entails(W, F, T, fol_false))
+    implies model_joint_witness(F, T, fol_false))
+  proof
+    thus thesis by ModelConsequenceWitness;
+  end;
+  Conflict: (model_joint_witness(F, T, fol_false) implies not model_omitted(F, fol_false))
+  proof
+    thus thesis by ModelJointNotOmitted;
+  end;
+  thus thesis by Forward, Joint, Conflict;
+end;
+
+theorem ModelPremiseMonotonicity:
+  for W, F, T, U, p being set st
+    model_theory(W, U) & fol_subset(T, U) & model_entails(W, F, T, p)
+  holds model_entails(W, F, U, p)
+proof
+  let W, F, T, U, p be set;
+  assume Input: model_theory(W, U) & fol_subset(T, U) & model_entails(W, F, T, p);
+  Formed: (p in W)
+  proof
+    thus thesis by Input, ModelEntailsDef;
+  end;
+  AllPoints: (for H being set st H in F holds model_test(H, U, p))
+  proof
+    let H be set;
+    assume Point: H in F;
+    Test: model_test(H, T, p)
+    proof
+      thus thesis by Input, Point, ModelEntailsDef;
+    end;
+    Restrict: ((fol_subset(T, U) & model_covers(H, U)) implies model_covers(H, T))
+    proof
+      thus thesis by ModelRestrictPremises;
+    end;
+    Transfer: (model_covers(H, U) implies p in H)
+    proof
+      assume Larger: model_covers(H, U);
+      Smaller: model_covers(H, T)
+      proof
+        thus thesis by Input, Larger, Restrict;
+      end;
+      Here: (ex x being set st x = p & x in W & x in H)
+      proof
+        take p;
+        thus thesis by Formed, Test, Smaller, ModelTestDef;
+      end;
+      thus thesis by Here;
+    end;
+    thus thesis by Transfer, ModelTestDef;
+  end;
+  thus thesis by Input, Formed, AllPoints, ModelEntailsDef;
+end;
+
+:: Use the very point satisfying T as a witness for the singleton, too.
+theorem ModelSingletonCut:
+  for W, F, T, p, q being set st
+    model_entails(W, F, T, p) & model_entails(W, F, model_unit(p), q)
+  holds model_entails(W, F, T, q)
+proof
+  let W, F, T, p, q be set;
+  assume Input: model_entails(W, F, T, p) & model_entails(W, F, model_unit(p), q);
+  Left: model_entails(W, F, T, p)
+  proof
+    thus thesis by Input;
+  end;
+  Right: model_entails(W, F, model_unit(p), q)
+  proof
+    thus thesis by Input;
+  end;
+  Theory: model_theory(W, T)
+  proof
+    thus thesis by Left, ModelEntailsDef;
+  end;
+  Conclusion: (q in W)
+  proof
+    thus thesis by Right, ModelEntailsDef;
+  end;
+  AllPoints: (for H being set st H in F holds model_test(H, T, q))
+  proof
+    let H be set;
+    assume Point: H in F;
+    First: model_test(H, T, p)
+    proof
+      thus thesis by Left, Point, ModelEntailsDef;
+    end;
+    Second: model_test(H, model_unit(p), q)
+    proof
+      thus thesis by Right, Point, ModelEntailsDef;
+    end;
+    Transfer: (model_covers(H, T) implies q in H)
+    proof
+      assume Satisfies: model_covers(H, T);
+      Middle: (p in H)
+      proof
+        thus thesis by Satisfies, First, ModelTestDef;
+      end;
+      Unit: (model_covers(H, model_unit(p)) iff p in H)
+      proof
+        thus thesis by ModelSingletonCoverage;
+      end;
+      SamePoint: (ex K being set st K = H & K in F & model_covers(K, model_unit(p)))
+      proof
+        take H;
+        thus thesis by Middle, Point, Unit;
+      end;
+      thus thesis by SamePoint, Second, ModelTestDef;
+    end;
+    thus thesis by Transfer, ModelTestDef;
+  end;
+  thus thesis by Theory, Conclusion, AllPoints, ModelEntailsDef;
+end;
+
+:: Exact scope of reflexivity. The separating family has just the point T.
+:: That point need not be realizable by any interpretation.
+definition
+  let W, T, p be set;
+  private pred ModelStructuralDef: model_structural(W, T, p) means
+    for F being set holds model_entails(W, F, T, p);
+end;
+
+theorem ModelStructuralReflexivity:
+  for W, T, p being set st model_theory(W, T)
+  holds (p in T iff model_structural(W, T, p))
+proof
+  let W, T, p be set;
+  assume Theory: model_theory(W, T);
+  Forward: (p in T implies model_structural(W, T, p))
+  proof
+    assume Premise: p in T;
+    Formed: (p in W)
+    proof
+      thus thesis by Theory, Premise, ModelTheoryDef, ModelCoversDef;
+    end;
+    Every: (for F being set holds model_entails(W, F, T, p))
+    proof
+      let F be set;
+      Tests: (for H being set st H in F holds model_test(H, T, p))
+      proof
+        thus thesis by Premise, ModelTestDef, ModelCoversDef;
+      end;
+      thus thesis by Theory, Formed, Tests, ModelEntailsDef;
+    end;
+    thus thesis by Every, ModelStructuralDef;
+  end;
+  Backward: (model_structural(W, T, p) implies p in T)
+  proof
+    assume AllFamilies: model_structural(W, T, p);
+    Single: model_entails(W, model_unit(T), T, p)
+    proof
+      thus thesis by AllFamilies, ModelStructuralDef;
+    end;
+    Point: (T in model_unit(T))
+    proof
+      thus thesis by ModelUnitDef;
+    end;
+    Test: model_test(T, T, p)
+    proof
+      thus thesis by Single, Point, ModelEntailsDef;
+    end;
+    Self: model_covers(T, T)
+    proof
+      thus thesis by ModelCoversDef;
+    end;
+    Present: (ex x being set st x = p & x in T)
+    proof
+      take p;
+      thus thesis by Self, Test, ModelTestDef;
+    end;
+    thus thesis by Present;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+:: A singleton family suffices to apply the universal laws at an arbitrary H.
+theorem ModelOnePointConsequence:
+  for W, H, T, p being set holds
+    (model_entails(W, model_unit(H), T, p) iff
+      model_theory(W, T) & p in W & (model_covers(H, T) implies p in H))
+proof
+  let W, H, T, p be set;
+  Forward: (model_entails(W, model_unit(H), T, p) implies
+    model_theory(W, T) & p in W & (model_covers(H, T) implies p in H))
+  proof
+    assume Entails: model_entails(W, model_unit(H), T, p);
+    Point: (H in model_unit(H))
+    proof
+      thus thesis by ModelUnitDef;
+    end;
+    Test: model_test(H, T, p)
+    proof
+      thus thesis by Entails, Point, ModelEntailsDef;
+    end;
+    Guards: (model_theory(W, T) & p in W)
+    proof
+      thus thesis by Entails, ModelEntailsDef;
+    end;
+    thus thesis by Guards, Test, ModelTestDef;
+  end;
+  Backward: ((model_theory(W, T) & p in W & (model_covers(H, T) implies p in H))
+    implies model_entails(W, model_unit(H), T, p))
+  proof
+    assume Input: model_theory(W, T) & p in W & (model_covers(H, T) implies p in H);
+    Test: model_test(H, T, p)
+    proof
+      thus thesis by Input, ModelTestDef;
+    end;
+    AllPoints: (for K being set st K in model_unit(H) holds model_test(K, T, p))
+    proof
+      let K be set;
+      assume Point: K in model_unit(H);
+      Only: (ex J being set st J = K & model_test(J, T, p))
+      proof
+        take H;
+        thus thesis by Point, Test, ModelUnitDef;
+      end;
+      thus thesis by Only;
+    end;
+    thus thesis by Input, AllPoints, ModelEntailsDef;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+theorem ModelOnePointFeasible:
+  for W, H, T being set holds
+    (model_feasible(W, model_unit(H), T) iff model_theory(W, T) & model_covers(H, T))
+  by ModelFeasibleDef, ModelUnitDef;
+
+theorem ModelOnePointOmission:
+  for H, p being set holds (model_omitted(model_unit(H), p) iff not p in H)
+proof
+  let H, p be set;
+  Forward: (model_omitted(model_unit(H), p) implies not p in H)
+  proof
+    assume Omitted: model_omitted(model_unit(H), p);
+    Point: (H in model_unit(H))
+    proof
+      thus thesis by ModelUnitDef;
+    end;
+    thus thesis by Point, Omitted, ModelOmittedDef;
+  end;
+  Backward: (not p in H implies model_omitted(model_unit(H), p))
+  proof
+    assume Absent: not p in H;
+    Each: (for K being set st K in model_unit(H) holds not p in K)
+    proof
+      let K be set;
+      assume Point: K in model_unit(H);
+      Only: (ex J being set st J = K & not p in J)
+      proof
+        take H;
+        thus thesis by Point, Absent, ModelUnitDef;
+      end;
+      thus thesis by Only;
+    end;
+    thus thesis by Each, ModelOmittedDef;
+  end;
+  thus thesis by Forward, Backward;
+end;
