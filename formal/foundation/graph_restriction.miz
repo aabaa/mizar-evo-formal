@@ -1,0 +1,135 @@
+:: ASSURE-06/v1 (#39). Same-entry proof suffix, see graph_restriction.md.
+
+:: Uniqueness needs only one direction of each agreement on B.
+:: Send the very same value from T through R to U. Shape, totality
+:: and functionality on B then identify the two graphs.
+theorem PlanRestrictionUnique:
+  for R, B being set holds
+    (for T, U being set st fol_graph(T, B) & fol_graph(U, B) &
+      lib_row_transfer(T, R, B) & lib_row_transfer(R, U, B) holds T = U)
+proof
+  let R, B be set;
+  let T, U be set;
+  assume Both: fol_graph(T, B) & fol_graph(U, B) &
+    lib_row_transfer(T, R, B) & lib_row_transfer(R, U, B);
+  Rows: (for i, x being set st i in B & fol_value(T, i, x) holds fol_value(U, i, x))
+  proof
+    let i, x be set;
+    assume Row: i in B & fol_value(T, i, x);
+    Source: (i in B & ((i in B & fol_value(T, i, x)) implies fol_value(R, i, x)))
+    proof
+      thus thesis by Row, Both, LibRowTransferDef;
+    end;
+    Old: (fol_value(R, i, x))
+    proof
+      thus thesis by Row, Source;
+    end;
+    Target: (i in B & ((i in B & fol_value(R, i, x)) implies fol_value(U, i, x)))
+    proof
+      thus thesis by Row, Old, Both, LibRowTransferDef;
+    end;
+    Copied: (ex v being set st v = x & fol_value(U, i, v))
+    proof
+      take x;
+      thus thesis by Old, Target;
+    end;
+    thus thesis by Copied;
+  end;
+  Transfer: (lib_row_transfer(T, U, B))
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Equal: ((fol_graph(T, B) & fol_graph(U, B) & lib_row_transfer(T, U, B)) implies T = U)
+  proof
+    thus thesis by PlanGraphEquality;
+  end;
+  Shared: (ex S being set st S = T & S = U)
+  proof
+    take T;
+    thus thesis by Both, Transfer, Equal;
+  end;
+  thus thesis by Shared;
+end;
+
+:: Restrict to any subset. The first argument of the separation bounds
+:: the rows, and the second supplies the entire new domain.
+theorem PlanRestrictionGraph:
+  for R, A, B being set st fol_graph(R, A) & fol_subset(B, A) holds
+    (ex T being set st fol_graph(T, B) & fol_subset(T, R) &
+      (for p being object holds (p in T iff p in R &
+        (ex i being set st i in B & p in R &
+          (ex x being set st fol_value(R, i, x) & x in {i, x} & p = fol_pair(i, x))))) &
+      lib_row_transfer(T, R, B) & lib_row_transfer(R, T, B) &
+      (fol_finite(A) implies fol_finite(B) & lib_map(T, B)) &
+      (for i, x being set st i in B holds (fol_value(T, i, x) iff fol_value(R, i, x)))) &
+    (for T, U being set st fol_graph(T, B) & fol_graph(U, B) &
+      lib_row_transfer(T, R, B) & lib_row_transfer(R, U, B) holds T = U)
+proof
+  let R, A, B be set;
+  assume Input: fol_graph(R, A) & fol_subset(B, A);
+  Included: (for i being set st i in B holds i in A)
+  proof
+    thus thesis by Input, FolSubsetDef;
+  end;
+  Sets: (fol_set_members(B))
+  proof
+    thus thesis by Input, FolGraphDef, FolSetMembersDef, FolSubsetDef;
+  end;
+  Shape: (for a being set st a in B holds for b being set st b in {a, b} holds
+    ex i, x being set st i in B & fol_pair(a, b) = fol_pair(i, x))
+  proof
+    let a be set;
+    assume Key: a in B;
+    let b be set;
+    assume Member: b in {a, b};
+    take a, b;
+    thus thesis by Key;
+  end;
+  Rows: (for p being object st p in lib_prefix_rows(R, B) holds
+    ex i, x being set st i in B & p = fol_pair(i, x))
+  proof
+    thus thesis by Shape, FolValueDef, LibPrefixRowsDef;
+  end;
+  Bound: (fol_subset(lib_prefix_rows(R, B), R))
+  proof
+    thus thesis by FolSubsetDef, LibPrefixRowsDef;
+  end;
+  Graph: (fol_graph(lib_prefix_rows(R, B), B) &
+    (for i, x being set st i in B holds
+      (fol_value(lib_prefix_rows(R, B), i, x) iff fol_value(R, i, x))))
+  proof
+    thus thesis by Rows, Sets, Included, Input, FolGraphDef, FolValueDef, LibPrefixRowsDef;
+  end;
+  Transfer: (lib_row_transfer(lib_prefix_rows(R, B), R, B) &
+    lib_row_transfer(R, lib_prefix_rows(R, B), B))
+  proof
+    thus thesis by LibRowTransferDef, LibPrefixRowsDef, FolValueDef;
+  end;
+  :: The graph construction itself requires no finiteness assumption.
+  Closure: ((fol_finite(A) & fol_subset(B, A)) implies fol_finite(B))
+  proof
+    thus thesis by PlanFiniteSubset;
+  end;
+  Map: (fol_finite(A) implies fol_finite(B) & lib_map(lib_prefix_rows(R, B), B))
+  proof
+    assume Finite: fol_finite(A);
+    thus thesis by Finite, Input, Closure, Graph, LibMapDef;
+  end;
+  Witness: (ex T being set st fol_graph(T, B) & fol_subset(T, R) &
+      (for p being object holds (p in T iff p in R &
+        (ex i being set st i in B & p in R &
+          (ex x being set st fol_value(R, i, x) & x in {i, x} & p = fol_pair(i, x))))) &
+      lib_row_transfer(T, R, B) & lib_row_transfer(R, T, B) &
+      (fol_finite(A) implies fol_finite(B) & lib_map(T, B)) &
+      (for i, x being set st i in B holds (fol_value(T, i, x) iff fol_value(R, i, x))))
+  proof
+    take lib_prefix_rows(R, B);
+    thus thesis by Bound, Graph, Transfer, Map, LibPrefixRowsDef;
+  end;
+  Unique: (for T, U being set st fol_graph(T, B) & fol_graph(U, B) &
+      lib_row_transfer(T, R, B) & lib_row_transfer(R, U, B) holds T = U)
+  proof
+    thus thesis by PlanRestrictionUnique;
+  end;
+  thus thesis by Witness, Unique;
+end;
