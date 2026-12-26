@@ -1,0 +1,526 @@
+:: ASSURE-06/v1 (#39 D), SRC-02/v2. Visibility at an explicit root.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, sections 11.2.4, 12.4-6, 14.7.
+import ..fol.syntax, .syntax as SrcSyntax, .environments;
+
+:: Reuse parsing.miz 46-223 verbatim for the one-position path.
+definition
+  let a, b be object;
+  private func PcSupportMembersDef: pc_support_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func PcSupportCodeDef: pc_support_code(a, b) -> set equals
+    pc_support_members(pc_support_members(a, b), pc_support_members(a, a));
+end;
+
+theorem PcSupportSingleRow:
+  for n being set holds
+  (fol_sequence fol_zero, fol_zero) &
+  (fol_sequence src_seq1(n), fol_one) &
+  (for i, x being set holds
+    ((fol_value src_seq1(n), i, x) iff i = fol_zero & x = n))
+proof
+  let n be set;
+  Bounds: (for A being set st fol_subset(A, fol_zero) & A <> fol_zero holds
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, fol_zero) & A <> fol_zero;
+    Empty: (ex B being set st B = A & B = fol_zero)
+    proof
+      take A;
+      thus thesis by Part, FolSubsetDef, FolZeroDef;
+    end;
+    thus thesis by Part, Empty;
+  end;
+  Zero: (fol_natural fol_zero)
+  proof
+    thus thesis by Bounds, FolZeroDef, FolNaturalDef, FolTransitiveDef, FolSetMembersDef;
+  end;
+  One: (fol_one = pc_support_members(fol_zero, fol_zero))
+  proof
+    thus thesis by FolOneDef, PcSupportMembersDef;
+  end;
+  Keys: (for x being object st x in fol_one holds x = fol_zero)
+  proof
+    let x be object;
+    assume Key: x in fol_one;
+    Here: (x in pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by Key, One;
+    end;
+    thus thesis by Here, PcSupportMembersDef;
+  end;
+  Member: (fol_zero in fol_one)
+  proof
+    InPair: (fol_zero in pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by PcSupportMembersDef;
+    end;
+    thus thesis by One, InPair;
+  end;
+  Extremes: (for A being set st fol_subset(A, fol_one) & A <> fol_zero holds
+    (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+    (ex b being set st b in A & (for x being set st x in A holds x = b or x in b)))
+  proof
+    let A be set;
+    assume Part: fol_subset(A, fol_one) & A <> fol_zero;
+    Only: (for x being object st x in A holds x = fol_zero)
+    proof
+      thus thesis by Part, Keys, FolSubsetDef;
+    end;
+    Included: (fol_zero in A)
+    proof
+      Empty: (not fol_zero in A implies A = fol_zero)
+      proof
+        assume Missing: not fol_zero in A;
+        None: (for x being object st x in A holds x in fol_zero)
+        proof
+          thus thesis by Only, Missing, FolZeroDef;
+        end;
+        thus thesis by None, FolZeroDef;
+      end;
+      thus thesis by Part, Empty;
+    end;
+    Least: (ex a being set st a in A & (for x being set st x in A holds a = x or a in x))
+    proof
+      take fol_zero;
+      thus thesis by Included, Only;
+    end;
+    Greatest: (ex b being set st b in A & (for x being set st x in A holds x = b or x in b))
+    proof
+      take fol_zero;
+      thus thesis by Included, Only;
+    end;
+    thus thesis by Least, Greatest;
+  end;
+  Natural: (fol_natural fol_one)
+  proof
+    thus thesis by Keys, Extremes, FolZeroDef, FolNaturalDef, FolTransitiveDef,
+      FolSetMembersDef, FolSubsetDef;
+  end;
+  Pair: (src_seq1(n) = pc_support_members(fol_pair(fol_zero, n), fol_pair(fol_zero, n)))
+  proof
+    thus thesis by SrcSeq1Def, PcSupportMembersDef;
+  end;
+  Values: (for i, x being set holds
+    ((fol_value src_seq1(n), i, x) iff i = fol_zero & x = n))
+  proof
+    let i, x be set;
+    Codes: ((fol_value src_seq1(n), i, x) iff pc_support_code(i, x) in src_seq1(n))
+    proof
+      thus thesis by FolValueDef, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+    end;
+    Test: (pc_support_code(i, x) in src_seq1(n) iff
+      pc_support_code(i, x) in pc_support_members(fol_pair(fol_zero, n), fol_pair(fol_zero, n)))
+    proof
+      thus thesis by Pair;
+    end;
+    Slot: (pc_support_code(i, x) in src_seq1(n) iff i = fol_zero & x = n)
+    proof
+      thus thesis by Test, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+    end;
+    thus thesis by Codes, Slot;
+  end;
+  Shape: (for p being object st p in src_seq1(n) holds
+    ex i, x being set st i in fol_one & p = fol_pair(i, x))
+  proof
+    let p be object;
+    assume Stored: p in src_seq1(n);
+    Entry: (p in pc_support_members(fol_pair(fol_zero, n), fol_pair(fol_zero, n)))
+    proof
+      thus thesis by Stored, Pair;
+    end;
+    take fol_zero, n;
+    thus thesis by Entry, Member, PcSupportMembersDef;
+  end;
+  Total: (for i being set st i in fol_one holds ex x being set st
+    (fol_value src_seq1(n), i, x))
+  proof
+    let i be set;
+    assume Key: i in fol_one;
+    Index: (i = fol_zero)
+    proof
+      thus thesis by Key, Keys;
+    end;
+    Entry: (pc_support_code(i, n) in pc_support_members(fol_pair(fol_zero, n), fol_pair(fol_zero, n)))
+    proof
+      thus thesis by Index, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+    end;
+    Stored: (pc_support_code(i, n) in src_seq1(n))
+    proof
+      thus thesis by Entry, Pair;
+    end;
+    take n;
+    thus thesis by Stored, FolValueDef, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+  end;
+  Single: (for i being set st i in fol_one holds for x, y being set st
+    (fol_value src_seq1(n), i, x) & (fol_value src_seq1(n), i, y) holds x = y)
+  proof
+    let i be set;
+    assume Key: i in fol_one;
+    let x, y be set;
+    assume Stored: (fol_value src_seq1(n), i, x) & (fol_value src_seq1(n), i, y);
+    Codes: (pc_support_code(i, x) in src_seq1(n) & pc_support_code(i, y) in src_seq1(n))
+    proof
+      thus thesis by Stored, FolValueDef, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+    end;
+    Entries: (pc_support_code(i, x) in pc_support_members(fol_pair(fol_zero, n), fol_pair(fol_zero, n)) &
+      pc_support_code(i, y) in pc_support_members(fol_pair(fol_zero, n), fol_pair(fol_zero, n)))
+    proof
+      thus thesis by Codes, Pair;
+    end;
+    thus thesis by Entries, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+  end;
+  Graph: (fol_graph src_seq1(n), fol_one)
+  proof
+    thus thesis by Shape, Keys, Total, Single, FolGraphDef, FolSetMembersDef;
+  end;
+  thus thesis by Graph, Natural, Zero, Values, FolSequenceDef, FolGraphDef, FolSetMembersDef, FolZeroDef;
+end;
+
+:: A root reaches itself without using any re-export edge.
+:: The initial proof through Start is parsing.miz 239-293 verbatim.
+theorem EnvRootPath:
+  for M, D, n being set st n in M holds env_reach(M, D, n, n)
+proof
+  let M, D, n be set;
+  assume RootMember: n in M;
+  One: (fol_one = pc_support_members(fol_zero, fol_zero))
+  proof
+    thus thesis by FolOneDef, PcSupportMembersDef;
+  end;
+  Keys: (for x being object st x in fol_one holds x = fol_zero)
+  proof
+    let x be object;
+    assume Key: x in fol_one;
+    Here: (x in pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by Key, One;
+    end;
+    thus thesis by Here, PcSupportMembersDef;
+  end;
+  Member: (fol_zero in fol_one)
+  proof
+    InPair: (fol_zero in pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by PcSupportMembersDef;
+    end;
+    thus thesis by One, InPair;
+  end;
+  Law: (for i being object holds (i in fol_one iff i in fol_zero or i = fol_zero))
+  proof
+    let i be object;
+    Forward: (i in fol_one implies i = fol_zero)
+    proof
+      assume Entry: i in fol_one;
+      thus thesis by Entry, Keys;
+    end;
+    thus thesis by Forward, Member, FolZeroDef;
+  end;
+  Graphs: ((fol_sequence fol_zero, fol_zero) &
+    (fol_sequence src_seq1(n), fol_one) &
+    (for i, x being set holds
+      ((fol_value src_seq1(n), i, x) iff i = fol_zero & x = n)))
+  proof
+    thus thesis by PcSupportSingleRow;
+  end;
+  Zero: (fol_natural fol_zero)
+  proof
+    thus thesis by Graphs, FolSequenceDef;
+  end;
+  Successor: (fol_successor fol_zero, fol_one)
+  proof
+    thus thesis by Graphs, Zero, Law, FolSequenceDef, FolSuccessorDef;
+  end;
+  Start: (fol_value src_seq1(n), fol_zero, n)
+  proof
+    Row: (fol_pair(fol_zero, n) in {fol_pair(fol_zero, n)})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Row, SrcSeq1Def, FolValueDef;
+  end;
+  Sequence: (fol_sequence(src_seq1(n), fol_one))
+  proof
+    thus thesis by Graphs;
+  end;
+  Inside: (for j, u being set st j in fol_one & fol_value(src_seq1(n), j, u)
+    holds u in M)
+  proof
+    let j, u be set;
+    assume Read: j in fol_one & fol_value(src_seq1(n), j, u);
+    Pair: (src_seq1(n) = pc_support_members(fol_pair(fol_zero, n), fol_pair(fol_zero, n)))
+    proof
+      thus thesis by SrcSeq1Def, PcSupportMembersDef;
+    end;
+    Stored: (pc_support_code(j, u) in src_seq1(n))
+    proof
+      thus thesis by Read, FolValueDef, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+    end;
+    Entry: (pc_support_code(j, u) in pc_support_members(fol_pair(fol_zero, n), fol_pair(fol_zero, n)))
+    proof
+      thus thesis by Pair, Stored;
+    end;
+    Same: (u = n)
+    proof
+      thus thesis by Entry, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+    end;
+    thus thesis by Same, RootMember;
+  end;
+  Edges: (for j, h, u, v being set st fol_successor(j, h) & h in fol_one &
+    fol_value(src_seq1(n), j, u) & fol_value(src_seq1(n), h, v)
+    holds fol_value(D, u, v))
+  proof
+    let j, h, u, v be set;
+    assume Link: fol_successor(j, h) & h in fol_one &
+      fol_value(src_seq1(n), j, u) & fol_value(src_seq1(n), h, v);
+    Index: (h = fol_zero)
+    proof
+      thus thesis by Link, Keys;
+    end;
+    Before: (j in h)
+    proof
+      thus thesis by Link, FolSuccessorDef;
+    end;
+    Impossible: (j in fol_zero)
+    proof
+      thus thesis by Before, Index;
+    end;
+    thus thesis by Impossible, FolZeroDef;
+  end;
+  Path: (ex P, m, last being set st fol_successor(last, m) &
+    fol_sequence(P, m) & fol_value(P, fol_zero, n) & fol_value(P, last, n) &
+    (for j, u being set st j in m & fol_value(P, j, u) holds u in M) &
+    (for j, h, u, v being set st fol_successor(j, h) & h in m &
+      fol_value(P, j, u) & fol_value(P, h, v) holds fol_value(D, u, v)))
+  proof
+    take src_seq1(n), fol_one, fol_zero;
+    thus thesis by Successor, Sequence, Start, Inside, Edges;
+  end;
+  thus thesis by RootMember, Path, EnvReachDef;
+end;
+
+:: collection_lemmas.miz 130-146 with the two private helpers above.
+theorem PlanPairInjective:
+  for a, b, c, d being set st fol_pair(a, b) = fol_pair(c, d) holds a = c & b = d
+proof
+  let a, b, c, d be set;
+  assume Same: fol_pair(a, b) = fol_pair(c, d);
+  First: (fol_pair(a, b) in pc_support_members(pc_support_code(a, b), pc_support_code(a, b)))
+  proof
+    thus thesis by PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+  end;
+  Other: (ex p being set st p = fol_pair(c, d) &
+    p in pc_support_members(pc_support_code(a, b), pc_support_code(a, b)))
+  proof
+    take fol_pair(c, d);
+    thus thesis by Same, First;
+  end;
+  thus thesis by Other, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+end;
+
+:: A two-row table with the same payload at both keys. Use this for
+:: both the owner and the core role. The reverse direction bounds the
+:: candidate set even if more paths reach the same public declaration.
+theorem EnvTwoKeys:
+  for a, b, x, d being set holds
+    (fol_value(pc_support_members(fol_pair(a, x), fol_pair(b, x)), d, x) iff
+      d = a or d = b)
+proof
+  let a, b, x, d be set;
+  Test: (fol_value(pc_support_members(fol_pair(a, x), fol_pair(b, x)), d, x) iff
+    fol_pair(d, x) = fol_pair(a, x) or fol_pair(d, x) = fol_pair(b, x))
+  proof
+    thus thesis by FolValueDef, PcSupportMembersDef;
+  end;
+  Left: (fol_pair(d, x) = fol_pair(a, x) implies d = a & x = x)
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  Right: (fol_pair(d, x) = fol_pair(b, x) implies d = b & x = x)
+  proof
+    thus thesis by PlanPairInjective;
+  end;
+  Forward: (fol_value(pc_support_members(fol_pair(a, x), fol_pair(b, x)), d, x)
+    implies d = a or d = b)
+  proof
+    thus thesis by Test, Left, Right;
+  end;
+  Back: (d = a or d = b implies
+    fol_value(pc_support_members(fol_pair(a, x), fol_pair(b, x)), d, x))
+  proof
+    assume Key: d = a or d = b;
+    Stored: (ex k being set st k = d &
+      fol_value(pc_support_members(fol_pair(a, x), fol_pair(b, x)), k, x))
+    proof
+      take d;
+      thus thesis by Key, FolValueDef, PcSupportMembersDef;
+    end;
+    thus thesis by Stored;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+:: Expand just EnvCoreCandidateDef, EnvAccessibleDef and EnvExportedDef
+:: at one explicit root, with no dependencies or re-exports. No visibility,
+:: role read, graph condition or distinctness hypothesis is needed.
+theorem EnvRootEqualitySet:
+  for m, a, b, d being set holds
+    ((fol_value(pc_support_members(fol_pair(a, src_eq), fol_pair(b, src_eq)), d, src_eq) &
+      (ex r being set st r in pc_support_members(m, m) & d in pc_support_members(a, b) &
+        (ex h being set st
+          fol_value(pc_support_members(fol_pair(a, m), fol_pair(b, m)), d, h) &
+          env_reach(pc_support_members(m, m), fol_zero, r, h)))) iff
+      d = a or d = b)
+proof
+  let m, a, b, d be set;
+  Role: (fol_value(pc_support_members(fol_pair(a, src_eq), fol_pair(b, src_eq)), d, src_eq)
+    iff d = a or d = b)
+  proof
+    thus thesis by EnvTwoKeys;
+  end;
+  Access: (d = a or d = b implies
+    ex r being set st r in pc_support_members(m, m) & d in pc_support_members(a, b) &
+      (ex h being set st
+        fol_value(pc_support_members(fol_pair(a, m), fol_pair(b, m)), d, h) &
+        env_reach(pc_support_members(m, m), fol_zero, r, h)))
+  proof
+    assume Key: d = a or d = b;
+    Root: (m in pc_support_members(m, m))
+    proof
+      thus thesis by PcSupportMembersDef;
+    end;
+    Public: (d in pc_support_members(a, b))
+    proof
+      thus thesis by Key, PcSupportMembersDef;
+    end;
+    Reach: (m in pc_support_members(m, m) implies
+      env_reach(pc_support_members(m, m), fol_zero, m, m))
+    proof
+      thus thesis by EnvRootPath;
+    end;
+    Owner: (fol_value(pc_support_members(fol_pair(a, m), fol_pair(b, m)), d, m)
+      iff d = a or d = b)
+    proof
+      thus thesis by EnvTwoKeys;
+    end;
+    Home: (ex h being set st
+      fol_value(pc_support_members(fol_pair(a, m), fol_pair(b, m)), d, h) &
+      env_reach(pc_support_members(m, m), fol_zero, m, h))
+    proof
+      take m;
+      thus thesis by Key, Owner, Root, Reach;
+    end;
+    take m;
+    thus thesis by Root, Public, Home;
+  end;
+  thus thesis by Role, Access;
+end;
+
+:: The last row is a Neq node, independently of the operands and span.
+theorem EnvNeqOccurrence:
+  for x, y, s being set holds
+    env_kind(src_seq3(x, y, src_node(src_formula, s, src_neq,
+      src_seq1(fol_one), src_seq2(fol_zero, fol_one), fol_zero)), fol_two, src_neq)
+proof
+  let x, y, s be set;
+  Last: (for z being set holds fol_value(src_seq3(x, y, z), fol_two, z))
+  proof
+    let z be set;
+    Stored: (fol_pair(fol_two, z) in
+      {fol_pair(fol_zero, x), fol_pair(fol_one, y), fol_pair(fol_two, z)})
+    proof
+      thus thesis;
+    end;
+    Triple: (fol_pair(fol_two, z) in src_seq3(x, y, z))
+    proof
+      thus thesis by Stored, SrcSeq3Def;
+    end;
+    thus thesis by Triple, FolValueDef;
+  end;
+  Row: (ex q, t, A, C, d being set st
+    fol_value(src_seq3(x, y, src_node(src_formula, s, src_neq,
+      src_seq1(fol_one), src_seq2(fol_zero, fol_one), fol_zero)),
+      fol_two, src_node(q, t, src_neq, A, C, d)))
+  proof
+    take src_formula, s, src_seq1(fol_one), src_seq2(fol_zero, fol_one), fol_zero;
+    thus thesis by Last;
+  end;
+  thus thesis by Row, EnvKindDef;
+end;
+
+:: The two keys belong to one module. Separate their actual tagged IDs.
+theorem EnvTwoExternalKeys:
+  for m being set holds env_external_id(m, fol_zero) <> env_external_id(m, fol_one)
+proof
+  let m be set;
+  Member: (fol_zero in fol_one)
+  proof
+    One: (fol_one = pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by FolOneDef, PcSupportMembersDef;
+    end;
+    InPair: (fol_zero in pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by PcSupportMembersDef;
+    end;
+    thus thesis by One, InPair;
+  end;
+  Different: (fol_zero <> fol_one)
+  proof
+    Empty: (fol_zero = fol_one implies
+      ex T being set st T = fol_zero & fol_zero in T)
+    proof
+      assume Same: fol_zero = fol_one;
+      take fol_one;
+      thus thesis by Member, Same;
+    end;
+    thus thesis by Empty, FolZeroDef;
+  end;
+  Equal: (env_external_id(m, fol_zero) = env_external_id(m, fol_one) implies
+    fol_zero = fol_one)
+  proof
+    assume Same: env_external_id(m, fol_zero) = env_external_id(m, fol_one);
+    First: (env_external_id(m, fol_zero) in pc_support_members(
+      fol_pair(env_external_tag, fol_pair(m, fol_zero)),
+      fol_pair(env_external_tag, fol_pair(m, fol_zero))))
+    proof
+      thus thesis by EnvExternalIdDef, PcSupportMembersDef;
+    end;
+    Other: (ex v being set st v = env_external_id(m, fol_one) &
+      v in pc_support_members(fol_pair(env_external_tag, fol_pair(m, fol_zero)),
+        fol_pair(env_external_tag, fol_pair(m, fol_zero))))
+    proof
+      take env_external_id(m, fol_one);
+      thus thesis by Same, First;
+    end;
+    Stored: (fol_pair(env_external_tag, fol_pair(m, fol_one)) in
+      pc_support_members(fol_pair(env_external_tag, fol_pair(m, fol_zero)),
+        fol_pair(env_external_tag, fol_pair(m, fol_zero))))
+    proof
+      thus thesis by Other, EnvExternalIdDef;
+    end;
+    Outer: (fol_pair(env_external_tag, fol_pair(m, fol_zero)) =
+      fol_pair(env_external_tag, fol_pair(m, fol_one)))
+    proof
+      thus thesis by Stored, PcSupportMembersDef;
+    end;
+    Payload: (fol_pair(env_external_tag, fol_pair(m, fol_zero)) =
+      fol_pair(env_external_tag, fol_pair(m, fol_one)) implies
+      env_external_tag = env_external_tag & fol_pair(m, fol_zero) = fol_pair(m, fol_one))
+    proof
+      thus thesis by PlanPairInjective;
+    end;
+    Keys: (fol_pair(m, fol_zero) = fol_pair(m, fol_one) implies
+      m = m & fol_zero = fol_one)
+    proof
+      thus thesis by PlanPairInjective;
+    end;
+    thus thesis by Outer, Payload, Keys;
+  end;
+  thus thesis by Equal, Different;
+end;
