@@ -1,0 +1,28 @@
+:: Formal #39 B, FOL-02/v1. Same entry after binding_identity.miz lines 1-1089.
+:: At an in-domain free occurrence, r and s are independently read from R.
+:: Both replacements shift by c from term cutoff zero.
+theorem BindingInsertionAgreement:
+  for A, R, a, c, r, s, u, v being set st fol_graph(R, A) & a in A &
+    fol_value(R, a, r) & fol_value(R, a, s) &
+    binding_shifting(c, fol_zero, r, u) & binding_shifting(c, fol_zero, s, v)
+    holds r = s & u = v
+proof
+  let A, R, a, c, r, s, u, v be set;
+  assume Rows: fol_graph(R, A) & a in A & fol_value(R, a, r) & fol_value(R, a, s) &
+    binding_shifting(c, fol_zero, r, u) & binding_shifting(c, fol_zero, s, v);
+  Same: (r = s)
+  proof
+    thus thesis by Rows, FolGraphDef;
+  end;
+  Common: (ex x being set st x = r & binding_shifting(c, fol_zero, x, v))
+  proof
+    take s;
+    thus thesis by Rows, Same;
+  end;
+  Compare: (binding_shifting(c, fol_zero, r, u) & binding_shifting(c, fol_zero, r, v)
+    implies u = v)
+  proof
+    thus thesis by BindingShiftTermUnique;
+  end;
+  thus thesis by Rows, Same, Common, Compare;
+end;
