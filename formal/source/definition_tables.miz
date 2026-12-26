@@ -1,0 +1,288 @@
+:: #39, SRC-04/v1 and FOL-03/v1. Linked suffix, see definition_tables.md.
+:: Decode the key from the graph before using the guarded range clause.
+theorem DefTupleRead:
+  for D, n, a, i, v being set st fol_tuple(D, n, a) & fol_value(a, i, v) holds v in D
+proof
+  let D, n, a, i, v be set;
+  assume Input: fol_tuple(D, n, a) & fol_value(a, i, v);
+  Graph: fol_graph(a, n)
+  proof
+    thus thesis by Input, FolTupleDef, FolSequenceDef;
+  end;
+  Lookup: (fol_graph(a, n) implies (fol_value(a, i, v) implies i in n) &
+    ((fol_value(a, i, v) & fol_value(a, i, v)) implies v = v))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Member: (ex j being set st j = i & j in n)
+  proof
+    take i;
+    thus thesis by Input, Graph, Lookup;
+  end;
+  Key: (i in n)
+  proof
+    thus thesis by Member;
+  end;
+  At: (i in n & ((i in n & fol_value(a, i, v)) implies v in D))
+  proof
+    thus thesis by Input, Key, FolTupleDef;
+  end;
+  Value: (ex w being set st w = v & w in D)
+  proof
+    take v;
+    thus thesis by Input, At;
+  end;
+  thus thesis by Value;
+end;
+
+:: Extend an argument tuple at its far end. All old reads are reflected
+:: as well as preserved. The resulting tuple defines an inhabited relation.
+theorem DefTupleAdjoin:
+  for D, n, m, a, y being set st fol_tuple(D, n, a) & fol_successor(n, m) & y in D holds
+    fol_tuple(D, m, pilot_push(a, n, y)) &
+    fol_predicate_extension(D, m, lib_row_singleton(pilot_push(a, n, y))) &
+    pilot_push(a, n, y) in lib_row_singleton(pilot_push(a, n, y)) &
+    (for i, v being set holds (fol_value(pilot_push(a, n, y), i, v) iff
+      fol_value(a, i, v) or (i = n & v = y)))
+proof
+  let D, n, m, a, y be set;
+  assume Input: fol_tuple(D, n, a) & fol_successor(n, m) & y in D;
+  Data: (fol_sequence(a, n) & fol_successor(n, m))
+  proof
+    thus thesis by Input, FolTupleDef;
+  end;
+  Add: (fol_sequence(a, n) & fol_successor(n, m) implies
+    fol_sequence(pilot_push(a, n, y), m) & fol_value(pilot_push(a, n, y), n, y) &
+    (for i, v being set st fol_value(a, i, v) holds fol_value(pilot_push(a, n, y), i, v)))
+  proof
+    thus thesis by PilotPush;
+  end;
+  Built: fol_sequence(pilot_push(a, n, y), m)
+  proof
+    thus thesis by Data, Add;
+  end;
+  Reads: (for i, v being set holds (fol_value(pilot_push(a, n, y), i, v) iff
+    fol_value(a, i, v) or (i = n & v = y)))
+  proof
+    let i, v be set;
+    Guard: (v in {i, v})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Guard, FolValueDef, PilotPushDef, FolPairDef, PilotCodeDef, PilotMembersDef;
+  end;
+  Range: (for i, v being set st i in m & fol_value(pilot_push(a, n, y), i, v) holds v in D)
+  proof
+    let i, v be set;
+    assume Row: i in m & fol_value(pilot_push(a, n, y), i, v);
+    Test: (fol_value(pilot_push(a, n, y), i, v) iff fol_value(a, i, v) or (i = n & v = y))
+    proof
+      thus thesis by Reads;
+    end;
+    Old: (fol_value(a, i, v) implies v in D)
+    proof
+      assume Stored: fol_value(a, i, v);
+      Rule: ((fol_tuple(D, n, a) & fol_value(a, i, v)) implies v in D)
+      proof
+        thus thesis by DefTupleRead;
+      end;
+      Value: (ex w being set st w = v & w in D)
+      proof
+        take v;
+        thus thesis by Input, Stored, Rule;
+      end;
+      thus thesis by Value;
+    end;
+    Last: (v = y implies v in D)
+    proof
+      assume Same: v = y;
+      Value: (ex w being set st w = v & w in D)
+      proof
+        take y;
+        thus thesis by Same, Input;
+      end;
+      thus thesis by Value;
+    end;
+    thus thesis by Row, Test, Old, Last;
+  end;
+  Tuple: fol_tuple(D, m, pilot_push(a, n, y))
+  proof
+    thus thesis by Built, Range, FolTupleDef;
+  end;
+  Natural: fol_natural(m)
+  proof
+    thus thesis by Built, FolSequenceDef;
+  end;
+  Sets: fol_set_members(lib_row_singleton(pilot_push(a, n, y)))
+  proof
+    thus thesis by LibRowSingletonDef, FolSetMembersDef;
+  end;
+  All: (for b being set st b in lib_row_singleton(pilot_push(a, n, y)) holds fol_tuple(D, m, b))
+  proof
+    let b be set;
+    assume Entry: b in lib_row_singleton(pilot_push(a, n, y));
+    Same: (b = pilot_push(a, n, y))
+    proof
+      thus thesis by Entry, LibRowSingletonDef;
+    end;
+    Witness: (ex c being set st c = b & fol_tuple(D, m, c))
+    proof
+      take pilot_push(a, n, y);
+      thus thesis by Same, Tuple;
+    end;
+    thus thesis by Witness;
+  end;
+  Table: fol_predicate_extension(D, m, lib_row_singleton(pilot_push(a, n, y)))
+  proof
+    thus thesis by Natural, Sets, All, FolPredicateExtensionDef;
+  end;
+  Hit: (pilot_push(a, n, y) in lib_row_singleton(pilot_push(a, n, y)))
+  proof
+    thus thesis by LibRowSingletonDef;
+  end;
+  thus thesis by Tuple, Table, Hit, Reads;
+end;
+
+:: A constant is a total function on the empty argument tuple. The key of
+:: src_seq1 is zero, which is also the unique graph on the empty domain.
+theorem DefConstantTable:
+  for D, x being set st x in D holds
+    fol_function_table(D, fol_zero, src_seq1(x)) &
+    (for a, v being set holds (fol_value(src_seq1(x), a, v) iff a = fol_zero & v = x))
+proof
+  let D, x be set;
+  assume Member: x in D;
+  Rows: (fol_sequence(fol_zero, fol_zero) & fol_sequence(src_seq1(x), fol_one) &
+    (for a, v being set holds (fol_value(src_seq1(x), a, v) iff a = fol_zero & v = x)))
+  proof
+    thus thesis by PilotSingleRow;
+  end;
+  Natural: fol_natural(fol_zero)
+  proof
+    thus thesis by Rows, FolSequenceDef;
+  end;
+  Empty: fol_tuple(D, fol_zero, fol_zero)
+  proof
+    thus thesis by Rows, FolTupleDef, FolZeroDef;
+  end;
+  Shape: (for z being object st z in src_seq1(x) holds ex a, v being set st
+    z = fol_pair(a, v) & fol_tuple(D, fol_zero, a) & v in D)
+  proof
+    let z be object;
+    assume Entry: z in src_seq1(x);
+    Pair: (src_seq1(x) = pilot_members(fol_pair(fol_zero, x), fol_pair(fol_zero, x)))
+    proof
+      thus thesis by SrcSeq1Def, PilotMembersDef;
+    end;
+    InPair: (z in pilot_members(fol_pair(fol_zero, x), fol_pair(fol_zero, x)))
+    proof
+      thus thesis by Entry, Pair;
+    end;
+    take fol_zero, x;
+    thus thesis by InPair, Empty, Member, PilotMembersDef;
+  end;
+  Domain: fol_graph(src_seq1(x), fol_one)
+  proof
+    thus thesis by Rows, FolSequenceDef;
+  end;
+  Here: (fol_zero in {fol_zero})
+  proof
+    thus thesis;
+  end;
+  First: (fol_zero in fol_one)
+  proof
+    thus thesis by Here, FolOneDef;
+  end;
+  Total: (for a being set st fol_tuple(D, fol_zero, a) holds model_lookup(src_seq1(x), a))
+  proof
+    let a be set;
+    assume Tuple: fol_tuple(D, fol_zero, a);
+    Graph: fol_graph(a, fol_zero)
+    proof
+      thus thesis by Tuple, FolTupleDef, FolSequenceDef;
+    end;
+    Law: (fol_graph(a, fol_zero) implies a = fol_zero)
+    proof
+      thus thesis by ModelZeroGraph;
+    end;
+    Key: (ex b being set st b = a & b = fol_zero)
+    proof
+      take a;
+      thus thesis by Graph, Law;
+    end;
+    Index: (ex i being set st i = a & i in fol_one)
+    proof
+      take fol_zero;
+      thus thesis by Key, First;
+    end;
+    Valid: (a in fol_one)
+    proof
+      thus thesis by Index;
+    end;
+    thus thesis by Domain, Valid, FolGraphDef, ModelLookupDef;
+  end;
+  Table: fol_function_table(D, fol_zero, src_seq1(x))
+  proof
+    thus thesis by Natural, Shape, Total, FolFunctionTableDef, ModelLookupDef;
+  end;
+  thus thesis by Table, Rows;
+end;
+
+definition
+  let D be set;
+  private pred DefHasConstantDef: def_has_constant(D) means
+    ex x being set st x in D & fol_function_table(D, fol_zero, src_seq1(x)) &
+      fol_value(src_seq1(x), fol_zero, x);
+end;
+
+:: Exactly the two domain guards from FolInterpretationDef.
+theorem DefConstantExists:
+  for D being set st fol_set_members(D) & D <> fol_zero holds
+    ex x being set st x in D & fol_function_table(D, fol_zero, src_seq1(x)) &
+      fol_value(src_seq1(x), fol_zero, x)
+proof
+  let D be set;
+  assume Input: fol_set_members(D) & D <> fol_zero;
+  Rule: ((fol_set_members(D) & D <> fol_zero) implies lib_inhabited(D))
+  proof
+    thus thesis by ModelDomainInhabited;
+  end;
+  Found: lib_inhabited(D)
+  proof
+    thus thesis by Input, Rule;
+  end;
+  Each: (for x being set st x in D holds def_has_constant(D))
+  proof
+    let x be set;
+    assume Member: x in D;
+    Build: (x in D implies fol_function_table(D, fol_zero, src_seq1(x)) &
+      (for a, v being set holds (fol_value(src_seq1(x), a, v) iff a = fol_zero & v = x)))
+    proof
+      thus thesis by DefConstantTable;
+    end;
+    Table: fol_function_table(D, fol_zero, src_seq1(x))
+    proof
+      thus thesis by Member, Build;
+    end;
+    Row: (fol_pair(fol_zero, x) in {fol_pair(fol_zero, x)})
+    proof
+      thus thesis;
+    end;
+    Read: fol_value(src_seq1(x), fol_zero, x)
+    proof
+      thus thesis by Row, FolValueDef, SrcSeq1Def;
+    end;
+    Witness: (ex y being set st y in D & fol_function_table(D, fol_zero, src_seq1(y)) &
+      fol_value(src_seq1(y), fol_zero, y))
+    proof
+      take x;
+      thus thesis by Member, Table, Read;
+    end;
+    thus thesis by Witness, DefHasConstantDef;
+  end;
+  Constant: def_has_constant(D)
+  proof
+    thus thesis by Found, Each, LibInhabitedDef;
+  end;
+  thus thesis by Constant, DefHasConstantDef;
+end;
