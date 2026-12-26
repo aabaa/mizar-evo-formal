@@ -1,0 +1,705 @@
+:: FOL-03/v1, #39. Assemble as in model_evaluation.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: The whole truth test with the two used interpretation fields supplied
+:: as sets D and P. H may contain several earlier occurrences of one child.
+definition
+  let D, P, E, H, i, d, g, b, t be set;
+  private pred EvalClauseDef: eval_clause(D, P, E, H, i, d, g, b, t) means
+    (ex p, a, n, r, T being set st t = fol_atom(p, a) &
+      fol_sequence(a, n) & fol_value(P, p, T) &
+      fol_semantic_args(D, E, H, i, d, g, b, a, n, r) & r in T) or
+    (ex u, w, v being set st t = fol_eq(u, w) &
+      fol_semantic_prior(E, H, i, fol_zero, d, u, g, b, v) &
+      fol_semantic_prior(E, H, i, fol_zero, d, w, g, b, v)) or
+    (ex p being set st t = fol_not(p) &
+      fol_semantic_prior(E, H, i, fol_one, d, p, g, b, fol_zero)) or
+    (ex p, q, v, w being set st
+      fol_semantic_prior(E, H, i, fol_one, d, p, g, b, v) &
+      fol_semantic_prior(E, H, i, fol_one, d, q, g, b, w) &
+      ((t = fol_and(p, q) & v = fol_one & w = fol_one) or
+       (t = fol_or(p, q) & (v = fol_one or w = fol_one)) or
+       (t = fol_imp(p, q) & (v = fol_zero or w = fol_one)) or
+       (t = fol_iff(p, q) & v = w))) or
+    (ex p, e being set st t = fol_all(p) & fol_successor(d, e) &
+      (for v being set st v in D holds ex c being set st
+        fol_push(D, d, b, v, c) &
+        fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one))) or
+    (ex p, e, v, c being set st t = fol_ex(p) & fol_successor(d, e) &
+      fol_push(D, d, b, v, c) &
+      fol_semantic_prior(E, H, i, fol_one, e, p, g, c, fol_one));
+end;
+
+definition
+  let D, P, E, H, i, d, t, C be set;
+  private func EvalExtensionDef: eval_extension(D, P, E, H, i, d, t, C) -> set means
+    for z being object holds z in it iff z in C &
+      (ex g, b being set st z = lib_code(g, b) & eval_clause(D, P, E, H, i, d, g, b, t));
+end;
+
+theorem EvalExtensionLookup:
+  for D, P, E, H, i, d, t, C, g, b being set holds
+    (fol_pair(g, b) in eval_extension(D, P, E, H, i, d, t, C) iff
+      fol_pair(g, b) in C & eval_clause(D, P, E, H, i, d, g, b, t))
+  by EvalExtensionDef, LibCodeDef, LibMembersDef, FolPairDef;
+
+definition
+  let z be object;
+  let D, G, d be set;
+  private pred EvalEnvironmentDef: eval_environment(z, D, G, d) means
+    ex g, b being set st z = fol_pair(g, b) & fol_environment(D, G, d, g, b);
+end;
+
+definition
+  let D, G, d, C be set;
+  private pred EvalSpaceDef: eval_space(D, G, d, C) means
+    for z being object holds (z in C iff eval_environment(z, D, G, d));
+end;
+
+theorem EvalExtensionExists:
+  for D, G, P, E, H, i, d, t, C being set st eval_space(D, G, d, C)
+  holds ex V being set st V = eval_extension(D, P, E, H, i, d, t, C) &
+    fol_semantic_table(D, G, d, fol_one, V)
+proof
+  let D, G, P, E, H, i, d, t, C be set;
+  assume Input: eval_space(D, G, d, C);
+  Shape: (for z being object st z in eval_extension(D, P, E, H, i, d, t, C) holds
+    eval_environment(z, D, G, d))
+  proof
+    let z be object;
+    assume Member: z in eval_extension(D, P, E, H, i, d, t, C);
+    Included: (z in C)
+    proof
+      thus thesis by Member, EvalExtensionDef;
+    end;
+    Law: (z in C iff eval_environment(z, D, G, d))
+    proof
+      thus thesis by Input, EvalSpaceDef;
+    end;
+    thus thesis by Included, Law;
+  end;
+  Table: fol_semantic_table(D, G, d, fol_one, eval_extension(D, P, E, H, i, d, t, C))
+  proof
+    thus thesis by Shape, EvalEnvironmentDef, FolSemanticTableDef;
+  end;
+  take eval_extension(D, P, E, H, i, d, t, C);
+  thus thesis by Table;
+end;
+
+:: Fixed earlier tables. A and B store formula truth, R and S store terms.
+:: Truth sets are always cut down to C, including the two negative cases.
+definition
+  let C, A be set;
+  private func EvalNegationDef: eval_negation(C, A) -> set means
+    for z being object holds z in it iff z in C & not z in A;
+end;
+
+definition
+  let C, A, B be set;
+  private func EvalConjunctionDef: eval_conjunction(C, A, B) -> set means
+    for z being object holds z in it iff z in C & (z in A & z in B);
+end;
+
+definition
+  let C, A, B be set;
+  private func EvalDisjunctionDef: eval_disjunction(C, A, B) -> set means
+    for z being object holds z in it iff z in C & (z in A or z in B);
+end;
+
+definition
+  let C, A, B be set;
+  private func EvalImplicationDef: eval_implication(C, A, B) -> set means
+    for z being object holds z in it iff z in C & (not z in A or z in B);
+end;
+
+definition
+  let C, A, B be set;
+  private func EvalBiconditionalDef: eval_biconditional(C, A, B) -> set means
+    for z being object holds z in it iff z in C & (z in A iff z in B);
+end;
+
+:: A common key alone is insufficient. The value must also coincide.
+definition
+  let R, S, x be set;
+  private pred EvalJoinDef: eval_join(R, S, x) means
+    ex v being set st fol_value(R, x, v) & fol_value(S, x, v);
+end;
+
+definition
+  let C, R, S be set;
+  private func EvalEqualityDef: eval_equality(C, R, S) -> set means
+    for z being object holds z in it iff z in C &
+      (ex x being set st z = x & eval_join(R, S, x));
+end;
+
+:: No validity premise on the children is needed for the shapes.
+theorem EvalChildTables:
+  for D, G, d, C, A, B, R, S being set st eval_space(D, G, d, C)
+  holds ex N, K, L, M, F, Q being set st
+    N = eval_negation(C, A) & fol_semantic_table(D, G, d, fol_one, N) &
+    K = eval_conjunction(C, A, B) & fol_semantic_table(D, G, d, fol_one, K) &
+    L = eval_disjunction(C, A, B) & fol_semantic_table(D, G, d, fol_one, L) &
+    M = eval_implication(C, A, B) & fol_semantic_table(D, G, d, fol_one, M) &
+    F = eval_biconditional(C, A, B) & fol_semantic_table(D, G, d, fol_one, F) &
+    Q = eval_equality(C, R, S) & fol_semantic_table(D, G, d, fol_one, Q)
+proof
+  let D, G, d, C, A, B, R, S be set;
+  assume Space: eval_space(D, G, d, C);
+  NegationRows: (for z being object st z in eval_negation(C, A) holds
+    eval_environment(z, D, G, d))
+  proof
+    let z be object;
+    assume Member: z in eval_negation(C, A);
+    Included: (z in C)
+    proof
+      thus thesis by Member, EvalNegationDef;
+    end;
+    Law: (z in C iff eval_environment(z, D, G, d))
+    proof
+      thus thesis by Space, EvalSpaceDef;
+    end;
+    thus thesis by Included, Law;
+  end;
+  NegationTable: fol_semantic_table(D, G, d, fol_one, eval_negation(C, A))
+  proof
+    thus thesis by NegationRows, EvalEnvironmentDef, FolSemanticTableDef;
+  end;
+  ConjunctionRows: (for z being object st z in eval_conjunction(C, A, B) holds
+    eval_environment(z, D, G, d))
+  proof
+    let z be object;
+    assume Member: z in eval_conjunction(C, A, B);
+    Included: (z in C)
+    proof
+      thus thesis by Member, EvalConjunctionDef;
+    end;
+    Law: (z in C iff eval_environment(z, D, G, d))
+    proof
+      thus thesis by Space, EvalSpaceDef;
+    end;
+    thus thesis by Included, Law;
+  end;
+  ConjunctionTable: fol_semantic_table(D, G, d, fol_one, eval_conjunction(C, A, B))
+  proof
+    thus thesis by ConjunctionRows, EvalEnvironmentDef, FolSemanticTableDef;
+  end;
+  DisjunctionRows: (for z being object st z in eval_disjunction(C, A, B) holds
+    eval_environment(z, D, G, d))
+  proof
+    let z be object;
+    assume Member: z in eval_disjunction(C, A, B);
+    Included: (z in C)
+    proof
+      thus thesis by Member, EvalDisjunctionDef;
+    end;
+    Law: (z in C iff eval_environment(z, D, G, d))
+    proof
+      thus thesis by Space, EvalSpaceDef;
+    end;
+    thus thesis by Included, Law;
+  end;
+  DisjunctionTable: fol_semantic_table(D, G, d, fol_one, eval_disjunction(C, A, B))
+  proof
+    thus thesis by DisjunctionRows, EvalEnvironmentDef, FolSemanticTableDef;
+  end;
+  ImplicationRows: (for z being object st z in eval_implication(C, A, B) holds
+    eval_environment(z, D, G, d))
+  proof
+    let z be object;
+    assume Member: z in eval_implication(C, A, B);
+    Included: (z in C)
+    proof
+      thus thesis by Member, EvalImplicationDef;
+    end;
+    Law: (z in C iff eval_environment(z, D, G, d))
+    proof
+      thus thesis by Space, EvalSpaceDef;
+    end;
+    thus thesis by Included, Law;
+  end;
+  ImplicationTable: fol_semantic_table(D, G, d, fol_one, eval_implication(C, A, B))
+  proof
+    thus thesis by ImplicationRows, EvalEnvironmentDef, FolSemanticTableDef;
+  end;
+  BiconditionalRows: (for z being object st z in eval_biconditional(C, A, B) holds
+    eval_environment(z, D, G, d))
+  proof
+    let z be object;
+    assume Member: z in eval_biconditional(C, A, B);
+    Included: (z in C)
+    proof
+      thus thesis by Member, EvalBiconditionalDef;
+    end;
+    Law: (z in C iff eval_environment(z, D, G, d))
+    proof
+      thus thesis by Space, EvalSpaceDef;
+    end;
+    thus thesis by Included, Law;
+  end;
+  BiconditionalTable: fol_semantic_table(D, G, d, fol_one, eval_biconditional(C, A, B))
+  proof
+    thus thesis by BiconditionalRows, EvalEnvironmentDef, FolSemanticTableDef;
+  end;
+  EqualityRows: (for z being object st z in eval_equality(C, R, S) holds
+    eval_environment(z, D, G, d))
+  proof
+    let z be object;
+    assume Member: z in eval_equality(C, R, S);
+    Included: (z in C)
+    proof
+      thus thesis by Member, EvalEqualityDef;
+    end;
+    Law: (z in C iff eval_environment(z, D, G, d))
+    proof
+      thus thesis by Space, EvalSpaceDef;
+    end;
+    thus thesis by Included, Law;
+  end;
+  EqualityTable: fol_semantic_table(D, G, d, fol_one, eval_equality(C, R, S))
+  proof
+    thus thesis by EqualityRows, EvalEnvironmentDef, FolSemanticTableDef;
+  end;
+  take eval_negation(C, A),
+    eval_conjunction(C, A, B),
+    eval_disjunction(C, A, B),
+    eval_implication(C, A, B),
+    eval_biconditional(C, A, B),
+    eval_equality(C, R, S);
+  thus thesis by NegationTable, ConjunctionTable, DisjunctionTable,
+    ImplicationTable, BiconditionalTable, EqualityTable;
+end;
+
+:: Extensional description at every set key, including keys outside C.
+theorem EvalChildMembership:
+  for C, A, B, R, S, x being set holds
+    (x in eval_negation(C, A) iff x in C & not x in A) &
+    (x in eval_conjunction(C, A, B) iff x in C & (x in A & x in B)) &
+    (x in eval_disjunction(C, A, B) iff x in C & (x in A or x in B)) &
+    (x in eval_implication(C, A, B) iff x in C & (not x in A or x in B)) &
+    (x in eval_biconditional(C, A, B) iff x in C & (x in A iff x in B)) &
+    (x in eval_equality(C, R, S) iff x in C & eval_join(R, S, x))
+  by EvalNegationDef, EvalConjunctionDef, EvalDisjunctionDef,
+    EvalImplicationDef, EvalBiconditionalDef, EvalEqualityDef;
+
+theorem EvalJoinValues:
+  for A, B, g, b, v, w being set st model_read(A, g, b) & model_read(B, g, b) &
+    fol_value(A, fol_pair(g, b), v) & fol_value(B, fol_pair(g, b), w)
+  holds (eval_join(A, B, fol_pair(g, b)) iff v = w)
+proof
+  let A, B, g, b, v, w be set;
+  assume Input: model_read(A, g, b) & model_read(B, g, b) &
+    fol_value(A, fol_pair(g, b), v) & fol_value(B, fol_pair(g, b), w);
+  Forward: (eval_join(A, B, fol_pair(g, b)) implies v = w)
+  proof
+    assume Joined: eval_join(A, B, fol_pair(g, b));
+    Found: (ex x being set st x in model_holder(x) &
+      fol_value(A, fol_pair(g, b), x) & fol_value(B, fol_pair(g, b), x))
+    proof
+      thus thesis by Joined, EvalJoinDef, ModelHolderDef;
+    end;
+    Each: (for x being set st x in model_holder(x) holds
+      (fol_value(A, fol_pair(g, b), x) & fol_value(B, fol_pair(g, b), x)) implies v = w)
+    proof
+      let x be set;
+      assume Guard: x in model_holder(x);
+      assume Both: fol_value(A, fol_pair(g, b), x) & fol_value(B, fol_pair(g, b), x);
+      Left: (v = x)
+      proof
+        thus thesis by Input, Both, ModelReadDef;
+      end;
+      Right: (w = x)
+      proof
+        thus thesis by Input, Both, ModelReadDef;
+      end;
+      thus thesis by Left, Right;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Back: (v = w implies eval_join(A, B, fol_pair(g, b)))
+  proof
+    assume Same: v = w;
+    Found: (ex x being set st fol_value(A, fol_pair(g, b), x) & fol_value(B, fol_pair(g, b), x))
+    proof
+      take v;
+      thus thesis by Input, Same;
+    end;
+    thus thesis by Found, EvalJoinDef;
+  end;
+  thus thesis by Forward, Back;
+end;
+
+:: R is one fixed sequence of selected argument positions, reused for
+:: every environment. T is the interpretation table of the function.
+definition
+  let D, R, H, i, n, T, x, v be set;
+  private pred EvalCellDef: eval_cell(D, R, H, i, n, T, x, v) means
+    ex g, b being set st x = lib_code(g, b) &
+      fol_value(T, model_arguments(D, R, H, i, g, b, n), v);
+end;
+
+definition
+  let C, D, R, H, i, n, T be set;
+  private func EvalApplicationDef: eval_application(C, D, R, H, i, n, T) -> set means
+    for z being object holds z in it iff z in lib_grid(C, D) &
+      (ex x, v being set st z = lib_code(x, v) & eval_cell(D, R, H, i, n, T, x, v));
+end;
+
+theorem EvalApplicationCell:
+  for C, D, R, H, i, n, T, x, v being set holds
+    (fol_value(eval_application(C, D, R, H, i, n, T), x, v) iff
+      x in C & v in D & eval_cell(D, R, H, i, n, T, x, v))
+  by FolValueDef, EvalApplicationDef, LibGridDef, FolPairDef, LibCodeDef, LibMembersDef;
+
+theorem EvalCellLookup:
+  for D, R, H, i, n, T, g, b, v being set holds
+    (eval_cell(D, R, H, i, n, T, fol_pair(g, b), v) iff
+      fol_value(T, model_arguments(D, R, H, i, g, b, n), v))
+  by EvalCellDef, LibCodeDef, LibMembersDef, FolPairDef;
+
+:: Partition the carrier by the observed bit of a given formula table.
+:: This also applies when V is the constructed extension or a child result.
+definition
+  let C, V, y be set;
+  private func EvalFiberDef: eval_fiber(C, V, y) -> set means
+    for z being object holds z in it iff z in C &
+      (ex g, b being set st z = lib_code(g, b) & fol_table_value(V, fol_one, g, b, y));
+end;
+
+theorem EvalFiberRead:
+  for C, V, y, g, b being set holds
+    (fol_pair(g, b) in eval_fiber(C, V, y) iff
+      fol_pair(g, b) in C & fol_table_value(V, fol_one, g, b, y))
+  by EvalFiberDef, LibCodeDef, LibMembersDef, FolPairDef;
+
+:: The false fiber is the complement within C. The true fiber retains
+:: membership, with the same environment in both directions.
+theorem EvalFiberPartition:
+  for C, V, g, b being set holds ex X, Y being set st
+    X = eval_fiber(C, V, fol_zero) & Y = eval_fiber(C, V, fol_one) &
+    (fol_pair(g, b) in X iff fol_pair(g, b) in eval_negation(C, V)) &
+    (fol_pair(g, b) in Y iff fol_pair(g, b) in C & fol_pair(g, b) in V)
+proof
+  let C, V, g, b be set;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  Zero: (fol_table_value(V, fol_one, g, b, fol_zero) iff not fol_pair(g, b) in V)
+  proof
+    thus thesis by Distinct, FolTableValueDef;
+  end;
+  One: (fol_table_value(V, fol_one, g, b, fol_one) iff fol_pair(g, b) in V)
+  proof
+    thus thesis by Distinct, FolTableValueDef;
+  end;
+  FalseKeys: (fol_pair(g, b) in eval_fiber(C, V, fol_zero) iff
+    fol_pair(g, b) in C & fol_table_value(V, fol_one, g, b, fol_zero))
+  proof
+    thus thesis by EvalFiberDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  TrueKeys: (fol_pair(g, b) in eval_fiber(C, V, fol_one) iff
+    fol_pair(g, b) in C & fol_table_value(V, fol_one, g, b, fol_one))
+  proof
+    thus thesis by EvalFiberDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  FalsePart: (fol_pair(g, b) in eval_fiber(C, V, fol_zero) iff
+    fol_pair(g, b) in eval_negation(C, V))
+  proof
+    thus thesis by FalseKeys, Zero, EvalNegationDef;
+  end;
+  TruePart: (fol_pair(g, b) in eval_fiber(C, V, fol_one) iff
+    fol_pair(g, b) in C & fol_pair(g, b) in V)
+  proof
+    thus thesis by TrueKeys, One;
+  end;
+  take eval_fiber(C, V, fol_zero), eval_fiber(C, V, fol_one);
+  thus thesis by FalsePart, TruePart;
+end;
+
+:: Partition by the complete clause, even for histories where a term
+:: or formula has several witnesses. No occurrence is selected here.
+theorem EvalClausePartition:
+  for D, P, E, H, i, d, t, C, g, b being set holds ex X, Y being set st
+    X = eval_fiber(C, eval_extension(D, P, E, H, i, d, t, C), fol_zero) &
+    Y = eval_fiber(C, eval_extension(D, P, E, H, i, d, t, C), fol_one) &
+    (fol_pair(g, b) in X iff fol_pair(g, b) in C & not eval_clause(D, P, E, H, i, d, g, b, t)) &
+    (fol_pair(g, b) in Y iff fol_pair(g, b) in C & eval_clause(D, P, E, H, i, d, g, b, t))
+proof
+  let D, P, E, H, i, d, t, C, g, b be set;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  Member: (fol_pair(g, b) in eval_extension(D, P, E, H, i, d, t, C) iff
+    fol_pair(g, b) in C & eval_clause(D, P, E, H, i, d, g, b, t))
+  proof
+    thus thesis by EvalExtensionDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  Zero: (fol_table_value(eval_extension(D, P, E, H, i, d, t, C), fol_one, g, b, fol_zero) iff
+    not fol_pair(g, b) in eval_extension(D, P, E, H, i, d, t, C))
+  proof
+    thus thesis by Distinct, FolTableValueDef;
+  end;
+  One: (fol_table_value(eval_extension(D, P, E, H, i, d, t, C), fol_one, g, b, fol_one) iff
+    fol_pair(g, b) in eval_extension(D, P, E, H, i, d, t, C))
+  proof
+    thus thesis by Distinct, FolTableValueDef;
+  end;
+  FalseKeys: (fol_pair(g, b) in eval_fiber(C, eval_extension(D, P, E, H, i, d, t, C), fol_zero) iff
+    fol_pair(g, b) in C & fol_table_value(eval_extension(D, P, E, H, i, d, t, C), fol_one, g, b, fol_zero))
+  proof
+    thus thesis by EvalFiberDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  TrueKeys: (fol_pair(g, b) in eval_fiber(C, eval_extension(D, P, E, H, i, d, t, C), fol_one) iff
+    fol_pair(g, b) in C & fol_table_value(eval_extension(D, P, E, H, i, d, t, C), fol_one, g, b, fol_one))
+  proof
+    thus thesis by EvalFiberDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  FalsePart: (fol_pair(g, b) in eval_fiber(C, eval_extension(D, P, E, H, i, d, t, C), fol_zero) iff
+    fol_pair(g, b) in C & not eval_clause(D, P, E, H, i, d, g, b, t))
+  proof
+    thus thesis by FalseKeys, Zero, Member;
+  end;
+  TruePart: (fol_pair(g, b) in eval_fiber(C, eval_extension(D, P, E, H, i, d, t, C), fol_one) iff
+    fol_pair(g, b) in C & eval_clause(D, P, E, H, i, d, g, b, t))
+  proof
+    thus thesis by TrueKeys, One, Member;
+  end;
+  take eval_fiber(C, eval_extension(D, P, E, H, i, d, t, C), fol_zero),
+    eval_fiber(C, eval_extension(D, P, E, H, i, d, t, C), fol_one);
+  thus thesis by FalsePart, TruePart;
+end;
+
+:: Simultaneous decomposition by child fibers. Outside C neither
+:: child has a region, so even the biconditional must exclude that key.
+theorem EvalChildRegions:
+  for C, A, B, g, b being set holds ex U, V, X being set st
+    U = eval_fiber(C, A, fol_zero) & V = eval_fiber(C, A, fol_one) &
+    X = eval_fiber(C, B, fol_one) &
+    (fol_pair(g, b) in eval_negation(C, A) iff fol_pair(g, b) in U) &
+    (fol_pair(g, b) in eval_conjunction(C, A, B) iff
+      fol_pair(g, b) in V & fol_pair(g, b) in X) &
+    (fol_pair(g, b) in eval_disjunction(C, A, B) iff
+      fol_pair(g, b) in V or fol_pair(g, b) in X) &
+    (fol_pair(g, b) in eval_implication(C, A, B) iff
+      fol_pair(g, b) in U or fol_pair(g, b) in X) &
+    (fol_pair(g, b) in eval_biconditional(C, A, B) iff
+      fol_pair(g, b) in C & (fol_pair(g, b) in V iff fol_pair(g, b) in X))
+proof
+  let C, A, B, g, b be set;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  LeftFalse: (fol_pair(g, b) in eval_fiber(C, A, fol_zero) iff
+    fol_pair(g, b) in C & not fol_pair(g, b) in A)
+  proof
+    Read: (fol_table_value(A, fol_one, g, b, fol_zero) iff not fol_pair(g, b) in A)
+    proof
+      thus thesis by Distinct, FolTableValueDef;
+    end;
+    Keys: (fol_pair(g, b) in eval_fiber(C, A, fol_zero) iff
+      fol_pair(g, b) in C & fol_table_value(A, fol_one, g, b, fol_zero))
+    proof
+      thus thesis by EvalFiberDef, LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    thus thesis by Read, Keys;
+  end;
+  LeftTrue: (fol_pair(g, b) in eval_fiber(C, A, fol_one) iff
+    fol_pair(g, b) in C & fol_pair(g, b) in A)
+  proof
+    Read: (fol_table_value(A, fol_one, g, b, fol_one) iff fol_pair(g, b) in A)
+    proof
+      thus thesis by Distinct, FolTableValueDef;
+    end;
+    Keys: (fol_pair(g, b) in eval_fiber(C, A, fol_one) iff
+      fol_pair(g, b) in C & fol_table_value(A, fol_one, g, b, fol_one))
+    proof
+      thus thesis by EvalFiberDef, LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    thus thesis by Read, Keys;
+  end;
+  RightTrue: (fol_pair(g, b) in eval_fiber(C, B, fol_one) iff
+    fol_pair(g, b) in C & fol_pair(g, b) in B)
+  proof
+    Read: (fol_table_value(B, fol_one, g, b, fol_one) iff fol_pair(g, b) in B)
+    proof
+      thus thesis by Distinct, FolTableValueDef;
+    end;
+    Keys: (fol_pair(g, b) in eval_fiber(C, B, fol_one) iff
+      fol_pair(g, b) in C & fol_table_value(B, fol_one, g, b, fol_one))
+    proof
+      thus thesis by EvalFiberDef, LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    thus thesis by Read, Keys;
+  end;
+  Negation: (fol_pair(g, b) in eval_negation(C, A) iff
+    fol_pair(g, b) in eval_fiber(C, A, fol_zero))
+  proof
+    Member: (fol_pair(g, b) in eval_negation(C, A) iff
+      fol_pair(g, b) in C & not fol_pair(g, b) in A)
+    proof
+      thus thesis by EvalNegationDef;
+    end;
+    thus thesis by LeftFalse, Member;
+  end;
+  Conjunction: (fol_pair(g, b) in eval_conjunction(C, A, B) iff
+    fol_pair(g, b) in eval_fiber(C, A, fol_one) & fol_pair(g, b) in eval_fiber(C, B, fol_one))
+  proof
+    Member: (fol_pair(g, b) in eval_conjunction(C, A, B) iff
+      fol_pair(g, b) in C & (fol_pair(g, b) in A & fol_pair(g, b) in B))
+    proof
+      thus thesis by EvalConjunctionDef;
+    end;
+    thus thesis by LeftTrue, RightTrue, Member;
+  end;
+  Disjunction: (fol_pair(g, b) in eval_disjunction(C, A, B) iff
+    fol_pair(g, b) in eval_fiber(C, A, fol_one) or fol_pair(g, b) in eval_fiber(C, B, fol_one))
+  proof
+    Member: (fol_pair(g, b) in eval_disjunction(C, A, B) iff
+      fol_pair(g, b) in C & (fol_pair(g, b) in A or fol_pair(g, b) in B))
+    proof
+      thus thesis by EvalDisjunctionDef;
+    end;
+    thus thesis by LeftTrue, RightTrue, Member;
+  end;
+  Implication: (fol_pair(g, b) in eval_implication(C, A, B) iff
+    fol_pair(g, b) in eval_fiber(C, A, fol_zero) or fol_pair(g, b) in eval_fiber(C, B, fol_one))
+  proof
+    Member: (fol_pair(g, b) in eval_implication(C, A, B) iff
+      fol_pair(g, b) in C & (not fol_pair(g, b) in A or fol_pair(g, b) in B))
+    proof
+      thus thesis by EvalImplicationDef;
+    end;
+    thus thesis by LeftFalse, RightTrue, Member;
+  end;
+  Biconditional: (fol_pair(g, b) in eval_biconditional(C, A, B) iff
+    fol_pair(g, b) in C & (fol_pair(g, b) in eval_fiber(C, A, fol_one) iff
+      fol_pair(g, b) in eval_fiber(C, B, fol_one)))
+  proof
+    Member: (fol_pair(g, b) in eval_biconditional(C, A, B) iff
+      fol_pair(g, b) in C & (fol_pair(g, b) in A iff fol_pair(g, b) in B))
+    proof
+      thus thesis by EvalBiconditionalDef;
+    end;
+    thus thesis by LeftTrue, RightTrue, Member;
+  end;
+  take eval_fiber(C, A, fol_zero), eval_fiber(C, A, fol_one),
+    eval_fiber(C, B, fol_one);
+  thus thesis by Negation, Conjunction, Disjunction, Implication, Biconditional;
+end;
+
+:: The positive region for equality uses one shared term value. Its
+:: negative region excludes every such witness at this very pair.
+definition
+  let R, S, g, b be set;
+  private pred EvalSharedDef: eval_shared(R, S, g, b) means
+    ex v being set st fol_table_value(R, fol_zero, g, b, v) &
+      fol_table_value(S, fol_zero, g, b, v);
+end;
+
+theorem EvalEqualityRegions:
+  for C, R, S, g, b being set holds ex X, Y being set st
+    X = eval_fiber(C, eval_equality(C, R, S), fol_zero) &
+    Y = eval_fiber(C, eval_equality(C, R, S), fol_one) &
+    (fol_pair(g, b) in X iff fol_pair(g, b) in C & not eval_shared(R, S, g, b)) &
+    (fol_pair(g, b) in Y iff fol_pair(g, b) in C & eval_shared(R, S, g, b))
+proof
+  let C, R, S, g, b be set;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    thus thesis by ModelSortSeparation;
+  end;
+  Forward: (eval_join(R, S, fol_pair(g, b)) implies eval_shared(R, S, g, b))
+  proof
+    assume Input: eval_join(R, S, fol_pair(g, b));
+    Found: (ex x being set st x in model_holder(x) &
+      fol_value(R, fol_pair(g, b), x) & fol_value(S, fol_pair(g, b), x))
+    proof
+      thus thesis by Input, EvalJoinDef, ModelHolderDef;
+    end;
+    Each: (for x being set st x in model_holder(x) holds
+      (fol_value(R, fol_pair(g, b), x) & fol_value(S, fol_pair(g, b), x)) implies
+      eval_shared(R, S, g, b))
+    proof
+      let x be set;
+      assume Guard: x in model_holder(x);
+      assume Both: fol_value(R, fol_pair(g, b), x) & fol_value(S, fol_pair(g, b), x);
+      Witness: (ex w being set st
+        fol_table_value(R, fol_zero, g, b, w) & fol_table_value(S, fol_zero, g, b, w))
+      proof
+        take x;
+        thus thesis by Both, Distinct, FolTableValueDef;
+      end;
+      thus thesis by Witness, EvalSharedDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Back: (eval_shared(R, S, g, b) implies eval_join(R, S, fol_pair(g, b)))
+  proof
+    assume Input: eval_shared(R, S, g, b);
+    Found: (ex x being set st x in model_holder(x) &
+      fol_table_value(R, fol_zero, g, b, x) & fol_table_value(S, fol_zero, g, b, x))
+    proof
+      thus thesis by Input, EvalSharedDef, ModelHolderDef;
+    end;
+    Each: (for x being set st x in model_holder(x) holds
+      (fol_table_value(R, fol_zero, g, b, x) & fol_table_value(S, fol_zero, g, b, x)) implies
+      eval_join(R, S, fol_pair(g, b)))
+    proof
+      let x be set;
+      assume Guard: x in model_holder(x);
+      assume Both: fol_table_value(R, fol_zero, g, b, x) & fol_table_value(S, fol_zero, g, b, x);
+      Witness: (ex w being set st
+        fol_value(R, fol_pair(g, b), w) & fol_value(S, fol_pair(g, b), w))
+      proof
+        take x;
+        thus thesis by Both, Distinct, FolTableValueDef;
+      end;
+      thus thesis by Witness, EvalJoinDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Common: (eval_join(R, S, fol_pair(g, b)) iff eval_shared(R, S, g, b))
+  proof
+    thus thesis by Forward, Back;
+  end;
+  Member: (fol_pair(g, b) in eval_equality(C, R, S) iff
+    fol_pair(g, b) in C & eval_join(R, S, fol_pair(g, b)))
+  proof
+    thus thesis by EvalEqualityDef;
+  end;
+  Zero: (fol_table_value(eval_equality(C, R, S), fol_one, g, b, fol_zero) iff
+    not fol_pair(g, b) in eval_equality(C, R, S))
+  proof
+    thus thesis by Distinct, FolTableValueDef;
+  end;
+  One: (fol_table_value(eval_equality(C, R, S), fol_one, g, b, fol_one) iff
+    fol_pair(g, b) in eval_equality(C, R, S))
+  proof
+    thus thesis by Distinct, FolTableValueDef;
+  end;
+  FalseKeys: (fol_pair(g, b) in eval_fiber(C, eval_equality(C, R, S), fol_zero) iff
+    fol_pair(g, b) in C & fol_table_value(eval_equality(C, R, S), fol_one, g, b, fol_zero))
+  proof
+    thus thesis by EvalFiberDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  TrueKeys: (fol_pair(g, b) in eval_fiber(C, eval_equality(C, R, S), fol_one) iff
+    fol_pair(g, b) in C & fol_table_value(eval_equality(C, R, S), fol_one, g, b, fol_one))
+  proof
+    thus thesis by EvalFiberDef, LibCodeDef, LibMembersDef, FolPairDef;
+  end;
+  FalsePart: (fol_pair(g, b) in eval_fiber(C, eval_equality(C, R, S), fol_zero) iff
+    fol_pair(g, b) in C & not eval_shared(R, S, g, b))
+  proof
+    thus thesis by FalseKeys, Zero, Member, Common;
+  end;
+  TruePart: (fol_pair(g, b) in eval_fiber(C, eval_equality(C, R, S), fol_one) iff
+    fol_pair(g, b) in C & eval_shared(R, S, g, b))
+  proof
+    thus thesis by TrueKeys, One, Member, Common;
+  end;
+  take eval_fiber(C, eval_equality(C, R, S), fol_zero),
+    eval_fiber(C, eval_equality(C, R, S), fol_one);
+  thus thesis by FalsePart, TruePart;
+end;
