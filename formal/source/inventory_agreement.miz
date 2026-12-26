@@ -1,0 +1,413 @@
+
+:: #39 ASSURE-06/v1, TR-02/P0. Same-entry suffix to #274 run 27.
+:: See inventory_agreement.md for the exact prefix and check boundary.
+
+:: Every individual row has a partner in the other inventory. No
+:: token read, common length or index in the second graph is supplied.
+theorem SrcInventoryPartner:
+  for T, U, V, j, t being set st src_inventory(T, U) & src_inventory(T, V) &
+    fol_value(U, j, t) holds src_occurs(V, t)
+proof
+  let T, U, V, j, t be set;
+  assume Data: src_inventory(T, U) & src_inventory(T, V) & fol_value(U, j, t);
+  Read: (src_inventory(T, U) & fol_value(U, j, t) implies src_code_at(T, t))
+  proof
+    thus thesis by SrcInventoryCode;
+  end;
+  Code: (src_code_at(T, t))
+  proof
+    thus thesis by Read, Data;
+  end;
+  Witness: (ex s, C being set st s in src_slot(s, t) & C in src_slot(C, s) &
+    src_token_at(T, t, s, src_code, C))
+  proof
+    thus thesis by Code, SrcCodeAtDef, SrcSlotDef;
+  end;
+  Each: (for s being set st s in src_slot(s, t) holds for C being set st C in src_slot(C, s)
+    holds src_token_at(T, t, s, src_code, C) implies src_occurs(V, t))
+  proof
+    let s be set;
+    assume Span: s in src_slot(s, t);
+    let C be set;
+    assume Bytes: C in src_slot(C, s);
+    assume Row: src_token_at(T, t, s, src_code, C);
+    Rule: (src_inventory(T, V) & src_token_at(T, t, s, src_code, C) implies src_occurs(V, t))
+    proof
+      thus thesis by SrcInventoryIncludes;
+    end;
+    Found: (ex x being set st x = t & src_occurs(V, x))
+    proof
+      take t;
+      thus thesis by Data, Row, Rule;
+    end;
+    thus thesis by Found;
+  end;
+  thus thesis by Witness, Each;
+end;
+
+:: Bound the range by the actual domain of the token graph. The
+:: inventory need not supply the span or payload as an extra input.
+theorem SrcInventoryKey:
+  for T, m, U, t being set st fol_graph(T, m) & src_inventory(T, U) &
+    src_occurs(U, t) holds t in m
+proof
+  let T, m, U, t be set;
+  assume Data: fol_graph(T, m) & src_inventory(T, U) & src_occurs(U, t);
+  Read: (src_inventory(T, U) & src_occurs(U, t) implies src_code_at(T, t))
+  proof
+    thus thesis by SrcOccurrenceCode;
+  end;
+  Code: (src_code_at(T, t))
+  proof
+    thus thesis by Data, Read;
+  end;
+  Witness: (ex s, C being set st s in src_slot(s, t) & C in src_slot(C, s) &
+    src_token_at(T, t, s, src_code, C))
+  proof
+    thus thesis by Code, SrcCodeAtDef, SrcSlotDef;
+  end;
+  Each: (for s being set st s in src_slot(s, t) holds for C being set st C in src_slot(C, s)
+    holds src_token_at(T, t, s, src_code, C) implies t in m)
+  proof
+    let s be set;
+    assume Span: s in src_slot(s, t);
+    let C be set;
+    assume Bytes: C in src_slot(C, s);
+    assume Row: src_token_at(T, t, s, src_code, C);
+    Lookup: (fol_graph(T, m) implies
+      (fol_value(T, t, src_token(s, src_code, C)) implies t in m) &
+      ((fol_value(T, t, src_token(s, src_code, C)) & fol_value(T, t, src_token(s, src_code, C)))
+        implies src_token(s, src_code, C) = src_token(s, src_code, C)))
+    proof
+      thus thesis by PlanGraphLookup;
+    end;
+    Key: (ex x being set st x = t & x in m)
+    proof
+      take t;
+      thus thesis by Data, Row, Lookup, SrcTokenAtDef;
+    end;
+    thus thesis by Key;
+  end;
+  thus thesis by Witness, Each;
+end;
+
+:: Match a stored pair by its token ID. Include the real token bound
+:: and uniqueness in both graphs, even for an unanchored token.
+definition
+  let U, V, m, j, t be set;
+  private pred SrcPairedDef: src_paired(U, V, m, j, t) means
+    t in m & src_sole_slot(U, j, t) & src_located(V, t);
+end;
+
+theorem SrcInventoryPaired:
+  for T, S, id, n, m, U, V, j, t being set st src_tokens(T, S, id, n) &
+    fol_graph(T, m) & src_inventory(T, U) & src_inventory(T, V) & fol_value(U, j, t)
+  holds src_paired(U, V, m, j, t)
+proof
+  let T, S, id, n, m, U, V, j, t be set;
+  assume Data: src_tokens(T, S, id, n) & fol_graph(T, m) & src_inventory(T, U) &
+    src_inventory(T, V) & fol_value(U, j, t);
+  Listed: (src_inventory(T, U) & src_inventory(T, V) & fol_value(U, j, t))
+  proof
+    thus thesis by Data;
+  end;
+  Table: (fol_graph(T, m) & src_inventory(T, V))
+  proof
+    thus thesis by Data;
+  end;
+  Original: (src_tokens(T, S, id, n) & src_inventory(T, U) & fol_value(U, j, t))
+  proof
+    thus thesis by Data;
+  end;
+  Opposite: (src_tokens(T, S, id, n) & src_inventory(T, V))
+  proof
+    thus thesis by Data;
+  end;
+  Transfer: (src_inventory(T, U) & src_inventory(T, V) & fol_value(U, j, t)
+    implies src_occurs(V, t))
+  proof
+    thus thesis by SrcInventoryPartner;
+  end;
+  Other: (ex x being set st x = t & src_occurs(V, x))
+  proof
+    take t;
+    thus thesis by Listed, Transfer;
+  end;
+  Bound: (fol_graph(T, m) & src_inventory(T, V) & src_occurs(V, t) implies t in m)
+  proof
+    thus thesis by SrcInventoryKey;
+  end;
+  Key: (ex x being set st x = t & x in m)
+  proof
+    take t;
+    thus thesis by Table, Other, Bound;
+  end;
+  Here: (src_tokens(T, S, id, n) & src_inventory(T, U) & fol_value(U, j, t)
+    implies src_sole_slot(U, j, t))
+  proof
+    thus thesis by SrcSoleSlot;
+  end;
+  Unique: (ex x being set st x = t & src_sole_slot(U, j, x))
+  proof
+    take t;
+    thus thesis by Here, Original;
+  end;
+  Witness: (ex k being set st k in src_slot(k, V) & fol_value(V, k, t))
+  proof
+    thus thesis by Other, SrcOccursDef, SrcSlotDef;
+  end;
+  Each: (for k being set st k in src_slot(k, V) holds
+    fol_value(V, k, t) implies src_located(V, t))
+  proof
+    let k be set;
+    assume Slot: k in src_slot(k, V);
+    assume Read: fol_value(V, k, t);
+    There: (src_tokens(T, S, id, n) & src_inventory(T, V) & fol_value(V, k, t)
+      implies src_sole_slot(V, k, t))
+    proof
+      thus thesis by SrcSoleSlot;
+    end;
+    Position: (ex i being set st src_sole_slot(V, i, t))
+    proof
+      take k;
+      thus thesis by Opposite, Read, There;
+    end;
+    thus thesis by Position, SrcLocatedDef;
+  end;
+  Partner: (src_located(V, t))
+  proof
+    thus thesis by Witness, Each;
+  end;
+  thus thesis by Key, Unique, Partner, SrcPairedDef;
+end;
+
+definition
+  let U, V, m be set;
+  private pred SrcPairingDef: src_pairing(U, V, m) means
+    for j, t being set st fol_value(U, j, t) holds src_paired(U, V, m, j, t);
+end;
+
+theorem SrcPairEveryRow:
+  for T, S, id, n, m, U, V being set st src_tokens(T, S, id, n) &
+    fol_graph(T, m) & src_inventory(T, U) & src_inventory(T, V)
+  holds src_pairing(U, V, m)
+proof
+  let T, S, id, n, m, U, V be set;
+  assume Data: src_tokens(T, S, id, n) & fol_graph(T, m) & src_inventory(T, U) & src_inventory(T, V);
+  All: (for j, t being set st fol_value(U, j, t) holds src_paired(U, V, m, j, t))
+  proof
+    let j, t be set;
+    assume Row: fol_value(U, j, t);
+    Apply: (src_tokens(T, S, id, n) & fol_graph(T, m) & src_inventory(T, U) &
+      src_inventory(T, V) & fol_value(U, j, t) implies src_paired(U, V, m, j, t))
+    proof
+      thus thesis by SrcInventoryPaired;
+    end;
+    Match: (ex i being set st i = j & src_paired(U, V, m, i, t))
+    proof
+      take j;
+      thus thesis by Data, Row, Apply;
+    end;
+    thus thesis by Match;
+  end;
+  thus thesis by All, SrcPairingDef;
+end;
+
+:: Both directions refer to a single domain taken from T. The
+:: positions in U and V themselves are independently quantified.
+definition
+  let T, U, V be set;
+  private pred SrcCorrespondenceDef: src_correspondence(T, U, V) means
+    ex m being set st fol_sequence(T, m) & src_pairing(U, V, m) & src_pairing(V, U, m);
+end;
+
+theorem SrcPartitionCorrespondence:
+  for T, S, id, n, U, V being set st src_tokens(T, S, id, n) &
+    src_inventory(T, U) & src_inventory(T, V) holds src_correspondence(T, U, V)
+proof
+  let T, S, id, n, U, V be set;
+  assume Data: src_tokens(T, S, id, n) & src_inventory(T, U) & src_inventory(T, V);
+  Length: (ex m being set st m in src_slot(m, T) & src_partition(T, S, id, n, m))
+  proof
+    thus thesis by Data, SrcTokensDef, SrcSlotDef, SrcPartitionDef, SrcChunkAtDef, SrcChunkDef;
+  end;
+  Each: (for m being set st m in src_slot(m, T) holds src_partition(T, S, id, n, m)
+    implies src_correspondence(T, U, V))
+  proof
+    let m be set;
+    assume Slot: m in src_slot(m, T);
+    assume Part: src_partition(T, S, id, n, m);
+    Seq: (fol_sequence(T, m) & fol_graph(T, m))
+    proof
+      thus thesis by Part, SrcPartitionDef, FolSequenceDef;
+    end;
+    First: (src_tokens(T, S, id, n) & fol_graph(T, m) & src_inventory(T, U) &
+      src_inventory(T, V) implies src_pairing(U, V, m))
+    proof
+      thus thesis by SrcPairEveryRow;
+    end;
+    Second: (src_tokens(T, S, id, n) & fol_graph(T, m) & src_inventory(T, V) &
+      src_inventory(T, U) implies src_pairing(V, U, m))
+    proof
+      thus thesis by SrcPairEveryRow;
+    end;
+    Forward: (ex d being set st d = m & src_pairing(U, V, d))
+    proof
+      take m;
+      thus thesis by Data, Seq, First;
+    end;
+    Reverse: (ex d being set st d = m & src_pairing(V, U, d))
+    proof
+      take m;
+      thus thesis by Data, Seq, Second;
+    end;
+    Both: (ex d being set st fol_sequence(T, d) & src_pairing(U, V, d) & src_pairing(V, U, d))
+    proof
+      take m;
+      thus thesis by Seq, Forward, Reverse;
+    end;
+    thus thesis by Both, SrcCorrespondenceDef;
+  end;
+  thus thesis by Length, Each;
+end;
+
+theorem SrcFieldsCorrespondence:
+  for v, id, S, E, o, T, N, D, r, U, V being set st
+    src_input_fields(v, id, S, E, o, T, N, D, r) & src_inventory(T, U) & src_inventory(T, V)
+  holds src_correspondence(T, U, V)
+proof
+  let v, id, S, E, o, T, N, D, r, U, V be set;
+  assume Data: src_input_fields(v, id, S, E, o, T, N, D, r) &
+    src_inventory(T, U) & src_inventory(T, V);
+  Tables: (ex n, count, last being set st n in src_slot(n, S) & count in src_slot(count, n) &
+    last in src_slot(last, count) & src_input_tables(S, id, T, N, n, count, last))
+  proof
+    thus thesis by Data, SrcInputFieldsDef, SrcSlotDef;
+  end;
+  Each: (for n being set st n in src_slot(n, S) holds
+    for count being set st count in src_slot(count, n) holds
+    for last being set st last in src_slot(last, count) holds
+      src_input_tables(S, id, T, N, n, count, last) implies src_correspondence(T, U, V))
+  proof
+    let n be set;
+    assume Bytes: n in src_slot(n, S);
+    let count be set;
+    assume Count: count in src_slot(count, n);
+    let last be set;
+    assume Root: last in src_slot(last, count);
+    assume Table: src_input_tables(S, id, T, N, n, count, last);
+    Tokens: (src_tokens(T, S, id, n))
+    proof
+      thus thesis by Table, SrcInputTablesDef;
+    end;
+    Apply: (src_tokens(T, S, id, n) & src_inventory(T, U) & src_inventory(T, V)
+      implies src_correspondence(T, U, V))
+    proof
+      thus thesis by SrcPartitionCorrespondence;
+    end;
+    Matched: (ex A being set st A = T & src_correspondence(A, U, V))
+    proof
+      take T;
+      thus thesis by Tokens, Data, Apply;
+    end;
+    thus thesis by Matched;
+  end;
+  thus thesis by Tables, Each;
+end;
+
+theorem SrcProjectedCorrespondence:
+  for I being SrcInput, U, V being set st
+    src_input_fields(I.version, I.source_id, I.source_bytes, I.environment, I.origin,
+      I.tokens, I.nodes, I.diagnostics, I.recovered) & src_inventory(I.tokens, U) &
+    src_inventory(I.tokens, V) holds src_correspondence(I.tokens, U, V)
+  by SrcFieldsCorrespondence;
+
+:: Original names at the constructor with all nine fields arbitrary.
+theorem SrcConstructorCorrespondence:
+  for v, id, S, E, o, T, N, D, r, U, V being set st
+    src_input(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r)) &
+    pc_inventory(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r), U) &
+    pc_inventory(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r), V) holds src_correspondence(T, U, V)
+proof
+  let v, id, S, E, o, T, N, D, r, U, V be set;
+  assume Data: src_input(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+    origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r)) &
+    pc_inventory(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r), U) &
+    pc_inventory(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r), V);
+  Input: ((src_input(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+    origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r)) iff
+    src_input_fields(v, id, S, E, o, T, N, D, r)) or
+    not src_input(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r)))
+  proof
+    thus thesis by SrcInputDef, SrcInputFieldsDef, SrcInputTablesDef;
+  end;
+  Left: ((pc_inventory(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+    origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r), U) iff
+    src_inventory(T, U)) or
+    not pc_inventory(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r), U))
+  proof
+    thus thesis by PcInventoryDef, SrcInventoryDef, SrcInventoryRowsDef, SrcCodeAtDef;
+  end;
+  Right: ((pc_inventory(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+    origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r), V) iff
+    src_inventory(T, V)) or
+    not pc_inventory(SrcInput(version: v, source_id: id, source_bytes: S, environment: E,
+      origin: o, tokens: T, nodes: N, diagnostics: D, recovered: r), V))
+  proof
+    thus thesis by PcInventoryDef, SrcInventoryDef, SrcInventoryRowsDef, SrcCodeAtDef;
+  end;
+  Tables: (ex A being set st A = T & src_input_fields(v, id, S, E, o, A, N, D, r) &
+    src_inventory(A, U) & src_inventory(A, V))
+  proof
+    take T;
+    thus thesis by Data, Input, Left, Right;
+  end;
+  Apply: (src_input_fields(v, id, S, E, o, T, N, D, r) & src_inventory(T, U) &
+    src_inventory(T, V) implies src_correspondence(T, U, V))
+  proof
+    thus thesis by SrcFieldsCorrespondence;
+  end;
+  thus thesis by Tables, Apply;
+end;
+
+:: PcInventoryUnique premises for arbitrary I, expanding SrcInputDef
+:: and both instances of PcInventoryDef without changing any binder.
+theorem SrcExpandedCorrespondence:
+  for I being SrcInput, U, V being set st
+    (I.version = fol_one & (src_identity(I.source_id)) &
+    (src_environment(I.environment)) & (src_origin(I.origin)) &
+    (src_bytes(I.diagnostics)) & I.recovered in {fol_zero, fol_one} &
+    (ex n, count, last being set st (lib_byte_sequence(I.source_bytes, n)) &
+      (src_tokens(I.tokens, I.source_bytes, I.source_id, n)) &
+      (fol_sequence(I.nodes, count)) & (fol_successor(last, count)) &
+      (src_node_sort(I.nodes, last, src_unit)) &
+      (src_node_range(I.nodes, last, src_span(I.source_id, fol_zero, n))) &
+      (for i being set st i in count holds (src_row(I.nodes, I.tokens, I.source_id, n, i))) &
+      (for i being set st i in last holds
+        (ex p being set st p in count & (src_child(I.nodes, p, i))) &
+        (for p, r being set st p in count & r in count &
+          (src_child(I.nodes, p, i)) & (src_child(I.nodes, r, i)) holds p = r)))) &
+    (ex n being set st fol_sequence(U, n) &
+      (for j, t being set st j in n & fol_value(U, j, t) holds
+        ex span, B being set st src_token_at(I.tokens, t, span, src_code, B)) &
+      (for t, span, B being set st src_token_at(I.tokens, t, span, src_code, B) holds
+        ex j being set st j in n & fol_value(U, j, t)) &
+      (for j, k, a, b being set st j in k & k in n & fol_value(U, j, a) & fol_value(U, k, b)
+        holds a in b)) &
+    (ex n being set st fol_sequence(V, n) &
+      (for j, t being set st j in n & fol_value(V, j, t) holds
+        ex span, B being set st src_token_at(I.tokens, t, span, src_code, B)) &
+      (for t, span, B being set st src_token_at(I.tokens, t, span, src_code, B) holds
+        ex j being set st j in n & fol_value(V, j, t)) &
+      (for j, k, a, b being set st j in k & k in n & fol_value(V, j, a) & fol_value(V, k, b)
+        holds a in b))
+  holds src_correspondence(I.tokens, U, V)
+  by SrcProjectedCorrespondence, SrcInputFieldsDef, SrcInputTablesDef,
+    SrcInventoryDef, SrcInventoryRowsDef, SrcCodeAtDef;
