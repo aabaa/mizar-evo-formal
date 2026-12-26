@@ -1,0 +1,265 @@
+:: #56, SRC-06/v1 and TR-05/v1. Linked comparison fragment.
+:: The record is the stored value, not its axiom. Neither natural
+:: event keys without edges nor repeated payloads require a dummy record.
+definition
+  let T, i, X be set;
+  private pred TvBeforeDef: tv_before(T, i, X) means
+    ex e being set st e in i & fol_value(T, e, X);
+end;
+
+:: Split on the event, without assuming that the current event is in
+:: the domain or even that T is functional.
+theorem TvEventBoundary:
+  for T, i, j, X being set st fol_successor(i, j) holds
+    (tv_before(T, j, X) iff tv_before(T, i, X) or fol_value(T, i, X))
+proof
+  let T, i, j, X be set;
+  assume Step: fol_successor(i, j);
+  Shape: (for p being object holds (p in j iff p in i or p = i))
+  proof
+    thus thesis by Step, FolSuccessorDef;
+  end;
+  Each: (for e being set st e in j holds fol_value(T, e, X) implies
+    tv_before(T, i, X) or fol_value(T, i, X))
+  proof
+    let e be set;
+    assume Key: e in j;
+    assume Row: fol_value(T, e, X);
+    At: (e in j iff e in i or e = i)
+    proof
+      thus thesis by Shape;
+    end;
+    Old: (e in i implies tv_before(T, i, X))
+    proof
+      assume Earlier: e in i;
+      Hit: (ex k being set st k in i & fol_value(T, k, X))
+      proof
+        take e;
+        thus thesis by Earlier, Row;
+      end;
+      thus thesis by Hit, TvBeforeDef;
+    end;
+    New: (e = i implies fol_value(T, i, X))
+    proof
+      thus thesis by Row;
+    end;
+    thus thesis by Key, At, Old, New;
+  end;
+  Split: (tv_before(T, j, X) implies tv_before(T, i, X) or fol_value(T, i, X))
+  proof
+    assume Seen: tv_before(T, j, X);
+    Found: (ex e being set st e in j & fol_value(T, e, X))
+    proof
+      thus thesis by Seen, TvBeforeDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  EarlierRows: (for e being set st e in i holds fol_value(T, e, X) implies tv_before(T, j, X))
+  proof
+    let e be set;
+    assume Key: e in i;
+    assume Row: fol_value(T, e, X);
+    At: (e in j iff e in i or e = i)
+    proof
+      thus thesis by Shape;
+    end;
+    Hit: (ex k being set st k in j & fol_value(T, k, X))
+    proof
+      take e;
+      thus thesis by At, Key, Row;
+    end;
+    thus thesis by Hit, TvBeforeDef;
+  end;
+  Keep: (tv_before(T, i, X) implies tv_before(T, j, X))
+  proof
+    assume Seen: tv_before(T, i, X);
+    thus thesis by Seen, EarlierRows, TvBeforeDef;
+  end;
+  Add: (fol_value(T, i, X) implies tv_before(T, j, X))
+  proof
+    assume Row: fol_value(T, i, X);
+    At: (i in j iff i in i or i = i)
+    proof
+      thus thesis by Shape;
+    end;
+    Hit: (ex k being set st k in j & fol_value(T, k, X))
+    proof
+      take i;
+      thus thesis by At, Row;
+    end;
+    thus thesis by Hit, TvBeforeDef;
+  end;
+  thus thesis by Split, Keep, Add;
+end;
+
+:: L relates a stored record X to its contribution p. The intended
+:: instance uses exactly the pairs (X, X.axiom) for extension records.
+:: No assumption of a single occurrence, an injective selector or
+:: a contiguous extension domain. U bounds the candidate formulas.
+definition
+  let T, L, i, p be set;
+  private pred TvFromEdgeDef: tv_from_edge(T, L, i, p) means
+    ex X being set st tv_before(T, i, X) & fol_value(L, X, p);
+end;
+
+definition
+  let U, B, T, L, i be set;
+  private func TvAtDef: tv_at(U, B, T, L, i) -> set means
+    for z being object holds z in it iff z in U &
+      (ex p being set st z = p & (p in B or tv_from_edge(T, L, i, p)));
+end;
+
+theorem TvAtMember:
+  for U, B, T, L, i, p being set holds
+    (p in tv_at(U, B, T, L, i) iff p in U & (p in B or tv_from_edge(T, L, i, p)))
+  by TvAtDef;
+
+:: Use the actual initial background and extension table of one origin
+:: record. This construction does not assert licensing or signature growth.
+theorem TvOriginMember:
+  for F being TrOriginData, U, L, i, p being set holds
+    (p in tv_at(U, F.background, F.extensions, L, i) iff
+      p in U & (p in F.background or tv_from_edge(F.extensions, L, i, p)))
+  by TvAtDef;
+
+:: The initial boundary is closed to every event, including event zero.
+:: The carrier can contain arbitrary future axioms.
+theorem TvAtStart:
+  for F being TrOriginData, U, L, p being set holds
+    (p in tv_at(U, F.background, F.extensions, L, fol_zero) iff
+      p in U & p in F.background)
+  by TvAtDef, TvFromEdgeDef, TvBeforeDef, FolZeroDef;
+
+:: Necessary evidence for ANY new member, even with a partial L or U.
+:: Both reads must use one and the same record.
+theorem TvNewSource:
+  for F being TrOriginData, U, L, i, p being set st
+    p in tv_at(U, F.background, F.extensions, L, i) & not p in F.background
+  holds p in U & ex X being set st
+    (ex e being set st e in i & fol_value(F.extensions, e, X)) & fol_value(L, X, p)
+  by TvAtDef, TvFromEdgeDef, TvBeforeDef;
+
+:: An object in the carrier is never enough by itself. The constructed
+:: set contains only sets, even without a shape assumption on U or L.
+theorem TvCandidateShape:
+  for F being TrOriginData, U, L, i being set holds
+    fol_subset(tv_at(U, F.background, F.extensions, L, i), U) &
+    fol_set_members(tv_at(U, F.background, F.extensions, L, i))
+  by TvAtDef, FolSubsetDef, FolSetMembersDef;
+
+:: Recover the set-member condition needed when the base inclusion is
+:: stated over objects. Formation and validity are separate.
+theorem TvTheoryCarrier:
+  for S being FolSignature, G, B being set st fol_theory(S, G, B) holds
+    fol_signature(S) & fol_context(G) & fol_set_members(B)
+  by FolTheoryDef;
+
+:: The exact base-retention criterion does not depend on the schedule.
+:: An omitted initial formula cannot be restored by any later edge.
+theorem TvBaseCriterion:
+  for U, B, T, L, i being set st fol_set_members(B) holds
+    (fol_subset(B, tv_at(U, B, T, L, i)) iff fol_subset(B, U))
+  by TvAtDef, FolSubsetDef;
+
+:: Same selected premises, arbitrary goals. This tests the original
+:: typed local predicate at the constructed background.
+theorem TvSharedPremiseGates:
+  for S being FolSignature, U, B, T, L, i, G, A, p, r being set st
+    tv_local_rule(S, tv_at(U, B, T, L, i), G, A, p, A, r) holds
+      fol_theory(S, fol_zero, tv_at(U, B, T, L, i)) &
+      fol_theory(S, G, A) & tv_goal_rule(S, G, p, r)
+  by TvLocalRuleDef;
+
+:: This weaker, one-sided test permits omissions. It does not permit
+:: an unsupported member. Keep the witness at the object/set boundary.
+definition
+  let B, T, L, i, A be set;
+  private pred TvJustifiedDef: tv_justified(B, T, L, i, A) means
+    for z being object st z in A holds
+      ex p being set st z = p & (p in B or tv_from_edge(T, L, i, p));
+end;
+
+:: The greatest subset of any proposed inventory with no unsupported
+:: members exists, even with an empty, partial or multiply valued table.
+theorem TvGreatestCandidate:
+  for U, B, T, L, i being set holds ex C being set st
+    C = tv_at(U, B, T, L, i) & fol_subset(C, U) & tv_justified(B, T, L, i, C) &
+    (for A being set holds
+      (fol_subset(A, C) iff fol_subset(A, U) & tv_justified(B, T, L, i, A)))
+proof
+  let U, B, T, L, i be set;
+  Shape: (fol_subset(tv_at(U, B, T, L, i), U) & tv_justified(B, T, L, i, tv_at(U, B, T, L, i)))
+  proof
+    thus thesis by TvAtDef, FolSubsetDef, TvJustifiedDef;
+  end;
+  Law: (for A being set holds
+    (fol_subset(A, tv_at(U, B, T, L, i)) iff fol_subset(A, U) & tv_justified(B, T, L, i, A)))
+  proof
+    let A be set;
+    Only: (fol_subset(A, tv_at(U, B, T, L, i)) implies
+      fol_subset(A, U) & tv_justified(B, T, L, i, A))
+    proof
+      assume Sub: fol_subset(A, tv_at(U, B, T, L, i));
+      thus thesis by Sub, FolSubsetDef, TvAtDef, TvJustifiedDef;
+    end;
+    All: (fol_subset(A, U) & tv_justified(B, T, L, i, A) implies
+      fol_subset(A, tv_at(U, B, T, L, i)))
+    proof
+      assume Good: fol_subset(A, U) & tv_justified(B, T, L, i, A);
+      thus thesis by Good, FolSubsetDef, TvAtDef, TvJustifiedDef;
+    end;
+    thus thesis by Only, All;
+  end;
+  take tv_at(U, B, T, L, i);
+  thus thesis by Shape, Law;
+end;
+
+:: Both fresh branches of DefSignatureDef use the same two unions on
+:: the changing side. Construct their actual sets, including arity one.
+definition
+  let A, B be set;
+  private func TvJoinDef: tv_join(A, B) -> set means
+    for z being object holds z in it iff z in A or z in B;
+end;
+
+theorem TvUnaryExtension:
+  for A, R, x being set holds ex C, D being set st
+    def_union(A, {x}, C) & def_union(R, {fol_pair(x, fol_one)}, D) &
+    x in C & fol_value(D, x, fol_one) & fol_subset(A, C) & fol_subset(R, D)
+proof
+  let A, R, x be set;
+  Key: x in {x}
+  proof
+    thus thesis;
+  end;
+  Row: fol_pair(x, fol_one) in {fol_pair(x, fol_one)}
+  proof
+    thus thesis;
+  end;
+  take tv_join(A, {x}), tv_join(R, {fol_pair(x, fol_one)});
+  thus thesis by Key, Row, DefUnionDef, TvJoinDef, FolValueDef, FolSubsetDef;
+end;
+
+:: In a supplied extension use the very same symbol and arity witness.
+:: No hypothesis about membership in the added set is needed.
+theorem TvOldArity:
+  for R, Y, D, f, n being set st def_union(R, Y, D) & fol_value(R, f, n)
+  holds fol_value(D, f, n)
+proof
+  let R, Y, D, f, n be set;
+  assume Input: def_union(R, Y, D) & fol_value(R, f, n);
+  Shape: (for z being object holds (z in D iff z in R or z in Y))
+  proof
+    thus thesis by Input, DefUnionDef;
+  end;
+  At: (fol_pair(f, n) in D iff fol_pair(f, n) in R or fol_pair(f, n) in Y)
+  proof
+    thus thesis by Shape;
+  end;
+  Keep: (ex q being set st q = fol_pair(f, n) & q in D)
+  proof
+    take fol_pair(f, n);
+    thus thesis by Input, At, FolValueDef;
+  end;
+  thus thesis by Keep, FolValueDef;
+end;
