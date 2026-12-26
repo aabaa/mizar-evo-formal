@@ -1,0 +1,191 @@
+:: #39 SRC-05/v1. Separate the n guards from the final constraint.
+:: Same-entry comparison fragment. See template_guards.md.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, sections 18.2.5-6 and 18.10.
+
+:: Work backwards from the actual table. The prefix is a separation on
+:: rows of O, so repeated formulas need no choice of representatives.
+theorem TplSplitAt:
+  for O, n, m, c being set st fol_successor(n, m) & fol_graph(O, m) & fol_value(O, n, c)
+  holds lib_append(lib_prefix_rows(O, n), n, c, O)
+proof
+  let O, n, m, c be set;
+  assume Data: fol_successor(n, m) & fol_graph(O, m) & fol_value(O, n, c);
+  Bound: (n in m iff n in n or n = n)
+  proof
+    thus thesis by Data, FolSuccessorDef;
+  end;
+  Input: (fol_sequence(O, m) & fol_natural(n) & (n in m or n = m))
+  proof
+    thus thesis by Data, Bound, FolSuccessorDef, FolSequenceDef;
+  end;
+  Length: (ex h being set st fol_successor(n, h) & fol_sequence(O, h))
+  proof
+    take m;
+    thus thesis by Input, Data;
+  end;
+  Shape: (for a being set st a in n holds for b being set st b in {a, b} holds
+    ex i, x being set st i in n & fol_pair(a, b) = fol_pair(i, x))
+  proof
+    let a be set;
+    assume Key: a in n;
+    let b be set;
+    assume Member: b in {a, b};
+    take a;
+    take b;
+    thus thesis by Key;
+  end;
+  Rows: (for p being object st p in lib_prefix_rows(O, n) holds
+    ex i, x being set st i in n & p = fol_pair(i, x))
+  proof
+    thus thesis by Shape, FolValueDef, LibPrefixRowsDef;
+  end;
+  Cut: (ex G being set st G = lib_prefix_rows(O, n) & fol_sequence(G, n) &
+    (for i, x being set st i in n holds (fol_value(O, i, x) iff fol_value(G, i, x))))
+  proof
+    take lib_prefix_rows(O, n);
+    thus thesis by Rows, Input, FolSequenceDef, FolGraphDef, FolNaturalDef, FolTransitiveDef,
+      FolSetMembersDef, FolSubsetDef, FolValueDef, LibPrefixRowsDef;
+  end;
+  thus thesis by Data, Length, Cut, LibAppendDef;
+end;
+
+:: Two decompositions of the same O may use independently witnessed
+:: successor lengths. Only the parameter count has to be shared.
+theorem TplSplitUnique:
+  for G, H, O, n, c, d being set st lib_append(G, n, c, O) & lib_append(H, n, d, O)
+  holds G = H & c = d
+proof
+  let G, H, O, n, c, d be set;
+  assume Both: lib_append(G, n, c, O) & lib_append(H, n, d, O);
+  Graphs: (fol_graph(G, n) & fol_graph(H, n))
+  proof
+    thus thesis by Both, LibAppendDef, FolSequenceDef;
+  end;
+  Prefix: ((for i, y being set st i in n holds (fol_value(O, i, y) iff fol_value(G, i, y))) &
+    (for i, y being set st i in n holds (fol_value(O, i, y) iff fol_value(H, i, y))))
+  proof
+    thus thesis by Both, LibAppendDef;
+  end;
+  Rows: (for i, y being set st i in n & fol_value(G, i, y) holds fol_value(H, i, y))
+  proof
+    let i, y be set;
+    assume Row: i in n & fol_value(G, i, y);
+    Left: (i in n & (i in n implies (fol_value(O, i, y) iff fol_value(G, i, y))))
+    proof
+      thus thesis by Row, Prefix;
+    end;
+    Right: (i in n & (i in n implies (fol_value(O, i, y) iff fol_value(H, i, y))))
+    proof
+      thus thesis by Row, Prefix;
+    end;
+    thus thesis by Row, Left, Right;
+  end;
+  Transfer: lib_row_transfer(G, H, n)
+  proof
+    thus thesis by Rows, LibRowTransferDef;
+  end;
+  Equality: ((fol_graph(G, n) & fol_graph(H, n) & lib_row_transfer(G, H, n)) implies G = H)
+  proof
+    thus thesis by PlanGraphEquality;
+  end;
+  Same: (ex P being set st P = G & P = H)
+  proof
+    take G;
+    thus thesis by Graphs, Transfer, Equality;
+  end;
+  Last: (fol_value(O, n, c) & fol_value(O, n, d))
+  proof
+    thus thesis by Both, LibAppendDef;
+  end;
+  Length: (ex m being set st m in lib_row_singleton(m) & fol_successor(n, m) & fol_sequence(O, m))
+  proof
+    thus thesis by Both, LibAppendDef, LibRowSingletonDef;
+  end;
+  Each: (for m being set st m in lib_row_singleton(m) holds
+    (fol_successor(n, m) & fol_sequence(O, m)) implies c = d)
+  proof
+    let m be set;
+    assume Guard: m in lib_row_singleton(m);
+    assume Input: fol_successor(n, m) & fol_sequence(O, m);
+    Graph: fol_graph(O, m)
+    proof
+      thus thesis by Input, FolSequenceDef;
+    end;
+    Read: (fol_graph(O, m) implies (fol_value(O, n, c) implies n in m) &
+      ((fol_value(O, n, c) & fol_value(O, n, d)) implies c = d))
+    proof
+      thus thesis by PlanGraphLookup;
+    end;
+    thus thesis by Last, Graph, Read;
+  end;
+  EndValue: (c = d)
+  proof
+    thus thesis by Length, Each;
+  end;
+  thus thesis by Same, EndValue;
+end;
+
+:: Exactly the graph and constraint conjuncts of TplPendingDef.
+definition
+  let O, n, c be set;
+  private pred TplTableDef: tpl_table(O, n, c) means
+    (ex m being set st fol_successor(n, m) & fol_graph(O, m)) &
+    fol_value(O, n, c);
+end;
+
+definition
+  let O, i be set;
+  private pred TplPresentDef: tpl_present(O, i) means ex g being set st fol_value(O, i, g);
+end;
+
+:: The graph implication in TplCompletePending. Use no prefix witness,
+:: parameter type, actual, or chosen guard as an additional input.
+theorem TplTableComplete:
+  for O, n, c being set st tpl_table(O, n, c) holds
+    fol_value(O, n, c) &
+    (for i being set st i in n holds ex g being set st fol_value(O, i, g))
+proof
+  let O, n, c be set;
+  assume Table: tpl_table(O, n, c);
+  Last: fol_value(O, n, c)
+  proof
+    thus thesis by Table, TplTableDef;
+  end;
+  Length: (ex m being set st m in lib_row_singleton(m) & fol_successor(n, m) & fol_graph(O, m))
+  proof
+    thus thesis by Table, TplTableDef, LibRowSingletonDef;
+  end;
+  AllRows: (for i being set st i in n holds tpl_present(O, i))
+  proof
+    let i be set;
+    assume Key: i in n;
+    Each: (for m being set st m in lib_row_singleton(m) holds
+      (fol_successor(n, m) & fol_graph(O, m)) implies tpl_present(O, i))
+    proof
+      let m be set;
+      assume Guard: m in lib_row_singleton(m);
+      assume Data: fol_successor(n, m) & fol_graph(O, m);
+      Step: (i in m iff i in n or i = n)
+      proof
+        thus thesis by Data, FolSuccessorDef;
+      end;
+      Member: i in m
+      proof
+        thus thesis by Key, Step;
+      end;
+      Total: ((ex g being set st fol_value(O, i, g)) &
+        (for g, h being set st fol_value(O, i, g) & fol_value(O, i, h) holds g = h))
+      proof
+        thus thesis by Data, Member, FolGraphDef;
+      end;
+      At: (ex j being set st j = i & (ex g being set st fol_value(O, j, g)))
+      proof
+        take i;
+        thus thesis by Total;
+      end;
+      thus thesis by At, TplPresentDef;
+    end;
+    thus thesis by Length, Each;
+  end;
+  thus thesis by Last, AllRows, TplPresentDef;
+end;
