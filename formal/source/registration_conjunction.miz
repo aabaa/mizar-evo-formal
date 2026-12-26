@@ -1,0 +1,862 @@
+:: ASSURE-06/v1 (#39), SRC-03/v1. Same-entry comparison fragment.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec. See types.miz:135-148.
+:: Only the two fol_wf_formula tests are outside this set construction.
+:: inc_image expands the exact value coverage, with repetitions permitted.
+definition
+  let E, H, i be set;
+  private pred RegTransitionDef: reg_transition(E, H, i) means
+    ex j, a, p, q being set st
+      fol_successor(i, j) & fol_value(E, i, a) & typ_fact_formula(a, p) &
+      fol_value(H, i, q) & fol_value(H, j, fol_and(q, p));
+end;
+
+definition
+  let E, H, n be set;
+  private pred RegStepsDef: reg_steps(E, H, n) means
+    for i being set st i in n holds reg_transition(E, H, i);
+end;
+
+definition
+  let F, c, E, H, n, m be set;
+  private pred RegTraceDef: reg_trace(F, c, E, H, n, m) means
+    fol_finite(F) & fol_sequence(E, n) & fol_successor(n, m) &
+    fol_sequence(H, m) & inc_image(E, n, F) &
+    fol_value(H, fol_zero, fol_not(fol_false)) & fol_value(H, n, c) &
+    reg_steps(E, H, n);
+end;
+
+theorem RegTraceSeed:
+  reg_trace(fol_zero, fol_not(fol_false), fol_zero,
+    pilot_push(fol_zero, fol_zero, fol_not(fol_false)), fol_zero, pilot_succ(fol_zero))
+proof
+  Natural: (fol_natural(fol_zero))
+  proof
+    thus thesis by EcZeroNatural;
+  end;
+  Graph: (fol_graph(fol_zero, fol_zero))
+  proof
+    thus thesis by FolGraphDef, FolSetMembersDef, FolZeroDef;
+  end;
+  Empty: (fol_sequence(fol_zero, fol_zero))
+  proof
+    thus thesis by Natural, Graph, FolSequenceDef;
+  end;
+  Coverage: (inc_image(fol_zero, fol_zero, fol_zero))
+  proof
+    thus thesis by IncImageDef, IncListedDef, FolZeroDef;
+  end;
+  Listing: (ex R, n being set st fol_sequence(R, n) &
+    (for y being set holds (y in fol_zero iff ex i being set st i in n & fol_value(R, i, y))))
+  proof
+    take fol_zero, fol_zero;
+    thus thesis by Empty, FolZeroDef;
+  end;
+  Finite: (fol_finite(fol_zero))
+  proof
+    thus thesis by Listing, FolFiniteDef, FolSetMembersDef, FolZeroDef;
+  end;
+  Make: (fol_natural(fol_zero) implies
+    ex m being set st m = pilot_succ(fol_zero) & fol_successor(fol_zero, m))
+  proof
+    thus thesis by PilotMakeSuccessor;
+  end;
+  Next: (fol_successor(fol_zero, pilot_succ(fol_zero)))
+  proof
+    thus thesis by Natural, Make;
+  end;
+  Push: ((fol_sequence(fol_zero, fol_zero) & fol_successor(fol_zero, pilot_succ(fol_zero)))
+    implies fol_sequence(pilot_push(fol_zero, fol_zero, fol_not(fol_false)), pilot_succ(fol_zero)) &
+      fol_value(pilot_push(fol_zero, fol_zero, fol_not(fol_false)), fol_zero, fol_not(fol_false)) &
+      (for i, y being set st fol_value(fol_zero, i, y) holds
+        fol_value(pilot_push(fol_zero, fol_zero, fol_not(fol_false)), i, y)))
+  proof
+    thus thesis by PilotPush;
+  end;
+  Initial: (fol_sequence(pilot_push(fol_zero, fol_zero, fol_not(fol_false)), pilot_succ(fol_zero)) &
+    fol_value(pilot_push(fol_zero, fol_zero, fol_not(fol_false)), fol_zero, fol_not(fol_false)))
+  proof
+    thus thesis by Empty, Next, Push;
+  end;
+  Steps: (reg_steps(fol_zero, pilot_push(fol_zero, fol_zero, fol_not(fol_false)), fol_zero))
+  proof
+    thus thesis by RegStepsDef, FolZeroDef;
+  end;
+  thus thesis by Finite, Empty, Next, Initial, Coverage, Steps, RegTraceDef;
+end;
+
+:: Carry all five tests on the very same four witnesses through both pushes.
+definition
+  let E, H, i, j, a, p, q be set;
+  private pred RegLinkDef: reg_link(E, H, i, j, a, p, q) means
+    fol_successor(i, j) & fol_value(E, i, a) & typ_fact_formula(a, p) &
+    fol_value(H, i, q) & fol_value(H, j, fol_and(q, p));
+end;
+
+theorem RegKeepTransition:
+  for E, H, i, n, m, b, d being set st reg_transition(E, H, i) holds
+    reg_transition(pilot_push(E, n, b), pilot_push(H, m, d), i)
+proof
+  let E, H, i, n, m, b, d be set;
+  assume Old: reg_transition(E, H, i);
+  :: Distinct reflexive membership tests distinguish the witness roles.
+  Found: (ex j, a, p, q being set st j in lib_row_singleton(j) &
+    a in pilot_members(a, a) & p in prod_adjoin(fol_zero, p) & q in pilot_succ(q) &
+    reg_link(E, H, i, j, a, p, q))
+  proof
+    thus thesis by Old, RegTransitionDef, RegLinkDef, LibRowSingletonDef,
+      PilotMembersDef, ProdAdjoinDef, PilotSuccDef;
+  end;
+  Each: (for j being set st j in lib_row_singleton(j) holds
+    for a being set st a in pilot_members(a, a) holds
+    for p being set st p in prod_adjoin(fol_zero, p) holds
+    for q being set st q in pilot_succ(q) holds
+      reg_link(E, H, i, j, a, p, q) implies
+        reg_transition(pilot_push(E, n, b), pilot_push(H, m, d), i))
+  proof
+    let j be set;
+    assume Index: j in lib_row_singleton(j);
+    let a be set;
+    assume Fact: a in pilot_members(a, a);
+    let p be set;
+    assume Formula: p in prod_adjoin(fol_zero, p);
+    let q be set;
+    assume Prior: q in pilot_succ(q);
+    assume Row: reg_link(E, H, i, j, a, p, q);
+    Values: (fol_value(E, i, a) & fol_value(H, i, q) & fol_value(H, j, fol_and(q, p)))
+    proof
+      thus thesis by Row, RegLinkDef;
+    end;
+    Stored: (fol_value(pilot_push(E, n, b), i, a) &
+      fol_value(pilot_push(H, m, d), i, q) &
+      fol_value(pilot_push(H, m, d), j, fol_and(q, p)))
+    proof
+      thus thesis by Values, FolValueDef, PilotPushDef;
+    end;
+    Copy: (ex k, x, y, z being set st
+      fol_successor(i, k) & fol_value(pilot_push(E, n, b), i, x) & typ_fact_formula(x, y) &
+      fol_value(pilot_push(H, m, d), i, z) & fol_value(pilot_push(H, m, d), k, fol_and(z, y)))
+    proof
+      take j, a, p, q;
+      thus thesis by Row, RegLinkDef, Stored;
+    end;
+    thus thesis by Copy, RegTransitionDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Use the same m as last H key and as the new E domain.
+theorem RegExtendSteps:
+  for E, H, n, m, c, a, p being set st reg_steps(E, H, n) & fol_successor(n, m) &
+    fol_value(H, n, c) & typ_fact_formula(a, p) holds
+      reg_steps(pilot_push(E, n, a), pilot_push(H, m, fol_and(c, p)), m)
+proof
+  let E, H, n, m, c, a, p be set;
+  assume Input: reg_steps(E, H, n) & fol_successor(n, m) &
+    fol_value(H, n, c) & typ_fact_formula(a, p);
+  Last: (reg_transition(pilot_push(E, n, a), pilot_push(H, m, fol_and(c, p)), n))
+  proof
+    Added: (fol_value(pilot_push(E, n, a), n, a) &
+      fol_value(pilot_push(H, m, fol_and(c, p)), m, fol_and(c, p)))
+    proof
+      thus thesis by PilotPushDef, FolValueDef, FolPairDef, PilotCodeDef, PilotMembersDef;
+    end;
+    Before: (fol_value(pilot_push(H, m, fol_and(c, p)), n, c))
+    proof
+      thus thesis by Input, FolValueDef, PilotPushDef;
+    end;
+    Row: (ex j, x, y, z being set st fol_successor(n, j) &
+      fol_value(pilot_push(E, n, a), n, x) & typ_fact_formula(x, y) &
+      fol_value(pilot_push(H, m, fol_and(c, p)), n, z) &
+      fol_value(pilot_push(H, m, fol_and(c, p)), j, fol_and(z, y)))
+    proof
+      take m, a, p, c;
+      thus thesis by Input, Added, Before;
+    end;
+    thus thesis by Row, RegTransitionDef;
+  end;
+  All: (for i being set st i in m holds
+    reg_transition(pilot_push(E, n, a), pilot_push(H, m, fol_and(c, p)), i))
+  proof
+    let i be set;
+    assume Key: i in m;
+    Cut: (i in m iff i in n or i = n)
+    proof
+      thus thesis by Input, FolSuccessorDef;
+    end;
+    Old: (i in n implies reg_transition(pilot_push(E, n, a), pilot_push(H, m, fol_and(c, p)), i))
+    proof
+      assume Earlier: i in n;
+      Row: (reg_transition(E, H, i))
+      proof
+        thus thesis by Input, Earlier, RegStepsDef;
+      end;
+      Keep: (reg_transition(E, H, i) implies
+        reg_transition(pilot_push(E, n, a), pilot_push(H, m, fol_and(c, p)), i))
+      proof
+        thus thesis by RegKeepTransition;
+      end;
+      thus thesis by Row, Keep;
+    end;
+    New: (i = n implies reg_transition(pilot_push(E, n, a), pilot_push(H, m, fol_and(c, p)), i))
+    proof
+      thus thesis by Last;
+    end;
+    thus thesis by Key, Cut, Old, New;
+  end;
+  thus thesis by All, RegStepsDef;
+end;
+
+:: Expose the concrete append at any supplied successor, not just pilot_succ(n).
+theorem RegPushAtSuccessor:
+  for R, n, m, a being set st fol_sequence(R, n) & fol_successor(n, m) holds
+    fol_sequence(pilot_push(R, n, a), m) & fol_value(pilot_push(R, n, a), n, a) &
+    lib_append(R, n, a, pilot_push(R, n, a))
+proof
+  let R, n, m, a be set;
+  assume Input: fol_sequence(R, n) & fol_successor(n, m);
+  Push: ((fol_sequence(R, n) & fol_successor(n, m)) implies
+    fol_sequence(pilot_push(R, n, a), m) & fol_value(pilot_push(R, n, a), n, a) &
+    (for i, y being set st fol_value(R, i, y) holds fol_value(pilot_push(R, n, a), i, y)))
+  proof
+    thus thesis by PilotPush;
+  end;
+  Extended: (fol_sequence(pilot_push(R, n, a), m) & fol_value(pilot_push(R, n, a), n, a))
+  proof
+    thus thesis by Input, Push;
+  end;
+  Length: (ex h being set st fol_successor(n, h) & fol_sequence(pilot_push(R, n, a), h))
+  proof
+    take m;
+    thus thesis by Input, Extended;
+  end;
+  Keep: (for i, y being set st i in n holds
+    (fol_value(pilot_push(R, n, a), i, y) iff fol_value(R, i, y)))
+  proof
+    let i, y be set;
+    assume Key: i in n;
+    Strict: (not i in i)
+    proof
+      thus thesis by Input, Key, FolSequenceDef, FolNaturalDef;
+    end;
+    Cycle: (i = n implies i in i)
+    proof
+      thus thesis by Key;
+    end;
+    Fresh: (i <> n)
+    proof
+      thus thesis by Strict, Cycle;
+    end;
+    thus thesis by Fresh, FolValueDef, PilotPushDef, FolPairDef, PilotCodeDef, PilotMembersDef;
+  end;
+  thus thesis by Input, Length, Extended, Keep, LibAppendDef;
+end;
+
+theorem RegTraceAppend:
+  for F, c, E, H, n, m, a, p being set st reg_trace(F, c, E, H, n, m) &
+    typ_fact_formula(a, p) holds
+      reg_trace(prod_adjoin(F, a), fol_and(c, p), pilot_push(E, n, a),
+        pilot_push(H, m, fol_and(c, p)), m, pilot_succ(m))
+proof
+  let F, c, E, H, n, m, a, p be set;
+  assume Input: reg_trace(F, c, E, H, n, m) & typ_fact_formula(a, p);
+  Source: (inc_source(E, n, F))
+  proof
+    thus thesis by Input, RegTraceDef, FolFiniteDef, IncSourceDef;
+  end;
+  Domains: (fol_sequence(E, n) & fol_successor(n, m) & fol_sequence(H, m))
+  proof
+    thus thesis by Input, RegTraceDef;
+  end;
+  Natural: (fol_natural(m))
+  proof
+    thus thesis by Domains, FolSequenceDef;
+  end;
+  Make: (fol_natural(m) implies ex h being set st h = pilot_succ(m) & fol_successor(m, h))
+  proof
+    thus thesis by PilotMakeSuccessor;
+  end;
+  Next: (fol_successor(m, pilot_succ(m)))
+  proof
+    thus thesis by Natural, Make;
+  end;
+  PushE: ((fol_sequence(E, n) & fol_successor(n, m)) implies
+    fol_sequence(pilot_push(E, n, a), m) & fol_value(pilot_push(E, n, a), n, a) &
+    lib_append(E, n, a, pilot_push(E, n, a)))
+  proof
+    thus thesis by RegPushAtSuccessor;
+  end;
+  Facts: (fol_sequence(pilot_push(E, n, a), m) & lib_append(E, n, a, pilot_push(E, n, a)))
+  proof
+    thus thesis by Domains, PushE;
+  end;
+  Step: (for T being set holds
+    (fol_set_members(F) & fol_sequence(E, n) & inc_image(E, n, F) &
+      lib_append(E, n, a, T) & fol_successor(n, m) & fol_sequence(T, m))
+    implies (for x being set holds (x in prod_adjoin(F, a) iff
+      ex i being set st i in m & fol_value(T, i, x))) & fol_finite(prod_adjoin(F, a)))
+  proof
+    let T be set;
+    thus thesis by PlanFiniteAdjoinStep;
+  end;
+  Apply: (ex T being set st T = pilot_push(E, n, a) &
+    ((inc_source(E, n, F) & lib_append(E, n, a, T) & fol_successor(n, m) & fol_sequence(T, m))
+      implies inc_image(T, m, prod_adjoin(F, a)) & fol_finite(prod_adjoin(F, a))))
+  proof
+    take pilot_push(E, n, a);
+    thus thesis by Step, IncSourceDef, IncImageDef, IncListedDef;
+  end;
+  Boundary: (fol_successor(n, m))
+  proof
+    thus thesis by Domains;
+  end;
+  Coverage: (inc_image(pilot_push(E, n, a), m, prod_adjoin(F, a)) & fol_finite(prod_adjoin(F, a)))
+  proof
+    thus thesis by Source, Facts, Boundary, Apply;
+  end;
+  PushH: ((fol_sequence(H, m) & fol_successor(m, pilot_succ(m))) implies
+    fol_sequence(pilot_push(H, m, fol_and(c, p)), pilot_succ(m)) &
+    fol_value(pilot_push(H, m, fol_and(c, p)), m, fol_and(c, p)) &
+    lib_append(H, m, fol_and(c, p), pilot_push(H, m, fol_and(c, p))))
+  proof
+    thus thesis by RegPushAtSuccessor;
+  end;
+  History: (fol_sequence(H, m))
+  proof
+    thus thesis by Domains;
+  end;
+  Endpoint: (fol_sequence(pilot_push(H, m, fol_and(c, p)), pilot_succ(m)) &
+    fol_value(pilot_push(H, m, fol_and(c, p)), m, fol_and(c, p)))
+  proof
+    thus thesis by History, Next, PushH;
+  end;
+  Initial: (fol_value(H, fol_zero, fol_not(fol_false)))
+  proof
+    thus thesis by Input, RegTraceDef;
+  end;
+  Start: (fol_value(pilot_push(H, m, fol_and(c, p)), fol_zero, fol_not(fol_false)))
+  proof
+    thus thesis by Initial, FolValueDef, PilotPushDef;
+  end;
+  Before: (reg_steps(E, H, n) & fol_successor(n, m) & fol_value(H, n, c) & typ_fact_formula(a, p))
+  proof
+    thus thesis by Input, RegTraceDef;
+  end;
+  Extend: ((reg_steps(E, H, n) & fol_successor(n, m) & fol_value(H, n, c) & typ_fact_formula(a, p))
+    implies reg_steps(pilot_push(E, n, a), pilot_push(H, m, fol_and(c, p)), m))
+  proof
+    thus thesis by RegExtendSteps;
+  end;
+  Steps: (reg_steps(pilot_push(E, n, a), pilot_push(H, m, fol_and(c, p)), m))
+  proof
+    thus thesis by Before, Extend;
+  end;
+  thus thesis by Facts, Next, Coverage, Endpoint, Start, Steps, RegTraceDef;
+end;
+
+:: Retain the length of the listing, even when a later entry repeats a fact.
+definition
+  let F, n be set;
+  private pred RegBuiltDef: reg_built(F, n) means
+    ex c, E, H, m being set st reg_trace(F, c, E, H, n, m);
+end;
+
+theorem RegBuildNext:
+  for F, n, h, a, p being set st reg_built(F, n) & fol_successor(n, h) &
+    typ_fact_formula(a, p) holds reg_built(prod_adjoin(F, a), h)
+proof
+  let F, n, h, a, p be set;
+  assume Input: reg_built(F, n) & fol_successor(n, h) & typ_fact_formula(a, p);
+  Found: (ex c, E, H, m being set st c in lib_row_singleton(c) &
+    E in pilot_members(E, E) & H in prod_adjoin(fol_zero, H) & m in pilot_succ(m) &
+    reg_trace(F, c, E, H, n, m))
+  proof
+    thus thesis by Input, RegBuiltDef, LibRowSingletonDef, PilotMembersDef, ProdAdjoinDef, PilotSuccDef;
+  end;
+  Each: (for c being set st c in lib_row_singleton(c) holds
+    for E being set st E in pilot_members(E, E) holds
+    for H being set st H in prod_adjoin(fol_zero, H) holds
+    for m being set st m in pilot_succ(m) holds
+      reg_trace(F, c, E, H, n, m) implies reg_built(prod_adjoin(F, a), h))
+  proof
+    let c be set;
+    assume Formula: c in lib_row_singleton(c);
+    let E be set;
+    assume Facts: E in pilot_members(E, E);
+    let H be set;
+    assume History: H in prod_adjoin(fol_zero, H);
+    let m be set;
+    assume Length: m in pilot_succ(m);
+    assume Trace: reg_trace(F, c, E, H, n, m);
+    Next: (fol_successor(n, m))
+    proof
+      thus thesis by Trace, RegTraceDef;
+    end;
+    Unique: ((fol_successor(n, m) & fol_successor(n, h)) implies m = h)
+    proof
+      thus thesis by PlanSuccessorUnique;
+    end;
+    Same: (m = h)
+    proof
+      thus thesis by Input, Next, Unique;
+    end;
+    Extend: ((reg_trace(F, c, E, H, n, m) & typ_fact_formula(a, p)) implies
+      reg_trace(prod_adjoin(F, a), fol_and(c, p), pilot_push(E, n, a),
+        pilot_push(H, m, fol_and(c, p)), m, pilot_succ(m)))
+    proof
+      thus thesis by RegTraceAppend;
+    end;
+    Built: (ex d, R, T, k being set st reg_trace(prod_adjoin(F, a), d, R, T, h, k))
+    proof
+      take fol_and(c, p), pilot_push(E, n, a), pilot_push(H, m, fol_and(c, p)), pilot_succ(m);
+      thus thesis by Trace, Input, Extend, Same;
+    end;
+    thus thesis by Built, RegBuiltDef;
+  end;
+  thus thesis by Found, Each;
+end;
+
+definition
+  let F be set;
+  private pred RegSignedDef: reg_signed(F) means
+    for a being set st a in F holds ex t, s being set st
+      a = typ_fact(t, typ_positive(s)) or a = typ_fact(t, typ_negative(s));
+end;
+
+:: Choose p from the actual sign, with no formula existence premise.
+theorem RegBuildSigned:
+  for F, n, h, a, B being set st reg_built(F, n) & fol_successor(n, h) &
+    reg_signed(B) & a in B holds reg_built(prod_adjoin(F, a), h)
+proof
+  let F, n, h, a, B be set;
+  assume Input: reg_built(F, n) & fol_successor(n, h) & reg_signed(B) & a in B;
+  Found: (ex t, s being set st t in lib_row_singleton(t) & s in pilot_members(s, s) &
+    (a = typ_fact(t, typ_positive(s)) or a = typ_fact(t, typ_negative(s))))
+  proof
+    thus thesis by Input, RegSignedDef, LibRowSingletonDef, PilotMembersDef;
+  end;
+  Each: (for t being set st t in lib_row_singleton(t) holds
+    for s being set st s in pilot_members(s, s) holds
+      (a = typ_fact(t, typ_positive(s)) or a = typ_fact(t, typ_negative(s))) implies
+        reg_built(prod_adjoin(F, a), h))
+  proof
+    let t be set;
+    assume Term: t in lib_row_singleton(t);
+    let s be set;
+    assume Symbol: s in pilot_members(s, s);
+    assume Either: a = typ_fact(t, typ_positive(s)) or a = typ_fact(t, typ_negative(s));
+    Positive: (a = typ_fact(t, typ_positive(s)) implies reg_built(prod_adjoin(F, a), h))
+    proof
+      assume Code: a = typ_fact(t, typ_positive(s));
+      :: Keep the candidate formula variable until both binders are open.
+      Introduce: (for b being set st b = typ_atom(s, t) holds typ_fact_formula(a, b))
+      proof
+        let b be set;
+        assume Value: b = typ_atom(s, t);
+        Witness: (ex u, r being set st
+          (a = typ_fact(u, typ_positive(r)) & b = typ_atom(r, u)) or
+          (a = typ_fact(u, typ_negative(r)) & b = fol_not(typ_atom(r, u))))
+        proof
+          take t, s;
+          thus thesis by Code, Value;
+        end;
+        thus thesis by Witness, TypFactFormulaDef;
+      end;
+      At: (typ_atom(s, t) = typ_atom(s, t) implies
+        typ_fact_formula(a, typ_atom(s, t)))
+      proof
+        thus thesis by Introduce;
+      end;
+      Formula: (typ_fact_formula(a, typ_atom(s, t)))
+      proof
+        thus thesis by At;
+      end;
+      Apply: ((reg_built(F, n) & fol_successor(n, h) & typ_fact_formula(a, typ_atom(s, t)))
+        implies reg_built(prod_adjoin(F, a), h))
+      proof
+        thus thesis by RegBuildNext;
+      end;
+      thus thesis by Input, Formula, Apply;
+    end;
+    Negative: (a = typ_fact(t, typ_negative(s)) implies reg_built(prod_adjoin(F, a), h))
+    proof
+      assume Code: a = typ_fact(t, typ_negative(s));
+      :: Keep the candidate formula variable until both binders are open.
+      Introduce: (for b being set st b = fol_not(typ_atom(s, t)) holds typ_fact_formula(a, b))
+      proof
+        let b be set;
+        assume Value: b = fol_not(typ_atom(s, t));
+        Witness: (ex u, r being set st
+          (a = typ_fact(u, typ_positive(r)) & b = typ_atom(r, u)) or
+          (a = typ_fact(u, typ_negative(r)) & b = fol_not(typ_atom(r, u))))
+        proof
+          take t, s;
+          thus thesis by Code, Value;
+        end;
+        thus thesis by Witness, TypFactFormulaDef;
+      end;
+      At: (fol_not(typ_atom(s, t)) = fol_not(typ_atom(s, t)) implies
+        typ_fact_formula(a, fol_not(typ_atom(s, t))))
+      proof
+        thus thesis by Introduce;
+      end;
+      Formula: (typ_fact_formula(a, fol_not(typ_atom(s, t))))
+      proof
+        thus thesis by At;
+      end;
+      Apply: ((reg_built(F, n) & fol_successor(n, h) & typ_fact_formula(a, fol_not(typ_atom(s, t))))
+        implies reg_built(prod_adjoin(F, a), h))
+      proof
+        thus thesis by RegBuildNext;
+      end;
+      thus thesis by Input, Formula, Apply;
+    end;
+    thus thesis by Either, Positive, Negative;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: R lists B, possibly with repetitions. Use its first k values as the fact
+:: set at stage k. The base set of union_prefix is empty throughout.
+theorem RegPrefixZero:
+  for B, R being set holds reg_built(union_prefix(fol_zero, B, R, fol_zero), fol_zero)
+proof
+  let B, R be set;
+  Seed: (reg_trace(fol_zero, fol_not(fol_false), fol_zero,
+    pilot_push(fol_zero, fol_zero, fol_not(fol_false)), fol_zero, pilot_succ(fol_zero)))
+  proof
+    thus thesis by RegTraceSeed;
+  end;
+  Witness: (ex c, E, H, m being set st reg_trace(fol_zero, c, E, H, fol_zero, m))
+  proof
+    take fol_not(fol_false), fol_zero, pilot_push(fol_zero, fol_zero, fol_not(fol_false)),
+      pilot_succ(fol_zero);
+    thus thesis by Seed;
+  end;
+  Built: (reg_built(fol_zero, fol_zero))
+  proof
+    thus thesis by Witness, RegBuiltDef;
+  end;
+  Base: (union_prefix(fol_zero, B, R, fol_zero) = fol_zero)
+  proof
+    thus thesis by PlanUnionPrefixZero;
+  end;
+  Transfer: (for C, D being set st C = D & reg_built(C, fol_zero) holds reg_built(D, fol_zero))
+  proof
+    let C, D be set;
+    assume Data: C = D & reg_built(C, fol_zero);
+    thus thesis by Data;
+  end;
+  At: ((fol_zero = union_prefix(fol_zero, B, R, fol_zero) & reg_built(fol_zero, fol_zero))
+    implies reg_built(union_prefix(fol_zero, B, R, fol_zero), fol_zero))
+  proof
+    thus thesis by Transfer;
+  end;
+  thus thesis by Base, Built, At;
+end;
+
+theorem RegPrefixStep:
+  for B, R, n, k, h being set st reg_signed(B) & inc_source(R, n, B) & k in n &
+    fol_successor(k, h) & reg_built(union_prefix(fol_zero, B, R, k), k)
+  holds reg_built(union_prefix(fol_zero, B, R, h), h)
+proof
+  let B, R, n, k, h be set;
+  assume Input: reg_signed(B) & inc_source(R, n, B) & k in n &
+    fol_successor(k, h) & reg_built(union_prefix(fol_zero, B, R, k), k);
+  Graph: (fol_graph(R, n))
+  proof
+    thus thesis by Input, IncSourceDef, FolSequenceDef;
+  end;
+  Key: (k in n)
+  proof
+    thus thesis by Input;
+  end;
+  Found: (ex a being set st a in lib_row_singleton(a) & fol_value(R, k, a))
+  proof
+    thus thesis by Graph, Key, FolGraphDef, LibRowSingletonDef;
+  end;
+  Each: (for a being set st a in lib_row_singleton(a) holds
+    fol_value(R, k, a) implies reg_built(union_prefix(fol_zero, B, R, h), h))
+  proof
+    let a be set;
+    assume Guard: a in lib_row_singleton(a);
+    assume Value: fol_value(R, k, a);
+    Source: (inc_source(R, n, B) & k in n & fol_successor(k, h))
+    proof
+      thus thesis by Input;
+    end;
+    Image: (a in B iff inc_listed(R, n, a))
+    proof
+      thus thesis by Source, IncSourceDef, IncImageDef;
+    end;
+    Position: (ex i being set st i in n & fol_value(R, i, a))
+    proof
+      take k;
+      thus thesis by Key, Value;
+    end;
+    Listed: (inc_listed(R, n, a))
+    proof
+      thus thesis by Position, IncListedDef;
+    end;
+    Member: (a in B)
+    proof
+      thus thesis by Image, Listed;
+    end;
+    Adjoin: ((inc_source(R, n, B) & k in n & fol_successor(k, h) & fol_value(R, k, a))
+      implies union_prefix(fol_zero, B, R, h) = prod_adjoin(union_prefix(fol_zero, B, R, k), a))
+    proof
+      thus thesis by PlanUnionPrefixAdjoin;
+    end;
+    Same: (union_prefix(fol_zero, B, R, h) = prod_adjoin(union_prefix(fol_zero, B, R, k), a))
+    proof
+      thus thesis by Source, Value, Adjoin;
+    end;
+    Data: (reg_built(union_prefix(fol_zero, B, R, k), k) & fol_successor(k, h) & reg_signed(B))
+    proof
+      thus thesis by Input;
+    end;
+    Extend: ((reg_built(union_prefix(fol_zero, B, R, k), k) & fol_successor(k, h) &
+      reg_signed(B) & a in B) implies reg_built(prod_adjoin(union_prefix(fol_zero, B, R, k), a), h))
+    proof
+      thus thesis by RegBuildSigned;
+    end;
+    Result: (reg_built(prod_adjoin(union_prefix(fol_zero, B, R, k), a), h))
+    proof
+      thus thesis by Data, Member, Extend;
+    end;
+    Transfer: (for C, D being set st C = D & reg_built(C, h) holds reg_built(D, h))
+    proof
+      let C, D be set;
+      assume Both: C = D & reg_built(C, h);
+      thus thesis by Both;
+    end;
+    At: ((prod_adjoin(union_prefix(fol_zero, B, R, k), a) = union_prefix(fol_zero, B, R, h) &
+      reg_built(prod_adjoin(union_prefix(fol_zero, B, R, k), a), h))
+      implies reg_built(union_prefix(fol_zero, B, R, h), h))
+    proof
+      thus thesis by Transfer;
+    end;
+    thus thesis by Same, Result, At;
+  end;
+  thus thesis by Found, Each;
+end;
+
+:: Adapt the finite union descent argument to existence of a shared trace.
+:: PlanUnionNoDescent discharges the minimal-element argument for this set.
+:: Search inside the actual successor of m, so length m is included.
+definition
+  let B, R, s be set;
+  private func RegBadDef: reg_bad(B, R, s) -> set means
+    for p being object holds (p in it iff p in s &
+      (ex k being set st p = k & not reg_built(union_prefix(fol_zero, B, R, k), k)));
+end;
+
+:: Every bad length is nonzero and has an actual predecessor.
+theorem RegBadPredecessor:
+  for B, R, s, k being set st fol_natural(s) &
+    k in reg_bad(B, R, s) holds union_has_previous(k)
+proof
+  let B, R, s, k be set;
+  assume Input: fol_natural(s) & k in reg_bad(B, R, s);
+  Bad: (k in s & not reg_built(union_prefix(fol_zero, B, R, k), k))
+  proof
+    thus thesis by Input, RegBadDef;
+  end;
+  Initial: (reg_built(union_prefix(fol_zero, B, R, fol_zero), fol_zero))
+  proof
+    thus thesis by RegPrefixZero;
+  end;
+  AtZero: (k = fol_zero implies reg_built(union_prefix(fol_zero, B, R, k), k))
+  proof
+    thus thesis by Initial;
+  end;
+  Nonzero: (k <> fol_zero)
+  proof
+    thus thesis by Bad, AtZero;
+  end;
+  Inherit: ((fol_natural(s) & k in s) implies fol_natural(k))
+  proof
+    thus thesis by PlanNaturalMember;
+  end;
+  Natural: (fol_natural(k))
+  proof
+    thus thesis by Input, Bad, Inherit;
+  end;
+  Predecessor: (for n being set st fol_natural(n) & n <> fol_zero holds
+    ex j being set st j in n & fol_successor(j, n))
+  proof
+    thus thesis by PlanNaturalPredecessor;
+  end;
+  Rule: (fol_natural(k) & ((fol_natural(k) & k <> fol_zero) implies union_has_previous(k)))
+  proof
+    thus thesis by Natural, Predecessor, UnionHasPreviousDef;
+  end;
+  Result: (ex i being set st i = k & union_has_previous(i))
+  proof
+    take k;
+    thus thesis by Rule, Nonzero;
+  end;
+  thus thesis by Result;
+end;
+
+:: Descend from any bad length, without a minimality hypothesis.
+theorem RegBadDescent:
+  for B, R, m, s being set st reg_signed(B) & inc_source(R, m, B) &
+    fol_successor(m, s) holds union_descends(reg_bad(B, R, s))
+proof
+  let B, R, m, s be set;
+  assume Input: reg_signed(B) & inc_source(R, m, B) & fol_successor(m, s);
+  Ambient: (fol_natural(s) & fol_natural(m))
+  proof
+    thus thesis by Input, FolSuccessorDef;
+  end;
+  Descent: (for k being set st k in reg_bad(B, R, s) holds
+    union_smaller(reg_bad(B, R, s), k))
+  proof
+    let k be set;
+    assume Bad: k in reg_bad(B, R, s);
+    Failure: (k in s & not reg_built(union_prefix(fol_zero, B, R, k), k))
+    proof
+      thus thesis by Bad, RegBadDef;
+    end;
+    Apply: ((fol_natural(s) & k in reg_bad(B, R, s))
+      implies union_has_previous(k))
+    proof
+      thus thesis by RegBadPredecessor;
+    end;
+    Data: (fol_natural(s))
+    proof
+      thus thesis by Input, Ambient;
+    end;
+    Found: (union_has_previous(k))
+    proof
+      thus thesis by Data, Bad, Apply;
+    end;
+    Part: (fol_subset(k, s))
+    proof
+      thus thesis by Ambient, Failure, FolNaturalDef, FolTransitiveDef;
+    end;
+    Cut: (k in m or k = m)
+    proof
+      At: (k in s iff k in m or k = m)
+      proof
+        thus thesis by Input, FolSuccessorDef;
+      end;
+      thus thesis by Failure, At;
+    end;
+    Each: (for j being set st j in k holds
+      fol_successor(j, k) implies union_smaller(reg_bad(B, R, s), k))
+    proof
+      let j be set;
+      assume Earlier: j in k;
+      assume Next: fol_successor(j, k);
+      Inside: (j in s)
+      proof
+        thus thesis by Part, Earlier, FolSubsetDef;
+      end;
+      Old: (k in m implies j in m)
+      proof
+        assume Before: k in m;
+        Sub: (fol_subset(k, m))
+        proof
+          thus thesis by Ambient, Before, FolNaturalDef, FolTransitiveDef;
+        end;
+        thus thesis by Earlier, Sub, FolSubsetDef;
+      end;
+      Last: (k = m implies j in m)
+      proof
+        thus thesis by Earlier;
+      end;
+      Key: (j in m)
+      proof
+        thus thesis by Old, Last, Cut;
+      end;
+      Source: (reg_signed(B) & inc_source(R, m, B))
+      proof
+        thus thesis by Input;
+      end;
+      Step: ((reg_signed(B) & inc_source(R, m, B) & j in m & fol_successor(j, k) &
+        reg_built(union_prefix(fol_zero, B, R, j), j)) implies reg_built(union_prefix(fol_zero, B, R, k), k))
+      proof
+        thus thesis by RegPrefixStep;
+      end;
+      Missing: (not reg_built(union_prefix(fol_zero, B, R, k), k))
+      proof
+        thus thesis by Failure;
+      end;
+      Fails: (not reg_built(union_prefix(fol_zero, B, R, j), j))
+      proof
+        thus thesis by Source, Key, Next, Step, Missing;
+      end;
+      Witness: (ex i being set st i in k & i in reg_bad(B, R, s))
+      proof
+        take j;
+        thus thesis by Earlier, Inside, Fails, RegBadDef;
+      end;
+      thus thesis by Witness, UnionSmallerDef;
+    end;
+    thus thesis by Found, Each, UnionHasPreviousDef;
+  end;
+  thus thesis by Descent, UnionDescendsDef;
+end;
+
+theorem RegAllPrefixes:
+  for B, R, m being set st reg_signed(B) & inc_source(R, m, B) holds
+    for k being set st k in pilot_succ(m) holds reg_built(union_prefix(fol_zero, B, R, k), k)
+proof
+  let B, R, m be set;
+  assume Input: reg_signed(B) & inc_source(R, m, B);
+  Natural: (fol_natural(m))
+  proof
+    thus thesis by Input, IncSourceDef, FolSequenceDef;
+  end;
+  Successor: (fol_natural(m) implies
+    ex s being set st s = pilot_succ(m) & fol_successor(m, s))
+  proof
+    thus thesis by PilotMakeSuccessor;
+  end;
+  Next: (fol_successor(m, pilot_succ(m)))
+  proof
+    thus thesis by Natural, Successor;
+  end;
+  Part: (fol_subset(reg_bad(B, R, pilot_succ(m)), pilot_succ(m)))
+  proof
+    thus thesis by RegBadDef, FolSubsetDef;
+  end;
+  Apply: ((reg_signed(B) & inc_source(R, m, B) & fol_successor(m, pilot_succ(m)))
+    implies union_descends(reg_bad(B, R, pilot_succ(m))))
+  proof
+    thus thesis by RegBadDescent;
+  end;
+  Down: (union_descends(reg_bad(B, R, pilot_succ(m))))
+  proof
+    thus thesis by Input, Next, Apply;
+  end;
+  Stop: ((fol_successor(m, pilot_succ(m)) &
+    fol_subset(reg_bad(B, R, pilot_succ(m)), pilot_succ(m)) &
+    union_descends(reg_bad(B, R, pilot_succ(m)))) implies
+    reg_bad(B, R, pilot_succ(m)) = fol_zero)
+  proof
+    thus thesis by PlanUnionNoDescent;
+  end;
+  Empty: (reg_bad(B, R, pilot_succ(m)) = fol_zero)
+  proof
+    thus thesis by Next, Part, Down, Stop;
+  end;
+  let k be set;
+  assume Key: k in pilot_succ(m);
+  Failure: (not reg_built(union_prefix(fol_zero, B, R, k), k) implies k in fol_zero)
+  proof
+    assume Bad: not reg_built(union_prefix(fol_zero, B, R, k), k);
+    Witness: (ex i being set st k = i & not reg_built(union_prefix(fol_zero, B, R, i), i))
+    proof
+      take k;
+      thus thesis by Bad;
+    end;
+    Member: (k in reg_bad(B, R, pilot_succ(m)))
+    proof
+      thus thesis by Key, Witness, RegBadDef;
+    end;
+    thus thesis by Empty, Member;
+  end;
+  thus thesis by Failure, FolZeroDef;
+end;
