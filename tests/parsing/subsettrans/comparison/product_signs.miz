@@ -1,0 +1,427 @@
+:: Formal #39, Q/X-NUM, LIB-01/v1. Linked comparison only.
+:: O 22d63fd0673b9b00e589ef4c363f67ca350277ec §§13.4, 16.2–5.
+
+:: One natural product determines witnesses in all four sign cases.
+:: At magnitude zero both signs give the same integer zero.
+theorem ProductSigns:
+  for a, b, c being set st lib_nat_mul(a, b, c) holds
+    lib_int_mul(a, b, c) & lib_int_mul(lib_negative(a), lib_negative(b), c) &
+    lib_int_mul(a, lib_negative(b), lib_negative(c)) &
+    lib_int_mul(lib_negative(a), b, lib_negative(c))
+proof
+  let a, b, c be set;
+  assume Product: lib_nat_mul(a, b, c);
+  Natural: (fol_natural(a) & fol_natural(b) & fol_natural(c))
+  proof
+    thus thesis by Product, LibNatMulDef;
+  end;
+  Zero: (fol_natural(fol_zero))
+  proof
+    thus thesis by IntZeroNatural;
+  end;
+  ZeroProduct: (lib_nat_mul(fol_zero, fol_zero, fol_zero))
+  proof
+    Law: (fol_natural(fol_zero) implies lib_nat_mul(fol_zero, fol_zero, fol_zero))
+    proof
+      thus thesis by MulRightZero;
+    end;
+    thus thesis by Zero, Law;
+  end;
+  RightProduct: (lib_nat_mul(a, fol_zero, fol_zero))
+  proof
+    Law: (fol_natural(a) implies lib_nat_mul(a, fol_zero, fol_zero))
+    proof
+      thus thesis by MulRightZero;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  LeftProduct: (lib_nat_mul(fol_zero, b, fol_zero))
+  proof
+    Law: (fol_natural(b) implies lib_nat_mul(fol_zero, b, fol_zero))
+    proof
+      thus thesis by MulLeftZero;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  ZeroSum: (lib_nat_add(fol_zero, fol_zero, fol_zero))
+  proof
+    Law: (fol_natural(fol_zero) implies lib_nat_add(fol_zero, fol_zero, fol_zero))
+    proof
+      thus thesis by SumRightZero;
+    end;
+    thus thesis by Zero, Law;
+  end;
+  RightSum: (lib_nat_add(c, fol_zero, c))
+  proof
+    Law: (fol_natural(c) implies lib_nat_add(c, fol_zero, c))
+    proof
+      thus thesis by SumRightZero;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  LeftSum: (lib_nat_add(fol_zero, c, c))
+  proof
+    Law: (fol_natural(c) implies lib_nat_add(fol_zero, c, c))
+    proof
+      thus thesis by IntAddLeftZero;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  First: (lib_integer(a) & lib_int_parts(a, a, fol_zero) &
+    lib_integer(lib_negative(a)) & lib_int_parts(lib_negative(a), fol_zero, a))
+  proof
+    Law: (fol_natural(a) implies lib_integer(a) & lib_int_parts(a, a, fol_zero) &
+      lib_integer(lib_negative(a)) & lib_int_parts(lib_negative(a), fol_zero, a))
+    proof
+      thus thesis by BalanceSigns;
+    end;
+    Nat: (fol_natural(a))
+    proof
+      thus thesis by Natural;
+    end;
+    thus thesis by Nat, Law;
+  end;
+  Second: (lib_integer(b) & lib_int_parts(b, b, fol_zero) &
+    lib_integer(lib_negative(b)) & lib_int_parts(lib_negative(b), fol_zero, b))
+  proof
+    Law: (fol_natural(b) implies lib_integer(b) & lib_int_parts(b, b, fol_zero) &
+      lib_integer(lib_negative(b)) & lib_int_parts(lib_negative(b), fol_zero, b))
+    proof
+      thus thesis by BalanceSigns;
+    end;
+    Nat: (fol_natural(b))
+    proof
+      thus thesis by Natural;
+    end;
+    thus thesis by Nat, Law;
+  end;
+  Result: (lib_integer(c) & lib_int_parts(c, c, fol_zero) &
+    lib_integer(lib_negative(c)) & lib_int_parts(lib_negative(c), fol_zero, c))
+  proof
+    Law: (fol_natural(c) implies lib_integer(c) & lib_int_parts(c, c, fol_zero) &
+      lib_integer(lib_negative(c)) & lib_int_parts(lib_negative(c), fol_zero, c))
+    proof
+      thus thesis by BalanceSigns;
+    end;
+    Nat: (fol_natural(c))
+    proof
+      thus thesis by Natural;
+    end;
+    thus thesis by Nat, Law;
+  end;
+  PP: (lib_int_mul(a, b, c))
+  proof
+    Witness: (ex p, n, q, m, r, s, h, k, l, t, u, v, w being set st
+      lib_int_parts(a, p, n) & lib_int_parts(b, q, m) &
+      lib_int_parts(c, r, s) &
+      lib_nat_mul(p, q, h) & lib_nat_mul(n, m, k) & lib_nat_add(h, k, u) &
+      lib_nat_mul(p, m, l) & lib_nat_mul(n, q, t) & lib_nat_add(l, t, v) &
+      lib_nat_add(u, s, w) & lib_nat_add(v, r, w))
+    proof
+      take a, fol_zero, b, fol_zero, c, fol_zero,
+        c, fol_zero, fol_zero, fol_zero, c, fol_zero, c;
+      thus thesis by First, Second, Result, Product, ZeroProduct, LeftProduct,
+        RightProduct, ZeroSum, LeftSum, RightSum;
+    end;
+    thus thesis by First, Second, Result, Witness, LibIntMulDef;
+  end;
+  NN: (lib_int_mul(lib_negative(a), lib_negative(b), c))
+  proof
+    Witness: (ex p, n, q, m, r, s, h, k, l, t, u, v, w being set st
+      lib_int_parts(lib_negative(a), p, n) & lib_int_parts(lib_negative(b), q, m) &
+      lib_int_parts(c, r, s) &
+      lib_nat_mul(p, q, h) & lib_nat_mul(n, m, k) & lib_nat_add(h, k, u) &
+      lib_nat_mul(p, m, l) & lib_nat_mul(n, q, t) & lib_nat_add(l, t, v) &
+      lib_nat_add(u, s, w) & lib_nat_add(v, r, w))
+    proof
+      take fol_zero, a, fol_zero, b, c, fol_zero,
+        fol_zero, c, fol_zero, fol_zero, c, fol_zero, c;
+      thus thesis by First, Second, Result, Product, ZeroProduct, LeftProduct,
+        RightProduct, ZeroSum, LeftSum, RightSum;
+    end;
+    thus thesis by First, Second, Result, Witness, LibIntMulDef;
+  end;
+  PN: (lib_int_mul(a, lib_negative(b), lib_negative(c)))
+  proof
+    Witness: (ex p, n, q, m, r, s, h, k, l, t, u, v, w being set st
+      lib_int_parts(a, p, n) & lib_int_parts(lib_negative(b), q, m) &
+      lib_int_parts(lib_negative(c), r, s) &
+      lib_nat_mul(p, q, h) & lib_nat_mul(n, m, k) & lib_nat_add(h, k, u) &
+      lib_nat_mul(p, m, l) & lib_nat_mul(n, q, t) & lib_nat_add(l, t, v) &
+      lib_nat_add(u, s, w) & lib_nat_add(v, r, w))
+    proof
+      take a, fol_zero, fol_zero, b, fol_zero, c,
+        fol_zero, fol_zero, c, fol_zero, fol_zero, c, c;
+      thus thesis by First, Second, Result, Product, ZeroProduct, LeftProduct,
+        RightProduct, ZeroSum, LeftSum, RightSum;
+    end;
+    thus thesis by First, Second, Result, Witness, LibIntMulDef;
+  end;
+  NP: (lib_int_mul(lib_negative(a), b, lib_negative(c)))
+  proof
+    Witness: (ex p, n, q, m, r, s, h, k, l, t, u, v, w being set st
+      lib_int_parts(lib_negative(a), p, n) & lib_int_parts(b, q, m) &
+      lib_int_parts(lib_negative(c), r, s) &
+      lib_nat_mul(p, q, h) & lib_nat_mul(n, m, k) & lib_nat_add(h, k, u) &
+      lib_nat_mul(p, m, l) & lib_nat_mul(n, q, t) & lib_nat_add(l, t, v) &
+      lib_nat_add(u, s, w) & lib_nat_add(v, r, w))
+    proof
+      take fol_zero, a, b, fol_zero, fol_zero, c,
+        fol_zero, fol_zero, fol_zero, c, fol_zero, c, c;
+      thus thesis by First, Second, Result, Product, ZeroProduct, LeftProduct,
+        RightProduct, ZeroSum, LeftSum, RightSum;
+    end;
+    thus thesis by First, Second, Result, Witness, LibIntMulDef;
+  end;
+  thus thesis by PP, NN, PN, NP;
+end;
+
+definition
+  let x, y be set;
+  private pred HasProductDef: has_product(x, y) means
+    ex z being set st lib_integer(z) & lib_int_mul(x, y, z);
+end;
+
+definition
+  let x, b be set;
+  private pred ProductPairDef: product_pair(x, b) means
+    has_product(x, b) & has_product(x, lib_negative(b));
+end;
+
+:: Choose the result directly in each cell of the table.
+theorem ProductAtMagnitude:
+  for a, b, c being set st lib_nat_mul(a, b, c)
+  holds product_pair(a, b) & product_pair(lib_negative(a), b)
+proof
+  let a, b, c be set;
+  assume Product: lib_nat_mul(a, b, c);
+  Natural: (fol_natural(c))
+  proof
+    thus thesis by Product, LibNatMulDef;
+  end;
+  Domain: (lib_integer(c) & lib_integer(lib_negative(c)))
+  proof
+    Law: (fol_natural(c) implies
+      lib_positive(c) = c & lib_integer(c) & lib_integer(lib_negative(c)))
+    proof
+      thus thesis by NaturalIntegerInclusion;
+    end;
+    thus thesis by Natural, Law;
+  end;
+  Law: (lib_nat_mul(a, b, c) implies
+    lib_int_mul(a, b, c) & lib_int_mul(lib_negative(a), lib_negative(b), c) &
+    lib_int_mul(a, lib_negative(b), lib_negative(c)) &
+    lib_int_mul(lib_negative(a), b, lib_negative(c)))
+  proof
+    thus thesis by ProductSigns;
+  end;
+  Table: (lib_int_mul(a, b, c) & lib_int_mul(lib_negative(a), lib_negative(b), c) &
+    lib_int_mul(a, lib_negative(b), lib_negative(c)) &
+    lib_int_mul(lib_negative(a), b, lib_negative(c)))
+  proof
+    thus thesis by Product, Law;
+  end;
+  PP: (ex z being set st lib_integer(z) & lib_int_mul(a, b, z))
+  proof
+    take c;
+    thus thesis by Table, Domain;
+  end;
+  PN: (ex z being set st lib_integer(z) & lib_int_mul(a, lib_negative(b), z))
+  proof
+    take lib_negative(c);
+    thus thesis by Table, Domain;
+  end;
+  NP: (ex z being set st lib_integer(z) & lib_int_mul(lib_negative(a), b, z))
+  proof
+    take lib_negative(c);
+    thus thesis by Table, Domain;
+  end;
+  NN: (ex z being set st lib_integer(z) & lib_int_mul(lib_negative(a), lib_negative(b), z))
+  proof
+    take c;
+    thus thesis by Table, Domain;
+  end;
+  First: (product_pair(a, b))
+  proof
+    thus thesis by PP, PN, HasProductDef, ProductPairDef;
+  end;
+  Second: (product_pair(lib_negative(a), b))
+  proof
+    thus thesis by NP, NN, HasProductDef, ProductPairDef;
+  end;
+  thus thesis by First, Second;
+end;
+
+:: Construct just one magnitude c = a times b for the entire table.
+theorem ProductMagnitudes:
+  for a, b being set st fol_natural(a) & fol_natural(b)
+  holds product_pair(a, b) & product_pair(lib_negative(a), b)
+proof
+  let a, b be set;
+  assume Inputs: fol_natural(a) & fol_natural(b);
+  Ready: (mul_ready(a, b))
+  proof
+    Law: (fol_natural(a) & fol_natural(b) implies mul_ready(a, b))
+    proof
+      thus thesis by MulConstruct;
+    end;
+    thus thesis by Inputs, Law;
+  end;
+  Both: (for c being set st c in pilot_members(b, c) holds lib_nat_mul(a, b, c)
+    implies product_pair(a, b) & product_pair(lib_negative(a), b))
+  proof
+    let c be set;
+    assume Member: c in pilot_members(b, c);
+    thus thesis by ProductAtMagnitude;
+  end;
+  Result: (ex i being set st i = b & product_pair(a, i) & product_pair(lib_negative(a), i))
+  proof
+    take b;
+    thus thesis by Ready, Both, MulReadyDef;
+  end;
+  thus thesis by Result;
+end;
+
+:: Extend the first coordinate to any integer, retaining both columns.
+theorem ProductRow:
+  for x, b being set st lib_integer(x) & fol_natural(b) holds product_pair(x, b)
+proof
+  let x, b be set;
+  assume Inputs: lib_integer(x) & fol_natural(b);
+  Positive: (fol_natural(x) implies product_pair(x, b))
+  proof
+    assume Nat: fol_natural(x);
+    Domain: (fol_natural(x) & fol_natural(b))
+    proof
+      thus thesis by Nat, Inputs;
+    end;
+    Law: (fol_natural(x) & fol_natural(b) implies
+      product_pair(x, b) & product_pair(lib_negative(x), b))
+    proof
+      thus thesis by ProductMagnitudes;
+    end;
+    Result: (ex i being set st i = b & product_pair(x, i))
+    proof
+      take b;
+      thus thesis by Domain, Law;
+    end;
+    thus thesis by Result;
+  end;
+  Negative: (lib_negative_code(x) implies product_pair(x, b))
+  proof
+    assume Stored: lib_negative_code(x);
+    Magnitude: (ex k being set st k in lib_members(x, k) & fol_natural(k) &
+      k <> fol_zero & x = fol_pair(fol_zero, k))
+    proof
+      thus thesis by Stored, LibNegativeCodeDef, LibMembersDef;
+    end;
+    Transfer: (for k being set st k in lib_members(x, k) holds
+      fol_natural(k) & k <> fol_zero & x = fol_pair(fol_zero, k) implies product_pair(x, b))
+    proof
+      let k be set;
+      assume Member: k in lib_members(x, k);
+      assume Code: fol_natural(k) & k <> fol_zero & x = fol_pair(fol_zero, k);
+      Same: (x = lib_negative(k))
+      proof
+        thus thesis by Code, LibNegativeDef;
+      end;
+      Domain: (fol_natural(k) & fol_natural(b))
+      proof
+        thus thesis by Code, Inputs;
+      end;
+      Law: (fol_natural(k) & fol_natural(b) implies
+        product_pair(k, b) & product_pair(lib_negative(k), b))
+      proof
+        thus thesis by ProductMagnitudes;
+      end;
+      Result: (ex i being set st i = b & product_pair(lib_negative(k), i))
+      proof
+        take b;
+        thus thesis by Domain, Law;
+      end;
+      thus thesis by Result, Same;
+    end;
+    thus thesis by Magnitude, Transfer;
+  end;
+  Choice: (lib_integer(x) iff fol_natural(x) or lib_negative_code(x))
+  proof
+    thus thesis by LibIntegerDef, LibNegativeCodeDef;
+  end;
+  thus thesis by Inputs, Choice, Positive, Negative;
+end;
+
+:: Select the column for the second integer. Neither sign choice
+:: requires excluding the other representation.
+theorem SignedMultiplicationExists:
+  for x, y being set st lib_integer(x) & lib_integer(y)
+  holds ex z being set st lib_integer(z) & lib_int_mul(x, y, z)
+proof
+  let x, y be set;
+  assume Inputs: lib_integer(x) & lib_integer(y);
+  Positive: (fol_natural(y) implies has_product(x, y))
+  proof
+    assume Nat: fol_natural(y);
+    Domain: (lib_integer(x) & fol_natural(y))
+    proof
+      thus thesis by Inputs, Nat;
+    end;
+    Law: (lib_integer(x) & fol_natural(y) implies product_pair(x, y))
+    proof
+      thus thesis by ProductRow;
+    end;
+    Row: (ex i being set st i = y & product_pair(x, i))
+    proof
+      take y;
+      thus thesis by Domain, Law;
+    end;
+    thus thesis by Row, ProductPairDef;
+  end;
+  Negative: (lib_negative_code(y) implies has_product(x, y))
+  proof
+    assume Stored: lib_negative_code(y);
+    Magnitude: (ex k being set st k in lib_members(y, k) & fol_natural(k) &
+      k <> fol_zero & y = fol_pair(fol_zero, k))
+    proof
+      thus thesis by Stored, LibNegativeCodeDef, LibMembersDef;
+    end;
+    Transfer: (for k being set st k in lib_members(y, k) holds
+      fol_natural(k) & k <> fol_zero & y = fol_pair(fol_zero, k) implies has_product(x, y))
+    proof
+      let k be set;
+      assume Member: k in lib_members(y, k);
+      assume Code: fol_natural(k) & k <> fol_zero & y = fol_pair(fol_zero, k);
+      Same: (y = lib_negative(k))
+      proof
+        thus thesis by Code, LibNegativeDef;
+      end;
+      Domain: (lib_integer(x) & fol_natural(k))
+      proof
+        thus thesis by Inputs, Code;
+      end;
+      Law: (lib_integer(x) & fol_natural(k) implies product_pair(x, k))
+      proof
+        thus thesis by ProductRow;
+      end;
+      Row: (ex i being set st i = k & product_pair(x, i))
+      proof
+        take k;
+        thus thesis by Domain, Law;
+      end;
+      Value: (has_product(x, lib_negative(k)))
+      proof
+        thus thesis by Row, ProductPairDef;
+      end;
+      thus thesis by Value, Same;
+    end;
+    thus thesis by Magnitude, Transfer;
+  end;
+  Choice: (lib_integer(y) iff fol_natural(y) or lib_negative_code(y))
+  proof
+    thus thesis by LibIntegerDef, LibNegativeCodeDef;
+  end;
+  Ready: (has_product(x, y))
+  proof
+    thus thesis by Inputs, Choice, Positive, Negative;
+  end;
+  thus thesis by Ready, HasProductDef;
+end;
