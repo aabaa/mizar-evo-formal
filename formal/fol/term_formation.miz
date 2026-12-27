@@ -1,0 +1,244 @@
+:: #39 H, FOL-01/02. Same-entry proofs, see term_formation.md.
+:: Language pin 22d63fd0673b9b00e589ef4c363f67ca350277ec.
+
+:: Construct the complete argument premise for a unary application.
+:: The first judgement supplies the term at every required position.
+theorem FormationApplicationRows:
+  for d, x, h being set holds
+    fol_successor(fol_one, pc_support_succ(fol_one)) &
+    fol_sequence(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), pc_support_succ(fol_one)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_zero, fol_judgement(fol_zero, d, x)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))) &
+    fol_prior(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_one, fol_zero, d, x) &
+    model_children(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_one, d, src_seq1(x), fol_one)
+proof
+  let d, x, h be set;
+  Rows: (fol_successor(fol_one, pc_support_succ(fol_one)) &
+    fol_sequence(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), pc_support_succ(fol_one)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_zero, fol_judgement(fol_zero, d, x)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))) &
+    fol_prior(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_one, fol_zero, d, x))
+  proof
+    thus thesis by FormationFirstPrior;
+  end;
+  Argument: (fol_sequence(fol_zero, fol_zero) & fol_sequence(src_seq1(x), fol_one) &
+    (for i, v being set holds (fol_value(src_seq1(x), i, v) iff i = fol_zero & v = x)))
+  proof
+    thus thesis by PcSupportSingleRow;
+  end;
+  Each: (for j being set st j in fol_one holds
+    model_child(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_one, d, src_seq1(x), j))
+  proof
+    let j be set;
+    assume Key: j in fol_one;
+    One: (fol_one = pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by FolOneDef, PcSupportMembersDef;
+    end;
+    Here: (j in pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by Key, One;
+    end;
+    Index: (j = fol_zero)
+    proof
+      thus thesis by Here, PcSupportMembersDef;
+    end;
+    Row: (fol_pair(fol_zero, x) in {fol_pair(fol_zero, x)})
+    proof
+      thus thesis;
+    end;
+    Read: (fol_value(src_seq1(x), j, x))
+    proof
+      thus thesis by Index, Row, SrcSeq1Def, FolValueDef;
+    end;
+    Witness: (ex u being set st fol_value(src_seq1(x), j, u) &
+      fol_prior(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+        fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_one, fol_zero, d, u))
+    proof
+      take x;
+      thus thesis by Read, Rows;
+    end;
+    thus thesis by Witness, ModelChildDef;
+  end;
+  Children: (model_children(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+    fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_one, d, src_seq1(x), fol_one))
+  proof
+    thus thesis by Argument, Each, ModelChildrenDef;
+  end;
+  thus thesis by Rows, Children;
+end;
+
+:: Build the bound leaf and the application at the very same depth.
+:: Use the function set {F(s)} and the arity table {(F(s),1)}.
+theorem FormationBoundApplication:
+  for d, k, s being set st fol_natural(d) & k in d & fol_natural(s) holds
+    ex D, n being set st fol_successor(fol_one, n) & fol_sequence(D, n) &
+      fol_value(D, fol_zero, fol_judgement(fol_zero, d, fol_bound(k))) &
+      (ex b being set st fol_natural(b) & b in d & fol_bound(k) = fol_bound(b)) &
+      fol_value(D, fol_one, fol_judgement(fol_zero, d,
+        fol_app(fol_function_symbol(s), src_seq1(fol_bound(k))))) &
+      fol_prior(D, fol_one, fol_zero, d, fol_bound(k)) &
+      (ex f, a, m being set st
+        fol_app(fol_function_symbol(s), src_seq1(fol_bound(k))) = fol_app(f, a) &
+        f in lib_row_singleton(fol_function_symbol(s)) &
+        fol_value(lib_row_singleton(fol_pair(fol_function_symbol(s), fol_one)), f, m) &
+        fol_sequence(a, m) & (for j being set st j in m holds ex u being set st
+          fol_value(a, j, u) & fol_prior(D, fol_one, fol_zero, d, u)))
+proof
+  let d, k, s be set;
+  assume Scope: fol_natural(d) & k in d & fol_natural(s);
+  Member: (fol_natural(d) & k in d implies fol_natural(k))
+  proof
+    thus thesis by PlanNaturalMember;
+  end;
+  Leaf: (ex b being set st fol_natural(b) & b in d & fol_bound(k) = fol_bound(b))
+  proof
+    take k;
+    thus thesis by Scope, Member;
+  end;
+  Symbol: (fol_function_symbol(s) in lib_row_singleton(fol_function_symbol(s)))
+  proof
+    thus thesis by LibRowSingletonDef;
+  end;
+  Arity: (fol_value(lib_row_singleton(fol_pair(fol_function_symbol(s), fol_one)),
+    fol_function_symbol(s), fol_one))
+  proof
+    thus thesis by LibRowSingletonDef, FolValueDef;
+  end;
+  Rows: (fol_successor(fol_one, pc_support_succ(fol_one)) &
+    fol_sequence(pc_support_push(src_seq1(fol_judgement(fol_zero, d, fol_bound(k))), fol_one,
+      fol_judgement(fol_zero, d, fol_app(fol_function_symbol(s), src_seq1(fol_bound(k))))), pc_support_succ(fol_one)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(fol_zero, d, fol_bound(k))), fol_one,
+      fol_judgement(fol_zero, d, fol_app(fol_function_symbol(s), src_seq1(fol_bound(k))))), fol_zero, fol_judgement(fol_zero, d, fol_bound(k))) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(fol_zero, d, fol_bound(k))), fol_one,
+      fol_judgement(fol_zero, d, fol_app(fol_function_symbol(s), src_seq1(fol_bound(k))))), fol_one,
+      fol_judgement(fol_zero, d, fol_app(fol_function_symbol(s), src_seq1(fol_bound(k))))) &
+    fol_prior(pc_support_push(src_seq1(fol_judgement(fol_zero, d, fol_bound(k))), fol_one,
+      fol_judgement(fol_zero, d, fol_app(fol_function_symbol(s), src_seq1(fol_bound(k))))), fol_one, fol_zero, d, fol_bound(k)) &
+    model_children(pc_support_push(src_seq1(fol_judgement(fol_zero, d, fol_bound(k))), fol_one,
+      fol_judgement(fol_zero, d, fol_app(fol_function_symbol(s), src_seq1(fol_bound(k))))), fol_one, d, src_seq1(fol_bound(k)), fol_one))
+  proof
+    thus thesis by FormationApplicationRows;
+  end;
+  Slots: (fol_sequence(src_seq1(fol_bound(k)), fol_one) &
+    (for j being set st j in fol_one holds ex u being set st
+      fol_value(src_seq1(fol_bound(k)), j, u) &
+      fol_prior(pc_support_push(src_seq1(fol_judgement(fol_zero, d, fol_bound(k))), fol_one,
+      fol_judgement(fol_zero, d, fol_app(fol_function_symbol(s), src_seq1(fol_bound(k))))), fol_one, fol_zero, d, u)))
+  proof
+    thus thesis by Rows, ModelChildrenDef, ModelChildDef;
+  end;
+  Parent: (ex f, a, m being set st
+        fol_app(fol_function_symbol(s), src_seq1(fol_bound(k))) = fol_app(f, a) &
+        f in lib_row_singleton(fol_function_symbol(s)) &
+        fol_value(lib_row_singleton(fol_pair(fol_function_symbol(s), fol_one)), f, m) &
+        fol_sequence(a, m) & (for j being set st j in m holds ex u being set st
+          fol_value(a, j, u) & fol_prior(pc_support_push(src_seq1(fol_judgement(fol_zero, d, fol_bound(k))), fol_one,
+      fol_judgement(fol_zero, d, fol_app(fol_function_symbol(s), src_seq1(fol_bound(k))))), fol_one, fol_zero, d, u)))
+  proof
+    take fol_function_symbol(s), src_seq1(fol_bound(k)), fol_one;
+    thus thesis by Symbol, Arity, Slots;
+  end;
+  take pc_support_push(src_seq1(fol_judgement(fol_zero, d, fol_bound(k))), fol_one,
+      fol_judgement(fol_zero, d, fol_app(fol_function_symbol(s), src_seq1(fol_bound(k))))), pc_support_succ(fol_one);
+  thus thesis by Rows, Leaf, Parent;
+end;
+
+:: Witness the list alternative of FolChildDef. Only slot zero and
+:: the original argument can satisfy the read and strict prior together.
+theorem FormationApplicationSlot:
+  for d, x, h, i, u being set holds
+    (ex g, a, n, j being set st
+      (fol_app(h, src_seq1(x)) = fol_app(g, a) or fol_app(h, src_seq1(x)) = fol_atom(g, a)) &
+      fol_sequence(a, n) & j in n & fol_value(a, j, x)) &
+    (fol_value(src_seq1(x), i, u) &
+      fol_prior(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+        fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_one, fol_zero, d, u)
+      iff i = fol_zero & u = x)
+proof
+  let d, x, h, i, u be set;
+  Argument: (fol_sequence(fol_zero, fol_zero) & fol_sequence(src_seq1(x), fol_one) &
+    (for i, v being set holds (fol_value(src_seq1(x), i, v) iff i = fol_zero & v = x)))
+  proof
+    thus thesis by PcSupportSingleRow;
+  end;
+  Before: (fol_zero in fol_one)
+  proof
+    One: (fol_one = pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by FolOneDef, PcSupportMembersDef;
+    end;
+    Here: (fol_zero in pc_support_members(fol_zero, fol_zero))
+    proof
+      thus thesis by PcSupportMembersDef;
+    end;
+    thus thesis by Here, One;
+  end;
+  Read: (fol_value(src_seq1(x), fol_zero, x))
+  proof
+    Row: (fol_pair(fol_zero, x) in {fol_pair(fol_zero, x)})
+    proof
+      thus thesis;
+    end;
+    thus thesis by Row, SrcSeq1Def, FolValueDef;
+  end;
+  List: (ex g, a, n, j being set st
+    (fol_app(h, src_seq1(x)) = fol_app(g, a) or fol_app(h, src_seq1(x)) = fol_atom(g, a)) &
+    fol_sequence(a, n) & j in n & fol_value(a, j, x))
+  proof
+    take h, src_seq1(x), fol_one, fol_zero;
+    thus thesis by Argument, Before, Read;
+  end;
+  Rows: (fol_successor(fol_one, pc_support_succ(fol_one)) &
+    fol_sequence(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), pc_support_succ(fol_one)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_zero, fol_judgement(fol_zero, d, x)) &
+    fol_value(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))) &
+    fol_prior(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_one, fol_zero, d, x) &
+    model_children(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_one, d, src_seq1(x), fol_one))
+  proof
+    thus thesis by FormationApplicationRows;
+  end;
+  Pair: (src_seq1(x) = pc_support_members(fol_pair(fol_zero, x), fol_pair(fol_zero, x)))
+  proof
+    thus thesis by SrcSeq1Def, PcSupportMembersDef;
+  end;
+  Code: (fol_value(src_seq1(x), i, u) iff pc_support_code(i, u) in src_seq1(x))
+  proof
+    thus thesis by FolValueDef, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+  end;
+  Test: (pc_support_code(i, u) in src_seq1(x) iff
+    pc_support_code(i, u) in pc_support_members(fol_pair(fol_zero, x), fol_pair(fol_zero, x)))
+  proof
+    thus thesis by Pair;
+  end;
+  Slot: (pc_support_code(i, u) in src_seq1(x) iff i = fol_zero & u = x)
+  proof
+    thus thesis by Test, PcSupportCodeDef, PcSupportMembersDef, FolPairDef;
+  end;
+  Prior: (u = x implies
+    fol_prior(pc_support_push(src_seq1(fol_judgement(fol_zero, d, x)), fol_one,
+      fol_judgement(fol_zero, d, fol_app(h, src_seq1(x)))), fol_one, fol_zero, d, u))
+  proof
+    assume Same: u = x;
+    thus thesis by Same, Rows;
+  end;
+  thus thesis by List, Code, Slot, Prior;
+end;
