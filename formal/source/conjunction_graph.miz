@@ -1,0 +1,567 @@
+:: #39, SRC-06/v1. Linked proof suffix, see conjunction_graph.md.
+:: Select precisely the src_and alternative in TrFormulaClauseDef.
+:: Keep both child choices existential, including in competing graphs.
+definition
+  let N, H, u, p, i, j, x, y be set;
+  private pred TrAndRowDef: tr_and_row(N, H, u, p, i, j, x, y) means
+    env_slot(N, u, fol_zero, i) & env_slot(N, u, fol_one, j) &
+    fol_value(H, i, x) & fol_value(H, j, y) &
+    env_kind(N, u, src_and) & p = fol_and(x, y);
+end;
+
+definition
+  let N, H, u, p be set;
+  private pred TrAndArmDef: tr_and_arm(N, H, u, p) means
+    ex i, j, x, y being set st tr_and_row(N, H, u, p, i, j, x, y);
+end;
+
+definition
+  let N, u, a, b be set;
+  private pred TrAndSiteDef: tr_and_site(N, u, a, b) means
+    env_kind(N, u, src_and) & env_slot(N, u, fol_zero, a) & env_slot(N, u, fol_one, b) &
+    tr_fixed_slot(N, u, fol_zero, a) & tr_fixed_slot(N, u, fol_one, b);
+end;
+
+:: Project the node and fix both slots using TrFixSlot from #287.
+theorem TrAndSite:
+  for N, X, u, q, s, A, C, d, n, a, b being set st
+    fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_and, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_zero, a) & fol_value(C, fol_one, b)
+  holds tr_and_site(N, u, a, b)
+proof
+  let N, X, u, q, s, A, C, d, n, a, b be set;
+  assume Input: fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_and, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_zero, a) & fol_value(C, fol_one, b);
+  Witness: (ex r, h, B, F, e being set st fol_value(N, u, src_node(r, h, src_and, B, F, e)))
+  proof
+    take q, s, A, C, d;
+    thus thesis by Input;
+  end;
+  Kind: env_kind(N, u, src_and)
+  proof
+    thus thesis by Witness, EnvKindDef;
+  end;
+  First: (fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_and, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_zero, a))
+  proof
+    thus thesis by Input;
+  end;
+  Second: (fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_and, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_one, b))
+  proof
+    thus thesis by Input;
+  end;
+  Zero: ((fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_and, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_zero, a)) implies
+      env_slot(N, u, fol_zero, a) & tr_fixed_slot(N, u, fol_zero, a))
+  proof
+    thus thesis by TrFixSlot;
+  end;
+  One: ((fol_graph(N, X) & fol_value(N, u, src_node(q, s, src_and, A, C, d)) &
+    fol_sequence(C, n) & fol_value(C, fol_one, b)) implies
+      env_slot(N, u, fol_one, b) & tr_fixed_slot(N, u, fol_one, b))
+  proof
+    thus thesis by TrFixSlot;
+  end;
+  Left: (env_slot(N, u, fol_zero, a) & tr_fixed_slot(N, u, fol_zero, a))
+  proof
+    thus thesis by First, Zero;
+  end;
+  Right: (env_slot(N, u, fol_one, b) & tr_fixed_slot(N, u, fol_one, b))
+  proof
+    thus thesis by Second, One;
+  end;
+  thus thesis by Kind, Left, Right, TrAndSiteDef;
+end;
+
+:: The two independent coordinate transports follow #287. Here the
+:: operands are formula codes and the output is the ordered FOL conjunction.
+theorem TrAndCoordinates:
+  for N, u, a, b, H, B, t, v, p, i, j, x, y being set st
+    tr_and_site(N, u, a, b) & fol_graph(H, B) & tr_operands(H, a, b, t, v) &
+    tr_and_row(N, H, u, p, i, j, x, y)
+  holds p = fol_and(t, v)
+proof
+  let N, u, a, b, H, B, t, v, p, i, j, x, y be set;
+  assume Input: tr_and_site(N, u, a, b) & fol_graph(H, B) & tr_operands(H, a, b, t, v) &
+    tr_and_row(N, H, u, p, i, j, x, y);
+  Site: tr_and_site(N, u, a, b)
+  proof
+    thus thesis by Input;
+  end;
+  Table: (fol_graph(H, B) & tr_operands(H, a, b, t, v))
+  proof
+    thus thesis by Input;
+  end;
+  Row: tr_and_row(N, H, u, p, i, j, x, y)
+  proof
+    thus thesis by Input;
+  end;
+  First: (tr_fixed_slot(N, u, fol_zero, a) & fol_graph(H, B) & fol_value(H, a, t))
+  proof
+    thus thesis by Site, Table, TrAndSiteDef, TrOperandsDef;
+  end;
+  Second: (tr_fixed_slot(N, u, fol_one, b) & fol_graph(H, B) & fol_value(H, b, v))
+  proof
+    thus thesis by Site, Table, TrAndSiteDef, TrOperandsDef;
+  end;
+  Left: (env_slot(N, u, fol_zero, i) & fol_value(H, i, x))
+  proof
+    thus thesis by Row, TrAndRowDef;
+  end;
+  Right: (env_slot(N, u, fol_one, j) & fol_value(H, j, y))
+  proof
+    thus thesis by Row, TrAndRowDef;
+  end;
+  Zero: ((tr_fixed_slot(N, u, fol_zero, a) & fol_graph(H, B) & fol_value(H, a, t) &
+    env_slot(N, u, fol_zero, i) & fol_value(H, i, x)) implies x = t)
+  proof
+    thus thesis by TrOperandAt;
+  end;
+  One: ((tr_fixed_slot(N, u, fol_one, b) & fol_graph(H, B) & fol_value(H, b, v) &
+    env_slot(N, u, fol_one, j) & fol_value(H, j, y)) implies y = v)
+  proof
+    thus thesis by TrOperandAt;
+  end;
+  X: (x = t)
+  proof
+    thus thesis by First, Left, Zero;
+  end;
+  Y: (y = v)
+  proof
+    thus thesis by Second, Right, One;
+  end;
+  Code: (p = fol_and(x, y))
+  proof
+    thus thesis by Row, TrAndRowDef;
+  end;
+  AlignLeft: (ex l being set st l = t & p = fol_and(l, y))
+  proof
+    take x;
+    thus thesis by X, Code;
+  end;
+  Partial: (p = fol_and(t, y))
+  proof
+    thus thesis by AlignLeft;
+  end;
+  AlignRight: (ex r being set st r = v & p = fol_and(t, r))
+  proof
+    take y;
+    thus thesis by Y, Partial;
+  end;
+  thus thesis by AlignRight;
+end;
+
+definition
+  let N, H, u, p, i, j be set;
+  private pred TrAndValuesDef: tr_and_values(N, H, u, p, i, j) means
+    ex x, y being set st tr_and_row(N, H, u, p, i, j, x, y);
+end;
+
+theorem TrAndCode:
+  for N, u, a, b, H, B, t, v, p being set st
+    tr_and_site(N, u, a, b) & fol_graph(H, B) & tr_operands(H, a, b, t, v) &
+    tr_and_arm(N, H, u, p)
+  holds p = fol_and(t, v)
+proof
+  let N, u, a, b, H, B, t, v, p be set;
+  assume Input: tr_and_site(N, u, a, b) & fol_graph(H, B) & tr_operands(H, a, b, t, v) &
+    tr_and_arm(N, H, u, p);
+  Arm: tr_and_arm(N, H, u, p)
+  proof
+    thus thesis by Input;
+  end;
+  Slots: (ex i, j being set st i in model_holder(i) & j in lib_row_singleton(j) &
+    tr_and_values(N, H, u, p, i, j))
+  proof
+    thus thesis by Arm, TrAndArmDef, TrAndValuesDef, ModelHolderDef, LibRowSingletonDef;
+  end;
+  Each: (for i being set st i in model_holder(i) holds
+    for j being set st j in lib_row_singleton(j) holds
+      tr_and_values(N, H, u, p, i, j) implies p in model_holder(fol_and(t, v)))
+  proof
+    let i be set;
+    assume First: i in model_holder(i);
+    let j be set;
+    assume Second: j in lib_row_singleton(j);
+    assume Terms: tr_and_values(N, H, u, p, i, j);
+    Values: (ex x, y being set st x in model_holder(x) & y in lib_row_singleton(y) &
+      tr_and_row(N, H, u, p, i, j, x, y))
+    proof
+      thus thesis by Terms, TrAndValuesDef, ModelHolderDef, LibRowSingletonDef;
+    end;
+    Compare: (for x being set st x in model_holder(x) holds
+      for y being set st y in lib_row_singleton(y) holds
+        tr_and_row(N, H, u, p, i, j, x, y) implies p in model_holder(fol_and(t, v)))
+    proof
+      let x be set;
+      assume Left: x in model_holder(x);
+      let y be set;
+      assume Right: y in lib_row_singleton(y);
+      assume Row: tr_and_row(N, H, u, p, i, j, x, y);
+      Law: ((tr_and_site(N, u, a, b) & fol_graph(H, B) & tr_operands(H, a, b, t, v) &
+        tr_and_row(N, H, u, p, i, j, x, y)) implies p = fol_and(t, v))
+      proof
+        thus thesis by TrAndCoordinates;
+      end;
+      Aligned: (ex z being set st z = p & z = fol_and(t, v))
+      proof
+        take p;
+        thus thesis by Input, Row, Law;
+      end;
+      thus thesis by Aligned, ModelHolderDef;
+    end;
+    thus thesis by Values, Compare;
+  end;
+  Result: (p in model_holder(fol_and(t, v)))
+  proof
+    thus thesis by Slots, Each;
+  end;
+  thus thesis by Result, ModelHolderDef;
+end;
+
+:: No write history and no prescribed parent value in this relation.
+definition
+  let N, u, a, b, t, v, H be set;
+  private pred TrAndGraphDef: tr_and_graph(N, u, a, b, t, v, H) means
+    lib_map(H, lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u)) &
+    tr_operands(H, a, b, t, v) &
+    (ex p being set st fol_value(H, u, p) & tr_and_arm(N, H, u, p));
+end;
+
+theorem TrAndRead:
+  for N, u, a, b, t, v, H, z being set st
+    tr_and_site(N, u, a, b) & tr_and_graph(N, u, a, b, t, v, H)
+  holds (fol_value(H, u, z) iff z = fol_and(t, v))
+proof
+  let N, u, a, b, t, v, H, z be set;
+  assume Input: tr_and_site(N, u, a, b) & tr_and_graph(N, u, a, b, t, v, H);
+  Graph: fol_graph(H, lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u))
+  proof
+    thus thesis by Input, TrAndGraphDef, LibMapDef;
+  end;
+  Prior: (tr_and_site(N, u, a, b) & tr_operands(H, a, b, t, v))
+  proof
+    thus thesis by Input, TrAndGraphDef;
+  end;
+  Found: (ex p being set st p in model_holder(p) & fol_value(H, u, p) & tr_and_arm(N, H, u, p))
+  proof
+    thus thesis by Input, TrAndGraphDef, ModelHolderDef;
+  end;
+  Each: (for p being set st p in model_holder(p) holds
+    (fol_value(H, u, p) & tr_and_arm(N, H, u, p)) implies fol_value(H, u, fol_and(t, v)))
+  proof
+    let p be set;
+    assume Guard: p in model_holder(p);
+    assume Row: fol_value(H, u, p) & tr_and_arm(N, H, u, p);
+    Law: ((tr_and_site(N, u, a, b) &
+      fol_graph(H, lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u)) &
+      tr_operands(H, a, b, t, v) & tr_and_arm(N, H, u, p)) implies p = fol_and(t, v))
+    proof
+      thus thesis by TrAndCode;
+    end;
+    Align: (ex x being set st x = fol_and(t, v) & fol_value(H, u, x))
+    proof
+      take p;
+      thus thesis by Prior, Graph, Row, Law;
+    end;
+    thus thesis by Align;
+  end;
+  Parent: fol_value(H, u, fol_and(t, v))
+  proof
+    thus thesis by Found, Each;
+  end;
+  Lookup: (fol_graph(H, lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u)) implies
+    (fol_value(H, u, z) implies u in lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u)) &
+    ((fol_value(H, u, z) & fol_value(H, u, fol_and(t, v))) implies z = fol_and(t, v)))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  thus thesis by Parent, Graph, Lookup;
+end;
+
+:: Add a parent to ANY finite map. Both reads and the selected arm
+:: hold in the output itself. No disjointness of the operands is needed.
+theorem TrAndWrite:
+  for N, u, a, b, T, D, t, v being set st
+    tr_and_site(N, u, a, b) & tr_fresh(T, D, u) & tr_operands(T, a, b, t, v)
+  holds lib_put(T, D, u, fol_and(t, v), lib_write(T, D, u, fol_and(t, v)), lib_adjoin(D, u)) &
+    tr_operands(lib_write(T, D, u, fol_and(t, v)), a, b, t, v) &
+    tr_and_arm(N, lib_write(T, D, u, fol_and(t, v)), u, fol_and(t, v))
+proof
+  let N, u, a, b, T, D, t, v be set;
+  assume Input: tr_and_site(N, u, a, b) & tr_fresh(T, D, u) & tr_operands(T, a, b, t, v);
+  Map: lib_map(T, D)
+  proof
+    thus thesis by Input, TrFreshDef;
+  end;
+  Prior: (not u in D & fol_value(T, a, t) & fol_value(T, b, v))
+  proof
+    thus thesis by Input, TrFreshDef, TrOperandsDef;
+  end;
+  Node: (env_kind(N, u, src_and) & env_slot(N, u, fol_zero, a) & env_slot(N, u, fol_one, b))
+  proof
+    thus thesis by Input, TrAndSiteDef;
+  end;
+  Write: (lib_map(T, D) implies lib_put(T, D, u, fol_and(t, v),
+    lib_write(T, D, u, fol_and(t, v)), lib_adjoin(D, u)))
+  proof
+    thus thesis by PlanPutWrite;
+  end;
+  Put: lib_put(T, D, u, fol_and(t, v), lib_write(T, D, u, fol_and(t, v)), lib_adjoin(D, u))
+  proof
+    thus thesis by Map, Write;
+  end;
+  Left: ((lib_put(T, D, u, fol_and(t, v), lib_write(T, D, u, fol_and(t, v)), lib_adjoin(D, u)) &
+    not u in D & fol_value(T, a, t)) implies fol_value(lib_write(T, D, u, fol_and(t, v)), a, t))
+  proof
+    thus thesis by TrKeepChild;
+  end;
+  Right: ((lib_put(T, D, u, fol_and(t, v), lib_write(T, D, u, fol_and(t, v)), lib_adjoin(D, u)) &
+    not u in D & fol_value(T, b, v)) implies fol_value(lib_write(T, D, u, fol_and(t, v)), b, v))
+  proof
+    thus thesis by TrKeepChild;
+  end;
+  Children: (fol_value(lib_write(T, D, u, fol_and(t, v)), a, t) &
+    fol_value(lib_write(T, D, u, fol_and(t, v)), b, v))
+  proof
+    thus thesis by Prior, Put, Left, Right;
+  end;
+  Row: tr_and_row(N, lib_write(T, D, u, fol_and(t, v)), u, fol_and(t, v), a, b, t, v)
+  proof
+    thus thesis by Node, Children, TrAndRowDef;
+  end;
+  Arm: (ex i, j, x, y being set st
+    tr_and_row(N, lib_write(T, D, u, fol_and(t, v)), u, fol_and(t, v), i, j, x, y))
+  proof
+    take a, b, t, v;
+    thus thesis by Row;
+  end;
+  Kept: tr_operands(lib_write(T, D, u, fol_and(t, v)), a, b, t, v)
+  proof
+    thus thesis by Children, TrOperandsDef;
+  end;
+  Clause: tr_and_arm(N, lib_write(T, D, u, fol_and(t, v)), u, fol_and(t, v))
+  proof
+    thus thesis by Arm, TrAndArmDef;
+  end;
+  thus thesis by Put, Kept, Clause;
+end;
+
+:: Finish the three-key construction. The witness keeps both
+:: operands, and the arm uses reads in the very same witness.
+definition
+  let N, u, a, b, t, v be set;
+  private pred TrAndExistsDef: tr_and_exists(N, u, a, b, t, v) means
+    ex H being set st tr_and_graph(N, u, a, b, t, v, H);
+end;
+
+theorem TrAndFinish:
+  for N, u, a, b, t, v, T being set st
+    tr_and_site(N, u, a, b) & u <> a & u <> b &
+    lib_map(T, lib_adjoin(lib_adjoin(fol_zero, a), b)) & tr_operands(T, a, b, t, v)
+  holds tr_and_exists(N, u, a, b, t, v)
+proof
+  let N, u, a, b, t, v, T be set;
+  assume Input: tr_and_site(N, u, a, b) & u <> a & u <> b &
+    lib_map(T, lib_adjoin(lib_adjoin(fol_zero, a), b)) & tr_operands(T, a, b, t, v);
+  Fresh: (not u in lib_adjoin(lib_adjoin(fol_zero, a), b))
+  proof
+    thus thesis by Input, LibAdjoinDef, FolZeroDef;
+  end;
+  Ready: tr_fresh(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u)
+  proof
+    Table: lib_map(T, lib_adjoin(lib_adjoin(fol_zero, a), b))
+    proof
+      thus thesis by Input;
+    end;
+    thus thesis by Table, Fresh, TrFreshDef;
+  end;
+  Given: (tr_and_site(N, u, a, b) & tr_operands(T, a, b, t, v))
+  proof
+    thus thesis by Input;
+  end;
+  Install: ((tr_and_site(N, u, a, b) & tr_fresh(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u) &
+    tr_operands(T, a, b, t, v)) implies
+      lib_put(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_and(t, v),
+        lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_and(t, v)),
+        lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u)) &
+      tr_operands(lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_and(t, v)), a, b, t, v) &
+      tr_and_arm(N, lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_and(t, v)), u, fol_and(t, v)))
+  proof
+    thus thesis by TrAndWrite;
+  end;
+  Put: lib_put(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_and(t, v),
+    lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_and(t, v)),
+    lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u))
+  proof
+    thus thesis by Given, Ready, Install;
+  end;
+  Map: lib_map(lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_and(t, v)),
+    lib_adjoin(lib_adjoin(lib_adjoin(fol_zero, a), b), u))
+  proof
+    thus thesis by Put, LibPutDef;
+  end;
+  Parent: fol_value(lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_and(t, v)), u, fol_and(t, v))
+  proof
+    thus thesis by Put, LibPutDef;
+  end;
+  Children: tr_operands(lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_and(t, v)), a, b, t, v)
+  proof
+    thus thesis by Given, Ready, Install;
+  end;
+  Arm: tr_and_arm(N, lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_and(t, v)), u, fol_and(t, v))
+  proof
+    thus thesis by Given, Ready, Install;
+  end;
+  Row: (ex p being set st
+    fol_value(lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_and(t, v)), u, p) &
+    tr_and_arm(N, lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_and(t, v)), u, p))
+  proof
+    take fol_and(t, v);
+    thus thesis by Arm, Parent;
+  end;
+  Built: tr_and_graph(N, u, a, b, t, v,
+    lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_and(t, v)))
+  proof
+    thus thesis by Map, Children, Row, TrAndGraphDef;
+  end;
+  Witness: (ex H being set st tr_and_graph(N, u, a, b, t, v, H))
+  proof
+    take lib_write(T, lib_adjoin(lib_adjoin(fol_zero, a), b), u, fol_and(t, v));
+    thus thesis by Built;
+  end;
+  thus thesis by Witness, TrAndExistsDef;
+end;
+
+:: A genuine two-subtree instance. The left child a negates leaf c,
+:: the right child b is a different leaf. Rebuild the unary arm in
+:: the final graph directly from c, independently of any old witness.
+definition
+  let N, c, a, b, u be set;
+  private pred TrForkDef: tr_fork(N, c, a, b, u) means
+    env_kind(N, c, src_false) & tr_not_site(N, a, c) & env_kind(N, b, src_false) &
+    tr_and_site(N, u, a, b);
+end;
+
+definition
+  let N, c, a, b, u, B, H be set;
+  private pred TrForkGraphDef: tr_fork_graph(N, c, a, b, u, B, H) means
+    lib_map(H, B) & env_kind(N, c, src_false) & fol_value(H, c, fol_false) &
+    env_kind(N, b, src_false) & fol_value(H, b, fol_false) &
+    fol_value(H, a, fol_not(fol_false)) & tr_negation(N, H, a, fol_not(fol_false)) &
+    fol_value(H, u, fol_and(fol_not(fol_false), fol_false)) &
+    tr_and_arm(N, H, u, fol_and(fol_not(fol_false), fol_false));
+end;
+
+definition
+  let N, c, a, b, u, B be set;
+  private pred TrForkExistsDef: tr_fork_exists(N, c, a, b, u, B) means
+    ex H being set st tr_fork_graph(N, c, a, b, u, B, H);
+end;
+
+theorem TrForkClose:
+  for N, c, a, b, u, T, D being set st tr_fork(N, c, a, b, u) & tr_fresh(T, D, u) &
+    fol_value(T, c, fol_false) & tr_operands(T, a, b, fol_not(fol_false), fol_false)
+  holds tr_fork_exists(N, c, a, b, u, lib_adjoin(D, u))
+proof
+  let N, c, a, b, u, T, D be set;
+  assume Input: tr_fork(N, c, a, b, u) & tr_fresh(T, D, u) &
+    fol_value(T, c, fol_false) & tr_operands(T, a, b, fol_not(fol_false), fol_false);
+  Site: tr_and_site(N, u, a, b)
+  proof
+    thus thesis by Input, TrForkDef;
+  end;
+  Kinds: (env_kind(N, c, src_false) & env_kind(N, b, src_false))
+  proof
+    thus thesis by Input, TrForkDef;
+  end;
+  Unary: (env_kind(N, a, src_not) & env_slot(N, a, fol_zero, c))
+  proof
+    thus thesis by Input, TrForkDef, TrNotSiteDef;
+  end;
+  Ready: (tr_fresh(T, D, u) & tr_operands(T, a, b, fol_not(fol_false), fol_false))
+  proof
+    thus thesis by Input;
+  end;
+  Install: ((tr_and_site(N, u, a, b) & tr_fresh(T, D, u) &
+    tr_operands(T, a, b, fol_not(fol_false), fol_false)) implies
+      lib_put(T, D, u, fol_and(fol_not(fol_false), fol_false),
+        lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)), lib_adjoin(D, u)) &
+      tr_operands(lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)),
+        a, b, fol_not(fol_false), fol_false) &
+      tr_and_arm(N, lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)), u,
+        fol_and(fol_not(fol_false), fol_false)))
+  proof
+    thus thesis by TrAndWrite;
+  end;
+  Put: lib_put(T, D, u, fol_and(fol_not(fol_false), fol_false),
+    lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)), lib_adjoin(D, u))
+  proof
+    thus thesis by Site, Ready, Install;
+  end;
+  Map: lib_map(lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)), lib_adjoin(D, u))
+  proof
+    thus thesis by Put, LibPutDef;
+  end;
+  Parent: fol_value(lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)), u,
+    fol_and(fol_not(fol_false), fol_false))
+  proof
+    thus thesis by Put, LibPutDef;
+  end;
+  Arm: tr_and_arm(N, lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)), u,
+    fol_and(fol_not(fol_false), fol_false))
+  proof
+    thus thesis by Site, Ready, Install;
+  end;
+  Kept: tr_operands(lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)),
+    a, b, fol_not(fol_false), fol_false)
+  proof
+    thus thesis by Site, Ready, Install;
+  end;
+  Children: (fol_value(lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)), a, fol_not(fol_false)) &
+    fol_value(lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)), b, fol_false))
+  proof
+    thus thesis by Kept, TrOperandsDef;
+  end;
+  Prior: (not u in D & fol_value(T, c, fol_false))
+  proof
+    thus thesis by Input, TrFreshDef;
+  end;
+  Keep: ((lib_put(T, D, u, fol_and(fol_not(fol_false), fol_false),
+    lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)), lib_adjoin(D, u)) &
+    not u in D & fol_value(T, c, fol_false)) implies
+      fol_value(lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)), c, fol_false))
+  proof
+    thus thesis by TrKeepChild;
+  end;
+  Leaf: fol_value(lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)), c, fol_false)
+  proof
+    thus thesis by Put, Prior, Keep;
+  end;
+  Row: tr_not_row(N, lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)),
+    a, fol_not(fol_false), c, fol_false)
+  proof
+    thus thesis by Unary, Leaf, TrNotRowDef;
+  end;
+  Child: (ex i, x being set st tr_not_row(N,
+    lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)), a, fol_not(fol_false), i, x))
+  proof
+    take c, fol_false;
+    thus thesis by Row;
+  end;
+  Negation: tr_negation(N, lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)), a, fol_not(fol_false))
+  proof
+    thus thesis by Child, TrNegationDef;
+  end;
+  Built: tr_fork_graph(N, c, a, b, u, lib_adjoin(D, u), lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false)))
+  proof
+    thus thesis by Map, Kinds, Leaf, Children, Negation, Parent, Arm, TrForkGraphDef;
+  end;
+  Witness: (ex H being set st tr_fork_graph(N, c, a, b, u, lib_adjoin(D, u), H))
+  proof
+    take lib_write(T, D, u, fol_and(fol_not(fol_false), fol_false));
+    thus thesis by Built;
+  end;
+  thus thesis by Witness, TrForkExistsDef;
+end;
