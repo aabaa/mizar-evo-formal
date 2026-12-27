@@ -1,0 +1,75 @@
+:: FOL-02/v1, #39. Proof suffix for the free-ID case of
+:: BindingSubstIrrelevant. See binding_irrelevant.md for the prelude.
+:: Instantiate both universal guards at a. Neither membership in G nor
+:: the existence of any replacement, shift or rebuild is required.
+theorem BindingIrrelevantRead:
+  for G, H, A, R, t, a, r, b being set st fol_graph(R, A) &
+    (a in G & not a in A implies a in H) &
+    (a in A implies not fol_occurs(t, a)) holds
+      (fol_occurs(t, a) implies
+        fol_natural(a) & not a in A & (a in G implies a in H) &
+        not fol_value(R, a, r) & (fol_rename_value(A, R, a, b) iff b = a))
+proof
+  let G, H, A, R, t, a, r, b be set;
+  assume Input: fol_graph(R, A) &
+    (a in G & not a in A implies a in H) &
+    (a in A implies not fol_occurs(t, a));
+  assume Occurs: fol_occurs(t, a);
+  Natural: fol_natural(a)
+  proof
+    thus thesis by Occurs, FolOccursDef;
+  end;
+  Outside: (not a in A)
+  proof
+    thus thesis by Input, Occurs;
+  end;
+  Retained: (a in G implies a in H)
+  proof
+    thus thesis by Input, Outside;
+  end;
+  :: Recover the key from the actual stored pair as in PlanGraphLookup.
+  :: A raw fol_value read has no domain guard of its own.
+  Graph: fol_graph(R, A)
+  proof
+    thus thesis by Input;
+  end;
+  Shape: (ex T being set st T = R & T = lib_rows(R, A))
+  proof
+    take R;
+    thus thesis by Graph, FolGraphDef, LibRowsDef;
+  end;
+  Domain: (fol_value(R, a, r) implies a in A)
+  proof
+    assume Row: fol_value(R, a, r);
+    Stored: (lib_code(a, r) in lib_rows(R, A))
+    proof
+      thus thesis by Shape, Row, FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    thus thesis by Stored, FolPairDef, LibCodeDef, LibMembersDef, LibRowsDef;
+  end;
+  Miss: (not fol_value(R, a, r))
+  proof
+    thus thesis by Domain, Outside;
+  end;
+  :: The identity-extended ID relation still supplies exactly one answer.
+  Only: (fol_rename_value(A, R, a, b) implies b = a)
+  proof
+    assume Image: fol_rename_value(A, R, a, b);
+    thus thesis by Image, Outside, FolRenameValueDef;
+  end;
+  Fixed: fol_rename_value(A, R, a, a)
+  proof
+    thus thesis by Natural, Outside, FolRenameValueDef;
+  end;
+  Back: (b = a implies fol_rename_value(A, R, a, b))
+  proof
+    assume Same: b = a;
+    Witness: (ex x being set st x = b & fol_rename_value(A, R, a, x))
+    proof
+      take a;
+      thus thesis by Same, Fixed;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Natural, Outside, Retained, Miss, Only, Back;
+end;
