@@ -1,0 +1,56 @@
+:: FOL-02/v1, #39. Proof suffix for the right side of BindingRenameFv.
+:: See binding_rename_image.md for the unchanged definition excerpts.
+:: A retained occurrence or a used row supplies an image witness.
+:: If retention is impossible, every image must come from a used row.
+theorem BindingRenameImage:
+  for A, R, t being set holds
+    (for b being set st fol_occurs(t, b) & not b in A holds
+      ex a being set st fol_occurs(t, a) & fol_rename_value(A, R, a, b)) &
+    (for a, b being set st a in A & fol_occurs(t, a) & fol_natural(b) &
+      fol_value(R, a, fol_free(b)) holds
+      ex x being set st fol_occurs(t, x) & fol_rename_value(A, R, x, b)) &
+    (for b being set st
+      (ex a being set st fol_occurs(t, a) & fol_rename_value(A, R, a, b)) &
+      not (fol_occurs(t, b) & not b in A) holds
+      ex a being set st a in A & fol_occurs(t, a) & fol_natural(b) &
+        fol_value(R, a, fol_free(b)))
+proof
+  let A, R, t be set;
+  Retained: (for b being set st fol_occurs(t, b) & not b in A holds
+    ex a being set st fol_occurs(t, a) & fol_rename_value(A, R, a, b))
+  proof
+    let b be set;
+    assume Here: fol_occurs(t, b) & not b in A;
+    Natural: (fol_natural(b))
+    proof
+      thus thesis by Here, FolOccursDef;
+    end;
+    take b;
+    thus thesis by Here, Natural, FolRenameValueDef;
+  end;
+  Mapped: (for a, b being set st a in A & fol_occurs(t, a) & fol_natural(b) &
+    fol_value(R, a, fol_free(b)) holds
+    ex x being set st fol_occurs(t, x) & fol_rename_value(A, R, x, b))
+  proof
+    let a, b be set;
+    assume Row: a in A & fol_occurs(t, a) & fol_natural(b) &
+      fol_value(R, a, fol_free(b));
+    Natural: (fol_natural(a))
+    proof
+      thus thesis by Row, FolOccursDef;
+    end;
+    take a;
+    thus thesis by Row, Natural, FolRenameValueDef;
+  end;
+  :: The identity branch would give an occurrence at b outside A.
+  :: In the other branch the stored pair supplies the source witness.
+  Recover: (for b being set st
+    (ex a being set st fol_occurs(t, a) & fol_rename_value(A, R, a, b)) &
+    not (fol_occurs(t, b) & not b in A) holds
+    ex a being set st a in A & fol_occurs(t, a) & fol_natural(b) &
+      fol_value(R, a, fol_free(b)))
+  proof
+    thus thesis by FolRenameValueDef, FolValueDef;
+  end;
+  thus thesis by Retained, Mapped, Recover;
+end;
