@@ -1,0 +1,99 @@
+:: TR-05/v1, #56. An enumeration of required event IDs witnesses the
+:: original order. On its domain equality of IDs reflects and preserves
+:: equality of positions, even if distinct events have identical rows.
+theorem TvEnumeratedOrder:
+  for E, n, U being set st lib_enumerates(E, n, U) holds
+    tv_order(E, U) &
+    (for j, k, u, v being set st j in n & k in n &
+      fol_value(E, j, u) & fol_value(E, k, v) holds (j = k iff u = v))
+proof
+  let E, n, U be set;
+  assume Listing: lib_enumerates(E, n, U);
+  Sequence: fol_sequence(E, n)
+  proof
+    thus thesis by Listing, LibEnumeratesDef;
+  end;
+  Image: (for u being set holds (u in U iff ex j being set st j in n & fol_value(E, j, u)))
+  proof
+    thus thesis by Listing, LibEnumeratesDef;
+  end;
+  Once: (for j, k, u being set st j in n & k in n &
+    fol_value(E, j, u) & fol_value(E, k, u) holds j = k)
+  proof
+    thus thesis by Listing, LibEnumeratesDef;
+  end;
+  Witness: (ex T, m being set st fol_sequence(T, m) &
+    (for u being set holds (u in U iff ex j being set st j in m & fol_value(T, j, u))))
+  proof
+    take E, n;
+    thus thesis by Sequence, Image;
+  end;
+  Members: fol_set_members(U)
+  proof
+    thus thesis by Listing, LibEnumeratesDef;
+  end;
+  Finite: fol_finite(U)
+  proof
+    thus thesis by Members, Witness, FolFiniteDef;
+  end;
+  Length: (ex m being set st fol_sequence(E, m) &
+    (for u being set holds (u in U iff ex j being set st j in m & fol_value(E, j, u))) &
+    (for j, k, u being set st j in m & k in m &
+      fol_value(E, j, u) & fol_value(E, k, u) holds j = k))
+  proof
+    take n;
+    thus thesis by Sequence, Image, Once;
+  end;
+  Order: tv_order(E, U)
+  proof
+    thus thesis by Finite, Length, TvOrderDef;
+  end;
+  Identity: (for j, k, u, v being set st j in n & k in n &
+    fol_value(E, j, u) & fol_value(E, k, v) holds (j = k iff u = v))
+  proof
+    let j, k, u, v be set;
+    assume Reads: j in n & k in n & fol_value(E, j, u) & fol_value(E, k, v);
+    Forward: (j = k implies u = v)
+    proof
+      assume Same: j = k;
+      AtKey: (ex a being set st a = j & fol_value(E, a, v))
+      proof
+        take k;
+        thus thesis by Same, Reads;
+      end;
+      Other: fol_value(E, j, v)
+      proof
+        thus thesis by AtKey;
+      end;
+      Graph: fol_graph(E, n)
+      proof
+        thus thesis by Sequence, FolSequenceDef;
+      end;
+      Single: (for a, b being set st fol_value(E, j, a) & fol_value(E, j, b) holds a = b)
+      proof
+        thus thesis by Graph, Reads, FolGraphDef;
+      end;
+      thus thesis by Reads, Other, Single;
+    end;
+    Reverse: (u = v implies j = k)
+    proof
+      assume Same: u = v;
+      AtValue: (ex a being set st a = u & fol_value(E, k, a))
+      proof
+        take v;
+        thus thesis by Same, Reads;
+      end;
+      Other: fol_value(E, k, u)
+      proof
+        thus thesis by AtValue;
+      end;
+      Rule: (j in n & (j in n & k in n & fol_value(E, j, u) & fol_value(E, k, u) implies j = k))
+      proof
+        thus thesis by Reads, Listing, LibEnumeratesDef;
+      end;
+      thus thesis by Reads, Other, Rule;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  thus thesis by Order, Identity;
+end;
