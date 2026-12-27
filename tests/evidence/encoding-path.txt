@@ -1,0 +1,186 @@
+=== 01-path suffix ===
+:: Open the two lengths of SatAppendDef together. The length hidden in
+:: SatPathDef need never be identified with n, since its bit law is global.
+theorem SatChildPathAt:
+  for path, side, child, n, m being set st sat_path(path) & side in fol_two &
+    fol_sequence(path, n) & fol_successor(n, m) & fol_sequence(child, m) &
+    fol_value(child, n, side) &
+    (for i, x being set st i in n & fol_value(path, i, x) holds fol_value(child, i, x))
+  holds sat_path(child)
+proof
+  let path, side, child, n, m be set;
+  assume Edge: sat_path(path) & side in fol_two &
+    fol_sequence(path, n) & fol_successor(n, m) & fol_sequence(child, m) &
+    fol_value(child, n, side) &
+    (for i, x being set st i in n & fol_value(path, i, x) holds fol_value(child, i, x));
+  Graphs: (fol_graph(path, n) & fol_graph(child, m))
+  proof
+    thus thesis by Edge, FolSequenceDef;
+  end;
+  Parent: (for i, x being set st fol_value(path, i, x) holds x in fol_two)
+  proof
+    thus thesis by Edge, SatPathDef;
+  end;
+  Bits: (for i, x being set st fol_value(child, i, x) holds x in fol_two)
+  proof
+    let i, x be set;
+    assume Row: fol_value(child, i, x);
+    Boundary: ((fol_successor(n, m) & fol_graph(child, m) & fol_value(child, i, x))
+      implies i in n or i = n)
+    proof
+      thus thesis by PlanBoundaryDomain;
+    end;
+    Cases: (i in n or i = n)
+    proof
+      thus thesis by Boundary, Edge, Graphs, Row;
+    end;
+    Old: (i in n implies x in fol_two)
+    proof
+      assume Key: i in n;
+      KeyInChild: (i in m)
+      proof
+        thus thesis by Key, Edge, FolSuccessorDef;
+      end;
+      Found: (ex y being set st y in {i, y} & fol_value(path, i, y))
+      proof
+        thus thesis by Key, Graphs, FolGraphDef;
+      end;
+      Copy: (for y being set st y in {i, y} holds fol_value(path, i, y) implies x in fol_two)
+      proof
+        let y be set;
+        assume Guard: y in {i, y};
+        assume Stored: fol_value(path, i, y);
+        Forward: (i in n & ((i in n & fol_value(path, i, y)) implies fol_value(child, i, y)))
+        proof
+          thus thesis by Key, Stored, Edge;
+        end;
+        Carried: (fol_value(child, i, y))
+        proof
+          thus thesis by Forward, Stored;
+        end;
+        Same: (x = y)
+        proof
+          thus thesis by KeyInChild, Row, Carried, Graphs, FolGraphDef;
+        end;
+        Bit: (y in fol_two)
+        proof
+          thus thesis by Stored, Parent;
+        end;
+        thus thesis by Same, Bit;
+      end;
+      thus thesis by Found, Copy;
+    end;
+    Last: (i = n implies x in fol_two)
+    proof
+      assume Top: i = n;
+      Here: (n in m iff n in n or n = n)
+      proof
+        thus thesis by Edge, FolSuccessorDef;
+      end;
+      Stored: (n in m & fol_value(child, n, x) & fol_value(child, n, side))
+      proof
+        thus thesis by Here, Top, Row, Edge;
+      end;
+      Same: (x = side)
+      proof
+        thus thesis by Stored, Graphs, FolGraphDef;
+      end;
+      thus thesis by Edge, Same;
+    end;
+    thus thesis by Cases, Old, Last;
+  end;
+  Witness: (ex k being set st fol_sequence(child, k) &
+    (for i, x being set st fol_value(child, i, x) holds x in fol_two))
+  proof
+    take m;
+    thus thesis by Edge, Bits;
+  end;
+  thus thesis by Witness, SatPathDef;
+end;
+=== 01-path stderr ===
+cargo mizar: formal: edge: subset.source.unsupported_or_inconsistent
+=== 02-conflict suffix ===
+:: A non-bit in the child would exhibit a specific failure of the copy
+:: clause of SatAppendDef. Even the empty path needs the last-row case.
+theorem SatChildCopyConflict:
+  for path, side, child, n, m being set st sat_path(path) & side in fol_two &
+    fol_sequence(path, n) & fol_successor(n, m) & fol_sequence(child, m) &
+    fol_value(child, n, side) holds
+    for i, x being set st fol_value(child, i, x) & not x in fol_two holds
+      i in n & ex y being set st fol_value(path, i, y) & not fol_value(child, i, y)
+proof
+  let path, side, child, n, m be set;
+  assume Edge: sat_path(path) & side in fol_two &
+    fol_sequence(path, n) & fol_successor(n, m) & fol_sequence(child, m) &
+    fol_value(child, n, side);
+  Graphs: (fol_graph(path, n) & fol_graph(child, m))
+  proof
+    thus thesis by Edge, FolSequenceDef;
+  end;
+  Parent: (for i, x being set st fol_value(path, i, x) holds x in fol_two)
+  proof
+    thus thesis by Edge, SatPathDef;
+  end;
+  let i, x be set;
+  assume Bad: fol_value(child, i, x) & not x in fol_two;
+  Boundary: ((fol_successor(n, m) & fol_graph(child, m) & fol_value(child, i, x))
+    implies i in n or i = n)
+  proof
+    thus thesis by PlanBoundaryDomain;
+  end;
+  Cases: (i in n or i = n)
+  proof
+    thus thesis by Boundary, Edge, Graphs, Bad;
+  end;
+  Last: (i = n implies x in fol_two)
+  proof
+    assume Top: i = n;
+    Here: (n in m iff n in n or n = n)
+    proof
+      thus thesis by Edge, FolSuccessorDef;
+    end;
+    Stored: (n in m & fol_value(child, n, x) & fol_value(child, n, side))
+    proof
+      thus thesis by Here, Top, Bad, Edge;
+    end;
+    Same: (x = side)
+    proof
+      thus thesis by Stored, Graphs, FolGraphDef;
+    end;
+    thus thesis by Edge, Same;
+  end;
+  Old: (i in n)
+  proof
+    thus thesis by Cases, Bad, Last;
+  end;
+  Key: (i in m)
+  proof
+    Step: (i in m iff i in n or i = n)
+    proof
+      thus thesis by Edge, FolSuccessorDef;
+    end;
+    thus thesis by Step, Old;
+  end;
+  Missing: (for y being set st fol_value(path, i, y) holds not fol_value(child, i, y))
+  proof
+    let y be set;
+    assume Source: fol_value(path, i, y);
+    Bit: (y in fol_two)
+    proof
+      thus thesis by Parent, Source;
+    end;
+    Equal: (fol_value(child, i, y) implies x = y)
+    proof
+      assume Copy: fol_value(child, i, y);
+      thus thesis by Key, Bad, Copy, Graphs, FolGraphDef;
+    end;
+    thus thesis by Bit, Bad, Equal;
+  end;
+  Found: (ex y being set st fol_value(path, i, y))
+  proof
+    thus thesis by Old, Graphs, FolGraphDef;
+  end;
+  thus thesis by Old, Found, Missing;
+end;
+=== 02-conflict stderr ===
+cargo mizar: formal: edge: subset.source.unsupported_or_inconsistent
