@@ -1,0 +1,282 @@
+:: #39 FOL-04/v1, FOL-03/v1. Assemble as described in evidence_assumption.md.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, Chapters 9, 10, 13-16.
+import .syntax;
+
+:: The rule quantifies over sets. Extensionality needs every object.
+theorem EvidenceAssumptionExact:
+  for A, p, C being set st fol_set_members(A) & ev_add_assumption(A, p, C)
+  holds C = prod_adjoin(A, p)
+proof
+  let A, p, C be set;
+  assume Input: fol_set_members(A) & ev_add_assumption(A, p, C);
+  Rule: (for q being set holds (q in C iff q in A or q = p))
+  proof
+    thus thesis by Input, EvAddAssumptionDef;
+  end;
+  Members: (fol_set_members(A) & fol_set_members(C))
+  proof
+    thus thesis by Input, EvAddAssumptionDef;
+  end;
+  Law: (for z being object holds (z in C iff z in prod_adjoin(A, p)))
+  proof
+    let z be object;
+    Each: (for q being set st z = q holds (z in C iff z in A or z = p))
+    proof
+      let q be set;
+      assume Same: z = q;
+      At: (q in C iff q in A or q = p)
+      proof
+        thus thesis by Rule;
+      end;
+      thus thesis by Same, At;
+    end;
+    Known: (z in C or z in A or z = p implies ex q being set st z = q)
+    proof
+      New: (z = p implies ex q being set st z = q)
+      proof
+        assume Same: z = p;
+        take p;
+        thus thesis by Same;
+      end;
+      thus thesis by Members, New, FolSetMembersDef;
+    end;
+    thus thesis by Known, Each, ProdAdjoinDef;
+  end;
+  Representative: (ex T being set st T = C &
+    (for z being object holds (z in T iff z in prod_adjoin(A, p))))
+  proof
+    take C;
+    thus thesis by Law;
+  end;
+  thus thesis by Representative;
+end;
+
+theorem EvidenceAssumptionFinite:
+  for A, p being set st fol_finite(A) holds
+    ex C being set st ev_add_assumption(A, p, C) & fol_finite(C) & p in C &
+      (for B being set st ev_add_assumption(A, p, B) holds B = C)
+proof
+  let A, p be set;
+  assume Input: fol_finite(A);
+  take prod_adjoin(A, p);
+  Make: (fol_finite(A) implies fol_finite(prod_adjoin(A, p)))
+  proof
+    thus thesis by PlanFiniteAdjoin;
+  end;
+  Finite: fol_finite(prod_adjoin(A, p))
+  proof
+    thus thesis by Input, Make;
+  end;
+  Members: (fol_set_members(A) & fol_set_members(prod_adjoin(A, p)))
+  proof
+    thus thesis by Input, Finite, FolFiniteDef;
+  end;
+  Added: ev_add_assumption(A, p, prod_adjoin(A, p))
+  proof
+    thus thesis by Members, ProdAdjoinDef, EvAddAssumptionDef;
+  end;
+  Unique: (for B being set st ev_add_assumption(A, p, B) holds B = prod_adjoin(A, p))
+  proof
+    let B be set;
+    assume Other: ev_add_assumption(A, p, B);
+    Identify: ((fol_set_members(A) & ev_add_assumption(A, p, B)) implies
+      B = prod_adjoin(A, p))
+    proof
+      thus thesis by EvidenceAssumptionExact;
+    end;
+    thus thesis by Members, Other, Identify;
+  end;
+  thus thesis by Added, Finite, Unique, ProdAdjoinDef;
+end;
+
+:: A missing key in a stored table gives the zero prior needed by Not.
+:: Absence of the table itself would supply no such witness.
+theorem EvidenceAssumptionNegation:
+  for E, H, i, j, p, V, g being set st j in i &
+    fol_value(E, j, fol_judgement(fol_one, fol_zero, p)) &
+    fol_value(H, j, V) & not fol_pair(g, fol_zero) in V holds
+    fol_semantic_prior(E, H, i, fol_one, fol_zero, p, g, fol_zero, fol_zero) &
+    (ex x being set st fol_not(p) = fol_not(x) &
+      fol_semantic_prior(E, H, i, fol_one, fol_zero, x, g, fol_zero, fol_zero))
+proof
+  let E, H, i, j, p, V, g be set;
+  assume Input: j in i & fol_value(E, j, fol_judgement(fol_one, fol_zero, p)) &
+    fol_value(H, j, V) & not fol_pair(g, fol_zero) in V;
+  Read: fol_table_value(V, fol_one, g, fol_zero, fol_zero)
+  proof
+    thus thesis by Input, FolTableValueDef;
+  end;
+  Row: (ex k, W being set st k in i &
+    fol_value(E, k, fol_judgement(fol_one, fol_zero, p)) &
+    fol_value(H, k, W) & fol_table_value(W, fol_one, g, fol_zero, fol_zero))
+  proof
+    take j, V;
+    thus thesis by Input, Read;
+  end;
+  Earlier: fol_semantic_prior(E, H, i, fol_one, fol_zero, p, g, fol_zero, fol_zero)
+  proof
+    thus thesis by Row, FolSemanticPriorDef;
+  end;
+  Operand: (ex x being set st fol_not(p) = fol_not(x) &
+    fol_semantic_prior(E, H, i, fol_one, fol_zero, x, g, fol_zero, fol_zero))
+  proof
+    take p;
+    thus thesis by Earlier;
+  end;
+  thus thesis by Earlier, Operand;
+end;
+
+:: Keep the index and the table as separate witnesses, as in
+:: ModelPriorTransfer. Here both graphs and the cut may grow.
+theorem EvidenceAssumptionKeep:
+  for E, H, i, F, K, m, g, q being set st
+    fol_subset(E, F) & fol_subset(H, K) & fol_subset(i, m) &
+    fol_semantic_prior(E, H, i, fol_one, fol_zero, q, g, fol_zero, fol_one)
+  holds fol_semantic_prior(F, K, m, fol_one, fol_zero, q, g, fol_zero, fol_one)
+proof
+  let E, H, i, F, K, m, g, q be set;
+  assume Input: fol_subset(E, F) & fol_subset(H, K) & fol_subset(i, m) &
+    fol_semantic_prior(E, H, i, fol_one, fol_zero, q, g, fol_zero, fol_one);
+  Witness: (ex j, V being set st j in i & V in lib_row_singleton(V) &
+    fol_value(E, j, fol_judgement(fol_one, fol_zero, q)) &
+    fol_value(H, j, V) & fol_table_value(V, fol_one, g, fol_zero, fol_one))
+  proof
+    thus thesis by Input, FolSemanticPriorDef, LibRowSingletonDef;
+  end;
+  Each: (for j being set st j in i holds
+    for V being set st V in lib_row_singleton(V) holds
+      (fol_value(E, j, fol_judgement(fol_one, fol_zero, q)) & fol_value(H, j, V) &
+        fol_table_value(V, fol_one, g, fol_zero, fol_one)) implies
+          fol_semantic_prior(F, K, m, fol_one, fol_zero, q, g, fol_zero, fol_one))
+  proof
+    let j be set;
+    assume Key: j in i;
+    let V be set;
+    assume Guard: V in lib_row_singleton(V);
+    assume Data: fol_value(E, j, fol_judgement(fol_one, fol_zero, q)) & fol_value(H, j, V) &
+      fol_table_value(V, fol_one, g, fol_zero, fol_one);
+    Before: (j in m)
+    proof
+      thus thesis by Key, Input, FolSubsetDef;
+    end;
+    Row: fol_value(F, j, fol_judgement(fol_one, fol_zero, q))
+    proof
+      Law: (for z being object st z in E holds z in F)
+      proof
+        thus thesis by Input, FolSubsetDef;
+      end;
+      Pair: (fol_pair(j, fol_judgement(fol_one, fol_zero, q)) in E implies
+        fol_pair(j, fol_judgement(fol_one, fol_zero, q)) in F)
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Pair, Data, FolValueDef;
+    end;
+    Stored: fol_value(K, j, V)
+    proof
+      Law: (for z being object st z in H holds z in K)
+      proof
+        thus thesis by Input, FolSubsetDef;
+      end;
+      Pair: (fol_pair(j, V) in H implies fol_pair(j, V) in K)
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Pair, Data, FolValueDef;
+    end;
+    Kept: (ex k, W being set st k in m &
+      fol_value(F, k, fol_judgement(fol_one, fol_zero, q)) &
+      fol_value(K, k, W) & fol_table_value(W, fol_one, g, fol_zero, fol_one))
+    proof
+      take j, V;
+      thus thesis by Before, Row, Stored, Data;
+    end;
+    thus thesis by Kept, FolSemanticPriorDef;
+  end;
+  thus thesis by Witness, Each;
+end;
+
+:: Separate the outstanding obligations against any fixed set X.
+:: This construction is independent of how X is obtained.
+definition
+  let A, X be set;
+  private func EvOutstandingDef: ev_outstanding(A, X) -> set means
+    for z being object holds z in it iff z in A & not z in X;
+end;
+
+theorem EvidenceAssumptionOutstanding:
+  for A, p, C, X being set st fol_set_members(A) & ev_add_assumption(A, p, C)
+  holds (p in X implies ev_outstanding(C, X) = ev_outstanding(A, X)) &
+    (not p in X implies ev_outstanding(C, X) = prod_adjoin(ev_outstanding(A, X), p))
+proof
+  let A, p, C, X be set;
+  assume Input: fol_set_members(A) & ev_add_assumption(A, p, C);
+  Rule: ((fol_set_members(A) & ev_add_assumption(A, p, C)) implies C = prod_adjoin(A, p))
+  proof
+    thus thesis by EvidenceAssumptionExact;
+  end;
+  Same: (C = prod_adjoin(A, p))
+  proof
+    thus thesis by Input, Rule;
+  end;
+  Law: (for z being object holds (z in C iff z in A or z = p))
+  proof
+    let z be object;
+    At: (z in prod_adjoin(A, p) iff z in A or z = p)
+    proof
+      thus thesis by ProdAdjoinDef;
+    end;
+    thus thesis by At, Same;
+  end;
+  Hit: (p in X implies ev_outstanding(C, X) = ev_outstanding(A, X))
+  proof
+    assume Present: p in X;
+    Members: (for z being object holds
+      (z in ev_outstanding(C, X) iff z in ev_outstanding(A, X)))
+    proof
+      let z be object;
+      At: (z in C iff z in A or z = p)
+      proof
+        thus thesis by Law;
+      end;
+      Covered: (z = p implies z in X)
+      proof
+        thus thesis by Present;
+      end;
+      thus thesis by At, Covered, EvOutstandingDef;
+    end;
+    Witness: (ex T being set st T = ev_outstanding(C, X) &
+      (for z being object holds (z in T iff z in ev_outstanding(A, X))))
+    proof
+      take ev_outstanding(C, X);
+      thus thesis by Members;
+    end;
+    thus thesis by Witness;
+  end;
+  Miss: (not p in X implies ev_outstanding(C, X) = prod_adjoin(ev_outstanding(A, X), p))
+  proof
+    assume Absent: not p in X;
+    Members: (for z being object holds
+      (z in ev_outstanding(C, X) iff z in prod_adjoin(ev_outstanding(A, X), p)))
+    proof
+      let z be object;
+      At: (z in C iff z in A or z = p)
+      proof
+        thus thesis by Law;
+      end;
+      Missing: (z = p implies not z in X)
+      proof
+        thus thesis by Absent;
+      end;
+      thus thesis by At, Missing, EvOutstandingDef, ProdAdjoinDef;
+    end;
+    Witness: (ex T being set st T = ev_outstanding(C, X) &
+      (for z being object holds (z in T iff z in prod_adjoin(ev_outstanding(A, X), p))))
+    proof
+      take ev_outstanding(C, X);
+      thus thesis by Members;
+    end;
+    thus thesis by Witness;
+  end;
+  thus thesis by Hit, Miss;
+end;
