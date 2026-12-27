@@ -1,0 +1,48 @@
+:: ASSURE-05/v1, PlanSatAdditionCorrespondence from encoding_lemmas.miz.
+:: Comparison scope and exact prelude in encoding_addition.md.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, §§14.4, 16.2–5.
+import .syntax, .encoding;
+import ..foundation.integers;
+
+:: Keep the output fixed in both directions. The entire trace, including
+:: the witnesses for every step, survives the change of predicate.
+theorem PlanSatAdditionCorrespondence:
+  for a, b, c being set holds (sat_plus(a, b, c) iff lib_nat_add(a, b, c))
+proof
+  let a, b, c be set;
+  FromSat: (sat_plus(a, b, c) implies ex r being set st r = c & lib_nat_add(a, b, r))
+  proof
+    assume Sum: sat_plus(a, b, c);
+    Domain: (fol_natural(a) & fol_natural(b) & fol_natural(c))
+    proof
+      thus thesis by Sum, SatPlusDef;
+    end;
+    Trace: (ex D, n being set st fol_successor(b, n) & fol_sequence(D, n) &
+      fol_value(D, fol_zero, a) & fol_value(D, b, c) &
+      (for i being set st i in b holds ex j, x, y being set st
+        fol_successor(i, j) & fol_value(D, i, x) & fol_value(D, j, y) & fol_successor(x, y)))
+    proof
+      thus thesis by Sum, SatPlusDef;
+    end;
+    take c;
+    thus thesis by Domain, Trace, LibNatAddDef;
+  end;
+  FromLib: (lib_nat_add(a, b, c) implies ex r being set st r = c & sat_plus(a, b, r))
+  proof
+    assume Sum: lib_nat_add(a, b, c);
+    Domain: (fol_natural(a) & fol_natural(b) & fol_natural(c))
+    proof
+      thus thesis by Sum, LibNatAddDef;
+    end;
+    Trace: (ex T, n being set st fol_successor(b, n) & fol_sequence(T, n) &
+      fol_value(T, fol_zero, a) & fol_value(T, b, c) &
+      (for i being set st i in b holds ex j, x, y being set st
+        fol_successor(i, j) & fol_value(T, i, x) & fol_value(T, j, y) & fol_successor(x, y)))
+    proof
+      thus thesis by Sum, LibNatAddDef;
+    end;
+    take c;
+    thus thesis by Domain, Trace, SatPlusDef;
+  end;
+  thus thesis by FromSat, FromLib;
+end;
