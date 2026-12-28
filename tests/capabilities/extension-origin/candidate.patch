@@ -1,0 +1,732 @@
+diff --git a/formal/soundness_lemmas.miz b/formal/soundness_lemmas.miz
+index aa29ca2..95eb463 100644
+--- a/formal/soundness_lemmas.miz
++++ b/formal/soundness_lemmas.miz
+@@ -59,9 +59,9 @@ open theorem AssureStageComposition:
+       M being FolInterpretation, U, W, failed, authenticated_requests, authenticated_static being set st
+     tv_basis(T, P, R, U, W) & tr_stage_validity(P.origins, P.rows) &
+-    fol_pair(R.origins, fol_pair(U, R.rows)) in authenticated_requests &
++    fol_pair(tr_origin_data_code(R.origins), fol_pair(U, R.rows)) in authenticated_requests &
+     tr_staged_reference(R.origins, U, R.rows, failed) &
+     tr_stage_signature(R.origins, fol_zero, S) & typ_core_theory(S, V, R.origins.background) &
+     fol_models(S, M, R.origins.background) &
+-    (for e being set, X being TrExtension st fol_value(R.origins.extensions, e, X) holds
++    (for e being set, X being TrExtension st fol_value(R.origins.extensions, e, tr_extension_code(X)) holds
+       ex H being FolSignature st tr_stage_signature(R.origins, e, H) &
+         typ_core_theory(H, X.vocabulary, R.origins.background) &
+@@ -76,9 +76,9 @@ proof
+   let U, W, failed, authenticated_requests, authenticated_static be set;
+   assume A1: tv_basis(T, P, R, U, W) & tr_stage_validity(P.origins, P.rows) &
+-    fol_pair(R.origins, fol_pair(U, R.rows)) in authenticated_requests &
++    fol_pair(tr_origin_data_code(R.origins), fol_pair(U, R.rows)) in authenticated_requests &
+     tr_staged_reference(R.origins, U, R.rows, failed) &
+     tr_stage_signature(R.origins, fol_zero, S) & typ_core_theory(S, V, R.origins.background) &
+     fol_models(S, M, R.origins.background) &
+-    (for e being set, X being TrExtension st fol_value(R.origins.extensions, e, X) holds
++    (for e being set, X being TrExtension st fol_value(R.origins.extensions, e, tr_extension_code(X)) holds
+       ex H being FolSignature st tr_stage_signature(R.origins, e, H) &
+         typ_core_theory(H, X.vocabulary, R.origins.background) &
+diff --git a/formal/source/conditional_obligations.miz b/formal/source/conditional_obligations.miz
+index f181a74..65564f5 100644
+--- a/formal/source/conditional_obligations.miz
++++ b/formal/source/conditional_obligations.miz
+@@ -204,5 +204,5 @@ definition
+     D in visible & fol_natural(site) & site in F.event_count & L.extension_event in site &
+     tr_definition_introduction(S, V, D, N, F, L, U, O, failed, M, ids, J, static_keys, K, a) &
+-    (ex X being TrExtension st fol_value(F.extensions, L.extension_event, X) &
++    (ex X being TrExtension st fol_value(F.extensions, L.extension_event, tr_extension_code(X)) &
+       X.declaration = D & X.vocabulary = V & X.location = L & X.goals = M & X.goal_ids = ids &
+       X.static_receipts = J & X.static_direct = static_keys & X.edge_support = K & X.axiom = a);
+@@ -216,5 +216,5 @@ definition
+   pred TrStagedReferenceDef: tr_staged_reference(F, U, O, failed) means
+     tr_origin_ledger(F, U, O, failed) & tr_stage_schedule(F) &
+-    (for e being set, X being TrExtension st fol_value(F.extensions, e, X) holds
++    (for e being set, X being TrExtension st fol_value(F.extensions, e, tr_extension_code(X)) holds
+       ex j being set, S, N being FolSignature st fol_successor(e, j) &
+         tr_stage_signature(F, e, S) & tr_stage_signature(F, j, N) &
+diff --git a/formal/source/definition_examples.miz b/formal/source/definition_examples.miz
+index 9ca6238..2293f2e 100644
+--- a/formal/source/definition_examples.miz
++++ b/formal/source/definition_examples.miz
+@@ -266,9 +266,9 @@ open theorem DefExampleNoReceiptNoRelease:
+ open theorem DefExampleOwnItemUnavailable:
+   not def_available(def_demo_identity, {def_demo_identity}, {def_demo_identity}, fol_zero,
+-    {fol_pair(def_demo_identity, fol_one)}, fol_one);
++    {fol_pair(def_declaration_code(def_demo_identity), fol_one)}, fol_one);
+
+ open theorem DefExampleEarlierItemAvailableConditionally:
+   def_available(def_demo_identity, {def_demo_identity}, {def_demo_identity}, fol_zero,
+-    {fol_pair(def_demo_identity, fol_zero)}, fol_one);
++    {fol_pair(def_declaration_code(def_demo_identity), fol_zero)}, fol_one);
+
+ open theorem DefExampleInvisibleImportUnavailable:
+diff --git a/formal/source/definition_lemmas.miz b/formal/source/definition_lemmas.miz
+index d01e973..8f1ce76 100644
+--- a/formal/source/definition_lemmas.miz
++++ b/formal/source/definition_lemmas.miz
+@@ -86,5 +86,5 @@ open theorem DefModeNeedsExactInhabitation:
+ open theorem DefLocalAvailabilityStrict:
+   for D being DefDeclaration, J, visible, imported, P, site being set st
+-    not D in imported & (for i being set st fol_value(P, D, i) holds not i in site) holds
++    not D in imported & (for i being set st fol_value(P, def_declaration_code(D), i) holds not i in site) holds
+       not def_available(D, J, visible, imported, P, site);
+
+diff --git a/formal/source/definitions.miz b/formal/source/definitions.miz
+index 17d960a..a434e9e 100644
+--- a/formal/source/definitions.miz
++++ b/formal/source/definitions.miz
+@@ -22,4 +22,14 @@ definition
+ end;
+
++:: Isolated dependency for the position key and nested declaration.
++definition
++  let D be DefDeclaration;
++  func DefDeclarationCodeDef: def_declaration_code(D) -> set equals
++    fol_pair(fol_pair(fol_zero, fol_two),
++      fol_pair(D.identity, fol_pair(D.kind, fol_pair(D.symbol,
++        fol_pair(D.parameter_type, fol_pair(D.assumption, fol_pair(D.result_type,
++          fol_pair(D.body, fol_pair(D.coherence_request, fol_zero)))))))));
++end;
++
+ :: Kinds: 0 predicate means, 1 functor means, 2 functor equals, 3 mode is.
+ :: Free IDs: 0 parameter x; 1 result y; 2 second result z.
+@@ -268,5 +278,5 @@ definition
+   pred DefAvailableDef: def_available(D, J, visible, imported, P, site) means
+     D in J & D in visible & fol_natural(site) &
+-    (D in imported or ex i being set st fol_value(P, D, i) & fol_natural(i) & i in site);
++    (D in imported or ex i being set st fol_value(P, def_declaration_code(D), i) & fol_natural(i) & i in site);
+ end;
+
+diff --git a/formal/source/staged_origins.miz b/formal/source/staged_origins.miz
+index 0cb926c..3079a9d 100644
+--- a/formal/source/staged_origins.miz
++++ b/formal/source/staged_origins.miz
+@@ -52,4 +52,55 @@ definition
+ end;
+
++:: Isolated dependencies, before first use. No typed equality rule.
++definition
++  let S be FolSignature;
++  func TrSignatureCodeDef: tr_signature_code(S) -> set equals
++    fol_pair(fol_pair(fol_zero, fol_zero),
++      fol_pair(S.functions, fol_pair(S.predicates,
++        fol_pair(S.function_arities, fol_pair(S.predicate_arities, fol_zero)))));
++end;
++
++definition
++  let V be TypVocabulary;
++  func TrVocabularyCodeDef: tr_vocabulary_code(V) -> set equals
++    fol_pair(fol_pair(fol_zero, fol_one),
++      fol_pair(V.object_symbol, fol_pair(V.set_symbol,
++        fol_pair(V.attribute_symbols, fol_pair(V.attribute_bases,
++          fol_pair(V.identities, fol_zero))))));
++end;
++
++definition
++  let L be TrDeclarationSite;
++  func TrDeclarationSiteCodeDef: tr_declaration_site_code(L) -> set equals
++    fol_pair(fol_pair(fol_zero, fol_three),
++      fol_pair(L.declaration_event, fol_pair(L.extension_event,
++        fol_pair(L.visible_inputs, fol_pair(L.declaration_positions,
++          fol_pair(L.source_origin, fol_zero))))));
++end;
++
++:: Nested records each retain their own tag and terminator.
++definition
++  let X be TrExtension;
++  func TrExtensionCodeDef: tr_extension_code(X) -> set equals
++    fol_pair(fol_pair(fol_one, fol_zero),
++      fol_pair(def_declaration_code(X.declaration),
++        fol_pair(tr_vocabulary_code(X.vocabulary),
++          fol_pair(tr_declaration_site_code(X.location),
++            fol_pair(X.goals, fol_pair(X.goal_ids, fol_pair(X.static_receipts,
++              fol_pair(X.static_direct, fol_pair(X.edge_support,
++                fol_pair(X.axiom, fol_zero))))))))));
++end;
++
++:: Store both full graphs, already carrying signature and extension codes.
++definition
++  let F be TrOriginData;
++  func TrOriginDataCodeDef: tr_origin_data_code(F) -> set equals
++    fol_pair(fol_pair(fol_one, fol_two),
++      fol_pair(F.request_identity, fol_pair(F.event_count, fol_pair(F.signatures,
++        fol_pair(F.background, fol_pair(F.contexts, fol_pair(F.provenance,
++          fol_pair(F.premises, fol_pair(F.side_direct,
++            fol_pair(F.extensions, fol_zero))))))))));
++end;
++
+ definition
+   let F be TrOriginData;
+@@ -57,5 +108,5 @@ definition
+   let i be set;
+   pred TrStageSignatureDef: tr_stage_signature(F, i, S) means
+-    fol_value(F.signatures, i, S) & fol_signature(S);
++    fol_value(F.signatures, i, tr_signature_code(S)) & fol_signature(S);
+ end;
+
+@@ -84,5 +135,6 @@ definition
+   let L be TrDeclarationSite;
+   func TrDeclarationStampDef: tr_declaration_stamp(S, V, D, L) -> set equals
+-    fol_pair(S, fol_pair(V, fol_pair(D, L)));
++    fol_pair(tr_signature_code(S), fol_pair(tr_vocabulary_code(V),
++      fol_pair(def_declaration_code(D), tr_declaration_site_code(L))));
+ end;
+
+@@ -101,5 +153,5 @@ definition
+     fol_finite(K) & (for k being set holds (k in K iff
+       ex e being set, X being TrExtension st e in i &
+-        fol_value(F.extensions, e, X) & k in X.edge_support));
++        fol_value(F.extensions, e, tr_extension_code(X)) & k in X.edge_support));
+ end;
+
+@@ -120,5 +172,5 @@ definition
+         fol_value(O, w, tr_row(H, A, p, L, origin)) & tr_support(O, {w}, K)) or
+      (tag = fol_three & w in i & ex X being TrExtension st
+-       fol_value(F.extensions, w, X) & p = X.axiom & K = X.edge_support));
++       fol_value(F.extensions, w, tr_extension_code(X)) & p = X.axiom & K = X.edge_support));
+ end;
+
+@@ -167,5 +219,5 @@ definition
+           tr_stage_signature(F, i, S) & tr_stage_signature(F, j, N) &
+           ((not i in E & S = N) or
+-           (i in E & ex X being TrExtension st fol_value(F.extensions, i, X) &
++           (i in E & ex X being TrExtension st fol_value(F.extensions, i, tr_extension_code(X)) &
+              X.location.extension_event = i & def_signature(S, X.declaration, N))));
+ end;
+@@ -178,5 +230,5 @@ definition
+   pred TrStageBackgroundDef: tr_stage_background(F, i, B) means
+     for p being set holds (p in B iff p in F.background or
+-      ex e being set, X being TrExtension st e in i & fol_value(F.extensions, e, X) & p = X.axiom);
++      ex e being set, X being TrExtension st e in i & fol_value(F.extensions, e, tr_extension_code(X)) & p = X.axiom);
+ end;
+
+@@ -203,6 +255,6 @@ definition
+           fol_successor(i, j) & tr_stage_signature(F, i, S) & tr_stage_signature(F, j, N) &
+           fol_value(path, i, H) & fol_value(path, j, J) &
+-          ((H = J & not ex X being TrExtension st fol_value(F.extensions, i, X)) or
+-           (ex X being TrExtension st fol_value(F.extensions, i, X) &
++          ((H = J & not ex X being TrExtension st fol_value(F.extensions, i, tr_extension_code(X))) or
++           (ex X being TrExtension st fol_value(F.extensions, i, tr_extension_code(X)) &
+              def_reduct(S, N, H, J) & def_introduction_holds(S, H, X.declaration) &
+              fol_satisfies(N, J, fol_zero, fol_zero, fol_zero, fol_zero, X.axiom))));
+diff --git a/formal/source/translation_examples.miz b/formal/source/translation_examples.miz
+index 9969974..8c1265e 100644
+--- a/formal/source/translation_examples.miz
++++ b/formal/source/translation_examples.miz
+@@ -133,6 +133,9 @@ definition
+   func TrDemoFrameDef: tr_demo_frame(S, W, H) -> TrOriginData equals
+     TrOriginData(request_identity: fol_zero, event_count: typ_demo_four,
+-      signatures: {fol_pair(fol_zero, S), fol_pair(fol_one, S), fol_pair(fol_two, S),
+-        fol_pair(fol_three, S), fol_pair(typ_demo_four, S)},
++      signatures: {fol_pair(fol_zero, tr_signature_code(S)),
++        fol_pair(fol_one, tr_signature_code(S)),
++        fol_pair(fol_two, tr_signature_code(S)),
++        fol_pair(fol_three, tr_signature_code(S)),
++        fol_pair(typ_demo_four, tr_signature_code(S))},
+       background: fol_zero,
+       contexts: {fol_pair(fol_zero, fol_pair(fol_zero, fol_zero)),
+diff --git a/formal/source/translation_lemmas.miz b/formal/source/translation_lemmas.miz
+index ae220bf..b743efb 100644
+--- a/formal/source/translation_lemmas.miz
++++ b/formal/source/translation_lemmas.miz
+@@ -116,8 +116,8 @@ open theorem TrStagedObligationsSuffice:
+   for F being TrOriginData, S being FolSignature, V being TypVocabulary,
+       M being FolInterpretation, U, O, failed, authenticated_requests, authenticated_static being set st
+-    fol_pair(F, fol_pair(U, O)) in authenticated_requests & tr_staged_reference(F, U, O, failed) &
++    fol_pair(tr_origin_data_code(F), fol_pair(U, O)) in authenticated_requests & tr_staged_reference(F, U, O, failed) &
+     tr_stage_signature(F, fol_zero, S) & typ_core_theory(S, V, F.background) &
+     fol_models(S, M, F.background) & tr_stage_validity(F, O) &
+-    (for e being set, X being TrExtension st fol_value(F.extensions, e, X) holds
++    (for e being set, X being TrExtension st fol_value(F.extensions, e, tr_extension_code(X)) holds
+       ex H being FolSignature st tr_stage_signature(F, e, H) &
+         typ_core_theory(H, X.vocabulary, F.background) &
+diff --git a/tests/tracer/algorithm_fixtures.miz b/tests/tracer/algorithm_fixtures.miz
+index c171e15..dbf3587 100644
+--- a/tests/tracer/algorithm_fixtures.miz
++++ b/tests/tracer/algorithm_fixtures.miz
+@@ -26,5 +26,5 @@ definition
+   func TrcAlgTestEarlierDef: trc_alg_test_earlier -> TvBundle equals
+     TvBundle(origins: TrOriginData(request_identity: src_seq1(fol_one), event_count: fol_zero,
+-      signatures: src_seq1(trc_alg_test_signature), background: fol_zero, contexts: fol_zero,
++      signatures: src_seq1(tr_signature_code(trc_alg_test_signature)), background: fol_zero, contexts: fol_zero,
+       provenance: fol_zero, premises: fol_zero, side_direct: fol_zero, extensions: fol_zero),
+       rows: fol_zero, closed_rows: fol_zero, row_order: fol_zero,
+diff --git a/tests/tracer/refinement.miz b/tests/tracer/refinement.miz
+index c95beaa..1645e10 100644
+--- a/tests/tracer/refinement.miz
++++ b/tests/tracer/refinement.miz
+@@ -72,5 +72,6 @@ definition
+   func RefineRegistrationFrameDef: refine_registration_frame -> TrOriginData equals
+     TrOriginData(request_identity: fol_zero, event_count: fol_one,
+-      signatures: src_seq2(def_demo_signature, def_demo_signature), background: fol_zero,
++      signatures: src_seq2(tr_signature_code(def_demo_signature),
++        tr_signature_code(def_demo_signature)), background: fol_zero,
+       contexts: src_seq1(fol_pair(fol_zero, fol_zero)), provenance: src_seq1(fol_zero),
+       premises: src_seq1(fol_zero), side_direct: src_seq1(fol_zero), extensions: fol_zero);
+diff --git a/tests/tracer/translation.miz b/tests/tracer/translation.miz
+index 3448829..89bbafc 100644
+--- a/tests/tracer/translation.miz
++++ b/tests/tracer/translation.miz
+@@ -163,5 +163,6 @@ definition
+   func TrcFixtureTypeInputsDef: trc_fixture_type_inputs(alpha) -> TrcTypeInputs equals
+     TrcTypeInputs(origins: TrOriginData(request_identity: fol_zero, event_count: fol_one,
+-        signatures: src_seq2(def_demo_signature, def_demo_signature), background: fol_zero,
++        signatures: src_seq2(tr_signature_code(def_demo_signature),
++          tr_signature_code(def_demo_signature)), background: fol_zero,
+         contexts: src_seq1(fol_pair(fol_one, {typ_atom(fol_predicate_symbol(fol_zero), fol_free(fol_zero))})),
+         provenance: src_seq1(fol_zero), premises: fol_zero, side_direct: fol_zero, extensions: fol_zero),
+@@ -211,6 +212,9 @@ definition
+   func TrcFixtureExtensionFrameDef: trc_fixture_extension_frame(S, N, V, D, r, M, ids, receipts) -> TrOriginData equals
+     TrOriginData(request_identity: fol_zero, event_count: trc_fixture_4,
+-      signatures: {fol_pair(fol_zero, S), fol_pair(fol_one, S), fol_pair(fol_two, S),
+-        fol_pair(fol_three, S), fol_pair(trc_fixture_4, N)}, background: fol_zero,
++      signatures: {fol_pair(fol_zero, tr_signature_code(S)),
++        fol_pair(fol_one, tr_signature_code(S)),
++        fol_pair(fol_two, tr_signature_code(S)),
++        fol_pair(fol_three, tr_signature_code(S)),
++        fol_pair(trc_fixture_4, tr_signature_code(N))}, background: fol_zero,
+       contexts: {fol_pair(fol_zero, fol_pair(fol_zero, fol_zero)), fol_pair(fol_one, fol_pair(fol_zero, fol_zero)),
+         fol_pair(fol_two, fol_pair(fol_zero, fol_zero)), fol_pair(fol_three, fol_pair(fol_zero, fol_zero))},
+@@ -218,9 +222,9 @@ definition
+       premises: {fol_pair(fol_zero, fol_zero), fol_pair(fol_one, fol_zero), fol_pair(fol_two, fol_zero)},
+       side_direct: {fol_pair(fol_zero, fol_zero), fol_pair(fol_one, {fol_zero}), fol_pair(fol_two, {fol_zero})},
+-      extensions: {fol_pair(fol_three, TrExtension(declaration: D, vocabulary: V,
++      extensions: {fol_pair(fol_three, tr_extension_code(TrExtension(declaration: D, vocabulary: V,
+         location: TrDeclarationSite(declaration_event: fol_one, extension_event: fol_three,
+           visible_inputs: {r}, declaration_positions: {fol_pair(r, fol_zero)}, source_origin: fol_one),
+         goals: M, goal_ids: ids, static_receipts: receipts, static_direct: fol_zero,
+-        edge_support: fol_three, axiom: fol_zero))});
++        edge_support: fol_three, axiom: fol_zero)))});
+ end;
+
+@@ -234,8 +238,8 @@ definition
+     it.signatures = F.signatures & it.background = F.background & it.contexts = F.contexts &
+     it.provenance = F.provenance & it.premises = F.premises & it.side_direct = F.side_direct &
+-    (ex X being TrExtension st fol_value(F.extensions, fol_three, X) &
+-      it.extensions = {fol_pair(fol_three, TrExtension(declaration: X.declaration, vocabulary: X.vocabulary,
++    (ex X being TrExtension st fol_value(F.extensions, fol_three, tr_extension_code(X)) &
++      it.extensions = {fol_pair(fol_three, tr_extension_code(TrExtension(declaration: X.declaration, vocabulary: X.vocabulary,
+         location: X.location, goals: X.goals, goal_ids: X.goal_ids, static_receipts: X.static_receipts,
+-        static_direct: X.static_direct, edge_support: X.edge_support, axiom: a))});
++        static_direct: X.static_direct, edge_support: X.edge_support, axiom: a)))});
+ end;
+
+diff --git a/tests/tracer/validation.miz b/tests/tracer/validation.miz
+index 16565f0..d36b7c4 100644
+--- a/tests/tracer/validation.miz
++++ b/tests/tracer/validation.miz
+@@ -8,4 +8,5 @@ import formal.source.staged_origins, formal.source.proof_obligations;
+ import formal.source.registrations, formal.source.definitions, formal.source.translation_examples;
+ import formal.validation;
++import tracer.origin_codes;
+ import tracer.values, tracer.fol, tracer.translation, tracer.obligations, tracer.goals, tracer.validation;
+ import .translation_fixtures, .translation, .validation_fixtures;
+@@ -214,6 +215,6 @@ definition
+     :: A four-tuple does not carry the independent resolved input/vocabulary.
+     const incomplete := TvRequest(binding: binding, profile: fol_one,
+-      independent_input: fol_pair(T.origins, fol_pair(T.rows, fol_pair(T.closed_rows, T.row_order))),
+-      reference_output: fol_pair(T.origins, fol_pair(T.rows, fol_pair(T.closed_rows, T.row_order))),
++      independent_input: fol_pair(tr_origin_data_code(T.origins), fol_pair(T.rows, fol_pair(T.closed_rows, T.row_order))),
++      reference_output: fol_pair(tr_origin_data_code(T.origins), fol_pair(T.rows, fol_pair(T.closed_rows, T.row_order))),
+       reference: C.reference, production: C.production);
+     if trc_left(tv_check(incomplete, binding, {stamp, tv_request_stamp(incomplete)})) <> tv_blocked do
+@@ -267,8 +268,13 @@ definition
+     :: IDs 9/10 are disjoint from the eight association cases 1..8.
+     var case_id := fol_one;
+-    const frames := src_seq2(bare, mixed);
++    const frames := src_seq2(tr_origin_data_code(bare), tr_origin_data_code(mixed));
++    if not fol_graph(frames, fol_two) do return {case_id}; end;
+     var frame_index := fol_zero;
+     while frame_index in fol_two do
+-      const F := trc_get(frames, frame_index) as TrOriginData;
++      const code := trc_get(frames, frame_index);
++      const F := trc_read_origin_data(code);
++      if not fol_value(frames, frame_index, code) or tr_origin_data_code(F) <> code or
++        not trc_origin_tables(F) or (frame_index = fol_zero & F <> bare) or
++        (frame_index = fol_one & F <> mixed) do return trc_union(failures, {case_id}); end;
+       var enumerations := {fol_pair(fol_zero, fol_zero)};
+       if F = mixed do enumerations := src_seq3(fol_zero, fol_zero, fol_zero); end;
+@@ -297,5 +303,8 @@ definition
+         :: Introduction event 1 cannot cite extension event 3's axiom, even
+         :: with its exact full edge support. No new axiom proves itself.
+-        const X := trc_get(F.extensions, fol_three) as TrExtension;
++        if not trc_has_extension(F.extensions, fol_three) do
++          return trc_union(failures, {case_id});
++        end;
++        const X := trc_read_extension(trc_get(F.extensions, fol_three));
+         if tr_premise_origin(F, original.rows, fol_one, fol_zero, fol_zero,
+           future, X.edge_support, fol_three, fol_three) do
+diff --git a/tests/tracer/validation_fixtures.miz b/tests/tracer/validation_fixtures.miz
+index 140ffbf..85afee3 100644
+--- a/tests/tracer/validation_fixtures.miz
++++ b/tests/tracer/validation_fixtures.miz
+@@ -37,5 +37,7 @@ definition
+   func TvTestBareDef: tv_test_bare(p) -> TvBundle equals
+     TvBundle(origins: TrOriginData(request_identity: tv_test_binding.source_request,
+-      event_count: fol_two, signatures: src_seq3(tv_test_signature, tv_test_signature, tv_test_signature),
++      event_count: fol_two, signatures: src_seq3(tr_signature_code(tv_test_signature),
++        tr_signature_code(tv_test_signature),
++        tr_signature_code(tv_test_signature)),
+       background: fol_zero, contexts: src_seq2(fol_pair(fol_zero, fol_zero), fol_pair(fol_zero, fol_zero)),
+       provenance: src_seq2(fol_zero, fol_one), premises: {fol_pair(fol_one, fol_zero)},
+@@ -119,5 +121,5 @@ definition
+   func TvTestResolvedSymbolsDef: tv_test_resolved_symbols(I) -> set means
+     for z being set holds (z in it iff z in I.vocabulary.identities or
+-      ex e being set, X being TrExtension st fol_value(I.origins.extensions, e, X) &
++      ex e being set, X being TrExtension st fol_value(I.origins.extensions, e, tr_extension_code(X)) &
+         (z in X.vocabulary.identities or z = fol_pair(X.declaration.symbol, X.declaration.identity)));
+ end;
+@@ -129,5 +131,5 @@ definition
+     it.binding = tv_test_binding & it.profile = fol_one & it.independent_input = I &
+     it.reference_output = output & it.production = it.reference &
+-    (ex S being FolSignature st fol_value(I.origins.signatures, I.origins.event_count, S) &
++    (ex S being FolSignature st fol_value(I.origins.signatures, I.origins.event_count, tr_signature_code(S)) &
+       it.reference = TvBundle(origins: I.origins, rows: trc_left(trc_right(output)),
+         closed_rows: trc_left(trc_right(trc_right(output))),
+diff --git a/tracer/algorithm_vcs.miz b/tracer/algorithm_vcs.miz
+index 0e81503..2e3b4c9 100644
+--- a/tracer/algorithm_vcs.miz
++++ b/tracer/algorithm_vcs.miz
+@@ -7,4 +7,5 @@ import formal.foundation.collections, formal.source.syntax;
+ import formal.source.algorithms, formal.source.algorithm_vcs;
+ import formal.source.proof_obligations, formal.source.staged_origins;
++import .origin_codes;
+ import .values, .fol, .prerequisites, .algorithm_data;
+
+@@ -45,9 +46,10 @@ definition
+     const earlier := I.earlier;
+     const F := earlier.origins;
++    if not trc_origin_tables(F) do return trc_error(trc_invalid, id); end;
+     var stage := fol_zero;
+     for e in trc_keys(F.extensions) do
+       if e in I.site do
+-        if not trc_get(F.extensions, e) is TrExtension do return trc_error(trc_invalid, e); end;
+-        const X := trc_get(F.extensions, e) as TrExtension;
++        if not trc_has_extension(F.extensions, e) do return trc_error(trc_invalid, e); end;
++        const X := trc_read_extension(trc_get(F.extensions, e));
+         stage := trc_union(stage, X.edge_support);
+       end;
+diff --git a/tracer/obligations.miz b/tracer/obligations.miz
+index edf5ae4..5a36f1c 100644
+--- a/tracer/obligations.miz
++++ b/tracer/obligations.miz
+@@ -9,4 +9,5 @@ import formal.source.types, formal.source.registrations, formal.source.definitio
+ import formal.source.proof_obligations, formal.source.staged_origins;
+ import formal.source.conditional_obligations;
++import .origin_codes;
+ import .values, .prerequisites, .fol, .goals;
+
+@@ -34,11 +35,11 @@ definition
+             tr_premise_origin(F, O, i, G, C, a, L, tag, w)))
+   do
+-    if not fol_natural(i) or not i in F.event_count or i in U or
++    if not trc_origin_tables(F) or not fol_natural(i) or not i in F.event_count or i in U or
+       not i in trc_keys(F.premises) or not i in trc_keys(F.side_direct) or
+       not i in trc_keys(F.contexts) or not i in trc_keys(F.signatures) do
+       return trc_error(trc_invalid, i);
+     end;
+-    if not trc_get(F.signatures, i) is FolSignature do return trc_error(trc_invalid, i); end;
+-    const S := trc_get(F.signatures, i) as FolSignature;
++    if not trc_has_signature(F.signatures, i) do return trc_error(trc_invalid, i); end;
++    const S := trc_read_signature(trc_get(F.signatures, i));
+     const context := trc_get(F.contexts, i);
+     const G := trc_left(context);
+@@ -55,6 +56,6 @@ definition
+     for e in trc_keys(F.extensions) do
+       if e in i do
+-        if not trc_get(F.extensions, e) is TrExtension do return trc_error(trc_invalid, e); end;
+-        const X := trc_get(F.extensions, e) as TrExtension;
++        if not trc_has_extension(F.extensions, e) do return trc_error(trc_invalid, e); end;
++        const X := trc_read_extension(trc_get(F.extensions, e));
+         K := trc_union(K, X.edge_support);
+       end;
+@@ -86,5 +87,6 @@ definition
+   let registrations, positions, enumerations, failed be set;
+   func TrcResolvedStampDef: trc_resolved_stamp(F, V, registrations, positions, enumerations, failed) -> set equals
+-    fol_pair(F, fol_pair(V, fol_pair(registrations, fol_pair(positions, fol_pair(enumerations, failed)))));
++    fol_pair(tr_origin_data_code(F), fol_pair(tr_vocabulary_code(V),
++      fol_pair(registrations, fol_pair(positions, fol_pair(enumerations, failed)))));
+ end;
+
+@@ -99,5 +101,5 @@ definition
+     fol_finite(registrations) & fol_graph(registrations, trc_keys(registrations)) &
+     (for i being set holds (i in trc_keys(O) iff i in trc_keys(registrations) or
+-      ex e, kind being set, X being TrExtension st fol_value(F.extensions, e, X) &
++      ex e, kind being set, X being TrExtension st fol_value(F.extensions, e, tr_extension_code(X)) &
+         fol_value(X.goal_ids, kind, i))) &
+     (for i, r being set st fol_value(registrations, i, r) holds
+@@ -124,5 +126,5 @@ definition
+     ensures trc_outcome(result) & (trc_left(result) = fol_two implies
+       ex S being FolSignature, O, Q, order being set st
+-        result = lib_ok(fol_pair(F, fol_pair(O, fol_pair(Q, order)))) &
++        result = lib_ok(fol_pair(tr_origin_data_code(F), fol_pair(O, fol_pair(Q, order)))) &
+         tr_stage_signature(F, F.event_count, S) &
+         tr_staged_reference(F, trc_keys(O), O, failed) & tr_bundle(S, trc_keys(O), O, failed, Q) &
+@@ -136,9 +138,9 @@ definition
+     end;
+     if not fol_natural(F.event_count) or not fol_finite(registrations) or
+-      not fol_graph(registrations, trc_keys(registrations)) or not fol_finite(F.extensions) do
++      not fol_graph(registrations, trc_keys(registrations)) or not trc_origin_tables(F) do
+       return trc_error(trc_invalid, F.request_identity);
+     end;
+-    if not trc_get(F.signatures, fol_zero) is FolSignature do return trc_error(trc_invalid, fol_zero); end;
+-    const initial_signature := trc_get(F.signatures, fol_zero) as FolSignature;
++    if not trc_has_signature(F.signatures, fol_zero) do return trc_error(trc_invalid, fol_zero); end;
++    const initial_signature := trc_read_signature(trc_get(F.signatures, fol_zero));
+     if not fol_theory(initial_signature, fol_zero, F.background) do return trc_error(trc_invalid, F.background); end;
+     var registration_set := fol_zero;
+@@ -154,6 +156,6 @@ definition
+     for i in trc_keys(registrations) do
+       const r := trc_get(registrations, i);
+-      if not trc_get(F.signatures, i) is FolSignature do return trc_error(trc_invalid, i); end;
+-      const S := trc_get(F.signatures, i) as FolSignature;
++      if not trc_has_signature(F.signatures, i) do return trc_error(trc_invalid, i); end;
++      const S := trc_read_signature(trc_get(F.signatures, i));
+       const d := trc_get(positions, r);
+       if not fol_natural(d) or not (d = i or d in i) or not fol_value(positions, r, d) or
+@@ -171,12 +173,12 @@ definition
+     end;
+     for e in trc_keys(F.extensions) do
+-      if not trc_get(F.extensions, e) is TrExtension do return trc_error(trc_invalid, e); end;
+-      const X := trc_get(F.extensions, e) as TrExtension;
++      if not trc_has_extension(F.extensions, e) do return trc_error(trc_invalid, e); end;
++      const X := trc_read_extension(trc_get(F.extensions, e));
+       const D := X.declaration;
+       const L := X.location;
+-      if not trc_get(F.signatures, L.declaration_event) is FolSignature or
+-        not trc_get(F.signatures, trc_successor(e)) is FolSignature do return trc_error(trc_invalid, e); end;
+-      const S := trc_get(F.signatures, L.declaration_event) as FolSignature;
+-      const N := trc_get(F.signatures, trc_successor(e)) as FolSignature;
++      if not trc_has_signature(F.signatures, L.declaration_event) or
++        not trc_has_signature(F.signatures, trc_successor(e)) do return trc_error(trc_invalid, e); end;
++      const S := trc_read_signature(trc_get(F.signatures, L.declaration_event));
++      const N := trc_read_signature(trc_get(F.signatures, trc_successor(e)));
+       const constructed := trc_definition_goals(S, X.vocabulary, D);
+       if trc_left(constructed) <> fol_two do return constructed; end;
+@@ -218,9 +220,9 @@ definition
+       i := trc_successor(i);
+     end;
+-    if not trc_get(F.signatures, F.event_count) is FolSignature do return trc_error(trc_invalid, F.event_count); end;
+-    const S := trc_get(F.signatures, F.event_count) as FolSignature;
++    if not trc_has_signature(F.signatures, F.event_count) do return trc_error(trc_invalid, F.event_count); end;
++    const S := trc_read_signature(trc_get(F.signatures, F.event_count));
+     if not tr_staged_reference(F, required, O, failed) or
+       not tr_bundle(S, required, O, failed, Q) do return trc_error(trc_blocked, required); end;
+-    return lib_ok(fol_pair(F, fol_pair(O, fol_pair(Q, order))));
++    return lib_ok(fol_pair(tr_origin_data_code(F), fol_pair(O, fol_pair(Q, order))));
+   end;
+ end;
+diff --git a/tracer/origin_codes.miz b/tracer/origin_codes.miz
+new file mode 100644
+index 0000000..0b88fb5
+--- /dev/null
++++ b/tracer/origin_codes.miz
+@@ -0,0 +1,115 @@
++:: Isolated SRC-06 representation candidate. No executable binding or proof.
++import formal.fol.syntax;
++import formal.source.types, formal.source.definitions, formal.source.staged_origins;
++import .values;
++
++:: On a tagged spine or a suffix, skip its first coordinate (initially
++:: the tag) before extracting fields. Projection defaults are untrusted.
++definition
++  let c be set;
++  func TrcFirstFieldDef: trc_first_field(c) -> set equals trc_left(trc_right(c));
++end;
++
++definition
++  let c be set;
++  func TrcSecondFieldDef: trc_second_field(c) -> set equals trc_first_field(trc_right(c));
++end;
++
++definition
++  let c be set;
++  func TrcThirdFieldDef: trc_third_field(c) -> set equals trc_second_field(trc_right(c));
++end;
++
++definition
++  let c be set;
++  func TrcDropThreeDef: trc_drop_three(c) -> set equals trc_right(trc_right(trc_right(c)));
++end;
++
++:: These are candidates on arbitrary sets. Only equality with the complete
++:: re-encoding checks the tags, pair shapes and empty tails at every level.
++definition
++  let c be set;
++  func TrcReadSignatureDef: trc_read_signature(c) -> FolSignature equals
++    FolSignature(functions: trc_first_field(c), predicates: trc_second_field(c),
++      function_arities: trc_third_field(c), predicate_arities: trc_first_field(trc_drop_three(c)));
++end;
++
++definition
++  let c be set;
++  func TrcReadDeclarationDef: trc_read_declaration(c) -> DefDeclaration equals
++    DefDeclaration(identity: trc_first_field(c), kind: trc_second_field(c),
++      symbol: trc_third_field(c), parameter_type: trc_first_field(trc_drop_three(c)),
++      assumption: trc_second_field(trc_drop_three(c)), result_type: trc_third_field(trc_drop_three(c)),
++      body: trc_first_field(trc_drop_three(trc_drop_three(c))),
++      coherence_request: trc_second_field(trc_drop_three(trc_drop_three(c))));
++end;
++
++definition
++  let c be set;
++  func TrcReadVocabularyDef: trc_read_vocabulary(c) -> TypVocabulary equals
++    TypVocabulary(object_symbol: trc_first_field(c), set_symbol: trc_second_field(c),
++      attribute_symbols: trc_third_field(c), attribute_bases: trc_first_field(trc_drop_three(c)),
++      identities: trc_second_field(trc_drop_three(c)));
++end;
++
++definition
++  let c be set;
++  func TrcReadSiteDef: trc_read_site(c) -> TrDeclarationSite equals
++    TrDeclarationSite(declaration_event: trc_first_field(c), extension_event: trc_second_field(c),
++      visible_inputs: trc_third_field(c), declaration_positions: trc_first_field(trc_drop_three(c)),
++      source_origin: trc_second_field(trc_drop_three(c)));
++end;
++
++definition
++  let c be set;
++  func TrcReadExtensionDef: trc_read_extension(c) -> TrExtension equals
++    TrExtension(declaration: trc_read_declaration(trc_first_field(c)),
++      vocabulary: trc_read_vocabulary(trc_second_field(c)),
++      location: trc_read_site(trc_third_field(c)),
++      goals: trc_first_field(trc_drop_three(c)), goal_ids: trc_second_field(trc_drop_three(c)),
++      static_receipts: trc_third_field(trc_drop_three(c)),
++      static_direct: trc_first_field(trc_drop_three(trc_drop_three(c))),
++      edge_support: trc_second_field(trc_drop_three(trc_drop_three(c))),
++      axiom: trc_third_field(trc_drop_three(trc_drop_three(c))));
++end;
++
++definition
++  let c be set;
++  func TrcReadOriginDataDef: trc_read_origin_data(c) -> TrOriginData equals
++    TrOriginData(request_identity: trc_first_field(c), event_count: trc_second_field(c),
++      signatures: trc_third_field(c), background: trc_first_field(trc_drop_three(c)),
++      contexts: trc_second_field(trc_drop_three(c)), provenance: trc_third_field(trc_drop_three(c)),
++      premises: trc_first_field(trc_drop_three(trc_drop_three(c))),
++      side_direct: trc_second_field(trc_drop_three(trc_drop_three(c))),
++      extensions: trc_third_field(trc_drop_three(trc_drop_three(c))));
++end;
++
++:: Check the raw graphs before iterating. Quantify over set values, so
++:: failure to decode cannot remove a row from the range being checked.
++:: Required domains and semantic gates remain with the ledger and schedule.
++definition
++  let F be TrOriginData;
++  pred TrcOriginTablesDef: trc_origin_tables(F) means
++    fol_finite(F.signatures) & fol_graph(F.signatures, trc_keys(F.signatures)) &
++    (for i, c being set st fol_value(F.signatures, i, c) holds
++      c = tr_signature_code(trc_read_signature(c))) &
++    fol_finite(F.extensions) & fol_graph(F.extensions, trc_keys(F.extensions)) &
++    (for e, c being set st fol_value(F.extensions, e, c) holds
++      c = tr_extension_code(trc_read_extension(c)));
++end;
++
++:: Absence and ambiguity both default to zero in trc_get. Require the
++:: actual row, including at keys supplied independently of the scan.
++definition
++  let R, i be set;
++  pred TrcHasSignatureDef: trc_has_signature(R, i) means
++    fol_value(R, i, trc_get(R, i)) &
++    trc_get(R, i) = tr_signature_code(trc_read_signature(trc_get(R, i)));
++end;
++
++definition
++  let R, e be set;
++  pred TrcHasExtensionDef: trc_has_extension(R, e) means
++    fol_value(R, e, trc_get(R, e)) &
++    trc_get(R, e) = tr_extension_code(trc_read_extension(trc_get(R, e)));
++end;
+diff --git a/tracer/translation.miz b/tracer/translation.miz
+index 454f6a8..24a1458 100644
+--- a/tracer/translation.miz
++++ b/tracer/translation.miz
+@@ -258,5 +258,6 @@ definition
+   let binding, B be set;
+   func TrcS0StampDef: trc_s0_stamp(I, E, S, V, binding, B) -> set equals
+-    fol_pair(I, fol_pair(E, fol_pair(S, fol_pair(V, fol_pair(binding, B)))));
++    fol_pair(I, fol_pair(E, fol_pair(tr_signature_code(S),
++      fol_pair(tr_vocabulary_code(V), fol_pair(binding, B)))));
+ end;
+
+@@ -297,5 +298,5 @@ definition
+     var u := fol_zero;
+     while u in count do
+-      signatures := trc_put(signatures, u, S);
++      signatures := trc_put(signatures, u, tr_signature_code(S));
+       contexts := trc_put(contexts, u, fol_pair(G, fol_zero));
+       const span := trc_left(trc_right(trc_get(I.nodes, u)));
+@@ -303,5 +304,5 @@ definition
+       u := trc_successor(u);
+     end;
+-    signatures := trc_put(signatures, count, S);
++    signatures := trc_put(signatures, count, tr_signature_code(S));
+     var O := fol_zero;
+     var Q := fol_zero;
+diff --git a/tracer/validation.miz b/tracer/validation.miz
+index bc24786..0824629 100644
+--- a/tracer/validation.miz
++++ b/tracer/validation.miz
+@@ -7,4 +7,5 @@ import formal.source.syntax, formal.source.environments, formal.source.types, fo
+ import formal.source.proof_obligations, formal.source.conditional_obligations;
+ import formal.validation;
++import .origin_codes;
+ import .values, .translation, .obligations;
+
+@@ -51,5 +52,5 @@ definition
+     (C.profile = fol_one & ex I being TvResolvedInput, S being FolSignature st
+       C.independent_input = I & C.reference.origins = I.origins &
+-      C.reference_output = fol_pair(I.origins, fol_pair(C.reference.rows,
++      C.reference_output = fol_pair(tr_origin_data_code(I.origins), fol_pair(C.reference.rows,
+         fol_pair(C.reference.closed_rows, C.reference.row_order))) &
+       tr_stage_signature(I.origins, I.origins.event_count, S) &
+@@ -58,5 +59,5 @@ definition
+       trc_resolved_rows(I.origins, I.vocabulary, I.registrations, I.positions, C.reference.rows) &
+       fol_subset(I.vocabulary.identities, C.reference.symbol_origins) &
+-      (for e being set, X being TrExtension st fol_value(I.origins.extensions, e, X) holds
++      (for e being set, X being TrExtension st fol_value(I.origins.extensions, e, tr_extension_code(X)) holds
+         fol_subset(X.vocabulary.identities, C.reference.symbol_origins) &
+         fol_value(C.reference.symbol_origins, X.declaration.symbol, X.declaration.identity)));
+@@ -130,7 +131,8 @@ definition
+       const I := C.independent_input as TvResolvedInput;
+       if not fol_subset(I.vocabulary.identities, R.symbol_origins) do return fol_zero; end;
++      if not trc_origin_tables(I.origins) do return fol_zero; end;
+       for e in trc_keys(I.origins.extensions) do
+-        if not trc_get(I.origins.extensions, e) is TrExtension do return fol_zero; end;
+-        const X := trc_get(I.origins.extensions, e) as TrExtension;
++        if not trc_has_extension(I.origins.extensions, e) do return fol_zero; end;
++        const X := trc_read_extension(trc_get(I.origins.extensions, e));
+         if not fol_subset(X.vocabulary.identities, R.symbol_origins) or
+           not fol_value(R.symbol_origins, X.declaration.symbol, X.declaration.identity) do return fol_zero; end;
+@@ -138,6 +140,9 @@ definition
+       const generated := trc_resolved_obligations(I.origins, I.vocabulary, I.registrations,
+         I.positions, I.enumerations, I.failed, authenticated);
+-      if generated <> lib_ok(C.reference_output) or C.reference_output <>
+-        fol_pair(R.origins, fol_pair(R.rows, fol_pair(R.closed_rows, R.row_order))) do return fol_zero; end;
++      :: Retain the typed identity in TvReferenceShapeDef independently
++      :: of matching projected codes in the complete resolved output.
++      if R.origins <> I.origins or generated <> lib_ok(C.reference_output) or
++        C.reference_output <> fol_pair(tr_origin_data_code(R.origins),
++          fol_pair(R.rows, fol_pair(R.closed_rows, R.row_order))) do return fol_zero; end;
+       return fol_one;
+     end;
+@@ -183,8 +188,9 @@ definition
+       return tv_result(tv_blocked, binding, fol_three);
+     end;
+-    if not trc_get(R.origins.signatures, R.origins.event_count) is FolSignature do
++    if not trc_origin_tables(R.origins) or
++      not trc_has_signature(R.origins.signatures, R.origins.event_count) do
+       return tv_result(tv_not_validated, binding, fol_zero);
+     end;
+-    const S := trc_get(R.origins.signatures, R.origins.event_count) as FolSignature;
++    const S := trc_read_signature(trc_get(R.origins.signatures, R.origins.event_count));
+     :: Different stages/signatures/identities need a sound model correspondence;
+     :: v1 implements identity only. Never infer it from spelling/formula bytes.
+@@ -193,5 +199,6 @@ definition
+     :: Complete P inventory must already be authenticated against actual export.
+     :: This exact-ID profile refuses splitting/merging/omitting/extra rows.
+-    if trc_keys(P.rows) <> U or not tv_bundle(S, R, U) or not tv_bundle(S, P, U) or
++    if not trc_origin_tables(P.origins) or trc_keys(P.rows) <> U or
++      not tv_bundle(S, R, U) or not tv_bundle(S, P, U) or
+       not tv_alignment(P, R, U) do return tv_result(tv_not_validated, binding, fol_one); end;
+     var basis := fol_zero;

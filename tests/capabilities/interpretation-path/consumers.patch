@@ -1,0 +1,68 @@
+--- a/formal/source/staged_origins.miz
++++ b/formal/source/staged_origins.miz
+@@ -3,2 +3,3 @@
+ import ..fol.syntax, ..fol.binding, ..fol.semantics;
++import ..fol.interpretation_path;
+ import .syntax as SrcSyntax, .environments, .types, .registrations, .definitions;
+@@ -199,3 +200,3 @@
+     ex n being set st fol_successor(F.event_count, n) & fol_graph(path, n) &
+-      fol_value(path, fol_zero, M) &
++      fol_interpretation_at(path, fol_zero, M) &
+       (for i being set st i in F.event_count holds
+@@ -203,3 +204,3 @@
+           fol_successor(i, j) & tr_stage_signature(F, i, S) & tr_stage_signature(F, j, N) &
+-          fol_value(path, i, H) & fol_value(path, j, J) &
++          fol_interpretation_at(path, i, H) & fol_interpretation_at(path, j, J) &
+           ((H = J & not ex X being TrExtension st fol_value(F.extensions, i, X)) or
+@@ -216,3 +217,3 @@
+       for S being FolSignature, M being FolInterpretation, C, g being set st
+-        tr_stage_signature(F, i, S) & fol_value(path, i, M) &
++        tr_stage_signature(F, i, S) & fol_interpretation_at(path, i, M) &
+         fol_value(F.contexts, i, fol_pair(G, C)) &
+--- a/formal/source/translation_lemmas.miz
++++ b/formal/source/translation_lemmas.miz
+@@ -2,2 +2,3 @@
+ import ..fol.syntax, ..fol.binding, ..fol.semantics;
++import ..fol.interpretation_path;
+ import .syntax as SrcSyntax, .environments, .types, .registrations, .definitions;
+@@ -135,3 +136,3 @@
+     fol_value(F.contexts, i, fol_pair(fol_zero, fol_zero)) &
+-    tr_stage_signature(F, i, S) & fol_value(path, i, M) & fol_interpretation(S, M) holds
++    tr_stage_signature(F, i, S) & fol_interpretation_at(path, i, M) & fol_interpretation(S, M) holds
+       fol_satisfies(S, M, fol_zero, fol_zero, fol_zero, fol_zero, p);
+@@ -177,3 +178,3 @@
+     fol_value(F.contexts, i, fol_pair(G, fol_zero)) & tr_stage_signature(F, i, S) &
+-    fol_value(path, i, M) & fol_assignment(M.domain, G, g) & fol_sentence(S, p) &
++    fol_interpretation_at(path, i, M) & fol_assignment(M.domain, G, g) & fol_sentence(S, p) &
+     tr_translation(I, E, R, S, V, G, T) & tr_source_meaning(I, E, R, S, M, V, G, H) &
+--- a/formal/soundness_lemmas.miz
++++ b/formal/soundness_lemmas.miz
+@@ -4,2 +4,3 @@
+ import .fol.syntax, .fol.semantics;
++import .fol.interpretation_path;
+ import .source.types, .source.definitions, .source.proof_obligations;
+@@ -32,3 +33,3 @@
+     fol_models(S, M, F.background) & tr_model_path(F, M, path) &
+-    tr_stage_signature(F, i, N) & fol_value(path, i, H) & tr_stage_background(F, i, B) holds
++    tr_stage_signature(F, i, N) & fol_interpretation_at(path, i, H) & tr_stage_background(F, i, B) holds
+       fol_models(N, H, B);
+@@ -44,3 +45,3 @@
+     fol_value(O, i, tr_row(G, A, p, K, origin)) &
+-    tr_stage_signature(F, i, N) & fol_value(path, i, H) &
++    tr_stage_signature(F, i, N) & fol_interpretation_at(path, i, H) &
+     fol_value(F.contexts, i, fol_pair(G, C)) & fol_satisfies_theory(N, H, G, g, C) &
+@@ -48,3 +49,3 @@
+       for T being FolSignature, V being FolInterpretation, E, h being set st
+-        tr_stage_signature(F, j, T) & fol_value(path, j, V) &
++        tr_stage_signature(F, j, T) & fol_interpretation_at(path, j, V) &
+         fol_value(F.contexts, j, fol_pair(J, E)) & fol_satisfies_theory(T, V, J, h, E) holds
+@@ -99,3 +100,3 @@
+     fol_models(S, M, F.background) & tr_model_path(F, M, path) &
+-    tr_stage_signature(F, i, N) & fol_value(path, i, H) &
++    tr_stage_signature(F, i, N) & fol_interpretation_at(path, i, H) &
+     tr_stage_background(F, i, B) & alg_reference_vcs(N, C, total_flag, c, D, Q) &
+@@ -112,3 +113,3 @@
+     fol_models(S, M, F.background) & tr_model_path(F, M, path) &
+-    tr_stage_signature(F, i, N) & fol_value(path, i, H) &
++    tr_stage_signature(F, i, N) & fol_interpretation_at(path, i, H) &
+     tr_stage_background(F, i, B) & alg_reference_vcs(N, C, total_flag, c, D, Q) &

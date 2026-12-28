@@ -1,0 +1,51 @@
+:: Local comparison fragment. Exact outer fields only. No stage admission.
+definition
+  let F be TrOriginData;
+  let c be set;
+  pred DhOriginCodeDef: dh_origin_code(F, c) means
+    c = fol_pair(fol_pair(fol_one, fol_two),
+      fol_pair(F.request_identity, fol_pair(F.event_count, fol_pair(F.signatures,
+        fol_pair(F.background, fol_pair(F.contexts, fol_pair(F.provenance,
+          fol_pair(F.premises, fol_pair(F.side_direct,
+            fol_pair(F.extensions, fol_zero))))))))));
+end;
+
+definition
+  let c be set;
+  let F be TrOriginData;
+  pred DhOriginDecodeDef: dh_origin_decode(c, F) means
+    ex r, n, s, b, g, p, w, d, x being set st
+      F = TrOriginData(request_identity: r, event_count: n, signatures: s,
+        background: b, contexts: g, provenance: p, premises: w, side_direct: d, extensions: x) &
+      dh_origin_code(F, c);
+end;
+
+definition
+  let F, H be TrOriginData;
+  let frames be set;
+  pred DhOriginFramesDef: dh_origin_frames(F, H, frames) means
+    ex c, h being set st dh_origin_code(F, c) & dh_origin_code(H, h) &
+      frames = src_seq2(c, h) & fol_graph(frames, fol_two);
+end;
+
+definition
+  let frames, i be set;
+  let F be TrOriginData;
+  pred DhOriginAtDef: dh_origin_at(frames, i, F) means
+    ex c being set st dh_origin_code(F, c) & fol_value(frames, i, c);
+end;
+
+definition
+  let F be TrOriginData;
+  let U, O, key be set;
+  pred DhRequestKeyDef: dh_request_key(F, U, O, key) means
+    ex c being set st dh_origin_code(F, c) & key = fol_pair(c, fol_pair(U, O));
+end;
+
+definition
+  let F be TrOriginData;
+  let O, Q, order, output be set;
+  pred DhResolvedOutputDef: dh_resolved_output(F, O, Q, order, output) means
+    ex c being set st dh_origin_code(F, c) &
+      output = fol_pair(c, fol_pair(O, fol_pair(Q, order)));
+end;

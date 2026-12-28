@@ -1,0 +1,108 @@
+diff --git a/formal/source/definitions.miz b/formal/source/definitions.miz
+index 17d960a..0c7d423 100644
+--- a/formal/source/definitions.miz
++++ b/formal/source/definitions.miz
+@@ -21,6 +21,16 @@ definition
+   end;
+ end;
+
++:: Snapshot component only. Membership and availability retain typed D.
++definition
++  let D be DefDeclaration;
++  func DefDeclarationCodeDef: def_declaration_code(D) -> set equals
++    fol_pair(fol_pair(fol_zero, fol_two),
++      fol_pair(D.identity, fol_pair(D.kind, fol_pair(D.symbol,
++        fol_pair(D.parameter_type, fol_pair(D.assumption, fol_pair(D.result_type,
++          fol_pair(D.body, fol_pair(D.coherence_request, fol_zero)))))))));
++end;
++
+ :: Kinds: 0 predicate means, 1 functor means, 2 functor equals, 3 mode is.
+ :: Free IDs: 0 parameter x; 1 result y; 2 second result z.
+ definition
+diff --git a/formal/source/staged_origins.miz b/formal/source/staged_origins.miz
+index 0cb926c..85f7433 100644
+--- a/formal/source/staged_origins.miz
++++ b/formal/source/staged_origins.miz
+@@ -76,6 +76,34 @@ definition
+         fol_pair(kind, fol_pair(owner, slot))));
+ end;
+
++:: Fixed owner tags. Each spine follows the declared field order.
++:: These codes recover projections. Full typed injectivity remains open.
++definition
++  let S be FolSignature;
++  func TrSignatureCodeDef: tr_signature_code(S) -> set equals
++    fol_pair(fol_pair(fol_zero, fol_zero),
++      fol_pair(S.functions, fol_pair(S.predicates,
++        fol_pair(S.function_arities, fol_pair(S.predicate_arities, fol_zero)))));
++end;
++
++definition
++  let V be TypVocabulary;
++  func TrVocabularyCodeDef: tr_vocabulary_code(V) -> set equals
++    fol_pair(fol_pair(fol_zero, fol_one),
++      fol_pair(V.object_symbol, fol_pair(V.set_symbol,
++        fol_pair(V.attribute_symbols, fol_pair(V.attribute_bases,
++          fol_pair(V.identities, fol_zero))))));
++end;
++
++definition
++  let L be TrDeclarationSite;
++  func TrDeclarationSiteCodeDef: tr_declaration_site_code(L) -> set equals
++    fol_pair(fol_pair(fol_zero, fol_three),
++      fol_pair(L.declaration_event, fol_pair(L.extension_event,
++        fol_pair(L.visible_inputs, fol_pair(L.declaration_positions,
++          fol_pair(L.source_origin, fol_zero))))));
++end;
++
+ :: Full snapshot/old signature, not only a symbol name or matching goal AST.
+ definition
+   let S be FolSignature;
+@@ -83,7 +111,8 @@ definition
+   let D be DefDeclaration;
+   let L be TrDeclarationSite;
+   func TrDeclarationStampDef: tr_declaration_stamp(S, V, D, L) -> set equals
+-    fol_pair(S, fol_pair(V, fol_pair(D, L)));
++    fol_pair(tr_signature_code(S), fol_pair(tr_vocabulary_code(V),
++      fol_pair(def_declaration_code(D), tr_declaration_site_code(L))));
+ end;
+
+ definition
+@@ -91,6 +120,37 @@ definition
+   func TrStaticStampDef: tr_static_stamp(stamp, direct) -> set equals fol_pair(stamp, direct);
+ end;
+
++:: Further layouts only. No graph, path or request changes here.
++definition
++  let X be TrExtension;
++  func TrExtensionCodeDef: tr_extension_code(X) -> set equals
++    fol_pair(fol_pair(fol_one, fol_zero),
++      fol_pair(def_declaration_code(X.declaration),
++        fol_pair(tr_vocabulary_code(X.vocabulary),
++          fol_pair(tr_declaration_site_code(X.location),
++            fol_pair(X.goals, fol_pair(X.goal_ids, fol_pair(X.static_receipts,
++              fol_pair(X.static_direct, fol_pair(X.edge_support,
++                fol_pair(X.axiom, fol_zero))))))))));
++end;
++
++definition
++  let M be FolInterpretation;
++  func TrInterpretationCodeDef: tr_interpretation_code(M) -> set equals
++    fol_pair(fol_pair(fol_one, fol_one),
++      fol_pair(M.domain, fol_pair(M.function_values,
++        fol_pair(M.predicate_values, fol_zero))));
++end;
++
++definition
++  let F be TrOriginData;
++  func TrOriginDataCodeDef: tr_origin_data_code(F) -> set equals
++    fol_pair(fol_pair(fol_one, fol_two),
++      fol_pair(F.request_identity, fol_pair(F.event_count, fol_pair(F.signatures,
++        fol_pair(F.background, fol_pair(F.contexts, fol_pair(F.provenance,
++          fol_pair(F.premises, fol_pair(F.side_direct,
++            fol_pair(F.extensions, fol_zero))))))))));
++end;
++
+ :: Every stage depends on precisely the supports of ALL prior extensions.
+ :: This deliberate whole-stage policy includes unused earlier definitions;
+ :: minimal symbol slicing is not part of this fragment.
