@@ -1,0 +1,89 @@
+:: SRC-06/v1, #39. Inside a single introduction witness.
+:: Insert after the three private definitions listed in support_event.md.
+theorem TrStaticSupportEvent:
+  for O, U, failed, static_keys, K, intro, param, result, mode_keys, stat being set holds
+  for F being TrOriginData holds
+  for L being TrDeclarationSite holds
+  for d being set st
+    tr_support(O, static_keys, stat) & d in static_keys &
+    fol_graph(O, U) & fol_subset(U, F.event_count) & fol_graph(F.side_direct, U)
+  holds (d in K iff d in intro or d in param or d in result or d in mode_keys or d in stat) implies
+    (for i being set st i in U holds not i in failed) &
+    (for k being set st k in stat holds k in L.declaration_event) &
+    (for k being set st k in static_keys holds
+      fol_value(F.contexts, k, fol_pair(fol_zero, fol_zero))) &
+    (for k being set st k in K holds k in L.extension_event)
+  implies
+    d in U & not d in failed & d in F.event_count &
+    d in stat & d in L.declaration_event & d in K & d in L.extension_event &
+    fol_value(F.contexts, d, fol_pair(fol_zero, fol_zero)) &
+    (ex G, A, p, deps, origin being set st fol_value(O, d, tr_row(G, A, p, deps, origin))) &
+    (ex direct being set st fol_value(F.side_direct, d, direct) &
+      (for other being set st fol_value(F.side_direct, d, other) holds other = direct))
+proof
+  let O, U, failed, static_keys, K, intro, param, result, mode_keys, stat be set;
+  Event: (for contexts, side_direct, count, declaration, extension, d being set st
+    tr_support(O, static_keys, stat) & d in static_keys &
+    fol_graph(O, U) & fol_subset(U, count) & fol_graph(side_direct, U)
+  holds (d in K iff d in intro or d in param or d in result or d in mode_keys or d in stat) implies
+    (for i being set st i in U holds not i in failed) &
+    (for k being set st k in stat holds k in declaration) &
+    (for k being set st k in static_keys holds
+      fol_value(contexts, k, fol_pair(fol_zero, fol_zero))) &
+    (for k being set st k in K holds k in extension)
+  implies
+    d in U & not d in failed & d in count &
+    d in stat & d in declaration & d in K & d in extension &
+    fol_value(contexts, d, fol_pair(fol_zero, fol_zero)) &
+    (ex G, A, p, deps, origin being set st fol_value(O, d, tr_row(G, A, p, deps, origin))) &
+    (ex direct being set st fol_value(side_direct, d, direct) &
+      (for other being set st fol_value(side_direct, d, other) holds other = direct)))
+  proof
+    let contexts, side_direct, count, declaration, extension, d be set;
+    assume Data: tr_support(O, static_keys, stat) & d in static_keys &
+      fol_graph(O, U) & fol_subset(U, count) & fol_graph(side_direct, U);
+    assume Union: (d in K iff d in intro or d in param or d in result or d in mode_keys or d in stat);
+    Row: (ex G, A, p, deps, origin being set st fol_value(O, d, tr_row(G, A, p, deps, origin)))
+    proof
+      thus thesis by Data, TrSupportDef;
+    end;
+    Shape: (ex T being set st T = O & T = lib_rows(O, U))
+    proof
+      take O;
+      thus thesis by Data, FolGraphDef, LibRowsDef;
+    end;
+    Stored: (ex r being set st lib_code(d, r) in lib_rows(O, U))
+    proof
+      thus thesis by Row, Shape, FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    Key: (d in U)
+    proof
+      thus thesis by Stored, LibRowsDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    Read: (ex direct being set st fol_value(side_direct, d, direct) &
+      (for other being set st fol_value(side_direct, d, other) holds other = direct))
+    proof
+      thus thesis by Key, Data, FolGraphDef, FolValueDef;
+    end;
+    Direct: (d in static_keys)
+    proof
+      thus thesis by Data;
+    end;
+    Exact: (d in stat iff d in static_keys or
+      ex i, G, A, p, deps, origin being set st i in static_keys &
+        fol_value(O, i, tr_row(G, A, p, deps, origin)) & d in deps)
+    proof
+      thus thesis by Data, TrSupportDef;
+    end;
+    Static: (d in stat)
+    proof
+      thus thesis by Direct, Exact;
+    end;
+    Edge: (d in K)
+    proof
+      thus thesis by Static, Union;
+    end;
+    thus thesis by Data, Key, Row, Read, Static, Edge, FolSubsetDef;
+  end;
+  thus thesis by Event;
+end;
