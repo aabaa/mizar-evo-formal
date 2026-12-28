@@ -1,0 +1,100 @@
+:: TR-05/v1, #56. Comparison fragment after PlanGraphLookup and TvRowCoordinates.
+:: S is the shared side_direct table. The two reads at i need not name the
+:: same value syntactically. The reference contribution at d is independent
+:: of the pair selected by the basis at d.
+theorem TvReflectSupportRow:
+  for S, U, i, D, E, P, R, K, d, k, J, B, q, M, u, G, A, p, H, r, L, o being set st
+    fol_graph(S, U) & fol_value(S, i, E) & fol_value(S, i, D)
+  holds tr_support(P, D, K) & d in E & k in M implies
+    (fol_graph(R, U) & fol_value(R, d, tr_row(J, B, q, M, u)) implies
+    (fol_value(P, d, tr_row(G, A, p, L, o)) &
+    fol_value(R, d, tr_row(G, H, r, L, o)) implies
+      E = D & d in U & J = G & M = L & u = o & k in K))
+proof
+  let S, U, i, D, E, P, R, K, d, k, J, B, q, M, u, G, A, p, H, r, L, o be set;
+  assume Side: fol_graph(S, U) & fol_value(S, i, E) & fol_value(S, i, D);
+  assume Contribution: tr_support(P, D, K) & d in E & k in M;
+  assume Source: fol_graph(R, U) & fol_value(R, d, tr_row(J, B, q, M, u));
+  assume Basis: fol_value(P, d, tr_row(G, A, p, L, o)) &
+    fol_value(R, d, tr_row(G, H, r, L, o));
+  SideLookup: (fol_graph(S, U) implies
+    (fol_value(S, i, E) implies i in U) &
+    ((fol_value(S, i, E) & fol_value(S, i, D)) implies E = D))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Direct: (E = D)
+  proof
+    thus thesis by Side, SideLookup;
+  end;
+  RowLookup: (fol_graph(R, U) implies
+    (fol_value(R, d, tr_row(J, B, q, M, u)) implies d in U) &
+    ((fol_value(R, d, tr_row(J, B, q, M, u)) &
+      fol_value(R, d, tr_row(G, H, r, L, o))) implies
+        tr_row(J, B, q, M, u) = tr_row(G, H, r, L, o)))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  AtKey: (d in U & tr_row(J, B, q, M, u) = tr_row(G, H, r, L, o))
+  proof
+    thus thesis by Source, Basis, RowLookup;
+  end;
+  Decode: (tr_row(J, B, q, M, u) = tr_row(G, H, r, L, o) implies
+    J = G & B = H & q = r & M = L & u = o)
+  proof
+    thus thesis by TvRowCoordinates;
+  end;
+  Same: (tr_row(J, B, q, M, u) = tr_row(G, H, r, L, o))
+  proof
+    thus thesis by AtKey;
+  end;
+  Fields: (J = G & M = L & u = o)
+  proof
+    thus thesis by Same, Decode;
+  end;
+  ReadKey: (ex X being set st X = D & d in X)
+  proof
+    take E;
+    thus thesis by Direct, Contribution;
+  end;
+  Key: (d in D)
+  proof
+    thus thesis by ReadKey;
+  end;
+  Dependencies: (M = L)
+  proof
+    thus thesis by Fields;
+  end;
+  ReadMember: (ex X being set st X = L & k in X)
+  proof
+    take M;
+    thus thesis by Dependencies, Contribution;
+  end;
+  Member: (k in L)
+  proof
+    thus thesis by ReadMember;
+  end;
+  Dependency: (ex e, C, F, t, N, v being set st e in D &
+    fol_value(P, e, tr_row(C, F, t, N, v)) & k in N)
+  proof
+    take d, G, A, p, L, o;
+    thus thesis by Key, Basis, Member;
+  end;
+  Recorded: (tv_row_dependency(P, D, k))
+  proof
+    thus thesis by Dependency, TvRowDependencyDef;
+  end;
+  Exact: (k in K iff k in D or tv_row_dependency(P, D, k))
+  proof
+    thus thesis by Contribution, TrSupportDef, TvRowDependencyDef;
+  end;
+  Reflected: (k in K)
+  proof
+    thus thesis by Exact, Recorded;
+  end;
+  Covered: (d in U)
+  proof
+    thus thesis by AtKey;
+  end;
+  thus thesis by Direct, Covered, Fields, Reflected;
+end;
