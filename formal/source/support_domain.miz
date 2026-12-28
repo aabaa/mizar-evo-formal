@@ -1,0 +1,33 @@
+:: SRC-06/v1. Comparison fragment after the three private definitions
+:: identified in support_domain.md. No graph lookup theorem is assumed.
+theorem TrSupportDomain:
+  for O, D, K being set st tr_support(O, D, K) holds
+    for d being set st d in D holds
+      (ex G, A, p, L, origin being set st fol_value(O, d, tr_row(G, A, p, L, origin))) &
+      (for U being set st fol_graph(O, U) holds d in U)
+proof
+  let O, D, K be set;
+  assume Support: tr_support(O, D, K);
+  let d be set;
+  assume Key: d in D;
+  Row: (ex G, A, p, L, origin being set st fol_value(O, d, tr_row(G, A, p, L, origin)))
+  proof
+    thus thesis by Support, Key, TrSupportDef;
+  end;
+  Domain: (for U being set st fol_graph(O, U) holds d in U)
+  proof
+    let U be set;
+    assume Graph: fol_graph(O, U);
+    Shape: (ex T being set st T = O & T = lib_rows(O, U))
+    proof
+      take O;
+      thus thesis by Graph, FolGraphDef, LibRowsDef;
+    end;
+    Stored: (ex r being set st lib_code(d, r) in lib_rows(O, U))
+    proof
+      thus thesis by Row, Shape, FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    thus thesis by Stored, LibRowsDef, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  thus thesis by Row, Domain;
+end;
