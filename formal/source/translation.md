@@ -189,6 +189,98 @@ supplies no definition or proof evidence. A separate typing obligation remains
 in [the declaration stamp](staged_origins.miz#L80-L87), where `fol_pair(D, L)`
 passes two Structures to [set parameters](../fol/syntax.miz#L24-L27).
 
+### Declaration stamp proposal for SRC-06/v1
+
+**Design only, pending specialist review.** At #350
+`fd43b57bd2edc065faa20dad4195af9913a0a914`, tree
+`7d96ccfc7aeb5928e2da1993c9539f02b1857c87`,
+[line 86](staged_origins.miz#L79-L92) passes **four** Structures to three
+set-only pairs, including `V` and `S` at the outer levels. **No existing
+encoding found.** [Pinned §§5.5, 5.7–8][structures] give selectors and
+exact-instance extensionality. These laws and [TG sethood](../../docs/migration-assurance.md#tg-sethood-and-static-typing)
+supply no static conversion. [LIB-02](../lib02-row-view-migration.md) starts
+with a set-coded row. [`lib_code`](../foundation/collection_lemmas.miz#L115-L143)
+is a private object-pair helper. Typed identity alone cannot fill the
+set-valued owner and receipt slots.
+
+**Proposed mathematical representation.** Keep four typed inputs. Write
+`P` for `fol_pair`. For each resolved nominal owner T below, use a distinct
+fixed set tag bound to that declaration and schema, independent of aliases.
+Encode its ordered selector values as `E_T(x) = P(tag_T,P(x₁,…P(xₙ,∅)…))`.
+Keep the grouping `σ = P(E_S(S),P(E_V(V),P(E_D(D),E_L(L))))`, with
+subscripts abbreviating the owners. All 22 fields already return sets.
+
+| Owner | Fields in declaration order |
+| --- | --- |
+| S · [FolSignature](../fol/syntax.miz#L253-L258) | functions, predicates, function_arities, predicate_arities |
+| V · [TypVocabulary](types.miz#L37-L43) | object_symbol, set_symbol, attribute_symbols, attribute_bases, identities |
+| D · [DefDeclaration](definitions.miz#L12-L21) | identity, kind, symbol, parameter_type, assumption, result_type, body, coherence_request |
+| L · [TrDeclarationSite](staged_origins.miz#L11-L17) | declaration_event, extension_event, visible_inputs, declaration_positions, source_origin |
+
+**The specialist decision hinges on identity.** Prove constructor and
+selector guards, totality, uniqueness and distinct tags. Pair injectivity
+would recover owners and all fields.
+Separately prove that their agreement is equivalent to original typed equality
+over the entire existing domain. If descendants can share these projections
+without being equal, this design fails. Neither flattening nor an extra
+exactness premise is admissible. Require both round trips on values and
+canonical codes, refusal of wrong tags, lengths or tails, and preservation
+and reflection of all checks below. A changed field may still encode but
+must defeat reuse of the old receipt. No byte compatibility is assumed.
+
+#### Nine direct uses of the stamp
+
+| Sites in the fixed tree | Required agreement |
+| --- | --- |
+| [conditional_obligations:126](conditional_obligations.miz#L114-L130), [tracer/obligations:193](../../tracer/obligations.miz#L172-L224) | Check and construct the same [owned origin](staged_origins.miz#L70-L77) `P(request_identity,P(raw_i,P(1,P(σ,goal_kind))))` for each goal ID. Registration kind 0 uses its own set pair. |
+| [conditional_obligations:175](conditional_obligations.miz#L167-L192), [tracer/definitions:33](../../tracer/definitions.miz#L19-L45) | Require `P(σ,static_keys)` in J, using direct keys before support closure, even for zero goals. |
+| [translation_lemmas:124](translation_lemmas.miz#L115-L127), [soundness_lemmas:68,85](../soundness_lemmas.miz#L57-L89) | Staged sufficiency and composition (statement and A1) require the same key in `authenticated_static`, using H at e and X's vocabulary, declaration, location and static_direct. Membership alone authenticates nothing. |
+| [tests/tracer/translation:260](../../tests/tracer/translation.miz#L260), [validation:261](../../tests/tracer/validation.miz#L261) | Fixture receipts with empty direct keys. |
+
+In [conditional_obligations](conditional_obligations.miz#L114-L222), rows
+feed candidate (143), then introduction (179), required for use (205) and
+every staged edge (221). Preserve S at declaration d, each goal d ≤ i < e
+and extension e, with N at its successor. Freeze provenance, visibility and
+positions at d. Preserve empty contexts at d, goal rows and direct static
+keys. Parameter, result, mode-RHS and static supports precede d and their
+union is each goal's side-direct set. Full K precedes e. [Later use](../../tracer/definitions.miz#L58-L68)
+requires e < site, visibility and the identical installed edge. Preserve
+[guarded goals, introduction truth and reducts](staged_origins.miz#L193-L209)
+independently of receipt identity. [Resolved replay](../../tracer/validation.miz#L128-L142)
+compares the full output. [Alignment and basis](../validation.miz#L133-L185)
+retain origins and support.
+
+#### Separate set arguments and verification boundary
+
+[FolValueDef](../fol/syntax.miz#L213-L228) requires sets for both key and
+value. Changing σ alone leaves these obligations open.
+
+| Scope | Structure arguments in the originals |
+| --- | --- |
+| Introduction itself | Rows require the origin ledger. [staged_origins](staged_origins.miz#L54-L156) reads signature S at 59 and extension X for stage support and premise origin at 103,122. Reuse the S code and separately encode [all nine X fields](staged_origins.miz#L20-L32), nesting D,V,L. Prove exact graph lookup both ways, including that no required edge disappears through failed decoding. |
+| Use and schedule | X also at conditional_obligations 206,218, staged_origins 169,180,205,206, translation_lemmas 121 and soundness_lemmas 65,82. |
+| Semantics and authentication | FolInterpretation path values at staged_origins 200,204 (twice),217, translation_lemmas 136,178 and soundness_lemmas 33,45,49,100,113. Request pairs take TrOriginData at translation_lemmas 118 and soundness_lemmas 61,78. |
+| Separate SRC-04 availability | [definitions:270](definitions.miz#L253-L271) uses D as a lookup key, also [definition_lemmas:88](definition_lemmas.miz#L86-L89) and [example pairs:268,272](definition_examples.miz#L267-L272). Left membership operands such as `D in visible` at conditional_obligations 204 and typed equalities at 207 are different from set-only arguments. |
+| Resolved transport | tracer/obligations 88 pairs F and V, 126,224 pair F, 101 reads X. tracer/validation 53,141 pair origins and 60 reads X. The `is/as` reads in obligations 41–42,57–58,141–142,156–157,173–180,220–221 and validation 133–134,185–188 still need exact decoding. Missing or ambiguous [lookup](../../tracer/values.miz#L37-L45) cannot supply a witness. |
+| Shared tables | Signature writes in tracer/translation 299,305 and extension reads in tracer/algorithm_vcs 50–51 also depend on the table representation. See [example signatures](translation_examples.miz#L135-L136) and tests/tracer fixtures in translation 165,213–214,220,236–237, validation 269,272,299, validation_fixtures 39,121,131, refinement 74 and algorithm_fixtures 28. |
+
+The [open boundary](translation_lemmas.miz#L139-L145) assumes introduction
+and reaches σ through it. [TrSupportDef](proof_obligations.miz#L64-L74)
+binds only sets. The reported Core #300 match (three formulas, 251 nodes) establishes
+no declaration admission or proof. Ordinary replay still needs the original
+binder-to-argument mapping and typed Structure functors. An explicit code
+would change the definition and require separate review and linked checking.
+It gives no verification credit to #350 or the #351 hand derivation.
+
+Static inventory only. `git show fd43b57:formal/source/staged_origins.miz | sha256sum`
+returned `f99ab7cbdeec18d325a81f3294b16ac36e9db2fa2f1a08eb7729f579ed6b1966`.
+`git grep -nF 'tr_declaration_stamp' fd43b57 -- '*.miz' | tee /dev/stderr | sha256sum`
+returned `4fdbbcfe1bcb3598ce4d3419a3ee24fd5bb4b0863461ce889b60eaea87596f66`
+for ten lines including the definition. All pipeline stages exited 0.
+No test, processor, solver or proof run.
+
+[structures]: https://github.com/aabaa/mizar-evo/blob/22d63fd0673b9b00e589ef4c363f67ca350277ec/doc/spec/en/05.structures.md
+
 ### Sufficiency target and comparison interface
 
 `TrStagedObligationsSuffice` in [translation_lemmas.miz](translation_lemmas.miz) now states the **full conditional staged sufficiency target in Mizar-evo**:
