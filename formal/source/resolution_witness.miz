@@ -1,0 +1,44 @@
+:: SRC-02/v2. Isolated comparison, see resolution_witness.md.
+:: Pin 22d63fd0673b9b00e589ef4c363f67ca350277ec, sections 9.9, 14.7 and 16.3.
+import ..fol.syntax, .syntax as SrcSyntax, .environments;
+
+:: Both complete right sides of EnvResolutionDef. Neither domain escapes.
+theorem ResolutionRowGuards:
+  for I being SrcInput holds
+  for E being SrcEnvironment holds
+  for R, T, k, a, b being set st
+    ((src_s0_input(I)) & (env_environment(E)) & I.environment = E.syntax_environment &
+     (env_declarations(I)) &
+     (ex U being set st (fol_finite(U)) &
+       (for u being set holds (u in U iff ex role being set st (env_reference(I.nodes, u, role)))) &
+       (fol_graph(R, U)) &
+       (for u, d being set st (fol_value(R, u, d)) holds (env_selected(I, E, u, d))))) &
+    ((src_s0_input(I)) & (env_environment(E)) & I.environment = E.syntax_environment &
+     (env_declarations(I)) &
+     (ex V being set st (fol_finite(V)) &
+       (for u being set holds (u in V iff ex role being set st (env_reference(I.nodes, u, role)))) &
+       (fol_graph(T, V)) &
+       (for u, d being set st (fol_value(T, u, d)) holds (env_selected(I, E, u, d)))))
+  holds
+    (fol_value(R, k, a) implies env_selected(I, E, k, a)) &
+    (fol_value(T, k, b) implies env_selected(I, E, k, b))
+  by FolValueDef;
+
+:: Inside one choice of domain. The row and the implication share d.
+theorem ResolutionDomainRow:
+  for I being SrcInput holds
+  for E being SrcEnvironment holds
+  for R, U being set st
+    (src_s0_input(I)) & (env_environment(E)) & I.environment = E.syntax_environment &
+    (env_declarations(I)) &
+    ((fol_finite(U)) &
+     (for u being set holds (u in U iff ex role being set st (env_reference(I.nodes, u, role)))) &
+     (fol_graph(R, U)) &
+     (for u, d being set st (fol_value(R, u, d)) holds (env_selected(I, E, u, d))))
+  holds for k being set st k in U holds
+    ex d being set st
+      fol_value(R, k, d) &
+      (fol_value(R, k, d) implies env_selected(I, E, k, d)) &
+      (k in U iff ex role being set st env_reference(I.nodes, k, role)) &
+      (for y, z being set st fol_value(R, k, y) & fol_value(R, k, z) holds y = z)
+  by FolGraphDef, FolValueDef;
