@@ -1,0 +1,25 @@
+:: SRC-06/v1, #39. Direct keys are retained even when their rows
+:: have no prerequisites. See support_direct.md for comparison scope.
+import ..fol.syntax, .proof_obligations;
+
+theorem TrSupportDirect:
+  for O, D, K being set st tr_support(O, D, K) holds
+    for d being set st d in D holds d in K
+proof
+  let O, D, K be set;
+  assume Support: tr_support(O, D, K);
+  let d be set;
+  assume Key: d in D;
+  Exact: (d in K iff d in D or
+    ex i, G, A, p, L, origin being set st i in D &
+      fol_value(O, i, tr_row(G, A, p, L, origin)) & d in L)
+  proof
+    thus thesis by Support, TrSupportDef;
+  end;
+  Retained: (ex k being set st k = d & k in K)
+  proof
+    take d;
+    thus thesis by Key, Exact;
+  end;
+  thus thesis by Retained;
+end;
