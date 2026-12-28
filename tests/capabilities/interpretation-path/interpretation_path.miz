@@ -1,0 +1,41 @@
+:: Isolated FOL-03/v1 candidate for formal/fol/interpretation_path.miz.
+:: The fields are arbitrary sets. Model validity still needs fol_interpretation.
+import .syntax, .semantics;
+import ..foundation.collections;
+
+definition
+  let M be FolInterpretation;
+  let c be set;
+  pred FolInterpretationCodeDef: fol_interpretation_code(M, c) means
+    c = fol_pair(fol_pair(fol_one, fol_one),
+      fol_pair(M.domain, fol_pair(M.function_values,
+        fol_pair(M.predicate_values, fol_zero))));
+end;
+
+:: Rebuild the declared aggregate. This does not establish that an arbitrary
+:: typed input equals the aggregate of its projections.
+definition
+  let c be set;
+  let M be FolInterpretation;
+  pred FolInterpretationDecodeDef: fol_interpretation_decode(c, M) means
+    ex D, F, P being set st
+      M = FolInterpretation(domain: D, function_values: F, predicate_values: P) &
+      fol_interpretation_code(M, c);
+end;
+
+:: Start with the empty prefix at n = fol_zero. Append at each new boundary.
+definition
+  let prefix, n be set;
+  let M be FolInterpretation;
+  let path be set;
+  pred FolInterpretationAppendDef: fol_interpretation_append(prefix, n, M, path) means
+    ex c being set st fol_interpretation_code(M, c) & lib_append(prefix, n, c, path);
+end;
+
+:: Match the very same bound M. No choice of a representative on lookup.
+definition
+  let path, i be set;
+  let M be FolInterpretation;
+  pred FolInterpretationAtDef: fol_interpretation_at(path, i, M) means
+    ex c being set st fol_interpretation_code(M, c) & fol_value(path, i, c);
+end;

@@ -1,0 +1,307 @@
+#39 DH isolated author observations on c55f93bc8db0ac70fe49461a0ae3875a5862b54f
+Git 2.43.0, Python 3.12.3. Paths below describe this run only.
+w=/tmp/dh-extension.JhG7FJm2
+d=tests/capabilities/extension-origin
+
+Read-only discovery misses, before selecting the pinned checkout
+head -c 500 /data/project/run-targets/dot-252-b909a5fa.epQhLnvA/debug/cargo-mizar.d
+exit 1
+head: cannot open '/data/project/run-targets/dot-252-b909a5fa.epQhLnvA/debug/cargo-mizar.d' for reading: No such file or directory
+git -C /home/nakasho/mizar-evo rev-parse b909a5f 22d63fd:doc/spec/en
+exit 128
+fatal: ambiguous argument 'b909a5f': unknown revision or path not in the working tree.
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'
+b909a5f
+A glob for tracer/*lemmas.miz had no matches. The relevant files live in formal/.
+No verifier input was submitted during discovery.
+
+From repository root, each static command below used
+> "$w/<step>.out" 2> "$w/<step>.err"
+All static commands exited 0, empty stderr. SHA-256 of empty bytes
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+
+bash "$w/base.sh"
+set -eu
+test "$(git rev-parse HEAD)" = c55f93bc8db0ac70fe49461a0ae3875a5862b54f
+git diff --exit-code fd43b57bd2edc065faa20dad4195af9913a0a914 -- '*.miz'
+sha256sum formal/source/structure-set.tsv
+bin=/data/project/run-targets/dot-252-b909a5fa.epQhLnvA/debug/cargo-mizar
+echo "d4f752059d3ae98b2dff32e336921e0898db7e2ed8a49cb0fcd8860c8b4df03d  $bin" | sha256sum -c -
+readelf -n "$bin" | grep -F 'Build ID: 70ab2d00e6d30c48ab3fd6327c20e947309faa63'
+c=/home/nakasho/dot-mizar-comparison-named-fields-fixed-source-final.3dydu67d/repo
+git -C "$c" rev-parse '34c594cdc^{tree}'
+git -C "$c" show 34c594cdc:crates/mizar-checker/src/source_sequent.rs | sha256sum
+git -C /home/nakasho/mizar-evo rev-parse 22d63fd:doc/spec/en
+git ls-files '*.miz' | wc -l
+902df498e6994841d551d02badaf60312cb8755002e20f7f1d07c5bdae59c82c  formal/source/structure-set.tsv
+/data/project/run-targets/dot-252-b909a5fa.epQhLnvA/debug/cargo-mizar: OK
+    Build ID: 70ab2d00e6d30c48ab3fd6327c20e947309faa63
+44340024bf08b11641e3910adcd7c2e1be615690
+e45719b904b218d468e8e9f2c3f53bd9c5bc06f21fc57f94eee3a4be13cdaf19  -
+f0f69cd0c10b9e5506a8ab85a8e58b53eb71be38
+200
+
+Exact isolated diff and static inputs. The delivered candidate.patch is the
+complete delta. Its a/ paths are #350 files. The only new path is
+b/tracer/origin_codes.miz. Work directories a and b contained only patch
+paths on the respective sides. Git diff --no-index returns 1 for differences.
+
+bash "$w/patch.sh"
+set -eu
+cd "$(dirname "$0")"
+git diff --no-index --no-prefix -U2 a b > raw.diff || test "$?" = 1
+sed -e 's@^diff --git b/tracer/origin_codes@diff --git a/tracer/origin_codes@' -e 's/^ $//' raw.diff > candidate.patch
+cp -r a scratch
+cd scratch
+git apply --check --whitespace=error ../candidate.patch
+git apply --whitespace=error ../candidate.patch
+diff -r ../b .
+git apply -R --whitespace=error ../candidate.patch
+diff -r ../a .
+cd ..
+git apply --numstat candidate.patch
+sha256sum candidate.patch
+4	4	formal/soundness_lemmas.miz
+2	2	formal/source/conditional_obligations.miz
+2	2	formal/source/definition_examples.miz
+1	1	formal/source/definition_lemmas.miz
+11	1	formal/source/definitions.miz
+60	8	formal/source/staged_origins.miz
+5	2	formal/source/translation_examples.miz
+2	2	formal/source/translation_lemmas.miz
+1	1	tests/tracer/algorithm_fixtures.miz
+2	1	tests/tracer/refinement.miz
+12	8	tests/tracer/translation.miz
+14	5	tests/tracer/validation.miz
+5	3	tests/tracer/validation_fixtures.miz
+4	2	tracer/algorithm_vcs.miz
+24	22	tracer/obligations.miz
+115	0	tracer/origin_codes.miz
+4	3	tracer/translation.miz
+16	9	tracer/validation.miz
+21ac23a2cc323ba6360e019ddc83c507083261c5266b50dd3122dcc8ae54d330  candidate.patch
+
+python3 -I "$d/check.py"
+See the static.txt display note below for stdout, including all source and result file hashes.
+The first digest column is the unmodified #350 input, the second the
+candidate after git apply. A dash marks the new module.
+
+python3 -I "$w/cross.py"
+Read-only comparison with the isolated stamp draft. No sibling tests run.
+The two peer source hashes below bind that observation. Coordinates are
+candidate UTF-8 byte ranges [start,end) and candidate lines respectively.
+from pathlib import Path
+import re, hashlib
+w=Path(__file__).parent
+peer=Path('/tmp/dh-stamp.iDNP5tFk/candidate/formal/source')
+p=Path('tests/capabilities/extension-origin')
+for name in ('definitions','staged_origins'):
+    path=name+'.miz'
+    current=(w/'b/formal/source'/path).read_bytes()
+    other=(peer/path).read_bytes()
+    print('peer',name,hashlib.sha256(other).hexdigest())
+    for m in re.finditer(rb'definition\n(?:  let .*?\n)+  func (\w+(?:Code|DeclarationStamp)Def): [^;]+;\nend;',current):
+        assert other.count(m[0])==1
+        print(name,m[1].decode(),m.start(),m.end(),hashlib.sha256(m[0]).hexdigest())
+rhs=current.split(b'tr_origin_data_code(F) -> set equals\n    ')[1].split(b';')[0]
+local=(p/'origin_rows.miz').read_bytes()
+assert local.count(b'c = '+rhs+b';')==1
+assert (w/'frames/src/origin_rows.miz').read_bytes().endswith(local)
+print('origin code RHS',len(rhs),hashlib.sha256(rhs).hexdigest())
+for x,y in [('extensions','extension'),('signatures','signature')]:
+    reads=0
+    for file in sorted((w/'b').rglob('*.miz')):
+        src=file.read_text()
+        for match in re.finditer(r'trc_get\((\w+(?:\.origins)?\.'+x+r', (?:trc_successor\(e\)|[\w.]+))\)',src):
+            arg=match[1]
+            prefix=src[:match.start()]
+            assert prefix.endswith('trc_read_'+y+'(')
+            assert 'trc_has_'+y+'('+arg+')' in prefix.split('  algorithm ')[-1]
+            assert 'trc_origin_tables('+arg.split('.'+x)[0]+')' in prefix.split('  algorithm ')[-1]
+            reads+=1
+            print(file.relative_to(w/'b'),len(prefix.splitlines()),arg)
+    print(x,reads)
+peer definitions 1e512b1afe30e25bb45a81b6ad7bfec0b851c7b08532cd1d4fbf49daa6480abb
+definitions DefDeclarationCodeDef 750 1123 5bcd0888a7418878c66faeef5099fbb21dc623b98f49b99b8350b066774ae2af
+peer staged_origins 07d239fcf04b57e8ea3b587b369594f375a5ade1febbb197c80ed5b5a80c69be
+staged_origins TrSignatureCodeDef 1969 2247 315d847de367ae13411618baf2105231038dd07e854910c759b3eaf33fabbd7b
+staged_origins TrVocabularyCodeDef 2249 2566 d0634102a09fb05587983569657e3747348dfb342121ee0804c244465d23721f
+staged_origins TrDeclarationSiteCodeDef 2568 2917 9dbc793d9d11e411de0451d6cfc15850c378bb7dd6b14297f32a5163b18bcd21
+staged_origins TrExtensionCodeDef 2979 3480 7e0ad0d4c42dd5b0471bd7efdd2c84d8c537aa7fd44af697ffa934eb67501f08
+staged_origins TrOriginDataCodeDef 3557 3970 e38b8b740f59375d6db155afda35f5db465311f60e62e587d87b65e6526b9db8
+staged_origins TrDeclarationStampDef 4901 5240 603b195a2cb911e00b395e05160763483b15b5a5d4cbbfc35f5a88036a4c9dc5
+origin code RHS 302 4a50ea46a1576c4868011a27d3fc64f109e2094299d10485d0401cdafe78ae90
+tests/tracer/validation.miz 308 F.extensions, fol_three
+tracer/algorithm_vcs.miz 53 F.extensions, e
+tracer/obligations.miz 59 F.extensions, e
+tracer/obligations.miz 176 F.extensions, e
+tracer/validation.miz 136 I.origins.extensions, e
+extensions 5
+tracer/obligations.miz 43 F.signatures, i
+tracer/obligations.miz 144 F.signatures, fol_zero
+tracer/obligations.miz 159 F.signatures, i
+tracer/obligations.miz 181 F.signatures, L.declaration_event
+tracer/obligations.miz 182 F.signatures, trc_successor(e)
+tracer/obligations.miz 223 F.signatures, F.event_count
+tracer/validation.miz 194 R.origins.signatures, R.origins.event_count
+signatures 7
+
+The displayed preparation diff omits a single space on its blank context line.
+bash "$w/prepare.sh"
+set -eu
+w=$(dirname "$0")
+D=/data/project/worktrees/mizar/dot-252-b909a5fa.P1WVFDVN
+cat "$D/target-dir" "$D/identity"
+git -C "$D/checkout" rev-parse HEAD 'HEAD^{tree}'
+git -C "$D/checkout" diff --exit-code HEAD -- crates/mizar-driver/src/bin/cargo-mizar.rs crates/mizar-checker/src/source_sequent.rs
+fixed=fd43b57bd2edc065faa20dad4195af9913a0a914
+mkdir -p "$w"/{frames,raw}/{src,tmp}
+cd "$w/frames"
+cat > Cargo.toml <<'TOML'
+[package]
+name = "dh_origin_rows"
+version = "0.1.0"
+edition = "2021"
+[package.metadata.mizar]
+edition = "2026"
+TOML
+cat > Cargo.lock <<'LOCK'
+# This file is automatically @generated by Cargo.
+# It is not intended for manual editing.
+version = 4
+
+[[package]]
+name = "dh_origin_rows"
+version = "0.1.0"
+LOCK
+touch src/lib.rs
+cp Cargo.toml Cargo.lock ../raw/
+cp src/lib.rs ../raw/src/
+cd - >/dev/null
+{
+git show "$fixed:formal/fol/syntax.miz" | sed -n '8,19p;24,28p;172,178p;213,230p'
+git show "$fixed:formal/source/syntax.miz" | sed -n '269,274p'
+git show "$fixed:formal/source/staged_origins.miz" | sed -n '40,53p'
+cat tests/capabilities/extension-origin/origin_rows.miz
+} > "$w/frames/src/origin_rows.miz"
+sed 's/key = fol_pair(c, fol_pair(U, O))/key = fol_pair(F, fol_pair(U, O))/' "$w/frames/src/origin_rows.miz" > "$w/raw/src/origin_rows.miz"
+diff -u "$w/frames/src/origin_rows.miz" "$w/raw/src/origin_rows.miz" || test $? = 1
+/data/project/run-targets/dot-252-b909a5fa.epQhLnvA
+b909a5faba5cb31877c17e0d6f6359db3972eb55 44340024bf08b11641e3910adcd7c2e1be615690 5ae9e7a32caa1cc9deb394c5402705b4c1346e39 949e616323a5e3837956569c615fcdeef3e23d95
+b909a5faba5cb31877c17e0d6f6359db3972eb55
+44340024bf08b11641e3910adcd7c2e1be615690
+--- /tmp/dh-extension.JhG7FJm2/frames/src/origin_rows.miz	2026-12-29 00:15:09.611098388 +0900
++++ /tmp/dh-extension.JhG7FJm2/raw/src/origin_rows.miz	2026-12-29 00:15:09.612098394 +0900
+@@ -101,7 +101,7 @@
+   let F be TrOriginData;
+   let U, O, key be set;
+   pred DhRequestKeyDef: dh_request_key(F, U, O, key) means
+-    ex c being set st dh_origin_code(F, c) & key = fol_pair(c, fol_pair(U, O));
++    ex c being set st dh_origin_code(F, c) & key = fol_pair(F, fol_pair(U, O));
+ end;
+
+ definition
+
+Comparison commands, one per fresh directory, in order
+(cd "$w/frames" && bash ../compare.sh)
+(cd "$w/raw" && bash ../compare.sh)
+Exact compare.sh follows. The recorded exit is the comparator wrapper exit.
+set -eu
+B=/data/project/run-targets/dot-252-b909a5fa.epQhLnvA/debug/cargo-mizar
+echo "d4f752059d3ae98b2dff32e336921e0898db7e2ed8a49cb0fcd8860c8b4df03d  $B" | sha256sum -c -
+test ! -e stdout
+export CARGO_TARGET_DIR="$PWD/target" CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=1 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 TMPDIR="$PWD/tmp"
+sha256sum Cargo.toml Cargo.lock src/* >inputs
+grep -c '^definition$' src/origin_rows.miz >count
+rc=0
+/usr/bin/timeout --signal=KILL 59s /usr/bin/taskset -c 7 /usr/bin/prlimit --cpu=55:55 --as=2147483648:2147483648 --core=0:0 -- "$B" mizar verify --locked --offline --message-format json >stdout 2>stderr || rc=$?
+printf '%s\n' "$rc" >exit
+sha256sum -c inputs
+sha256sum stdout stderr
+cat count exit stdout stderr
+exit "$rc"
+
+frames
+1f583d44d78de65b05f80f71646ee91833f948604f55d2833c9aef2811fc5186  Cargo.toml
+0fe6fa95df7f1aad643c18c0fb25b593261fa54f751cf2e1352a8b48d03bbdb9  Cargo.lock
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  src/lib.rs
+9626d025951d6a38d1d8007cd765a126684b83c6563085c314c0ecb202ea5f86  src/origin_rows.miz
+definition blocks 15, exit 0, stderr empty
+afc48738041d7bd38fbf66dbd3df24abc25ff6da99d6cf67048abfedf5dc97d7  stdout
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  stderr
+{"command":"verify","error":null,"kind":"command_finished","schema_version":1,"success":true}
+
+raw
+1f583d44d78de65b05f80f71646ee91833f948604f55d2833c9aef2811fc5186  Cargo.toml
+0fe6fa95df7f1aad643c18c0fb25b593261fa54f751cf2e1352a8b48d03bbdb9  Cargo.lock
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  src/lib.rs
+f02afa3ecb9d2e30ff98266a3b4fb89a17f7138c4baafe39a60028307cf36cc7  src/origin_rows.miz
+definition blocks 15, exit 1, stderr empty
+c3ff2d555ce3940117025e019f3a7b0583e53779a101bd54a9ca608b5c27b26a  stdout
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  stderr
+{"command":"verify","error":"dh_origin_rows src/origin_rows.miz: origin_rows: checker.operand-type","kind":"command_finished","schema_version":1,"success":false}
+
+SHA-256 of supplied artifacts, scratch checks and captured stdout
+21ac23a2cc323ba6360e019ddc83c507083261c5266b50dd3122dcc8ae54d330  tests/capabilities/extension-origin/candidate.patch
+a571dfcf47f664b5e5be6f53fba060256cacb9f55e16f2c072d73c56130f8ec6  tests/capabilities/extension-origin/check.py
+78cd110a61e3da62f9511353ad358eaaa4c3fa38a86fce624bfb21b94e129027  /tmp/dh-extension.JhG7FJm2/check.out
+cd0a6e7eec8086ab70e7f3b10c600296ffe4e6d2b45fe0d9f7ea623a21d1759d  tests/capabilities/extension-origin/origin_rows.miz
+1a50da3f0a2f466ce8d7f84113f66ff802d9f2e9581c7a963579354a5b1de5ba  /tmp/dh-extension.JhG7FJm2/base.sh
+0fce931620c28b9e3dcafd303adbda632e14eb8e9bc9d6b18fca385053e2565d  /tmp/dh-extension.JhG7FJm2/patch.sh
+00c516f6bb186c79f554b1ba94d162f63a698f208608c611878f99d721a8aea5  /tmp/dh-extension.JhG7FJm2/cross.py
+2b3f93e9b8c7b7db82747cc08fe9500564f126f326677c35d2b941bf78be46bc  /tmp/dh-extension.JhG7FJm2/prepare.sh
+69344dabfb8bd38525f4756177ffa0fb35cab22be7a7a358b2296768acd7a683  /tmp/dh-extension.JhG7FJm2/compare.sh
+8567a2e913fe2b28d1a4e6239a40d3c7dd45f08b55bba3e01edeaffcc324e784  /tmp/dh-extension.JhG7FJm2/base.out
+09c4281a113fe330ed3397ead9487e7f5244c8d60d6ee4e3b69f3de195b70e3e  /tmp/dh-extension.JhG7FJm2/patch.out
+1939901d7ded6b536b8d635808081b4c829bb6889d7e1a6af8f27ce608238835  /tmp/dh-extension.JhG7FJm2/cross.out
+21861717586ce51104fb0861346db06c7e1301b0c495e1c7dc44a2e2416327cd  /tmp/dh-extension.JhG7FJm2/prepare.out
+
+Display note and initial file review
+python3 -I "$w/review.py" > "$w/review.out" 2> "$w/review.err"
+Exit 1 on line 16 of static.txt. Empty replacement in the last-but-one
+negative control left one trailing ASCII space. The original output is
+preserved in check.out. To reconstruct the original bytes use
+sed '16s/$/ /' tests/capabilities/extension-origin/static.txt
+Only that space was removed from the displayed stdout. No test input or
+verdict changed. The check.py command was not rerun.
+from pathlib import Path
+from hashlib import sha256
+import re, subprocess
+w=Path(__file__).parent
+d=Path('tests/capabilities/extension-origin')
+doc=(d/'README.md').read_text()
+e=(d/'evidence.txt').read_text()
+links=re.findall(r'\[[^\]\n]+\]\(([^)\n]+)\)',doc)
+for name in links:
+    if name.startswith("https:"): continue
+    assert (d / name.partition('#')[0]).is_file(), name
+print(len(links),'links, local destinations exist')
+for p in sorted(d.iterdir()):
+    digest=sha256(p.read_bytes()).hexdigest()
+    assert not re.search(rb'[ \t]+$',p.read_bytes(),re.M),p
+    if p.name not in ('README.md','evidence.txt'):
+        assert digest in e,p
+    print(digest,p)
+for name in ('frames','raw'):
+    for f in ['stdout','stderr','src/origin_rows.miz','src/lib.rs','Cargo.toml','Cargo.lock']:
+        raw=(w/name/f).read_bytes()
+        assert sha256(raw).hexdigest() in e,(name,f)
+        if f=='stdout': assert raw.decode() in e
+assert subprocess.check_output(['git','diff','HEAD','--name-only'])==b''
+print('two captured packages, output and input hashes match, no tracked edits')
+16 links, local destinations exist
+a0ea90c66d69f64572abded61f58747a378cc1b5a6612aed3141d713f0f429ce tests/capabilities/extension-origin/README.md
+21ac23a2cc323ba6360e019ddc83c507083261c5266b50dd3122dcc8ae54d330 tests/capabilities/extension-origin/candidate.patch
+a571dfcf47f664b5e5be6f53fba060256cacb9f55e16f2c072d73c56130f8ec6 tests/capabilities/extension-origin/check.py
+c5fbf94fb9443036212113e409bfa7bb21a138fad5a98dd2d52045d277388b5d tests/capabilities/extension-origin/evidence.txt
+cd0a6e7eec8086ab70e7f3b10c600296ffe4e6d2b45fe0d9f7ea623a21d1759d tests/capabilities/extension-origin/origin_rows.miz
+Traceback (most recent call last):
+  File "/tmp/dh-extension.JhG7FJm2/review.py", line 15, in <module>
+    assert not re.search(rb'[ \t]+$',p.read_bytes(),re.M),p
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: tests/capabilities/extension-origin/static.txt
+16cfae2d24baf726ba1b79a1d28cb53a102f639053e31fc544b3163963a70a6a  /tmp/dh-extension.JhG7FJm2/review.py
+e3d072deb2f808c309f384a29f3427c90d8375cd8ccc542b3b5de097f53ece25  /tmp/dh-extension.JhG7FJm2/review.out
+b831abf16f59c77cb584b69534d82482b3a571f277bc1069c3cb9b9680d77a61  /tmp/dh-extension.JhG7FJm2/review.err
+b40845efa84866c5eef8e4bc001f3b522ac610a6708ac6cf8fdb630afcdd3d1c  tests/capabilities/extension-origin/static.txt
