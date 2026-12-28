@@ -116,6 +116,79 @@ The defining formula `a` is licensed by an edge `(S,M) -> (N,H)` only after intr
 
 `tr_claim_use` retains the separate exact **whole** closed S0 theorem bundle, including unused assertions and all transitive support. The staged premise rule above handles earlier row claims only under their applicable full contexts. It does not treat a final proof leaf as an exported theorem: whole-proof exports must use `tr_claim_use`/the S0 skeleton sufficiency target, preserving every leaf. No general resolved theorem-export adapter or nonlocal S0 citation support is introduced here. Resolved staged closed claims may instead have their own closed-target row, as in the selected omitted-justification route.
 
+### Declaration and extension bounds
+
+**Hand derivation only.** The [original open target](translation_lemmas.miz#L139-L145)
+uses `goals` for `M` in [TrDefinitionIntroductionDef](conditional_obligations.miz#L167-L192).
+Keep one tuple of five witnesses. Its declaration bound is on `stat`, so a
+direct static key still needs a membership argument. In
+[TrSupportDef](proof_obligations.miz#L65-L74), instantiate `(O, D, K)` with
+`(O, static_keys, stat)`. Read the equivalence from right to left using
+the first disjunct. This works even if the row has no prerequisites.
+The extension bound already applies to the theorem's entire `K`, including
+the introduction goals. It gives no declaration bound for those goals.
+
+The draft below uses [guarded predicate definitions (§9.9.3–5)][predicates],
+[witness selection (§15.3.4)][statements] and [conjunction discharge (§16.3.3)][proofs].
+The local name `deps` keeps the row's set separate from the declaration site `L`.
+
+```mizar
+open theorem TrDefinitionDeclarationBoundary:
+  for S, N being FolSignature, V being TypVocabulary, D being DefDeclaration,
+      F being TrOriginData, L being TrDeclarationSite,
+      U, O, failed, goals, ids, J, static_keys, K, a being set st
+    tr_definition_introduction(S, V, D, N, F, L, U, O, failed, goals, ids, J, static_keys, K, a) holds
+      (for k being set st k in static_keys holds k in L.declaration_event) &
+      (for k being set st k in K holds k in L.extension_event)
+proof
+  let S, N be FolSignature;
+  let V be TypVocabulary;
+  let D be DefDeclaration;
+  let F be TrOriginData;
+  let L be TrDeclarationSite;
+  let U, O, failed, goals, ids, J, static_keys, K, a be set;
+  assume A1: tr_definition_introduction(S, V, D, N, F, L, U, O, failed, goals, ids, J, static_keys, K, a);
+  consider intro, param, result, mode_keys, stat being set such that
+    A2: tr_definition_candidate(S, V, D, N, F, L, U, O, failed, goals, ids, intro, a) &
+      tr_support(O, static_keys, stat) &
+      (for k being set st k in stat holds k in L.declaration_event) &
+      (for k being set st k in static_keys holds
+        fol_value(F.contexts, k, fol_pair(fol_zero, fol_zero))) &
+      tr_definition_types(S, V, D, F, L, U, O, failed, param, result, mode_keys) &
+      (for goal, i being set st fol_value(ids, goal, i) holds
+        ex direct being set st fol_value(F.side_direct, i, direct) &
+          (for k being set holds (k in direct iff
+            k in param or k in result or k in mode_keys or k in stat))) &
+      fol_finite(K) &
+      (for k being set holds (k in K iff k in intro or k in param or k in result or k in mode_keys or k in stat)) &
+      (for k being set st k in K holds k in L.extension_event)
+    by A1, TrDefinitionIntroductionDef;
+  Support: tr_support(O, static_keys, stat) by A2;
+  Direct: (for k being set st k in static_keys holds k in stat)
+  proof
+    let k be set;
+    assume Key: k in static_keys;
+    Exact: (k in stat iff k in static_keys or
+      ex d, G, A, p, deps, origin being set st d in static_keys &
+        fol_value(O, d, tr_row(G, A, p, deps, origin)) & k in deps)
+      by Support, TrSupportDef;
+    thus k in stat by Key, Exact;
+  end;
+  Before: (for k being set st k in stat holds k in L.declaration_event) by A2;
+  thus (for k being set st k in static_keys holds k in L.declaration_event) by Direct, Before;
+  thus (for k being set st k in K holds k in L.extension_event) by A2;
+end;
+```
+
+**Verification remains open.** On the [fixed Formal source](https://github.com/aabaa/mizar-evo-formal/tree/fd43b57bd2edc065faa20dad4195af9913a0a914),
+the definition binds `S, N, V, D` first and writes `S, V, D, N`.
+The [comparison collector](https://github.com/aabaa/mizar-evo/blob/34c594cdc7564213f10c220238bc57461b90a760/crates/mizar-checker/src/source_sequent.rs#L4024-L4031)
+in the source tree shared with `b909a5f` requires positional agreement.
+No CLI comparison was run. The [#299 argument comparison](https://github.com/aabaa/mizar-evo/blob/94f4103bc6c3a20930fdc295d272de2e1b43ec35/doc/design/mizar-resolve/en/imports.md#L109-L121)
+supplies no definition or proof evidence. A separate typing obligation remains
+in [the declaration stamp](staged_origins.miz#L80-L87), where `fol_pair(D, L)`
+passes two Structures to [set parameters](../fol/syntax.miz#L24-L27).
+
 ### Sufficiency target and comparison interface
 
 `TrStagedObligationsSuffice` in [translation_lemmas.miz](translation_lemmas.miz) now states the **full conditional staged sufficiency target in Mizar-evo**:
