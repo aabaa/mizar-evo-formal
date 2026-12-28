@@ -1,0 +1,41 @@
+:: TR-05/v1, #56. Pointwise inclusion with supplied row witnesses.
+import .fol.syntax, .source.proof_obligations, .validation_support;
+
+theorem TvAlignedSupportInclusion:
+  for P, R, D, K, T, k, d, G, A, p, L, origin, H, r being set st
+    tr_support(P, D, K) & tr_support(R, D, T)
+  holds
+    (tv_row_dependency(P, D, k) implies
+      d in D & fol_value(P, d, tr_row(G, A, p, L, origin)) & k in L) &
+    (fol_value(P, d, tr_row(G, A, p, L, origin)) implies
+      fol_value(R, d, tr_row(G, H, r, L, origin)))
+  implies (k in K implies k in T)
+proof
+  let P, R, D, K, T, k, d, G, A, p, L, origin, H, r be set;
+  assume Supports: tr_support(P, D, K) & tr_support(R, D, T);
+  assume Rows:
+    (tv_row_dependency(P, D, k) implies
+      d in D & fol_value(P, d, tr_row(G, A, p, L, origin)) & k in L) &
+    (fol_value(P, d, tr_row(G, A, p, L, origin)) implies
+      fol_value(R, d, tr_row(G, H, r, L, origin)));
+  Production: (k in K iff k in D or tv_row_dependency(P, D, k))
+  proof
+    thus thesis by Supports, TrSupportDef, TvRowDependencyDef;
+  end;
+  Reference: (k in T iff k in D or tv_row_dependency(R, D, k))
+  proof
+    thus thesis by Supports, TrSupportDef, TvRowDependencyDef;
+  end;
+  Transfer: (tv_row_dependency(P, D, k) implies tv_row_dependency(R, D, k))
+  proof
+    assume Source: tv_row_dependency(P, D, k);
+    Dependency: (ex i, C, B, q, M, o being set st i in D &
+      fol_value(R, i, tr_row(C, B, q, M, o)) & k in M)
+    proof
+      take d, G, H, r, L, origin;
+      thus thesis by Rows, Source;
+    end;
+    thus thesis by Dependency, TvRowDependencyDef;
+  end;
+  thus thesis by Production, Reference, Transfer;
+end;
