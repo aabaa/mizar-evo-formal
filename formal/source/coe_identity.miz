@@ -1,0 +1,138 @@
+:: SRC-05/v1, #39. Compare the original same-radix qua implication.
+import ..fol.syntax, .types, .coercions;
+
+:: LibMembersDef from foundation/collection_lemmas.miz, lines 118-122.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let X, Y be object;
+  let R, T, U, G, t, u be set;
+  private pred CoeQuaAtDef: coe_qua_at(X, Y, R, T, U, G, t, u) means
+    ex S being FolSignature st S = X &
+      (ex V being TypVocabulary st V = Y & coe_qua(S, V, R, T, U, G, t, u));
+end;
+
+:: At one signature keep the vocabulary universal until it is specialized.
+definition
+  let X be object;
+  let R, T, U, G, t, u be set;
+  private pred CoeViewLawDef: coe_view_law(X, R, T, U, G, t, u) means
+    for V being TypVocabulary holds (ex W being TypVocabulary st W = V) &
+      (ex S being FolSignature st S = X &
+        (coe_qua(S, V, R, T, U, G, t, u) implies coe_implicit(S, V, R, T, U, G, t, u)));
+end;
+
+definition
+  let X be object;
+  let R, T, U, G, t, u be set;
+  private pred CoeTermLawDef: coe_term_law(X, R, T, U, G, t, u) means
+    for V being TypVocabulary holds (ex W being TypVocabulary st W = V) &
+      (ex S being FolSignature st S = X &
+        (coe_implicit(S, V, R, T, U, G, t, u) implies t = u));
+end;
+
+theorem CoeIdentity:
+  for S being FolSignature holds for V being TypVocabulary holds
+  for R, T, U, G, t, u being set st
+    coe_qua(S, V, R, T, U, G, t, u) holds t = u
+proof
+  Indexed: (for X being object st X in lib_members(X, X) holds
+    for Y being object st Y in lib_members(Y, lib_members(X, X)) holds
+    for R being set st R in lib_members(R, lib_members(Y, Y)) holds
+    for T being set st T in lib_members(T, lib_members(R, R)) holds
+    for U being set st U in lib_members(U, lib_members(T, T)) holds
+    for G being set st G in lib_members(G, lib_members(U, U)) holds
+    for t, u being set st coe_qua_at(X, Y, R, T, U, G, t, u) holds t = u)
+  proof
+    let X be object;
+    assume Signature: X in lib_members(X, X);
+    let Y be object;
+    assume Vocabulary: Y in lib_members(Y, lib_members(X, X));
+    let R be set;
+    assume Database: R in lib_members(R, lib_members(Y, Y));
+    let T be set;
+    assume Source: T in lib_members(T, lib_members(R, R));
+    let U be set;
+    assume Target: U in lib_members(U, lib_members(T, T));
+    let G be set;
+    assume Context: G in lib_members(G, lib_members(U, U));
+    let t, u be set;
+    assume Call: coe_qua_at(X, Y, R, T, U, G, t, u);
+    Owners: ((ex S being FolSignature st S = X) & (ex V being TypVocabulary st V = Y))
+    proof
+      thus thesis by Call, CoeQuaAtDef;
+    end;
+
+    :: Each projection uses its own defining equivalence at the two guards.
+    View: (for S being FolSignature holds for V being TypVocabulary holds
+      (ex W being TypVocabulary st W = V) & ((ex J being FolSignature st J = S) &
+        (coe_qua(S, V, R, T, U, G, t, u) implies coe_implicit(S, V, R, T, U, G, t, u))))
+    proof
+      thus thesis by CoeQuaDef;
+    end;
+    Term: (for S being FolSignature holds for V being TypVocabulary holds
+      (ex W being TypVocabulary st W = V) & ((ex J being FolSignature st J = S) &
+        (coe_implicit(S, V, R, T, U, G, t, u) implies t = u)))
+    proof
+      thus thesis by CoeImplicitDef;
+    end;
+
+    :: Match the whole signature implication before applying its guard.
+    Views: (for S being FolSignature holds (ex J being FolSignature st J = S) &
+      ((ex J being FolSignature st J = S) implies coe_view_law(S, R, T, U, G, t, u)))
+    proof
+      thus thesis by View, CoeViewLawDef;
+    end;
+    Terms: (for S being FolSignature holds (ex J being FolSignature st J = S) &
+      ((ex J being FolSignature st J = S) implies coe_term_law(S, R, T, U, G, t, u)))
+    proof
+      thus thesis by Term, CoeTermLawDef;
+    end;
+    AtSignature: ((ex S being FolSignature st S = X) &
+      ((ex S being FolSignature st S = X) implies
+        (ex S being FolSignature st S = X &
+          ((ex J being FolSignature st J = S) implies coe_view_law(S, R, T, U, G, t, u)))) &
+      ((ex S being FolSignature st S = X) implies
+        (ex S being FolSignature st S = X &
+          ((ex J being FolSignature st J = S) implies coe_term_law(S, R, T, U, G, t, u)))))
+    proof
+      thus thesis by Owners, Views, Terms;
+    end;
+    Laws: (coe_view_law(X, R, T, U, G, t, u) & coe_term_law(X, R, T, U, G, t, u))
+    proof
+      thus thesis by AtSignature;
+    end;
+
+    :: Both implications now refer to exactly the same vocabulary Y.
+    AtVocabulary: ((ex V being TypVocabulary st V = Y) &
+      ((ex V being TypVocabulary st V = Y) implies
+        (ex V being TypVocabulary st V = Y & (ex S being FolSignature st S = X &
+          (coe_qua(S, V, R, T, U, G, t, u) implies coe_implicit(S, V, R, T, U, G, t, u))))) &
+      ((ex V being TypVocabulary st V = Y) implies
+        (ex V being TypVocabulary st V = Y & (ex S being FolSignature st S = X &
+          (coe_implicit(S, V, R, T, U, G, t, u) implies t = u)))))
+    proof
+      thus thesis by Owners, Laws, CoeViewLawDef, CoeTermLawDef;
+    end;
+    Same: (ex v being set st v = t & v = u)
+    proof
+      take t;
+      thus thesis by Call, CoeQuaAtDef, AtVocabulary;
+    end;
+    thus thesis by Same;
+  end;
+  Typed: (for S being FolSignature holds for V being TypVocabulary holds
+    for R, T, U, G, t, u being set st
+      S in lib_members(S, S) & V in lib_members(V, lib_members(S, S)) &
+      R in lib_members(R, lib_members(V, V)) & T in lib_members(T, lib_members(R, R)) &
+      U in lib_members(U, lib_members(T, T)) & G in lib_members(G, lib_members(U, U)) &
+      coe_qua(S, V, R, T, U, G, t, u) holds t = u)
+  proof
+    thus thesis by Indexed, CoeQuaAtDef;
+  end;
+  thus thesis by Typed, LibMembersDef;
+end;
