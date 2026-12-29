@@ -1,0 +1,140 @@
+:: SRC-02/v2, #39. Bounded comparison with the original environment example.
+import ..fol.syntax, .syntax as SrcSyntax, .environments;
+
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+:: EnvEnvironmentDef with the eleven fields in declaration order.
+definition
+  let v, M, N, D, R, A, O, S, W, P, L be set;
+  private pred EnvFieldsDef: env_fields(v, M, N, D, R, A, O, S, W, P, L) means
+    (src_environment(v)) &
+    (env_closure(M, D, A, M)) &
+    (env_dependency_order(M, D, O)) &
+    (fol_graph(N, M)) &
+    (for m, path being set st (fol_value(N, m, path)) holds
+      (src_identity(m)) & (src_nonempty_bytes(path))) &
+    (for a, b, path being set st (fol_value(N, a, path)) &
+      (fol_value(N, b, path)) holds a = b) &
+    (env_edges(M, R)) & (fol_subset(R, D)) &
+    (fol_finite(S)) & (fol_graph(W, S)) &
+    (for d, m being set st (fol_value(W, d, m)) holds m in M &
+      (ex key being set st (fol_natural(key)) & d = env_external_id(m, key))) &
+    (fol_finite(P)) & (fol_subset(P, S)) &
+    (fol_finite(L)) &
+    (for d, a, b being set st (fol_value(L, d, a)) &
+      (fol_value(L, d, b)) holds a = b) &
+    (for z being object st z in L holds ex d, role being set st
+      d in S & role in {src_object, src_eq} & z = fol_pair(d, role));
+end;
+
+definition
+  let W, M, d, m be set;
+  private pred EnvUnknownOwnerDef: env_unknown_owner(W, M, d, m) means
+    (fol_value(W, d, m)) & not m in M;
+end;
+
+definition
+  let X be object;
+  private pred EnvAtDef: env_at(X) means
+    ex E being SrcEnvironment st E = X & env_environment(E);
+end;
+
+theorem EnvUnknownOwnerInvalid:
+  for E being SrcEnvironment holds for d, m being set st
+    (fol_value(E.owners, d, m)) & not m in E.modules holds
+      not (env_environment(E))
+proof
+  Fields: (for v, M, N, D, R, A, O, S, W, P, L, d, m being set st
+    env_fields(v, M, N, D, R, A, O, S, W, P, L) holds not env_unknown_owner(W, M, d, m))
+  proof
+    let v, M, N, D, R, A, O, S, W, P, L, d, m be set;
+    assume Data: env_fields(v, M, N, D, R, A, O, S, W, P, L);
+    Owners: (for x, y being set st (fol_value(W, x, y)) holds y in M &
+      (ex key being set st (fol_natural(key)) & x = env_external_id(y, key)))
+    proof
+      thus thesis by Data, EnvFieldsDef;
+    end;
+    Row: (fol_value(W, d, m) implies m in M &
+      (ex key being set st (fol_natural(key)) & d = env_external_id(m, key)))
+    proof
+      thus thesis by Owners;
+    end;
+    :: The owner read fixes the module, independently of its external key.
+    Home: (fol_value(W, d, m) implies ex h being set st h = m & h in M)
+    proof
+      assume Read: fol_value(W, d, m);
+      take m;
+      thus thesis by Read, Row;
+    end;
+    thus thesis by Home, EnvUnknownOwnerDef;
+  end;
+
+  :: Distinct membership patterns keep the three instantiations in order.
+  Indexed: (for X being object st X in lib_members(X, X) holds
+    for d being set st d in lib_members(d, lib_members(X, X)) holds
+    for m being set st m in lib_members(m, lib_members(d, d)) holds
+      not env_at(X) or
+        (ex E being SrcEnvironment st E = X & not env_unknown_owner(E.owners, E.modules, d, m)))
+  proof
+    let X be object;
+    assume Key: X in lib_members(X, X);
+    let d be set;
+    assume Symbol: d in lib_members(d, lib_members(X, X));
+    let m be set;
+    assume Module: m in lib_members(m, lib_members(d, d));
+    Step: (env_at(X) implies
+      ex E being SrcEnvironment st E = X & not env_unknown_owner(E.owners, E.modules, d, m))
+    proof
+      assume Call: env_at(X);
+      Owner: (ex E being SrcEnvironment st E = X)
+      proof
+        thus thesis by Call, EnvAtDef;
+      end;
+      Law: (for E being SrcEnvironment holds (ex J being SrcEnvironment st J = E) &
+        (((ex J being SrcEnvironment st J = E) implies
+          (env_environment(E) iff env_fields(E.syntax_environment, E.modules, E.namespaces,
+            E.dependencies, E.reexports, E.roots, E.order, E.symbols, E.owners,
+            E.public_symbols, E.roles))) or not (ex J being SrcEnvironment st J = E)))
+      proof
+        thus thesis by EnvEnvironmentDef, EnvFieldsDef;
+      end;
+      AtOwner: ((ex E being SrcEnvironment st E = X) &
+        ((ex E being SrcEnvironment st E = X) implies
+          (ex E being SrcEnvironment st E = X &
+            (((ex J being SrcEnvironment st J = E) implies
+              (env_environment(E) iff env_fields(E.syntax_environment, E.modules, E.namespaces,
+                E.dependencies, E.reexports, E.roots, E.order, E.symbols, E.owners,
+                E.public_symbols, E.roles))) or not (ex J being SrcEnvironment st J = E)))))
+      proof
+        thus thesis by Owner, Law;
+      end;
+      Data: (ex E being SrcEnvironment st E = X &
+        env_fields(E.syntax_environment, E.modules, E.namespaces, E.dependencies, E.reexports,
+          E.roots, E.order, E.symbols, E.owners, E.public_symbols, E.roles))
+      proof
+        thus thesis by Call, EnvAtDef, AtOwner;
+      end;
+      Apply: (ex E being SrcEnvironment st E = X &
+        (env_fields(E.syntax_environment, E.modules, E.namespaces, E.dependencies, E.reexports,
+          E.roots, E.order, E.symbols, E.owners, E.public_symbols, E.roles) implies
+          not env_unknown_owner(E.owners, E.modules, d, m)))
+      proof
+        thus thesis by Owner, Fields;
+      end;
+      thus thesis by Data, Apply;
+    end;
+    thus thesis by Step;
+  end;
+  Typed: (for E being SrcEnvironment holds for d, m being set st
+    E in lib_members(E, E) & d in lib_members(d, lib_members(E, E)) &
+    m in lib_members(m, lib_members(d, d)) &
+    env_unknown_owner(E.owners, E.modules, d, m) holds not env_environment(E))
+  proof
+    thus thesis by Indexed, EnvAtDef;
+  end;
+  thus thesis by Typed, LibMembersDef, EnvUnknownOwnerDef;
+end;
