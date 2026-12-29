@@ -1,0 +1,183 @@
+:: SRC-02/v2, isolated comparison. See resolution_domains.md.
+import ..fol.syntax, .syntax as SrcSyntax, .environments;
+
+:: EnvResolutionDef 342-344, before the selection clause.
+definition
+  let N, k be set;
+  private pred ResolutionKeyDef: resolution_key(N, k) means
+    ex role being set st (env_reference(N, k, role));
+end;
+
+definition
+  let N, R, U be set;
+  private pred ResolutionOnDef: resolution_on(N, R, U) means
+    (fol_finite(U)) &
+    (for u being set holds (u in U iff resolution_key(N, u))) &
+    (fol_graph(R, U));
+end;
+
+definition
+  let N, R be set;
+  private pred ResolutionTableDef: resolution_table(N, R) means
+    ex U being set st resolution_on(N, R, U);
+end;
+
+:: The unrestricted witness guard from graph_extensional.miz at c772eda.
+definition
+  let y be set;
+  private func LibRowSingletonDef: lib_row_singleton(y) -> set means
+    for z being object holds (z in it iff z = y);
+end;
+
+definition
+  let N, R, T be set;
+  private pred ResolutionReadsDef: resolution_reads(N, R, T) means
+    for k being set st resolution_key(N, k) holds
+      (ex a being set st fol_value(R, k, a) &
+        (for b being set st fol_value(R, k, b) holds b = a)) &
+      (ex c being set st fol_value(T, k, c) &
+        (for d being set st fol_value(T, k, d) holds d = c));
+end;
+
+definition
+  let N, R, T be set;
+  private pred ResolutionAgreesDef: resolution_agrees(N, R, T) means
+    for k, a, b being set st resolution_key(N, k) &
+      fol_value(R, k, a) & fol_value(T, k, b) holds a = b;
+end;
+
+:: Agreement is an obligation in the conclusion. Neither domain is supplied.
+theorem ResolutionDomains:
+  for R, T being set holds for I being SrcInput holds
+    resolution_table(I.nodes, R) & resolution_table(I.nodes, T) implies
+    resolution_reads(I.nodes, R, T) & (R = T iff resolution_agrees(I.nodes, R, T))
+proof
+  let R, T be set;
+  Compare: (for N being set st resolution_table(N, R) & resolution_table(N, T)
+    holds resolution_reads(N, R, T) & (R = T iff resolution_agrees(N, R, T)))
+  proof
+    let N be set;
+    assume Tables: resolution_table(N, R) & resolution_table(N, T);
+    Left: (ex U being set st U in lib_row_singleton(U) & resolution_on(N, R, U))
+    proof
+      thus thesis by Tables, ResolutionTableDef, LibRowSingletonDef;
+    end;
+    Right: (ex V being set st V in lib_row_singleton(V) & resolution_on(N, T, V))
+    proof
+      thus thesis by Tables, ResolutionTableDef, LibRowSingletonDef;
+    end;
+    Each: (for U being set st U in lib_row_singleton(U) holds
+      resolution_on(N, R, U) implies
+      resolution_reads(N, R, T) & (R = T iff resolution_agrees(N, R, T)))
+    proof
+      let U be set;
+      assume First: U in lib_row_singleton(U);
+      assume Source: resolution_on(N, R, U);
+      Other: (for V being set st V in lib_row_singleton(V) holds
+        resolution_on(N, T, V) implies
+        resolution_reads(N, R, T) & (R = T iff resolution_agrees(N, R, T)))
+      proof
+        let V be set;
+        assume Second: V in lib_row_singleton(V);
+        assume Target: resolution_on(N, T, V);
+        Graphs: (fol_graph(R, U) & fol_graph(T, V))
+        proof
+          thus thesis by Source, Target, ResolutionOnDef;
+        end;
+        Keys: (for k being set holds (k in U iff k in V))
+        proof
+          let k be set;
+          InLeft: (k in U iff resolution_key(N, k))
+          proof
+            thus thesis by Source, ResolutionOnDef;
+          end;
+          InRight: (k in V iff resolution_key(N, k))
+          proof
+            thus thesis by Target, ResolutionOnDef;
+          end;
+          thus thesis by InLeft, InRight;
+        end;
+        Common: (ex D being set st D = U & D = V)
+        proof
+          Members: (for p being object holds (p in U iff p in V))
+          proof
+            let p be object;
+            thus thesis by Keys, Graphs, FolGraphDef, FolSetMembersDef;
+          end;
+          take U;
+          thus thesis by Members;
+        end;
+        Reads: (for k being set st resolution_key(N, k) holds
+          (ex a being set st fol_value(R, k, a) &
+            (for b being set st fol_value(R, k, b) holds b = a)) &
+          (ex c being set st fol_value(T, k, c) &
+            (for d being set st fol_value(T, k, d) holds d = c)))
+        proof
+          let k be set;
+          assume Reference: resolution_key(N, k);
+          Exact: (k in U iff resolution_key(N, k))
+          proof
+            thus thesis by Source, ResolutionOnDef;
+          end;
+          Key: (k in U)
+          proof
+            thus thesis by Reference, Exact;
+          end;
+          thus thesis by Graphs, Common, Key, FolGraphDef, FolValueDef;
+        end;
+        Forward: (R = T implies resolution_agrees(N, R, T))
+        proof
+          assume Equal: R = T;
+          AtKey: (for k, a, b being set st resolution_key(N, k) &
+            fol_value(R, k, a) & fol_value(T, k, b) holds a = b)
+          proof
+            let k, a, b be set;
+            assume Rows: resolution_key(N, k) & fol_value(R, k, a) & fol_value(T, k, b);
+            Exact: (k in U iff resolution_key(N, k))
+            proof
+              thus thesis by Source, ResolutionOnDef;
+            end;
+            Key: (k in U)
+            proof
+              thus thesis by Rows, Exact;
+            end;
+            thus thesis by Equal, Key, Rows, Graphs, FolGraphDef;
+          end;
+          thus thesis by AtKey, ResolutionAgreesDef;
+        end;
+        Backward: (resolution_agrees(N, R, T) implies R = T)
+        proof
+          assume Match: resolution_agrees(N, R, T);
+          Agree: (for k being set st k in U holds
+            for a, b being set st fol_value(R, k, a) & fol_value(T, k, b) holds a = b)
+          proof
+            let k be set;
+            assume Key: k in U;
+            let a, b be set;
+            assume Rows: fol_value(R, k, a) & fol_value(T, k, b);
+            Exact: (k in U iff resolution_key(N, k))
+            proof
+              thus thesis by Source, ResolutionOnDef;
+            end;
+            Instance: (resolution_key(N, k) & ((resolution_key(N, k) &
+              fol_value(R, k, a) & fol_value(T, k, b)) implies a = b))
+            proof
+              thus thesis by Key, Exact, Match, ResolutionAgreesDef;
+            end;
+            thus thesis by Rows, Instance;
+          end;
+          Members: (for p being object holds (p in R iff p in T))
+          proof
+            let p be object;
+            thus thesis by Graphs, Common, Agree, FolGraphDef, FolValueDef;
+          end;
+          thus thesis by Members;
+        end;
+        thus thesis by Reads, Forward, Backward, ResolutionReadsDef;
+      end;
+      thus thesis by Right, Other;
+    end;
+    thus thesis by Left, Each;
+  end;
+  thus thesis by Compare;
+end;
