@@ -1,0 +1,113 @@
+:: FOL-02/v1, #39. Linked comparison with the original typed predicates.
+import .syntax, .binding;
+
+:: LibMembersDef from foundation/collection_lemmas.miz, lines 118-122.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+:: Keep the same signature for every call, including the middle node.
+definition
+  let X be object;
+  let G, d, s, t be set;
+  private pred AlphaInputDef: alpha_input(X, G, d, s, t) means
+    ex S being FolSignature st S = X & fol_wf_node(S, G, d, s, t);
+end;
+
+definition
+  let X be object;
+  let G, d, s, t, u, v be set;
+  private pred AlphaLawsDef: alpha_laws(X, G, d, s, t, u, v) means
+    ex S being FolSignature st S = X &
+      (fol_alpha(S, G, d, s, t, t) &
+       (fol_alpha(S, G, d, s, t, u) implies fol_alpha(S, G, d, s, u, t)) &
+       ((fol_alpha(S, G, d, s, t, u) & fol_alpha(S, G, d, s, u, v))
+         implies fol_alpha(S, G, d, s, t, v)));
+end;
+
+theorem BindingAlphaEquivalence:
+  for G, d, s, t, u, v being set holds
+  for S being FolSignature st fol_wf_node(S, G, d, s, t) holds
+      fol_alpha(S, G, d, s, t, t) &
+      (fol_alpha(S, G, d, s, t, u) implies fol_alpha(S, G, d, s, u, t)) &
+      ((fol_alpha(S, G, d, s, t, u) & fol_alpha(S, G, d, s, u, v))
+        implies fol_alpha(S, G, d, s, t, v))
+proof
+  let G, d, s, t, u, v be set;
+  Indexed: (for X being object st X in lib_members(X, X) holds
+    not alpha_input(X, G, d, s, t) or alpha_laws(X, G, d, s, t, u, v))
+  proof
+    let X be object;
+    assume Key: X in lib_members(X, X);
+    Step: (alpha_input(X, G, d, s, t) implies alpha_laws(X, G, d, s, t, u, v))
+    proof
+      assume Formed: alpha_input(X, G, d, s, t);
+      Owner: (ex S being FolSignature st S = X)
+      proof
+        thus thesis by Formed, AlphaInputDef;
+      end;
+      Law: (for S being FolSignature holds (ex J being FolSignature st J = S) &
+        ((((ex J being FolSignature st J = S) implies
+          (fol_alpha(S, G, d, s, t, t) iff fol_wf_node(S, G, d, s, t) & t = t)) or
+          not (ex J being FolSignature st J = S)) &
+         (((ex J being FolSignature st J = S) implies
+          (fol_alpha(S, G, d, s, t, u) iff fol_wf_node(S, G, d, s, t) & t = u)) or
+          not (ex J being FolSignature st J = S))))
+      proof
+        thus thesis by FolAlphaDef;
+      end;
+      AtOwner: ((ex S being FolSignature st S = X) &
+        ((ex S being FolSignature st S = X) implies
+          (ex S being FolSignature st S = X &
+            ((((ex J being FolSignature st J = S) implies
+              (fol_alpha(S, G, d, s, t, t) iff fol_wf_node(S, G, d, s, t) & t = t)) or
+              not (ex J being FolSignature st J = S)) &
+             (((ex J being FolSignature st J = S) implies
+              (fol_alpha(S, G, d, s, t, u) iff fol_wf_node(S, G, d, s, t) & t = u)) or
+              not (ex J being FolSignature st J = S))))))
+      proof
+        thus thesis by Owner, Law;
+      end;
+      Refl: (ex y being set st y = t &
+        (ex S being FolSignature st S = X & fol_alpha(S, G, d, s, t, y)))
+      proof
+        take t;
+        thus thesis by Formed, AlphaInputDef, AtOwner;
+      end;
+      :: A link identifies the codes. On that branch reversing the link
+      :: is reflexivity and the second link already has the desired endpoints.
+      Cases: (ex S being FolSignature st S = X &
+        (t = u or not fol_alpha(S, G, d, s, t, u)))
+      proof
+        thus thesis by AtOwner;
+      end;
+      Sym: (ex S being FolSignature st S = X &
+        (fol_alpha(S, G, d, s, t, u) implies fol_alpha(S, G, d, s, u, t)))
+      proof
+        thus thesis by Cases, Refl;
+      end;
+      Trans: (ex S being FolSignature st S = X &
+        ((fol_alpha(S, G, d, s, t, u) & fol_alpha(S, G, d, s, u, v))
+          implies fol_alpha(S, G, d, s, t, v)))
+      proof
+        thus thesis by Cases;
+      end;
+      thus thesis by Refl, Sym, Trans, AlphaLawsDef;
+    end;
+    thus thesis by Step;
+  end;
+  :: Match each whole law separately on the inhabited singleton.
+  Typed: (for S being FolSignature st S in lib_members(S, S) &
+    fol_wf_node(S, G, d, s, t) holds
+      (fol_alpha(S, G, d, s, t, t) or not S in lib_members(S, S)) &
+      ((fol_alpha(S, G, d, s, t, u) implies fol_alpha(S, G, d, s, u, t)) or
+        not S in lib_members(S, S)) &
+      (((fol_alpha(S, G, d, s, t, u) & fol_alpha(S, G, d, s, u, v))
+        implies fol_alpha(S, G, d, s, t, v)) or not S in lib_members(S, S)))
+  proof
+    thus thesis by Indexed, AlphaInputDef, AlphaLawsDef;
+  end;
+  thus thesis by Typed, LibMembersDef;
+end;
