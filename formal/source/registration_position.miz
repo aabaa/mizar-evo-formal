@@ -1,0 +1,143 @@
+:: SRC-03/v1, #39. Two distinct local registrations at one source position.
+import ..fol.syntax, .types, .registrations, .type_registration_examples;
+
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+theorem TypExampleDuplicatePositionsInvalid:
+  not typ_order({typ_demo_empty_finite, typ_demo_finite_countable}, fol_zero,
+    {fol_pair(typ_demo_empty_finite, fol_one), fol_pair(typ_demo_finite_countable, fol_one)})
+proof
+  :: Injectivity uses two reads in the same table at the same ordinal.
+  Position: (for R, I, P, r, s, i being set st typ_order(R, I, P) &
+    fol_value(P, r, i) & fol_value(P, s, i) holds r = s)
+  proof
+    let R, I, P, r, s, i be set;
+    assume Data: typ_order(R, I, P) & fol_value(P, r, i) & fol_value(P, s, i);
+    Order: (ex Q being set st Q = P & typ_order(R, I, Q))
+    proof
+      take P;
+      thus thesis by Data;
+    end;
+    Unique: (for a, b, j being set st fol_value(P, a, j) & fol_value(P, b, j) holds a = b)
+    proof thus thesis by Order, TypOrderDef; end;
+    AtPosition: (fol_value(P, r, i) & fol_value(P, s, i) implies r = s)
+    proof thus thesis by Unique; end;
+    thus thesis by Data, AtPosition;
+  end;
+
+  :: Remove the common conditional tag and compare the two IDs.
+  Decode: (for T, A, B, C being set st
+    typ_conditional_registration(fol_zero, T, A, B) =
+      typ_conditional_registration(fol_one, T, B, C) holds fol_zero = fol_one)
+  proof
+    let T, A, B, C be set;
+    assume Same: typ_conditional_registration(fol_zero, T, A, B) =
+      typ_conditional_registration(fol_one, T, B, C);
+    First: (typ_conditional_registration(fol_zero, T, A, B) in lib_members(
+      fol_pair(fol_one, fol_pair(fol_zero, fol_pair(T, fol_pair(A, B)))),
+      fol_pair(fol_one, fol_pair(fol_zero, fol_pair(T, fol_pair(A, B))))))
+    proof thus thesis by TypConditionalRegistrationDef, LibMembersDef; end;
+    Second: (ex z being set st z = typ_conditional_registration(fol_one, T, B, C) &
+      z in lib_members(
+        fol_pair(fol_one, fol_pair(fol_zero, fol_pair(T, fol_pair(A, B)))),
+        fol_pair(fol_one, fol_pair(fol_zero, fol_pair(T, fol_pair(A, B))))))
+    proof
+      take typ_conditional_registration(fol_one, T, B, C);
+      thus thesis by Same, First;
+    end;
+    Outer: (fol_pair(fol_one, fol_pair(fol_one, fol_pair(T, fol_pair(B, C)))) in
+      lib_members(
+        fol_pair(fol_one, fol_pair(fol_zero, fol_pair(T, fol_pair(A, B)))),
+        fol_pair(fol_one, fol_pair(fol_zero, fol_pair(T, fol_pair(A, B))))))
+    proof thus thesis by Second, TypConditionalRegistrationDef; end;
+    Pairs: (fol_pair(fol_one, fol_pair(fol_zero, fol_pair(T, fol_pair(A, B)))) =
+      fol_pair(fol_one, fol_pair(fol_one, fol_pair(T, fol_pair(B, C)))))
+    proof thus thesis by Outer, LibMembersDef; end;
+    Code: (fol_pair(fol_one, fol_pair(fol_one, fol_pair(T, fol_pair(B, C)))) in
+      lib_members(lib_code(fol_one, fol_pair(fol_one, fol_pair(T, fol_pair(B, C)))),
+        lib_code(fol_one, fol_pair(fol_one, fol_pair(T, fol_pair(B, C))))))
+    proof thus thesis by FolPairDef, LibCodeDef, LibMembersDef; end;
+    Stored: (fol_pair(fol_one, fol_pair(fol_zero, fol_pair(T, fol_pair(A, B)))) in
+      lib_members(lib_code(fol_one, fol_pair(fol_one, fol_pair(T, fol_pair(B, C)))),
+        lib_code(fol_one, fol_pair(fol_one, fol_pair(T, fol_pair(B, C))))))
+    proof thus thesis by Pairs, Code; end;
+    Inner: (fol_pair(fol_zero, fol_pair(T, fol_pair(A, B))) =
+      fol_pair(fol_one, fol_pair(T, fol_pair(B, C))))
+    proof thus thesis by Stored, LibMembersDef, LibCodeDef, FolPairDef; end;
+    Payload: (fol_pair(fol_zero, fol_pair(T, fol_pair(A, B))) in
+      lib_members(lib_code(fol_zero, fol_pair(T, fol_pair(A, B))),
+        lib_code(fol_zero, fol_pair(T, fol_pair(A, B)))))
+    proof thus thesis by FolPairDef, LibCodeDef, LibMembersDef; end;
+    Other: (fol_pair(fol_one, fol_pair(T, fol_pair(B, C))) in
+      lib_members(lib_code(fol_zero, fol_pair(T, fol_pair(A, B))),
+        lib_code(fol_zero, fol_pair(T, fol_pair(A, B)))))
+    proof thus thesis by Payload, Inner; end;
+    thus thesis by Other, LibMembersDef, LibCodeDef, FolPairDef;
+  end;
+
+  Clash: (typ_demo_empty_finite = typ_demo_finite_countable implies fol_zero = fol_one)
+  proof
+    assume Equal: typ_demo_empty_finite = typ_demo_finite_countable;
+    Left: (typ_demo_empty_finite in lib_members(
+      typ_conditional_registration(fol_zero, typ_demo_base,
+        {typ_positive(typ_demo_empty)}, {typ_positive(typ_demo_finite)}),
+      typ_conditional_registration(fol_zero, typ_demo_base,
+        {typ_positive(typ_demo_empty)}, {typ_positive(typ_demo_finite)})))
+    proof thus thesis by TypDemoEmptyFiniteDef, LibMembersDef; end;
+    Right: (typ_demo_finite_countable in lib_members(
+      typ_conditional_registration(fol_zero, typ_demo_base,
+        {typ_positive(typ_demo_empty)}, {typ_positive(typ_demo_finite)}),
+      typ_conditional_registration(fol_zero, typ_demo_base,
+        {typ_positive(typ_demo_empty)}, {typ_positive(typ_demo_finite)})))
+    proof thus thesis by Equal, Left; end;
+    Actual: (typ_conditional_registration(fol_one, typ_demo_base,
+      {typ_positive(typ_demo_finite)}, {typ_positive(typ_demo_countable)}) in lib_members(
+      typ_conditional_registration(fol_zero, typ_demo_base,
+        {typ_positive(typ_demo_empty)}, {typ_positive(typ_demo_finite)}),
+      typ_conditional_registration(fol_zero, typ_demo_base,
+        {typ_positive(typ_demo_empty)}, {typ_positive(typ_demo_finite)})))
+    proof thus thesis by Right, TypDemoFiniteCountableDef; end;
+    Both: (typ_conditional_registration(fol_zero, typ_demo_base,
+      {typ_positive(typ_demo_empty)}, {typ_positive(typ_demo_finite)}) =
+      typ_conditional_registration(fol_one, typ_demo_base,
+        {typ_positive(typ_demo_finite)}, {typ_positive(typ_demo_countable)}))
+    proof thus thesis by Actual, LibMembersDef; end;
+    Apply: (typ_conditional_registration(fol_zero, typ_demo_base,
+      {typ_positive(typ_demo_empty)}, {typ_positive(typ_demo_finite)}) =
+      typ_conditional_registration(fol_one, typ_demo_base,
+        {typ_positive(typ_demo_finite)}, {typ_positive(typ_demo_countable)}) implies fol_zero = fol_one)
+    proof thus thesis by Decode; end;
+    thus thesis by Both, Apply;
+  end;
+  Member: (ex z being set st z = fol_one & fol_zero in z)
+  proof
+    take {fol_zero};
+    thus thesis by FolOneDef;
+  end;
+  Empty: (fol_zero = fol_one implies fol_zero in fol_zero)
+  proof thus thesis by Member; end;
+  Rows: (fol_value({fol_pair(typ_demo_empty_finite, fol_one),
+    fol_pair(typ_demo_finite_countable, fol_one)}, typ_demo_empty_finite, fol_one) &
+    fol_value({fol_pair(typ_demo_empty_finite, fol_one),
+      fol_pair(typ_demo_finite_countable, fol_one)}, typ_demo_finite_countable, fol_one))
+  proof thus thesis by FolValueDef; end;
+  Collision: (typ_order({typ_demo_empty_finite, typ_demo_finite_countable}, fol_zero,
+    {fol_pair(typ_demo_empty_finite, fol_one), fol_pair(typ_demo_finite_countable, fol_one)}) &
+    fol_value({fol_pair(typ_demo_empty_finite, fol_one),
+      fol_pair(typ_demo_finite_countable, fol_one)}, typ_demo_empty_finite, fol_one) &
+    fol_value({fol_pair(typ_demo_empty_finite, fol_one),
+      fol_pair(typ_demo_finite_countable, fol_one)}, typ_demo_finite_countable, fol_one)
+    implies typ_demo_empty_finite = typ_demo_finite_countable)
+  proof thus thesis by Position; end;
+  thus thesis by Rows, Collision, Clash, Empty, FolZeroDef;
+end;
