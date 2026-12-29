@@ -1,0 +1,122 @@
+import ..fol.syntax as FolSyntax, ..foundation.data, .syntax;
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+:: The complete matrix of the last conjunct of SrcInputDef (567-576).
+:: S is the original source byte sequence, id its source identity.
+definition
+  let S, id, T, N, n, count, last be set;
+  private pred SrcInputTablesDef: src_input_tables(S, id, T, N, n, count, last) means
+    (lib_byte_sequence(S, n)) &
+      (src_tokens(T, S, id, n)) &
+      (fol_sequence(N, count)) & (fol_successor(last, count)) &
+      (src_node_sort(N, last, src_unit)) &
+      (src_node_range(N, last, src_span(id, fol_zero, n))) &
+      (for i being set st i in count holds (src_row(N, T, id, n, i))) &
+      (for i being set st i in last holds
+        (ex p being set st p in count & (src_child(N, p, i))) &
+        (for p, r being set st p in count & r in count &
+          (src_child(N, p, i)) & (src_child(N, r, i)) holds p = r));
+end;
+
+:: Full right hand side of SrcInputDef with its nine fields as parameters.
+definition
+  let v, id, S, E, o, T, N, D, r be set;
+  private pred SrcInputFieldsDef: src_input_fields(v, id, S, E, o, T, N, D, r) means
+    v = fol_one & (src_identity(id)) &
+    (src_environment(E)) & (src_origin(o)) &
+    (src_bytes(D)) & r in {fol_zero, fol_one} &
+    (ex n, count, last being set st src_input_tables(S, id, T, N, n, count, last));
+end;
+
+:: SRC-01/v1.1, #39. Comparison suffix after the definitions in missing_root.md.
+:: The object key preserves one typed owner through the field projection.
+definition
+  let X be object;
+  private pred SrcInputAtDef: src_input_at(X) means
+    ex I being SrcInput st I = X & src_input(I);
+end;
+
+definition
+  let N be set;
+  private pred SrcEmptyTableDef: src_empty_table(N) means N = fol_zero;
+end;
+
+theorem SrcMissingRootInvalid:
+  for I being SrcInput st I.nodes = fol_zero holds not (src_input(I))
+proof
+  Fields: (for v, id, S, E, o, T, N, D, r being set st
+    src_input_fields(v, id, S, E, o, T, N, D, r) holds not src_empty_table(N))
+  proof
+    let v, id, S, E, o, T, N, D, r be set;
+    assume Input: src_input_fields(v, id, S, E, o, T, N, D, r);
+    :: Keep the original table with the length, count and last key.
+    Tables: (ex M being set st M = N &
+      (ex n, count, last being set st src_input_tables(S, id, T, M, n, count, last)))
+    proof
+      take N;
+      thus thesis by Input, SrcInputFieldsDef;
+    end;
+    :: The sort at last requires a pair in that very table.
+    Impossible: (N = fol_zero implies fol_zero <> fol_zero)
+    proof
+      assume Empty: N = fol_zero;
+      thus thesis by Tables, Empty, SrcInputTablesDef, SrcNodeSortDef, FolValueDef, FolZeroDef;
+    end;
+    thus thesis by Impossible, SrcEmptyTableDef;
+  end;
+  Indexed: (for X being object st X in lib_members(X, X) holds
+    not src_input_at(X) or (ex I being SrcInput st I = X & not src_empty_table(I.nodes)))
+  proof
+    let X be object;
+    assume Key: X in lib_members(X, X);
+    Step: (src_input_at(X) implies
+      (ex I being SrcInput st I = X & not src_empty_table(I.nodes)))
+    proof
+      assume Call: src_input_at(X);
+      Owner: (ex I being SrcInput st I = X)
+      proof
+        thus thesis by Call, SrcInputAtDef;
+      end;
+      SourceLaw: (for I being SrcInput holds (ex J being SrcInput st J = I) &
+        (((ex J being SrcInput st J = I) implies
+          (src_input(I) iff src_input_fields(I.version, I.source_id, I.source_bytes,
+            I.environment, I.origin, I.tokens, I.nodes, I.diagnostics, I.recovered))) or
+          not (ex J being SrcInput st J = I)))
+      proof
+        thus thesis by SrcInputDef, SrcInputFieldsDef, SrcInputTablesDef;
+      end;
+      SourceAt: ((ex I being SrcInput st I = X) &
+        ((ex I being SrcInput st I = X) implies
+          (ex I being SrcInput st I = X &
+            (((ex J being SrcInput st J = I) implies
+              (src_input(I) iff src_input_fields(I.version, I.source_id, I.source_bytes,
+                I.environment, I.origin, I.tokens, I.nodes, I.diagnostics, I.recovered))) or
+              not (ex J being SrcInput st J = I)))))
+      proof
+        thus thesis by Owner, SourceLaw;
+      end;
+      Source: (ex I being SrcInput st I = X & src_input_fields(I.version, I.source_id,
+        I.source_bytes, I.environment, I.origin, I.tokens, I.nodes, I.diagnostics, I.recovered))
+      proof
+        thus thesis by Call, SrcInputAtDef, SourceAt;
+      end;
+      Apply: (ex I being SrcInput st I = X &
+        (src_input_fields(I.version, I.source_id, I.source_bytes, I.environment, I.origin,
+          I.tokens, I.nodes, I.diagnostics, I.recovered) implies not src_empty_table(I.nodes)))
+      proof
+        thus thesis by Owner, Fields;
+      end;
+      thus thesis by Source, Apply;
+    end;
+    thus thesis by Step;
+  end;
+  Typed: (for I being SrcInput st I in lib_members(I, I) &
+    src_empty_table(I.nodes) holds not src_input(I))
+  proof
+    thus thesis by Indexed, SrcInputAtDef;
+  end;
+  thus thesis by Typed, LibMembersDef, SrcEmptyTableDef;
+end;
