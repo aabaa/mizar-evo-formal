@@ -1,0 +1,115 @@
+:: SRC-02/v2, #39. Bounded comparison with the original dependency orders.
+import ..fol.syntax, .syntax as SrcSyntax, .environments;
+
+definition
+  func EnvModuleADef: env_module_a -> set equals
+    fol_pair(src_seq1(fol_zero), fol_zero);
+end;
+
+definition
+  func EnvModuleBDef: env_module_b -> set equals
+    fol_pair(src_seq1(fol_zero), fol_one);
+end;
+
+:: The strict edge clause does not depend on the choice of sequence length.
+theorem EnvDependencyPrecedes:
+  for M, D, O, a, b, i, j being set st env_dependency_order(M, D, O) &
+    fol_value(D, a, b) & fol_value(O, i, a) & fol_value(O, j, b) holds j in i
+proof
+  let M, D, O, a, b, i, j be set;
+  assume Data: env_dependency_order(M, D, O) &
+    fol_value(D, a, b) & fol_value(O, i, a) & fol_value(O, j, b);
+  Valid: (ex T being set st T = O & env_dependency_order(M, D, T))
+  proof
+    take O;
+    thus thesis by Data;
+  end;
+  Edges: (fol_finite(M) &
+    (for x, y, p, q being set st fol_value(D, x, y) &
+      fol_value(O, p, x) & fol_value(O, q, y) holds q in p))
+  proof
+    thus thesis by Valid, EnvDependencyOrderDef;
+  end;
+  AtEdge: (fol_finite(M) & (fol_value(D, a, b) &
+    fol_value(O, i, a) & fol_value(O, j, b) implies j in i))
+  proof
+    thus thesis by Edges;
+  end;
+  thus thesis by Data, AtEdge;
+end;
+
+theorem EnvTwoModuleCycleInvalid:
+  not (env_dependency_order({env_module_a, env_module_b},
+    {fol_pair(env_module_a, env_module_b), fol_pair(env_module_b, env_module_a)},
+    src_seq2(env_module_b, env_module_a)))
+proof
+  Rows: (ex O being set st O = src_seq2(env_module_b, env_module_a) &
+    fol_value(O, fol_zero, env_module_b) & fol_value(O, fol_one, env_module_a))
+  proof
+    take {fol_pair(fol_zero, env_module_b), fol_pair(fol_one, env_module_a)};
+    thus thesis by SrcSeq2Def, FolValueDef;
+  end;
+  Back: (fol_value({fol_pair(env_module_a, env_module_b), fol_pair(env_module_b, env_module_a)},
+    env_module_b, env_module_a))
+  proof
+    thus thesis by FolValueDef;
+  end;
+  Earlier: (env_dependency_order({env_module_a, env_module_b},
+    {fol_pair(env_module_a, env_module_b), fol_pair(env_module_b, env_module_a)},
+    src_seq2(env_module_b, env_module_a)) &
+    fol_value({fol_pair(env_module_a, env_module_b), fol_pair(env_module_b, env_module_a)},
+      env_module_b, env_module_a) &
+    fol_value(src_seq2(env_module_b, env_module_a), fol_zero, env_module_b) &
+    fol_value(src_seq2(env_module_b, env_module_a), fol_one, env_module_a)
+    implies fol_one in fol_zero)
+  proof
+    thus thesis by EnvDependencyPrecedes;
+  end;
+  thus thesis by Earlier, Back, Rows, FolZeroDef;
+end;
+
+theorem EnvSelfDependencyInvalid:
+  not (env_dependency_order({env_module_a},
+    {fol_pair(env_module_a, env_module_a)}, src_seq1(env_module_a)))
+proof
+  Row: (ex O being set st O = src_seq1(env_module_a) & fol_value(O, fol_zero, env_module_a))
+  proof
+    take {fol_pair(fol_zero, env_module_a)};
+    thus thesis by SrcSeq1Def, FolValueDef;
+  end;
+  Loop: (fol_value({fol_pair(env_module_a, env_module_a)}, env_module_a, env_module_a))
+  proof
+    thus thesis by FolValueDef;
+  end;
+  Earlier: (env_dependency_order({env_module_a},
+    {fol_pair(env_module_a, env_module_a)}, src_seq1(env_module_a)) &
+    fol_value({fol_pair(env_module_a, env_module_a)}, env_module_a, env_module_a) &
+    fol_value(src_seq1(env_module_a), fol_zero, env_module_a) &
+    fol_value(src_seq1(env_module_a), fol_zero, env_module_a)
+    implies fol_zero in fol_zero)
+  proof
+    thus thesis by EnvDependencyPrecedes;
+  end;
+  thus thesis by Earlier, Loop, Row, FolZeroDef;
+end;
+
+theorem EnvMissingOrderEntryInvalid:
+  not (env_dependency_order({env_module_a}, fol_zero, fol_zero))
+proof
+  Present: (ex M being set st M = {env_module_a} & env_module_a in M)
+  proof
+    take {env_module_a};
+    thus thesis;
+  end;
+  Absent: (env_dependency_order({env_module_a}, fol_zero, fol_zero) implies
+    not env_module_a in {env_module_a})
+  proof
+    assume Valid: env_dependency_order({env_module_a}, fol_zero, fol_zero);
+    Empty: (fol_finite({env_module_a}) & (for m being set holds not m in {env_module_a}))
+    proof
+      thus thesis by Valid, EnvDependencyOrderDef, FolValueDef, FolZeroDef;
+    end;
+    thus thesis by Empty;
+  end;
+  thus thesis by Present, Absent;
+end;
