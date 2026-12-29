@@ -1,0 +1,288 @@
+:: TR-02/P0, #39. Comparison suffix after the declaration cuts in inventory_projection.md.
+:: Keep the two lengths visible from the first read through pc_listings.
+definition
+  let V, p, t be set;
+  private pred PcHitDef: pc_hit(V, p, t) means
+    ex k being set st k in p & fol_value(V, k, t);
+end;
+
+theorem PcCoveredAtLengths:
+  for T, m, U, n, V, p being set st fol_sequence(T, m) &
+    src_inventory_rows(T, U, n) & src_inventory_rows(T, V, p)
+  holds pc_covered(U, n, V, p, m)
+proof
+  let T, m, U, n, V, p be set;
+  assume Data: fol_sequence(T, m) & src_inventory_rows(T, U, n) & src_inventory_rows(T, V, p);
+  Graphs: (fol_graph(U, n) & fol_graph(T, m))
+  proof
+    thus thesis by Data, SrcInventoryRowsDef, FolSequenceDef;
+  end;
+  Shape: (ex A, B being set st A = U & A = lib_rows(U, n) & B = T & B = lib_rows(T, m))
+  proof
+    take U, T;
+    thus thesis by Graphs, FolGraphDef, LibRowsDef;
+  end;
+  All: (for j, t being set st fol_value(U, j, t) holds pc_partner(n, V, p, m, j, t))
+  proof
+    let j, t be set;
+    assume Read: fol_value(U, j, t);
+    Stored: (lib_code(j, t) in lib_rows(U, n))
+    proof
+      thus thesis by Shape, Read, FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    Key: (j in n)
+    proof
+      thus thesis by Stored, LibRowsDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    Rule: (fol_sequence(U, n) & (j in n & fol_value(U, j, t) implies src_code_at(T, t)))
+    proof
+      thus thesis by Data, SrcInventoryRowsDef;
+    end;
+    Code: (src_code_at(T, t))
+    proof
+      thus thesis by Key, Read, Rule;
+    end;
+    Occurrence: (ex s, C being set st s in src_slot(s, t) & C in src_slot(C, s) &
+      src_token_at(T, t, s, src_code, C))
+    proof
+      thus thesis by Code, SrcCodeAtDef, SrcSlotDef;
+    end;
+    Each: (for s being set st s in src_slot(s, t) holds
+      for C being set st C in src_slot(C, s) holds
+        src_token_at(T, t, s, src_code, C) implies t in m & pc_hit(V, p, t))
+    proof
+      let s be set;
+      assume Span: s in src_slot(s, t);
+      let C be set;
+      assume Bytes: C in src_slot(C, s);
+      assume Token: src_token_at(T, t, s, src_code, C);
+      Cell: (lib_code(t, src_token(s, src_code, C)) in lib_rows(T, m))
+      proof
+        thus thesis by Shape, Token, SrcTokenAtDef, FolValueDef, FolPairDef,
+          LibCodeDef, LibMembersDef;
+      end;
+      Bound: (t in m)
+      proof
+        thus thesis by Cell, LibRowsDef, FolPairDef, LibCodeDef, LibMembersDef;
+      end;
+      Include: (fol_sequence(V, p) &
+        (src_token_at(T, t, s, src_code, C) implies pc_hit(V, p, t)))
+      proof
+        thus thesis by Data, SrcInventoryRowsDef, PcHitDef;
+      end;
+      thus thesis by Bound, Token, Include;
+    end;
+    Partner: (t in m & pc_hit(V, p, t))
+    proof
+      thus thesis by Occurrence, Each;
+    end;
+    thus thesis by Key, Partner, PcHitDef, PcPartnerDef;
+  end;
+  thus thesis by All, PcCoveredDef;
+end;
+
+:: The byte length d belongs to S. The token bound m belongs to T.
+definition
+  let T, S, id, U, V be set;
+  private pred PcProjectionDef: pc_projection(T, S, id, U, V) means
+    ex d, m, n, p being set st src_tokens(T, S, id, d) &
+      src_partition(T, S, id, d, m) & fol_sequence(T, m) &
+      src_inventory_rows(T, U, n) & src_inventory_rows(T, V, p) &
+      pc_listings(U, n, V, p, m);
+end;
+
+theorem PcPartitionListings:
+  for T, S, id, d, U, V being set st src_tokens(T, S, id, d) &
+    src_inventory(T, U) & src_inventory(T, V) holds pc_projection(T, S, id, U, V)
+proof
+  let T, S, id, d, U, V be set;
+  assume Input: src_tokens(T, S, id, d) & src_inventory(T, U) & src_inventory(T, V);
+  Length: (ex m being set st m in src_slot(m, T) & src_partition(T, S, id, d, m))
+  proof
+    thus thesis by Input, SrcTokensDef, SrcSlotDef, SrcPartitionDef, SrcChunkAtDef, SrcChunkDef;
+  end;
+  First: (ex n being set st n in src_slot(n, U) & src_inventory_rows(T, U, n))
+  proof
+    thus thesis by Input, SrcInventoryDef, SrcSlotDef;
+  end;
+  Second: (ex p being set st p in src_slot(p, V) & src_inventory_rows(T, V, p))
+  proof
+    thus thesis by Input, SrcInventoryDef, SrcSlotDef;
+  end;
+  ByTable: (for m being set st m in src_slot(m, T) holds
+    src_partition(T, S, id, d, m) implies pc_projection(T, S, id, U, V))
+  proof
+    let m be set;
+    assume TableSlot: m in src_slot(m, T);
+    assume Partition: src_partition(T, S, id, d, m);
+    Table: (fol_sequence(T, m))
+    proof
+      thus thesis by Partition, SrcPartitionDef;
+    end;
+    ByLeft: (for n being set st n in src_slot(n, U) holds
+      src_inventory_rows(T, U, n) implies pc_projection(T, S, id, U, V))
+    proof
+      let n be set;
+      assume LeftSlot: n in src_slot(n, U);
+      assume Left: src_inventory_rows(T, U, n);
+      ByRight: (for p being set st p in src_slot(p, V) holds
+        src_inventory_rows(T, V, p) implies pc_projection(T, S, id, U, V))
+      proof
+        let p be set;
+        assume RightSlot: p in src_slot(p, V);
+        assume Right: src_inventory_rows(T, V, p);
+        Order: (pc_orders(U, n, V, p))
+        proof
+          thus thesis by Left, Right, SrcInventoryRowsDef, PcOrderedDef, PcOrdersDef;
+        end;
+        Forward: (fol_sequence(T, m) & src_inventory_rows(T, U, n) &
+          src_inventory_rows(T, V, p) implies pc_covered(U, n, V, p, m))
+        proof
+          thus thesis by PcCoveredAtLengths;
+        end;
+        Reverse: (fol_sequence(T, m) & src_inventory_rows(T, V, p) &
+          src_inventory_rows(T, U, n) implies pc_covered(V, p, U, n, m))
+        proof
+          thus thesis by PcCoveredAtLengths;
+        end;
+        Covered: (pc_covered(U, n, V, p, m) & pc_covered(V, p, U, n, m))
+        proof
+          thus thesis by Table, Left, Right, Forward, Reverse;
+        end;
+        Listings: (pc_listings(U, n, V, p, m))
+        proof
+          thus thesis by Table, Order, Covered, FolSequenceDef, PcListingsDef;
+        end;
+        Joint: (ex b, a, i, k being set st src_tokens(T, S, id, b) &
+          src_partition(T, S, id, b, a) & fol_sequence(T, a) &
+          src_inventory_rows(T, U, i) & src_inventory_rows(T, V, k) &
+          pc_listings(U, i, V, k, a))
+        proof
+          take d, m, n, p;
+          thus thesis by Input, Partition, Table, Left, Right, Listings;
+        end;
+        thus thesis by Joint, PcProjectionDef;
+      end;
+      thus thesis by Second, ByRight;
+    end;
+    thus thesis by First, ByLeft;
+  end;
+  thus thesis by Length, ByTable;
+end;
+
+:: One arbitrary owner, three named calls. G(I) is written as existence
+:: of a SrcInput equal to I. The last three conjuncts check the cuts at
+:: this same owner. No expanded body is a premise of this theorem.
+theorem PcInventoryProjectionCuts:
+  for I being SrcInput holds
+  for U, V being set st src_input(I) & pc_inventory(I, U) &
+    pc_inventory(I, V) holds
+    (ex J being SrcInput st J = I) &
+    (((ex J being SrcInput st J = I) implies
+      (src_input(I) iff src_input_fields(I.version, I.source_id, I.source_bytes,
+        I.environment, I.origin, I.tokens, I.nodes, I.diagnostics, I.recovered))) or
+      not (ex J being SrcInput st J = I)) &
+    (((ex J being SrcInput st J = I) implies
+      (pc_inventory(I, U) iff src_inventory(I.tokens, U))) or
+      not (ex J being SrcInput st J = I)) &
+    (((ex J being SrcInput st J = I) implies
+      (pc_inventory(I, V) iff src_inventory(I.tokens, V))) or
+      not (ex J being SrcInput st J = I)) &
+    ((ex J being SrcInput st J = I) implies
+      (src_input(I) &
+       (((ex J being SrcInput st J = I) implies
+         (src_input(I) iff src_input_fields(I.version, I.source_id, I.source_bytes,
+           I.environment, I.origin, I.tokens, I.nodes, I.diagnostics, I.recovered))) or
+         not (ex J being SrcInput st J = I)) implies
+       src_input_fields(I.version, I.source_id, I.source_bytes, I.environment, I.origin,
+         I.tokens, I.nodes, I.diagnostics, I.recovered))) &
+    ((ex J being SrcInput st J = I) implies
+      (pc_inventory(I, U) & pc_inventory(I, V) &
+       (((ex J being SrcInput st J = I) implies
+         (pc_inventory(I, U) iff src_inventory(I.tokens, U))) or
+         not (ex J being SrcInput st J = I)) &
+       (((ex J being SrcInput st J = I) implies
+         (pc_inventory(I, V) iff src_inventory(I.tokens, V))) or
+         not (ex J being SrcInput st J = I)) implies
+       src_inventory(I.tokens, U) & src_inventory(I.tokens, V))) &
+    ((ex J being SrcInput st J = I) implies
+      (src_input_fields(I.version, I.source_id, I.source_bytes, I.environment, I.origin,
+         I.tokens, I.nodes, I.diagnostics, I.recovered) &
+       src_inventory(I.tokens, U) & src_inventory(I.tokens, V) implies
+       pc_projection(I.tokens, I.source_bytes, I.source_id, U, V)))
+proof
+  Source: (for I being SrcInput st src_input(I) &
+    (((ex J being SrcInput st J = I) implies
+      (src_input(I) iff src_input_fields(I.version, I.source_id, I.source_bytes,
+        I.environment, I.origin, I.tokens, I.nodes, I.diagnostics, I.recovered))) or
+      not (ex J being SrcInput st J = I))
+    holds src_input_fields(I.version, I.source_id, I.source_bytes, I.environment, I.origin,
+      I.tokens, I.nodes, I.diagnostics, I.recovered))
+  proof
+    thus thesis;
+  end;
+  Inventories: (for U, V being set holds for I being SrcInput st
+    pc_inventory(I, U) & pc_inventory(I, V) &
+    (((ex J being SrcInput st J = I) implies
+      (pc_inventory(I, U) iff src_inventory(I.tokens, U))) or
+      not (ex J being SrcInput st J = I)) &
+    (((ex J being SrcInput st J = I) implies
+      (pc_inventory(I, V) iff src_inventory(I.tokens, V))) or
+      not (ex J being SrcInput st J = I))
+    holds src_inventory(I.tokens, U) & src_inventory(I.tokens, V))
+  proof
+    thus thesis;
+  end;
+  Fields: (for v, id, S, E, o, T, N, D, r, U, V being set st
+    src_input_fields(v, id, S, E, o, T, N, D, r) &
+    src_inventory(T, U) & src_inventory(T, V) holds pc_projection(T, S, id, U, V))
+  proof
+    let v, id, S, E, o, T, N, D, r, U, V be set;
+    assume Data: src_input_fields(v, id, S, E, o, T, N, D, r) &
+      src_inventory(T, U) & src_inventory(T, V);
+    Tables: (ex d, count, last being set st d in src_slot(d, S) & count in src_slot(count, d) &
+      last in src_slot(last, count) & src_input_tables(S, id, T, N, d, count, last))
+    proof
+      thus thesis by Data, SrcInputFieldsDef, SrcSlotDef;
+    end;
+    Each: (for d being set st d in src_slot(d, S) holds
+      for count being set st count in src_slot(count, d) holds
+      for last being set st last in src_slot(last, count) holds
+        src_input_tables(S, id, T, N, d, count, last) implies pc_projection(T, S, id, U, V))
+    proof
+      let d be set;
+      assume Bytes: d in src_slot(d, S);
+      let count be set;
+      assume Nodes: count in src_slot(count, d);
+      let last be set;
+      assume Root: last in src_slot(last, count);
+      assume Table: src_input_tables(S, id, T, N, d, count, last);
+      Partition: (src_tokens(T, S, id, d))
+      proof
+        thus thesis by Table, SrcInputTablesDef;
+      end;
+      Apply: (src_tokens(T, S, id, d) & src_inventory(T, U) & src_inventory(T, V)
+        implies pc_projection(T, S, id, U, V))
+      proof
+        thus thesis by PcPartitionListings;
+      end;
+      Result: (ex A being set st A = T & pc_projection(A, S, id, U, V))
+      proof
+        take T;
+        thus thesis by Partition, Data, Apply;
+      end;
+      thus thesis by Result;
+    end;
+    thus thesis by Tables, Each;
+  end;
+  Project: (for U, V being set holds for I being SrcInput st
+    src_input_fields(I.version, I.source_id, I.source_bytes, I.environment, I.origin,
+      I.tokens, I.nodes, I.diagnostics, I.recovered) &
+    src_inventory(I.tokens, U) & src_inventory(I.tokens, V)
+    holds pc_projection(I.tokens, I.source_bytes, I.source_id, U, V))
+  proof
+    thus thesis by Fields;
+  end;
+  thus thesis by Source, Inventories, Project, SrcInputDef, PcInventoryDef,
+    SrcInputFieldsDef, SrcInputTablesDef, SrcInventoryDef, SrcInventoryRowsDef, SrcCodeAtDef;
+end;
