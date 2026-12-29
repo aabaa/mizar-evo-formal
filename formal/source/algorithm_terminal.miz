@@ -1,0 +1,961 @@
+:: SRC-07/v1, #39. Finite syntactic histories only.
+import ..fol.syntax as FolSyntax, .syntax, .parsing, .algorithms, .algorithm_flow;
+
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+:: Recover both ordered pairs before using a row at an arbitrary decoding.
+theorem AlgSingleBody:
+  for c, F being set st not alg_tag_normal in F &
+    alg_flow_step(src_seq1(alg_flow_row(c, fol_zero, F)), fol_zero, c, fol_zero, F)
+  holds alg_body(c)
+proof
+  let c, F be set;
+  assume Exit: not alg_tag_normal in F &
+    alg_flow_step(src_seq1(alg_flow_row(c, fol_zero, F)), fol_zero, c, fol_zero, F);
+  Decode: (for u, L, A being set st alg_flow_row(u, L, A) = alg_flow_row(c, fol_zero, F)
+    holds u = c & L = fol_zero & A = F)
+  proof
+    let u, L, A be set;
+    assume Same: alg_flow_row(u, L, A) = alg_flow_row(c, fol_zero, F);
+    Code: (alg_flow_row(c, fol_zero, F) in
+      lib_members(fol_pair(c, fol_pair(fol_zero, F)), fol_pair(c, fol_pair(fol_zero, F))))
+    proof thus thesis by AlgFlowRowDef, LibMembersDef; end;
+    Stored: (alg_flow_row(u, L, A) in
+      lib_members(fol_pair(c, fol_pair(fol_zero, F)), fol_pair(c, fol_pair(fol_zero, F))))
+    proof thus thesis by Same, Code; end;
+    Left: (fol_pair(u, fol_pair(L, A)) in
+      lib_members(fol_pair(c, fol_pair(fol_zero, F)), fol_pair(c, fol_pair(fol_zero, F))))
+    proof thus thesis by Stored, AlgFlowRowDef; end;
+    Pairs: (fol_pair(u, fol_pair(L, A)) = fol_pair(c, fol_pair(fol_zero, F)))
+    proof thus thesis by Left, LibMembersDef; end;
+    Right: (fol_pair(c, fol_pair(fol_zero, F)) in
+      lib_members(lib_code(c, fol_pair(fol_zero, F)), lib_code(c, fol_pair(fol_zero, F))))
+    proof thus thesis by FolPairDef, LibCodeDef, LibMembersDef; end;
+    Outer: (fol_pair(u, fol_pair(L, A)) in
+      lib_members(lib_code(c, fol_pair(fol_zero, F)), lib_code(c, fol_pair(fol_zero, F))))
+    proof thus thesis by Right, Pairs; end;
+    Fields: (u = c & fol_pair(L, A) = fol_pair(fol_zero, F))
+    proof thus thesis by Outer, FolPairDef, LibCodeDef, LibMembersDef; end;
+    Payload: (fol_pair(fol_zero, F) in lib_members(lib_code(fol_zero, F), lib_code(fol_zero, F)))
+    proof thus thesis by FolPairDef, LibCodeDef, LibMembersDef; end;
+    Inner: (fol_pair(L, A) in lib_members(lib_code(fol_zero, F), lib_code(fol_zero, F)))
+    proof thus thesis by Fields, Payload; end;
+    thus thesis by Fields, Inner, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  Graphs: (fol_sequence(fol_zero, fol_zero) &
+    fol_sequence(src_seq1(alg_flow_row(c, fol_zero, F)), fol_one) &
+    (for i, x being set holds
+      (fol_value(src_seq1(alg_flow_row(c, fol_zero, F)), i, x) iff
+        i = fol_zero & x = alg_flow_row(c, fol_zero, F))))
+  proof thus thesis by PcSupportSingleRow; end;
+  Reads: (for i, x being set holds
+    (fol_value(src_seq1(alg_flow_row(c, fol_zero, F)), i, x) iff
+      i = fol_zero & x = alg_flow_row(c, fol_zero, F)))
+  proof thus thesis by Graphs; end;
+  Start: (fol_value(src_seq1(alg_flow_row(c, fol_zero, F)), fol_zero, alg_flow_row(c, fol_zero, F)))
+  proof
+    Slot: (fol_value(src_seq1(alg_flow_row(c, fol_zero, F)), fol_zero, alg_flow_row(c, fol_zero, F))
+      iff fol_zero = fol_zero & alg_flow_row(c, fol_zero, F) = alg_flow_row(c, fol_zero, F))
+    proof thus thesis by Reads; end;
+    thus thesis by Slot;
+  end;
+  Steps: (for i, u, L, A being set st i in fol_one &
+    fol_value(src_seq1(alg_flow_row(c, fol_zero, F)), i, alg_flow_row(u, L, A)) holds
+    alg_flow_step(src_seq1(alg_flow_row(c, fol_zero, F)), i, u, L, A))
+  proof
+    let i, u, L, A be set;
+    assume Read: i in fol_one &
+      fol_value(src_seq1(alg_flow_row(c, fol_zero, F)), i, alg_flow_row(u, L, A));
+    Slot: (fol_value(src_seq1(alg_flow_row(c, fol_zero, F)), i, alg_flow_row(u, L, A))
+      iff i = fol_zero & alg_flow_row(u, L, A) = alg_flow_row(c, fol_zero, F))
+    proof thus thesis by Reads; end;
+    Rule: (alg_flow_row(u, L, A) = alg_flow_row(c, fol_zero, F)
+      implies u = c & L = fol_zero & A = F)
+    proof thus thesis by Decode; end;
+    Chosen: (i = fol_zero & alg_flow_row(u, L, A) = alg_flow_row(c, fol_zero, F))
+    proof thus thesis by Read, Slot; end;
+    Actual: (i = fol_zero & u = c & L = fol_zero & A = F)
+    proof thus thesis by Chosen, Rule; end;
+    thus thesis by Actual, Exit;
+  end;
+  Shape: (for i, z being set st fol_value(src_seq1(alg_flow_row(c, fol_zero, F)), i, z)
+    holds ex u, L, A being set st z = alg_flow_row(u, L, A))
+  proof
+    let i, z be set;
+    assume Stored: fol_value(src_seq1(alg_flow_row(c, fol_zero, F)), i, z);
+    Slot: (fol_value(src_seq1(alg_flow_row(c, fol_zero, F)), i, z) iff
+      i = fol_zero & z = alg_flow_row(c, fol_zero, F))
+    proof thus thesis by Reads; end;
+    take c, fol_zero, F;
+    thus thesis by Stored, Slot;
+  end;
+  Length: (fol_successor(fol_zero, fol_one))
+  proof
+    One: (fol_one = lib_members(fol_zero, fol_zero))
+    proof thus thesis by FolOneDef, LibMembersDef; end;
+    Law: (for i being object holds (i in fol_one iff i in fol_zero or i = fol_zero))
+    proof
+      let i be object;
+      Member: (i in fol_one iff i in lib_members(fol_zero, fol_zero))
+      proof thus thesis by One; end;
+      thus thesis by Member, LibMembersDef, FolZeroDef;
+    end;
+    thus thesis by Graphs, Law, FolSequenceDef, FolSuccessorDef;
+  end;
+  Sequence: (fol_sequence(src_seq1(alg_flow_row(c, fol_zero, F)), fol_one))
+  proof thus thesis by Graphs; end;
+  Final: (not alg_tag_normal in F)
+  proof thus thesis by Exit; end;
+  History: (ex D, k, n, B being set st fol_successor(k, n) & fol_sequence(D, n) &
+    fol_value(D, k, alg_flow_row(c, fol_zero, B)) & not alg_tag_normal in B &
+    (for i, u, L, A being set st i in n & fol_value(D, i, alg_flow_row(u, L, A)) holds
+      alg_flow_step(D, i, u, L, A)) &
+    (for i, z being set st fol_value(D, i, z) holds ex u, L, A being set st z = alg_flow_row(u, L, A)))
+  proof
+    take src_seq1(alg_flow_row(c, fol_zero, F)), fol_zero, fol_one, F;
+    thus thesis by Length, Sequence, Start, Final, Steps, Shape;
+  end;
+  thus thesis by History, AlgBodyDef;
+end;
+
+:: Consecutive singletons and singletons two positions apart.
+definition
+  let a, b be set;
+  private pred AlgWrapDef: alg_wrap(a, b) means b = lib_members(a, a);
+end;
+
+definition
+  let a, b, c be set;
+  private pred AlgApartDef: alg_apart(a, b, c) means a <> b & a <> c;
+end;
+
+theorem AlgOutcomeTags:
+  alg_tag_normal <> alg_tag_returned & alg_tag_normal <> alg_tag_failed &
+  alg_tag_fail <> alg_tag_break & alg_tag_fail <> alg_tag_continue
+proof
+  Lift: (for a, b, c, x, y, z being set st
+    alg_wrap(a, x) & alg_wrap(b, y) & alg_wrap(c, z) & alg_apart(a, b, c)
+    holds alg_apart(x, y, z))
+  proof
+    let a, b, c, x, y, z be set;
+    assume Given: alg_wrap(a, x) & alg_wrap(b, y) & alg_wrap(c, z) & alg_apart(a, b, c);
+    Inside: (ex u being set st u = a & u in lib_members(a, a))
+    proof take a; thus thesis by LibMembersDef; end;
+    Carry: ((x = y implies a in lib_members(b, b)) & (x = z implies a in lib_members(c, c)))
+    proof thus thesis by Given, Inside, AlgWrapDef; end;
+    Before: (alg_apart(a, b, c))
+    proof thus thesis by Given; end;
+    thus thesis by Before, Carry, LibMembersDef, AlgApartDef;
+  end;
+  Starts: (ex u, v being set st u = alg_tag_skip & v = alg_tag_assign &
+    fol_zero in u & alg_tag_skip in v)
+  proof
+    take {fol_zero}, {alg_tag_skip};
+    thus thesis by AlgTagSkipDef, AlgTagAssignDef;
+  end;
+  Empty: ((fol_zero = alg_tag_skip implies fol_zero in fol_zero) &
+    (fol_zero = alg_tag_assign implies alg_tag_skip in fol_zero))
+  proof thus thesis by Starts; end;
+  Gap0: (alg_apart(fol_zero, alg_tag_skip, alg_tag_assign))
+  proof thus thesis by Empty, FolZeroDef, AlgApartDef; end;
+
+  Links0: (alg_wrap(fol_zero, alg_tag_skip) & alg_wrap(alg_tag_skip, alg_tag_assign) &
+    alg_wrap(alg_tag_assign, alg_tag_assert))
+  proof thus thesis by AlgWrapDef, LibMembersDef, AlgTagSkipDef, AlgTagAssignDef, AlgTagAssertDef; end;
+  Apply0: (alg_wrap(fol_zero, alg_tag_skip) & alg_wrap(alg_tag_skip, alg_tag_assign) &
+    alg_wrap(alg_tag_assign, alg_tag_assert) & alg_apart(fol_zero, alg_tag_skip, alg_tag_assign)
+    implies alg_apart(alg_tag_skip, alg_tag_assign, alg_tag_assert))
+  proof thus thesis by Lift; end;
+  Gap1: (alg_apart(alg_tag_skip, alg_tag_assign, alg_tag_assert))
+  proof thus thesis by Links0, Apply0, Gap0; end;
+
+  Links1: (alg_wrap(alg_tag_skip, alg_tag_assign) & alg_wrap(alg_tag_assign, alg_tag_assert) &
+    alg_wrap(alg_tag_assert, alg_tag_pick))
+  proof thus thesis by AlgWrapDef, LibMembersDef, AlgTagAssignDef, AlgTagAssertDef, AlgTagPickDef; end;
+  Apply1: (alg_wrap(alg_tag_skip, alg_tag_assign) & alg_wrap(alg_tag_assign, alg_tag_assert) &
+    alg_wrap(alg_tag_assert, alg_tag_pick) & alg_apart(alg_tag_skip, alg_tag_assign, alg_tag_assert)
+    implies alg_apart(alg_tag_assign, alg_tag_assert, alg_tag_pick))
+  proof thus thesis by Lift; end;
+  Gap2: (alg_apart(alg_tag_assign, alg_tag_assert, alg_tag_pick))
+  proof thus thesis by Links1, Apply1, Gap1; end;
+
+  Links2: (alg_wrap(alg_tag_assign, alg_tag_assert) & alg_wrap(alg_tag_assert, alg_tag_pick) &
+    alg_wrap(alg_tag_pick, alg_tag_return))
+  proof thus thesis by AlgWrapDef, LibMembersDef, AlgTagAssertDef, AlgTagPickDef, AlgTagReturnDef; end;
+  Apply2: (alg_wrap(alg_tag_assign, alg_tag_assert) & alg_wrap(alg_tag_assert, alg_tag_pick) &
+    alg_wrap(alg_tag_pick, alg_tag_return) & alg_apart(alg_tag_assign, alg_tag_assert, alg_tag_pick)
+    implies alg_apart(alg_tag_assert, alg_tag_pick, alg_tag_return))
+  proof thus thesis by Lift; end;
+  Gap3: (alg_apart(alg_tag_assert, alg_tag_pick, alg_tag_return))
+  proof thus thesis by Links2, Apply2, Gap2; end;
+
+  Links3: (alg_wrap(alg_tag_assert, alg_tag_pick) & alg_wrap(alg_tag_pick, alg_tag_return) &
+    alg_wrap(alg_tag_return, alg_tag_fail))
+  proof thus thesis by AlgWrapDef, LibMembersDef, AlgTagPickDef, AlgTagReturnDef, AlgTagFailDef; end;
+  Apply3: (alg_wrap(alg_tag_assert, alg_tag_pick) & alg_wrap(alg_tag_pick, alg_tag_return) &
+    alg_wrap(alg_tag_return, alg_tag_fail) & alg_apart(alg_tag_assert, alg_tag_pick, alg_tag_return)
+    implies alg_apart(alg_tag_pick, alg_tag_return, alg_tag_fail))
+  proof thus thesis by Lift; end;
+  Gap4: (alg_apart(alg_tag_pick, alg_tag_return, alg_tag_fail))
+  proof thus thesis by Links3, Apply3, Gap3; end;
+
+  Links4: (alg_wrap(alg_tag_pick, alg_tag_return) & alg_wrap(alg_tag_return, alg_tag_fail) &
+    alg_wrap(alg_tag_fail, alg_tag_break))
+  proof thus thesis by AlgWrapDef, LibMembersDef, AlgTagReturnDef, AlgTagFailDef, AlgTagBreakDef; end;
+  Apply4: (alg_wrap(alg_tag_pick, alg_tag_return) & alg_wrap(alg_tag_return, alg_tag_fail) &
+    alg_wrap(alg_tag_fail, alg_tag_break) & alg_apart(alg_tag_pick, alg_tag_return, alg_tag_fail)
+    implies alg_apart(alg_tag_return, alg_tag_fail, alg_tag_break))
+  proof thus thesis by Lift; end;
+  Gap5: (alg_apart(alg_tag_return, alg_tag_fail, alg_tag_break))
+  proof thus thesis by Links4, Apply4, Gap4; end;
+
+  Links5: (alg_wrap(alg_tag_return, alg_tag_fail) & alg_wrap(alg_tag_fail, alg_tag_break) &
+    alg_wrap(alg_tag_break, alg_tag_continue))
+  proof thus thesis by AlgWrapDef, LibMembersDef, AlgTagFailDef, AlgTagBreakDef, AlgTagContinueDef; end;
+  Apply5: (alg_wrap(alg_tag_return, alg_tag_fail) & alg_wrap(alg_tag_fail, alg_tag_break) &
+    alg_wrap(alg_tag_break, alg_tag_continue) & alg_apart(alg_tag_return, alg_tag_fail, alg_tag_break)
+    implies alg_apart(alg_tag_fail, alg_tag_break, alg_tag_continue))
+  proof thus thesis by Lift; end;
+  Gap6: (alg_apart(alg_tag_fail, alg_tag_break, alg_tag_continue))
+  proof thus thesis by Links5, Apply5, Gap5; end;
+
+  Links6: (alg_wrap(alg_tag_fail, alg_tag_break) & alg_wrap(alg_tag_break, alg_tag_continue) &
+    alg_wrap(alg_tag_continue, alg_tag_seq))
+  proof thus thesis by AlgWrapDef, LibMembersDef, AlgTagBreakDef, AlgTagContinueDef, AlgTagSeqDef; end;
+  Apply6: (alg_wrap(alg_tag_fail, alg_tag_break) & alg_wrap(alg_tag_break, alg_tag_continue) &
+    alg_wrap(alg_tag_continue, alg_tag_seq) & alg_apart(alg_tag_fail, alg_tag_break, alg_tag_continue)
+    implies alg_apart(alg_tag_break, alg_tag_continue, alg_tag_seq))
+  proof thus thesis by Lift; end;
+  Gap7: (alg_apart(alg_tag_break, alg_tag_continue, alg_tag_seq))
+  proof thus thesis by Links6, Apply6, Gap6; end;
+
+  Links7: (alg_wrap(alg_tag_break, alg_tag_continue) & alg_wrap(alg_tag_continue, alg_tag_seq) &
+    alg_wrap(alg_tag_seq, alg_tag_if))
+  proof thus thesis by AlgWrapDef, LibMembersDef, AlgTagContinueDef, AlgTagSeqDef, AlgTagIfDef; end;
+  Apply7: (alg_wrap(alg_tag_break, alg_tag_continue) & alg_wrap(alg_tag_continue, alg_tag_seq) &
+    alg_wrap(alg_tag_seq, alg_tag_if) & alg_apart(alg_tag_break, alg_tag_continue, alg_tag_seq)
+    implies alg_apart(alg_tag_continue, alg_tag_seq, alg_tag_if))
+  proof thus thesis by Lift; end;
+  Gap8: (alg_apart(alg_tag_continue, alg_tag_seq, alg_tag_if))
+  proof thus thesis by Links7, Apply7, Gap7; end;
+
+  Links8: (alg_wrap(alg_tag_continue, alg_tag_seq) & alg_wrap(alg_tag_seq, alg_tag_if) &
+    alg_wrap(alg_tag_if, alg_tag_while))
+  proof thus thesis by AlgWrapDef, LibMembersDef, AlgTagSeqDef, AlgTagIfDef, AlgTagWhileDef; end;
+  Apply8: (alg_wrap(alg_tag_continue, alg_tag_seq) & alg_wrap(alg_tag_seq, alg_tag_if) &
+    alg_wrap(alg_tag_if, alg_tag_while) & alg_apart(alg_tag_continue, alg_tag_seq, alg_tag_if)
+    implies alg_apart(alg_tag_seq, alg_tag_if, alg_tag_while))
+  proof thus thesis by Lift; end;
+  Gap9: (alg_apart(alg_tag_seq, alg_tag_if, alg_tag_while))
+  proof thus thesis by Links8, Apply8, Gap8; end;
+
+  Links9: (alg_wrap(alg_tag_seq, alg_tag_if) & alg_wrap(alg_tag_if, alg_tag_while) &
+    alg_wrap(alg_tag_while, alg_tag_active))
+  proof thus thesis by AlgWrapDef, LibMembersDef, AlgTagIfDef, AlgTagWhileDef, AlgTagActiveDef; end;
+  Apply9: (alg_wrap(alg_tag_seq, alg_tag_if) & alg_wrap(alg_tag_if, alg_tag_while) &
+    alg_wrap(alg_tag_while, alg_tag_active) & alg_apart(alg_tag_seq, alg_tag_if, alg_tag_while)
+    implies alg_apart(alg_tag_if, alg_tag_while, alg_tag_active))
+  proof thus thesis by Lift; end;
+  Gap10: (alg_apart(alg_tag_if, alg_tag_while, alg_tag_active))
+  proof thus thesis by Links9, Apply9, Gap9; end;
+
+  Links10: (alg_wrap(alg_tag_if, alg_tag_while) & alg_wrap(alg_tag_while, alg_tag_active) &
+    alg_wrap(alg_tag_active, alg_tag_normal))
+  proof thus thesis by AlgWrapDef, LibMembersDef, AlgTagWhileDef, AlgTagActiveDef, AlgTagNormalDef; end;
+  Apply10: (alg_wrap(alg_tag_if, alg_tag_while) & alg_wrap(alg_tag_while, alg_tag_active) &
+    alg_wrap(alg_tag_active, alg_tag_normal) & alg_apart(alg_tag_if, alg_tag_while, alg_tag_active)
+    implies alg_apart(alg_tag_while, alg_tag_active, alg_tag_normal))
+  proof thus thesis by Lift; end;
+  Gap11: (alg_apart(alg_tag_while, alg_tag_active, alg_tag_normal))
+  proof thus thesis by Links10, Apply10, Gap10; end;
+
+  Links11: (alg_wrap(alg_tag_while, alg_tag_active) & alg_wrap(alg_tag_active, alg_tag_normal) &
+    alg_wrap(alg_tag_normal, alg_tag_returned))
+  proof thus thesis by AlgWrapDef, LibMembersDef, AlgTagActiveDef, AlgTagNormalDef, AlgTagReturnedDef; end;
+  Apply11: (alg_wrap(alg_tag_while, alg_tag_active) & alg_wrap(alg_tag_active, alg_tag_normal) &
+    alg_wrap(alg_tag_normal, alg_tag_returned) & alg_apart(alg_tag_while, alg_tag_active, alg_tag_normal)
+    implies alg_apart(alg_tag_active, alg_tag_normal, alg_tag_returned))
+  proof thus thesis by Lift; end;
+  Gap12: (alg_apart(alg_tag_active, alg_tag_normal, alg_tag_returned))
+  proof thus thesis by Links11, Apply11, Gap11; end;
+
+  Links12: (alg_wrap(alg_tag_active, alg_tag_normal) & alg_wrap(alg_tag_normal, alg_tag_returned) &
+    alg_wrap(alg_tag_returned, alg_tag_failed))
+  proof thus thesis by AlgWrapDef, LibMembersDef, AlgTagNormalDef, AlgTagReturnedDef, AlgTagFailedDef; end;
+  Apply12: (alg_wrap(alg_tag_active, alg_tag_normal) & alg_wrap(alg_tag_normal, alg_tag_returned) &
+    alg_wrap(alg_tag_returned, alg_tag_failed) & alg_apart(alg_tag_active, alg_tag_normal, alg_tag_returned)
+    implies alg_apart(alg_tag_normal, alg_tag_returned, alg_tag_failed))
+  proof thus thesis by Lift; end;
+  Gap13: (alg_apart(alg_tag_normal, alg_tag_returned, alg_tag_failed))
+  proof thus thesis by Links12, Apply12, Gap12; end;
+
+  thus thesis by Gap13, Gap6, AlgApartDef;
+end;
+
+:: Private abbreviations for the left prefixes of AlgFlowStepDef.
+definition
+  let c, L, F be set;
+  private pred AlgPlainCaseDef: alg_plain_case(c, L, F) means
+    L in fol_two &
+    (((c = alg_skip or ex x, e being set st c = alg_assign(x, e)) or
+      (ex p being set st c = alg_assert(p)) or (ex x, a, p being set st c = alg_pick(x, a, p))) &
+      F = {alg_tag_normal});
+end;
+
+definition
+  let c be set;
+  private pred AlgReturnCaseDef: alg_return_case(c) means
+    ex e being set st c = alg_return(e);
+end;
+
+definition
+  let c, L, F be set;
+  private pred AlgExitCasesDef: alg_exit_cases(c, L, F) means
+    alg_plain_case(c, L, F) or
+    (L in fol_two & alg_return_case(c) & F = {alg_tag_returned}) or
+    (L in fol_two & c = alg_fail & F = {alg_tag_failed});
+end;
+
+definition
+  let c, L, F be set;
+  private pred AlgLeavesDef: alg_leaves(c, L, F) means
+    alg_exit_cases(c, L, F) or
+    (L = fol_one & c = alg_break & F = {alg_tag_broken}) or
+    (L = fol_one & c = alg_continue & F = {alg_tag_continued});
+end;
+
+theorem AlgLeafBody:
+  for c, t being set st alg_exit_cases(c, fol_zero, {t}) & alg_tag_normal <> t
+  holds alg_body(c)
+proof
+  let c, t be set;
+  assume CaseData: alg_exit_cases(c, fol_zero, {t}) & alg_tag_normal <> t;
+  NoNormal: (not alg_tag_normal in {t})
+  proof
+    Same: (ex S being set st S = {t} & S = lib_members(t, t))
+    proof take {t}; thus thesis by LibMembersDef; end;
+    Test: (alg_tag_normal in {t} implies alg_tag_normal in lib_members(t, t))
+    proof thus thesis by Same; end;
+    thus thesis by Test, CaseData, LibMembersDef;
+  end;
+  Leaf: (alg_leaves(c, fol_zero, {t}))
+  proof
+    Fixed: (alg_exit_cases(c, fol_zero, {t}))
+    proof thus thesis by CaseData; end;
+    thus thesis by Fixed, AlgLeavesDef;
+  end;
+  Extend: (for D, i, u, L, F being set st alg_leaves(u, L, F) holds
+    alg_leaves(u, L, F) or
+    (L in fol_two & ex a, b, A, B being set st u = alg_seq(a, b) &
+      alg_flow_prior(D, i, a, L, A) & alg_flow_prior(D, i, b, L, B) &
+      (for o being set holds (o in F iff (o in A & o <> alg_tag_normal) or
+        (alg_tag_normal in A & o in B)))) or
+    (L in fol_two & ex p, a, b, A, B being set st u = alg_if(p, a, b) &
+      alg_flow_prior(D, i, a, L, A) & alg_flow_prior(D, i, b, L, B) & F = alg_union(A, B)) or
+    (L in fol_two & ex p, j, m, a, A being set st u = alg_while(p, j, m, a) &
+      alg_flow_prior(D, i, a, fol_one, A) &
+      F = alg_union({alg_tag_normal}, alg_difference(A, {alg_tag_normal, alg_tag_broken, alg_tag_continued}))))
+  proof thus thesis; end;
+  Step: (for D, i, u, L, F being set st alg_leaves(u, L, F) holds alg_flow_step(D, i, u, L, F))
+  proof thus thesis by Extend, AlgLeavesDef, AlgExitCasesDef, AlgPlainCaseDef, AlgReturnCaseDef, AlgFlowStepDef; end;
+  Last: (alg_leaves(c, fol_zero, {t}) implies
+    alg_flow_step(src_seq1(alg_flow_row(c, fol_zero, {t})), fol_zero, c, fol_zero, {t}))
+  proof thus thesis by Step; end;
+  Body: (not alg_tag_normal in {t} &
+    alg_flow_step(src_seq1(alg_flow_row(c, fol_zero, {t})), fol_zero, c, fol_zero, {t})
+    implies alg_body(c))
+  proof thus thesis by AlgSingleBody; end;
+  thus thesis by NoNormal, Leaf, Last, Body;
+end;
+
+theorem AlgExampleReturnHasNoFallthrough:
+  for x being set holds alg_body(alg_return(fol_free(x)))
+proof
+  let x be set;
+  Outside: (fol_zero in fol_two)
+  proof
+    Member: (fol_zero in {fol_zero, fol_one})
+    proof thus thesis; end;
+    thus thesis by Member, FolTwoDef;
+  end;
+  Command: (ex e being set st alg_return(fol_free(x)) = alg_return(e))
+  proof take fol_free(x); thus thesis; end;
+  ReturnCase: (alg_return_case(alg_return(fol_free(x))))
+  proof thus thesis by Command, AlgReturnCaseDef; end;
+  Result: (alg_exit_cases(alg_return(fol_free(x)), fol_zero, {alg_tag_returned}))
+  proof thus thesis by Outside, ReturnCase, AlgExitCasesDef; end;
+  Tags: (alg_tag_normal <> alg_tag_returned & alg_tag_normal <> alg_tag_failed &
+    alg_tag_fail <> alg_tag_break & alg_tag_fail <> alg_tag_continue)
+  proof thus thesis by AlgOutcomeTags; end;
+  Apply: (alg_exit_cases(alg_return(fol_free(x)), fol_zero, {alg_tag_returned}) &
+    alg_tag_normal <> alg_tag_returned implies alg_body(alg_return(fol_free(x))))
+  proof thus thesis by AlgLeafBody; end;
+  thus thesis by Apply, Result, Tags;
+end;
+
+:: Commands with arguments have a nonempty second coordinate.
+definition
+  let c be set;
+  private pred AlgWithArgsDef: alg_with_args(c) means c <> alg_skip & c <> alg_fail;
+end;
+
+theorem AlgBranchShapes:
+  (for e being set holds alg_with_args(alg_return(e))) &
+  (for a, b being set holds alg_with_args(alg_seq(a, b))) &
+  (for p, a, b being set holds alg_with_args(alg_if(p, a, b))) &
+  (for p, j, m, a being set holds alg_with_args(alg_while(p, j, m, a))) &
+  (for c, t, x, y being set st c = fol_pair(t, fol_pair(x, y)) holds alg_with_args(c))
+proof
+  Payload: (for a, b, x, y being set st fol_pair(a, fol_zero) = fol_pair(b, fol_pair(x, y))
+    holds fol_zero in fol_zero)
+  proof
+    let a, b, x, y be set;
+    assume Equal: fol_pair(a, fol_zero) = fol_pair(b, fol_pair(x, y));
+    Code: (fol_pair(a, fol_zero) in lib_members(lib_code(a, fol_zero), lib_code(a, fol_zero)))
+    proof thus thesis by FolPairDef, LibCodeDef, LibMembersDef; end;
+    Other: (fol_pair(b, fol_pair(x, y)) in lib_members(lib_code(a, fol_zero), lib_code(a, fol_zero)))
+    proof thus thesis by Code, Equal; end;
+    Empty: (fol_pair(x, y) = fol_zero)
+    proof thus thesis by Other, FolPairDef, LibCodeDef, LibMembersDef; end;
+    Inside: (ex S being set st S = fol_pair(x, y) & {x} in S)
+    proof take {{x}, {x, y}}; thus thesis by FolPairDef; end;
+    Clash: ({x} in fol_zero)
+    proof thus thesis by Empty, Inside; end;
+    thus thesis by Clash, FolZeroDef;
+  end;
+  Distinct: (for c, t, x, y being set st c = fol_pair(t, fol_pair(x, y)) holds alg_with_args(c))
+  proof
+    let c, t, x, y be set;
+    assume Pair: c = fol_pair(t, fol_pair(x, y));
+    Skip: (c = alg_skip implies c = fol_pair(alg_tag_skip, fol_zero))
+    proof thus thesis by AlgSkipDef; end;
+    Fail: (c = alg_fail implies c = fol_pair(alg_tag_fail, fol_zero))
+    proof thus thesis by AlgFailDef; end;
+    First: (fol_pair(alg_tag_skip, fol_zero) = fol_pair(t, fol_pair(x, y)) implies fol_zero in fol_zero)
+    proof thus thesis by Payload; end;
+    Second: (fol_pair(alg_tag_fail, fol_zero) = fol_pair(t, fol_pair(x, y)) implies fol_zero in fol_zero)
+    proof thus thesis by Payload; end;
+    thus thesis by Pair, Skip, Fail, First, Second, AlgWithArgsDef, FolZeroDef;
+  end;
+  ShapeReturn: (for e being set holds alg_with_args(alg_return(e)))
+  proof
+    let e be set;
+    Code: (alg_return(e) = fol_pair(alg_tag_return, fol_pair(e, fol_zero)))
+    proof thus thesis by AlgReturnDef; end;
+    Rule: (alg_return(e) = fol_pair(alg_tag_return, fol_pair(e, fol_zero))
+      implies alg_with_args(alg_return(e)))
+    proof thus thesis by Distinct; end;
+    thus thesis by Code, Rule;
+  end;
+  ShapeSeq: (for c, d being set holds alg_with_args(alg_seq(c, d)))
+  proof
+    let c, d be set;
+    Code: (alg_seq(c, d) = fol_pair(alg_tag_seq, fol_pair(c, fol_pair(d, fol_zero))))
+    proof thus thesis by AlgSeqDef; end;
+    Rule: (alg_seq(c, d) = fol_pair(alg_tag_seq, fol_pair(c, fol_pair(d, fol_zero)))
+      implies alg_with_args(alg_seq(c, d)))
+    proof thus thesis by Distinct; end;
+    thus thesis by Code, Rule;
+  end;
+  ShapeIf: (for p, c, d being set holds alg_with_args(alg_if(p, c, d)))
+  proof
+    let p, c, d be set;
+    Code: (alg_if(p, c, d) = fol_pair(alg_tag_if, fol_pair(p, fol_pair(c, fol_pair(d, fol_zero)))))
+    proof thus thesis by AlgIfDef; end;
+    Rule: (alg_if(p, c, d) = fol_pair(alg_tag_if, fol_pair(p, fol_pair(c, fol_pair(d, fol_zero))))
+      implies alg_with_args(alg_if(p, c, d)))
+    proof thus thesis by Distinct; end;
+    thus thesis by Code, Rule;
+  end;
+  ShapeWhile: (for p, i, m, c being set holds alg_with_args(alg_while(p, i, m, c)))
+  proof
+    let p, i, m, c be set;
+    Code: (alg_while(p, i, m, c) = fol_pair(alg_tag_while, fol_pair(p, fol_pair(i, fol_pair(m, fol_pair(c, fol_zero))))))
+    proof thus thesis by AlgWhileDef; end;
+    Rule: (alg_while(p, i, m, c) = fol_pair(alg_tag_while, fol_pair(p, fol_pair(i, fol_pair(m, fol_pair(c, fol_zero)))))
+      implies alg_with_args(alg_while(p, i, m, c)))
+    proof thus thesis by Distinct; end;
+    thus thesis by Code, Rule;
+  end;
+  thus thesis by ShapeReturn, ShapeSeq, ShapeIf, ShapeWhile, Distinct;
+end;
+
+:: A slot retains a quantified witness under its own predecessor.
+definition
+  let x, parent be set;
+  private func AlgSlotDef: alg_slot(x, parent) -> set means
+    for z being object holds (z in it iff z = x);
+end;
+
+definition
+  let D, k, n, F, c be set;
+  private pred AlgHistoryDef: alg_history(D, k, n, F, c) means
+    fol_successor(k, n) & fol_sequence(D, n) &
+    fol_value(D, k, alg_flow_row(c, fol_zero, F)) & not alg_tag_normal in F &
+    (for i, u, L, A being set st i in n & fol_value(D, i, alg_flow_row(u, L, A)) holds
+      alg_flow_step(D, i, u, L, A)) &
+    (for i, z being set st fol_value(D, i, z) holds ex u, L, A being set st z = alg_flow_row(u, L, A));
+end;
+
+definition
+  let D, k, F, c be set;
+  private pred AlgLastRowDef: alg_last_row(D, k, F, c) means
+    fol_value(D, k, alg_flow_row(c, fol_zero, F)) & not alg_tag_normal in F &
+    alg_flow_step(D, k, c, fol_zero, F);
+end;
+
+definition
+  let c be set;
+  private pred AlgLastDef: alg_last(c) means
+    ex D, k, F being set st alg_last_row(D, k, F, c);
+end;
+
+theorem AlgBodyLast:
+  for c being set st alg_body(c) holds ex D, k, F being set st
+    fol_value(D, k, alg_flow_row(c, fol_zero, F)) & not alg_tag_normal in F &
+    alg_flow_step(D, k, c, fol_zero, F)
+proof
+  let c be set;
+  assume Body: alg_body(c);
+  Histories: (ex D, k, n, F being set st D in alg_slot(D, c) & k in alg_slot(k, D) &
+    n in alg_slot(n, k) & F in alg_slot(F, n) & alg_history(D, k, n, F, c))
+  proof thus thesis by Body, AlgBodyDef, AlgHistoryDef, AlgSlotDef; end;
+  Each: (for D being set st D in alg_slot(D, c) holds
+    for k being set st k in alg_slot(k, D) holds
+    for n being set st n in alg_slot(n, k) holds
+    for F being set st F in alg_slot(F, n) holds
+    alg_history(D, k, n, F, c) implies alg_last(c))
+  proof
+    let D be set;
+    assume Table: D in alg_slot(D, c);
+    let k be set;
+    assume EndKey: k in alg_slot(k, D);
+    let n be set;
+    assume Length: n in alg_slot(n, k);
+    let F be set;
+    assume Result: F in alg_slot(F, n);
+    assume History: alg_history(D, k, n, F, c);
+    Next: (fol_successor(k, n))
+    proof thus thesis by History, AlgHistoryDef; end;
+    Law: (for x being object holds (x in n iff x in k or x = k))
+    proof thus thesis by Next, FolSuccessorDef; end;
+    Last: (k in n iff k in k or k = k)
+    proof thus thesis by Law; end;
+    Row: (fol_value(D, k, alg_flow_row(c, fol_zero, F)) & not alg_tag_normal in F)
+    proof thus thesis by History, AlgHistoryDef; end;
+    All: (for i, u, L, A being set st i in n & fol_value(D, i, alg_flow_row(u, L, A))
+      holds alg_flow_step(D, i, u, L, A))
+    proof thus thesis by History, AlgHistoryDef; end;
+    Here: (k in n & fol_value(D, k, alg_flow_row(c, fol_zero, F)) implies
+      alg_flow_step(D, k, c, fol_zero, F))
+    proof thus thesis by All; end;
+    Witness: (ex H, i, A being set st alg_last_row(H, i, A, c))
+    proof
+      take D, k, F;
+      thus thesis by Last, Row, Here, AlgLastRowDef;
+    end;
+    thus thesis by Witness, AlgLastDef;
+  end;
+  Terminal: (alg_last(c))
+  proof thus thesis by Histories, Each; end;
+  thus thesis by Terminal, AlgLastDef, AlgLastRowDef;
+end;
+
+:: Nullary tags differ even though both second coordinates are zero.
+theorem AlgSkipFail:
+  alg_skip <> alg_fail & fol_zero <> fol_one
+proof
+  Nonempty: (ex S, T being set st S = fol_one & T = alg_tag_return &
+    fol_zero in S & alg_tag_pick in T)
+  proof
+    take {fol_zero}, {alg_tag_pick};
+    thus thesis by FolOneDef, AlgTagReturnDef;
+  end;
+  Empty: ((fol_zero = fol_one implies fol_zero in fol_zero) &
+    (alg_tag_return = fol_zero implies alg_tag_pick in fol_zero))
+  proof thus thesis by Nonempty; end;
+  Member: (ex S being set st S = alg_tag_fail & alg_tag_return in S)
+  proof take {alg_tag_return}; thus thesis by AlgTagFailDef; end;
+  Skip: (alg_tag_skip = lib_members(fol_zero, fol_zero))
+  proof thus thesis by AlgTagSkipDef, LibMembersDef; end;
+  Clash: (alg_tag_fail = alg_tag_skip implies alg_tag_return in lib_members(fol_zero, fol_zero))
+  proof
+    Same: (alg_tag_fail = alg_tag_skip implies alg_tag_return in alg_tag_skip)
+    proof thus thesis by Member; end;
+    assume Equal: alg_tag_fail = alg_tag_skip;
+    Hit: (alg_tag_return in alg_tag_skip)
+    proof thus thesis by Same, Equal; end;
+    thus thesis by Hit, Skip;
+  end;
+  Decode: (alg_skip = alg_fail implies alg_tag_skip = alg_tag_fail)
+  proof
+    assume Same: alg_skip = alg_fail;
+    First: (alg_skip in lib_members(fol_pair(alg_tag_skip, fol_zero), fol_pair(alg_tag_skip, fol_zero)))
+    proof thus thesis by AlgSkipDef, LibMembersDef; end;
+    Second: (alg_fail in lib_members(fol_pair(alg_tag_skip, fol_zero), fol_pair(alg_tag_skip, fol_zero)))
+    proof thus thesis by Same, First; end;
+    Pair: (fol_pair(alg_tag_fail, fol_zero) in
+      lib_members(fol_pair(alg_tag_skip, fol_zero), fol_pair(alg_tag_skip, fol_zero)))
+    proof thus thesis by Second, AlgFailDef; end;
+    Law: (fol_pair(alg_tag_skip, fol_zero) = fol_pair(alg_tag_fail, fol_zero))
+    proof thus thesis by Pair, LibMembersDef; end;
+    Code: (fol_pair(alg_tag_skip, fol_zero) in
+      lib_members(lib_code(alg_tag_skip, fol_zero), lib_code(alg_tag_skip, fol_zero)))
+    proof thus thesis by FolPairDef, LibCodeDef, LibMembersDef; end;
+    Stored: (fol_pair(alg_tag_fail, fol_zero) in
+      lib_members(lib_code(alg_tag_skip, fol_zero), lib_code(alg_tag_skip, fol_zero)))
+    proof thus thesis by Law, Code; end;
+    thus thesis by Stored, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  thus thesis by Empty, Clash, Decode, FolZeroDef, LibMembersDef;
+end;
+
+theorem AlgExampleSkipFallsThrough:
+  not alg_body(alg_skip)
+proof
+  Shapes: ((for e being set holds alg_with_args(alg_return(e))) &
+  (for a, b being set holds alg_with_args(alg_seq(a, b))) &
+  (for p, a, b being set holds alg_with_args(alg_if(p, a, b))) &
+  (for p, j, m, a being set holds alg_with_args(alg_while(p, j, m, a))) &
+  (for c, t, x, y being set st c = fol_pair(t, fol_pair(x, y)) holds alg_with_args(c)))
+  proof thus thesis by AlgBranchShapes; end;
+  Trees: (for D, i, c, F being set st alg_flow_step(D, i, c, fol_zero, F)
+    holds alg_leaves(c, fol_zero, F) or alg_with_args(c))
+  proof
+    Seq: (for a, b, F being set holds
+      alg_leaves(alg_seq(a, b), fol_zero, F) or alg_with_args(alg_seq(a, b)))
+    proof
+      let a, b, F be set;
+      Data: (alg_with_args(alg_seq(a, b)))
+      proof thus thesis by Shapes; end;
+      thus thesis by Data;
+    end;
+    Branch: (for p, a, b, F being set holds
+      alg_leaves(alg_if(p, a, b), fol_zero, F) or alg_with_args(alg_if(p, a, b)))
+    proof
+      let p, a, b, F be set;
+      Data: (alg_with_args(alg_if(p, a, b)))
+      proof thus thesis by Shapes; end;
+      thus thesis by Data;
+    end;
+    Loop: (for p, j, m, a, F being set holds
+      alg_leaves(alg_while(p, j, m, a), fol_zero, F) or alg_with_args(alg_while(p, j, m, a)))
+    proof
+      let p, j, m, a, F be set;
+      Data: (alg_with_args(alg_while(p, j, m, a)))
+      proof thus thesis by Shapes; end;
+      thus thesis by Data;
+    end;
+    Cases: (for D, i, c, F being set st
+      alg_leaves(c, fol_zero, F) or
+      (fol_zero in fol_two & ex u, v, A, B being set st c = alg_seq(u, v) &
+        alg_flow_prior(D, i, u, fol_zero, A) & alg_flow_prior(D, i, v, fol_zero, B) &
+        (for o being set holds (o in F iff (o in A & o <> alg_tag_normal) or
+          (alg_tag_normal in A & o in B)))) or
+      (fol_zero in fol_two & ex p, u, v, A, B being set st c = alg_if(p, u, v) &
+        alg_flow_prior(D, i, u, fol_zero, A) & alg_flow_prior(D, i, v, fol_zero, B) & F = alg_union(A, B)) or
+      (fol_zero in fol_two & ex p, j, m, u, A being set st c = alg_while(p, j, m, u) &
+        alg_flow_prior(D, i, u, fol_one, A) &
+        F = alg_union({alg_tag_normal}, alg_difference(A, {alg_tag_normal, alg_tag_broken, alg_tag_continued})))
+      holds alg_leaves(c, fol_zero, F) or alg_with_args(c))
+    proof thus thesis by Seq, Branch, Loop; end;
+    thus thesis by Cases, AlgFlowStepDef, AlgLeavesDef, AlgExitCasesDef, AlgPlainCaseDef, AlgReturnCaseDef;
+  end;
+  Different: (alg_skip <> alg_fail & fol_zero <> fol_one)
+  proof thus thesis by AlgSkipFail; end;
+  Returns: (for c being set st alg_return_case(c) holds alg_with_args(c))
+  proof thus thesis by Shapes, AlgReturnCaseDef; end;
+  NoReturn: (alg_return_case(alg_skip) implies alg_with_args(alg_skip))
+  proof thus thesis by Returns; end;
+  Nullary: (not alg_with_args(alg_skip) & not alg_return_case(alg_skip))
+  proof thus thesis by NoReturn, AlgWithArgsDef; end;
+  Falling: (for D, i, F being set st alg_flow_step(D, i, alg_skip, fol_zero, F)
+    holds alg_tag_normal in F)
+  proof
+    let D, i, F be set;
+    assume Step: alg_flow_step(D, i, alg_skip, fol_zero, F);
+    Rule: (alg_flow_step(D, i, alg_skip, fol_zero, F) implies
+      alg_leaves(alg_skip, fol_zero, F) or alg_with_args(alg_skip))
+    proof thus thesis by Trees; end;
+    Leaf: (alg_leaves(alg_skip, fol_zero, F))
+    proof thus thesis by Step, Rule, Nullary; end;
+    Outside: (fol_zero <> fol_one)
+    proof thus thesis by Different; end;
+    Exit: (alg_exit_cases(alg_skip, fol_zero, F))
+    proof thus thesis by Leaf, Outside, AlgLeavesDef; end;
+    Cannot: (not alg_return_case(alg_skip) & alg_skip <> alg_fail)
+    proof thus thesis by Different, Nullary; end;
+    Plain: (alg_plain_case(alg_skip, fol_zero, F))
+    proof thus thesis by Exit, Cannot, AlgExitCasesDef; end;
+    Actual: (F = {alg_tag_normal})
+    proof thus thesis by Plain, AlgPlainCaseDef; end;
+    Normal: (ex S being set st S = F & alg_tag_normal in S)
+    proof take {alg_tag_normal}; thus thesis by Actual; end;
+    thus thesis by Normal;
+  end;
+  EndLaw: (for c being set st alg_body(c) holds alg_last(c))
+  proof
+    Expanded: (for c being set st alg_body(c) holds ex D, k, F being set st
+      fol_value(D, k, alg_flow_row(c, fol_zero, F)) & not alg_tag_normal in F &
+      alg_flow_step(D, k, c, fol_zero, F))
+    proof thus thesis by AlgBodyLast; end;
+    thus thesis by Expanded, AlgLastDef, AlgLastRowDef;
+  end;
+  Last: (alg_body(alg_skip) implies alg_last(alg_skip))
+  proof thus thesis by EndLaw; end;
+  Impossible: (alg_body(alg_skip) implies fol_zero in fol_zero)
+  proof
+    assume Body: alg_body(alg_skip);
+    EndRow: (alg_last(alg_skip))
+    proof thus thesis by Body, Last; end;
+    Terminal: (ex D, k, F being set st D in alg_slot(D, alg_skip) & k in alg_slot(k, D) &
+      F in alg_slot(F, k) & alg_last_row(D, k, F, alg_skip))
+    proof thus thesis by EndRow, AlgSlotDef, AlgLastDef; end;
+    Each: (for D being set st D in alg_slot(D, alg_skip) holds
+      for k being set st k in alg_slot(k, D) holds
+      for F being set st F in alg_slot(F, k) holds
+      alg_last_row(D, k, F, alg_skip) implies fol_zero in fol_zero)
+    proof
+      let D be set;
+      assume Table: D in alg_slot(D, alg_skip);
+      let k be set;
+      assume Index: k in alg_slot(k, D);
+      let F be set;
+      assume Outcomes: F in alg_slot(F, k);
+      assume Data: alg_last_row(D, k, F, alg_skip);
+      Here: (alg_flow_step(D, k, alg_skip, fol_zero, F) implies alg_tag_normal in F)
+      proof thus thesis by Falling; end;
+      thus thesis by Here, Data, AlgLastRowDef;
+    end;
+    thus thesis by Terminal, Each;
+  end;
+  thus thesis by Impossible, FolZeroDef;
+end;
+
+:: Prefixes of AlgModeStepDef. The compound alternatives keep their prior rows.
+definition
+  let c, t be set;
+  private pred AlgModeBaseDef: alg_mode_base(c, t) means
+    c = alg_skip or c = alg_break or c = alg_continue or (c = alg_fail & t = fol_zero);
+end;
+
+definition
+  let c, t be set;
+  private pred AlgModeLeafDef: alg_mode_leaf(c, t) means
+    alg_mode_base(c, t) or
+    (ex x, e being set st c = alg_assign(x, e)) or
+    (ex p being set st c = alg_assert(p)) or
+    (ex x, a, p being set st c = alg_pick(x, a, p)) or
+    (ex e being set st c = alg_return(e));
+end;
+
+theorem AlgFailureSteps:
+  alg_body(alg_fail) & alg_mode_step(src_seq1(alg_fail), fol_zero, alg_fail, fol_zero) &
+  (for D, i being set st alg_mode_step(D, i, alg_fail, fol_one) holds fol_zero in fol_zero)
+proof
+  Outside: (fol_zero in fol_two)
+  proof
+    Member: (ex S being set st S = fol_two & fol_zero in S)
+    proof take {fol_zero, fol_one}; thus thesis by FolTwoDef; end;
+    thus thesis by Member;
+  end;
+  Tags: (alg_tag_normal <> alg_tag_returned & alg_tag_normal <> alg_tag_failed &
+    alg_tag_fail <> alg_tag_break & alg_tag_fail <> alg_tag_continue)
+  proof thus thesis by AlgOutcomeTags; end;
+  Body: (alg_body(alg_fail))
+  proof
+    CaseData: (alg_exit_cases(alg_fail, fol_zero, {alg_tag_failed}))
+    proof thus thesis by Outside, AlgExitCasesDef; end;
+    Rule: (alg_exit_cases(alg_fail, fol_zero, {alg_tag_failed}) &
+      alg_tag_normal <> alg_tag_failed implies alg_body(alg_fail))
+    proof thus thesis by AlgLeafBody; end;
+    thus thesis by CaseData, Rule, Tags;
+  end;
+  Partial: (alg_mode_step(src_seq1(alg_fail), fol_zero, alg_fail, fol_zero))
+  proof thus thesis by Outside, AlgModeStepDef; end;
+  Shapes: ((for e being set holds alg_with_args(alg_return(e))) &
+  (for a, b being set holds alg_with_args(alg_seq(a, b))) &
+  (for p, a, b being set holds alg_with_args(alg_if(p, a, b))) &
+  (for p, j, m, a being set holds alg_with_args(alg_while(p, j, m, a))) &
+  (for c, t, x, y being set st c = fol_pair(t, fol_pair(x, y)) holds alg_with_args(c)))
+  proof thus thesis by AlgBranchShapes; end;
+  Argument: (for c, t, x, y being set st c = fol_pair(t, fol_pair(x, y)) holds alg_with_args(c))
+  proof thus thesis by Shapes; end;
+  ShapeAssign: (for x, e being set holds alg_with_args(alg_assign(x, e)))
+  proof
+    let x, e be set;
+    Code: (alg_assign(x, e) = fol_pair(alg_tag_assign, fol_pair(x, fol_pair(e, fol_zero))))
+    proof thus thesis by AlgAssignDef; end;
+    Rule: (alg_assign(x, e) = fol_pair(alg_tag_assign, fol_pair(x, fol_pair(e, fol_zero)))
+      implies alg_with_args(alg_assign(x, e)))
+    proof thus thesis by Argument; end;
+    thus thesis by Code, Rule;
+  end;
+  ShapeAssert: (for p being set holds alg_with_args(alg_assert(p)))
+  proof
+    let p be set;
+    Code: (alg_assert(p) = fol_pair(alg_tag_assert, fol_pair(p, fol_zero)))
+    proof thus thesis by AlgAssertDef; end;
+    Rule: (alg_assert(p) = fol_pair(alg_tag_assert, fol_pair(p, fol_zero))
+      implies alg_with_args(alg_assert(p)))
+    proof thus thesis by Argument; end;
+    thus thesis by Code, Rule;
+  end;
+  ShapePick: (for x, a, p being set holds alg_with_args(alg_pick(x, a, p)))
+  proof
+    let x, a, p be set;
+    Code: (alg_pick(x, a, p) = fol_pair(alg_tag_pick, fol_pair(x, fol_pair(a, fol_pair(p, fol_zero)))))
+    proof thus thesis by AlgPickDef; end;
+    Rule: (alg_pick(x, a, p) = fol_pair(alg_tag_pick, fol_pair(x, fol_pair(a, fol_pair(p, fol_zero))))
+      implies alg_with_args(alg_pick(x, a, p)))
+    proof thus thesis by Argument; end;
+    thus thesis by Code, Rule;
+  end;
+  NoBreak: (alg_fail <> alg_break)
+  proof
+    Decode: (alg_fail = alg_break implies alg_tag_fail = alg_tag_break)
+    proof
+      assume Same: alg_fail = alg_break;
+      First: (alg_fail in lib_members(fol_pair(alg_tag_fail, fol_zero), fol_pair(alg_tag_fail, fol_zero)))
+      proof thus thesis by AlgFailDef, LibMembersDef; end;
+      Second: (alg_break in lib_members(fol_pair(alg_tag_fail, fol_zero), fol_pair(alg_tag_fail, fol_zero)))
+      proof thus thesis by Same, First; end;
+      Pair: (fol_pair(alg_tag_break, fol_zero) in
+        lib_members(fol_pair(alg_tag_fail, fol_zero), fol_pair(alg_tag_fail, fol_zero)))
+      proof thus thesis by Second, AlgBreakDef; end;
+      Law: (fol_pair(alg_tag_fail, fol_zero) = fol_pair(alg_tag_break, fol_zero))
+      proof thus thesis by Pair, LibMembersDef; end;
+      Code: (fol_pair(alg_tag_fail, fol_zero) in
+        lib_members(lib_code(alg_tag_fail, fol_zero), lib_code(alg_tag_fail, fol_zero)))
+      proof thus thesis by FolPairDef, LibCodeDef, LibMembersDef; end;
+      Stored: (fol_pair(alg_tag_break, fol_zero) in
+        lib_members(lib_code(alg_tag_fail, fol_zero), lib_code(alg_tag_fail, fol_zero)))
+      proof thus thesis by Law, Code; end;
+      thus thesis by Stored, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    thus thesis by Decode, Tags;
+  end;
+  NoContinue: (alg_fail <> alg_continue)
+  proof
+    Decode: (alg_fail = alg_continue implies alg_tag_fail = alg_tag_continue)
+    proof
+      assume Same: alg_fail = alg_continue;
+      First: (alg_fail in lib_members(fol_pair(alg_tag_fail, fol_zero), fol_pair(alg_tag_fail, fol_zero)))
+      proof thus thesis by AlgFailDef, LibMembersDef; end;
+      Second: (alg_continue in lib_members(fol_pair(alg_tag_fail, fol_zero), fol_pair(alg_tag_fail, fol_zero)))
+      proof thus thesis by Same, First; end;
+      Pair: (fol_pair(alg_tag_continue, fol_zero) in
+        lib_members(fol_pair(alg_tag_fail, fol_zero), fol_pair(alg_tag_fail, fol_zero)))
+      proof thus thesis by Second, AlgContinueDef; end;
+      Law: (fol_pair(alg_tag_fail, fol_zero) = fol_pair(alg_tag_continue, fol_zero))
+      proof thus thesis by Pair, LibMembersDef; end;
+      Code: (fol_pair(alg_tag_fail, fol_zero) in
+        lib_members(lib_code(alg_tag_fail, fol_zero), lib_code(alg_tag_fail, fol_zero)))
+      proof thus thesis by FolPairDef, LibCodeDef, LibMembersDef; end;
+      Stored: (fol_pair(alg_tag_continue, fol_zero) in
+        lib_members(lib_code(alg_tag_fail, fol_zero), lib_code(alg_tag_fail, fol_zero)))
+      proof thus thesis by Law, Code; end;
+      thus thesis by Stored, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    thus thesis by Decode, Tags;
+  end;
+  CaseAssign: (for x, e being set holds
+    alg_mode_base(alg_assign(x, e), fol_one) or alg_with_args(alg_assign(x, e)))
+  proof
+    let x, e be set;
+    Data: (alg_with_args(alg_assign(x, e)))
+    proof thus thesis by ShapeAssign; end;
+    thus thesis by Data;
+  end;
+  CaseAssert: (for p being set holds
+    alg_mode_base(alg_assert(p), fol_one) or alg_with_args(alg_assert(p)))
+  proof
+    let p be set;
+    Data: (alg_with_args(alg_assert(p)))
+    proof thus thesis by ShapeAssert; end;
+    thus thesis by Data;
+  end;
+  CasePick: (for x, a, p being set holds
+    alg_mode_base(alg_pick(x, a, p), fol_one) or alg_with_args(alg_pick(x, a, p)))
+  proof
+    let x, a, p be set;
+    Data: (alg_with_args(alg_pick(x, a, p)))
+    proof thus thesis by ShapePick; end;
+    thus thesis by Data;
+  end;
+  CaseReturn: (for e being set holds
+    alg_mode_base(alg_return(e), fol_one) or alg_with_args(alg_return(e)))
+  proof
+    let e be set;
+    Data: (alg_with_args(alg_return(e)))
+    proof thus thesis by Shapes; end;
+    thus thesis by Data;
+  end;
+  CaseSeq: (for c, d being set holds
+    alg_mode_leaf(alg_seq(c, d), fol_one) or alg_with_args(alg_seq(c, d)))
+  proof
+    let c, d be set;
+    Data: (alg_with_args(alg_seq(c, d)))
+    proof thus thesis by Shapes; end;
+    thus thesis by Data;
+  end;
+  CaseIf: (for p, c, d being set holds
+    alg_mode_leaf(alg_if(p, c, d), fol_one) or alg_with_args(alg_if(p, c, d)))
+  proof
+    let p, c, d be set;
+    Data: (alg_with_args(alg_if(p, c, d)))
+    proof thus thesis by Shapes; end;
+    thus thesis by Data;
+  end;
+  CaseWhile: (for p, i, m, c being set holds
+    alg_mode_leaf(alg_while(p, i, m, c), fol_one) or alg_with_args(alg_while(p, i, m, c)))
+  proof
+    let p, i, m, c be set;
+    Data: (alg_with_args(alg_while(p, i, m, c)))
+    proof thus thesis by Shapes; end;
+    thus thesis by Data;
+  end;
+  Leaves: (for c being set st alg_mode_leaf(c, fol_one) holds
+    alg_mode_base(c, fol_one) or alg_with_args(c))
+  proof thus thesis by CaseAssign, CaseAssert, CasePick, CaseReturn, AlgModeLeafDef; end;
+  Branches: (for D, i, c being set st alg_mode_step(D, i, c, fol_one) holds
+    alg_mode_leaf(c, fol_one) or alg_with_args(c))
+  proof
+    Cases: (for D, i, c being set st fol_one in fol_two &
+      (alg_mode_leaf(c, fol_one) or
+       (ex u, v being set st c = alg_seq(u, v) & alg_mode_prior(D, i, u) & alg_mode_prior(D, i, v)) or
+       (ex p, u, v being set st c = alg_if(p, u, v) & alg_mode_prior(D, i, u) & alg_mode_prior(D, i, v)) or
+       (ex p, j, m, u being set st c = alg_while(p, j, m, u) & alg_mode_prior(D, i, u) &
+         (fol_one = fol_zero or ex t being set st m = {t})))
+      holds alg_mode_leaf(c, fol_one) or alg_with_args(c))
+    proof thus thesis by CaseSeq, CaseIf, CaseWhile; end;
+    thus thesis by Cases, AlgModeStepDef, AlgModeLeafDef, AlgModeBaseDef;
+  end;
+  Forbidden: (for D, i being set st alg_mode_step(D, i, alg_fail, fol_one) holds fol_zero in fol_zero)
+  proof
+    let D, i be set;
+    assume Step: alg_mode_step(D, i, alg_fail, fol_one);
+    Different: (alg_skip <> alg_fail & fol_zero <> fol_one)
+    proof thus thesis by AlgSkipFail; end;
+    Cannot: (not alg_mode_base(alg_fail, fol_one))
+    proof thus thesis by NoBreak, NoContinue, Different, AlgModeBaseDef; end;
+    Tree: (alg_mode_step(D, i, alg_fail, fol_one) implies
+      alg_mode_leaf(alg_fail, fol_one) or alg_with_args(alg_fail))
+    proof thus thesis by Branches; end;
+    Leaf: (alg_mode_leaf(alg_fail, fol_one) implies
+      alg_mode_base(alg_fail, fol_one) or alg_with_args(alg_fail))
+    proof thus thesis by Leaves; end;
+    thus thesis by Step, Tree, Leaf, Cannot, AlgWithArgsDef;
+  end;
+  thus thesis by Body, Partial, Forbidden;
+end;

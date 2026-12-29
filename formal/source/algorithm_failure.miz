@@ -1,0 +1,107 @@
+:: SRC-07/v1, #39. Mode histories store commands, not flow rows.
+import ..fol.syntax as FolSyntax, .syntax, .parsing, .algorithms, .algorithm_flow, .algorithm_terminal;
+
+definition
+  let a, b be object;
+  private func AlgModePairDef: alg_mode_pair(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let D, k, n be set;
+  private pred AlgTotalHistoryDef: alg_total_history(D, k, n) means
+    fol_successor(k, n) & fol_sequence(D, n) & fol_value(D, k, alg_fail) &
+    (for i, u being set st i in n & fol_value(D, i, u) holds alg_mode_step(D, i, u, fol_one));
+end;
+
+theorem AlgExampleFailureIsBody:
+  alg_body(alg_fail) & alg_mode(alg_fail, fol_zero) & not alg_mode(alg_fail, fol_one)
+proof
+  Cases: (alg_body(alg_fail) & alg_mode_step(src_seq1(alg_fail), fol_zero, alg_fail, fol_zero) &
+    (for D, i being set st alg_mode_step(D, i, alg_fail, fol_one) holds fol_zero in fol_zero))
+  proof thus thesis by AlgFailureSteps; end;
+  Partial: (alg_mode(alg_fail, fol_zero))
+  proof
+    Graphs: (fol_sequence(fol_zero, fol_zero) & fol_sequence(src_seq1(alg_fail), fol_one) &
+      (for i, x being set holds (fol_value(src_seq1(alg_fail), i, x) iff i = fol_zero & x = alg_fail)))
+    proof thus thesis by PcSupportSingleRow; end;
+    Reads: (for i, x being set holds (fol_value(src_seq1(alg_fail), i, x) iff i = fol_zero & x = alg_fail))
+    proof thus thesis by Graphs; end;
+    Start: (fol_value(src_seq1(alg_fail), fol_zero, alg_fail))
+    proof
+      Row: (fol_value(src_seq1(alg_fail), fol_zero, alg_fail) iff fol_zero = fol_zero & alg_fail = alg_fail)
+      proof thus thesis by Reads; end;
+      thus thesis by Row;
+    end;
+    Length: (fol_successor(fol_zero, fol_one))
+    proof
+      One: (fol_one = alg_mode_pair(fol_zero, fol_zero))
+      proof thus thesis by FolOneDef, AlgModePairDef; end;
+      Law: (for i being object holds (i in fol_one iff i in fol_zero or i = fol_zero))
+      proof
+        let i be object;
+        Member: (i in fol_one iff i in alg_mode_pair(fol_zero, fol_zero))
+        proof thus thesis by One; end;
+        thus thesis by Member, AlgModePairDef, FolZeroDef;
+      end;
+      thus thesis by Graphs, Law, FolSequenceDef, FolSuccessorDef;
+    end;
+    Steps: (for i, u being set st i in fol_one & fol_value(src_seq1(alg_fail), i, u)
+      holds alg_mode_step(src_seq1(alg_fail), i, u, fol_zero))
+    proof
+      let i, u be set;
+      assume Data: i in fol_one & fol_value(src_seq1(alg_fail), i, u);
+      Read: (fol_value(src_seq1(alg_fail), i, u) iff i = fol_zero & u = alg_fail)
+      proof thus thesis by Reads; end;
+      Actual: (i = fol_zero & u = alg_fail)
+      proof thus thesis by Data, Read; end;
+      thus thesis by Cases, Actual;
+    end;
+    Witness: (ex D, k, n being set st fol_successor(k, n) & fol_sequence(D, n) & fol_value(D, k, alg_fail) &
+      (for i, u being set st i in n & fol_value(D, i, u) holds alg_mode_step(D, i, u, fol_zero)))
+    proof
+      take src_seq1(alg_fail), fol_zero, fol_one;
+      thus thesis by Length, Graphs, Start, Steps;
+    end;
+    thus thesis by Witness, AlgModeDef;
+  end;
+  Total: (alg_mode(alg_fail, fol_one) implies fol_zero in fol_zero)
+  proof
+    assume ModeData: alg_mode(alg_fail, fol_one);
+    Histories: (ex D, k, n being set st D in alg_mode_pair(D, alg_fail) & k in alg_mode_pair(k, D) &
+      n in alg_mode_pair(n, k) & alg_total_history(D, k, n))
+    proof thus thesis by ModeData, AlgModeDef, AlgModePairDef, AlgTotalHistoryDef; end;
+    Each: (for D being set st D in alg_mode_pair(D, alg_fail) holds
+      for k being set st k in alg_mode_pair(k, D) holds
+      for n being set st n in alg_mode_pair(n, k) holds
+      alg_total_history(D, k, n) implies fol_zero in fol_zero)
+    proof
+      let D be set;
+      assume Table: D in alg_mode_pair(D, alg_fail);
+      let k be set;
+      assume Index: k in alg_mode_pair(k, D);
+      let n be set;
+      assume Length: n in alg_mode_pair(n, k);
+      assume Data: alg_total_history(D, k, n);
+      Next: (fol_successor(k, n))
+      proof thus thesis by Data, AlgTotalHistoryDef; end;
+      Law: (for x being object holds (x in n iff x in k or x = k))
+      proof thus thesis by Next, FolSuccessorDef; end;
+      Last: (k in n iff k in k or k = k)
+      proof thus thesis by Law; end;
+      All: (for i, u being set st i in n & fol_value(D, i, u) holds alg_mode_step(D, i, u, fol_one))
+      proof thus thesis by Data, AlgTotalHistoryDef; end;
+      Here: (k in n & fol_value(D, k, alg_fail) implies alg_mode_step(D, k, alg_fail, fol_one))
+      proof thus thesis by All; end;
+      Exclusion: (for H, j being set st alg_mode_step(H, j, alg_fail, fol_one) holds fol_zero in fol_zero)
+      proof thus thesis by Cases; end;
+      Forbidden: (alg_mode_step(D, k, alg_fail, fol_one) implies fol_zero in fol_zero)
+      proof thus thesis by Exclusion; end;
+      Row: (fol_value(D, k, alg_fail))
+      proof thus thesis by Data, AlgTotalHistoryDef; end;
+      thus thesis by Last, Here, Forbidden, Row;
+    end;
+    thus thesis by Histories, Each;
+  end;
+  thus thesis by Cases, Partial, Total, FolZeroDef;
+end;
