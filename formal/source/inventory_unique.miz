@@ -1,0 +1,137 @@
+
+:: TR-02/P0, #39. Comparison suffix after PcFieldsProjection.
+definition
+  let X be object;
+  let U, V be set;
+  private pred PcInventoryCallsDef: pc_inventory_calls(X, U, V) means
+    ex I being SrcInput st I = X &
+      (src_input(I) & pc_inventory(I, U) & pc_inventory(I, V));
+end;
+
+theorem PcInventoryUnique:
+  for I being SrcInput holds
+  for U, V being set st src_input(I) & pc_inventory(I, U) &
+    pc_inventory(I, V) holds U = V
+proof
+  Fields: (for v, id, S, E, o, T, N, D, r, U, V being set st
+    src_input_fields(v, id, S, E, o, T, N, D, r) &
+    src_inventory(T, U) & src_inventory(T, V) holds U = V)
+  proof
+    let v, id, S, E, o, T, N, D, r, U, V be set;
+    assume Data: src_input_fields(v, id, S, E, o, T, N, D, r) &
+      src_inventory(T, U) & src_inventory(T, V);
+    Project: (src_input_fields(v, id, S, E, o, T, N, D, r) &
+      src_inventory(T, U) & src_inventory(T, V) implies pc_projection(T, S, id, U, V))
+    proof
+      thus thesis by PcFieldsProjection;
+    end;
+    Joint: (pc_projection(T, S, id, U, V))
+    proof
+      thus thesis by Data, Project;
+    end;
+    Lengths: (ex d, m, n, p being set st d in src_slot(d, S) & m in src_slot(m, T) &
+      n in src_slot(n, U) & p in src_slot(p, V) & src_tokens(T, S, id, d) &
+      src_partition(T, S, id, d, m) & fol_sequence(T, m) &
+      src_inventory_rows(T, U, n) & src_inventory_rows(T, V, p) &
+      pc_listings(U, n, V, p, m))
+    proof
+      thus thesis by Joint, PcProjectionDef, SrcSlotDef;
+    end;
+    Compare: (for d being set st d in src_slot(d, S) holds
+      for m being set st m in src_slot(m, T) holds
+      for n being set st n in src_slot(n, U) holds
+      for p being set st p in src_slot(p, V) holds
+      for A, B being set st pc_listings(A, n, B, p, m) holds A = B)
+    proof
+      thus thesis by PcInventoryRigidity;
+    end;
+    Same: (ex W being set st W = U & W = V)
+    proof
+      take U;
+      thus thesis by Lengths, Compare;
+    end;
+    thus thesis by Same;
+  end;
+
+  :: The object key names the owner. Every call and selector stays under
+  :: its own SrcInput binder, identified with that one key by equality.
+  Indexed: (for X being object st X in lib_members(X, X) holds
+    for U, V being set st pc_inventory_calls(X, U, V) holds U = V)
+  proof
+    let X be object;
+    assume Key: X in lib_members(X, X);
+    let U, V be set;
+    assume Calls: pc_inventory_calls(X, U, V);
+    Owner: (ex I being SrcInput st I = X)
+    proof
+      thus thesis by Calls, PcInventoryCallsDef;
+    end;
+    SourceLaw: (for I being SrcInput holds (ex J being SrcInput st J = I) &
+      (((ex J being SrcInput st J = I) implies
+        (src_input(I) iff src_input_fields(I.version, I.source_id, I.source_bytes,
+          I.environment, I.origin, I.tokens, I.nodes, I.diagnostics, I.recovered))) or
+        not (ex J being SrcInput st J = I)))
+    proof
+      thus thesis by SrcInputDef, SrcInputFieldsDef, SrcInputTablesDef;
+    end;
+    SourceAt: ((ex I being SrcInput st I = X) &
+      ((ex I being SrcInput st I = X) implies
+        (ex I being SrcInput st I = X &
+          (((ex J being SrcInput st J = I) implies
+            (src_input(I) iff src_input_fields(I.version, I.source_id, I.source_bytes,
+              I.environment, I.origin, I.tokens, I.nodes, I.diagnostics, I.recovered))) or
+            not (ex J being SrcInput st J = I)))))
+    proof
+      thus thesis by Owner, SourceLaw;
+    end;
+    Source: (ex I being SrcInput st I = X & src_input_fields(I.version, I.source_id,
+      I.source_bytes, I.environment, I.origin, I.tokens, I.nodes, I.diagnostics, I.recovered))
+    proof
+      thus thesis by Calls, PcInventoryCallsDef, SourceAt;
+    end;
+    InventoryLaw: (for I being SrcInput holds (ex J being SrcInput st J = I) &
+      ((((ex J being SrcInput st J = I) implies
+        (pc_inventory(I, U) iff src_inventory(I.tokens, U))) or
+        not (ex J being SrcInput st J = I)) &
+      (((ex J being SrcInput st J = I) implies
+        (pc_inventory(I, V) iff src_inventory(I.tokens, V))) or
+        not (ex J being SrcInput st J = I))))
+    proof
+      thus thesis by PcInventoryDef, SrcInventoryDef, SrcInventoryRowsDef, SrcCodeAtDef;
+    end;
+    InventoryAt: ((ex I being SrcInput st I = X) &
+      ((ex I being SrcInput st I = X) implies
+        (ex I being SrcInput st I = X &
+          ((((ex J being SrcInput st J = I) implies
+            (pc_inventory(I, U) iff src_inventory(I.tokens, U))) or
+            not (ex J being SrcInput st J = I)) &
+           (((ex J being SrcInput st J = I) implies
+            (pc_inventory(I, V) iff src_inventory(I.tokens, V))) or
+            not (ex J being SrcInput st J = I))))))
+    proof
+      thus thesis by Owner, InventoryLaw;
+    end;
+    Inventories: (ex I being SrcInput st I = X &
+      src_inventory(I.tokens, U) & src_inventory(I.tokens, V))
+    proof
+      thus thesis by Calls, PcInventoryCallsDef, InventoryAt;
+    end;
+    Apply: (ex I being SrcInput st I = X &
+      (src_input_fields(I.version, I.source_id, I.source_bytes, I.environment, I.origin,
+        I.tokens, I.nodes, I.diagnostics, I.recovered) &
+       src_inventory(I.tokens, U) & src_inventory(I.tokens, V) implies U = V))
+    proof
+      thus thesis by Owner, Fields;
+    end;
+    thus thesis by Source, Inventories, Apply;
+  end;
+  :: Specialize Indexed at I. The final citation discharges the
+  :: singleton membership by its definition, preserving the typed guard.
+  Typed: (for I being SrcInput holds for U, V being set st
+    I in lib_members(I, I) & (src_input(I) & pc_inventory(I, U) & pc_inventory(I, V))
+    holds U = V)
+  proof
+    thus thesis by Indexed, PcInventoryCallsDef;
+  end;
+  thus thesis by Typed, LibMembersDef;
+end;
