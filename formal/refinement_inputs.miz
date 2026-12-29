@@ -1,0 +1,174 @@
+:: ASSURE-02/v1. Necessary conditions for a TV result and a support choice.
+import .fol.syntax, .source.conditional_obligations, .tracer.validation, .tracer.prerequisites;
+
+:: From formal/foundation/collection_lemmas.miz, lines 118-128.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+:: Every legal inner pair contains the singleton of the binding, even
+:: if its two coordinates coincide. Keep the tag of this same outer pair.
+theorem RefineTvPayload:
+  for t, P, B being set st tv_outcome(fol_pair(t, P), B) holds
+    t in {tv_validated, tv_not_validated, tv_unsupported, tv_blocked} &
+    {B} in P
+proof
+  let t, P, B be set;
+  assume Outcome: tv_outcome(fol_pair(t, P), B);
+  Codes: (ex u, d being set st
+    u in {tv_validated, tv_not_validated, tv_unsupported, tv_blocked} &
+    d in lib_members(d, d) & fol_pair(t, P) = tv_result(u, B, d))
+  proof
+    thus thesis by Outcome, TvOutcomeDef, LibMembersDef;
+  end;
+  Each: (for u being set st
+    u in {tv_validated, tv_not_validated, tv_unsupported, tv_blocked} holds
+    for d being set st d in lib_members(d, d) holds
+      fol_pair(t, P) = tv_result(u, B, d) implies
+        t in {tv_validated, tv_not_validated, tv_unsupported, tv_blocked} &
+        {B} in P)
+  proof
+    let u be set;
+    assume Tag: u in {tv_validated, tv_not_validated, tv_unsupported, tv_blocked};
+    let d be set;
+    assume Detail: d in lib_members(d, d);
+    assume Result: fol_pair(t, P) = tv_result(u, B, d);
+    Pair: (ex z being set st z = fol_pair(t, P) & z = fol_pair(u, fol_pair(B, d)))
+    proof
+      take tv_result(u, B, d);
+      thus thesis by Result, TvResultDef;
+    end;
+    :: Transport through the singleton of the outer code, including t = P.
+    Stored: (fol_pair(t, P) in lib_members(lib_code(t, P), lib_code(t, P)))
+    proof
+      thus thesis by LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    Same: (ex z being set st z = fol_pair(u, fol_pair(B, d)) &
+      z in lib_members(lib_code(t, P), lib_code(t, P)))
+    proof
+      take fol_pair(u, fol_pair(B, d));
+      thus thesis by Stored, Pair;
+    end;
+    Coordinates: (t = u & P = fol_pair(B, d))
+    proof
+      thus thesis by Same, LibCodeDef, LibMembersDef, FolPairDef;
+    end;
+    Marker: (ex R being set st R = fol_pair(B, d) & {B} in R)
+    proof
+      take {{B}, {B, d}};
+      thus thesis by FolPairDef;
+    end;
+    thus thesis by Tag, Coordinates, Marker;
+  end;
+  thus thesis by Codes, Each;
+end;
+
+theorem RefineExtraPayloadControl:
+  not tv_outcome(fol_pair(tv_validated, fol_zero), fol_zero)
+proof
+  Required: (tv_outcome(fol_pair(tv_validated, fol_zero), fol_zero) implies
+    tv_validated in {tv_validated, tv_not_validated, tv_unsupported, tv_blocked} &
+    {fol_zero} in fol_zero)
+  proof
+    thus thesis by RefineTvPayload;
+  end;
+  Empty: (ex P being set st P = fol_zero & not {fol_zero} in P)
+  proof
+    take fol_zero;
+    thus thesis by FolZeroDef;
+  end;
+  thus thesis by Required, Empty;
+end;
+
+definition
+  let F, a be set;
+  private pred RefineRecordedDef: refine_recorded(F, a) means
+    ex L being set st tr_fact(a, L) in F;
+end;
+
+definition
+  let H, F be set;
+  private pred RefineAnnotatesDef: refine_annotates(H, F) means
+    for b, L being set st fol_value(H, b, L) holds tr_fact(b, L) in F;
+end;
+
+:: The choice witness is a total graph on A. Use its annotation condition
+:: at the very row supplied by totality, without assuming a chosen support.
+theorem RefineRequiredFact:
+  for A, F, K, a being set st trc_support_choice(A, F, K) & a in A holds
+    refine_recorded(F, a)
+proof
+  let A, F, K, a be set;
+  assume Input: trc_support_choice(A, F, K) & a in A;
+  Key: (a in A)
+  proof
+    thus thesis by Input;
+  end;
+  Choices: (ex H being set st H in lib_members(H, H) & fol_graph(H, A) &
+    refine_annotates(H, F) &
+    (for k being set holds (k in K iff
+      ex b, L being set st fol_value(H, b, L) & k in L)))
+  proof
+    thus thesis by Input, TrcSupportChoiceDef, RefineAnnotatesDef, LibMembersDef;
+  end;
+  Each: (for H being set st H in lib_members(H, H) holds
+    fol_graph(H, A) &
+    refine_annotates(H, F)
+    implies refine_recorded(F, a))
+  proof
+    let H be set;
+    assume Graph: H in lib_members(H, H);
+    assume Rows: fol_graph(H, A) & refine_annotates(H, F);
+    Annotated: (for b, L being set st fol_value(H, b, L) holds tr_fact(b, L) in F)
+    proof
+      thus thesis by Rows, RefineAnnotatesDef;
+    end;
+    Values: (ex L being set st L in lib_members(L, L) & fol_value(H, a, L))
+    proof
+      thus thesis by Key, Rows, FolGraphDef, LibMembersDef;
+    end;
+    Record: (for L being set st L in lib_members(L, L) holds
+      fol_value(H, a, L) implies refine_recorded(F, a))
+    proof
+      let L be set;
+      assume Support: L in lib_members(L, L);
+      assume Read: fol_value(H, a, L);
+      Rule: (fol_value(H, a, L) implies tr_fact(a, L) in F)
+      proof
+        thus thesis by Annotated;
+      end;
+      Witness: (ex M being set st tr_fact(a, M) in F)
+      proof
+        take L;
+        thus thesis by Read, Rule;
+      end;
+      thus thesis by Witness, RefineRecordedDef;
+    end;
+    thus thesis by Values, Record;
+  end;
+  thus thesis by Choices, Each;
+end;
+
+theorem RefineMissingFactControl:
+  not trc_support_choice({fol_zero}, fol_zero, fol_zero)
+proof
+  Required: (trc_support_choice({fol_zero}, fol_zero, fol_zero) & fol_zero in {fol_zero}
+    implies refine_recorded(fol_zero, fol_zero))
+  proof
+    thus thesis by RefineRequiredFact;
+  end;
+  Key: (ex a being set st a = fol_zero & a in {fol_zero})
+  proof
+    take fol_zero;
+    thus thesis;
+  end;
+  thus thesis by Key, Required, RefineRecordedDef, FolZeroDef;
+end;
