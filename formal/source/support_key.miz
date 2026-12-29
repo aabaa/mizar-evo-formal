@@ -1,0 +1,81 @@
+:: SRC-06/v1, #39. A single recorded row determines every direct key.
+import ..fol.syntax, .proof_obligations;
+
+definition
+  let p be set;
+  func TrDemoOneDef: tr_demo_one(p) -> set equals
+    {fol_pair(fol_zero, tr_row(fol_zero, fol_zero, p, fol_zero, fol_zero))};
+end;
+
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+theorem TrSingleDirectKey:
+  for O, D, K, i, r, d being set st tr_support(O, D, K) & d in D &
+    O = lib_members(fol_pair(i, r), fol_pair(i, r)) holds i = d
+proof
+  let O, D, K, i, r, d be set;
+  assume Data: tr_support(O, D, K) & d in D &
+    O = lib_members(fol_pair(i, r), fol_pair(i, r));
+  Direct: (ex A being set st A = D & d in A & tr_support(O, A, K))
+  proof
+    take D;
+    thus thesis by Data;
+  end;
+  Row: (ex G, A, p, L, origin being set st fol_value(O, d, tr_row(G, A, p, L, origin)))
+  proof
+    thus thesis by Direct, TrSupportDef;
+  end;
+  :: Keep the same table while forgetting the five fields of the value.
+  Read: (ex v being set st lib_code(d, v) in O)
+  proof
+    thus thesis by Row, FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+  end;
+  Table: (O = lib_members(fol_pair(i, r), fol_pair(i, r)))
+  proof
+    thus thesis by Data;
+  end;
+  thus thesis by Read, Table, LibMembersDef, LibCodeDef, FolPairDef;
+end;
+
+theorem TrNoMissingDependency:
+  not tr_support(tr_demo_one(fol_false), {fol_one}, fol_two)
+proof
+  Table: (tr_demo_one(fol_false) = lib_members(
+    fol_pair(fol_zero, tr_row(fol_zero, fol_zero, fol_false, fol_zero, fol_zero)),
+    fol_pair(fol_zero, tr_row(fol_zero, fol_zero, fol_false, fol_zero, fol_zero))))
+  proof
+    thus thesis by TrDemoOneDef, LibMembersDef;
+  end;
+  Key: (fol_one in {fol_one})
+  proof
+    thus thesis;
+  end;
+  Required: (tr_support(tr_demo_one(fol_false), {fol_one}, fol_two) & fol_one in {fol_one} &
+    tr_demo_one(fol_false) = lib_members(
+      fol_pair(fol_zero, tr_row(fol_zero, fol_zero, fol_false, fol_zero, fol_zero)),
+      fol_pair(fol_zero, tr_row(fol_zero, fol_zero, fol_false, fol_zero, fol_zero)))
+    implies fol_zero = fol_one)
+  proof
+    thus thesis by TrSingleDirectKey;
+  end;
+  Member: (ex z being set st z = fol_one & fol_zero in z)
+  proof
+    take {fol_zero};
+    thus thesis by FolOneDef;
+  end;
+  Clash: (fol_zero = fol_one implies fol_zero in fol_zero)
+  proof
+    thus thesis by Member;
+  end;
+  thus thesis by Table, Key, Required, Clash, FolZeroDef;
+end;
