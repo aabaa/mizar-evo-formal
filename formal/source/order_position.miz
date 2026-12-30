@@ -1,0 +1,141 @@
+:: SRC-02/v2, #39. Bounded comparison with the original dependency orders.
+import ..fol.syntax, .syntax as SrcSyntax, .environments;
+
+definition
+  func EnvModuleADef: env_module_a -> set equals
+    fol_pair(src_seq1(fol_zero), fol_zero);
+end;
+
+definition
+  func EnvModuleBDef: env_module_b -> set equals
+    fol_pair(src_seq1(fol_zero), fol_one);
+end;
+
+:: A proof-local presentation of the Kuratowski code at object arguments.
+:: Transport membership of an actual fol_pair through the singleton of its
+:: code. This also covers a = b, where the code has only one element.
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+:: Separate the rows whose first coordinates are in A. The shape clause
+:: proves that this cut contains every member of the original graph.
+definition
+  let R, A be set;
+  private func LibRowsDef: lib_rows(R, A) -> set means
+    for p being object holds p in it iff p in R &
+      (ex k, v being set st k in A & p = fol_pair(k, v));
+end;
+
+:: The complete matrix under the single length binder of EnvDependencyOrderDef.
+definition
+  let M, D, O, n be set;
+  private pred EnvListingDef: env_listing(M, D, O, n) means
+    (fol_sequence(O, n)) &
+      (for m being set holds (m in M iff ex i being set st i in n & (fol_value(O, i, m)))) &
+      (for i, j, m being set st i in n & j in n &
+        (fol_value(O, i, m)) & (fol_value(O, j, m)) holds i = j) &
+      (for a, b, i, j being set st (fol_value(D, a, b)) &
+        (fol_value(O, i, a)) & (fol_value(O, j, b)) holds j in i);
+end;
+
+:: Reads alone suffice. Recover both index guards from the same sequence.
+theorem EnvOrderPositionUnique:
+  for M, D, O, i, j, m being set st env_dependency_order(M, D, O) &
+    fol_value(O, i, m) & fol_value(O, j, m) holds i = j
+proof
+  let M, D, O, i, j, m be set;
+  assume Data: env_dependency_order(M, D, O) & fol_value(O, i, m) & fol_value(O, j, m);
+  Length: (ex n being set st n in lib_members(n, n) & env_listing(M, D, O, n))
+  proof
+    thus thesis by Data, EnvDependencyOrderDef, LibMembersDef, EnvListingDef;
+  end;
+  Rows: (fol_value(O, i, m) & fol_value(O, j, m))
+  proof
+    thus thesis by Data;
+  end;
+  Each: (for n being set st n in lib_members(n, n) holds
+    env_listing(M, D, O, n) implies i = j)
+  proof
+    let n be set;
+    assume Key: n in lib_members(n, n);
+    assume Listing: env_listing(M, D, O, n);
+    Graph: (fol_graph(O, n))
+    proof
+      thus thesis by Listing, EnvListingDef, FolSequenceDef;
+    end;
+    Shape: (ex T being set st T = O & T = lib_rows(O, n))
+    proof
+      take O;
+      thus thesis by Graph, FolGraphDef, LibRowsDef;
+    end;
+    Stored: (lib_code(i, m) in lib_rows(O, n) & lib_code(j, m) in lib_rows(O, n))
+    proof
+      thus thesis by Shape, Rows, FolValueDef, FolPairDef, LibCodeDef, LibMembersDef;
+    end;
+    Bounds: (i in n & j in n)
+    proof
+      thus thesis by Stored, FolPairDef, LibCodeDef, LibMembersDef, LibRowsDef;
+    end;
+    Rule: (fol_sequence(O, n) &
+      (for x, y, a being set st x in n & y in n &
+        fol_value(O, x, a) & fol_value(O, y, a) holds x = y))
+    proof
+      thus thesis by Listing, EnvListingDef;
+    end;
+    AtRows: (fol_sequence(O, n) & (i in n & j in n &
+      fol_value(O, i, m) & fol_value(O, j, m) implies i = j))
+    proof
+      thus thesis by Rule;
+    end;
+    thus thesis by AtRows, Bounds, Rows;
+  end;
+  thus thesis by Each, Length;
+end;
+
+theorem EnvDuplicateOrderEntryInvalid:
+  not (env_dependency_order({env_module_a}, fol_zero,
+    src_seq2(env_module_a, env_module_a)))
+proof
+  Rows: (ex O being set st O = src_seq2(env_module_a, env_module_a) &
+    fol_value(O, fol_zero, env_module_a) & fol_value(O, fol_one, env_module_a))
+  proof
+    take {fol_pair(fol_zero, env_module_a), fol_pair(fol_one, env_module_a)};
+    thus thesis by SrcSeq2Def, FolValueDef;
+  end;
+  Collision: (env_dependency_order({env_module_a}, fol_zero,
+    src_seq2(env_module_a, env_module_a)) &
+    fol_value(src_seq2(env_module_a, env_module_a), fol_zero, env_module_a) &
+    fol_value(src_seq2(env_module_a, env_module_a), fol_one, env_module_a)
+    implies fol_zero = fol_one)
+  proof
+    thus thesis by EnvOrderPositionUnique;
+  end;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    Here: (fol_zero in {fol_zero})
+    proof
+      thus thesis;
+    end;
+    Member: (fol_zero in fol_one)
+    proof
+      thus thesis by Here, FolOneDef;
+    end;
+    Empty: (fol_zero = fol_one implies ex A being set st A = fol_zero & fol_zero in A)
+    proof
+      assume Same: fol_zero = fol_one;
+      take fol_one;
+      thus thesis by Same, Member;
+    end;
+    thus thesis by Empty, FolZeroDef;
+  end;
+  thus thesis by Rows, Collision, Distinct;
+end;

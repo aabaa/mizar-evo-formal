@@ -1,0 +1,721 @@
+:: SRC-02/v2, #39. The two distinctions used by the original environment tests.
+import ..fol.syntax, .syntax as SrcSyntax, .environments;
+
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+definition
+  let a, b be set;
+  private pred EnvWrapDef: env_wrap(a, b) means b = lib_members(a, a);
+end;
+
+definition
+  let a, b, c be set;
+  private pred EnvApartDef: env_apart(a, b, c) means a <> b & a <> c;
+end;
+
+:: Both tag families start at the same empty code. Carry distances one
+:: and three together until Object, then only distance one up to Local.
+theorem EnvTagDistinctions:
+  src_object <> src_eq & env_local_tag <> env_external_tag
+proof
+  Lift: (for a, b, c, x, y, z being set st
+    env_wrap(a, x) & env_wrap(b, y) & env_wrap(c, z) & env_apart(a, b, c)
+    holds env_apart(x, y, z))
+  proof
+    let a, b, c, x, y, z be set;
+    assume Given: env_wrap(a, x) & env_wrap(b, y) & env_wrap(c, z) & env_apart(a, b, c);
+    Inside: (ex u being set st u = a & u in lib_members(a, a))
+    proof
+      take a;
+      thus thesis by LibMembersDef;
+    end;
+    Carry: ((x = y implies a in lib_members(b, b)) & (x = z implies a in lib_members(c, c)))
+    proof
+      thus thesis by Given, Inside, EnvWrapDef;
+    end;
+    :: The three constructor equations have already been used in Carry.
+    Before: (env_apart(a, b, c))
+    proof thus thesis by Given; end;
+    thus thesis by Before, Carry, LibMembersDef, EnvApartDef;
+  end;
+  Empty: (fol_tag_free = fol_zero)
+  proof thus thesis by FolTagFreeDef; end;
+  Starts: (ex u, v being set st u = fol_tag_bound & v = fol_tag_atom &
+    fol_tag_free in u & fol_tag_app in v)
+  proof
+    take {fol_tag_free}, {fol_tag_app};
+    thus thesis by FolTagBoundDef, FolTagAtomDef;
+  end;
+  Clash: ((fol_tag_free = fol_tag_bound implies fol_tag_free in fol_tag_free) &
+    (fol_tag_free = fol_tag_atom implies fol_tag_app in fol_tag_free))
+  proof thus thesis by Starts; end;
+  Absent: (not fol_tag_free in fol_tag_free & not fol_tag_app in fol_tag_free)
+  proof
+    First: (fol_tag_free in fol_tag_free implies fol_tag_free in fol_zero)
+    proof thus thesis by Empty; end;
+    Third: (fol_tag_app in fol_tag_free implies fol_tag_app in fol_zero)
+    proof thus thesis by Empty; end;
+    thus thesis by First, Third, FolZeroDef;
+  end;
+  Gap0: (env_apart(fol_tag_free, fol_tag_bound, fol_tag_atom))
+  proof thus thesis by Clash, Absent, EnvApartDef; end;
+
+  Tags1: (env_wrap(fol_tag_free, fol_tag_bound) &
+    env_wrap(fol_tag_bound, fol_tag_app) &
+    env_wrap(fol_tag_atom, fol_tag_eq))
+  proof thus thesis by EnvWrapDef, LibMembersDef, FolTagBoundDef, FolTagAppDef, FolTagEqDef; end;
+  Step1: (env_wrap(fol_tag_free, fol_tag_bound) & env_wrap(fol_tag_bound, fol_tag_app) &
+    env_wrap(fol_tag_atom, fol_tag_eq) & env_apart(fol_tag_free, fol_tag_bound, fol_tag_atom) implies
+    env_apart(fol_tag_bound, fol_tag_app, fol_tag_eq))
+  proof thus thesis by Lift; end;
+  Gap1: (env_apart(fol_tag_bound, fol_tag_app, fol_tag_eq))
+  proof thus thesis by Gap0, Tags1, Step1; end;
+
+  Tags2: (env_wrap(fol_tag_bound, fol_tag_app) &
+    env_wrap(fol_tag_app, fol_tag_atom) &
+    env_wrap(fol_tag_eq, fol_tag_false))
+  proof thus thesis by EnvWrapDef, LibMembersDef, FolTagAppDef, FolTagAtomDef, FolTagFalseDef; end;
+  Step2: (env_wrap(fol_tag_bound, fol_tag_app) & env_wrap(fol_tag_app, fol_tag_atom) &
+    env_wrap(fol_tag_eq, fol_tag_false) & env_apart(fol_tag_bound, fol_tag_app, fol_tag_eq) implies
+    env_apart(fol_tag_app, fol_tag_atom, fol_tag_false))
+  proof thus thesis by Lift; end;
+  Gap2: (env_apart(fol_tag_app, fol_tag_atom, fol_tag_false))
+  proof thus thesis by Gap1, Tags2, Step2; end;
+
+  Tags3: (env_wrap(fol_tag_app, fol_tag_atom) &
+    env_wrap(fol_tag_atom, fol_tag_eq) &
+    env_wrap(fol_tag_false, fol_tag_not))
+  proof thus thesis by EnvWrapDef, LibMembersDef, FolTagAtomDef, FolTagEqDef, FolTagNotDef; end;
+  Step3: (env_wrap(fol_tag_app, fol_tag_atom) & env_wrap(fol_tag_atom, fol_tag_eq) &
+    env_wrap(fol_tag_false, fol_tag_not) & env_apart(fol_tag_app, fol_tag_atom, fol_tag_false) implies
+    env_apart(fol_tag_atom, fol_tag_eq, fol_tag_not))
+  proof thus thesis by Lift; end;
+  Gap3: (env_apart(fol_tag_atom, fol_tag_eq, fol_tag_not))
+  proof thus thesis by Gap2, Tags3, Step3; end;
+
+  Tags4: (env_wrap(fol_tag_atom, fol_tag_eq) &
+    env_wrap(fol_tag_eq, fol_tag_false) &
+    env_wrap(fol_tag_not, fol_tag_and))
+  proof thus thesis by EnvWrapDef, LibMembersDef, FolTagEqDef, FolTagFalseDef, FolTagAndDef; end;
+  Step4: (env_wrap(fol_tag_atom, fol_tag_eq) & env_wrap(fol_tag_eq, fol_tag_false) &
+    env_wrap(fol_tag_not, fol_tag_and) & env_apart(fol_tag_atom, fol_tag_eq, fol_tag_not) implies
+    env_apart(fol_tag_eq, fol_tag_false, fol_tag_and))
+  proof thus thesis by Lift; end;
+  Gap4: (env_apart(fol_tag_eq, fol_tag_false, fol_tag_and))
+  proof thus thesis by Gap3, Tags4, Step4; end;
+
+  Tags5: (env_wrap(fol_tag_eq, fol_tag_false) &
+    env_wrap(fol_tag_false, fol_tag_not) &
+    env_wrap(fol_tag_and, fol_tag_or))
+  proof thus thesis by EnvWrapDef, LibMembersDef, FolTagFalseDef, FolTagNotDef, FolTagOrDef; end;
+  Step5: (env_wrap(fol_tag_eq, fol_tag_false) & env_wrap(fol_tag_false, fol_tag_not) &
+    env_wrap(fol_tag_and, fol_tag_or) & env_apart(fol_tag_eq, fol_tag_false, fol_tag_and) implies
+    env_apart(fol_tag_false, fol_tag_not, fol_tag_or))
+  proof thus thesis by Lift; end;
+  Gap5: (env_apart(fol_tag_false, fol_tag_not, fol_tag_or))
+  proof thus thesis by Gap4, Tags5, Step5; end;
+
+  Tags6: (env_wrap(fol_tag_false, fol_tag_not) &
+    env_wrap(fol_tag_not, fol_tag_and) &
+    env_wrap(fol_tag_or, fol_tag_imp))
+  proof thus thesis by EnvWrapDef, LibMembersDef, FolTagNotDef, FolTagAndDef, FolTagImpDef; end;
+  Step6: (env_wrap(fol_tag_false, fol_tag_not) & env_wrap(fol_tag_not, fol_tag_and) &
+    env_wrap(fol_tag_or, fol_tag_imp) & env_apart(fol_tag_false, fol_tag_not, fol_tag_or) implies
+    env_apart(fol_tag_not, fol_tag_and, fol_tag_imp))
+  proof thus thesis by Lift; end;
+  Gap6: (env_apart(fol_tag_not, fol_tag_and, fol_tag_imp))
+  proof thus thesis by Gap5, Tags6, Step6; end;
+
+  Tags7: (env_wrap(fol_tag_not, fol_tag_and) &
+    env_wrap(fol_tag_and, fol_tag_or) &
+    env_wrap(fol_tag_imp, fol_tag_iff))
+  proof thus thesis by EnvWrapDef, LibMembersDef, FolTagAndDef, FolTagOrDef, FolTagIffDef; end;
+  Step7: (env_wrap(fol_tag_not, fol_tag_and) & env_wrap(fol_tag_and, fol_tag_or) &
+    env_wrap(fol_tag_imp, fol_tag_iff) & env_apart(fol_tag_not, fol_tag_and, fol_tag_imp) implies
+    env_apart(fol_tag_and, fol_tag_or, fol_tag_iff))
+  proof thus thesis by Lift; end;
+  Gap7: (env_apart(fol_tag_and, fol_tag_or, fol_tag_iff))
+  proof thus thesis by Gap6, Tags7, Step7; end;
+
+  Tags8: (env_wrap(fol_tag_and, fol_tag_or) &
+    env_wrap(fol_tag_or, fol_tag_imp) &
+    env_wrap(fol_tag_iff, fol_tag_all))
+  proof thus thesis by EnvWrapDef, LibMembersDef, FolTagOrDef, FolTagImpDef, FolTagAllDef; end;
+  Step8: (env_wrap(fol_tag_and, fol_tag_or) & env_wrap(fol_tag_or, fol_tag_imp) &
+    env_wrap(fol_tag_iff, fol_tag_all) & env_apart(fol_tag_and, fol_tag_or, fol_tag_iff) implies
+    env_apart(fol_tag_or, fol_tag_imp, fol_tag_all))
+  proof thus thesis by Lift; end;
+  Gap8: (env_apart(fol_tag_or, fol_tag_imp, fol_tag_all))
+  proof thus thesis by Gap7, Tags8, Step8; end;
+
+  Tags9: (env_wrap(fol_tag_or, fol_tag_imp) &
+    env_wrap(fol_tag_imp, fol_tag_iff) &
+    env_wrap(fol_tag_all, fol_tag_ex))
+  proof thus thesis by EnvWrapDef, LibMembersDef, FolTagImpDef, FolTagIffDef, FolTagExDef; end;
+  Step9: (env_wrap(fol_tag_or, fol_tag_imp) & env_wrap(fol_tag_imp, fol_tag_iff) &
+    env_wrap(fol_tag_all, fol_tag_ex) & env_apart(fol_tag_or, fol_tag_imp, fol_tag_all) implies
+    env_apart(fol_tag_imp, fol_tag_iff, fol_tag_ex))
+  proof thus thesis by Lift; end;
+  Gap9: (env_apart(fol_tag_imp, fol_tag_iff, fol_tag_ex))
+  proof thus thesis by Gap8, Tags9, Step9; end;
+
+  Tags10: (env_wrap(fol_tag_imp, fol_tag_iff) &
+    env_wrap(fol_tag_iff, fol_tag_all) &
+    env_wrap(fol_tag_ex, fol_tag_function_symbol))
+  proof thus thesis by EnvWrapDef, LibMembersDef, FolTagIffDef, FolTagAllDef, FolTagFunctionSymbolDef; end;
+  Step10: (env_wrap(fol_tag_imp, fol_tag_iff) & env_wrap(fol_tag_iff, fol_tag_all) &
+    env_wrap(fol_tag_ex, fol_tag_function_symbol) & env_apart(fol_tag_imp, fol_tag_iff, fol_tag_ex) implies
+    env_apart(fol_tag_iff, fol_tag_all, fol_tag_function_symbol))
+  proof thus thesis by Lift; end;
+  Gap10: (env_apart(fol_tag_iff, fol_tag_all, fol_tag_function_symbol))
+  proof thus thesis by Gap9, Tags10, Step10; end;
+
+  Tags11: (env_wrap(fol_tag_iff, fol_tag_all) &
+    env_wrap(fol_tag_all, fol_tag_ex) &
+    env_wrap(fol_tag_function_symbol, fol_tag_predicate_symbol))
+  proof thus thesis by EnvWrapDef, LibMembersDef, FolTagAllDef, FolTagExDef, FolTagPredicateSymbolDef; end;
+  Step11: (env_wrap(fol_tag_iff, fol_tag_all) & env_wrap(fol_tag_all, fol_tag_ex) &
+    env_wrap(fol_tag_function_symbol, fol_tag_predicate_symbol) & env_apart(fol_tag_iff, fol_tag_all, fol_tag_function_symbol) implies
+    env_apart(fol_tag_all, fol_tag_ex, fol_tag_predicate_symbol))
+  proof thus thesis by Lift; end;
+  Gap11: (env_apart(fol_tag_all, fol_tag_ex, fol_tag_predicate_symbol))
+  proof thus thesis by Gap10, Tags11, Step11; end;
+
+  Tags12: (env_wrap(fol_tag_all, fol_tag_ex) &
+    env_wrap(fol_tag_ex, fol_tag_function_symbol) &
+    env_wrap(fol_tag_predicate_symbol, src_term))
+  proof thus thesis by EnvWrapDef, LibMembersDef, FolTagExDef, FolTagFunctionSymbolDef, SrcTermDef; end;
+  Step12: (env_wrap(fol_tag_all, fol_tag_ex) & env_wrap(fol_tag_ex, fol_tag_function_symbol) &
+    env_wrap(fol_tag_predicate_symbol, src_term) & env_apart(fol_tag_all, fol_tag_ex, fol_tag_predicate_symbol) implies
+    env_apart(fol_tag_ex, fol_tag_function_symbol, src_term))
+  proof thus thesis by Lift; end;
+  Gap12: (env_apart(fol_tag_ex, fol_tag_function_symbol, src_term))
+  proof thus thesis by Gap11, Tags12, Step12; end;
+
+  Tags13: (env_wrap(fol_tag_ex, fol_tag_function_symbol) &
+    env_wrap(fol_tag_function_symbol, fol_tag_predicate_symbol) &
+    env_wrap(src_term, src_formula))
+  proof thus thesis by EnvWrapDef, LibMembersDef, FolTagFunctionSymbolDef, FolTagPredicateSymbolDef, SrcFormulaDef; end;
+  Step13: (env_wrap(fol_tag_ex, fol_tag_function_symbol) & env_wrap(fol_tag_function_symbol, fol_tag_predicate_symbol) &
+    env_wrap(src_term, src_formula) & env_apart(fol_tag_ex, fol_tag_function_symbol, src_term) implies
+    env_apart(fol_tag_function_symbol, fol_tag_predicate_symbol, src_formula))
+  proof thus thesis by Lift; end;
+  Gap13: (env_apart(fol_tag_function_symbol, fol_tag_predicate_symbol, src_formula))
+  proof thus thesis by Gap12, Tags13, Step13; end;
+
+  Tags14: (env_wrap(fol_tag_function_symbol, fol_tag_predicate_symbol) &
+    env_wrap(fol_tag_predicate_symbol, src_term) &
+    env_wrap(src_formula, src_type))
+  proof thus thesis by EnvWrapDef, LibMembersDef, FolTagPredicateSymbolDef, SrcTermDef, SrcTypeDef; end;
+  Step14: (env_wrap(fol_tag_function_symbol, fol_tag_predicate_symbol) & env_wrap(fol_tag_predicate_symbol, src_term) &
+    env_wrap(src_formula, src_type) & env_apart(fol_tag_function_symbol, fol_tag_predicate_symbol, src_formula) implies
+    env_apart(fol_tag_predicate_symbol, src_term, src_type))
+  proof thus thesis by Lift; end;
+  Gap14: (env_apart(fol_tag_predicate_symbol, src_term, src_type))
+  proof thus thesis by Gap13, Tags14, Step14; end;
+
+  Tags15: (env_wrap(fol_tag_predicate_symbol, src_term) &
+    env_wrap(src_term, src_formula) &
+    env_wrap(src_type, src_binding))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcTermDef, SrcFormulaDef, SrcBindingDef; end;
+  Step15: (env_wrap(fol_tag_predicate_symbol, src_term) & env_wrap(src_term, src_formula) &
+    env_wrap(src_type, src_binding) & env_apart(fol_tag_predicate_symbol, src_term, src_type) implies
+    env_apart(src_term, src_formula, src_binding))
+  proof thus thesis by Lift; end;
+  Gap15: (env_apart(src_term, src_formula, src_binding))
+  proof thus thesis by Gap14, Tags15, Step15; end;
+
+  Tags16: (env_wrap(src_term, src_formula) &
+    env_wrap(src_formula, src_type) &
+    env_wrap(src_binding, src_bindings))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcFormulaDef, SrcTypeDef, SrcBindingsDef; end;
+  Step16: (env_wrap(src_term, src_formula) & env_wrap(src_formula, src_type) &
+    env_wrap(src_binding, src_bindings) & env_apart(src_term, src_formula, src_binding) implies
+    env_apart(src_formula, src_type, src_bindings))
+  proof thus thesis by Lift; end;
+  Gap16: (env_apart(src_formula, src_type, src_bindings))
+  proof thus thesis by Gap15, Tags16, Step16; end;
+
+  Tags17: (env_wrap(src_formula, src_type) &
+    env_wrap(src_type, src_binding) &
+    env_wrap(src_bindings, src_label))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcTypeDef, SrcBindingDef, SrcLabelDef; end;
+  Step17: (env_wrap(src_formula, src_type) & env_wrap(src_type, src_binding) &
+    env_wrap(src_bindings, src_label) & env_apart(src_formula, src_type, src_bindings) implies
+    env_apart(src_type, src_binding, src_label))
+  proof thus thesis by Lift; end;
+  Gap17: (env_apart(src_type, src_binding, src_label))
+  proof thus thesis by Gap16, Tags17, Step17; end;
+
+  Tags18: (env_wrap(src_type, src_binding) &
+    env_wrap(src_binding, src_bindings) &
+    env_wrap(src_label, src_reference))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcBindingDef, SrcBindingsDef, SrcReferenceDef; end;
+  Step18: (env_wrap(src_type, src_binding) & env_wrap(src_binding, src_bindings) &
+    env_wrap(src_label, src_reference) & env_apart(src_type, src_binding, src_label) implies
+    env_apart(src_binding, src_bindings, src_reference))
+  proof thus thesis by Lift; end;
+  Gap18: (env_apart(src_binding, src_bindings, src_reference))
+  proof thus thesis by Gap17, Tags18, Step18; end;
+
+  Tags19: (env_wrap(src_binding, src_bindings) &
+    env_wrap(src_bindings, src_label) &
+    env_wrap(src_reference, src_justification))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcBindingsDef, SrcLabelDef, SrcJustificationDef; end;
+  Step19: (env_wrap(src_binding, src_bindings) & env_wrap(src_bindings, src_label) &
+    env_wrap(src_reference, src_justification) & env_apart(src_binding, src_bindings, src_reference) implies
+    env_apart(src_bindings, src_label, src_justification))
+  proof thus thesis by Lift; end;
+  Gap19: (env_apart(src_bindings, src_label, src_justification))
+  proof thus thesis by Gap18, Tags19, Step19; end;
+
+  Tags20: (env_wrap(src_bindings, src_label) &
+    env_wrap(src_label, src_reference) &
+    env_wrap(src_justification, src_step))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcLabelDef, SrcReferenceDef, SrcStepDef; end;
+  Step20: (env_wrap(src_bindings, src_label) & env_wrap(src_label, src_reference) &
+    env_wrap(src_justification, src_step) & env_apart(src_bindings, src_label, src_justification) implies
+    env_apart(src_label, src_reference, src_step))
+  proof thus thesis by Lift; end;
+  Gap20: (env_apart(src_label, src_reference, src_step))
+  proof thus thesis by Gap19, Tags20, Step20; end;
+
+  Tags21: (env_wrap(src_label, src_reference) &
+    env_wrap(src_reference, src_justification) &
+    env_wrap(src_step, src_item))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcReferenceDef, SrcJustificationDef, SrcItemDef; end;
+  Step21: (env_wrap(src_label, src_reference) & env_wrap(src_reference, src_justification) &
+    env_wrap(src_step, src_item) & env_apart(src_label, src_reference, src_step) implies
+    env_apart(src_reference, src_justification, src_item))
+  proof thus thesis by Lift; end;
+  Gap21: (env_apart(src_reference, src_justification, src_item))
+  proof thus thesis by Gap20, Tags21, Step21; end;
+
+  Tags22: (env_wrap(src_reference, src_justification) &
+    env_wrap(src_justification, src_step) &
+    env_wrap(src_item, src_unit))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcJustificationDef, SrcStepDef, SrcUnitDef; end;
+  Step22: (env_wrap(src_reference, src_justification) & env_wrap(src_justification, src_step) &
+    env_wrap(src_item, src_unit) & env_apart(src_reference, src_justification, src_item) implies
+    env_apart(src_justification, src_step, src_unit))
+  proof thus thesis by Lift; end;
+  Gap22: (env_apart(src_justification, src_step, src_unit))
+  proof thus thesis by Gap21, Tags22, Step22; end;
+
+  Tags23: (env_wrap(src_justification, src_step) &
+    env_wrap(src_step, src_item) &
+    env_wrap(src_unit, src_var))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcStepDef, SrcItemDef, SrcVarDef; end;
+  Step23: (env_wrap(src_justification, src_step) & env_wrap(src_step, src_item) &
+    env_wrap(src_unit, src_var) & env_apart(src_justification, src_step, src_unit) implies
+    env_apart(src_step, src_item, src_var))
+  proof thus thesis by Lift; end;
+  Gap23: (env_apart(src_step, src_item, src_var))
+  proof thus thesis by Gap22, Tags23, Step23; end;
+
+  Tags24: (env_wrap(src_step, src_item) &
+    env_wrap(src_item, src_unit) &
+    env_wrap(src_var, src_term_paren))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcItemDef, SrcUnitDef, SrcTermParenDef; end;
+  Step24: (env_wrap(src_step, src_item) & env_wrap(src_item, src_unit) &
+    env_wrap(src_var, src_term_paren) & env_apart(src_step, src_item, src_var) implies
+    env_apart(src_item, src_unit, src_term_paren))
+  proof thus thesis by Lift; end;
+  Gap24: (env_apart(src_item, src_unit, src_term_paren))
+  proof thus thesis by Gap23, Tags24, Step24; end;
+
+  Tags25: (env_wrap(src_item, src_unit) &
+    env_wrap(src_unit, src_var) &
+    env_wrap(src_term_paren, src_object))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcUnitDef, SrcVarDef, SrcObjectDef; end;
+  Step25: (env_wrap(src_item, src_unit) & env_wrap(src_unit, src_var) &
+    env_wrap(src_term_paren, src_object) & env_apart(src_item, src_unit, src_term_paren) implies
+    env_apart(src_unit, src_var, src_object))
+  proof thus thesis by Lift; end;
+  Gap25: (env_apart(src_unit, src_var, src_object))
+  proof thus thesis by Gap24, Tags25, Step25; end;
+
+  Tags26: (env_wrap(src_unit, src_var) &
+    env_wrap(src_var, src_term_paren) &
+    env_wrap(src_object, src_binder))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcVarDef, SrcTermParenDef, SrcBinderDef; end;
+  Step26: (env_wrap(src_unit, src_var) & env_wrap(src_var, src_term_paren) &
+    env_wrap(src_object, src_binder) & env_apart(src_unit, src_var, src_object) implies
+    env_apart(src_var, src_term_paren, src_binder))
+  proof thus thesis by Lift; end;
+  Gap26: (env_apart(src_var, src_term_paren, src_binder))
+  proof thus thesis by Gap25, Tags26, Step26; end;
+
+  Tags27: (env_wrap(src_var, src_term_paren) &
+    env_wrap(src_term_paren, src_object) &
+    env_wrap(src_binder, src_binder_list))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcTermParenDef, SrcObjectDef, SrcBinderListDef; end;
+  Step27: (env_wrap(src_var, src_term_paren) & env_wrap(src_term_paren, src_object) &
+    env_wrap(src_binder, src_binder_list) & env_apart(src_var, src_term_paren, src_binder) implies
+    env_apart(src_term_paren, src_object, src_binder_list))
+  proof thus thesis by Lift; end;
+  Gap27: (env_apart(src_term_paren, src_object, src_binder_list))
+  proof thus thesis by Gap26, Tags27, Step27; end;
+
+  Tags28: (env_wrap(src_term_paren, src_object) &
+    env_wrap(src_object, src_binder) &
+    env_wrap(src_binder_list, src_eq))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcObjectDef, SrcBinderDef, SrcEqDef; end;
+  Step28: (env_wrap(src_term_paren, src_object) & env_wrap(src_object, src_binder) &
+    env_wrap(src_binder_list, src_eq) & env_apart(src_term_paren, src_object, src_binder_list) implies
+    env_apart(src_object, src_binder, src_eq))
+  proof thus thesis by Lift; end;
+  Gap28: (env_apart(src_object, src_binder, src_eq))
+  proof thus thesis by Gap27, Tags28, Step28; end;
+
+  :: Three successive lifts of the adjacent pair.
+  Shift: (for a, b, c, d, e being set st env_wrap(a, b) & env_wrap(b, c) &
+    env_wrap(c, d) & env_wrap(d, e) & a <> b holds d <> e)
+  proof
+    let a, b, c, d, e be set;
+    assume Chain: env_wrap(a, b) & env_wrap(b, c) & env_wrap(c, d) & env_wrap(d, e) & a <> b;
+    First: (env_wrap(a, b) & env_wrap(b, c) & env_wrap(b, c) & env_apart(a, b, b)
+      implies env_apart(b, c, c))
+    proof thus thesis by Lift; end;
+    Second: (env_wrap(b, c) & env_wrap(c, d) & env_wrap(c, d) & env_apart(b, c, c)
+      implies env_apart(c, d, d))
+    proof thus thesis by Lift; end;
+    Third: (env_wrap(c, d) & env_wrap(d, e) & env_wrap(d, e) & env_apart(c, d, d)
+      implies env_apart(d, e, e))
+    proof thus thesis by Lift; end;
+    Middle: (b <> c)
+    proof thus thesis by Chain, First, EnvApartDef; end;
+    Next: (c <> d)
+    proof
+      Links: (env_wrap(b, c) & env_wrap(c, d))
+      proof thus thesis by Chain; end;
+      thus thesis by Links, Middle, Second, EnvApartDef;
+    end;
+    Last: (env_wrap(c, d) & env_wrap(d, e))
+    proof thus thesis by Chain; end;
+    thus thesis by Last, Next, Third, EnvApartDef;
+  end;
+  Adjacent29: (src_binder <> src_binder_list)
+  proof
+    Links: (env_wrap(src_object, src_binder) & env_wrap(src_binder, src_binder_list))
+    proof thus thesis by SrcBinderDef, SrcBinderListDef, EnvWrapDef, LibMembersDef; end;
+    Push: (env_wrap(src_object, src_binder) & env_wrap(src_binder, src_binder_list) &
+      env_wrap(src_binder, src_binder_list) & env_apart(src_object, src_binder, src_binder)
+      implies env_apart(src_binder, src_binder_list, src_binder_list))
+    proof thus thesis by Lift; end;
+    thus thesis by Gap28, Links, Push, EnvApartDef;
+  end;
+
+  Tags32: (env_wrap(src_binder, src_binder_list) &
+    env_wrap(src_binder_list, src_eq) &
+    env_wrap(src_eq, src_neq) &
+    env_wrap(src_neq, src_false))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcBinderListDef, SrcEqDef, SrcNeqDef, SrcFalseDef; end;
+  Step32: (env_wrap(src_binder, src_binder_list) & env_wrap(src_binder_list, src_eq) &
+    env_wrap(src_eq, src_neq) & env_wrap(src_neq, src_false) &
+    src_binder <> src_binder_list implies src_neq <> src_false)
+  proof thus thesis by Shift; end;
+  Adjacent32: (src_neq <> src_false)
+  proof thus thesis by Adjacent29, Tags32, Step32; end;
+
+  Tags35: (env_wrap(src_neq, src_false) &
+    env_wrap(src_false, src_not) &
+    env_wrap(src_not, src_and) &
+    env_wrap(src_and, src_or))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcFalseDef, SrcNotDef, SrcAndDef, SrcOrDef; end;
+  Step35: (env_wrap(src_neq, src_false) & env_wrap(src_false, src_not) &
+    env_wrap(src_not, src_and) & env_wrap(src_and, src_or) &
+    src_neq <> src_false implies src_and <> src_or)
+  proof thus thesis by Shift; end;
+  Adjacent35: (src_and <> src_or)
+  proof thus thesis by Adjacent32, Tags35, Step35; end;
+
+  Tags38: (env_wrap(src_and, src_or) &
+    env_wrap(src_or, src_imp) &
+    env_wrap(src_imp, src_iff) &
+    env_wrap(src_iff, src_formula_paren))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcOrDef, SrcImpDef, SrcIffDef, SrcFormulaParenDef; end;
+  Step38: (env_wrap(src_and, src_or) & env_wrap(src_or, src_imp) &
+    env_wrap(src_imp, src_iff) & env_wrap(src_iff, src_formula_paren) &
+    src_and <> src_or implies src_iff <> src_formula_paren)
+  proof thus thesis by Shift; end;
+  Adjacent38: (src_iff <> src_formula_paren)
+  proof thus thesis by Adjacent35, Tags38, Step38; end;
+
+  Tags41: (env_wrap(src_iff, src_formula_paren) &
+    env_wrap(src_formula_paren, src_all) &
+    env_wrap(src_all, src_ex) &
+    env_wrap(src_ex, src_label_decl))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcFormulaParenDef, SrcAllDef, SrcExDef, SrcLabelDeclDef; end;
+  Step41: (env_wrap(src_iff, src_formula_paren) & env_wrap(src_formula_paren, src_all) &
+    env_wrap(src_all, src_ex) & env_wrap(src_ex, src_label_decl) &
+    src_iff <> src_formula_paren implies src_ex <> src_label_decl)
+  proof thus thesis by Shift; end;
+  Adjacent41: (src_ex <> src_label_decl)
+  proof thus thesis by Adjacent38, Tags41, Step41; end;
+
+  Tags44: (env_wrap(src_ex, src_label_decl) &
+    env_wrap(src_label_decl, src_label_ref) &
+    env_wrap(src_label_ref, src_missing) &
+    env_wrap(src_missing, src_by))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcLabelDeclDef, SrcLabelRefDef, SrcMissingDef, SrcByDef; end;
+  Step44: (env_wrap(src_ex, src_label_decl) & env_wrap(src_label_decl, src_label_ref) &
+    env_wrap(src_label_ref, src_missing) & env_wrap(src_missing, src_by) &
+    src_ex <> src_label_decl implies src_missing <> src_by)
+  proof thus thesis by Shift; end;
+  Adjacent44: (src_missing <> src_by)
+  proof thus thesis by Adjacent41, Tags44, Step44; end;
+
+  Tags47: (env_wrap(src_missing, src_by) &
+    env_wrap(src_by, src_let) &
+    env_wrap(src_let, src_assume) &
+    env_wrap(src_assume, src_assert))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcByDef, SrcLetDef, SrcAssumeDef, SrcAssertDef; end;
+  Step47: (env_wrap(src_missing, src_by) & env_wrap(src_by, src_let) &
+    env_wrap(src_let, src_assume) & env_wrap(src_assume, src_assert) &
+    src_missing <> src_by implies src_assume <> src_assert)
+  proof thus thesis by Shift; end;
+  Adjacent47: (src_assume <> src_assert)
+  proof thus thesis by Adjacent44, Tags47, Step47; end;
+
+  Tags50: (env_wrap(src_assume, src_assert) &
+    env_wrap(src_assert, src_thus) &
+    env_wrap(src_thus, src_proof) &
+    env_wrap(src_proof, src_theorem))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcAssertDef, SrcThusDef, SrcProofDef, SrcTheoremDef; end;
+  Step50: (env_wrap(src_assume, src_assert) & env_wrap(src_assert, src_thus) &
+    env_wrap(src_thus, src_proof) & env_wrap(src_proof, src_theorem) &
+    src_assume <> src_assert implies src_proof <> src_theorem)
+  proof thus thesis by Shift; end;
+  Adjacent50: (src_proof <> src_theorem)
+  proof thus thesis by Adjacent47, Tags50, Step50; end;
+
+  Tags53: (env_wrap(src_proof, src_theorem) &
+    env_wrap(src_theorem, src_lemma) &
+    env_wrap(src_lemma, src_root) &
+    env_wrap(src_root, src_unsupported))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcTheoremDef, SrcLemmaDef, SrcRootDef, SrcUnsupportedDef; end;
+  Step53: (env_wrap(src_proof, src_theorem) & env_wrap(src_theorem, src_lemma) &
+    env_wrap(src_lemma, src_root) & env_wrap(src_root, src_unsupported) &
+    src_proof <> src_theorem implies src_root <> src_unsupported)
+  proof thus thesis by Shift; end;
+  Adjacent53: (src_root <> src_unsupported)
+  proof thus thesis by Adjacent50, Tags53, Step53; end;
+
+  Tags56: (env_wrap(src_root, src_unsupported) &
+    env_wrap(src_unsupported, src_notation) &
+    env_wrap(src_notation, src_alternatives) &
+    env_wrap(src_alternatives, src_code))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcUnsupportedDef, SrcNotationDef, SrcAlternativesDef, SrcCodeDef; end;
+  Step56: (env_wrap(src_root, src_unsupported) & env_wrap(src_unsupported, src_notation) &
+    env_wrap(src_notation, src_alternatives) & env_wrap(src_alternatives, src_code) &
+    src_root <> src_unsupported implies src_alternatives <> src_code)
+  proof thus thesis by Shift; end;
+  Adjacent56: (src_alternatives <> src_code)
+  proof thus thesis by Adjacent53, Tags56, Step56; end;
+
+  Tags59: (env_wrap(src_alternatives, src_code) &
+    env_wrap(src_code, src_space) &
+    env_wrap(src_space, src_line_comment) &
+    env_wrap(src_line_comment, src_block_comment))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcCodeDef, SrcSpaceDef, SrcLineCommentDef, SrcBlockCommentDef; end;
+  Step59: (env_wrap(src_alternatives, src_code) & env_wrap(src_code, src_space) &
+    env_wrap(src_space, src_line_comment) & env_wrap(src_line_comment, src_block_comment) &
+    src_alternatives <> src_code implies src_line_comment <> src_block_comment)
+  proof thus thesis by Shift; end;
+  Adjacent59: (src_line_comment <> src_block_comment)
+  proof thus thesis by Adjacent56, Tags59, Step59; end;
+
+  Tags62: (env_wrap(src_line_comment, src_block_comment) &
+    env_wrap(src_block_comment, src_doc_comment) &
+    env_wrap(src_doc_comment, src_bom) &
+    env_wrap(src_bom, src_opaque))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcBlockCommentDef, SrcDocCommentDef, SrcBomDef, SrcOpaqueDef; end;
+  Step62: (env_wrap(src_line_comment, src_block_comment) & env_wrap(src_block_comment, src_doc_comment) &
+    env_wrap(src_doc_comment, src_bom) & env_wrap(src_bom, src_opaque) &
+    src_line_comment <> src_block_comment implies src_bom <> src_opaque)
+  proof thus thesis by Shift; end;
+  Adjacent62: (src_bom <> src_opaque)
+  proof thus thesis by Adjacent59, Tags62, Step62; end;
+
+  Tags65: (env_wrap(src_bom, src_opaque) &
+    env_wrap(src_opaque, src_hand) &
+    env_wrap(src_hand, src_external) &
+    env_wrap(src_external, env_variable))
+  proof thus thesis by EnvWrapDef, LibMembersDef, SrcOpaqueDef, SrcHandDef, SrcExternalDef, EnvVariableDef; end;
+  Step65: (env_wrap(src_bom, src_opaque) & env_wrap(src_opaque, src_hand) &
+    env_wrap(src_hand, src_external) & env_wrap(src_external, env_variable) &
+    src_bom <> src_opaque implies src_external <> env_variable)
+  proof thus thesis by Shift; end;
+  Adjacent65: (src_external <> env_variable)
+  proof thus thesis by Adjacent62, Tags65, Step65; end;
+
+  Tags68: (env_wrap(src_external, env_variable) &
+    env_wrap(env_variable, env_proposition) &
+    env_wrap(env_proposition, env_local_tag) &
+    env_wrap(env_local_tag, env_external_tag))
+  proof thus thesis by EnvWrapDef, LibMembersDef, EnvVariableDef, EnvPropositionDef, EnvLocalTagDef, EnvExternalTagDef; end;
+  Step68: (env_wrap(src_external, env_variable) & env_wrap(env_variable, env_proposition) &
+    env_wrap(env_proposition, env_local_tag) & env_wrap(env_local_tag, env_external_tag) &
+    src_external <> env_variable implies env_local_tag <> env_external_tag)
+  proof thus thesis by Shift; end;
+  Adjacent68: (env_local_tag <> env_external_tag)
+  proof thus thesis by Adjacent65, Tags68, Step68; end;
+
+  thus thesis by Gap28, Adjacent68, EnvApartDef;
+end;
+
+theorem EnvLocalExternalSeparated:
+  for s, d, m, k being set holds
+    env_local_id(s, d) <> env_external_id(m, k)
+proof
+  let s, d, m, k be set;
+  :: Compare outer coordinates. Even identical payloads are allowed.
+  Decode: (env_local_id(s, d) = env_external_id(m, k) implies
+    env_local_tag = env_external_tag & fol_pair(s, d) = fol_pair(m, k))
+  proof
+    assume Same: env_local_id(s, d) = env_external_id(m, k);
+    Local: (env_local_id(s, d) in lib_members(fol_pair(env_local_tag, fol_pair(s, d)),
+      fol_pair(env_local_tag, fol_pair(s, d))))
+    proof thus thesis by EnvLocalIdDef, LibMembersDef; end;
+    External: (ex w being set st w = env_external_id(m, k) &
+      w in lib_members(fol_pair(env_local_tag, fol_pair(s, d)), fol_pair(env_local_tag, fol_pair(s, d))))
+    proof
+      take env_external_id(m, k);
+      thus thesis by Same, Local;
+    end;
+    Pair: (fol_pair(env_external_tag, fol_pair(m, k)) in
+      lib_members(fol_pair(env_local_tag, fol_pair(s, d)), fol_pair(env_local_tag, fol_pair(s, d))))
+    proof thus thesis by External, EnvExternalIdDef; end;
+    Code: (fol_pair(env_external_tag, fol_pair(m, k)) in
+      lib_members(lib_code(env_external_tag, fol_pair(m, k)), lib_code(env_external_tag, fol_pair(m, k))))
+    proof thus thesis by FolPairDef, LibCodeDef, LibMembersDef; end;
+    Equal: (fol_pair(env_local_tag, fol_pair(s, d)) = fol_pair(env_external_tag, fol_pair(m, k)))
+    proof thus thesis by Pair, LibMembersDef; end;
+    Stored: (fol_pair(env_local_tag, fol_pair(s, d)) in
+      lib_members(lib_code(env_external_tag, fol_pair(m, k)), lib_code(env_external_tag, fol_pair(m, k))))
+    proof thus thesis by Equal, Code; end;
+    thus thesis by Stored, LibMembersDef, LibCodeDef, FolPairDef;
+  end;
+  Tags: (src_object <> src_eq & env_local_tag <> env_external_tag)
+  proof thus thesis by EnvTagDistinctions; end;
+  thus thesis by Tags, Decode;
+end;
+
+:: All eleven fields of EnvEnvironmentDef, in declaration order.
+definition
+  let v, M, N, D, R, A, O, S, W, P, L be set;
+  private pred EnvFieldsDef: env_fields(v, M, N, D, R, A, O, S, W, P, L) means
+    (src_environment(v)) &
+    (env_closure(M, D, A, M)) &
+    (env_dependency_order(M, D, O)) &
+    (fol_graph(N, M)) &
+    (for m, path being set st (fol_value(N, m, path)) holds
+      (src_identity(m)) & (src_nonempty_bytes(path))) &
+    (for a, b, path being set st (fol_value(N, a, path)) &
+      (fol_value(N, b, path)) holds a = b) &
+    (env_edges(M, R)) & (fol_subset(R, D)) &
+    (fol_finite(S)) & (fol_graph(W, S)) &
+    (for d, m being set st (fol_value(W, d, m)) holds m in M &
+      (ex key being set st (fol_natural(key)) & d = env_external_id(m, key))) &
+    (fol_finite(P)) & (fol_subset(P, S)) &
+    (fol_finite(L)) &
+    (for d, a, b being set st (fol_value(L, d, a)) &
+      (fol_value(L, d, b)) holds a = b) &
+    (for z being object st z in L holds ex d, role being set st
+      d in S & role in {src_object, src_eq} & z = fol_pair(d, role));
+end;
+
+definition
+  let X be object;
+  private pred EnvAtDef: env_at(X) means
+    ex E being SrcEnvironment st E = X & env_environment(E);
+end;
+
+definition
+  let L, d be set;
+  private pred EnvRoleClashDef: env_role_clash(L, d) means
+    fol_value(L, d, src_object) & fol_value(L, d, src_eq);
+end;
+
+theorem EnvCoreRolesAreSingleValued:
+  for E being SrcEnvironment st (env_environment(E)) holds
+    for d being set st (fol_value(E.roles, d, src_object)) holds
+      not (fol_value(E.roles, d, src_eq))
+proof
+  Fields: (for v, M, N, D, R, A, O, S, W, P, L, d being set st
+    env_fields(v, M, N, D, R, A, O, S, W, P, L) holds not env_role_clash(L, d))
+  proof
+    let v, M, N, D, R, A, O, S, W, P, L, d be set;
+    assume Data: env_fields(v, M, N, D, R, A, O, S, W, P, L);
+    Functional: (for x, a, b being set st fol_value(L, x, a) & fol_value(L, x, b) holds a = b)
+    proof thus thesis by Data, EnvFieldsDef; end;
+    AtKey: (fol_value(L, d, src_object) & fol_value(L, d, src_eq) implies src_object = src_eq)
+    proof thus thesis by Functional; end;
+    Tags: (src_object <> src_eq & env_local_tag <> env_external_tag)
+    proof thus thesis by EnvTagDistinctions; end;
+    Distinct: (ex a being set st a = src_object & a <> src_eq)
+    proof
+      take src_object;
+      thus thesis by Tags;
+    end;
+    thus thesis by AtKey, Distinct, EnvRoleClashDef;
+  end;
+
+  :: X fixes the same typed environment for the call and both role reads.
+  Indexed: (for X being object st X in lib_members(X, X) holds
+    for d being set st d in lib_members(d, lib_members(X, X)) holds
+      not env_at(X) or (ex E being SrcEnvironment st E = X & not env_role_clash(E.roles, d)))
+  proof
+    let X be object;
+    assume Key: X in lib_members(X, X);
+    let d be set;
+    assume Symbol: d in lib_members(d, lib_members(X, X));
+    Step: (env_at(X) implies ex E being SrcEnvironment st E = X & not env_role_clash(E.roles, d))
+    proof
+      assume Call: env_at(X);
+      Owner: (ex E being SrcEnvironment st E = X)
+      proof thus thesis by Call, EnvAtDef; end;
+      Law: (for E being SrcEnvironment holds (ex J being SrcEnvironment st J = E) &
+        (((ex J being SrcEnvironment st J = E) implies
+          (env_environment(E) iff env_fields(E.syntax_environment, E.modules, E.namespaces,
+            E.dependencies, E.reexports, E.roots, E.order, E.symbols, E.owners,
+            E.public_symbols, E.roles))) or not (ex J being SrcEnvironment st J = E)))
+      proof thus thesis by EnvEnvironmentDef, EnvFieldsDef; end;
+      AtOwner: ((ex E being SrcEnvironment st E = X) &
+        ((ex E being SrcEnvironment st E = X) implies
+          (ex E being SrcEnvironment st E = X &
+            (((ex J being SrcEnvironment st J = E) implies
+              (env_environment(E) iff env_fields(E.syntax_environment, E.modules, E.namespaces,
+                E.dependencies, E.reexports, E.roots, E.order, E.symbols, E.owners,
+                E.public_symbols, E.roles))) or not (ex J being SrcEnvironment st J = E)))))
+      proof thus thesis by Owner, Law; end;
+      Data: (ex E being SrcEnvironment st E = X &
+        env_fields(E.syntax_environment, E.modules, E.namespaces, E.dependencies, E.reexports,
+          E.roots, E.order, E.symbols, E.owners, E.public_symbols, E.roles))
+      proof thus thesis by Call, EnvAtDef, AtOwner; end;
+      Apply: (ex E being SrcEnvironment st E = X &
+        (env_fields(E.syntax_environment, E.modules, E.namespaces, E.dependencies, E.reexports,
+          E.roots, E.order, E.symbols, E.owners, E.public_symbols, E.roles) implies
+          not env_role_clash(E.roles, d)))
+      proof thus thesis by Owner, Fields; end;
+      thus thesis by Data, Apply;
+    end;
+    thus thesis by Step;
+  end;
+  Typed: (for E being SrcEnvironment st (env_environment(E)) holds
+    for d being set st E in lib_members(E, E) & d in lib_members(d, lib_members(E, E)) &
+      (fol_value(E.roles, d, src_object)) holds not (fol_value(E.roles, d, src_eq)))
+  proof thus thesis by Indexed, EnvAtDef, EnvRoleClashDef; end;
+  thus thesis by Typed, LibMembersDef;
+end;

@@ -1,0 +1,48 @@
+:: SRC-06/v1, #39. Set clauses for one introduction tuple.
+:: See support_boundary.md for the typed instantiation and its limits.
+import ..fol.syntax, .proof_obligations;
+
+theorem TrSupportBoundary:
+  for O, ids, static_keys, K, contexts, side_direct, declaration_event, extension_event,
+      intro, param, result, mode_keys, stat being set st
+    tr_support(O, static_keys, stat) holds
+      (for k being set st k in stat holds k in declaration_event) &
+      (for k being set st k in static_keys holds
+        fol_value(contexts, k, fol_pair(fol_zero, fol_zero))) &
+      (for goal, i being set st fol_value(ids, goal, i) holds
+        ex direct being set st fol_value(side_direct, i, direct) &
+          (for k being set holds (k in direct iff
+            k in param or k in result or k in mode_keys or k in stat))) &
+      fol_finite(K) &
+      (for k being set holds (k in K iff k in intro or k in param or k in result or k in mode_keys or k in stat)) &
+      (for k being set st k in K holds k in extension_event)
+    implies
+      (for k being set st k in static_keys holds k in declaration_event &
+        fol_value(contexts, k, fol_pair(fol_zero, fol_zero)) &
+        (ex G, A, p, deps, origin being set st fol_value(O, k, tr_row(G, A, p, deps, origin)))) &
+      (for k being set st k in K holds k in extension_event)
+proof
+  let O, ids, static_keys, K, contexts, side_direct, declaration_event, extension_event be set;
+  let intro, param, result, mode_keys, stat be set;
+  assume Support: tr_support(O, static_keys, stat);
+  Rows: (for k being set st k in static_keys holds
+    ex d being set st d = k & d in stat &
+      (ex G, A, p, deps, origin being set st fol_value(O, d, tr_row(G, A, p, deps, origin))))
+  proof
+    let k be set;
+    assume Key: k in static_keys;
+    Row: (ex G, A, p, deps, origin being set st fol_value(O, k, tr_row(G, A, p, deps, origin)))
+    proof
+      thus thesis by Key, Support, TrSupportDef;
+    end;
+    Exact: (k in stat iff k in static_keys or
+      ex d, G, A, p, deps, origin being set st d in static_keys &
+        fol_value(O, d, tr_row(G, A, p, deps, origin)) & k in deps)
+    proof
+      thus thesis by Support, TrSupportDef;
+    end;
+    take k;
+    thus thesis by Key, Row, Exact;
+  end;
+  thus thesis by Rows;
+end;

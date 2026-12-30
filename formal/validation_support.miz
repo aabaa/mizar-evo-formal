@@ -1,0 +1,35 @@
+:: TR-05/v1, #56. Comparison only. See validation_support.md.
+import .fol.syntax, .source.proof_obligations;
+
+:: The second disjunct of TrSupportDef. A direct key can also occur here.
+definition
+  let O, D, k be set;
+  pred TvRowDependencyDef: tv_row_dependency(O, D, k) means
+    ex d, G, A, p, L, origin being set st d in D &
+      fol_value(O, d, tr_row(G, A, p, L, origin)) & k in L;
+end;
+
+theorem TvSupportDifference:
+  for O, P, D, K, T, k being set st tr_support(O, D, K) & tr_support(P, D, T) holds
+    (k in K & not k in T iff
+      not k in D & tv_row_dependency(O, D, k) & not tv_row_dependency(P, D, k))
+proof
+  let O, P, D, K, T, k be set;
+  assume Both: tr_support(O, D, K) & tr_support(P, D, T);
+  First: (k in K iff k in D or tv_row_dependency(O, D, k))
+  proof
+    thus thesis by Both, TrSupportDef, TvRowDependencyDef;
+  end;
+  Second: (k in T iff k in D or tv_row_dependency(P, D, k))
+  proof
+    thus thesis by Both, TrSupportDef, TvRowDependencyDef;
+  end;
+  Difference: (ex i being set st i = k &
+    (i in K & not i in T iff
+      not i in D & tv_row_dependency(O, D, i) & not tv_row_dependency(P, D, i)))
+  proof
+    take k;
+    thus thesis by First, Second;
+  end;
+  thus thesis by Difference;
+end;

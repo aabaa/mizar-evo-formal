@@ -1,0 +1,748 @@
+
+:: TR-02/P0, #39. Same-entry continuation through BalanceTrichotomy and PlanGraphForward.
+:: n and p are independent inventory lengths. m bounds token IDs.
+definition
+  let U, n be set;
+  private pred PcOrderedDef: pc_ordered(U, n) means
+    fol_sequence(U, n) &
+    (for j, k, a, b being set st j in k & k in n & fol_value(U, j, a) & fol_value(U, k, b)
+      holds a in b);
+end;
+
+definition
+  let U, n, V, p be set;
+  private pred PcOrdersDef: pc_orders(U, n, V, p) means
+    pc_ordered(U, n) & pc_ordered(V, p);
+end;
+
+definition
+  let n, V, p, m, j, t be set;
+  private pred PcPartnerDef: pc_partner(n, V, p, m, j, t) means
+    j in n & t in m & (ex k being set st k in p & fol_value(V, k, t));
+end;
+
+definition
+  let U, n, V, p, m be set;
+  private pred PcCoveredDef: pc_covered(U, n, V, p, m) means
+    for j, t being set st fol_value(U, j, t) holds
+      pc_partner(n, V, p, m, j, t);
+end;
+
+definition
+  let U, n, V, p, m be set;
+  private pred PcListingsDef: pc_listings(U, n, V, p, m) means
+    fol_natural(m) & pc_orders(U, n, V, p) &
+    pc_covered(U, n, V, p, m) & pc_covered(V, p, U, n, m);
+end;
+
+definition
+  let U, V, t be set;
+  private pred PcSameSlotsDef: pc_same_slots(U, V, t) means
+    for i being set holds (fol_value(U, i, t) iff fol_value(V, i, t));
+end;
+
+definition
+  let U, V, t be set;
+  private pred PcBelowDef: pc_below(U, V, t) means
+    for s being set st s in t holds pc_same_slots(U, V, s);
+end;
+
+definition
+  let U, n, j, t be set;
+  private pred PcSlotDef: pc_slot(U, n, j, t) means
+    j in n & fol_value(U, j, t);
+end;
+
+:: If V lists t earlier, U must store a strictly smaller ID at that
+:: very slot. The induction hypothesis would put both IDs in V there.
+theorem PcEarlierSlot:
+  for U, n, V, p, j, k, t being set st pc_orders(U, n, V, p) &
+    pc_below(U, V, t) & pc_slot(U, n, j, t) & pc_slot(V, p, k, t)
+  holds k in j implies t in t
+proof
+  let U, n, V, p, j, k, t be set;
+  assume Data: pc_orders(U, n, V, p) &
+    pc_below(U, V, t) & pc_slot(U, n, j, t) & pc_slot(V, p, k, t);
+  assume Earlier: k in j;
+  Tables: (pc_ordered(U, n) & pc_ordered(V, p))
+  proof
+    thus thesis by Data, PcOrdersDef;
+  end;
+  Rows: (pc_slot(U, n, j, t) & pc_slot(V, p, k, t))
+  proof
+    thus thesis by Data;
+  end;
+  Left: (pc_ordered(U, n) & j in n & fol_value(U, j, t))
+  proof
+    thus thesis by Tables, Rows, PcSlotDef;
+  end;
+  Graph: (fol_graph(V, p))
+  proof
+    Ordered: (pc_ordered(V, p))
+    proof
+      thus thesis by Tables;
+    end;
+    thus thesis by Ordered, PcOrderedDef, FolSequenceDef;
+  end;
+  Right: (fol_graph(V, p) & k in p & fol_value(V, k, t))
+  proof
+    thus thesis by Graph, Rows, PcSlotDef;
+  end;
+  Prior: (pc_below(U, V, t))
+  proof
+    thus thesis by Data;
+  end;
+  Sequence: (fol_natural(n) & fol_graph(U, n))
+  proof
+    thus thesis by Left, PcOrderedDef, FolSequenceDef;
+  end;
+  Sub: (fol_subset(j, n))
+  proof
+    Bound: (fol_natural(n) & j in n)
+    proof
+      thus thesis by Sequence, Left;
+    end;
+    Transitive: (fol_transitive(n))
+    proof
+      thus thesis by Bound, FolNaturalDef;
+    end;
+    thus thesis by Bound, Transitive, FolTransitiveDef;
+  end;
+  Domain: (k in n)
+  proof
+    thus thesis by Earlier, Sub, FolSubsetDef;
+  end;
+  Value: (ex s being set st s in pilot_members(s, t) & fol_value(U, k, s))
+  proof
+    thus thesis by Sequence, Domain, FolGraphDef, PilotMembersDef;
+  end;
+  Each: (for s being set st s in pilot_members(s, t) holds fol_value(U, k, s) implies t in t)
+  proof
+    let s be set;
+    assume Guard: s in pilot_members(s, t);
+    assume Read: fol_value(U, k, s);
+    Order: (j in n & ((k in j & j in n & fol_value(U, k, s) & fol_value(U, j, t)) implies s in t))
+    proof
+      thus thesis by Left, PcOrderedDef;
+    end;
+    Smaller: (s in t)
+    proof
+      thus thesis by Order, Earlier, Read, Left;
+    end;
+    Same: (pc_same_slots(U, V, s))
+    proof
+      thus thesis by Prior, Smaller, PcBelowDef;
+    end;
+    At: (fol_value(U, k, s) iff fol_value(V, k, s))
+    proof
+      thus thesis by Same, PcSameSlotsDef;
+    end;
+    Other: (fol_value(V, k, s))
+    proof
+      thus thesis by At, Read;
+    end;
+    Equal: (s = t)
+    proof
+      thus thesis by Other, Right, FolGraphDef;
+    end;
+    Collision: (ex a being set st a in t & a = t)
+    proof
+      take s;
+      thus thesis by Smaller, Equal;
+    end;
+    thus thesis by Collision;
+  end;
+  thus thesis by Value, Each;
+end;
+
+theorem PcBelowReverse:
+  for U, V, t being set st pc_below(U, V, t) holds pc_below(V, U, t)
+proof
+  let U, V, t be set;
+  assume Prior: pc_below(U, V, t);
+  All: (for s being set st s in t holds pc_same_slots(V, U, s))
+  proof
+    let s be set;
+    assume Before: s in t;
+    Same: (pc_same_slots(U, V, s))
+    proof
+      thus thesis by Prior, Before, PcBelowDef;
+    end;
+    Flip: (for i being set holds (fol_value(V, i, s) iff fol_value(U, i, s)))
+    proof
+      let i be set;
+      Original: (fol_value(U, i, s) iff fol_value(V, i, s))
+      proof
+        thus thesis by Same, PcSameSlotsDef;
+      end;
+      thus thesis by Original;
+    end;
+    Match: (ex a being set st a = s & pc_same_slots(V, U, a))
+    proof
+      take s;
+      thus thesis by Flip, PcSameSlotsDef;
+    end;
+    thus thesis by Match;
+  end;
+  thus thesis by All, PcBelowDef;
+end;
+
+theorem PcSlotEquality:
+  for U, n, V, p, j, k, t being set st pc_orders(U, n, V, p) &
+    pc_below(U, V, t) & not t in t & pc_slot(U, n, j, t) & pc_slot(V, p, k, t)
+  holds j = k
+proof
+  let U, n, V, p, j, k, t be set;
+  assume Data: pc_orders(U, n, V, p) &
+    pc_below(U, V, t) & not t in t & pc_slot(U, n, j, t) & pc_slot(V, p, k, t);
+  Tables: (pc_orders(U, n, V, p))
+  proof
+    thus thesis by Data;
+  end;
+  Swapped: (pc_orders(V, p, U, n))
+  proof
+    thus thesis by Tables, PcOrdersDef;
+  end;
+  Rows: (pc_slot(U, n, j, t) & pc_slot(V, p, k, t))
+  proof
+    thus thesis by Data;
+  end;
+  Prior: (pc_below(U, V, t))
+  proof
+    thus thesis by Data;
+  end;
+  Reverse: (pc_below(V, U, t))
+  proof
+    Law: (pc_below(U, V, t) implies pc_below(V, U, t))
+    proof
+      thus thesis by PcBelowReverse;
+    end;
+    thus thesis by Prior, Law;
+  end;
+  Left: (fol_natural(n) & j in n)
+  proof
+    Ordered: (pc_ordered(U, n))
+    proof
+      thus thesis by Tables, PcOrdersDef;
+    end;
+    Nat: (fol_natural(n))
+    proof
+      thus thesis by Ordered, PcOrderedDef, FolSequenceDef;
+    end;
+    thus thesis by Nat, Rows, PcSlotDef;
+  end;
+  Right: (fol_natural(p) & k in p)
+  proof
+    Ordered: (pc_ordered(V, p))
+    proof
+      thus thesis by Tables, PcOrdersDef;
+    end;
+    Nat: (fol_natural(p))
+    proof
+      thus thesis by Ordered, PcOrderedDef, FolSequenceDef;
+    end;
+    thus thesis by Nat, Rows, PcSlotDef;
+  end;
+  First: (fol_natural(n) & j in n implies
+    ex a being set st a = j & fol_natural(a) & fol_subset(a, n) & not a in a)
+  proof
+    thus thesis by AddMember;
+  end;
+  Second: (fol_natural(p) & k in p implies
+    ex a being set st a = k & fol_natural(a) & fol_subset(a, p) & not a in a)
+  proof
+    thus thesis by AddMember;
+  end;
+  Natural: (fol_natural(j) & fol_natural(k))
+  proof
+    Jnat: (fol_natural(j))
+    proof
+      thus thesis by Left, First;
+    end;
+    Knat: (fol_natural(k))
+    proof
+      thus thesis by Right, Second;
+    end;
+    thus thesis by Jnat, Knat;
+  end;
+  Order: (fol_natural(j) & fol_natural(k) implies j in k or j = k or k in j)
+  proof
+    thus thesis by BalanceTrichotomy;
+  end;
+  Forward: (pc_orders(U, n, V, p) & pc_below(U, V, t) &
+    pc_slot(U, n, j, t) & pc_slot(V, p, k, t) implies (k in j implies t in t))
+  proof
+    thus thesis by PcEarlierSlot;
+  end;
+  Backward: (pc_orders(V, p, U, n) & pc_below(V, U, t) &
+    pc_slot(V, p, k, t) & pc_slot(U, n, j, t) implies (j in k implies t in t))
+  proof
+    thus thesis by PcEarlierSlot;
+  end;
+  Later: (k in j implies t in t)
+  proof
+    thus thesis by Tables, Rows, Prior, Forward;
+  end;
+  Earlier: (j in k implies t in t)
+  proof
+    thus thesis by Swapped, Rows, Reverse, Backward;
+  end;
+  Strict: (not t in t)
+  proof
+    thus thesis by Data;
+  end;
+  Common: (ex i being set st i = j & i = k)
+  proof
+    take j;
+    thus thesis by Order, Natural, Later, Earlier, Strict;
+  end;
+  thus thesis by Common;
+end;
+
+:: A partner exists by coverage. Its index is not supplied.
+theorem PcKeepSlot:
+  for U, n, V, p, m, j, t being set st pc_listings(U, n, V, p, m) &
+    pc_below(U, V, t) & fol_value(U, j, t)
+  holds fol_value(V, j, t)
+proof
+  let U, n, V, p, m, j, t be set;
+  assume Data: pc_listings(U, n, V, p, m) & pc_below(U, V, t) & fol_value(U, j, t);
+  Cover: (pc_covered(U, n, V, p, m) & fol_value(U, j, t))
+  proof
+    thus thesis by Data, PcListingsDef;
+  end;
+  Instance: (fol_value(U, j, t) & (fol_value(U, j, t) implies pc_partner(n, V, p, m, j, t)))
+  proof
+    thus thesis by Cover, PcCoveredDef;
+  end;
+  Match: (pc_partner(n, V, p, m, j, t))
+  proof
+    thus thesis by Instance;
+  end;
+  Bound: (j in n & t in m)
+  proof
+    thus thesis by Match, PcPartnerDef;
+  end;
+  Partner: (ex k being set st k in p & fol_value(V, k, t))
+  proof
+    thus thesis by Match, PcPartnerDef;
+  end;
+  Strict: (not t in t)
+  proof
+    Natural: (fol_natural(m))
+    proof
+      thus thesis by Data, PcListingsDef;
+    end;
+    Key: (t in m)
+    proof
+      thus thesis by Bound;
+    end;
+    thus thesis by Natural, Key, FolNaturalDef;
+  end;
+  Orders: (pc_orders(U, n, V, p) & pc_below(U, V, t))
+  proof
+    thus thesis by Data, PcListingsDef;
+  end;
+  Source: (pc_slot(U, n, j, t))
+  proof
+    thus thesis by Bound, Cover, PcSlotDef;
+  end;
+  Each: (for k being set st k in p holds fol_value(V, k, t) implies fol_value(V, j, t))
+  proof
+    let k be set;
+    assume Key: k in p;
+    assume Read: fol_value(V, k, t);
+    Target: (pc_slot(V, p, k, t))
+    proof
+      thus thesis by Key, Read, PcSlotDef;
+    end;
+    Compare: (pc_orders(U, n, V, p) & pc_below(U, V, t) & not t in t &
+      pc_slot(U, n, j, t) & pc_slot(V, p, k, t) implies j = k)
+    proof
+      thus thesis by PcSlotEquality;
+    end;
+    Equal: (j = k)
+    proof
+      thus thesis by Orders, Strict, Source, Target, Compare;
+    end;
+    Stored: (ex i being set st i = j & fol_value(V, i, t))
+    proof
+      take k;
+      thus thesis by Equal, Read;
+    end;
+    thus thesis by Stored;
+  end;
+  thus thesis by Partner, Each;
+end;
+
+theorem PcTokenStep:
+  for U, n, V, p, m, t being set st pc_listings(U, n, V, p, m) & pc_below(U, V, t)
+  holds pc_same_slots(U, V, t)
+proof
+  let U, n, V, p, m, t be set;
+  assume Data: pc_listings(U, n, V, p, m) & pc_below(U, V, t);
+  Flip: (pc_below(U, V, t) implies pc_below(V, U, t))
+  proof
+    thus thesis by PcBelowReverse;
+  end;
+  Tables: (pc_listings(V, p, U, n, m))
+  proof
+    ForwardTables: (pc_listings(U, n, V, p, m))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by ForwardTables, PcListingsDef, PcOrdersDef;
+  end;
+  Reverse: (pc_listings(V, p, U, n, m) & pc_below(V, U, t))
+  proof
+    thus thesis by Data, Flip, Tables;
+  end;
+  Same: (for j being set holds (fol_value(U, j, t) iff fol_value(V, j, t)))
+  proof
+    let j be set;
+    Forward: (pc_listings(U, n, V, p, m) & pc_below(U, V, t) & fol_value(U, j, t)
+      implies fol_value(V, j, t))
+    proof
+      thus thesis by PcKeepSlot;
+    end;
+    Backward: (pc_listings(V, p, U, n, m) & pc_below(V, U, t) & fol_value(V, j, t)
+      implies fol_value(U, j, t))
+    proof
+      thus thesis by PcKeepSlot;
+    end;
+    thus thesis by Data, Forward, Reverse, Backward;
+  end;
+  Agreed: (ex a being set st a = t & pc_same_slots(U, V, a))
+  proof
+    take t;
+    thus thesis by Same, PcSameSlotsDef;
+  end;
+  thus thesis by Agreed;
+end;
+
+:: Separate token IDs, including any gaps in the code-token inventory.
+definition
+  let U, V, m be set;
+  private func PcDifferencesDef: pc_differences(U, V, m) -> set means
+    for z being object holds z in it iff z in m &
+      (ex t being set st z = t & not pc_same_slots(U, V, t));
+end;
+
+theorem PcDifferenceAt:
+  for U, V, m, t being set holds (t in pc_differences(U, V, m) iff
+    t in m & not pc_same_slots(U, V, t))
+  by PcDifferencesDef;
+
+theorem PcBeforeDifference:
+  for U, V, m, t being set st fol_natural(m) & t in pc_differences(U, V, m) &
+    add_bottom(pc_differences(U, V, m), t)
+  holds pc_below(U, V, t)
+proof
+  let U, V, m, t be set;
+  assume Input: fol_natural(m) & t in pc_differences(U, V, m) &
+    add_bottom(pc_differences(U, V, m), t);
+  Key: (t in m)
+  proof
+    thus thesis by Input, PcDifferencesDef;
+  end;
+  Closed: (fol_transitive(t) & not t in t & fol_subset(t, m))
+  proof
+    Natural: (fol_natural(m))
+    proof
+      thus thesis by Input;
+    end;
+    Strict: (fol_transitive(t) & not t in t)
+    proof
+      thus thesis by Natural, Key, FolNaturalDef;
+    end;
+    Transitive: (fol_transitive(m))
+    proof
+      thus thesis by Natural, FolNaturalDef;
+    end;
+    PartOfTable: (fol_subset(t, m))
+    proof
+      thus thesis by Transitive, Key, FolTransitiveDef;
+    end;
+    thus thesis by Strict, PartOfTable;
+  end;
+  All: (for s being set st s in t holds pc_same_slots(U, V, s))
+  proof
+    let s be set;
+    assume Before: s in t;
+    Bound: (s in m)
+    proof
+      thus thesis by Before, Closed, FolSubsetDef;
+    end;
+    Part: (fol_subset(s, t))
+    proof
+      thus thesis by Closed, Before, FolTransitiveDef;
+    end;
+    Cycle: (t in s implies t in t)
+    proof
+      thus thesis by Part, FolSubsetDef;
+    end;
+    Equal: (t = s implies t in t)
+    proof
+      thus thesis by Before;
+    end;
+    First: (s in pc_differences(U, V, m) implies t = s or t in s)
+    proof
+      assume Also: s in pc_differences(U, V, m);
+      thus thesis by Input, Also, AddBottomDef, AddLeDef;
+    end;
+    Absent: (not s in pc_differences(U, V, m))
+    proof
+      thus thesis by First, Equal, Cycle, Closed;
+    end;
+    At: (s in pc_differences(U, V, m) iff s in m & not pc_same_slots(U, V, s))
+    proof
+      thus thesis by PcDifferenceAt;
+    end;
+    Earlier: (ex a being set st a = s & pc_same_slots(U, V, a))
+    proof
+      take s;
+      thus thesis by At, Absent, Bound;
+    end;
+    thus thesis by Earlier;
+  end;
+  thus thesis by All, PcBelowDef;
+end;
+
+theorem PcNoDifference:
+  for U, n, V, p, m being set st pc_listings(U, n, V, p, m)
+  holds pc_differences(U, V, m) = fol_zero
+proof
+  let U, n, V, p, m be set;
+  assume Tables: pc_listings(U, n, V, p, m);
+  Natural: (fol_natural(m))
+  proof
+    thus thesis by Tables, PcListingsDef;
+  end;
+  None: (for t being set st t in pc_differences(U, V, m) holds
+    not add_bottom(pc_differences(U, V, m), t))
+  proof
+    let t be set;
+    assume Bad: t in pc_differences(U, V, m);
+    Before: (fol_natural(m) & t in pc_differences(U, V, m) &
+      add_bottom(pc_differences(U, V, m), t) implies pc_below(U, V, t))
+    proof
+      thus thesis by PcBeforeDifference;
+    end;
+    Step: (pc_listings(U, n, V, p, m) & pc_below(U, V, t) implies pc_same_slots(U, V, t))
+    proof
+      thus thesis by PcTokenStep;
+    end;
+    Test: (t in pc_differences(U, V, m) iff t in m & not pc_same_slots(U, V, t))
+    proof
+      thus thesis by PcDifferenceAt;
+    end;
+    Fails: (not pc_below(U, V, t))
+    proof
+      thus thesis by Tables, Bad, Step, Test;
+    end;
+    thus thesis by Bad, Natural, Before, Fails;
+  end;
+  Part: (fol_subset(pc_differences(U, V, m), m))
+  proof
+    thus thesis by FolSubsetDef, PcDifferencesDef;
+  end;
+  Bounds: (for A being set st fol_subset(A, m) & A <> fol_zero holds add_ends(A))
+  proof
+    let A be set;
+    assume Guard: fol_subset(A, m) & A <> fol_zero;
+    Both: (fol_natural(m) & (for B being set st fol_subset(B, m) & B <> fol_zero holds add_ends(B)))
+    proof
+      thus thesis by Natural, FolNaturalDef, AddEndsDef;
+    end;
+    Law: (fol_natural(m) & (fol_subset(A, m) & A <> fol_zero implies add_ends(A)))
+    proof
+      thus thesis by Both;
+    end;
+    thus thesis by Law, Guard;
+  end;
+  Empty: (pc_differences(U, V, m) <> fol_zero implies pc_differences(U, V, m) = fol_zero)
+  proof
+    assume Nonempty: pc_differences(U, V, m) <> fol_zero;
+    Law: (fol_subset(pc_differences(U, V, m), m) & pc_differences(U, V, m) <> fol_zero
+      implies add_ends(pc_differences(U, V, m)))
+    proof
+      thus thesis by Bounds;
+    end;
+    Ends: (add_ends(pc_differences(U, V, m)))
+    proof
+      thus thesis by Part, Nonempty, Law;
+    end;
+    First: (ex t being set st t in pc_differences(U, V, m) &
+      (for s being set st s in pc_differences(U, V, m) holds t = s or t in s))
+    proof
+      thus thesis by Ends, AddEndsDef;
+    end;
+    Minimal: (ex t being set st t in pc_differences(U, V, m) &
+      (for s being set st s in pc_differences(U, V, m) holds add_le(t, s)))
+    proof
+      thus thesis by First, AddLeDef;
+    end;
+    Bottom: (ex t being set st t in pc_differences(U, V, m) &
+      add_bottom(pc_differences(U, V, m), t))
+    proof
+      thus thesis by Minimal, AddBottomDef;
+    end;
+    thus thesis by Bottom, None;
+  end;
+  Cut: (ex A being set st A = pc_differences(U, V, m) & A = fol_zero)
+  proof
+    take pc_differences(U, V, m);
+    thus thesis by Empty;
+  end;
+  thus thesis by Cut;
+end;
+
+theorem PcInventoryRigidity:
+  for U, n, V, p, m being set st pc_listings(U, n, V, p, m) holds U = V
+proof
+  let U, n, V, p, m be set;
+  assume Tables: pc_listings(U, n, V, p, m);
+  Empty: (pc_differences(U, V, m) = fol_zero)
+  proof
+    Law: (pc_listings(U, n, V, p, m) implies pc_differences(U, V, m) = fol_zero)
+    proof
+      thus thesis by PcNoDifference;
+    end;
+    thus thesis by Tables, Law;
+  end;
+  Left: (pc_covered(U, n, V, p, m))
+  proof
+    thus thesis by Tables, PcListingsDef;
+  end;
+  Right: (pc_covered(V, p, U, n, m))
+  proof
+    thus thesis by Tables, PcListingsDef;
+  end;
+  Reads: (for j, t being set holds (fol_value(U, j, t) iff fol_value(V, j, t)))
+  proof
+    let j, t be set;
+    Absent: (not t in pc_differences(U, V, m))
+    proof
+      Transfer: (t in pc_differences(U, V, m) implies t in fol_zero)
+      proof
+        thus thesis by Empty;
+      end;
+      thus thesis by Transfer, FolZeroDef;
+    end;
+    Test: (t in pc_differences(U, V, m) iff t in m & not pc_same_slots(U, V, t))
+    proof
+      thus thesis by PcDifferenceAt;
+    end;
+    One: (fol_value(U, j, t) implies t in m)
+    proof
+      assume Row: fol_value(U, j, t);
+      At: (fol_value(U, j, t) & (fol_value(U, j, t) implies pc_partner(n, V, p, m, j, t)))
+      proof
+        thus thesis by Row, Left, PcCoveredDef;
+      end;
+      Match: (pc_partner(n, V, p, m, j, t))
+      proof
+        thus thesis by At;
+      end;
+      thus thesis by Match, PcPartnerDef;
+    end;
+    Two: (fol_value(V, j, t) implies t in m)
+    proof
+      assume Row: fol_value(V, j, t);
+      At: (fol_value(V, j, t) & (fol_value(V, j, t) implies pc_partner(p, U, n, m, j, t)))
+      proof
+        thus thesis by Row, Right, PcCoveredDef;
+      end;
+      Match: (pc_partner(p, U, n, m, j, t))
+      proof
+        thus thesis by At;
+      end;
+      thus thesis by Match, PcPartnerDef;
+    end;
+    Equal: (t in m implies (fol_value(U, j, t) iff fol_value(V, j, t)))
+    proof
+      assume Key: t in m;
+      Same: (pc_same_slots(U, V, t))
+      proof
+        thus thesis by Key, Test, Absent;
+      end;
+      thus thesis by Same, PcSameSlotsDef;
+    end;
+    thus thesis by One, Two, Equal;
+  end;
+  Orders: (pc_orders(U, n, V, p))
+  proof
+    thus thesis by Tables, PcListingsDef;
+  end;
+  Forward: (fol_subset(U, V))
+  proof
+    Ordered: (pc_ordered(U, n))
+    proof
+      thus thesis by Orders, PcOrdersDef;
+    end;
+    Graph: (fol_graph(U, n))
+    proof
+      thus thesis by Ordered, PcOrderedDef, FolSequenceDef;
+    end;
+    Each: (for j, t being set st j in n & fol_value(U, j, t) holds fol_value(V, j, t))
+    proof
+      let j, t be set;
+      assume Row: j in n & fol_value(U, j, t);
+      Same: (fol_value(U, j, t) iff fol_value(V, j, t))
+      proof
+        thus thesis by Reads;
+      end;
+      thus thesis by Same, Row;
+    end;
+    Transfer: (lib_row_transfer(U, V, n))
+    proof
+      thus thesis by Each, LibRowTransferDef;
+    end;
+    Law: (fol_graph(U, n) & lib_row_transfer(U, V, n) implies fol_subset(U, V))
+    proof
+      thus thesis by PlanGraphForward;
+    end;
+    thus thesis by Graph, Transfer, Law;
+  end;
+  Backward: (fol_subset(V, U))
+  proof
+    Ordered: (pc_ordered(V, p))
+    proof
+      thus thesis by Orders, PcOrdersDef;
+    end;
+    Graph: (fol_graph(V, p))
+    proof
+      thus thesis by Ordered, PcOrderedDef, FolSequenceDef;
+    end;
+    Each: (for j, t being set st j in p & fol_value(V, j, t) holds fol_value(U, j, t))
+    proof
+      let j, t be set;
+      assume Row: j in p & fol_value(V, j, t);
+      Same: (fol_value(U, j, t) iff fol_value(V, j, t))
+      proof
+        thus thesis by Reads;
+      end;
+      thus thesis by Same, Row;
+    end;
+    Transfer: (lib_row_transfer(V, U, p))
+    proof
+      thus thesis by Each, LibRowTransferDef;
+    end;
+    Law: (fol_graph(V, p) & lib_row_transfer(V, U, p) implies fol_subset(V, U))
+    proof
+      thus thesis by PlanGraphForward;
+    end;
+    thus thesis by Graph, Transfer, Law;
+  end;
+  Members: (for z being object holds (z in U iff z in V))
+  proof
+    let z be object;
+    thus thesis by Forward, Backward, FolSubsetDef;
+  end;
+  Common: (ex R being set st R = U & R = V)
+  proof
+    take U;
+    thus thesis by Members;
+  end;
+  thus thesis by Common;
+end;

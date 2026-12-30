@@ -1,0 +1,129 @@
+:: SRC-06/v1, #39. Inside the origin branch for the static row at d.
+import ..fol.syntax, .proof_obligations, .staged_origins, ..validation_support;
+
+:: Comparison abbreviation for the last conjunct of TrOriginLedgerDef.
+definition
+  let deps, side, stage, W be set;
+  pred TrRowSourcesDef: tr_row_sources(deps, side, stage, W) means
+    for x being set holds (x in deps iff x in side or x in stage or
+      ex a, B, tag, w being set st tr_premise(a, B, tag, w) in W & x in B);
+end;
+
+theorem TrStaticSideDependencies:
+  for O, U, static_keys, stat, d, G, A, p, deps, origin, W, direct, side, stage being set st
+    tr_support(O, static_keys, stat) & d in static_keys &
+    fol_value(O, d, tr_row(G, A, p, deps, origin))
+  holds tr_support(O, direct, side) & tr_row_sources(deps, side, stage, W)
+  implies
+  for F being TrOriginData holds
+  for L being TrDeclarationSite holds
+  for E, k being set st d in U & fol_graph(F.side_direct, U)
+  holds fol_value(F.side_direct, d, direct) & fol_value(F.side_direct, d, E) & k in E
+  implies (for x being set st x in stat holds x in L.declaration_event) implies
+    k in side & k in L.declaration_event &
+    (ex H, C, q, N, child_origin being set st fol_value(O, k, tr_row(H, C, q, N, child_origin))) &
+    (for H, C, q, N, child_origin, j being set st fol_value(O, k, tr_row(H, C, q, N, child_origin)) &
+      j in N holds j in side) &
+    (for x being set st x in side holds x in deps & x in stat & x in L.declaration_event)
+proof
+  let O, U, static_keys, stat, d, G, A, p, deps, origin, W, direct, side, stage be set;
+  assume Static: tr_support(O, static_keys, stat) & d in static_keys &
+    fol_value(O, d, tr_row(G, A, p, deps, origin));
+  assume Ledger: tr_support(O, direct, side) & tr_row_sources(deps, side, stage, W);
+  Branch: (for table, declaration, E, k being set st d in U & fol_graph(table, U)
+  holds fol_value(table, d, direct) & fol_value(table, d, E) & k in E
+  implies (for x being set st x in stat holds x in declaration) implies
+    k in side & k in declaration &
+    (ex H, C, q, N, child_origin being set st fol_value(O, k, tr_row(H, C, q, N, child_origin))) &
+    (for H, C, q, N, child_origin, j being set st fol_value(O, k, tr_row(H, C, q, N, child_origin)) &
+      j in N holds j in side) &
+    (for x being set st x in side holds x in deps & x in stat & x in declaration))
+  proof
+    let table, declaration, E, k be set;
+    assume Graph: d in U & fol_graph(table, U);
+    assume Reads: fol_value(table, d, direct) & fol_value(table, d, E) & k in E;
+    Functional: (for y, z being set st fol_value(table, d, y) & fol_value(table, d, z)
+      holds y = z)
+    proof
+      thus thesis by Graph, FolGraphDef, FolValueDef;
+    end;
+    Same: (E = direct)
+    proof
+      thus thesis by Functional, Reads, FolValueDef;
+    end;
+    Key: (k in direct)
+    proof
+      thus thesis by Same, Reads;
+    end;
+    Support: (tr_support(O, direct, side))
+    proof
+      thus thesis by Ledger;
+    end;
+    Row: (ex H, C, q, N, child_origin being set st fol_value(O, k, tr_row(H, C, q, N, child_origin)))
+    proof
+      thus thesis by Support, Key, TrSupportDef;
+    end;
+    Carry: (for x being set st x in side holds x in deps & x in stat)
+    proof
+      let x be set;
+      assume Member: x in side;
+      Sources: (x in deps iff x in side or x in stage or
+        ex a, B, tag, w being set st tr_premise(a, B, tag, w) in W & x in B)
+      proof
+        thus thesis by Ledger, TrRowSourcesDef;
+      end;
+      Dependency: (x in deps)
+      proof
+        thus thesis by Member, Sources;
+      end;
+      Parent: (ex i, J, B, t, M, o being set st i in static_keys &
+        fol_value(O, i, tr_row(J, B, t, M, o)) & x in M)
+      proof
+        take d, G, A, p, deps, origin;
+        thus thesis by Static, Dependency;
+      end;
+      Contribution: (tv_row_dependency(O, static_keys, x))
+      proof
+        thus thesis by Parent, TvRowDependencyDef;
+      end;
+      Exact: (x in stat iff x in static_keys or tv_row_dependency(O, static_keys, x))
+      proof
+        thus thesis by Static, TrSupportDef, TvRowDependencyDef;
+      end;
+      thus thesis by Dependency, Contribution, Exact;
+    end;
+    Coverage: (k in side iff k in direct or
+      ex i, J, B, t, M, o being set st i in direct &
+        fol_value(O, i, tr_row(J, B, t, M, o)) & k in M)
+    proof
+      thus thesis by Support, TrSupportDef;
+    end;
+    Included: (k in side)
+    proof
+      thus thesis by Key, Coverage;
+    end;
+    ChildDependencies: (for H, C, q, N, child_origin, j being set st fol_value(O, k, tr_row(H, C, q, N, child_origin)) &
+      j in N holds j in side)
+    proof
+      let H, C, q, N, child_origin, j be set;
+      assume Child: fol_value(O, k, tr_row(H, C, q, N, child_origin)) & j in N;
+      Recorded: (ex i, J, B, t, M, o being set st i in direct &
+        fol_value(O, i, tr_row(J, B, t, M, o)) & j in M)
+      proof
+        take k, H, C, q, N, child_origin;
+        thus thesis by Key, Child;
+      end;
+      Contribution: (tv_row_dependency(O, direct, j))
+      proof
+        thus thesis by Recorded, TvRowDependencyDef;
+      end;
+      ExactSide: (j in side iff j in direct or tv_row_dependency(O, direct, j))
+      proof
+        thus thesis by Support, TrSupportDef, TvRowDependencyDef;
+      end;
+      thus thesis by Contribution, ExactSide;
+    end;
+    thus thesis by Included, Carry, Row, ChildDependencies;
+  end;
+  thus thesis by Branch;
+end;

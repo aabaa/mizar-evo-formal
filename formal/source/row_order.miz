@@ -1,0 +1,79 @@
+:: SRC-06/v1, #39. Comparison fragment after PlanGraphLookup and
+:: TvRowCoordinates. The second read carries the ledger witness's order.
+definition
+  let L, i be set;
+  pred TrEarlierKeysDef: tr_earlier_keys(L, i) means
+    for j being set st j in L holds j in i;
+end;
+
+theorem TrSameEventRowOrder:
+  for O, U, i, G, A, p, K, origin, H, C, t, L, provenance being set st
+    fol_graph(O, U) & fol_value(O, i, tr_row(G, A, p, K, origin)) &
+    fol_value(O, i, tr_row(H, C, t, L, provenance))
+  holds K = L & origin = provenance &
+    (fol_context(U) & tr_earlier_keys(L, i) implies not i in K)
+proof
+  let O, U, i, G, A, p, K, origin, H, C, t, L, provenance be set;
+  assume Reads: fol_graph(O, U) & fol_value(O, i, tr_row(G, A, p, K, origin)) &
+    fol_value(O, i, tr_row(H, C, t, L, provenance));
+  Lookup: (fol_graph(O, U) implies
+    (fol_value(O, i, tr_row(G, A, p, K, origin)) implies i in U) &
+    ((fol_value(O, i, tr_row(G, A, p, K, origin)) &
+      fol_value(O, i, tr_row(H, C, t, L, provenance))) implies
+      tr_row(G, A, p, K, origin) = tr_row(H, C, t, L, provenance)))
+  proof
+    thus thesis by PlanGraphLookup;
+  end;
+  Key: (i in U)
+  proof
+    thus thesis by Reads, Lookup;
+  end;
+  Same: (tr_row(G, A, p, K, origin) = tr_row(H, C, t, L, provenance))
+  proof
+    thus thesis by Reads, Lookup;
+  end;
+  Decode: (tr_row(G, A, p, K, origin) = tr_row(H, C, t, L, provenance) implies
+    G = H & A = C & p = t & K = L & origin = provenance)
+  proof
+    thus thesis by TvRowCoordinates;
+  end;
+  Tail: (K = L & origin = provenance)
+  proof
+    thus thesis by Same, Decode;
+  end;
+  Transfer: (i in K implies i in L)
+  proof
+    assume Member: i in K;
+    Stored: (ex X being set st X = L & i in X)
+    proof
+      take K;
+      thus thesis by Tail, Member;
+    end;
+    thus thesis by Stored;
+  end;
+  Strict: (fol_context(U) implies not i in i)
+  proof
+    assume Events: fol_context(U);
+    Nat: (fol_natural(i))
+    proof
+      thus thesis by Events, Key, FolContextDef;
+    end;
+    Cycle: (i in i implies not i in i)
+    proof
+      assume Loop: i in i;
+      thus thesis by Nat, Loop, FolNaturalDef;
+    end;
+    thus thesis by Cycle;
+  end;
+  Exclude: (fol_context(U) & tr_earlier_keys(L, i) implies not i in K)
+  proof
+    assume Order: fol_context(U) & tr_earlier_keys(L, i);
+    Earlier: (i in L implies i in i)
+    proof
+      assume Dependency: i in L;
+      thus thesis by Order, Dependency, TrEarlierKeysDef;
+    end;
+    thus thesis by Order, Transfer, Earlier, Strict;
+  end;
+  thus thesis by Tail, Exclude;
+end;
