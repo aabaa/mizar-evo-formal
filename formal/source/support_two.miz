@@ -1,0 +1,92 @@
+:: SRC-06/v1, #39. Necessary support for the two original rows.
+import ..fol.syntax, .proof_obligations, ..validation_support;
+
+definition
+  let p be set;
+  func TrDemoTwoDef: tr_demo_two(p) -> set equals
+    {fol_pair(fol_zero, tr_row(fol_zero, fol_zero, p, fol_zero, fol_zero)),
+     fol_pair(fol_one, tr_row(fol_zero, {p}, p, {fol_zero}, fol_one))};
+end;
+
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+theorem TrDemoTwoRequired:
+  fol_value(tr_demo_two(fol_false), fol_zero, tr_row(fol_zero, fol_zero, fol_false, fol_zero, fol_zero)) &
+  fol_value(tr_demo_two(fol_false), fol_one, tr_row(fol_zero, {fol_false}, fol_false, {fol_zero}, fol_one)) &
+  (for d being set st d in {fol_one} holds ex G, A, p, L, origin being set st
+    fol_value(tr_demo_two(fol_false), d, tr_row(G, A, p, L, origin))) &
+  (for k being set st k in fol_two holds
+    k in {fol_one} or tv_row_dependency(tr_demo_two(fol_false), {fol_one}, k)) &
+  (for K being set st tr_support(tr_demo_two(fol_false), {fol_one}, K)
+    holds for k being set st k in fol_two holds k in K)
+proof
+  Rows: (ex O being set st O = tr_demo_two(fol_false) &
+    fol_value(O, fol_zero, tr_row(fol_zero, fol_zero, fol_false, fol_zero, fol_zero)) &
+    fol_value(O, fol_one, tr_row(fol_zero, {fol_false}, fol_false, {fol_zero}, fol_one)))
+  proof
+    take {fol_pair(fol_zero, tr_row(fol_zero, fol_zero, fol_false, fol_zero, fol_zero)),
+          fol_pair(fol_one, tr_row(fol_zero, {fol_false}, fol_false, {fol_zero}, fol_one))};
+    thus thesis by TrDemoTwoDef, FolValueDef;
+  end;
+  Direct: (for d being set st d in {fol_one} holds ex G, A, p, L, origin being set st
+    fol_value(tr_demo_two(fol_false), d, tr_row(G, A, p, L, origin)))
+  proof
+    let d be set;
+    assume Key: d in {fol_one};
+    Domain: ({fol_one} = lib_members(fol_one, fol_one))
+    proof thus thesis by LibMembersDef; end;
+    Member: (d in lib_members(fol_one, fol_one))
+    proof thus thesis by Key, Domain; end;
+    Index: (d = fol_one)
+    proof thus thesis by Member, LibMembersDef; end;
+    take fol_zero, {fol_false}, fol_false, {fol_zero}, fol_one;
+    thus thesis by Index, Rows;
+  end;
+  Cover: (for k being set st k in fol_two holds
+    k in {fol_one} or tv_row_dependency(tr_demo_two(fol_false), {fol_one}, k))
+  proof
+    let k be set;
+    assume Key: k in fol_two;
+    Both: (fol_two = lib_members(fol_zero, fol_one))
+    proof thus thesis by FolTwoDef, LibMembersDef; end;
+    Member: (k in lib_members(fol_zero, fol_one))
+    proof thus thesis by Key, Both; end;
+    Cases: (k = fol_zero or k = fol_one)
+    proof thus thesis by Member, LibMembersDef; end;
+    AtOne: (k = fol_one implies k in {fol_one})
+    proof
+      assume One: k = fol_one;
+      thus thesis by One;
+    end;
+    AtZero: (k = fol_zero implies tv_row_dependency(tr_demo_two(fol_false), {fol_one}, k))
+    proof
+      assume Zero: k = fol_zero;
+      Hit: (ex d, G, A, p, L, origin being set st d in {fol_one} &
+        fol_value(tr_demo_two(fol_false), d, tr_row(G, A, p, L, origin)) & k in L)
+      proof
+        take fol_one, fol_zero, {fol_false}, fol_false, {fol_zero}, fol_one;
+        thus thesis by Zero, Rows;
+      end;
+      thus thesis by Hit, TvRowDependencyDef;
+    end;
+    thus thesis by Cases, AtOne, AtZero;
+  end;
+  Required: (for K being set st tr_support(tr_demo_two(fol_false), {fol_one}, K)
+    holds for k being set st k in fol_two holds k in K)
+  proof
+    let K be set;
+    assume Support: tr_support(tr_demo_two(fol_false), {fol_one}, K);
+    let k be set;
+    assume Key: k in fol_two;
+    ByRow: (k in {fol_one} or tv_row_dependency(tr_demo_two(fol_false), {fol_one}, k))
+    proof thus thesis by Cover, Key; end;
+    Exact: (k in K iff k in {fol_one} or tv_row_dependency(tr_demo_two(fol_false), {fol_one}, k))
+    proof thus thesis by Support, TrSupportDef, TvRowDependencyDef; end;
+    thus thesis by ByRow, Exact;
+  end;
+  thus thesis by Rows, Direct, Cover, Required;
+end;

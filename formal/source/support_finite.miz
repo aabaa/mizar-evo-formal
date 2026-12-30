@@ -1,0 +1,338 @@
+:: SRC-06/v1, #39. Both support sets have a two-slot listing.
+import ..fol.syntax, .syntax as SrcSyntax;
+
+definition
+  let a, b be object;
+  private func LibMembersDef: lib_members(a, b) -> set means
+    for t being object holds t in it iff t = a or t = b;
+end;
+
+definition
+  let a, b be object;
+  private func LibCodeDef: lib_code(a, b) -> set equals
+    lib_members(lib_members(a, b), lib_members(a, a));
+end;
+
+definition
+  let A be set;
+  private pred TrMinimumDef: tr_minimum(A) means
+    ex a being set st a in A & (for x being set st x in A holds a = x or a in x);
+end;
+
+definition
+  let A be set;
+  private pred TrMaximumDef: tr_maximum(A) means
+    ex b being set st b in A & (for x being set st x in A holds x = b or x in b);
+end;
+
+definition
+  let z be object;
+  private pred TrSlotDef: tr_slot(z) means
+    ex i, x being set st i in fol_two & z = fol_pair(i, x);
+end;
+
+definition
+  let E, i be set;
+  private pred TrReadDef: tr_read(E, i) means
+    ex x being set st fol_value(E, i, x);
+end;
+
+definition
+  let E, y be set;
+  private pred TrListedDef: tr_listed(E, y) means
+    ex i being set st i in fol_two & fol_value(E, i, y);
+end;
+
+theorem TrDemoTwoFinite:
+  fol_finite({fol_one}) & fol_finite(fol_two)
+proof
+  One: (fol_one = lib_members(fol_zero, fol_zero))
+  proof thus thesis by FolOneDef, LibMembersDef; end;
+  Two: (fol_two = lib_members(fol_zero, fol_one))
+  proof thus thesis by FolTwoDef, LibMembersDef; end;
+  First: (for x being object st x in fol_one holds x = fol_zero)
+  proof
+    let x be object;
+    assume Key: x in fol_one;
+    Entry: (x in lib_members(fol_zero, fol_zero))
+    proof thus thesis by Key, One; end;
+    thus thesis by Entry, LibMembersDef;
+  end;
+  Keys: (for x being object st x in fol_two holds x = fol_zero or x = fol_one)
+  proof
+    let x be object;
+    assume Key: x in fol_two;
+    Entry: (x in lib_members(fol_zero, fol_one))
+    proof thus thesis by Key, Two; end;
+    thus thesis by Entry, LibMembersDef;
+  end;
+  Positions: (fol_zero in fol_two & fol_one in fol_two)
+  proof
+    Both: (fol_zero in lib_members(fol_zero, fol_one) & fol_one in lib_members(fol_zero, fol_one))
+    proof thus thesis by LibMembersDef; end;
+    thus thesis by Both, Two;
+  end;
+  Less: (fol_zero in fol_one)
+  proof
+    Here: (fol_zero in lib_members(fol_zero, fol_zero))
+    proof thus thesis by LibMembersDef; end;
+    thus thesis by Here, One;
+  end;
+  Distinct: (fol_zero <> fol_one)
+  proof
+    Same: (fol_zero = fol_one implies fol_zero in fol_zero)
+    proof thus thesis by Less; end;
+    thus thesis by Same, FolZeroDef;
+  end;
+  Natural: (fol_natural(fol_two))
+  proof
+    Transitive: (fol_transitive(fol_two))
+    proof thus thesis by Keys, First, Positions, FolTransitiveDef, FolSetMembersDef, FolSubsetDef, FolZeroDef; end;
+    Strict: (not fol_one in fol_one)
+    proof
+      Same: (fol_one in lib_members(fol_zero, fol_zero) implies fol_one = fol_zero)
+      proof thus thesis by LibMembersDef; end;
+      Loop: (fol_one in fol_one implies fol_one in lib_members(fol_zero, fol_zero))
+      proof thus thesis by One; end;
+      thus thesis by Same, Loop, Distinct;
+    end;
+    Members: (for x being set st x in fol_two holds fol_transitive(x) & not x in x)
+    proof thus thesis by Keys, First, Strict, FolTransitiveDef, FolSetMembersDef, FolSubsetDef, FolZeroDef; end;
+    Order: (for x, y being set st x in fol_two & y in fol_two holds
+      x in y or x = y or y in x)
+    proof thus thesis by Keys, Less; end;
+    Bounds: (for A being set st fol_subset(A, fol_two) & A <> fol_zero holds
+      (ex a being set st a in A & (for x being set st x in A holds a = x or a in x)) &
+      (ex b being set st b in A & (for x being set st x in A holds x = b or x in b)))
+    proof
+      let A be set;
+      assume Part: fol_subset(A, fol_two) & A <> fol_zero;
+      Either: (for x being object st x in A holds x = fol_zero or x = fol_one)
+      proof thus thesis by Part, Keys, FolSubsetDef; end;
+      Some: (fol_zero in A or fol_one in A)
+      proof
+        Empty: (not fol_zero in A & not fol_one in A implies A = fol_zero)
+        proof
+          assume Neither: not fol_zero in A & not fol_one in A;
+          None: (for x being object st x in A holds x in fol_zero)
+          proof thus thesis by Either, Neither, FolZeroDef; end;
+          thus thesis by None, FolZeroDef;
+        end;
+        thus thesis by Part, Empty;
+      end;
+      Low: (fol_zero in A implies tr_minimum(A))
+      proof
+        assume In: fol_zero in A;
+        Chosen: (ex a being set st a in A &
+          (for x being set st x in A holds a = x or a in x))
+        proof
+          take fol_zero;
+          thus thesis by In, Either, Less;
+        end;
+        thus thesis by Chosen, TrMinimumDef;
+      end;
+      High: (fol_one in A implies tr_maximum(A))
+      proof
+        assume In: fol_one in A;
+        Chosen: (ex b being set st b in A &
+          (for x being set st x in A holds x = b or x in b))
+        proof
+          take fol_one;
+          thus thesis by In, Either, Less;
+        end;
+        thus thesis by Chosen, TrMaximumDef;
+      end;
+      OnlyHigh: (not fol_zero in A implies tr_minimum(A))
+      proof
+        assume Out: not fol_zero in A;
+        Chosen: (ex a being set st a in A &
+          (for x being set st x in A holds a = x or a in x))
+        proof
+          take fol_one;
+          thus thesis by Some, Out, Either;
+        end;
+        thus thesis by Chosen, TrMinimumDef;
+      end;
+      OnlyLow: (not fol_one in A implies tr_maximum(A))
+      proof
+        assume Out: not fol_one in A;
+        Chosen: (ex b being set st b in A &
+          (for x being set st x in A holds x = b or x in b))
+        proof
+          take fol_zero;
+          thus thesis by Some, Out, Either;
+        end;
+        thus thesis by Chosen, TrMaximumDef;
+      end;
+      Extremes: (tr_minimum(A) & tr_maximum(A))
+      proof thus thesis by Low, High, OnlyHigh, OnlyLow; end;
+      thus thesis by Extremes, TrMaximumDef, TrMinimumDef;
+    end;
+    thus thesis by Transitive, Members, Order, Bounds, FolNaturalDef;
+  end;
+
+  :: Repeated values are allowed. Functionality compares reads at one key.
+  Listing: (for a, b, X being set st X = lib_members(a, b) holds fol_finite(X))
+  proof
+    let a, b, X be set;
+    assume RangeSet: X = lib_members(a, b);
+    Table: (src_seq2(a, b) = lib_members(fol_pair(fol_zero, a), fol_pair(fol_one, b)))
+    proof thus thesis by SrcSeq2Def, LibMembersDef; end;
+    Values: (for i, x being set holds (fol_value(src_seq2(a, b), i, x) iff
+      (i = fol_zero & x = a) or (i = fol_one & x = b)))
+    proof
+      let i, x be set;
+      Code: (fol_value(src_seq2(a, b), i, x) iff lib_code(i, x) in src_seq2(a, b))
+      proof thus thesis by FolValueDef, FolPairDef, LibCodeDef, LibMembersDef; end;
+      Test: (lib_code(i, x) in src_seq2(a, b) iff
+        lib_code(i, x) in lib_members(fol_pair(fol_zero, a), fol_pair(fol_one, b)))
+      proof thus thesis by Table; end;
+      Slots: (lib_code(i, x) in src_seq2(a, b) iff
+        (i = fol_zero & x = a) or (i = fol_one & x = b))
+      proof thus thesis by Test, LibCodeDef, LibMembersDef, FolPairDef; end;
+      thus thesis by Slots, Code;
+    end;
+    Shape: (for z being object st z in src_seq2(a, b) holds
+      ex i, x being set st i in fol_two & z = fol_pair(i, x))
+    proof
+      let z be object;
+      assume Stored: z in src_seq2(a, b);
+      Entry: (z in lib_members(fol_pair(fol_zero, a), fol_pair(fol_one, b)))
+      proof thus thesis by Stored, Table; end;
+      Cases: (z = fol_pair(fol_zero, a) or z = fol_pair(fol_one, b))
+      proof thus thesis by Entry, LibMembersDef; end;
+      Left: (z = fol_pair(fol_zero, a) implies tr_slot(z))
+      proof
+        assume Row: z = fol_pair(fol_zero, a);
+        Chosen: (ex i, x being set st i in fol_two & z = fol_pair(i, x))
+        proof
+          take fol_zero, a;
+          thus thesis by Row, Positions;
+        end;
+        thus thesis by Chosen, TrSlotDef;
+      end;
+      Right: (z = fol_pair(fol_one, b) implies tr_slot(z))
+      proof
+        assume Row: z = fol_pair(fol_one, b);
+        Chosen: (ex i, x being set st i in fol_two & z = fol_pair(i, x))
+        proof
+          take fol_one, b;
+          thus thesis by Row, Positions;
+        end;
+        thus thesis by Chosen, TrSlotDef;
+      end;
+      Slot: (tr_slot(z))
+      proof thus thesis by Cases, Left, Right; end;
+      thus thesis by Slot, TrSlotDef;
+    end;
+    Reads: (ex E being set st E = src_seq2(a, b) &
+      fol_value(E, fol_zero, a) & fol_value(E, fol_one, b))
+    proof
+      take {fol_pair(fol_zero, a), fol_pair(fol_one, b)};
+      thus thesis by SrcSeq2Def, FolValueDef;
+    end;
+    Total: (for i being set st i in fol_two holds ex x being set st fol_value(src_seq2(a, b), i, x))
+    proof
+      let i be set;
+      assume Key: i in fol_two;
+      Cases: (i = fol_zero or i = fol_one)
+      proof thus thesis by Key, Keys; end;
+      Left: (i = fol_zero implies tr_read(src_seq2(a, b), i))
+      proof
+        assume At: i = fol_zero;
+        Chosen: (ex x being set st fol_value(src_seq2(a, b), i, x))
+        proof
+          take a;
+          thus thesis by At, Reads;
+        end;
+        thus thesis by Chosen, TrReadDef;
+      end;
+      Right: (i = fol_one implies tr_read(src_seq2(a, b), i))
+      proof
+        assume At: i = fol_one;
+        Chosen: (ex x being set st fol_value(src_seq2(a, b), i, x))
+        proof
+          take b;
+          thus thesis by At, Reads;
+        end;
+        thus thesis by Chosen, TrReadDef;
+      end;
+      Found: (tr_read(src_seq2(a, b), i))
+      proof thus thesis by Cases, Left, Right; end;
+      thus thesis by Found, TrReadDef;
+    end;
+    Unique: (for i being set st i in fol_two holds for x, y being set st
+      fol_value(src_seq2(a, b), i, x) & fol_value(src_seq2(a, b), i, y) holds x = y)
+    proof
+      let i be set;
+      assume Key: i in fol_two;
+      let x, y be set;
+      assume Pair: fol_value(src_seq2(a, b), i, x) & fol_value(src_seq2(a, b), i, y);
+      AtX: (fol_value(src_seq2(a, b), i, x) iff (i = fol_zero & x = a) or (i = fol_one & x = b))
+      proof thus thesis by Values; end;
+      AtY: (fol_value(src_seq2(a, b), i, y) iff (i = fol_zero & y = a) or (i = fol_one & y = b))
+      proof thus thesis by Values; end;
+      XSlot: ((i = fol_zero & x = a) or (i = fol_one & x = b))
+      proof thus thesis by Pair, AtX; end;
+      YSlot: ((i = fol_zero & y = a) or (i = fol_one & y = b))
+      proof thus thesis by Pair, AtY; end;
+      thus thesis by XSlot, YSlot, Distinct;
+    end;
+    Graph: (fol_graph(src_seq2(a, b), fol_two))
+    proof thus thesis by Shape, Total, Unique, FolGraphDef, FolSetMembersDef; end;
+    Range: (for y being set holds (y in X iff tr_listed(src_seq2(a, b), y)))
+    proof
+      let y be set;
+      Member: (y in X iff y in lib_members(a, b))
+      proof thus thesis by RangeSet; end;
+      Choice: (y in X iff y = a or y = b)
+      proof thus thesis by Member, LibMembersDef; end;
+      Left: (y = a implies tr_listed(src_seq2(a, b), y))
+      proof
+        assume Same: y = a;
+        Chosen: (ex i being set st i in fol_two & fol_value(src_seq2(a, b), i, y))
+        proof
+          take fol_zero;
+          thus thesis by Same, Positions, Reads;
+        end;
+        thus thesis by Chosen, TrListedDef;
+      end;
+      Right: (y = b implies tr_listed(src_seq2(a, b), y))
+      proof
+        assume Same: y = b;
+        Chosen: (ex i being set st i in fol_two & fol_value(src_seq2(a, b), i, y))
+        proof
+          take fol_one;
+          thus thesis by Same, Positions, Reads;
+        end;
+        thus thesis by Chosen, TrListedDef;
+      end;
+      Every: (for i being set st i in fol_two holds fol_value(src_seq2(a, b), i, y) implies y in X)
+      proof
+        let i be set;
+        assume Key: i in fol_two;
+        assume Read: fol_value(src_seq2(a, b), i, y);
+        At: (fol_value(src_seq2(a, b), i, y) iff (i = fol_zero & y = a) or (i = fol_one & y = b))
+        proof thus thesis by Values; end;
+        thus thesis by At, Read, Choice;
+      end;
+      Return: (tr_listed(src_seq2(a, b), y) implies y in X)
+      proof thus thesis by Every, TrListedDef; end;
+      thus thesis by Choice, Left, Right, Return;
+    end;
+    Witness: (ex E, n being set st fol_sequence(E, n) &
+      (for y being set holds (y in X iff ex i being set st i in n & fol_value(E, i, y))))
+    proof
+      take src_seq2(a, b), fol_two;
+      thus thesis by Natural, Graph, Range, TrListedDef, FolSequenceDef;
+    end;
+    thus thesis by Witness, FolSetMembersDef, FolFiniteDef;
+  end;
+  Direct: ({fol_one} = lib_members(fol_one, fol_one))
+  proof thus thesis by LibMembersDef; end;
+  Repeated: ({fol_one} = lib_members(fol_one, fol_one) implies fol_finite({fol_one}))
+  proof thus thesis by Listing; end;
+  Identity: (fol_two = lib_members(fol_zero, fol_one) implies fol_finite(fol_two))
+  proof thus thesis by Listing; end;
+  thus thesis by Direct, Two, Repeated, Identity;
+end;
