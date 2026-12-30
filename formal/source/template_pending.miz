@@ -1,0 +1,86 @@
+:: SRC-05/v1, #39 F. Guarded definition instance and its table implication.
+import ..fol.syntax, .types, .template_instances;
+
+definition
+  let m be set;
+  private func TplLengthSlotDef: tpl_length_slot(m) -> set means
+    for x being object holds x in it iff x = m;
+end;
+
+definition
+  let O, i be set;
+  private pred TplReadAtDef: tpl_read_at(O, i) means
+    ex g being set st fol_value(O, i, g);
+end;
+
+definition
+  let O, n be set;
+  private pred TplDomainDef: tpl_domain(O, n) means
+    ex m being set st fol_successor(n, m) & fol_graph(O, m);
+end;
+
+theorem TplPendingCuts:
+  for S being FolSignature holds for V being TypVocabulary holds
+  for D being TplSchema holds for H, R, c, p, O being set st
+    tpl_pending(S, V, D, H, R, c, p, O) holds
+    (((ex X being FolSignature st X = S) implies
+      ((ex Y being TypVocabulary st Y = V) implies
+        ((ex Z being TplSchema st Z = D) implies
+          (tpl_pending(S, V, D, H, R, c, p, O) iff
+            tpl_instance(S, V, D, H, fol_zero, R, c, p) &
+            (ex m being set st fol_successor(D.parameter_count, m) & fol_graph(O, m)) &
+            fol_value(O, D.parameter_count, c) &
+            (for i, T, t being set st fol_value(D.parameter_types, i, T) & fol_value(R, i, t)
+              holds ex g being set st typ_guard(S, V, H, fol_zero, T, t, g) & fol_value(O, i, g))))))
+      or not (ex X being FolSignature st X = S)) &
+    ((ex m being set st fol_successor(D.parameter_count, m) & fol_graph(O, m)) implies
+      (fol_value(O, D.parameter_count, c) iff
+        fol_value(O, D.parameter_count, c) &
+        (for i being set st i in D.parameter_count holds ex g being set st fol_value(O, i, g))))
+proof
+  Rows: (for O, n, c being set st tpl_domain(O, n) holds
+    (fol_value(O, n, c) iff fol_value(O, n, c) &
+      (for i being set st i in n holds ex g being set st fol_value(O, i, g))))
+  proof
+    let O, n, c be set;
+    assume Domain: tpl_domain(O, n);
+    Length: (ex m being set st m in tpl_length_slot(m) & fol_successor(n, m) & fol_graph(O, m))
+    proof
+      thus thesis by Domain, TplDomainDef, TplLengthSlotDef;
+    end;
+    Parameters: (for i being set st i in n holds tpl_read_at(O, i))
+    proof
+      let i be set;
+      assume Parameter: i in n;
+      AtLength: (for m being set st m in tpl_length_slot(m) holds
+        (fol_successor(n, m) & fol_graph(O, m)) implies tpl_read_at(O, i))
+      proof
+        let m be set;
+        assume Slot: m in tpl_length_slot(m);
+        assume Table: fol_successor(n, m) & fol_graph(O, m);
+        Inside: (i in m iff i in n or i = n)
+        proof
+          thus thesis by Table, FolSuccessorDef;
+        end;
+        Key: (i in m)
+        proof
+          thus thesis by Parameter, Inside;
+        end;
+        Row: ((ex g being set st fol_value(O, i, g)) &
+          (for g, h being set st fol_value(O, i, g) & fol_value(O, i, h) holds g = h))
+        proof
+          thus thesis by Table, Key, FolGraphDef;
+        end;
+        Read: (ex j being set st j = i & (ex g being set st fol_value(O, j, g)))
+        proof
+          take i;
+          thus thesis by Row;
+        end;
+        thus thesis by Read, TplReadAtDef;
+      end;
+      thus thesis by Length, AtLength;
+    end;
+    thus thesis by Parameters, TplReadAtDef;
+  end;
+  thus thesis by TplPendingDef, Rows, TplDomainDef;
+end;
