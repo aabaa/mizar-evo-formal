@@ -112,3 +112,36 @@ and cached compiler metadata of SHA-256
 `38d1dce898371ab5e2e1a88d8499532a2f6f3668debcf44708ebcb06d33ef148`.
 Run `cargo-mizar mizar verify --locked --offline --message-format json`
 once on both originals, 55 s CPU, 59 s wall and 2 GiB address space.
+
+## First observation and sole correction
+
+At `1529d8f1152876a42fda3a9e0050c4423652870f` the full comparison
+started 2026-12-30 07:43:29.657228967 UTC and ended 07:43:30.790425977.
+Exit 1, empty stderr, one LF-terminated stdout record.
+
+```json
+{"command":"verify","error":"formal: source.algorithm_outside: kernel.theorem.unproved","kind":"command_finished","schema_version":1,"success":false}
+```
+
+The post-check matched the binary and all seven package files. Cargo
+changed the cache fingerprint and keys. The two output records match in
+full. The resulting metadata SHA-256 was
+`b808f60334b3309a6e227ecfce035b7575d2961acd7c8d2d00e2ac5f0c2823df`.
+Both cache versions are preserved. No claim that rustc stayed unopened.
+
+The CLI gives no failing leaf. Static inspection identified a new risk at
+[projection of Children](https://github.com/aabaa/mizar-evo-formal/blob/1529d8f1152876a42fda3a9e0050c4423652870f/formal/source/algorithm_outside.miz#L881-L882).
+The definition's u precedes the client's a, whereas the local u follows
+that a. The [quantifier IDs](https://github.com/aabaa/mizar-evo/blob/b909a5faba5cb31877c17e0d6f6359db3972eb55/crates/mizar-checker/src/source_sequent.rs#L3195-L3206)
+can reverse the [normalized operands](https://github.com/aabaa/mizar-evo/blob/b909a5faba5cb31877c17e0d6f6359db3972eb55/crates/mizar-kernel/src/checker.rs#L6801-L6805)
+of u = a and the two sequence codes. [Alpha comparison](https://github.com/aabaa/mizar-evo/blob/b909a5faba5cb31877c17e0d6f6359db3972eb55/crates/mizar-kernel/src/checker.rs#L6557-L6575)
+renames bound variables without swapping operands.
+
+The only correction carries the same implication as
+[AlgSeqChildrenDef](algorithm_outside.miz#L532-L537) in the third conjunct.
+Fold and unfold it locally in the same parameter order, away from the
+projection. No new inference or hypothesis. No change to the last row,
+the left prior or the originals. Corrected entry SHA-256
+`9fc5741b294007affb55999902044d1a60d9d7e418530b74c4bf1cbceaf3246e`.
+Keep both targets, all dependencies, command and limits unchanged in a
+fresh directory with the original starting metadata. Any failure ends F14.

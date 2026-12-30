@@ -529,6 +529,13 @@ proof
   thus thesis by Gap1To9, Gap6To1, Long;
 end;
 
+:: Keep both coordinate equalities together across the quantified projection.
+definition
+  let a, u, v be set;
+  private pred AlgSeqChildrenDef: alg_seq_children(a, u, v) means
+    alg_seq(a, alg_fail) = alg_seq(u, v) implies u = a & v = alg_fail;
+end;
+
 :: The only possible alternative for either selected command at flag zero
 :: is the full sequence clause. A jump itself cannot be a sequence.
 definition
@@ -537,7 +544,7 @@ definition
     (for D, i, c, F being set st alg_flow_step(D, i, c, fol_zero, F)
       holds alg_other(c, a) or alg_seq_case(D, i, c, F)) &
     (for u, v being set holds alg_seq(u, v) <> a) &
-    (for u, v being set st alg_seq(a, alg_fail) = alg_seq(u, v) holds u = a & v = alg_fail);
+    (for u, v being set holds alg_seq_children(a, u, v));
 end;
 
 theorem AlgOutsideShapes:
@@ -854,7 +861,9 @@ proof
     thus thesis by Split, AlgFlowStepDef, AlgLeavesDef, AlgExitCasesDef, AlgPlainCaseDef,
       AlgReturnCaseDef, AlgSeqCaseDef, AlgSeqDataDef, AlgIfCaseDef, AlgWhileCaseDef;
   end;
-  thus thesis by Step, NotSeq, Children, AlgShapeLawsDef;
+  Ordered: (for u, v being set holds alg_seq_children(a, u, v))
+  proof thus thesis by Children, AlgSeqChildrenDef; end;
+  thus thesis by Step, NotSeq, Ordered, AlgShapeLawsDef;
 end;
 
 definition
@@ -878,8 +887,10 @@ proof
   proof thus thesis by Shapes, AlgShapeLawsDef; end;
   NotSeq: (for u, v being set holds alg_seq(u, v) <> a)
   proof thus thesis by Shapes, AlgShapeLawsDef; end;
-  Children: (for u, v being set st alg_seq(a, alg_fail) = alg_seq(u, v) holds u = a & v = alg_fail)
+  Ordered: (for u, v being set holds alg_seq_children(a, u, v))
   proof thus thesis by Shapes, AlgShapeLawsDef; end;
+  Children: (for u, v being set st alg_seq(a, alg_fail) = alg_seq(u, v) holds u = a & v = alg_fail)
+  proof thus thesis by Ordered, AlgSeqChildrenDef; end;
   NoJump: (for D, j, A being set st alg_flow_step(D, j, a, fol_zero, A) holds fol_zero in fol_zero)
   proof
     let D, j, A be set;
